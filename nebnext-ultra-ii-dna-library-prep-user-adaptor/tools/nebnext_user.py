@@ -287,7 +287,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_bioanalyzer_qc", sequencing_stock.id,
                                   analyzer.id, "measure_bioanalyzer_qc"), qc_source)
     graph.sequence(sequencing_stock, SequencingPlan(
-        library=final, primers=sequencing_primers(), acquisition="unspecified",
+        library=sequencing_stock.state, primers=sequencing_primers(), acquisition="unspecified",
         limitation="The E7103/E7645 preparation guide supplies Illumina library compatibility. "
                    "The E7600 i501 and i701 windows specify the physical dual-index example. "
                    "Primer contacts are a compatibility reference. The guides do not assign an "

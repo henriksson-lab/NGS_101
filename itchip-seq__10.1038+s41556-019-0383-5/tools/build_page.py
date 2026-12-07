@@ -39,13 +39,18 @@ def render() -> str:
         'authors’ bench protocol</a> specifies PCR, cleanup and the HiSeq 2500 recipe for this route. '
         'The journal reporting summary gives paired-end 150 bp without a route-specific index mask. '
         'The page uses the bench protocol’s explicitly identified custom Nextera recipe.</div>',
-        key_oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
         PrimerBindingSection(
             "lane_stock", "Sequencing", "Final library and read layout",
-            intro_html="Read 1 and Read 2 enter genomic DNA. Index 1 crosses the T7 barcode "
-                       "and Index 2 crosses the T5 barcode. The bench protocol also gives a "
-                       "separate single-cell TruSeq workflow with paired-end 150 bp reads.",
-        ).render(graph), '</div>',
+            intro_html="Read 1 and Read 2 start in the genomic insert. Index 1 reads the "
+                       "T7 barcode and connector before i7. Index 2 reads i5 and its "
+                       "connector before T5. These index reads carry the cell and PCR "
+                       "identifiers for demultiplexing. The separate TruSeq route uses paired-end 150 bp reads.",
+        ).render(graph),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("library", "chromatin"),)),
+        '<details><summary>Oligo orders</summary>', key_oligos(), '</details>',
+        '</div>',
     ])
 
 

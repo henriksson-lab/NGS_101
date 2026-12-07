@@ -392,10 +392,16 @@ FINAL_LIBRARIES = (
     ("Transcriptome library", RNA, RP, "RNA-derived molecules in the same physical library.", ""),
     ("DamID library", DNA, DP, "DamID-derived molecules in the same physical library.", ""),
 )
-SEQUENCING_UNAVAILABLE = {name: "Small RNA library oligos are source-known; exact sequencing-primer/run setup is unassigned in this pass. No generic TruSeq sequencing shell is substituted." for name, *_ in FINAL_LIBRARIES}
+SEQUENCING_UNAVAILABLE = {name: "Small RNA library oligos are source-known; Exact sequencing-primer landings and index acquisition remain unassigned." for name, *_ in FINAL_LIBRARIES}
 READ_SPECS = {
-    "Transcriptome library": [sp.read_spec("Read 1", 75, "split UMI/cell barcode; identifiers extracted computationally", "extract"), sp.read_spec("Read 2", 75, "transcript sequence", "include")],
-    "DamID library": [sp.read_spec("Read 1", 75, "DamID UMI/cell barcode then genomic sequence; identifiers extracted before mapping", "extract_then_include"), sp.read_spec("Read 2", 75, "paired genomic fragment", "undetermined")],
+    "Transcriptome library": [
+        sp.read_spec("Read 1", 75, "Six UMI bases and eight cell-barcode bases. The printed 2020 example interleaves the identifier parts.", "extract_and_demultiplex"),
+        sp.read_spec("Read 2", 75, "Transcript sequence for alignment", "include"),
+    ],
+    "DamID library": [
+        sp.read_spec("Read 1", 75, "Three UMI bases, eight cell-barcode bases and genomic sequence. Identifier extraction precedes alignment.", "extract_then_include"),
+        sp.read_spec("Read 2", 75, "Acquired mate unused for DamID genomic alignment. Exact occupied sequence remains open.", "not_used"),
+    ],
 }
 
 

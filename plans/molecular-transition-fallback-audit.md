@@ -7226,3 +7226,14 @@ cleanup and any aliquot split, and check that the readout uses the
 resulting state. Fold unchanged handling in the first view and give
 independent controls and production routes their own labelled views.
 If primer contact is conditional, qualify it on the displayed library.
+
+### Checkpoint 13320 distinguish acquired output from analysis and references
+
+For sequencing-based detection assays, identify the measured signal and
+any processing that turns it into a result. Put the source-supported read
+roles in the first view and link them to the retained library. Keep an
+instrument recipe separate from a processed interval or a conditional
+primer diagram. If the source reports different libraries or run settings,
+identify which one the open workflow traces, and fold independent
+preparations separately. For non-sequencing assays, give the instrument
+or imaging endpoint its own readout without implying sequencing.

@@ -339,49 +339,56 @@ def contact_class(kind, *, sides=('A', 'B')):
 
 
 def molecular_walkthrough(graph):
- w=Workflow(MolecularState('Source-prepared crosslinked K562 chromatin',tuple(contact_class('chromatin').rows())),track_graph=False)
- def step(title,kind,note):w.react(title,contact_class(kind).rows(),name=title,note=note)
- step('1 · Digest prepared crosslinked chromatin with MboI','digested',
-      'Start with source-prepared 10⁷ crosslinked K562 cells. The defining HiCoP Methods names MboI, but upstream fixation allocation and detailed digestion conditions remain unassembled. The preceding CoP-only fixation/Tn5/HiSeq recipes are not substituted. Partner classes are local examples, not a declared genomic interaction or pair of measured fragments.')
- step('2 · INFERRED — fill restriction ends with biotin-dCTP-containing supplies','filled',
-      'The source explicitly names biotin-labelled dCTP fill-in. The end views show an ideal fully filled MboI class derived from the canonical cut definition; actual end occupancy, polymerase identity/dose, remaining nucleotide mix and conversion are unassembled. Biotin is a covalently incorporated affinity handle, not a cell barcode or antibody input.')
- step('3 · INFERRED — T4 DNA ligase joins filled contact ends','joined',
-      'Source T4 ligation creates contact DNA before the accessibility enrichment. The ideal fully filled local junction is computed from the MboI recognition and cut positions; it is not imported from a generic Hi-C recipe or presented as an observed whole genomic molecule. Unligated/background products and nonspecific interactions remain possible.')
- step('4 · Sonicate; retain separate 40-µl input and 360-µl column allocation','sonicated',
-      'Wash, resuspend in 400 µl cold TE and sonicate on Q800R2 for 20 min, 15 s on / 25 s off at 60% amplitude. Save 40 µl input; the remaining 360 µl enters the CoP column. This local view follows a contact-bearing fragment class, not every sonicated molecule; break positions and junction recovery remain unassembled.')
- step('5 · Silica-column selection happens before crosslink reversal','column',
-      'Use the named PCR purification column, DongSheng N1093; elute in 40 µl EB. The source attributes enrichment to preferential recovery of protein-free DNA rather than protein-bound chromatin. This physical selection occurs while crosslinked chromatin is still the input. It is distinct from an ordinary post-deproteinization DNA cleanup, and does not establish exclusive regulatory contacts or perfect purity.')
- step('6 · RNaseA, proteinaseK and overnight crosslink reversal; recover DNA','purified',
-      'For the independently retained selected/input stocks: RNaseA 1 µl at source100 mg/ml, 37°C 30 min; ProteinaseK 5 µl at 10 mg/ml, 55°C 30 min; then 65°C overnight. Purify DNA into 50 µl EB and allocate Qubit QC. Source literal RNaseA concentration is retained. This stage follows the accessibility selection; saved input is not pooled into the selected HiCoP library.')
- step('7 · Streptavidin C1 capture enriches biotin-bearing contact DNA','bound',
-      'Prepare 5 µl C1 beads at 10 mg/ml: prewash in 200 µl TWB, resuspend in 50 µl 2×binding buffer, add to recovered DNA and rotate 15 min at room temperature. Wash in 200 µl TWB at 55°C for 2 min with mixing, reclaim magnetically and repeat. Bound DNA remains with support for finishing. Biotin–streptavidin is affinity binding, not a new DNA junction or a covalent bond that must be cleaved.')
- w.react('8 · INFERRED — repair and dA-tail the selected DNA ends', graph.materials['tailed_contacts'].state.rows(),
-      note='The delegated Rao procedure uses T4 PNK, T4 DNA polymerase and Klenow for end repair, then Klenow exo-minus and dATP for dA tailing. Both intended 3′ dA ends are shown on the representative contact fragment.')
- w.react('INFERRED — add adapters to prepare the PCR substrate', graph.materials['adapter_ligation_product'].state.rows(),
-      note='The HiCoP procedure adds adapters before amplification. Their exact identities and the primer binding sites remain open.')
- step('9 · Add adapters; PCR 13–19 cycles and size-select','library',
-      'The source adds adapters to DNA fragments, amplifies with Illumina primers for 13–19 cycles, and selects using 0.55–0.75× VAHTS DNA Clean beads. Whole adapter/primer orders, sample-index architecture and occupied landing remain unassembled; no canonical kit shell is filled in. This is not the preceding CoP-only Tn5/five-cycle/qPCR branch.')
- step('10 · Quantify and allocate the selected NovaSeq PE150 library','library',
-      'Use Qubit and physically allocate library for Illumina NovaSeq paired-end150. Untransferred stocks, saved input and discarded workup fractions remain distinct in the full graph. Exact index cycles and complete read-primer landing are not inferred from the platform label; contact calling and interaction filtering are subsequent computational analyses.')
- return w
+    initial = graph.materials['fill_product']
+    workflow = Workflow(MolecularState('Filled restriction ends', tuple(initial.state.rows())), track_graph=False)
+    for material, title, note in (
+        ('contact_join_product', 'Join the filled contact ends', 'The MboI join is an ideal local example.'),
+        ('column_elute_kept', 'Select contact-bearing chromatin on the silica column', 'The input control goes to a separate fraction before selection.'),
+        ('dna_purify_kept', 'Reverse crosslinks and recover the selected DNA', 'The accessibility selection has already taken place.'),
+        ('capture_wash_kept', 'Retain the biotin-bearing contact library', 'Streptavidin selects the biotin-bearing DNA by affinity.'),
+        ('tailed_contacts', 'Prepare both 3′ dA ends', 'The intended end geometry follows the delegated end-preparation method.'),
+        ('adapter_ligation_product', 'Add sequencing adapters', 'The occupied junctions and exact adapter orders remain open.'),
+        ('hicop_library', 'Amplify, size-select and retain the sequencing contribution', 'The Qubit measurement uses a separate analytical allocation.'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows(), name=title, note=note)
+    return workflow
 
 
 def render_page():
- from page import head,caveat,table
- from chemdraw import panel
- from protocol_views import assemble_page,WorkflowSection
- g=protocol_graph()
- return assemble_page(g,[head('HiCoP — column-selected accessible chromatin contacts'),
- '<main class="wrap" data-protocol-complete="true"><h1>HiCoP</h1><p>HiCoP combines contact ligation with silica-column enrichment of protein-free chromatin fragments. Biotin capture then retains contact-library DNA for adapter addition, PCR and paired-end sequencing.</p><p><a href="https://doi.org/10.1186/s13072-020-00348-6">Zhang et al., Epigenetics &amp; Chromatin (2020)</a> · <a href="01_hicop.html">Research note and evidence scope</a></p>',
- caveat('<strong>Partial molecular declaration from the published HiCoP procedure.</strong> Complete genomic contact products, occupied ends, exact adapter/primer bodies and read-primer landing sites remain unassembled. Column and affinity selection do not establish exclusive regulatory contacts. The intended substrate A-tail view below is inferred in an unresolved genomic context.'),
- '<h2>Preparation</h2><ol><li>Digest 10⁷ source-prepared crosslinked cells with MboI, fill with biotin-labelled dCTP and join contacts with T4 ligase.</li><li>Sonicate in 400 µl TE. Save 40 µl as input and column-select the remaining 360 µl before de-crosslinking.</li><li>Elute 40 µl, treat with RNase A and proteinase K, reverse crosslinks and purify DNA into 50 µl EB; retain an actual Qubit allocation.</li><li>Capture DNA on prepared C1 streptavidin beads and wash. Retain bead-associated DNA for end repair/dA-tailing and adapter addition.</li><li>Amplify 13–19 cycles, select with 0.55–0.75× VAHTS beads, quantify and allocate the library for sequencing.</li></ol>',
- '<h2>Step by step</h2><p>INFERRED — these local ideal molecule classes explain the selected source operations. Filled MboI ends and the derived junction are conditional examples; complete genomic partners, occupied biotin/end geometry and library finishing remain unassembled.</p>',
- workflow_panel(molecular_walkthrough(g),caption='Contact formation, pre-decrosslink column selection, biotin capture and source library continuation'),
- '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Biotin-labelled dCTP','Source fill-in nucleotide and affinity handle; exact modified atom/linker and occupied sites unassembled.'),('Silica column','Physical enrichment occurs before crosslink reversal. Excluded material and saved input remain separate.'),('C1 streptavidin beads','5 µl at 10 mg/ml, prewashed and resuspended in 50 µl binding buffer; retained DNA proceeds to library finishing.'),('Illumina primer pair','Both PCR functional classes are explicit; whole bodies, sample-index architecture and occupied sites remain unresolved.'))),
- panel(conditional_adapter_contact(g.steps["adapter_ligation"].geometry.scenes[0]).rows(),
-       caption='INFERRED — intended 3′ dA ends and a conditional compatible donor'),
- '<h2>Read setup</h2><p>Illumina NovaSeq, paired-end 150 bases. Exact read-primer sites, index cycles and complete library molecules remain unresolved. No physical sample pool is invented.</p>',
- '<h2>Source boundary</h2><p>The defining article contrasts OCEAN-C’s FAIRE selection with HiCoP’s silica-column selection. This comparison is qualified to the HiCoP article; OCEAN-C’s full original was not reviewed. CoP-only accessibility, its Tn5/HiSeq alternatives and its five-cycle/qPCR workflow are not merged into the selected HiCoP preparation. The upstream fixation allocation remains unresolved. HiCoP specifically delegates end repair and dA tailing to Rao et al. 2014 Extended Experimental Procedures steps 42–51. Rao’s subsequent indexed-adapter ligation and PCR recipe does not identify the exact oligos used in HiCoP.</p>',
- '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Source-qualified molecular workflow'),'</details></main>'])
+    import seqprimers as sp
+    from page import head, caveat
+    from chemdraw import panel
+    from protocol_views import assemble_page, WorkflowSection
 
-if __name__=='__main__':selftest()
+    g = protocol_graph()
+    plan = g.sequencing['hicop_library']
+    readout = sp.read_spec_table(
+        (sp.read_spec(role, plan.read_lengths[role], 'Genomic sequence for paired contact alignment', 'include')
+         for role in plan.acquired_roles),
+        'The published HiCoP procedure uses NovaSeq paired-end sequencing. Exact read-primer sites and index acquisition remain open.',
+    )
+    return assemble_page(g, [
+        head('HiCoP — column-selected accessible chromatin contacts'),
+        '<main class="wrap" data-protocol-complete="true"><h1>HiCoP</h1>'
+        '<p>HiCoP combines contact ligation with silica-column enrichment of protein-free chromatin fragments.</p>'
+        '<p><a href="https://doi.org/10.1186/s13072-020-00348-6">Zhang et al., Epigenetics &amp; Chromatin (2020)</a> · <a href="01_hicop.html">Research note and evidence scope</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        readout,
+        '<p>Paired alignments enter contact calling. The study also converted paired alignments to single-end BAM records for its separate one-dimensional enrichment analysis.</p>',
+        panel(g.materials['hicop_library'].state.rows(), caption='INFERRED — retained DNA represented around a conditional MboI join. Complete genomic ends and occupied library arms remain open.'),
+        caveat('Silica-column selection takes place before crosslink reversal. Biotin affinity and column enrichment leave possible nonspecific products.'),
+        '<h2>Contact DNA to recovered library</h2>',
+        workflow_panel(molecular_walkthrough(g)),
+        '<details><summary>Conditional adapter contact and source scope</summary>',
+        panel(conditional_adapter_contact(g.steps['adapter_ligation'].geometry.scenes[0]).rows(),
+              caption='INFERRED — intended 3′ dA ends and a conditional compatible donor'),
+        '<p>The upstream fixation allocation remains open. Rao et al. Extended Experimental Procedures steps 42–51 supply end repair and dA tailing only. '
+        'The preceding CoP-only accessibility, Tn5, HiSeq and qPCR procedures describe a separate route.</p></details>',
+        '<details><summary>Full physical workflow and material fractions</summary>',
+        WorkflowSection('Source-qualified molecular workflow'),
+        '</details></main>',
+    ])
+
+
+if __name__ == '__main__':
+    selftest()

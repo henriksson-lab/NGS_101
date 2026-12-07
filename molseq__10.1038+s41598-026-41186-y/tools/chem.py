@@ -371,36 +371,18 @@ def indexed_library_reference():
     return Scene.duplex(final_parts,unpaired=tuple(seg.name+"'" for seg in final_parts if seg.is_role_token()),label='INFERRED — indexed DNA-library reference')
 
 def walkthrough(graph):
-    initial=Scene();initial.strand('rna',[role('RNA in plated U2OS/MEF cells; sequence unassigned')],label='Fixed adjacent cell populations')
-    w=Workflow(MolecularState('0 · Source U2OS/MEF preparation',tuple(initial.rows())),track_graph=False)
-    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
-    add('1 · Hybridize the phosphorylated polyT primer and wash',rt_binding(),
-        'INFERRED — minimum binding-site reference, not a complete cellular RNA',
-        'Fix cells with4%PFA/DPBS. Hybridize the source5′phosphorylated primer at1 µM in2×SSC,37°C overnight; wash twice in30%formamide/2×SSC at47°C30 min, then DPBS/water/SSC. Only the polyT binding portion pairs to poly(A); the capture handle and N20 window are nonbinding5′parts in this reference. N20 is not automatically a UMI.')
-    add('2 · Reverse transcribe with Maxima H Minus and the source TSO',graph.materials['rt_product'].state,
-        'INFERRED — root-bearing cDNA prefix; full RNA/switch product unassembled',
-        'RT is37°C overnight with10 U/µl MaximaHMinus, source2.5 µM TSO, dNTP mix and two distinct RNase inhibitors at600 U/ml each. The retained primer is not added a second time after washing. TSO ends rGrG+G; the terminal+G is LNA-G. RNA/cDNA occupancy and the complete switched junction remain unassembled; no RNA-removal step is inferred from this focused cDNA view.')
-    barcoded=Scene();barcoded.strand('cdna',[role('spatial letter chain; complete schedule unassembled',inferred=True,molecular_feature=feature('molseq.reference.spatial','spatial_barcode','unknown')),Segment('prior capture handle',HANDLE,inferred=True),role('continuing cDNA',inferred=True)],label='INFERRED — spatially written cDNA class')
-    add('3 · Write spatial letters with splints, ligase, light and washes',barcoded,
-        'INFERRED — reported barcode classes; detailed ROI history remains compound',
-        'Per source round:0.4 µM letters and splints,40 U/µl QuickLigase,1×buffer/0.1%Triton,1 h at room temperature in dark. Wash, then selected365 nm DMD exposure3 mW/mm² for30 s and wash again. The source names co-culture codesL1L3/L2L4; the complete chronological ROI/splint history is not inferred from those names. The separate21/42 local trace below explains the chemistry without claiming that full schedule.')
-    add('4 · Ligate the final SmartSeq3 tag and extract',graph.materials['extracted_solution'].state,
-        'INFERRED — recovered barcoded cDNA; final tag junction unresolved',
-        'The source adds the SmartSeq3 sequence after barcode writing, then extracts with50 µl water/0.1%Triton at93°C for4 min. Aspirate the DNA-containing solution and cool to room temperature; remaining cell/surface material is not implicitly sequenced. Exact final-tag splint/occupied junctions remain unassembled. The reference uses known primer ends and an unassigned barcode/RNA/switch interval.')
-    add('5 · LD-PCR with SmartSeq3 forward and TSO-related reverse primer',graph.materials['ld_pcr_product'].state,
-        'INFERRED — both source primer footprints checked on the reference',
-        'Use source SeqAmp and the cited TakaraSmartseqV4 instructions; exact historical programme/cycle count remains unassembled. SmartSeq3 primes the barcode side; LD reverse binds the copied TSO side. Source-source compatibility is checked on the declared conditional end reference, not a fabricated complete cellular transcript. Purify with0.8×AMPureXP.')
-    add('6 · Tagment; select barcode-side molecules by custom 5′enrichment PCR',graph.materials['enrich_product'].state,
-        'INFERRED — one tag-retaining copied-end reference; cut sites unassigned',
-        'The source names NexteraXT FC-131-1024, followed by a custom forward primer composed of the exact Nextera Read1 arm plus SmartSeq3 and a Nextera Read2 reverse primer. The3′SmartSeq3 portion selects tag-bearing material; its5′Nextera arm is initially an overhang. The reference shows a later bounded product class, not a complete first Tn5 integration/gap-fill reaction or all fragment fates. Purify again with0.8×AMPureXP.')
-    final=graph.materials['index_clean_kept'].state
-    add('7 · Add P5/i5/P7/i7 by a further source PCR; clean',final,
-        'INFERRED — final index-primer bodies and members remain unassigned',
-        'The main reports index-adding PCR after enrichment and another0.8×AMPure cleanup. Exact loaded index-primer polymers, members and run masks are not filled from a current Nextera kit. Those unassembled outer arms do not turn the N20 RT window into a sample index or UMI.')
-    add('8 · Select a loading contribution and sequence',final,
-        'INFERRED — same prepared DNA library; computational filtering follows acquisition',
-        'The source names MiSeqv3/MS-102-3001 as150-cycle and also says150paired-end reads. Both statements are retained; the exact mask is unassigned. Read1 is filtered for barcode content and the corresponding Read2 maps separately to mouse/human references. Barcode filtering and mapping are computation, not physical removal or degradation of library molecules.')
-    return w
+    initial = graph.materials['rt_product']
+    workflow = Workflow(MolecularState('cDNA after reverse transcription', tuple(initial.state.rows())), track_graph=False)
+    for material, title, note in (
+        ('spatial_barcoding_product', 'Write and expose the spatial letter chain', 'This representative retains the letters through uncaging. The complete spatial schedule is open.'),
+        ('extracted_solution', 'Recover tagged cDNA', 'The source adds the final SmartSeq3 tag. Its exact occupied join remains open.'),
+        ('ld_pcr_product', 'Amplify the recovered barcoded cDNA', 'Conditional local references show the two source primer footprints.'),
+        ('tagment_product', 'Tagment the amplified cDNA', 'Occupied adapter junctions remain open.'),
+        ('enrich_product', 'Select barcode-bearing fragments by 5′ enrichment PCR', 'The custom forward primer places the Nextera Read 1 arm before the existing tag.'),
+        ('library', 'Add outer library arms and recover the sequencing contribution', 'The sample index members and occupied read sites remain unassigned.'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows(), name=title, note=note)
+    return workflow
 
 
 def selftest():
@@ -454,21 +436,45 @@ def _publication_scope(g):
     return g.require_publishable()
 
 def render_page():
-    from page import head,caveat,table
+    from page import head, caveat, table
+    import seqprimers as sp
     from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph()
-    return assemble_page(g,[head('MOLseq'),'<main class="wrap" data-protocol-complete="true"><h1>MOLseq</h1><p>Light-controlled DNA-letter ligation records spatial selections on cDNA before transcriptome library preparation.</p><p><a href="https://doi.org/10.1038/s41598-026-41186-y">Defining published article</a> · <a href="01_molseq.html">Research note</a></p>',
-      caveat('Selected published U2OS/MEF spatial-transcriptome preparation. Whole occupied cellular RNA/cDNA, chronological letter/splint/ROI schedule, complete photocleavage byproducts, final PCR molecules and sequencing-primer landings remain unassembled. The L2-to-L4 trace follows a representative retained chain through the source-supported local joins and cleavage. The full spatial schedule remains unresolved.'),
-      caveat('INFERRED — the walkthrough uses source-derived molecular classes and conditional primer/local-interface references. It does not invent a full co-culture barcode schedule, cellular transcript, historical Tn5 reaction or exact final index recipe.'),
-      '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
-      '<h2>How one local letter extension works</h2>',workflow_panel(local_ligation_trace()),
-      '<h2>Known molecular parts</h2>',panel(primer_scene().rows(),caption='Whole source poly(T) primer; N20 purpose unassigned, not automatically a UMI'),
-      table(('Source part','Chemical scope'),tuple((k,letter(k).ordering)for k in ('L1','L2','L3','L4'))),
-      table(('Source splint','5′→3′ order'),[(name,'<code>'+seq+'</code>') for name,seq in SPLINTS.items()]),
-      table(('Source primer','5′→3′ whole ordering'),[(name,'<code>'+seq+'</code>')for name,seq in [('RT primer',RT_PRIMER),('TSO',TSO),('LD forward / SmartSeq3',SMART3),('LD reverse',LD_REVERSE),('5′enrichment forward',ENRICH_FORWARD),('5′enrichment reverse',ENRICH_REVERSE)]]),
-      '<p>The iSpPC linker is a non-nucleotide boundary. The source cleaved class retains the downstream letter with5′ phosphate; separated cap and incompletely processed classes are not silently erased. Letter identities are spatial barcode components.</p>',
-      '<h2>Published values retained</h2><p>Methods prints132nM Tris-HCl for the2x ligation buffer. This literal value is confirmed in the original PDF; its intended concentration remains unresolved and is not silently changed to mM. The source also names MiSeqv3(150-cycle) and “150 paired-end reads”; the precise run mask remains unassigned. The model does not normalize either statement into an inferred run.</p>',
-      '<details><summary>Full preparation and unresolved molecular transitions</summary>',WorkflowSection('Source physical workflow'),PlanLimitationSection('library'),'</details></main>'])
+    from protocol_views import assemble_page, WorkflowSection
 
-if __name__=='__main__':selftest()
+    g = protocol_graph()
+    plan = g.sequencing['library']
+    readout = sp.read_spec_table((
+        sp.read_spec('Read 1', 'unassigned', 'Spatial letter barcode used to select the corresponding read pair', 'extract'),
+        sp.read_spec('Read 2', 'unassigned', 'cDNA aligned separately to the mouse and human references', 'include'),
+    ), plan.limitation)
+    return assemble_page(g, [
+        head('MOLseq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>MOLseq</h1>'
+        '<p>Light-controlled DNA-letter ligation records spatial selections on cDNA before transcriptome library preparation.</p>'
+        '<p><a href="https://doi.org/10.1038/s41598-026-41186-y">Defining published article</a> · <a href="01_molseq.html">Research note</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        readout,
+        '<p>The Methods name a 150-cycle MiSeq kit and describe “150 paired-end reads.” '
+        'Neither statement establishes per-mate cycles. Read 1 filters the barcode and only the matched Read 2 is aligned. '
+        'The source leaves the N20 window in the RT primer without an assigned function.</p>',
+        panel(g.materials['library'].state.rows(), caption='INFERRED — representative recovered library with unassigned outer index sequences and occupied read contacts'),
+        caveat('The Methods give 132 nM Tris-HCl for the 2× ligation buffer. The original PDF gives the same value and the intended concentration remains unresolved.'),
+        '<h2>Barcoded cDNA to recovered library</h2>',
+        workflow_panel(walkthrough(g)),
+        '<details><summary>One representative letter extension</summary>',
+        workflow_panel(local_ligation_trace(), reference=True),
+        '</details>',
+        '<details><summary>Source oligos and cleavage boundaries</summary>',
+        panel(primer_scene().rows(), caption='Whole source poly(T) primer with an N20 window of unassigned function'),
+        panel(rt_binding().rows(), caption='INFERRED — minimal poly(A) contact for the RT primer'),
+        table(('Source part', 'Chemical scope'), tuple((name, letter(name).ordering) for name in ('L1', 'L2', 'L3', 'L4'))),
+        table(('Source splint', '5′→3′ order'), [(name, '<code>'+seq+'</code>') for name, seq in SPLINTS.items()]),
+        table(('Source primer', '5′→3′ whole ordering'), [(name, '<code>'+seq+'</code>') for name, seq in [('RT primer', RT_PRIMER), ('TSO', TSO), ('LD forward / SmartSeq3', SMART3), ('LD reverse', LD_REVERSE), ('5′ enrichment forward', ENRICH_FORWARD), ('5′ enrichment reverse', ENRICH_REVERSE)]]),
+        '<p>The iSpPC linker is a non-nucleotide boundary. The source cleaved class retains the downstream letter with a 5′ phosphate. The separated cap and incomplete classes remain distinct.</p></details>',
+        '<details><summary>Full preparation and unresolved molecular transitions</summary>',
+        WorkflowSection('Source physical workflow'), '</details></main>',
+    ])
+
+
+if __name__ == '__main__':
+    selftest()

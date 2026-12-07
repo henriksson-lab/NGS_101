@@ -239,17 +239,18 @@ towards the polyadenylation site.
 
 ## 5. Read layout and sequencing
 
-- **Read 1** (custom SP primer): reads barcode1, spacer1, barcode2, spacer2, barcode3,
-  `ACG`, UMI, `GAC` and the start of the dT 🟡 *(from the real reads, §2)*. The ten umis
-  example reads are all **68 nt** 🟡 — the only evidence for the read length, since
-  Illumina publishes none 🔴.
-- **Index 1** (standard Nextera i7 primer): **8 cycles**, the N7xx sample index. Nine of
+- **Read 1** (custom SP primer) carries the variable phase, three barcode blocks and
+  the `ACG`–UMI–`GAC` interval. [Romagnoli et al., Figure 1 and Implementation](https://doi.org/10.1186/s12864-018-5249-x)
+  documents this read structure and the extraction of identifiers for the matching
+  transcript read. The ten `umis` example reads are **68 nt** (§2).
+- **Index 1** carries the eight-base N7xx sample index. Nine of
   the ten example read headers carry `TAAGGCGA` (one has `TAAGGAGA`, one mismatch,
   presumably a read error) 🟡; `TAAGGCGA` matches the vendor N701 sample-sheet
-  index exactly 🟢. No Index 2.
-- **Read 2** (standard Nextera Read 2 primer): the cDNA, sense, starting at the Tn5 cut
-  🟡; its length is not established by the checked guide 🔴.
-- Illumina gives **no read lengths** in any document read 🔴; it requires Illumina
+  index exactly 🟢. The example headers establish the reported index width.
+- **Read 2** carries the transcript sequence. The cDNA orientation from the
+  tagmented end is inferred, and exact sequencing-primer landing remains open.
+- [Illumina kit specifications](https://emea.illumina.com/library-prep-array-kit-selector/kits-and-arrays/surecell-wta-3-library-prep-kit.html)
+  recommend **68 bases for Read 1 and 75 bases for Read 2**. The preparation guide requires Illumina
   Experiment Manager ≥ 1.13 / bcl2fastq ≥ 2.18 for "the appropriate UMI settings" and
   says SP is compatible "with this library and PhiX only" 🟢. Loading: NextSeq
   2.7–3 pM, HiSeq 2500 18–20 pM, HiSeq 3000/4000 350–400 pM, MiSeq 25–32 pM 🟢.
@@ -280,7 +281,7 @@ spacer2–UMI entirely (a truncated bead oligo or synthesis error).
 | Bead layout bc1·sp1·bc2·sp2·bc3·ACG·UMI·GAC·dT | — | yes (regex + reads) 🟡 |
 | Bead handle, TPP1, SP, spacer function, dT length, modifications | 🔴 | 🔴 |
 | Read 1 starts at barcode1 | — | **no**: a 0–3 nt offset precedes it 🟡 |
-| Read lengths | not given 🔴 | R1 = 68 nt in the ten example reads 🟡 |
+| Read lengths | R1 = 68 and R2 = 75 recommended, kit specifications 🟢 | R1 = 68 nt in the ten example reads 🟡 |
 
 ## 7. Open questions
 

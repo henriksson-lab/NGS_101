@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,feature,revcomp,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
 from dataclasses import replace
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -229,10 +229,13 @@ def protocol_graph():
     b.x = recovered
     b.aliquot('loading','Actualsequencingloadingallocation; amountunassigned')
     lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=b.x.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
-        acquired_roles=('Read 1',), read_lengths={'Read 1': 86},
-        limitation='The standard HepG2/PTBP1 replicate GSM7065962 has a single archived '
-                   '86-base NextSeq 550 read in SRR23628465. Original cycle mask and primer '
-                   'landing remain open. Other study platforms and low-input routes are separate.',
+        acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR23628465', (('Read 1', 86),), 'https://www.ncbi.nlm.nih.gov/sra/SRR23628465',
+        ),),
+        limitation='The original cycle mask and loaded primer remain unassigned for this '
+                   'standard HepG2/PTBP1 replicate. Acquisition for the low-input and tissue '
+                   'preparations is separate.',
     ))
     g.cover_source_item(SourceCoverage('proximity_scope','modelled','localize_rt'))
     g.cover_source_item(SourceCoverage('identifier_scope','modelled','adapter_ligate'))
@@ -273,71 +276,47 @@ def selftest():
     c.report()
 
 PAGE_FILE = 'artr_seq.html'
-def molecular_class(kind):
- sc=Scene()
- if kind in {'cell','targeted','hybrid'}:
-  sc.strand('rna',[role('native RNA near PTBP1; whole sequence unassembled',inferred=True)],label='INFERRED RNA context')
-  if kind=='targeted':sc.note('rna','Primary/secondary antibody association localizes pAG-RTase. Exact occupied protein/RNA/antibody geometry remains unassembled; proximity is not proof of direct RNA binding.')
- if kind in {'hybrid','cdna','captured','ligated'}:
-  parts=[Segment('RT primer handle',RT_ARM),Segment('random priming N10','N'*10,note='Source random priming bases, not molecular UMI'),
-         role('RNA-derived DNA copy; biotin-dU/dC positions unassembled',inferred=True)]
-  if kind=='ligated':parts += [replace(x,inferred=True)for x in oligo_scene('adapter').strands['oligo'].segs]
-  sc.strand('cdna',parts,rev=kind=='hybrid',mod3='SpC3'if kind=='ligated'else'',
-            label='INFERRED RNA/cDNA class'if kind=='hybrid'else'INFERRED cDNA class')
-  if kind=='hybrid':sc.note('cdna','Antiparallel RNA/cDNA hybrid class; exact random-priming register and occupied duplex are not drawn as established base pairs. The copied polymer is DNA, including deoxyuridine where supplied, not newly synthesized RNA.')
-  if kind=='captured':sc.note('cdna','Biotin-bearing cDNA is retained on preblocked C1 support. Exact biotin positions, background and blocker carryover remain unassembled.')
-  if kind=='ligated':sc.note('cdna','Intended cDNA3′OH to adapter5′P join. Adapter N8 is the UMI; the terminal SpC3 remains a nonnucleotide block. Complete occupied acceptor and sealed junction remain unassembled.')
- if kind=='library':
-  sc.strand('library',[role('unassembled amplified-library region',inferred=True),
-      role('source molecular UMI',length_bp=8,inferred=True,molecular_feature=oligo_scene('adapter').strands['oligo'].segs[0].feature),
-      role('other amplified-library region',inferred=True)],label='INFERRED library-role view')
-  sc.note('library','Functional inventory only: complete product/strand order, selected primer/index orders, UMI orientation and read-cycle positions remain unassembled. N10 random priming is not reassigned as the UMI.')
- return sc.rows()
-
-
-def molecular_walkthrough():
- w=Workflow(MolecularState('Standard 40,000-cell HepG2 / PTBP1 preparation',tuple(molecular_class('cell'))),track_graph=False)
- def step(title,kind,note):w.react(title,molecular_class(kind),name=title,note=note)
- step('1 · Fix, quench, permeabilize and block cells','cell',
-      '1.5% PFA 10 min at room temperature; 125 mM glycine 5 min, DPBS washes, 0.5% Triton on ice 10 min, then wash and block 30 min in 1 mg/ml BSA / 0.2 U/µl RNaseOUT. The selected standard preparation does not inherit the mouse-tissue or low-input RT-primer sample barcode.')
- step('2 · Primary/secondary antibodies recruit the pAG-RTase fusion','targeted',
-      'Stain PTBP1 primary for 1 h using manufacturer IF guidance or source 1:200 fallback, then secondary 1:500 for 30 min and pAG-RTase 10 nM for 30 min; three DPBS washes follow each staining step. The retained localized RTase performs the next reaction; no fresh independent RT enzyme is invented. Antibody proximity and fixation may include indirect RBP–RNA associations.')
- step('3 · INFERRED — in-situ RT copies nearby RNA with biotin-bearing DNA nucleotides','hybrid',
-      '2 µM adapter-N10 primer and source six-nucleotide mix: biotin-16-dUTP, biotin-16-dCTP, dTTP and dCTP each 0.05 mM; dATP/dGTP each 0.1 mM, RNaseOUT 1 U/µl, DPBS/3 mM MgCl₂. Incubate 37°C for 30 min. Exact final-volume convention for the mixture prepared in 50 µl buffer remains unassigned. N10 primes heterogeneous RNA; it is not a UMI. Biotin deoxyuridine is DNA chemistry, not RNA UTP.')
- step('4 · Chelate to stop RT, then image the labelled cells','hybrid',
-      '20 mM EDTA and 10 mM EGTA, 3 min at room temperature. Stain with Alexa488 anti-biotin antibody and Hoechst under the source schedule, then image. Imaging retains the physical sample for downstream extraction; it is not a destructive QC aliquot or an added DNA barcode.')
- step('5 · ProteinaseK extraction, then RNaseH / RNaseA-T1 digestion','cdna',
-      'ProteinaseK 1 mg/ml, 37°C for 2 h; phenol/chloroform pH8 recovery and ethanol concentration. Digest RNA with the source RNaseH and 1:20 RNaseA/T1 in 50 µl buffer, 37°C for 1 h. RNA digestion leaves the intended biotin-bearing cDNA class; it does not synthesize a second DNA strand, guarantee complete RNA removal or physically purify away all degradation products.')
- step('6 · Enrich biotin-cDNA on preblocked streptavidin C1 beads','captured',
-      'Preblock C1 stock 30 min at room temperature using 1 µg/µl each BSA, salmon-sperm DNA and yeast tRNA; allocate 10 µl prepared beads and capture 20 min at room temperature. Blockers are actual copresent molecules; an unreported preblock wash or perfect background removal is not inserted. Retained cDNA proceeds on beads.')
- step('7 · INFERRED — ligate the N8-UMI / 3′SpC3 DNA adapter','ligated',
-      'Suspend beads in 50 mM Tris pH7.5  / 10 mM MgCl₂  / 25% PEG8000  / 1 mM ATP, T4 RNA ligase1 at 1 U/µl and 5 µM source adapter; 25°C for 16 h. Despite the enzyme name, this selected substrate is cDNA. Source adapter5′P accepts the cDNA3′OH; the donor N8 supplies the molecular UMI and the opposite SpC3 is a nonnucleotide blocker. Whole occupied junctions and actual cDNA ends remain unassembled.')
- step('8 · Release with hot formamide and recover all 10 µl cDNA for PCR','ligated',
-      '95% formamide  / 10 mM EDTA pH8, 95°C for 10 min, followed by ethanol precipitation and dissolution in 10 µl water. This physically releases captured cDNA under harsh conditions; it is not a claim that biotin adducts are chemically removed or every molecule recovered. Residual beads/material remain distinct in the full graph.')
- step('9 · Q5 amplification for 13 cycles; select 180–400-bp library','library',
-      '40 µl PCR with all 10 µl cDNA, 1× NEBNext UltraII Q5 and 0.5 µM Illumina primers: 98°C for 30 s; 13 cycles of 98°C for 10 s / 60°C for 30 s / 65°C for 45 s; 65°C for 5 min. E7335S is a source example primer product, not an adopted complete sequence recipe. Select 180–400 bp on 6% Novex TBE gel. Exact primers/index members and complete amplicon/read geometry remain unassembled.')
- step('10 · Allocate library to the source Illumina sequencing endpoint','library',
-      'Source NextSeq550, NextSeq2000 or NovaSeq6000. Exact standard run lengths, index values and full UMI/read-cycle spans remain unresolved. The standard N10 RT-primer region remains random priming; eight-base UMI comes from the ligated adapter. Optional low-input/tissue barcode processing does not establish a cell barcode here.')
- return w
-
-
 def render_page():
-    from page import head,info
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    import seqprimers as sp
+    from chemdraw import panel, protocol_graph_panels
+    from page import head, info
+    from protocol_views import deposited_read_layouts, render_annotations
     from protocol_graph import AnnotationSlot
-    g=protocol_graph().require_publishable()
-    return assemble_page(g,[head('ARTR-seq'),'<div class="wrap" data-protocol-complete="true"><h1>ARTR-seq</h1>',
-      '<p>Antibodies position a protein A/G–reverse-transcriptase fusion near an RNA-binding protein. In-situ copying incorporates biotin-bearing DNA nucleotides; captured cDNA receives a UMI adapter and is amplified for sequencing.</p>',
-      info('Source: <a href="https://doi.org/10.1038/s41592-023-02146-w">Profiling of RNA-binding protein binding sites by in situ reverse transcription-based sequencing</a>, published Methods and Supplementary Information. This page selects the standard HepG2/PTBP1 preparation. Low-input, tissue, input-control and RNase-treatment variants are separate source branches. Prepared fusion-protein production is outside the selected library workflow.'),
-      '<h2>Step by step</h2><p>INFERRED — the source reaction classes distinguish antibody-localized copying, biotin-cDNA capture and later UMI addition. RNA sequence, occupied hybrids/biotin sites, sealed junctions and complete library/read geometry remain unassembled.</p>',
-      workflow_panel(molecular_walkthrough(),caption='Standard antibody-directed in-situ RT, cDNA affinity capture and library continuation'),
-      '<h2>Known primers and adapter</h2><p>The RT primer has ten random priming bases. They are not a UMI. The ligated DNA adapter has an eight-base molecular UMI, a 5′ phosphate and a nonnucleotide 3′ SpC3 block.</p>',
-      panel(oligo_scene('rt').rows(),caption='Source standard RT primer; N10 is random priming sequence.'),
-      panel(oligo_scene('adapter').rows(),caption='Source cDNA adapter; N8 is the molecular UMI. Only its local donor end is assembled.'),
-      '<h2>Preparation</h2><p>Fix and permeabilize cells, stain with primary and secondary antibodies, then bind and wash the pAG-RTase. The retained enzyme copies nearby RNA with six specified nucleotide classes. Image the labeled cells, digest protein and RNA, and capture biotin-bearing cDNA on preblocked streptavidin beads. Ligate the adapter, release cDNA with heated formamide, amplify all 10 µl of recovered cDNA for 13 cycles and select a 180–400-bp gel band.</p>',
-      info('Formaldehyde and antibody proximity can retain indirect interactions: a read does not by itself prove direct RBP–RNA contact. Whole occupied RNA/cDNA complexes, biotin positions, sealed junctions and primer landing remain unresolved. The source RT mixture is prepared in 50 µl buffer; its exact final-volume convention is not inferred. E7335S is an example primer product, not an adopted complete sequence recipe.'),
-      '<h2>Sequencing</h2><p>The publication uses NextSeq 550, NextSeq 2000 or NovaSeq 6000. For HepG2/PTBP1 replicate 1, <a href="https://www.ncbi.nlm.nih.gov/sra/SRR23628465">SRR23628465</a> archives a single 86-base NextSeq 550 read. The original run mask, index values and complete UMI cycle spans remain open. Optional tissue/low-input barcode processing does not establish a cell barcode in this selected standard preparation.</p>',PlanLimitationSection('library'),
-      '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published standard preparation'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
-      '<p><a href="01_artr-seq.html">Source notes and model limits</a></p></div>'])
+
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing['library']
+    return '\n'.join((
+        head('ARTR-seq'),
+        '<div class="wrap" data-protocol-complete="true"><h1>ARTR-seq</h1>',
+        '<p>Antibodies position reverse transcriptase near PTBP1 in HepG2 cells. '
+        'The copied RNA yields biotin-bearing cDNA for capture, adapter attachment and indexing. '
+        'A read can reflect indirect proximity in the fixed sample.</p>',
+        info('Standard preparation from the published <a href="https://doi.org/10.1038/s41592-023-02146-w">'
+             'ARTR-seq Methods and Supplementary Information</a>.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', 'unassigned', 'RNA-derived cDNA and adapter-borne 8-nt UMI',
+            plan.read_uses['Read 1'],
+        ),), 'The HepG2/PTBP1 replicate was deposited as a single NextSeq 550 read. The run mask, '
+             'primer landing and exact UMI position remain unassigned.'),
+        deposited_read_layouts(plan),
+        '<p>Processing moves the 8-nt UMI into the read name, removes adapters, and trims four '
+        'further bases from the 3′ end of the adapter-free read to limit random-primer mismatches. '
+        'The ten random bases in the RT primer have a separate priming role.</p>',
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — the loaded class preserves the adapter UMI. '
+                      'The surrounding widths and full strand order remain open.'),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, cls='long', collapse_precursors=True,
+                              first_view=(('library_gel_eluate', 'c1_bound'),)),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Source RT primer and UMI adapter</summary>',
+        panel(oligo_scene('rt').rows(), caption='Standard RT primer with ten random priming bases.'),
+        panel(oligo_scene('adapter').rows(), caption='Ligation adapter with the eight-base UMI, '
+                                                   '5′ phosphate and 3′ SpC3 block.'),
+        '</details>',
+        '<p><a href="01_artr-seq.html">Source notes and model limits</a></p></div>',
+    ))
+
+
 if __name__=='__main__':selftest()

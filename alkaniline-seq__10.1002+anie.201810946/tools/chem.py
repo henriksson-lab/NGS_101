@@ -39,9 +39,15 @@ FINAL_LIBRARY = Construct([
 FINAL_CAPTION = 'The informative read 5′ coordinate is one nucleotide downstream of the susceptible position.'
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
-SEQUENCING_INTRO = 'The 2018 article places the beginning of Read 1 at N+1; its exact historical primer and acquisition recipe remain outside this reconstruction.'
+SEQUENCING_INTRO = (
+    'Read 1 starts at N+1, the first nucleotide of the selected downstream RNA fragment. '
+    'The study maps reads end to end and counts those 5′ starts as evidence of cleavage at N.'
+)
 SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = ('Read 1 start semantics are source-positive. The earlier curation note reportsSR50, but the primary passages re-read here do not establish acquired cycles or exact primer sites. The later kit comparator does not supply an experimental run.')
+SEQUENCING_UNAVAILABLE = (
+    'The historical cycle count and loaded primer remain unassigned. '
+    'The later kit comparator shows a conditional primer contact.'
+)
 
 def _rna(label, parts, *, mod5='', mod3=''):
     scene = Scene()
@@ -197,8 +203,8 @@ def protocol_graph():
         (library,), geometry=PCRGeometry.unavailable(cdna.state, reason=
             'The shown precursor includes the RT-primer region. Actual 2018 PCR primer sequences and first-copy pairing remain open.'))
     g.declare_reviewed_scope((mix.id, 'library_mix_inventory', water.id), pcr_source)
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
-        limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(library, SequencingPlan(library=library.state, acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'}, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(('input','alkaline_condition','hydrolyse','phosphatase','dephosphorylate',
         'aniline_condition','aniline','adapter5','adapter3','ligase3','ligate3','ligated3','rt_primer','prime','primed','ligase5','ligate','rt_enzyme','rt',
         'library_forward','library_reverse','library_polymerase','library_pcr','library'), SOURCE)

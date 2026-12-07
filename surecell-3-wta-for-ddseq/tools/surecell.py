@@ -18,6 +18,8 @@ from pcr import PCRGeometry
 from protocol_graph import (Disposition,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,
                             StepKind,Terminal)
 
+RECOMMENDED_READ_LENGTHS = {"Read 1": 68, "Read 2": 75}
+
 
 def inferred(name: str, token: str, tag: str | None = None, **kw) -> Segment:
     """Create a visibly uncertain, non-sequence token for an unverified kit region."""
@@ -82,19 +84,6 @@ def schematic_duplex(con: Construct) -> Scene:
     """Pair known bases and explicitly exempt only non-sequence role placeholders."""
     unpaired = [s.name + "'" for s in con if s.placeholder]
     return Scene.duplex(list(con), unpaired=unpaired)
-
-
-def read_boundaries() -> tuple[tuple[str, str], ...]:
-    """Return only sequencing roles stated by the vendor guide."""
-    con = selected_fragment()
-    names = [s.name for s in con]
-    required = ["TPP1-selected end", "3' cDNA fragment", "N7xx adapter"]
-    if any(x not in names for x in required):
-        raise ValueError("SureCell construct lacks a required read-layout boundary")
-    return (
-        ("Read 1", "supplied custom Sequencing Primer SP; molecular start undisclosed"),
-        ("Index 1", "the selected N7xx adapter index"),
-    )
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -205,9 +194,12 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(waste,"SPB supernatant removed and discarded")
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
-        read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
+        read_lengths=RECOMMENDED_READ_LENGTHS, read_length_basis="recommended",
+        read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Read 2":"include"},
-        limitation="The checked kit guide requires custom Sequencing Primer SP but does not specify its bases or run lengths; instrument-specific primer guides remain unavailable."))
+        limitation="Illumina's SureCell kit specification recommends 68 and 75 bases. "
+                   "The preparation guide calls for custom Sequencing Primer SP on Read 1. "
+                   "Its landing sequence and the index cycle count remain unassigned."))
     graph.declare_reviewed_scope((
         "cells","barcode_beads","droplet_device","partition","reverse_transcriptase",
         "reverse_transcribe","droplet_disruptor","purification_beads","cleanup",

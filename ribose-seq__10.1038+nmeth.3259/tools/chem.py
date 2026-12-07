@@ -59,8 +59,6 @@ FINAL_LIBRARY=Construct((role('PCR2-derived end; circular amplification assembly
 FINAL_CAPTION='Role-level library with source-established eight-cycle UMI and printed Index1 example; full circular-PCR product is not declared sequence-exact.'
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE='MiSeq50-cycle single-end run; exact acquired index mask and loaded run-primer oligos are not assigned. PCR primers are source-known, but full circular-template PCR geometry remains unassembled.'
-SEQUENCING_ENDING='First8raw read cycles are UMI; remove them before alignment. The captured rNMP identity is the reverse complement of the first aligned base. The2019 Addendum changes flanking-context directionality, not this physical capture order.'
-READ_SPECS=(sp.read_spec('Read 1',50,'eight UMI cycles followed by reverse-complement genomic capture sequence','extract_then_include'),sp.read_spec('Index 1 (i7)','unassigned','printed six-base PCR1 index family; acquired mask unassigned','undetermined'))
 SOURCE_OLIGO_EXCEPTIONS={'short_adapter':'Rendered corrected Table8 has20-base Adaptor.S followed by-Am(amine). Shared scraper incorrectly consumes the A in Am as base21; local source test checks exact20-base-Am notation and long/PCR polymers.'}
 
 def adapter_scene():
@@ -255,30 +253,56 @@ def protocol_graph():
  g.declare_reviewed_scope(('datp','atp','nad','split_page','page_aliquot','select_pool_contribution','library_remainder','other_libraries','pool','select_loading','pool_remainder','loading_aliquot','dna','restriction_enzymes','fragments','restrict','klenow','a_tailed','a_tail','a_tail_cleanup_condition','a_tail_cleanup_retained','a_tail_cleanup_waste','a_tail_cleanup','long_adapter','short_adapter','adapters','anneal_adapters','t4_ligase','adapter_ligated','adapter_ligation','adapter_cleanup_condition','adapter_cleanup_retained','adapter_cleanup_waste','adapter_cleanup','alkali','cleaved','alkaline_cleave','alkali_cleanup_condition','alkali_cleanup_retained','alkali_cleanup_waste','alkali_cleanup','atrnl','circles','unclosed','close','post_atrnl_condition','post_atrnl_circles','post_atrnl_linear','post_atrnl_waste','post_atrnl_cleanup','t5','exonuclease_resistant','digest_linear','tpt1','dephosphorylated','remove_2prime_phosphate','circle_cleanup_condition','circle_cleanup_retained','circle_cleanup_waste','circle_cleanup','pcr1','pcr2','polymerase','amplified','pcr','final_cleanup_condition','final_cleanup_retained','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
+def capture_walkthrough(graph):
+ from chemdraw import MolecularState,Workflow
+
+ states=graph.materials
+ workflow=Workflow(MolecularState('A-tailed genomic fragments',
+                                  tuple(states['a_tail_cleanup_retained'].state.rows())),
+                   track_graph=False)
+ for action, key, title in (
+     ('Attach the UMI-bearing adapter', 'adapter_ligated', 'Adapter-bearing DNA duplex'),
+     ('Cleavage at an embedded ribonucleotide exposes the capture end', 'cleaved',
+      'Linear strand with the terminal ribonucleotide'),
+     ('AtRNL closes compatible strands', 'circles', 'Circle with residual 2′ phosphate'),
+     ('T5 digests unclosed strands', 'exonuclease_resistant', 'Retained circles and digestion products'),
+     ('Tpt1 removes the junction phosphate', 'dephosphorylated', 'Circle ready for amplification'),
+ ):
+  workflow.react(action,states[key].state.rows(),name=title)
+ library=states['final_cleanup_retained'].state
+ workflow.react('Amplify and recover the library',molecule(library.name,tuple(library)).rows(),
+                name='Library with assigned read content and partial molecular geometry')
+ return workflow
+
+
 def render_page():
  from page import head,info
  from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
+ plan=g.sequencing['loaded_library']
  return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{TITLE}</h1>',f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',info(SOURCE),
-  '<h2>Capture the DNA next to an embedded ribonucleotide</h2>',
-  '<p>Ribose-seq attaches UMI-bearing adapters to restriction fragments, then cleaves DNA at embedded ribonucleotides with alkali. AtRNL closes compatible single-stranded fragments. T5 digests unclosed DNA; Tpt1 removes the residual junction phosphate before PCR.</p>',
+  '<p>Ribose-seq captures the DNA immediately upstream of an embedded ribonucleotide in a circle. PCR copies that circle for sequencing.</p>',
+  '<h2>Sequencing readout</h2>',
+  sp.read_spec_table((sp.read_spec('Read 1',plan.read_lengths['Read 1'],
+      'First eight bases are the UMI. The remaining bases report the captured genomic strand in reverse-complement orientation.',
+      'extract_then_include'),),
+      'Illumina MiSeq single-end. The first aligned base after UMI removal identifies the captured ribonucleotide by its complement.'),
+  '<p>The six-base index shown is one printed PCR.1 order. Exact acquired index cycles, loaded sequencing primers and full circular-PCR geometry remain open.</p>',
   info(CAVEAT),
-  '<h2>Source revision and molecular scope</h2>',
-  '<p>The preparation is declared from the associated 2015 author manuscript and the corrected publisher supplement. The 2019 Addendum corrects upstream/downstream sequence-context plots, Table4 and reverse-strand analysis offsets. The uncorrected directional claims are excluded; complete accepted/final-version equivalence is not asserted. The addendum text rechecked in this pass is an associated manuscript.</p>',
-  '<p>AtRNL-compatible cyclic-phosphate/2-prime-phosphate end classes and the residual junction2-prime phosphate remain distinct from a free3-primeOH substrate. The exact circular-PCR product and genomic coordinates are unassembled. Index1 is a printed primer reference choice, not a claim that every experimental sample used it.</p>',
-  '<h2>Known adapter and primer orders</h2>','<seq>'+''.join(oligos())+'</seq>',
+  '<p>The 2019 Addendum corrects upstream/downstream sequence-context plots, Table 4 and reverse-strand analysis offsets. The read interpretation here follows that correction.</p>',
+  '<h2>How the captured DNA becomes a library</h2>',
+  workflow_panel(capture_walkthrough(g)),
+  '<details><summary>Known adapter and primer orders</summary><seq>'+''.join(oligos())+'</seq>',
   panel(adapter_scene().rows(),caption='Source-exact adapter common-arm pairing and3-primeT overhang. Adaptor.S has twenty nucleotides and a non-nucleotide3-prime amine; the source5-prime phosphates are retained.'),
-  '<h2>Sequencing and stock boundaries</h2>',
-  sp.unresolved_read_content_table(
-      g.sequencing['loaded_library'].library, g.sequencing['loaded_library'].limitation,
-      g.sequencing['loaded_library'].read_lengths, g.sequencing['loaded_library'].acquired_roles,
-      declared_only=True, read_uses=g.sequencing['loaded_library'].read_uses),
-  '<p>The six-base printed index family is known; the acquired index mask and exact loaded sequencing-primer molecules remain unassigned. PAGE analytical material is separated from retained library material. Equimolar pool contributions and final loading aliquots have explicit untransferred remainders; amounts and other pool members are unassigned.</p>',
+  '</details>',
+  '<details><summary>Full preparation, pooling, loading and reference contacts</summary>',
+  '<p>The workflow follows the associated 2015 manuscript and the corrected publisher supplement. Complete accepted/final-version equivalence remains unverified.</p>',
   WorkflowSection('Full preparation and molecular validation'),
-  '<h2>Analytical PAGE</h2>',
+  AnnotationSlot('after_workflow'),'</details>',
+  '<details><summary>Independent analytical PAGE aliquot</summary>',
   workflow_panel(workflow_from_protocol_graph(g, 'page_imaged', stop_steps={'split_page'})),
-  AnnotationSlot('after_workflow'),'</div>'))
+  '</details></div>'))
 
 def selftest():
  import re

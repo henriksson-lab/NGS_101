@@ -255,7 +255,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("allocate_loading_qc", phix.id, balance_control.id, "pool_with_controls", loaded.id),
                                  sequencing_source)
     graph.sequence(loaded, SequencingPlan(
-        library=final, primers=tuple(SEQ_PRIMERS),
+        library=sequencing_stock.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         read_length_basis="recommended",
         limitation="Protocol Exchange step 29 gives this custom HiSeq 2500 recipe for the "

@@ -200,7 +200,7 @@ def protocol_graph() -> ProtocolGraph:
                 (library, excluded), changes_molecule=False, source=workup_source)
     graph.discard(excluded, "The initial supernatant, washes and beads are outside the final eluate.")
     graph.sequence(library,SequencingPlan(
-        library=final,primers=tuple(SEQ_PRIMERS),
+        library=library.state,primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
         read_lengths=READ_LENGTHS,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",

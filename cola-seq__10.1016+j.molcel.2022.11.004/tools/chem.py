@@ -386,6 +386,7 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": READ_LENGTH, "Read 2": READ_LENGTH},
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Accepted manuscript reports paired-end 100-base reads. Study index assignment "
                    "and acquisition, complete primer landing and product geometry remain open."))
     g.add_source_item(SourceItem('accepted_main',AUTHORITY,'Actual source-positive preparation, not proof of final-version equivalence.'))
@@ -451,23 +452,62 @@ def _publication_coverage(g):
  _cover_reviewed_targets(g,SOURCE_TARGETS)
  return g.require_publishable()
 
+def library_walkthrough(graph):
+    from chemdraw import MolecularState, Workflow
+
+    start = graph.materials['library_rna_selected']
+    workflow = Workflow(MolecularState('Enriched chromatin-associated RNA for library preparation',
+                                       tuple(start.state.rows())), track_graph=False)
+    stages = (
+        ('adapter_ligate_product', 'Attach the 3′ adapter and its six-base UMI',
+         'Adapter-bearing RNA'),
+        ('rt_product', 'Copy the RNA and adapter from the V3 RT primer',
+         'INFERRED — first-strand cDNA'),
+        ('circle_product', 'Close the recovered single-stranded cDNA',
+         'Circular cDNA prepared for PCR'),
+        ('pcr_product', 'Amplify the cDNA and add the sample index',
+         'INFERRED — PCR library with checked local forward contact'),
+        ('gel_kept', 'Select and recover the amplified library',
+         'Gel-recovered library before sequencing allocation'),
+    )
+    for material, action, label in stages:
+        workflow.react(action, graph.materials[material].state.rows(), name=label)
+    return workflow
+
+
 def render_page():
+ import seqprimers as sp
  from page import head,caveat,table
- from chemdraw import panel
+ from chemdraw import panel,workflow_panel
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
+ plan=g.sequencing['library']
  return assemble_page(g,[head('CoLa-seq — chromatin-associated RNA lariat enrichment'),
  '<main class="wrap" data-protocol-complete="true"><h1>CoLa-seq</h1><p>Chromatin-associated RNA is depleted of abundant transcripts and enriched for lariat species. Adapter ligation and reverse transcription turn the surviving RNA into cDNA libraries that report lariat-associated read starts.</p><p><a href="https://doi.org/10.1016/j.molcel.2022.11.004">Zeng et al., Molecular Cell</a> · <a href="01_cola-seq.html">Research note and evidence scope</a></p>',
  caveat(f'<strong>Accepted-manuscript preparation.</strong> This page is qualified to NIHMS1854138/PMC10448999. Full equivalence to the final publication is unverified. <a href="{TABLE_S5}">Published Table S5</a> supplies the oligo stock orders. The RT contact is a sequence-derived local view. Actual RNA sequences, branch coordinates and whole circle-to-library geometry remain open. Enrichment is not assumed to produce exclusively lariats.'),
- '<h2>Library preparation</h2>', WorkflowSection('Accepted-source preparation'),
- '<h2>Read setup</h2><p>Illumina HiSeq4000, paired-end 100 bases. Sample indices are introduced by reverse PCR primers; the six-base family is known. Member assignments and index-read acquisition remain open. Branchpoint-adjacent read starts are a source-specific observed readout, not a generic guarantee that every reverse transcriptase stops at every RNA branch.</p>',
+ '<h2>Sequencing readout</h2>',
+ sp.read_spec_table(
+     (sp.read_spec(role, plan.read_lengths[role], 'RNA-derived cDNA in the aligned read pair',
+                   plan.read_uses[role]) for role in plan.acquired_roles),
+     'HiSeq 4000 paired-end. Read starts near branchpoints are used to map the lariat branch. '
+     'The mate-specific primer and UMI cycle positions remain unassigned.',
+ ),
+ '<p>Processing moves the six-base UMI into the read name and removes adapters before alignment. '
+ 'Reverse PCR primers carry a separate six-base sample index. Study assignments and index '
+ 'acquisition remain open.</p>',
+ panel(g.materials['library'].state.rows(),
+       caption='INFERRED — the loaded class includes source-ordered primer regions. '
+               'The complete amplicon and UMI position remain open.'),
+ '<h2>Library preparation</h2>', workflow_panel(library_walkthrough(g)),
  '<h2>Source limits</h2><p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Table S4 depletion-set implementation and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p>',
  '<details><summary>Written preparation and supporting molecular views</summary>',
  '<h2>Preparation</h2><ol><li>Fractionate K562 cells with cold, EDTA-containing buffers and recover chromatin-associated RNA. Keep the cytoplasmic and nucleoplasmic fractions separate, with actual QC allocations.</li><li>Remove short RNA, deplete rRNA and abundant ncRNAs, and retain the RNA supernatant after C1 capture of biotinylated depletion probes.</li><li>Apply RppH followed by Terminator 5′→3′ exonuclease, then repeat size selection. Allocate approximately 500 ng enriched RNA for library preparation.</li><li>Ligate a preadenylated adapter carrying a six-base UMI to RNA 3′ ends; reverse transcribe with SSIII. Remove excess primer and hydrolyze RNA with the source EDTA/NaOH additions.</li><li>Clean and circularize cDNA; amplify with Phusion for 15–18 cycles, select 175–750 bp DNA on a 6% TBE gel, and sequence a selected 3 nM library allocation.</li></ol>',
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('RNA lariat','A 2′–5′ phosphodiester branch links the intron 5′ end to an internal branch nucleotide, with a 3′ tail. Actual genomic sequence and branch position are unassigned.'),('RppH then Terminator','Source decapping/exonuclease enrichment; Terminator is not RNase R. Short-lariat loss and other surviving RNA classes remain possible.'),('Preadenylated adapter with N6 UMI','The six random bases are a source-defined molecular identifier. Published Table S5 gives the adapter body and 3′ ddC.'),('Circular cDNA','Source-positive CircLigase substrate/product class; complete circle junction and PCR landing sites remain unresolved.'))),
  panel(adapter_scene().rows(),caption='Table S5 3′ ligation adapter, in the preadenylated state from the methods'),
  panel(rt_scene(bound=True).rows(),caption='INFERRED — local RT contact and internal spacer'),
- AnnotationSlot.AFTER_WORKFLOW, '</details></main>'])
+ AnnotationSlot.AFTER_WORKFLOW, '</details>',
+ '<details><summary>Full accepted-source preparation and material outcomes</summary>',
+ WorkflowSection('Accepted-source preparation'), '</details></main>'])
 
 if __name__=='__main__':
     out=Path(__file__).resolve().parents[1]/'lariat_example.svg'

@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
+import seqprimers as sp
 from chemdraw import Construct, Row, Scene, circle_rows, complement_segments, feature, revcomp, strand_row
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
 from protocol_model import Drawing
@@ -18,7 +19,13 @@ SUMMARY = "An indexed double-stranded library is denatured, one strand is splint
 CAVEAT = "INFERRED — the displayed strand is a representative MGIEasy UDB input. MGI prints both trimming motifs; their placement in the strand follows the forward and reverse read directions. The distal termini, index assignment, selected strand and splint register remain open. The circularization kit also accepts other MGI dual-barcode inputs. Its endpoint is purified ssCir DNA; DNA-nanoball formation belongs to the downstream DNBSEQ platform."
 SEQ_PRIMERS = ()
 FINAL_LIBRARY = None
-SEQUENCING_ENDING = "A DNBSEQ sequencing primer anneals to the repeated adapter site within each DNA nanoball. Because rolling-circle replication creates many tandem copies of the same ssDNA circle, every repeat presents the same primer site and insert boundary to cPAS sequencing. The checked manuals do not give the sequencing-primer bases, so the binding geometry uses a placeholder."
+SEQUENCING_ENDING = ("The circularization kit delivers purified single-stranded circles. "
+                     "Downstream DNBSEQ sequencing copies each retained circle into a tandem "
+                     "array with the same adapter and insert boundaries in each repeat. "
+                     "The exact cPAS primer site and instrument run recipe remain unassigned.")
+READ_SPECS = (sp.read_spec("Sequencing output", "instrument-dependent",
+                          "Insert sequence and sample identifiers from repeated library units",
+                          "undetermined"),)
 
 FORWARD_FILTER = "AAGTCGGAGGCCAAGCGGTCTTAGGAAGACAA"
 REVERSE_FILTER = "AAGTCGGATCGTAGCCATGTCGTTCTGTGAGCCAAGGAGTTG"

@@ -202,6 +202,8 @@ surecell-3-wta-for-ddseq	https://support.illumina.com/content/dam/illumina-suppo
 surecell-3-wta-for-ddseq	scg:data/ddSEQ_3pRNA/*	Bio-Rad ddSEQ 3' scRNA kit guide and bead structures (scg_lib_structs mirror)	successor kit on the same ddSEQ bead chemistry
 surecell-3-wta-for-ddseq	https://raw.githubusercontent.com/vals/umis/master/examples/SureCell/transform.json	umis read-parsing regex for SureCell	independent check of the bead read layout
 surecell-3-wta-for-ddseq	https://raw.githubusercontent.com/vals/umis/master/examples/SureCell/barcodes.txt	umis SureCell bead barcode 6-mers	barcode whitelist
+surecell-3-wta-for-ddseq	https://emea.illumina.com/library-prep-array-kit-selector/kits-and-arrays/surecell-wta-3-library-prep-kit.html	Illumina SureCell WTA 3′ kit specifications	Project Recommendations lists the two template read lengths.
+surecell-3-wta-for-ddseq	doi:10.1186/s12864-018-5249-x	Romagnoli et al. ddSeeker article	Figure 1 and Implementation describe the original SureCell read organization and processing.
 dscatac-seq__10.1038+s41587-019-0147-6	scg:data/ddSEQ_3pRNA/Bio-Rad_ddSEQ_3p_scRNA_bead_structures.xlsx	Bio-Rad ddSEQ bead structures (scg_lib_structs mirror)	same Bio-Rad bead platform
 dscatac-seq__10.1038+s41587-019-0147-6	https://www.bio-rad.com/webroot/web/pdf/lsr/literature/10000106678.pdf	Bio-Rad ddSEQ Single-Cell ATAC-Seq Library Prep Kit User Guide 10000106678	Defining paper points here for complete chemistry and custom Read 1 primer; vendor guide names reagent 16005986 but does not print its bases.
 dsciatac-seq__10.1038+s41587-019-0147-6	scg:data/ddSEQ_3pRNA/Bio-Rad_ddSEQ_3p_scRNA_bead_structures.xlsx	Bio-Rad ddSEQ bead structures (scg_lib_structs mirror)	same Bio-Rad bead platform

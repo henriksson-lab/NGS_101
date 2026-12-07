@@ -357,63 +357,56 @@ def molecular_class(kind,*,substrate='chromatin DNA interval'):
     return sc
 
 
-def presentation_workflows():
-    def begin(kind,name):return Workflow(MolecularState(name,tuple(molecular_class(kind).rows())),track_graph=False)
-    def step(w,title,kind,name,note,*,substrate='chromatin DNA interval'):
-        sc=molecular_class(kind,substrate=substrate);sc.note('top'if kind=='tagged'else'bottom'if kind in {'dna','cdna','indexed'}else'rna',name)
-        w.react(title,sc.rows(),name=name,note=note)
-    shared=begin('precomplex','INFERRED — cellular DNA / RNA before crosslinking')
-    step(shared,'1 · HCT116 / 5-FU treatment; FA then EGS crosslinking','complex','Associations stabilized; DNA and RNA are not ligated together',
-         'Selected source route uses 375 µM 5-FU for 9 h, 1% formaldehyde then 2 mM EGS, separate glycine quenches and washes. The source Figure1 supplies this association-level topology, not crosslink atom coordinates.')
-    step(shared,'2 · Lyse nuclei, sonicate three tubes, recombine and preclear','complex','Fragmented chromatin complexes; retain separate input QC controls',
-         'The source sonicates three actual 1 ml tubes and recombines them. Two 10 µl input aliquots are reserved for DNA and RNA QC before anti-p53 capture; they are not physically added back to the production libraries.')
-    step(shared,'3 · Anti-p53 / Protein G immunoprecipitation and washes','captured','Retain the antibody-enriched complex preparation',
-         'Source anti-p53 binds Protein G support before IP. Wash low-salt, high-salt and TE, then allocate beads into separate DNA, RNA and proteomics tubes. The same initial enrichment does not imply that a DNA read is physically paired to an RNA read.')
-    dna=begin('captured','DNA allocation from the captured-complex preparation')
-    step(dna,'4D · Proteinase K and overnight 65°C decrosslinking; recover DNA','dna','DNA is now the library substrate; RNA and protein are not sequencing adapters',
-         'Magnetically remove the original IP beads, purify with the source DNA column, and quantify. Input DNA QC follows a separate source allocation; do not substitute its measured yield or Tn5 amount for the production sample.')
-    step(dna,'5D · Source-calibrated Tn5 tagmentation','tagged','INFERRED — adapter-tagged DNA fragment class',
-         'Source Tn5 testing uses 4 ng DNA at 55°C for 10 min, followed by SDS release. Testing is used to establish a suitable production condition; the test amount is not an invented optimized production dose. Adapter sequences, occupied ends and gap repair remain unassembled.')
-    step(dna,'6D · SDS release, index one / index two PCR, double size selection','indexed','INFERRED — separate indexed DNA-library class',
-         'Source test programme: 72°C 3 min, 98°C 30 s; eight cycles 98°C 15 s / 60°C 30 s / 72°C 3 min; 72°C 5 min. Production follows suitable tested conditions. Retain the first 0.61× bead supernatant, then add 19 µl beads relative to the original 100 µl preparation and retain the bead fraction. Sequence DNA as PE150; full primers and read landing remain unresolved.')
-    rna=begin('captured','Separate RNA allocation; not the DNA-library tube')
-    step(rna,'4R · Proteinase K at 50°C; heat / TRIzol and column recovery','rna','Purified RNA after DNase, without a new barcode or adapter',
-         'The RNA route differs from the overnight DNA decrosslinking: source Proteinase K at 50°C for 45 min, 95°C for 10 min, TRIzol/chloroform, ethanol and column recovery. On-column DNase removes DNA; the source retains and reapplies the first RWT flow-through once.')
-    step(rna,'5R · Random hexamers and SuperScript III first-strand synthesis','hybrid','INFERRED — RNA-template / first-cDNA class, not an RNA–DNA covalent join',
-         'Add random hexamers and dNTPs; 65°C 5 min then ice. The source RT reaction uses 25°C 10 min and 50°C 50 min. Primers provide extendable DNA 3′ ends. Exact occupied sites and individual cDNA lengths remain unknown; random-primer positions are not molecule identifiers.')
-    step(rna,'6R · RNase H, E. coli DNA polymerase I and DNA ligase','cdna','INFERRED — double-stranded cDNA for subsequent tagmentation',
-         'Second-strand synthesis at 16°C for 2 h combines RNase H, polymerase I, ligase and dNTPs. T4 DNA polymerase acts at 12°C for 15 min before EDTA quenching. The selected downstream molecule represents blunt-ended cDNA. Residual RNA and the full population of DNA ends remain open.')
-    step(rna,'7R · Purify cDNA; source-calibrated Tn5 tagmentation','tagged','INFERRED — RNA-derived adapter-tagged dsDNA class',
-         'The paper explicitly reuses its DNA tagmentation/library procedure on purified dsDNA cDNA. Input-derived cDNA tests are controls; they are not pooled into the RNA production library. This does not establish canonical Nextera adapter identities.',substrate='RNA-derived cDNA fragment')
-    step(rna,'8R · Index PCR, double size selection and PE150 sequencing','indexed','INFERRED — separate RNA-derived DNA library; no physical DNA/RNA library pool asserted',
-         'Use source index-primer functions and tested tagmentation/PCR conditions, followed by the two bead selections. Each branch is sequenced as a DNA library on NovaSeq6000 PE150. A shared original capture does not make corresponding DNA/RNA reads a paired molecular observation.',substrate='RNA-derived cDNA fragment')
-    return shared,dna,rna
+def presentation_workflow(graph, initial, transitions):
+    material = graph.materials[initial]
+    workflow = Workflow(MolecularState(material.label, tuple(material.state.rows())), track_graph=False)
+    for endpoint, title in transitions:
+        state = graph.materials[endpoint]
+        workflow.react(title, state.state.rows(), name=state.label)
+    return workflow
 
 
 def render_page():
-    from page import head,info,caveat,table
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph()
-    branches=table(('Fraction','Preparation and endpoint'),(
-        ('Captured DNA','Proteinase K / overnight at 65°C workup, DNA purification, source-calibrated Tn5/PCR and two-stage bead selection; NovaSeq DNA library.'),
-        ('Captured RNA','Milder 50°C proteinase treatment, heat/TRIzol and column workup, DNase, random-hexamer RT and second-strand cDNA synthesis; separate Tn5/PCR RNA-derived library.'),
-        ('Captured protein','A separate LC-MS/MS allocation. Its detailed proteomics continuation is outside this DNA/RNA model.'),
+    import seqprimers as sp
+    from page import head, info, caveat
+    from protocol_views import assemble_page, WorkflowSection
+
+    g = protocol_graph()
+    plan = g.sequencing['dna_library']
+    readout = sp.read_spec_table(
+        (sp.read_spec(role, plan.read_lengths[role], 'Chromatin DNA or cDNA, depending on the separately prepared library', 'include')
+         for role in plan.acquired_roles),
+        'The published Methods specify NovaSeq 6000 paired-end 150 bases for each physical library. Index acquisition and primer landing remain unassigned.',
+    )
+    dna = presentation_workflow(g, 'dna_tag_product', (
+        ('dna_pcr_product', 'Amplify the adapter-bearing DNA with index primers'),
+        ('dna_first_supernatant', 'Retain the first bead-selection supernatant'),
+        ('dna_library', 'Recover the second bead-bound fraction and the sequencing contribution'),
     ))
-    reads=table(('Library','R1 cycles','R2 cycles'),[(name.replace('_library','').upper(),str(plan.read_lengths['Read 1']),str(plan.read_lengths['Read 2']))for name,plan in g.sequencing.items()])
-    return assemble_page(g,[head('TF-chRDP — joint capture, separate DNA/RNA libraries'),
+    rna = presentation_workflow(g, 'rna_rt_product', (
+        ('rna_t4pol_product', 'Make and finish double-stranded cDNA'),
+        ('rna_tag_product', 'Tag the recovered cDNA'),
+        ('rna_pcr_product', 'Amplify the adapter-bearing cDNA with index primers'),
+        ('rna_library', 'Retain the first supernatant, then recover the second bead-bound library'),
+    ))
+    return assemble_page(g, [
+        head('TF-chRDP — joint capture, separate DNA/RNA libraries'),
         '<main class="wrap" data-protocol-complete="true"><h1>TF-chRDP</h1>',
         info('<a href="https://doi.org/10.3389/fcell.2025.1561540">Ning et al., Frontiers in Cell and Developmental Biology (2025)</a> · <a href="01_tf-chrdp.html">Research notes</a>'),
-        '<p>Capture transcription-factor-associated chromatin complexes once, then divide them into DNA, RNA and protein fractions. This page follows the published HCT116/5-FU/p53 preparation.</p>',
-        caveat('The source-supported preparation and physical fractions are represented. The PCR view shows an inferred N501 index example from the named Vazyme TD202 kit. Complete substrates, crosslinks, loaded adapters, full index primers and occupied read sites remain unassembled. The optimized production Tn5 amount is unassigned; the DNA-control test dose is kept as a reference.'),
-        '<h2>Step by step: shared capture, then two independent DNA-library routes</h2>',
-        '<p>The visible molecular classes below follow published Figure1 and Methods3.1–3.18. All bracketed bodies are inferred class geometry, not invented sequences or occupied binding sites. Exact RNA/DNA contacts, adapter transfer and finishing chemistry remain limited as recorded in the process graph.</p>',
-        *(workflow_panel(w,caption=caption)for w,caption in zip(presentation_workflows(),('Shared anti-p53 capture: DNA/RNA associations, not a covalent sequencing chimera','DNA branch: decrosslink, purify, tagment and index','RNA branch: recover RNA, make both DNA strands, then tagment and index'))),
-        '<h2>Separate downstream preparations</h2>',branches,
-        '<h2>Library construction</h2><p>The source explicitly reuses its DNA tagmentation/PCR procedure for RNA-derived double-stranded cDNA. The same actual transposome inventory supplies catalyst and adapter classes; the actual PCR master mix supplies enzyme, nucleotide and buffer classes. Full adapter and index-primer orders remain unresolved.</p>',
-        '<p>Production libraries retain the first 0.61× bead-selection supernatant, then add 19 µl more beads relative to the original 100 µl preparation and retain the bead-bound fraction. Input-derived test reactions and analytical aliquots stay separate from the sequencing endpoints.</p>',
-        '<h2>Read setup</h2><p>Illumina NovaSeq 6000, paired-end 150 bases, for each of the independent DNA and RNA-derived libraries. The model does not assert a physical pool between them.</p>',reads,
-        PlanLimitationSection('dna_library'),PlanLimitationSection('rna_library'),
-        '<details><summary>Detailed workflow, controls and unresolved chemistry</summary>',WorkflowSection('Source-qualified capture and library workflows'),'</details></main>'])
+        '<p>The published HCT116 preparation captures transcription-factor-associated complexes and then separates DNA, RNA and protein fractions.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        readout,
+        '<p>Both mates sequence their own DNA or RNA-derived library. Chromatin DNA and RNA-derived cDNA come from independent fractions. The protein fraction goes to LC-MS/MS.</p>',
+        caveat('INFERRED — the displayed PCR product uses a representative N501 sequence from the named Vazyme TD202 kit. The selected index, transferred adapters and occupied primer sites remain open. The input-derived test dose does not establish a production Tn5 amount.'),
+        '<h2>Tagged chromatin DNA to recovered library</h2>',
+        workflow_panel(dna),
+        '<details><summary>Independent RNA-derived library</summary>',
+        workflow_panel(rna),
+        '</details>',
+        '<details><summary>Shared capture, controls and full physical workflows</summary>',
+        WorkflowSection('Source-qualified capture and library workflows'),
+        '</details></main>',
+    ])
 
 
 def selftest():

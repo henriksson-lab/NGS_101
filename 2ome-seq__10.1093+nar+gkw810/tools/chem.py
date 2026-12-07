@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, MolecularState, Workflow, workflow_panel
 from protocol_model import role
+from seqprimers import read_spec, read_spec_table
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -83,39 +84,6 @@ def primer_copy_reference(template_state):
     return first, second
 
 
-def walkthrough(arm):
-    if arm not in ('high','low'):raise ValueError('Choose the source high/low branch')
-    initial=Scene();initial.strand('rna',[role('total RNA plus optional synthetic spike-ins')],label='Source2µg allocation; '+arm+'dNTP')
-    w=Workflow(MolecularState('0 · Separate '+arm+'-dNTP RNA preparation',tuple(initial.rows())),track_graph=False)
-    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
-    add('1 · Supply the RA3-handle random-hexamer RT primer',inventory('rt'),
-        'Whole source primer; no fragmentation in Method1',
-        'Allocate2µg total RNA to this library; where used add100ng of the source in-vitro RNA spike pool. High and low are separate physical preparations, not sequential treatments of the same cDNA. The primer is the reverse complement of TruSeq small-RNA RA3 followed by a primingN6; N6 is not an identifier/UMI. Specific priming sites and spike-mixture composition remain unassigned in this model.')
-    add('2 · AMV RT at '+('1mM' if arm=='high' else '0.004mM')+' dNTP',cdna_class(template_retained=True),
-        'INFERRED — primer-derived cDNA end class; exact stops unassigned',
-        '20µl reaction,0.5U/µl AMV,42°C30min. Concentrations are source-stated; per-base-versus-total convention remains unassigned. '+
-        ('This is the high-dNTP processivity comparison, not a guarantee of complete readthrough at every modified or structured site.' if arm=='high' else
-         'The source reports enhanced stalling one nucleotide downstream of a2′-O-methylated RNA site at limiting dNTP. A population-level enrichment is not a deterministic conversion of every site into a stop.')+
-        ' The diagram leaves RNA-derived sequence and stop location unassigned; no sequence-specific pause is invented.')
-    add('3 · Heat-stop RT, then digest the RNA template',cdna_class(debris=True),
-        'INFERRED — cDNA plus digestion products, before cleanup',
-        '95°C10min inactivates AMV. Add1µl RNaseH and1µl RNase Cocktail Enzyme Mix,37°C30min. These are template-degrading enzymes after RT, distinct from an RNaseH-based methylation-protection assay. RNA cleavage products and free primer are still present until physical recovery; the cDNA3′OH stop end is retained.')
-    add('4 · Recover, size-select and elute cDNA',cdna_class(),
-        'INFERRED — retained70–300nt cDNA class',
-        'AMPureXP recovery removes excess primer without an assumption of perfect selectivity.10%TBE-urea PAGE70–300nt slice; passive diffusion in10mM Tris/1mM EDTA at37°C16h with moderate shaking, then ethanol precipitation. Gel residue/unrecovered DNA remain separate physical fractions; they are not assigned new sequencing ends.')
-    add('5 · Add the5′phosphorylated,3′blocked adapter',known_ends(),
-        'Known source single-strand donor/acceptor end classes',
-        'The DNA adapter is the reverse complement of source small-RNA RA5, with5′phosphate and3′C3 spacer. cDNA3′OH accepts adapter5′P. These modifications distinguish the ligating end from the blocked adapter end; no RNA-ligase/adenylated-adapter recipe from fragmented Method2 is substituted.')
-    add('6 · CircLigaseII seals the intermolecular adapter junction',cdna_class(adapted=True),
-        'INFERRED — conditional adapter-ligated cDNA core',
-        '200U CircLigaseII,65°C6h. Despite the enzyme name, this source step joins two different molecules; it is not cDNA circularization. The expected cDNA–adapter sequence reference retains the original adapter3′C3 block. The marked junction derives from the source donor and the inferred cDNA 3′ end class. Native sequences, ligation occupancy and additional reagent/cofactor doses remain open.')
-    add('7 · PCR with source TruSeq primers and remove excess primers',library_class(),
-        'INFERRED — adapter-derived core; whole PCR/index polymers unassembled',
-        '15cycles using source-described standard Illumina TruSeq primers, thenAMPureXP. Exact loaded primer/index members and their occupied geometry remain unassembled, so the diagram marks both outer PCR contributions as roles. Adapter compatibility alone does not supply complete source PCR polymers. Copying DNA does not propagate the adapterC3 chemical block to a newly synthesized strand.')
-    add('8 · Pool normalized contributions and sequence',library_class(),
-        'INFERRED — same library core; physical pooling precedes computational comparison',
-        'Equimolar high/low library contributions are pooled, leaving untransferred library stocks separate, then select a loading contribution forNextSeq500. Actual read/index mask remains unassigned. The source states reads start one nucleotide downstream of the RT stop; this read-coordinate statement is kept distinct from the source low-dNTP stop relative to methylation. Enrichment/scoring/mapping compare populations computationally and do not remove molecules. Fragmented Method2 and its18PCRcycles remain a separate route.')
-    return w
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');stock=g.input('rna_stock','SourcetotalRNAstock;massunassignedbeyondtwo2ugallocations',K.MOLECULAR,primary=True)
@@ -171,18 +139,22 @@ def protocol_graph():
             'The RPI contact is on a conditional daughter. The selected index and '
             'complete occupied products remain unresolved.',
         )
-        y = g.product(key('pcr_product'), 'Source 15-cycle indexed amplification mixture', K.MOLECULAR)
+        y = g.product(key('pcr_product'), 'Source 15-cycle indexed amplification mixture',
+                      K.MOLECULAR, state=library_class(), inferred=True)
         g.react(key('pcr'), 'Amplify the Method 1 preparation for 15 cycles', S.PCR,
                 ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (e, R.CATALYST),
                  (b, R.CONDITION), (pn, R.STRUCTURAL)), (y,), geometry=geometry)
         x = y
         clean('pcr_clean', 'Source AMPure XP excess primer removal')
-        selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected
-    pool = g.product('equimolar_pool', 'Equimolar high- and low-dNTP library pool', K.MOLECULAR)
+        selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR,state=x.state);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR,state=x.state);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected
+    pool = g.product('equimolar_pool', 'Equimolar high- and low-dNTP library pool',
+                     K.MOLECULAR, state=arms['low'].state)
     g.react('pool', 'Combine separately prepared libraries',
             S.POOL, tuple((contribution, R.TEMPLATE) for contribution in arms.values()), (pool,))
-    selected = g.product('load_selected', 'Selected pool aliquot for acquisition', K.MOLECULAR)
-    remainder = g.product('load_remainder', 'Untransferred prepared pool', K.MOLECULAR)
+    selected = g.product('load_selected', 'Selected pool aliquot for acquisition',
+                         K.MOLECULAR, state=pool.state)
+    remainder = g.product('load_remainder', 'Untransferred prepared pool',
+                          K.MOLECULAR, state=pool.state)
     g.react('load_allocate', 'Select a loading aliquot from the equimolar pool',
             S.SPLIT, ((pool, R.TEMPLATE),), (selected, remainder), changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and later fate are unassigned.'))
@@ -237,21 +209,64 @@ def _publication_scope(g):
         g.declare_reviewed_scope(tuple(arm+'_'+target for target in REVIEWED_ARM_TARGETS),SOURCE)
     return g.require_publishable()
 
+def library_walkthrough(graph, arm):
+    states = graph.materials
+    start = Scene()
+    start.strand('RNA', [role('RNA with source optional spike-ins')],
+                 label='Separate '+arm+'-dNTP RNA preparation')
+    workflow = Workflow(MolecularState(states[arm+'_rna'].label, tuple(start.rows())),
+                        track_graph=False)
+    for action, suffix in (
+        ('Copy RNA by random-primed reverse transcription', '_rt_product'),
+        ('Remove RNA and recover size-selected cDNA', '_precipitate_kept'),
+        ('Ligate the 5′-phosphorylated adapter to the cDNA stop end', '_adapted'),
+        ('Amplify and recover the indexed library', '_pcr_clean_kept'),
+    ):
+        workflow.react(action, states[arm+suffix].state.rows(), name=action)
+    return workflow
+
+
 def render_page():
-    from page import head,caveat,table
+    from page import head, caveat
     from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph()
-    return assemble_page(g,[head('2OMe-seq'),'<main class="wrap" data-protocol-complete="true"><h1>2OMe-seq</h1><p>Compare reverse-transcription stops at high and low nucleotide concentrations to map candidate RNA 2′-O-methylation sites.</p><p><a href="https://doi.org/10.1093/nar/gkw810">Defining published article</a> · <a href="01_chem.html">Research note</a></p>',
-      caveat('Selected published Method1, without fragmentation: two separate 2-µg RNA preparations, shown with the optional source spike-in mixture. Native RNA/cDNA populations, exact RT stops, complete ligation/PCR products, index assignments and sequencing-primer landing remain unassembled. Low-dNTP stopping is not a claim of perfect site specificity or quantitative conversion.'),
-      '<h2>Preparation</h2>',table(('Stage','Source operation'),(('Reverse transcribe','High 1 mM or low 0.004 mM dNTP as stated; AMV at42°C for30min. The concentration convention is unassigned.'),('Recover cDNA','Heat stop, RNaseH/cocktail digestion, AMPure,70–300nt PAGE and passive diffusion/ethanol recovery.'),('Ligate','CircLigaseII joins the source 5′-phosphorylated,3′-C3-blocked DNA adapter to cDNA3′OH. The marked junction represents the selected sealed strand, with a symbolic cDNA interval.'),('Amplify and load','15PCRcycles, AMPure, normalized contributions pooled equimolarly; select a loading contribution for NextSeq500.'))),
-      caveat('INFERRED — the intermediate cDNA/adapter core references below use source primer ends with unassigned RNA/stop intervals. They do not establish actual occupied products, full PCR/index polymers or deterministic methylation-specific stopping.'),
-      '<h2>High-dNTP preparation</h2>',workflow_panel(walkthrough('high')),
-      '<h2>Low-dNTP preparation</h2>',workflow_panel(walkthrough('low')),
-      '<h2>Known molecular parts</h2>',panel(inventory('rt').rows(),caption='Whole source RT primer: constant handle and random priming hexamer, not a UMI'),panel(inventory('adapter').rows(),caption='Whole source DNA adapter;5′ phosphate and3′ C3 block'),
-      '<p>The reference uses the published <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm">Illumina RP1 and RPI orders</a>. The study-selected index and occupied products remain open.</p>',
-      AnnotationSlot.AFTER_WORKFLOW,
-      '<h2>Read setup and limits</h2><p>The matched HeLa Method 1 NextSeq 500 libraries have single-end deposits averaging 75 bases per spot. The study processes Read 1 with RSF v1.1.0, clipping its Method 1 adapter motif and trimming five bases at the 5′ end before alignment. RSF accounts for 5′ trimming when calculating mapped stop positions. The study places the read start one nucleotide downstream of the RT stop. Physical primer contacts and the acquired index mask remain unresolved.</p><p>Fragmented Method 2 uses different selections, adapter clipping and 18 PCR cycles.</p>',
-      '<details><summary>Complete preparation, stocks and unresolved chemistry</summary>',WorkflowSection('High/low physical preparations'),PlanLimitationSection('library'),'</details></main>'])
+    from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
+
+    g = protocol_graph()
+    return assemble_page(g, (
+        head('2OMe-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>2OMe-seq</h1>'
+        '<p>Compare reverse-transcription stops at high and low nucleotide concentrations '
+        'to map candidate RNA 2′-O-methylation sites.</p>'
+        '<p><a href="https://doi.org/10.1093/nar/gkw810">Defining published article</a> · '
+        '<a href="01_chem.html">Research note</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', 'unassigned',
+            'RNA-derived cDNA. Compute the RT stop coordinate from the mapped read start.',
+            'include'),),
+            'Illumina NextSeq 500. The matched HeLa Method 1 single-end deposits average '
+            '75 bases per spot. Exact instrument cycle count and acquired index roles remain unassigned.'),
+        '<p>RSF clips the Method 1 adapter motif, trims five 5′ bases and excludes reads shorter '
+        'than 25 nucleotides. The source places read start one nucleotide downstream of the RT stop '
+        'and accounts for the trim when calculating stop coordinates.</p>',
+        '<h2>How the low-dNTP cDNA enters the library</h2>',
+        caveat('INFERRED — the walkthrough shows a selected Method 1 cDNA end class. '
+               'The exact native RT stops, occupied PCR products, index choices and loaded '
+               'sequencing-primer contacts remain open. The separately prepared high-dNTP library '
+               'provides the comparison. The normalized contributions are pooled for sequencing.'),
+        workflow_panel(library_walkthrough(g, 'low')),
+        '<details><summary>Independent high-dNTP comparison</summary>',
+        workflow_panel(library_walkthrough(g, 'high')), '</details>',
+        '<details><summary>Source oligos and conditional TruSeq contacts</summary>',
+        panel(inventory('rt').rows(), caption='Whole source RT primer and random priming hexamer.'),
+        panel(inventory('adapter').rows(), caption='Source 5′-phosphorylated, 3′-blocked DNA adapter.'),
+        '<p>The contact reference uses the published '
+        '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm">'
+        'Illumina RP1 and RPI orders</a>. Fragmented Method 2 uses separate selection, '
+        'adapter-clipping and amplification settings.</p>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Full preparations, pooling, loading and material outcomes</summary>',
+        WorkflowSection('High- and low-dNTP preparations'), PlanLimitationSection('library'),
+        '</details></main>',
+    ))
 
 if __name__=='__main__':selftest()
