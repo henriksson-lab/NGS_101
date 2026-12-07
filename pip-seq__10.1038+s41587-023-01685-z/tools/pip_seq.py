@@ -187,9 +187,11 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.BINDING, ((bead_seed, InputRole.TEMPLATE), (splints, InputRole.STRUCTURAL)),
                 (annealed_seed,), source=unresolved)
     four_block_bead = Scene()
+    seed_strand = annealed_seed.state.strands["bead primer seed"]
     four_block_bead.strand(
-        "bead primer", [*bead_seed_segments(), inferred_read1_completion(),
-                        inferred_barcode_cassette()], label="Four-block bead before capture-tail attachment",
+        "bead primer", [*seed_strand.segs, inferred_read1_completion(),
+                        inferred_barcode_cassette()], mod5=seed_strand.mod5,
+        label="Four-block bead before capture-tail attachment",
     )
     four_block_bead.note("bead primer", "The fourth block’s terminal sequence and splint contact remain open.")
     barcode_mix = graph.product(
@@ -235,9 +237,16 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.ADAPTER, state=tail_view,
         source=source,
     )
+    recipient = washed_barcode_beads.state.strands["bead primer"]
+    donor = capture_tail.state.strands["capture tail"]
+    completed_bead = Scene()
+    completed_bead.strand("bead primer", [*recipient.segs, *donor.segs], mod5=recipient.mod5,
+                          label="INFERRED — completed bead-bound capture primer")
+    completed_bead.note("bead primer", "The 5′ bead attachment and the printed capture region "
+                        "carry through the final ligation. The intervening terminal register is unresolved.")
     ligation_mix = graph.product(
         "functionalized_bead_ligation_mix", "Completed bead primers in the final ligation mixture",
-        MaterialKind.MOLECULAR, state=bead_oligo(), inferred=True, source=unresolved,
+        MaterialKind.MOLECULAR, state=completed_bead, inferred=True, source=unresolved,
     )
     graph.react("capture_tail_ligation", "Ligate the UMI–poly(T) capture tail",
                 StepKind.LIGATION,

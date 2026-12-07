@@ -243,10 +243,26 @@ def protocol_graph():
                           'primer-derived cDNA ends align at a nick. The full cDNA, sealed product, '
                           'linker sugar partition and biochemical yield remain unassigned.')
         if key == 'block':
+            linker_stock, block_stock = primers
+            linker_order = linker_stock.state.strands['linker'].segs[0].top
+            block_window = block_stock.state.strands['block'].segs[0]
+            handle = x.state.strands['cdna'].segs[0]
+            block_contact = Scene()
+            block_contact.strand('linker', [
+                Segment('linker cDNA arm', linker_order[:len(handle)]),
+                Segment('linker Block arm', linker_order[len(handle):]),
+            ])
+            block_contact.anneal('cDNA handle', [handle], to='linker',
+                                 pair=(handle.name, 'linker cDNA arm'),
+                                 label='Conditional handle without the PC group')
+            block_contact.anneal('Block', [block_window], to='linker',
+                                 pair=(block_window.name, 'linker Block arm'),
+                                 label='Non-amplifying Block oligo')
             kw['geometry'] = AdapterLigationGeometry.unavailable(
-                'Blocking uses the uncaged fraction already present before ROI illumination. '
-                'Its occupied termini and the sealed junction remain unresolved.',
-                x.state, *(primer.state for primer in primers))
+                'The published Linker aligns the cDNA handle and Block oligo in this local '
+                'reference. The native uncapped fraction, its reactive termini and the sealed '
+                'junction remain unresolved before ROI illumination.',
+                x.state, block_contact)
         if kind==S.GENERIC:kw['changes_molecule']=False
         reference=Construct(list(state.strands['cdna'].segs)) if key=='second_rt_ts' else None
         out=g.product(key+'_product',product,K.MOLECULAR,state=state,chemical_state=reference,

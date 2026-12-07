@@ -28,6 +28,16 @@ def adapted_fragment(tailed):
     scene.anneal('insert_complement', (
         opposite,
     ), to='fragment', pair=(opposite.name, insert.name))
+    original_top = tailed.strands['top']
+    original_bottom = tailed.strands['bottom']
+    scene.strand('possible original upper strand', original_top.segs,
+                 label='Possible unligated dA-tailed fragment', mod5=original_top.mod5)
+    scene.anneal('possible original complementary strand', original_bottom.segs,
+                 to='possible original upper strand', pair=(opposite.name, insert.name),
+                 mod5=original_bottom.mod5)
+    for name in ('possible original upper strand', 'possible original complementary strand'):
+        end = scene.strands[name].segs[-1]
+        scene.overhang(name, end.name, polarity='3-prime', owner='substrate', text='3′ dA')
     scene.note('fragment', 'Adapter strands, exact junctions and residual classes remain unresolved.')
     return scene
 

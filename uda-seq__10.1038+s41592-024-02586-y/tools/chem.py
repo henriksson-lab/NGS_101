@@ -7,6 +7,8 @@ and the shared "sc-RNA-seq library construction".  Oligos are transcribed from
 Supplementary Table 7 (MOESM8, sheet "primer summary"). The selected ATAC bead
 oligo is from CG000338 Rev B. Its native UDA product placement is inferred.
 """
+from copy import deepcopy
+
 import illumina as il
 import nextera as nx
 import rt
@@ -134,8 +136,8 @@ def atac_bead_scene():
     return scene
 
 
-def barcoded_precursors():
-    """Selected pre-well-PCR ATAC strand and co-carried RNA modality."""
+def atac_barcode_product():
+    """Representative ATAC barcode-bearing product in the reacted GEM."""
     scene = Scene()
     scene.strand("atac", [
         *atac_bead_parts(),
@@ -145,8 +147,6 @@ def barcoded_precursors():
         role("opposite native transposase end", inferred=True),
     ], label="inferred ATAC barcode-bearing strand")
     scene.junction("atac", "10x ATAC spacer", "S5", "inferred spacer-to-S5 boundary")
-    scene.strand("gex", [role("co-carried barcoded cDNA; native ends unassigned")],
-                 label="separate RNA modality")
     return scene
 
 
@@ -273,8 +273,19 @@ def protocol_graph():
     ])
     atac = g.product("gem_atac", "Tagmented DNA contribution within the same GEMs",
                      MaterialKind.MOLECULAR, state=atac_substrate)
+    gex_source = "10x CG000338 Rev B Appendix, Multiome Gel Beads A (PN-2000261), GEX oligo"
+    gex_stock = Scene()
+    gex_parts = [
+        seg("GEX partial Read 1", il.TRUSEQ_READ1[-22:], "r1", inferred=True),
+        seg("GEX droplet barcode", "N" * 16, "cbc", placeholder=True, feature=droplet_feature()),
+        seg("GEX UMI", "N" * 12, "umi", placeholder=True, feature=feature("umi", "umi", "random")),
+        seg("GEX poly(dT)", "T" * 30, inferred=True),
+        seg("VN anchor", "VN", placeholder=True),
+    ]
+    gex_stock.strand("released GEX primer", gex_parts,
+                     label="INFERRED — guide-reference poly(dT) GEX oligo")
     rt_primer = g.product("gem_rt_primer", "GEX priming oligo contribution from the gel bead",
-                          MaterialKind.OLIGO)
+                          MaterialKind.OLIGO, state=gex_stock, inferred=True, source=gex_source)
     atac_bead = g.product("gem_atac_oligo", "ATAC barcode oligo contribution from the gel bead",
                           MaterialKind.ADAPTER, state=atac_bead_scene(), inferred=True, source=ATAC_KIT)
     rt = g.product("gem_reverse_transcriptase", "In-GEM reverse transcriptase contribution",
@@ -287,12 +298,19 @@ def protocol_graph():
             (rna, atac, rt_primer, atac_bead, rt, ligase), source=gem_source,
             changes_molecule=False,
             reason="These views describe co-present contributions. The droplets remain intact.")
-    cdna = g.product("gem_cdna", "Barcoded cDNA within the reacted GEMs", MaterialKind.MOLECULAR)
+    cdna_view = Scene()
+    primer_parts = rt_primer.state.strands["released GEX primer"].segs
+    cdna_view.strand("gex", [*primer_parts, role("endogenous cDNA tract and switch end", inferred=True)],
+                     label="INFERRED — RNA-derived copy bearing the GEX primer interval")
+    cdna = g.product("gem_cdna", "Barcoded cDNA within the reacted GEMs", MaterialKind.MOLECULAR,
+                     state=cdna_view, inferred=True, source=gem_source + "; " + gex_source)
     g.react("gem_reverse_transcription", "Reverse-transcribe the RNA in the GEMs",
             StepKind.REVERSE_TRANSCRIPTION, ((rna, InputRole.TEMPLATE),
             (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,), source=gem_source)
+    g.declare_reviewed_scope((rt_primer.id, cdna.id), gex_source)
     tagged_atac = g.product("gem_barcoded_atac", "ATAC barcode-bearing fragments within the same reacted GEMs",
-                            MaterialKind.MOLECULAR, inferred=True)
+                            MaterialKind.MOLECULAR, state=atac_barcode_product(),
+                            inferred=True, source=ATAC_KIT)
     g.react("gem_rt_ligation", "Ligate the ATAC barcode in the GEMs",
             StepKind.LIGATION, ((atac, InputRole.TEMPLATE), (atac_bead, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (tagged_atac,), source=gem_source,
@@ -300,14 +318,16 @@ def protocol_graph():
                 "ATAC barcode ligation receives the tagmented genomic DNA already present in the GEM. "
                 "The native splint, terminal contacts and occupied junction remain open.",
                 atac.state, atac_bead.state))
-    precursor = barcoded_precursors()
+    precursor = deepcopy(tagged_atac.state)
+    gex_product = cdna.state.strands["gex"]
+    precursor.strand("gex", gex_product.segs, label=gex_product.label)
     barcoded = g.product("droplet_barcoded", "Nuclei with barcoded cDNA and ATAC fragments",
                          MaterialKind.MOLECULAR, state=precursor, inferred=True, source=ATAC_KIT)
     g.react("account_reacted_gem_contents", "Account for both products in the same reacted GEMs",
             StepKind.GENERIC, ((tagged_atac, InputRole.TEMPLATE), (cdna, InputRole.TEMPLATE)),
             (barcoded,), source=gem_source, changes_molecule=False,
-            reason="The 37 °C and 25 °C holds apply to the GEM incubation program. "
-                   "The source does not assign a separate hold to either transformation.")
+            reason="The GEX primer is incorporated by reverse transcription. The ligase serves "
+                   "the tagmented genomic DNA branch. Both reactions share one GEM program.")
     g.annotate(DetailView("gem_rt_ligation", "10x guide ATAC bead oligo",
                           "CG000338 Rev B prints the P5, N16 barcode window and eight-base spacer for PN-2000261. The occupied ligation geometry remains unassigned.",
                           state=atac_bead_scene()))

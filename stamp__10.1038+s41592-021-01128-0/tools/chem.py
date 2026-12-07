@@ -2,9 +2,10 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
+from copy import deepcopy
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
@@ -129,6 +130,19 @@ def smrtbell_ligation(graph, amplified):
                     'Guide-based cDNA end preparation gives a 3′ dA overhang at each end. '
                     'Historical barcoded adapter member, polymer and exact junction remain open.',
                     state, adapter_state))
+    conditional = deepcopy(prepared.state)
+    donor_tip = Segment('Overhang Adapter v3 terminal dT', 'T', inferred=True)
+    conditional.anneal('reference donor tip', [donor_tip], to='parent strand',
+                       pair=(donor_tip.name, tail.name),
+                       label='INFERRED — generic Overhang Adapter v3 contact')
+    conditional.ligation_end('reference donor tip', donor_tip.name, kind='cohesive',
+                             polarity='3-prime', owner='adapter')
+    graph.annotate(DetailView(
+        'smrtbell', 'INFERRED — compatible generic PacBio adapter tip',
+        'PacBio Express 2.0 customer training, Kit Configuration, identifies dT on generic '
+        'Overhang Adapter v3. This conditional contact leaves the study barcoded adapter '
+        'member and its occupied junction unassigned.',
+        state=conditional))
     return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup',
                  kind=K.LIBRARY)
 

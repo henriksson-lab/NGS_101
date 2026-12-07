@@ -78,13 +78,18 @@ def sonicated_material(*, fragmented=True):
     return sc
 
 
-def unknown_library():
-    sc=Scene()
-    sc.strand("sequencing library DNA", [role("Hybrid-associated DNA with attached Illumina adaptor")],
-              label="Source-reported library product")
-    sc.note("sequencing library DNA",
-            "The adapter is reported as barcoded. Barcode site, insert ends and strand connectivity remain unassigned.")
+def unknown_library(selected, donor):
+    sc = Scene()
+    sc.strand("sequencing library DNA", selected.strands["DNA population"].segs,
+              label="Reported adapter-bearing DNA with retained sonicated interior")
+    sc.strand("ligated adaptor region", donor.strands["Illumina adaptor stock"].segs,
+              label="Barcoded Illumina adaptor; physical connection unassigned")
+    sc.note("ligated adaptor region", "The source reports ligation, but occupied DNA ends, "
+            "barcode position and seals remain open.")
+    sc.strand("RNA component", selected.strands["RNA component"].segs,
+              label="Independent possible RNA carryover; final recovery unresolved")
     return sc
+
 
 
 def oligos():
@@ -186,7 +191,7 @@ def protocol_graph():
         MaterialKind.ADAPTER,state=adapter_view,source=library_source)
     ligase=g.input("dna_ligase","adaptor-ligation activity (enzyme formulation unassigned)",MaterialKind.CATALYST)
     library=g.product("sequencing_library","2012 DRIP-seq DNA-fragment sequencing library",
-        MaterialKind.LIBRARY,state=unknown_library())
+        MaterialKind.LIBRARY,state=unknown_library(selected.state, adapters.state))
     g.react("adapter_ligation","Ligate the source-named barcoded Illumina adaptors",StepKind.LIGATION,
         ((selected,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (library,),source=library_source,geometry=AdapterLigationGeometry.unavailable(

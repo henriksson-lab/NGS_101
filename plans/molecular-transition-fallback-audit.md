@@ -6225,3 +6225,11 @@ and recipient orders, polarity and modifications before representing
 a selected bond. Carry known substrate ends through the reaction
 and workup when the seal remains unresolved. Compare kit revisions
 within their documented scope.
+
+### Checkpoint 11460 rank reachable ligation fallbacks by evidence
+
+Use the sequencing graph to identify which unresolved reactions
+feed a reported library. Treat repeated aliquots of one reaction
+as a shared chemistry question when choosing candidates. Prioritize
+originals that can clarify the donor, the selected acceptor or a
+local seal. Keep separate routes and conditional kit references explicit.

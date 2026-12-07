@@ -1,5 +1,7 @@
 """TeloPCR-seq molecular workflow (Bennett et al. 2016)."""
 from __future__ import annotations
+from copy import deepcopy
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -31,12 +33,10 @@ SMRTBELL = Dumbbell(AMPLICON, "N" * 16, "N" * 16, name="PacBio circular library"
                     insert_overhang="", adapter_overhang="", junction_unavailable=True)
 SOURCE = "Bennett et al., FEBS Letters (2016), doi:10.1002/1873-3468.12444"
 
-def historical_hairpin_contact():
-    """Local pairing under the period PacBio 250 bp A/T protocol."""
-    scene = dA_tailed_scene(
-        EndPreparedDuplex(AMPLICON, five_prime_phosphate=False, overhang_inferred=True),
-        label="INFERRED — period PacBio 250 bp A-tailed amplicon")
-    body = Segment("unassigned hairpin sequence", "[hairpin body]", placeholder=True)
+def historical_hairpin_contact(prepared, donor):
+    """Conditional local pairing under the period PacBio 250 bp A/T protocol."""
+    scene = deepcopy(prepared)
+    body = donor.strands["PacBio kit hairpin stock"].segs[0]
     tail = Segment("inferred hairpin 3′ dT", "T", inferred=True)
     scene.anneal("reference hairpin arm", (body, tail), to="top",
                  pair=(tail.name, "top 3-prime dA"), unpaired=(body.name,),
@@ -46,16 +46,17 @@ def historical_hairpin_contact():
     return scene
 
 
-def historical_hairpin_junctions():
+def historical_hairpin_junctions(prepared):
     """Local sealed seams for the vendor A/T reference, with loops outside the view."""
     dt = Segment("reference adapter dT", "T", inferred=True)
-    da = Segment("reference insert dA", "A", inferred=True)
+    *amplicon, actual_tail = prepared.strands["top"].segs
+    da = replace(actual_tail, name="reference insert dA", inferred=True)
     product = Construct((
         Segment("left hairpin stem window", "XXXXXX", placeholder=True),
-        dt, *AMPLICON.segments, da,
+        dt, *amplicon, da,
         Segment("right hairpin stem window", "XXXXXX", placeholder=True),
     ))
-    return ligation_product_scene(product, AMPLICON.segments[0].name, da.name,
+    return ligation_product_scene(product, amplicon[0].name, da.name,
                                   label="Conditional sealed PacBio A/T junctions")
 
 
@@ -235,7 +236,8 @@ def protocol_graph():
     datp = graph.input("atail_datp", "PacBio reference dATP",
                        MaterialKind.MOLECULAR, inferred=True, source=guide)
     prepared_view = dA_tailed_scene(
-        EndPreparedDuplex(AMPLICON, five_prime_phosphate=False, overhang_inferred=True),
+        EndPreparedDuplex(Construct(repaired.state.strands["top"].segs),
+                          five_prime_phosphate=False, overhang_inferred=True),
         label="INFERRED — period PacBio 250 bp A-tailed amplicon")
     tailed = graph.product("tailed_amplicon", "Reference PCR duplex with opposed 3′ dA ends",
                            MaterialKind.MOLECULAR, state=prepared_view, inferred=True)
@@ -260,7 +262,9 @@ def protocol_graph():
                                   MaterialKind.CONDITION, source=finish_guide, inferred=True)
     ligation_atp = graph.input("smrt_ligation_atp", "Reference ATP cofactor",
                                MaterialKind.CONDITION, source=finish_guide, inferred=True)
-    circuit = smrtbell_circuit(SMRTBELL)
+    *insert, _ = prepared.state.strands["top"].segs
+    selected_bell = replace(SMRTBELL, insert=Construct(insert, name=AMPLICON.name))
+    circuit = smrtbell_circuit(selected_bell)
     library = graph.product(
         "library", SMRTBELL.name, MaterialKind.LIBRARY, state=circuit,
         inferred=True, source=SOURCE + " (PacBio hairpin-body bases unavailable)")
@@ -278,13 +282,13 @@ def protocol_graph():
         "PacBio checklist 001-214-501-06 uses A-tailed amplicons and an overhang adapter. "
         "The dT is inferred as the complementary base for the reported A-tailed substrate. "
         "The exact Yale protocol revision and complete hairpin remain unassigned.",
-        historical_hairpin_contact(),
+        historical_hairpin_contact(prepared.state, hairpins.state),
     ))
     graph.annotate(DetailView(
         "ligate_hairpins", "INFERRED — period PacBio 250 bp A/T sealed junctions",
         "The reference preserves the paired dA/dT at each sealed end. The locally shown stems "
         "omit the distal loops. The original sequencing run's hairpin order remains unassigned.",
-        historical_hairpin_junctions(),
+        historical_hairpin_junctions(prepared.state),
     ))
     heat = graph.input("ligase_inactivation_heat", "Reference ligase heat inactivation",
                        MaterialKind.CONDITION, inferred=True, source=finish_guide)
@@ -319,7 +323,7 @@ def protocol_graph():
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "submit_pacbio_rs", submitted.id), run_source)
     graph.sequence(submitted, smrtbell_sequencing_plan(
-        SMRTBELL, circuit,
+        selected_bell, circuit,
         limitation="The paper specifies PacBio RS circular consensus sequencing but does not print the proprietary hairpin primer-site bases; reads lacking both amplifying primers (≤2 mismatches) or any GGTTAC were excluded computationally."))
     graph.annotate(SourceDiscrepancy(
         "remove_primers", "Free-primer removal device named differently",

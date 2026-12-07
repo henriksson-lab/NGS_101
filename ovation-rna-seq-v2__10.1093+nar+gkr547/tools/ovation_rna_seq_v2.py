@@ -39,9 +39,9 @@ def _first_strand_poly_a_view():
     return sc
 
 
-def _tailed():
-    body = Segment("cDNA fragment", "X" * 24, placeholder=True)
-    bottom = complement_segments([body])[0]
+def _tailed(blunt):
+    body, = blunt.strands["top"].segs
+    bottom, = blunt.strands["bottom"].segs
     sc = Scene()
     sc.strand("top", [body, Segment("top 3-prime dA", "A")])
     sc.anneal("bottom", [bottom, Segment("bottom 3-prime dA", "A")],
@@ -182,13 +182,14 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     end_repair = g.input("end_repair_enzymes", "NEB library-kit end-repair enzymes",
                          MaterialKind.CATALYST, source=source + " (kit and enzyme mix not named)")
     blunt = g.product("blunt_cdna", "blunt-ended cDNA fragments", MaterialKind.MOLECULAR,
-                      state=_duplex("blunt-ended transcript-derived cDNA"))
+                      state=Scene.duplex(sized.state.strands["top"].segs,
+                                         label="End-repaired transcript-derived cDNA"))
     g.react("end_repair", "Blunt the fragments by end repair", StepKind.END_REPAIR,
             ((sized, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (blunt,))
     tailing = g.input("da_tailing_enzyme", "NEB library-kit dA-tailing enzyme",
                       MaterialKind.CATALYST, source=source + " (kit and enzyme not named)")
     tailed = g.product("da_tailed_cdna", "dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
-                       state=_tailed())
+                       state=_tailed(blunt.state))
     g.react("da_tail", "dA-tail the fragments (Illumina libraries)", StepKind.TAILING,
             ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (tailed,))
     adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters",
@@ -216,13 +217,28 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                 "The study describes dA-tailed Illumina fragments and double-stranded bar-coded "
                 "adapters ligated using NEB reagents. Kit and adapter stock identities remain open.",
                 tailed.state, adapters.state))
+    donor_window = _conditional_adapter_contact(tailed.state)
     g.annotate(DetailView(
         tailed.id, "INFERRED — conditional dA/dT adapter contact",
         "This reference view illustrates the cohesive contact in Quail et al., "
         "Improved Protocols for Illumina Sequencing, including the paired adapter end and "
         "the opposing 5′ phosphate. The Ovation study does not identify "
         "its adapter stock or demonstrate this specific contact.",
-        state=_conditional_adapter_contact(tailed.state)))
+        state=donor_window))
+    _, retained_tail = tailed.state.strands["top"].segs
+    _, core, dt = donor_window.strands["reference adapter"].segs
+    p_strand = donor_window.strands["reference adapter donor"].segs[0]
+    conditional_product = Scene()
+    conditional_product.strand("ligated reference", [insert, retained_tail, p_strand],
+                               label="INFERRED retained cDNA with one conditional adapter seal")
+    conditional_product.anneal("reference opposite", [core, dt, opposite], to="ligated reference",
+                               pair=(dt.name, retained_tail.name), label="INFERRED opposing reference strand")
+    conditional_product.junction("ligated reference", retained_tail.name, p_strand.name,
+                                 "Conditional insert 3′ dA to adapter 5′ phosphate seal")
+    g.annotate(DetailView("ligate_adapters", "INFERRED — conditional dA-end product",
+                          "The compatible reference preserves the actual modeled cDNA dA end "
+                          "and depicts one possible seal. The study stock and native seals are unresolved.",
+                          state=conditional_product))
     purification = g.input("ligation_purification", "automated post-reaction purification (method not named)",
                            MaterialKind.SELECTION)
     cleaned = g.product("purified_ligation", "purified adapter-ligated fragments", MaterialKind.MOLECULAR,

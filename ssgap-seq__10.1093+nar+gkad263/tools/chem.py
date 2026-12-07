@@ -52,11 +52,18 @@ def adapted_precursor(stage, prior=None):
     if stage != 'r2':
         copied = complement_segments(parent) if stage == 'copy' else list(prior.strands['copy'].segs)
         if stage == 'r1':
-            copied.append(Segment('R1 Stubby adapter', '[R1 adapter]',
-                                  placeholder=True, inferred=True))
+            copied_end = copied[-1]
+            adapter = Segment('R1 Stubby adapter', '[R1 adapter]',
+                              placeholder=True, inferred=True)
+            copied.append(adapter)
         s.anneal('copy', copied, to='parent', pair=(copied[0].name, parent[-1].name),
                  label='INFERRED complementary uracil-free library strand',
                  unpaired=('R1 Stubby adapter',) if stage == 'r1' else ())
+        if stage == 'r1':
+            s.junction('copy', copied_end.name, adapter.name,
+                       'Conditional attachment to the end of the extension copy')
+            s.note('copy', 'The copied strand receives R1 in this kit reference. '
+                   'Exact donor and flanking bases remain unassigned.')
 
     return s
 

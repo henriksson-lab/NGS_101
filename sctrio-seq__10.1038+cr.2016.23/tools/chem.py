@@ -368,7 +368,22 @@ def protocol_graph():
  adapter=g.input("dna_adapter","standard premethylated indexed Illumina adapters; native strands/member unassigned",
                  MaterialKind.ADAPTER,state=adapter_view)
  ligase=g.input("ligase","30U concentratedT4DNA ligase",MaterialKind.CATALYST)
- ligated=g.product("ligated","adapter-ligated nuclear/lambda DNA",MaterialKind.MOLECULAR,state=dna_population("native premethylated adapter-ligated DNA"))
+ ligated_view = Scene()
+ for name, precursor in zip(("nuclear DNA", "lambda DNA"), prepared, strict=True):
+  top = precursor.strands["top"].segs
+  core = top[:-1]
+  left = role(name + " left premethylated adapter", inferred=True)
+  right = role(name + " right premethylated adapter", inferred=True)
+  ligated_view.strand(name, [left, *top, right],
+                      label="INFERRED — representative adapter-bearing " + name)
+  core_complement = complement_segments(core)
+  ligated_view.anneal(name + " complement", core_complement, to=name,
+                       pair=(core_complement[-1].name, core[0].name),
+                       label="Retained duplex interval")
+  ligated_view.note(name, "The retained genomic strand includes its original dA. "
+                     "Adapter termini and exact junctions remain unassigned.")
+ ligated=g.product("ligated","adapter-ligated nuclear/lambda DNA",MaterialKind.MOLECULAR,
+                   state=ligated_view, inferred=True)
  g.react("ligate","Ligate source premethylated indexed adapters",StepKind.LIGATION,((prep,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable(
      "Guo et al. report dA-tailed MspI fragments and premethylated indexed Illumina adapters. "
      "The vendor's methylated dT adapter demonstrates a compatible contact. The study's exact "

@@ -57,7 +57,7 @@ def amplification_product():
     ], name="terminated PTA daughter class")
 
 
-def populations(stage):
+def populations(stage, *, prepared_insert=None):
     """Independent polymers; role tokens deliberately supply no invented end bases."""
     sc = Scene()
     if stage == "genome":
@@ -76,12 +76,13 @@ def populations(stage):
                        "can yield this product remains unassigned.")
         sc.strand("carried", [role("possible carried genomic DNA, terminated products and primers; class allocation unassigned")], label="independent possible carried originals")
     elif stage == "ligated":
-        sc.strand("ligated", [I5_REGION, role("native UDI-ligated PTA DNA; adapter strands and junctions unassigned"),
-                             I7_REGION], label="Conditional dual-index-bearing strand class")
+        sc.strand("ligated", [I5_REGION, role("i5-side adapter and junction"), prepared_insert,
+                             role("i7-side adapter and junction"), I7_REGION],
+                  label="Conditional dual-index-bearing strand with retained PTA interval")
         sc.strand("carried", [role("possible unligated/terminated originals and free adapters; physical recovery unassigned")], label="independent possible carried populations")
     elif stage in {"pcr", "selected"}:
         sc.strand("copies", [
-            P5_INTERVAL, I5_REGION, role("i5-side adapter and junction"), role("PTA insert copy"),
+            P5_INTERVAL, I5_REGION, role("i5-side adapter and junction"), prepared_insert,
             role("i7-side adapter and junction"), I7_REGION, P7_INTERVAL,
         ], label="Representative amplified strand with inferred outer intervals")
         sc.strand("carried", [role("possible carried original DNA, alpha-thio-ddN products, adapters and primers; recovery unassigned")], label="independent possible original populations")
@@ -120,7 +121,9 @@ def protocol_graph():
     adapters = g.input("udi_adapters", "IDT UDI adapters, 2.5 µM; native strands/member unassigned",
                        M.ADAPTER, state=stock)
     ligase = g.input("ligase", "ligation reagents assumed from the KAPA HyperPlus kit; not itemized in Methods177", M.CATALYST)
-    ligated = g.product("ligated", "native UDI-ligated reaction", M.MOLECULAR,state=populations("ligated"))
+    compatible_insert, _ = prepared.state.strands["top"].segs
+    ligated = g.product("ligated", "native UDI-ligated reaction", M.MOLECULAR,
+                        state=populations("ligated", prepared_insert=compatible_insert))
     g.react("adapter_ligation", "INFERRED duplex end — ligate source IDT unique-dual-index adapters", K.LIGATION,
             ((prepared,I.TEMPLATE),(adapters,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),
             geometry=AdapterLigationGeometry.unavailable(
@@ -141,12 +144,14 @@ def protocol_graph():
     forward = g.input("pcr_forward", "native library PCR forward primer; ordered strand unassigned", M.OLIGO)
     reverse = g.input("pcr_reverse", "native library PCR reverse primer; ordered strand unassigned", M.OLIGO)
     polymerase = g.input("pcr_polymerase", "native library PCR mix", M.CATALYST)
-    amplified_library = g.product("library", "15-cycle library PCR population", M.MOLECULAR,state=populations("pcr"))
+    _, _, ligated_insert, _, _ = ligated.state.strands["ligated"].segs
+    amplified_library = g.product("library", "15-cycle library PCR population", M.MOLECULAR,
+                                  state=populations("pcr", prepared_insert=ligated_insert))
     g.react("library_pcr", "INFERRED P5/P7 intervals — amplify the native ligation reaction for 15 cycles", K.PCR,
             ((ligated,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST)),(amplified_library,), source=LIBRARY_SOURCE,
             geometry=PCRGeometry.unavailable(ligated.state, reason="The 15-cycle PTA library reaction consumes the KAPA HyperPlus ligation prepared without fragmentation. The inferred amplified ends do not identify the first-cycle primer orders or occupied registers on that stock."))
     gel = g.input("gel", "1% agarose E-Gel / ZymoClean Gel DNA Recovery", M.SELECTION)
-    selected = g.product("selected", "400–700-bp recovered library fraction", M.LIBRARY,state=populations("selected"))
+    selected = g.product("selected", "400–700-bp recovered library fraction", M.LIBRARY,state=amplified_library.state)
     rejected = g.product("gel_waste", "physically excluded gel fraction", M.WASTE)
     g.react("size_select", "INFERRED P5/P7 intervals — recover the 400–700-bp gel fraction", K.SELECTION,
             ((amplified_library,I.TEMPLATE),(gel,I.SELECTION)),(selected,rejected),changes_molecule=False)

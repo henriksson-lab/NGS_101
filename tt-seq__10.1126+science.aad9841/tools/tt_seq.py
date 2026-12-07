@@ -24,6 +24,9 @@ CAPTURE_SOURCE = ('4sU capture method cited by the defining supplement: '
                   'Dölken et al., <i>RNA</i> (2008)</a>.')
 KIT_SOURCE = ('NuGEN <a href="https://patents.google.com/patent/US20150299767A1/en">'
               'patent application US20150299767A1, Example 4</a>, for the Encore Whole Blood kit predecessor.')
+KIT_WORKFLOW = ('<a href="https://catalog.takara-bio.co.jp/PDFS/inda-c.pdf">'
+                'Takara Bio InDA-C product bulletin, p. 1</a>, Ovation Human Blood RNA-Seq '
+                'Multiplex System workflow')
 SUMMARY = ("A five-minute 4-thiouridine pulse marks newly made RNA. Fragmenting RNA before "
            "thiol capture makes only the newly synthesized pieces recoverable for sequencing.")
 CAVEAT = ("The paper names the NuGEN Ovation Human Blood RNA-seq kit but does not print its "
@@ -304,6 +307,22 @@ def protocol_graph():
                                      (second_strand_mix, InputRole.CATALYST),
                                      (analogue, InputRole.STRUCTURAL)),
                 (duplex,), source=KIT_SOURCE)
+    shearing = graph.input('kit_cdna_shearing', 'Covaris cDNA fragmentation in the kit-family workflow',
+                           MaterialKind.CONDITION, inferred=True, source=KIT_WORKFLOW)
+    fragmented = graph.product('kit_fragmented_cdna', 'Representative fragmented cDNA duplex interval',
+                               MaterialKind.MOLECULAR, state=duplex.state, inferred=True)
+    graph.react('kit_fragment_cdna', 'INFERRED — fragment the double-stranded cDNA',
+                StepKind.FRAGMENTATION, ((duplex, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)),
+                (fragmented,), source=KIT_WORKFLOW)
+    end_mix = graph.input('kit_end_repair_mix', 'Kit-family end-repair reagents; composition unassigned',
+                          MaterialKind.CATALYST, inferred=True, source=KIT_WORKFLOW)
+    repaired = graph.product('kit_ligation_input', 'End-repaired cDNA for adaptor ligation',
+                             MaterialKind.MOLECULAR, state=fragmented.state, inferred=True)
+    graph.react('kit_repair_cdna', 'INFERRED — end-repair the fragmented cDNA',
+                StepKind.END_REPAIR, ((fragmented, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (repaired,), source=KIT_WORKFLOW)
+    graph.declare_reviewed_scope((shearing.id, end_mix.id, 'kit_fragment_cdna', 'kit_repair_cdna'),
+                                 KIT_WORKFLOW)
     donor = Scene()
     donor_body = seg('adapter duplex interior', 'X' * 12, placeholder=True, inferred=True)
     donor_partner = seg('complementary adapter interior', 'x' * 12, placeholder=True, inferred=True)
@@ -318,18 +337,18 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=donor, inferred=True, source=KIT_SOURCE)
     ligase = graph.input('adapter_ligase', 'Kit-family adaptor ligation enzyme',
                          MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
-    adapted_view = deepcopy(duplex.state)
+    adapted_view = deepcopy(repaired.state)
     adapted_view.note('first cDNA strand',
                       'The kit-family adapter regions flank this duplex interior. '
                       'The ends and sealed junctions remain unassigned.')
     adapted = graph.product('adapted', 'Adaptor-bearing duplex cDNA containing the marked strand',
                             MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=KIT_SOURCE)
     graph.react('attach_adapter', 'INFERRED — ligate the analogue-marked duplex adaptors',
-                StepKind.LIGATION, ((duplex, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                StepKind.LIGATION, ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The kit family ligates duplex adaptors. Exact study-era junction geometry '
-                    'and ligating ends remain unresolved.', duplex.state, adapter.state), source=KIT_SOURCE)
+                    'and ligating ends remain unresolved.', repaired.state, adapter.state), source=KIT_SOURCE)
     fill_polymerase = graph.input('adapter_fill_polymerase', 'Polymerase for kit-family adaptor fill-in',
                                   MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     filled = graph.product('filled_adapters', 'Adaptor-bearing duplex after reference fill-in',

@@ -540,13 +540,31 @@ def protocol_graph():
                 "The comparator supports hairpin ligation in the named kit family. "
                 "The reference prescribes dA tails. Native adapter strands, occupied ends and sealed nicks remain open.",
                 prepared.state, hairpins.state))
+    recovery_source = pacbio_source + "; p. 12, Purification of SMRTbell Templates"
+    pacbio_beads = g.input("pacbio_ligation_cleanup", "AMPure PB recovery beads in the amplicon checklist",
+                           MaterialKind.SELECTION, source=recovery_source)
+    recovered_smrtbell = g.product(
+        "pacbio_recovered_library", "Recovered SMRTbell library in the same-kit reference",
+        MaterialKind.LIBRARY, state=smrtbell.state, inferred=True, source=recovery_source)
+    saved_supernatant = g.product("pacbio_cleanup_supernatant", "Saved bead-cleanup supernatant",
+                                     MaterialKind.MOLECULAR)
+    discarded_washes = g.product("pacbio_cleanup_rejects", "Discarded bead-cleanup washes",
+                                    MaterialKind.WASTE)
+    g.react("recover_pacbio_ligation", "INFERRED — recover the ligated SMRTbell class from the bead cleanup",
+            StepKind.CLEANUP, ((smrtbell, InputRole.TEMPLATE), (pacbio_beads, InputRole.SELECTION)),
+            (recovered_smrtbell, saved_supernatant, discarded_washes),
+            source=recovery_source, changes_molecule=False)
+    g.mark_terminal(Terminal(saved_supernatant.id, Disposition.STORED,
+                             "The comparator retains this fraction separately; composition remains unresolved."))
+    g.discard(discarded_washes, "Separated washes in the same-kit reference.")
+    g.declare_reviewed_scope(("pacbio_ligation_cleanup", "recover_pacbio_ligation"), recovery_source)
     pacbio_instrument = g.input("pacbio_instrument", "Sequel I or Sequel II",
                                 MaterialKind.CONDITION, source=source)
     loaded_pacbio = g.product("loaded_pacbio_library", "SMRTbell cDNA loaded for PacBio acquisition",
-                              MaterialKind.LIBRARY, state=smrtbell.state, inferred=True)
+                              MaterialKind.LIBRARY, state=recovered_smrtbell.state, inferred=True)
     g.react("load_pacbio", "Load the PacBio library for Sequel acquisition",
             StepKind.GENERIC,
-            ((smrtbell, InputRole.TEMPLATE), (pacbio_instrument, InputRole.CONDITION)),
+            ((recovered_smrtbell, InputRole.TEMPLATE), (pacbio_instrument, InputRole.CONDITION)),
             (loaded_pacbio,), changes_molecule=False, source=source)
     g.sequence(loaded_pacbio, SequencingPlan(acquired_roles=("Polymerase read",),
         read_uses={"Polymerase read": "include"},

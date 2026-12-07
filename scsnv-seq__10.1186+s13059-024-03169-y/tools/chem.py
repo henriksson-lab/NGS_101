@@ -191,8 +191,17 @@ def protocol_graph():
  liga_buffer=g.input("rna_ligation_buffer","Guide Ligation Buffer (PN-2000092)",
                     MaterialKind.CONDITION,inferred=True,source=GEX_SOURCE)
  g.declare_reviewed_scope((liga_buffer.id,), GEX_SOURCE)
- ligated_view=Scene.duplex((fragment,), label="Selected endogenous cDNA duplex interval")
- ligated_view.note("top", "Native adapter strands and junctions are unassigned.")
+ ligated_view = Scene()
+ recipient = selected.state.strands["top"]
+ left_arm = role("left GEX adapter; exact sequence unassigned", inferred=True)
+ right_arm = role("right GEX adapter; exact sequence unassigned", inferred=True)
+ ligated_view.strand("retained GEX strand", [left_arm, *recipient.segs, right_arm],
+                     label="INFERRED — adapter-bearing endogenous cDNA")
+ complement, = complement_segments((fragment,))
+ ligated_view.anneal("retained GEX complement", (complement,), to="retained GEX strand",
+                      pair=(complement.name, fragment.name), label="Paired endogenous interval")
+ ligated_view.note("retained GEX strand", "The guide-reference end-prep dA is carried from the "
+                   "selected cDNA. Native adapter strands and junctions remain unassigned.")
  ligated=g.product("rna_ligated","Adapter-ligated cDNA; native junctions unassigned",
                    MaterialKind.MOLECULAR,state=ligated_view,inferred=True)
  g.react("rna_ligate","INFERRED — attach the GEX library adapter",StepKind.LIGATION,

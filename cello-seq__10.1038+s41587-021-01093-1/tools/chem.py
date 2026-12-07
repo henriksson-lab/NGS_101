@@ -199,9 +199,17 @@ def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeom
     )
 
 
-def _ont_library_view() -> Scene:
-    return Scene.duplex(list(FINAL_LIBRARY), label="INFERRED — representative ONT library duplex",
-                        unpaired=("proprietary motor-loaded ONT adapter'",))
+def _ont_library_view(precursor: Scene, stock: Scene) -> Scene:
+    # Preserve the duplex interior. The ligated product leaves the isolated
+    # precursor tail marks and unknown AMX backbone unresolved.
+    *amplicon, _ = precursor.strands["top"].segs
+    view = Scene.duplex(amplicon, label="INFERRED retained ONT library duplex interior")
+    view.strand("ligated motor adapter", stock.strands["motor adapter stock"].segs,
+                label="Ligated AMX region; physical connection unassigned")
+    view.note("ligated motor adapter", "AMX is reported through the kit preparation. "
+              "The binding strand, sealed junction and post-ligation tail geometry remain open.")
+    return view
+
 
 
 def workflow() -> Workflow:
@@ -405,7 +413,7 @@ def protocol_graph() -> ProtocolGraph:
     ont = graph.input("ont_adapter", "LSK109 Adapter Mix (AMX); ordered strands unassigned",
                       MaterialKind.ADAPTER, state=_ont_stock_view(), source=ont_source, inferred=True)
     adapted_families = graph.product("ont_adapted_families", "Motor-adapted cDNA preparation",
-                                     MaterialKind.MOLECULAR, state=_ont_library_view(),
+                                     MaterialKind.MOLECULAR, state=_ont_library_view(prepared_families.state, ont.state),
                                      inferred=True, source=ont_source)
     graph.react("ont_ligation", "INFERRED amplicon view — attach the ONT motor adapter",
                 StepKind.LIGATION,

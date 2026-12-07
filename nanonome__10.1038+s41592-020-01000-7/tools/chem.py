@@ -120,11 +120,14 @@ NATIVE_LIGATION_SOURCE = "Lee et al. PMC7704922, Nanopore sequencing Methods"
 AMX_CONTACT_SOURCE = "Oxford Nanopore US11085078B2, SQK-LSK108 AMX 1D dT-overhang example."
 
 
-def amx_ligation_end():
-    view = Scene()
+def amx_ligation_end(recovered_dna):
+    view = recovered_dna.scene()
     tip = Segment("AMX 3′ dT", "T", inferred=True)
-    view.strand("leader", (role("Leader adapter body; order unassigned"), tip),
+    view.anneal("leader", (role("Leader adapter body; order unassigned"), tip),
+                to="top", pair=(tip.name, "top 3-prime dA"),
+                unpaired=("Leader adapter body; order unassigned",),
                 label="INFERRED — regional AMX 1D leader end")
+    view.ligation_end("leader", tip.name, kind="cohesive", polarity="3-prime", owner="adapter")
     view.note("leader", "AMX 1D reference is compatible with genomic dA; study stock occupancy is unresolved.")
     return view
 
@@ -263,7 +266,7 @@ def protocol_graph():
     g.annotate(DetailView(
         'ligate', 'INFERRED — kit-family AMX 1D end reference',
         AMX_CONTACT_SOURCE + ' Applicability to the study leader stock remains open.',
-        state=amx_ligation_end()))
+        state=amx_ligation_end(current.state)))
     bead_bound = cleanup(g, 'library_bind', 'Bind ligated DNA to 0.4× AMPure XP beads',
                          library, library.state, kind=K.LIBRARY)
     abb_washed = cleanup(g, 'library_wash', 'INFERRED — wash retained beads with kit ABB',

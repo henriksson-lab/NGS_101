@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from copy import deepcopy
+from dataclasses import replace
 from chemdraw import Construct, Row, Scene,Segment,complement_segments,feature,revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import P5,P7
@@ -80,11 +81,11 @@ REVIEWED_SCOPE = (
     )),
 )
 
-def indexed_fragment(index, *, clicked=False, copied=False, captured=False):
+def indexed_fragment(index, insert, *, clicked=False, copied=False, captured=False):
     """Regional library view with symbolic arms and an unplaced sample index."""
     label = "PCR copy of selected library DNA" if copied else "Representative indexed DNA fragment"
-    insert = Segment("genomic DNA copy" if copied else "genomic insert",
-                     "XXXXXXXX", placeholder=True)
+    if copied:
+        insert = replace(insert, name="genomic DNA copy")
     s = Scene()
     regions = [
         Segment("indexed end", "[indexed adapter]", placeholder=True, feature=index),
@@ -155,6 +156,7 @@ def protocol_graph():
                      state=donor, source=ligation_source,
                      chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})
     ready = deepcopy(b.x.state)
+    retained_chromatin, retained_tail = b.x.state.strands["top"].segs
     ready.anneal('indexed adapter end', [Segment('Pentabase adapter body', '[adapter]', placeholder=True),
                                         Segment('complementary dT', 'T', inferred=True)],
                  to='top', pair=('complementary dT', 'top 3-prime dA'),
@@ -172,11 +174,23 @@ def protocol_graph():
     conditions = b.cond('ligation_conditions', '1.25 µM indexed adapters, 20 °C for 60 min')
     b.op('indexed_ligate', 'INFERRED contact — ligate the indexed Pentabase adapter',
          S.LIGATION, ((adapters, R.STRUCTURAL), ligase, conditions),
-         geometry=geom, state=indexed_fragment(index))
+         geometry=geom, state=indexed_fragment(index, retained_chromatin))
     g.annotate(DetailView('indexed_ligate','INFERRED — compatible dA:dT contact',
                           'The dA acceptor comes from the source-defined end-prep step. '
                           'The complementary dT donor is conditional on the PentAdapter stock.',
                           state=ready))
+    candidate = Scene()
+    recipient_arm = Segment("reference adapter paired window", "XXXXXX",
+                             placeholder=True, inferred=True)
+    candidate.strand("conditional sealed strand", [retained_chromatin, retained_tail, recipient_arm])
+    candidate.anneal("conditional opposite", complement_segments([retained_chromatin, retained_tail, recipient_arm]),
+                     to="conditional sealed strand", pair=(recipient_arm.name + "'", recipient_arm.name))
+    candidate.junction("conditional sealed strand", retained_tail.name, recipient_arm.name,
+                       "Conditional seal at ChIP DNA 3′ dA")
+    g.annotate(DetailView("indexed_ligate", "INFERRED — compatible product-side ligation window",
+                          "The paired window reuses the dA-tailed ChIP interval. "
+                          "The native PentAdapter backbone and seals remain unresolved.",
+                          state=candidate))
     b.clean('postligation', 'Recover ligated indexed DNA with AMPure XP beads',
             (b.stock('postligation_beads', 'Agencourt AMPure XP beads', K.SELECTION, R.SELECTION),),
             state=b.x.state)
@@ -192,7 +206,7 @@ def protocol_graph():
         b.stock('click_ascorbate', 'Sodium ascorbate reductant', K.MOLECULAR, R.STRUCTURAL),
         b.cond('click_conditions', 'Source Click-iT buffer and room-temperature incubation'),
     ), product='Biotin-tagged EdU DNA and unreacted companion material',
-        state=indexed_fragment(index, clicked=True))
+        state=indexed_fragment(index, retained_chromatin, clicked=True))
     size_beads = g.input('postclick_size_condition', 'Agencourt AMPure XP beads for 200–700 bp selection',
                          K.SELECTION)
     selected = g.product('postclick_size_kept', 'Recovered post-click size fraction',
@@ -205,7 +219,7 @@ def protocol_graph():
     b.x = selected
     b.op('postclick_resuspend', 'Resuspend the size-selected DNA in TE', S.GENERIC,
          (b.cond('postclick_te', 'TE buffer'),), product='Size-selected DNA in TE', state=selected.state)
-    on_bead = indexed_fragment(index, clicked=True, captured=True)
+    on_bead = indexed_fragment(index, retained_chromatin, clicked=True, captured=True)
     bead_stock = g.input('t1_bead_stock', 'MyOne streptavidin T1 bead stock', K.MOLECULAR)
     washed_stock = g.product('t1_prewash_kept', 'Washed T1 beads', K.MOLECULAR)
     prewash_waste = g.product('t1_prewash_waste', 'Separated T1 bead prewash fractions', K.WASTE)
@@ -245,7 +259,7 @@ def protocol_graph():
     r = g.product('pcr_reverse', 'Reverse oligo in the primer mix', K.OLIGO)
     g.react('pcr_primer_components', 'Account for the two oligos in the supplied primer mix', S.GENERIC,
             ((primer_mix, R.TEMPLATE),), (f, r), changes_molecule=False, source=kit_source)
-    copies = indexed_fragment(index, copied=True)
+    copies = indexed_fragment(index, retained_chromatin, copied=True)
     pcr_suspension = Drawing((*on_bead.rows(), Row(), *copies.rows()))
     b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads for 10–15 cycles',
          S.PCR, ((e, R.CATALYST), (nt, R.STRUCTURAL), (f, R.STRUCTURAL),

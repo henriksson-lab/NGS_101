@@ -1,4 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -152,8 +153,14 @@ def protocol_graph():
                     K.ADAPTER, state=pop('Historical adapter strands and terminal modifications unassigned'))
     ligase = g.input('ligase', 'NEBNext Blunt/TA Ligase Master Mix (kit reference)', K.CATALYST)
     enhancer = g.input('ligation_enhancer', 'NEBNext Ligation Enhancer (kit reference)', K.CONDITION)
+    ligation_view = deepcopy(x.state)
+    ligation_view.strand('selected ligated DNA', [
+        role('Adapter-bearing DNA; occupied seals unassigned'),
+    ], label='Separately represented ligated product class')
+    ligation_view.note('top', 'Possible original prepared duplex before insert selection. '
+                       'Its dU-bearing copy and opposite dA ends are retained in this view.')
     ligated = g.product('ligated', 'Adapter-ligated duplex DNA preparation before USER',
-                        K.MOLECULAR, state=pop('Adapter-linked original DNA and dU copy with reaction remnants'))
+                        K.MOLECULAR, state=ligation_view)
     g.react('ligate', 'INFERRED — NEBNext Ultra adapter ligation with USER deferred',
             S.LIGATION, ((x, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST),
                          (enhancer, R.CONDITION)), (ligated,),
@@ -167,7 +174,8 @@ def protocol_graph():
     beads = g.input('insert_selection_condition', 'AMPure XP for the 250–600 bp insert selection',
                     K.SELECTION, source=library_source)
     x = g.product('insert_selection', 'Retained ligated duplex selected for USER',
-                  K.MOLECULAR, state=ligated.state)
+                  K.MOLECULAR, state=pop('Size-selected adapter-bearing DNA with dU copy; '
+                                                 'exact retained composition unresolved'))
     excluded = g.product('insert_selection_waste', 'Material outside the retained size selection', K.WASTE)
     g.react('insert_selection_step', 'Select the 250–600 bp insert interval before USER', S.SELECTION,
             ((ligated, R.TEMPLATE), (beads, R.SELECTION)), (x, excluded),

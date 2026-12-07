@@ -65,14 +65,15 @@ def selected_fragment() -> Construct:
     ], name="SureCell final library (schematic, not to scale)")
 
 
-def tagged_fragment() -> Scene:
+def tagged_fragment(parent: Scene | None = None) -> Scene:
     """Regional representation of a retained bead end before adapter PCR."""
-    scene = Scene()
-    scene.strand("bead-end cDNA", [
-        *bead_primer(),
-        Segment("retained transcript interval", "XXXXXXXX...XXXXXXXX", placeholder=True),
-        inferred("tagged end", "[tagmented end before PCR]", "me"),
-    ], label="INFERRED — representative pre-PCR bead-end fragment")
+    original = parent.strands["top"].segs if parent is not None else first_strand().segments
+    fragment = Construct(
+        [*original, inferred("tagged end", "[tagmented end before PCR]", "me")],
+        name="Regional pre-PCR bead-end fragment")
+    scene = schematic_duplex(fragment)
+    scene.note("top", "INFERRED — the representative paired cDNA interval and bead-derived "
+               "poly(T) precede the unresolved Nextera-derived end.")
     return scene
 
 
@@ -165,7 +166,7 @@ def protocol_graph() -> ProtocolGraph:
                             inferred=True,source=source+" (adapter load unresolved)")
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagmented_cdna","tagmented SureCell cDNA",MaterialKind.MOLECULAR,
-                         state=tagged_fragment(),inferred=True,source=source+" (adapter sequence unresolved)")
+                         state=tagged_fragment(clean_cdna.state),inferred=True,source=source+" (adapter sequence unresolved)")
     graph.react("tagment","Tagment double-stranded cDNA (55 °C, 5 min)",StepKind.TAGMENTATION,
                 ((clean_cdna,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,),source=f"{guide}, Tagment cDNA")

@@ -4,9 +4,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from illumina import NEBNEXT_ARM_READ2
 from protocol_graph import (DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
@@ -175,10 +176,16 @@ def add_library(graph, prefix, preparation):
     end_buffer = graph.input(prefix + '_end_buffer', 'Kit end-prep reaction buffer',
                              K.CONDITION, inferred=True, source=finish_source)
     graph.declare_reviewed_scope((end_buffer.id,), finish_source)
+    end_view = dA_tailed_scene(
+        EndPreparedDuplex(Construct(view.strands['top'].segs), overhang_inferred=True),
+        label='INFERRED — kit-family cDNA duplex with opposed 3′ dA',
+    )
+    end_view.note('bottom', 'The second cDNA strand carries dUTP; individual positions remain open.')
     repaired = graph.product(prefix + '_end_prepared', 'End-prepared cDNA duplex',
-                             K.MOLECULAR, state=view, inferred=True)
+                             K.MOLECULAR, state=end_view, inferred=True)
     graph.react(prefix + '_end_prep', 'INFERRED — prepare duplex ends', S.END_REPAIR,
-                ((duplex, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)), (repaired,), source=finish_source)
+                ((duplex, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)),
+                (repaired,), source=finish_source + '; NEBNext Multiplex Oligos Workflow Overview')
 
     adapter_view = Scene()
     adapter_view.strand('Kit adapter stock', [
@@ -187,6 +194,9 @@ def add_library(graph, prefix, preparation):
     adapter = graph.input(prefix + '_adapter', 'Kit-compatible adapter, study order open',
                           K.ADAPTER, state=adapter_view, inferred=True)
     ligase = graph.input(prefix + '_ligase', 'Kit ligation master mix', K.CATALYST, inferred=True)
+    enhancer = graph.input(prefix + '_ligation_enhancer', 'Reference NEBNext Ligation Enhancer',
+                           K.CONDITION, inferred=True, source=finish_source)
+    graph.declare_reviewed_scope((enhancer.id,), finish_source)
     core = Segment('Representative paired cDNA interval', 'N' * 24, placeholder=True)
     precursor = Scene.duplex([core], label='Selected cDNA duplex interval')
     precursor.note('top', 'Both adapter regions and their exact strand contacts are unresolved.')
@@ -194,10 +204,12 @@ def add_library(graph, prefix, preparation):
     adapted = graph.product(prefix + '_adapted', 'Adapter-bearing cDNA and ligation companions',
                             K.MOLECULAR, state=precursor, inferred=True)
     graph.react(prefix + '_ligate', 'INFERRED — attach library adapters', S.LIGATION,
-                ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+                 (enhancer, R.CONDITION)),
                 (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                    'The paired, dUTP-marked body carries through end preparation. '
-                    'Study adapter ends, prepared terminal chemistry and junctions are open.',
+                    'The dUTP-marked duplex carries through end preparation. Both 3′ dA termini '
+                    'come from the kit-family reference. Native terminal chemistry, adapter '
+                    'ends and junctions remain open.',
                     repaired.state, adapter.state),
                 source=finish_source)
 
