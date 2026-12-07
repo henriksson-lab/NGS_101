@@ -210,12 +210,45 @@ def _sccc_graph(d, final):
     graph.discard(amp_waste, "Excluded SPRIselect fractions; exact recovery remains open.")
     graph.declare_reviewed_scope((amp_stock.id, "expression_amp_components", "expression_amplification",
                                   amp_beads.id, "recover_expression_amp"), expression_source)
+    fragmentation_source = ("Published scCC Methods, single cell RNA-seq library preparation; "
+                            "10x CG00052 Rev D §§3.1–3.2 historical kit reference")
+    cdna_aliquot = graph.product("expression_fragment_input", "Purified cDNA aliquot for fragmentation",
+                                 MaterialKind.MOLECULAR, state=retained_expression.state)
+    rest = graph.product("expression_fragment_remainder", "Purified cDNA outside the transferred aliquot",
+                         MaterialKind.MOLECULAR, state=retained_expression.state)
+    aliquot_condition = graph.input("expression_fragment_volume", "Guide-reference 35 µl transfer",
+                                    MaterialKind.CONDITION, source=fragmentation_source, inferred=True)
+    graph.react("allocate_expression_fragmentation", "Transfer purified cDNA to the fragmentation tube",
+                StepKind.SPLIT, ((retained_expression, InputRole.TEMPLATE),
+                                 (aliquot_condition, InputRole.CONDITION)), (cdna_aliquot, rest),
+                changes_molecule=False, source=fragmentation_source)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 "Amount and fate of cDNA outside the transferred fraction are open."))
+    fragment_mix = graph.input("expression_fragment_mix", "Chromium 3′ v2 Fragmentation Mix",
+                               MaterialKind.CATALYST, source=fragmentation_source, inferred=True)
+    segment = Segment("Retained interval of expression cDNA", "XXXX...XXXX", placeholder=True)
+    fragments = Scene.duplex([CELL, UMI, segment], on=segment.name,
+                             unpaired=(CELL.name + "'", UMI.name + "'"),
+                             label="INFERRED — fragment class retaining the bead-derived tag")
+    fragments.strand("other fragments", [role("Other cDNA fragments; tag and ends unassigned")])
+    prepared = graph.product("expression_prepared_fragments",
+                             "Fragmented, end-prepared expression cDNA mixture",
+                             MaterialKind.MOLECULAR, state=fragments, inferred=True)
+    graph.react("fragment_expression_cdna", "INFERRED — fragment, end-repair and A-tail expression cDNA",
+                StepKind.FRAGMENTATION, ((cdna_aliquot, InputRole.TEMPLATE),
+                                         (fragment_mix, InputRole.CATALYST)),
+                (prepared,), source=fragmentation_source,
+                reason="The guide incubates one fragmentation mixture through end repair and A-tailing. "
+                       "The selected fragment interval and the native ends remain unassigned.")
+    graph.declare_reviewed_scope((aliquot_condition.id, "allocate_expression_fragmentation",
+                                  fragment_mix.id, "fragment_expression_cdna"), fragmentation_source)
     expression_library = graph.product("expression_library", "scCC expression library",
                                        MaterialKind.LIBRARY, state=expression_final)
     graph.react("expression_library_prep", "Complete the expression library per 10x 3′ kit instructions",
-                StepKind.MAGIC, ((retained_expression, InputRole.TEMPLATE),), (expression_library,),
-                reason="Cell Methods delegates fragmentation, adapter finishing and final library amplification "
-                       "to the manufacturer. Those occupied intermediates and primer geometry remain open.")
+                StepKind.MAGIC, ((prepared, InputRole.TEMPLATE),), (expression_library,),
+                reason="The cited historical guide places size selection before adaptor ligation "
+                       "and index PCR. The native stock ends, occupied intermediates and primer "
+                       "geometry remain open for the study preparation.")
     graph.sequence(expression_library, SequencingPlan(limitation=
                    "Expression library sequenced on HiSeq 2500 or NovaSeq; linked to the scCC branch "
                    "by cell barcode. Run lengths and kit primer geometry remain unassigned."))

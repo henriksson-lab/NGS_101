@@ -88,13 +88,29 @@ def protocol_graph():
          K.REVERSE_TRANSCRIPTION,
          ((tagged,I.TEMPLATE),(rt,I.STRUCTURAL),(tso,I.STRUCTURAL),(rt_enzyme,I.CATALYST)),
          (first,), source=SOURCE)
- shared = g.input('native_shared_processing', 'Common redistribution and release conditions; details open',
-                  M.CONDITION)
+ redistribution_source = (
+     'Luo et al., CoTECH author protocol v1, DOI 10.21203/rs.3.pex-1300/v1, '
+     'Redistributing cells and Releasing DNA'
+ )
+ redistributed = g.product('secondary_well_cells', 'Indexed cells transferred to the next well',
+                           M.MOLECULAR, state=first.state)
+ other_wells = g.product('other_secondary_wells', 'Indexed cells in the other redistributed wells',
+                        M.MOLECULAR, state=first.state)
+ g.react('redistribute_cells', 'Redistribute the indexed cells before DNA release', K.SPLIT,
+         ((first, I.TEMPLATE),), (redistributed, other_wells), changes_molecule=False,
+         source=redistribution_source)
+ g.mark_terminal(Terminal(other_wells.id, Disposition.UNRESOLVED,
+                          'Parallel wells stay outside this representative preamplification.'))
+ shared = g.input('native_shared_processing', 'Common DNA release conditions; details open',
+                  M.CONDITION, source=redistribution_source)
  released = g.product('released_common_material', 'Mixed source material before preamplification',
                       M.MOLECULAR,state=mixed_state('pre-amplification input'),inferred=True)
- g.react('native_common_boundary','INFERRED — native redistribution and release boundary',K.MAGIC,
-         ((first,I.TEMPLATE),(shared,I.CONDITION)),(released,),
-         reason='The author procedure names redistribution and release. Their complete preparation and recovery remain open.')
+ g.react('native_common_boundary','INFERRED — release the material in the selected secondary well',K.MAGIC,
+         ((redistributed,I.TEMPLATE),(shared,I.CONDITION)),(released,), source=redistribution_source,
+         reason='The author procedure places DNA release after redistribution and before '
+                'preamplification. Detailed release chemistry and recovery remain open.')
+ g.declare_reviewed_scope(('redistribute_cells', shared.id, 'native_common_boundary'),
+                          redistribution_source)
  preamp_source = 'Xiong et al. 2021 Extended Data Fig. 3a, K562 comparison; Supplementary Table 1'
  is_primer = g.input('preamp_is', 'IS cDNA preamplification primer', M.OLIGO,
                      state=Construct([Segment('IS', OLIGOS[3][1])]), source=preamp_source)
@@ -162,5 +178,5 @@ def protocol_graph():
                                   read_lengths={'Read 1': 150, 'Read 2': 150},
                                   limitation=instrument + ' per published Extended Data Fig. 1. '
                                              'Index cycles and physical primer landing remain unresolved.'))
- g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_pa_tn5','firstwell_tag','firstwell_rt_enzyme','firstwell_rt','native_shared_processing','native_common_boundary','aliquot_condition','branch_inputs','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
+ g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_pa_tn5','firstwell_tag','firstwell_rt_enzyme','firstwell_rt','aliquot_condition','branch_inputs','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
  return g.require_publishable()

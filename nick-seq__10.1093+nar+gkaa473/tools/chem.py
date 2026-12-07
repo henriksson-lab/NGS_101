@@ -198,20 +198,34 @@ def protocol_graph():
   reverse = g.product(prefix+'_pcr_reverse', 'Reverse primer from the kit stock', K.OLIGO)
   inventory = [forward, reverse]
   if prefix == 'nt':
-   earlier_oligos = g.product('nt_upstream_oligos', 'Oligo roles in pre-PCR preparation', K.OLIGO)
+   earlier_oligos = g.product('nt_upstream_oligos', 'DNA SMART reference poly(dA) priming oligo', K.OLIGO)
    inventory.append(earlier_oligos)
   g.react(prefix+'_pcr_oligo_inventory', 'Identify the amplification primer roles in the kit supply',
           S.GENERIC, ((kit_oligos, R.TEMPLATE),), tuple(inventory), changes_molecule=False)
   if prefix == 'nt':
+   nt_guide = "Clontech DNA SMART ChIP-Seq Kit 030316 §§V.C–D, conditional NT library reference"
+   tailing_enzyme = g.input('nt_reference_tdt', 'Terminal transferase for reference poly(dT) addition',
+                            K.CATALYST, source=nt_guide, inferred=True)
+   tailing_mix = g.input('nt_reference_tailing_mix', 'DNA SMART T-Tailing nucleotide mix',
+                         K.MOLECULAR, source=nt_guide, inferred=True)
+   tailed_nt = g.product('nt_reference_tailed', 'Guide-reference NT-derived T-tailed DNA',
+                         K.MOLECULAR, inferred=True, state=molecule('NT reference recipient', (
+                             role('Recovered NT DNA interval; terminal structure open'),
+                             role('Guide-reference 3′ poly(dT); length and native presence unassigned'),
+                         )))
+   g.react('nt_reference_tail', 'INFERRED — tail the compatible recovered DNA in the SMART guide reference',
+           S.TAILING, ((substrate, R.TEMPLATE), (kit, R.CONDITION),
+                       (tailing_enzyme, R.CATALYST), (tailing_mix, R.STRUCTURAL)),
+           (tailed_nt,), source=nt_guide)
    primed = g.product('nt_primed_template', 'INFERRED NT material primed for kit copying',
-                      K.MOLECULAR, inferred=True, state=molecule('NT primed precursor', (
-                          role('Recovered NT DNA with a guide-reference tail and primer role; occupied ends open'),)))
-   g.react('nt_prepare_for_pcr', 'INFERRED — prepare and prime recovered NT oligos with the named kit',
-           S.MAGIC, ((substrate, R.TEMPLATE), (kit, R.CONDITION),
-                     (earlier_oligos, R.STRUCTURAL)),
-           (primed,), reason='The defining NT Methods delegate preparation to the named kit. '
-                              'The guide specifies DNA tailing and primer annealing, but the '
-                              'study-native entering ends and specific occupancy remain open.')
+                      K.MOLECULAR, inferred=True, state=tailed_nt.state)
+   g.react('nt_reference_anneal', 'INFERRED — anneal the guide-reference poly(dA) primer',
+           S.HYBRIDIZATION, ((tailed_nt, R.TEMPLATE), (earlier_oligos, R.STRUCTURAL)),
+           (primed,), source=nt_guide,
+           reason='The guide places poly(dA) annealing after tailing. Native NT recipient end chemistry, '
+                  'the primer occupancy and the length of any selected tail remain unassigned.')
+   g.declare_reviewed_scope((tailing_enzyme.id, tailing_mix.id, 'nt_reference_tail',
+                             'nt_reference_anneal'), nt_guide)
    prepared = g.product('nt_pcr_template', 'INFERRED NT kit copy with partial library handles',
                         K.MOLECULAR, inferred=True, state=molecule('NT switched precursor', (
                             role('Guide-reference switched DNA with two partial handles; sequence and assembly open'),)))
@@ -257,7 +271,7 @@ def protocol_graph():
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','tdt_polyda_primer','tdt_anneal','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
  return g.require_publishable()
 
-ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading','tdt_switch_oligo','tdt_smartscribe','tdt_switch_buffer','tdt_switch','tdt_pcr_oligo_inventory','nt_prepare_for_pcr','nt_pcr_oligo_inventory')
+ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading','tdt_switch_oligo','tdt_smartscribe','tdt_switch_buffer','tdt_switch','tdt_pcr_oligo_inventory','nt_pcr_oligo_inventory')
 
 def nick_class(kind):
  sc=Scene()

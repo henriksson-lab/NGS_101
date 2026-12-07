@@ -99,11 +99,14 @@ def marked_duplex(*, fragmented=False):
     return scene
 
 
-def retained_precursor():
-    return molecule("retained first-strand cDNA entering PCR", (
-        role("2016 first-strand library end; unassigned", inferred=True),
-        role("first-strand cDNA insert"),
-        role("opposite library end; unassigned", inferred=True)))
+def retained_precursor(marked):
+    scene = Scene()
+    retained = marked.strands["top"].segs
+    scene.strand("first cDNA",
+                 (role("2016 first-strand library end; unassigned", inferred=True),
+                  *retained, role("opposite library end; unassigned", inferred=True)),
+                 label="Retained first-strand cDNA entering PCR")
+    return scene
 
 
 def protocol_graph():
@@ -208,13 +211,15 @@ def protocol_graph():
                    "Methods reports size selection during library construction, but does not locate it relative to UDG or assign attachment chemistry, occupied ends or the selection recipe.")
     udg = g.input("udg", "UDG DNA glycosylase before PCR", MaterialKind.CATALYST)
     retained = g.product("retained_cdna", "retained first-strand library precursor", MaterialKind.MOLECULAR,
-                         state=retained_precursor(), inferred=True)
+                         state=retained_precursor(tagged.state), inferred=True)
     affected_state = Scene()
     affected_state.strand(
         "UDG-affected second strand",
-        [role("Second-strand DNA with abasic sites at affected dU positions")],
+        tagged.state.strands["bottom"].segs,
         label="Affected DNA strand; abasic-site positions, strand cleavage and pairing unassigned",
     )
+    affected_state.note("UDG-affected second strand",
+                        "UDG excises uracil from the dUTP-marked strand; no break or clearance is assigned.")
     affected = g.product("affected_second_strand", "UDG-affected dUTP second strand and excised uracil",
                          MaterialKind.MOLECULAR, state=affected_state)
     g.react("udg_treatment", "INFERRED ends — retain first cDNA after UDG treatment", StepKind.CHEMICAL_CONVERSION,

@@ -142,7 +142,26 @@ def protocol_graph():
                       'Illumina 1000000002694 v22 identifies this 3′ S7 interval. The site drawn opposite it '
                       'represents a completed S7 copy. Occupancy and the extent of the 72 °C copy in the '
                       'actual 2023 preparation remain unassigned.', state=contact_view))
- clean=recover(g,'pcr_cleanup',daughter,'StandardDNA:50µl supernatant+30µlIPB; discard supernatant; two80%EtOH washes; elute52.5µlRSB and transfer50µl')
+ cleanup_source = "Illumina 15031942 v07 pp. 14–16, Clean Up Libraries"
+ bead_input = g.product("pcr_cleanup_input", "Transferred 50 µl PCR supernatant",
+                        M.MOLECULAR, state=daughter.state)
+ pcr_rest = g.product("pcr_plate_remainder", "Material left in the original PCR plate",
+                      M.MOLECULAR, state=daughter.state)
+ g.react("transfer_pcr_cleanup_input", "Transfer 50 µl PCR supernatant to a MIDI plate", K.SPLIT,
+         ((daughter,I.TEMPLATE),), (bead_input,pcr_rest), changes_molecule=False, source=cleanup_source)
+ g.mark_terminal(Terminal(pcr_rest.id,Disposition.UNRESOLVED,
+                          "The guide does not assign subsequent use or molecular partition of the original-plate remainder."))
+ eluate = recover(g,"pcr_cleanup",bead_input,
+                   "Add 30 µl IPB to standard DNA; wash with 80% EtOH and elute in 52.5 µl RSB")
+ clean = g.product("transferred_cleanup_eluate", "50 µl recovered eluate in a fresh PCR plate",
+                   M.MOLECULAR, state=eluate.state)
+ eluate_rest = g.product("cleanup_eluate_remainder", "Bead-associated and untransferred material",
+                         M.MOLECULAR, state=eluate.state)
+ g.react("transfer_pcr_cleanup_eluate", "Transfer 50 µl clear eluate to a new PCR plate", K.SPLIT,
+         ((eluate,I.TEMPLATE),), (clean,eluate_rest), changes_molecule=False, source=cleanup_source)
+ g.mark_terminal(Terminal(eluate_rest.id,Disposition.UNRESOLVED,
+                          "Exact composition and later disposition of material left in the MIDI plate are open."))
+ g.declare_reviewed_scope(("transfer_pcr_cleanup_input", "transfer_pcr_cleanup_eluate"),cleanup_source)
  qc=g.product('qc_aliquot','1 µl undiluted cleaned double-stranded library',M.QC,state=clean.state)
  normalization_stock=g.product('normalization_stock','Cleaned library remaining after QC sampling',M.MOLECULAR,state=clean.state)
  g.react('allocate_qc','Take a separate 1 µl analytical aliquot before normalization',K.SPLIT,

@@ -71,7 +71,17 @@ def clean(g,key,template,recipe,library=False):
     return kept
 
 def recovery(g,key,template):
-    recovered=clean(g,key+"_recovery",template,"125µl recoveryagent; aqueous transfer;800µl3XSSC,650g5min;1ml3XSSC wash;215µl resuspension")
+    selection=g.input(key+"_recovery_selection","125 µL 10x Recovery Agent and physical aqueous transfer",
+                      MaterialKind.SELECTION)
+    aqueous=g.product(key+"_aqueous","Nuclei or cells retained in the aqueous fraction",
+                      MaterialKind.MOLECULAR,state=template.state)
+    separated=g.product(key+"_emulsion_waste","Removed emulsion fraction",MaterialKind.WASTE)
+    g.react(key+"_recovery","Break the emulsion and transfer the aqueous fraction",StepKind.CLEANUP,
+            ((template,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(aqueous,separated),
+            changes_molecule=False)
+    g.discard(separated,"Removed emulsion fraction; exact carrier or molecule loss remains unresolved.")
+    recovered=clean(g,key+"_carrier_wash",aqueous,
+                    "800 µL 3× SSC, 650 g for 5 min; 1 mL 3× SSC wash; 215 µL resuspension")
     rule=g.input(key+"_aliquot_rule","10µl counting sample; remaining evenly divided into ~4000carrier aliquots",MaterialKind.CONDITION)
     aliquot=g.product(key+"_aliquot","chosen indexed carrier aliquot",MaterialKind.MOLECULAR,state=recovered.state)
     stored=g.product(key+"_stored","other aliquots immediately stored−80°C",MaterialKind.MOLECULAR,state=recovered.state)
@@ -300,9 +310,18 @@ def protocol_graph():
         other=g.product(key+"_gem_other","other GEM occupancy outcomes",MaterialKind.MOLECULAR)
         g.react(key+"_partition","Overload fixed carriers into GEMs",StepKind.PARTITION,((current,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(condition,InputRole.CONDITION)),(gem,other),changes_molecule=False)
         g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Occupancy/cell-QC classification is not physical discard."))
-        rt=g.input(key+"_gem_reagents","source standard MultiomeGEMbarcoding/quench recipe" if atac else "source in-GEMRT53°C45min",MaterialKind.CONDITION if atac else MaterialKind.CATALYST)
+        rt=g.input(key+"_gem_reagents","source standard Multiome GEM barcoding recipe" if atac else "source in-GEMRT53°C45min",MaterialKind.CONDITION if atac else MaterialKind.CATALYST)
         copied=g.product(key+"_copied","barcoded cDNA beside independent chromatin populations",MaterialKind.MOLECULAR,state=carrier("GEMbarcoded",copied=True,atac=atac))
-        g.react(key+"_gem_barcode","Barcode configured GEM analytes",StepKind.MAGIC if atac else StepKind.REVERSE_TRANSCRIPTION,((gem,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CONDITION if atac else InputRole.CATALYST)),(copied,),**({"reason":"Historical Multiome RNA/ATAC transfer/quench geometry is source-delegated; no later kit revision substituted."} if atac else {}))
+        g.react(key+"_gem_barcode","Barcode configured GEM analytes",StepKind.MAGIC if atac else StepKind.REVERSE_TRANSCRIPTION,((gem,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CONDITION if atac else InputRole.CATALYST)),(copied,),**({"reason":"Historical Multiome RNA/ATAC barcoding chemistry is source-delegated; exact native substrate occupancy remains unresolved."} if atac else {}))
+        if atac:
+            quencher=g.input("multi_gem_quench_stock","Standard Multiome protocol quench; historical formulation unverified",
+                             MaterialKind.CONDITION)
+            quenched=g.product("multi_gem_quenched","Quenched Multiome GEM reaction",
+                               MaterialKind.MOLECULAR,state=copied.state)
+            g.react("multi_gem_quench","Quench GEM barcoding before emulsion recovery",StepKind.QUENCHING,
+                    ((copied,InputRole.TEMPLATE),(quencher,InputRole.CONDITION)),(quenched,),
+                    changes_molecule=False)
+            copied=quenched
         recovered=recovery(g,key,copied)
         if not atac:rna_finish(g,"rna",recovered,RNA)
         else:
@@ -387,4 +406,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")
+REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_carrier_wash_selection","rna_carrier_wash","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_gem_quench_stock","multi_gem_quench","multi_recovery_selection","multi_recovery","multi_carrier_wash_selection","multi_carrier_wash","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")

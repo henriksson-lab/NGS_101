@@ -1,9 +1,10 @@
 """Protocol-owned native molecules and source-bounded graph."""
+from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, revcomp, feature, oligo
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
@@ -186,15 +187,27 @@ def protocol_graph():
  ont_aliquot=g.product('ont_aliquot','~75fmol independentONTexperimentLAPCAPDNA',M.MOLECULAR,state=ont.state)
  ont_remaining=g.product('ont_remaining','ONTexperimentCAPDNA notallocated',M.MOLECULAR,state=ont.state)
  g.react('sample_ont','TakeactualsourceONTamount',K.SAMPLING,((ont,I.TEMPLATE),(rule2,I.CONDITION)),(ont_aliquot,ont_remaining),changes_molecule=False);unresolved(g,ont_remaining,'No physicaldestruction impliedby aliquoting.')
- kit=g.input('ont_kit','SQK-LSK110;ACDE_9110_v110_revC_10Nov2020 originalreference',M.CONDITION)
- ont_state=cdna("LAP-CAP cDNA in the prepared SQK-LSK110 library")
+ ont_source = 'Published PMC11156538, Methods line 228; ONT ACDE_9110_v110_revC_10Nov2020'
+ kit=g.input('ont_kit','Preparation supplies from the source SQK-LSK110 kit',M.CONDITION,source=ont_source)
+ ready=g.product('ont_ready','LAP-CAP cDNA prepared for the delegated ONT ligation',
+                 M.MOLECULAR,state=ont_aliquot.state,inferred=True)
+ g.react('ont_boundary','Prepare the selected LAP-CAP aliquot for the named kit ligation',
+         K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ready,),
+         reason='The exact ACDE_9110_v110_revC_10Nov2020 revision could not be verified. '
+                'Any pretreatment, recovery or changes to the chosen cDNA ends remain unassigned.',
+         source=ont_source)
+ adapter=g.input('ont_adapter','Native SQK-LSK110 sequencing adapter',M.ADAPTER,source=ont_source)
+ ligation_supply=g.input('ont_ligation_supply','Native kit ligation reagent, exact formulation unresolved',
+                         M.CATALYST,source=ont_source)
+ ont_state=deepcopy(ready.state)
  ont_state.strand("ont_adapter_context",(role("source ligation-kit adapter and motor context; native junction and occupancy unassigned"),),
                   label="unplaced library components")
  ontlib=g.product('ont_library','Prepared SQK-LSK110 sequencing library',M.LIBRARY,state=ont_state,inferred=True)
- g.react('ont_boundary','NativeLSK110ampliconsbyligation preparation',K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ontlib,),reason='Published Methods identify ACDE_9110_v110_revC_10Nov2020 and the retained '
-          'LAP-CAP cDNA precursor. The exact revision could not be verified and later '
-          'exports leave study end preparation, ligation and recovery unassigned.',
-          source='Published PMC11156538, Methods line 228')
+ g.react('ont_ligate','Ligate the native SQK-LSK110 adapter',K.LIGATION,
+         ((ready,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligation_supply,I.CATALYST)),(ontlib,),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The original cited revision is required to place the native donor and recipient ends '
+             'and verify post-ligation selection and recovery.', ready.state),source=ont_source)
  flow_cell=g.input('ont_flow_cell','Source PromethION flow cell FLO-PRO002',M.CONDITION)
  loaded=g.product('ont_loaded_library','Prepared ONT library loaded for sequencing',
                   M.LIBRARY,state=ontlib.state,inferred=True)
@@ -208,4 +221,4 @@ def protocol_graph():
  return g.require_publishable()
 # Reviewed operations are explicitly listed for both independent preparations.
 _REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','cap_allocation','allocate_capture','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','hold_conditions','hold','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
-REVIEWED=('amplification_supplies','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_flow_cell','load_ont_flow_cell','ont_loaded_library')
+REVIEWED=('amplification_supplies','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_adapter','ont_ligation_supply','ont_ligate','ont_flow_cell','load_ont_flow_cell','ont_loaded_library')

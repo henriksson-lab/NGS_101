@@ -186,13 +186,24 @@ def protocol_graph():
     rt = g.input("rt", "Barcoding Enzyme Mix (RT activity in the GEM Master Mix)",
                  MaterialKind.CATALYST, source=SOURCE + " §2.1")
     tso=g.input("tso","Template Switch Oligo PN-3000228",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (in the GEM Master Mix; bases not printed in Rev G)")
-    switched=g.product("switched","GEM mixture with template-switched cDNA",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell barcode + UMI + cDNA + TSO complement","adapter-tagged accessible DNA"),inferred=True,source=SOURCE+" (template-switch end not printed)")
-    g.react("reverse_transcribe", "INFERRED template-switch end — reverse-transcribe poly(A) RNA and template-switch during GEM incubation",
+    incubation_source = SOURCE + " Introduction, GEM Generation and Barcoding, and §2.5"
+    incubation = g.input("gem_incubation_conditions", "Shared GEM barcoding incubation",
+                         MaterialKind.CONDITION, source=incubation_source)
+    barcoded = g.product(
+        "barcoded_gem", "GEM mixture with barcoded cDNA and barcoded ATAC fragments",
+        MaterialKind.MOLECULAR,
+        state=mixed_population("GEM products", "cell barcode + UMI + cDNA + TSO-derived end",
+                               "ATAC DNA carrying the P5, cell barcode and spacer contribution"),
+        inferred=True, source=incubation_source)
+    g.react("reverse_transcribe", "INFERRED local ends — incubate the GEMs to copy RNA and barcode ATAC DNA",
             StepKind.REVERSE_TRANSCRIPTION, ((transferred, InputRole.TEMPLATE),
-            (rtprimer, InputRole.STRUCTURAL), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
-            (switched,), source=SOURCE + " §2")
-    barcoded=g.product("barcoded_gem","GEM mixture with barcoded cDNA and barcoded ATAC fragments",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell-barcoded cDNA","P5 + cell barcode + spacer joined to s5 fragments"))
-    g.react("barcode_atac","INFERRED — join the P5/barcode/spacer oligo to tagged fragments during the same GEM incubation",StepKind.MAGIC,((switched,InputRole.TEMPLATE),(atac_bead,InputRole.STRUCTURAL)),(barcoded,),reason="CG000338 Rev G states only that GEM incubation produces 10x Barcoded DNA from transposed DNA; the final library places the CGCGTCTG spacer directly 5′ of s5, but the joining reagent (including any splint) and its geometry have not been reconstructed from checked sources; adjacency in the final layout is not a bond-formation mechanism.")
+            (rtprimer, InputRole.STRUCTURAL), (tso, InputRole.STRUCTURAL),
+            (atac_bead, InputRole.STRUCTURAL), (rt, InputRole.CATALYST),
+            (incubation, InputRole.CONDITION)), (barcoded,), source=incubation_source,
+            reason="Rev G records both independent outputs of one incubation. The typed RT reaction "
+                   "describes RNA copying. The ATAC strand-forming mechanism, any intervening "
+                   "reagents and the complete ATAC junction remain open.")
+    g.declare_reviewed_scope((incubation.id, "reverse_transcribe"), incubation_source)
     quench = g.input("quench", "Quenching Agent PN-2000269", MaterialKind.CONDITION)
     quenched = g.product("quenched_gem", "Quenched GEM sample",
                          MaterialKind.MOLECULAR, state=barcoded.state)
@@ -494,7 +505,7 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(ligation_waste, "Removed while recovering DNA from the retained beads.")
     g.declare_reviewed_scope((ligation_beads.id, "clean_gex_ligation"), ligation_cleanup_source)
-    reviewed=["nucleus","transposome","tn5","tagment","droplets","gel_beads_a","partition","rt_primer","rt","reverse_transcribe","tso","atac_bead","barcode_atac","quench","quench_gem","recovery_agent","recover_aqueous","gem_waste",
+    reviewed=["nucleus","transposome","tn5","tagment","droplets","gel_beads_a","partition","rt_primer","rt","tso","atac_bead","quench","quench_gem","recovery_agent","recover_aqueous","gem_waste",
               "silane","recover_silane","gem_spri","recover","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.

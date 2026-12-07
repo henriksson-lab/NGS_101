@@ -15,15 +15,30 @@ SUMMARY="One220nm nuclear profile is microdissected and amplified as its own lib
 CAVEAT=("Selected route: original TruSeq DNA HT preparation, including Pippin300–500nt selection. The source’s Nano route uses a different350nt bead-selection branch. INFERRED — the displayed outer arms and junctions combine the vendor's HT architecture with the recorded F5C2 index pair. The source describes 30-base WGA4 adapters at both ends; precise bases, retention across individual fragments, attachment geometry and PCR primer species remain open. The relation between 100 reported single-end bases and the first 30 dark cycles is unresolved. Published positive-control discrepancy: Isolation names E14mESC DNA, while WGA names human genomic DNA in an empty lid.")
 
 
-def nuclear_profile_scene(label, *, amplified=False):
+def nuclear_profile_scene(label):
  sc=Scene()
  for n in range(1,4):
-  parts=[]
-  if amplified:parts.append(role("5-prime WGA4 adapter "+str(n),length_bp=30))
-  parts.append(role("independent genomic region "+str(n)+"; molecular extent unassigned"))
-  if amplified:parts.append(role("3-prime WGA4 adapter "+str(n),length_bp=30))
-  sc.strand("region"+str(n),parts,label=label+": region"+str(n))
+  sc.strand("region"+str(n),
+            (role("independent genomic region "+str(n)+"; molecular extent unassigned"),),
+            label=label+": region"+str(n))
  return sc
+
+
+def omniplex_templates(precursor):
+ scene = Scene()
+ for name, strand in precursor.strands.items():
+  ends = (role("5-prime WGA4 adapter "+name, length_bp=30),
+          role("3-prime WGA4 adapter "+name, length_bp=30))
+  scene.strand(name, (ends[0], *strand.segs, ends[1]),
+               label="Representative OmniPlex template from "+name)
+ return scene
+
+
+def amplified_profiles(prepared):
+ scene = Scene()
+ for name, strand in prepared.strands.items():
+  scene.strand(name, strand.segs, label="Amplified class of "+name)
+ return scene
 
 
 # Supplementary Table 1, F5C2 (one nuclear profile, TruSeq HT).
@@ -110,7 +125,7 @@ def protocol_graph():
  programme=g.input("wga4_prep_programme","20 min each at 16, 24 and 37 °C",
                    MaterialKind.CONDITION,source=preparation_source)
  prepared=g.product("prepared","WGA4 profile fragments with universal priming sites in the preparation mix",
-                    MaterialKind.MOLECULAR,state=nuclear_profile_scene("prepared",amplified=True))
+                    MaterialKind.MOLECULAR,state=omniplex_templates(denatured.state))
  g.react("prepare","Generate the OmniPlex PCR template from the treated profile DNA",StepKind.MAGIC,
          ((denatured,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(programme,InputRole.CONDITION)),(prepared,),
          source=preparation_source,
@@ -130,7 +145,7 @@ def protocol_graph():
  spin = g.input("wga_pre_pcr_spin", "Post-preparation centrifugation of the PCR plate",
                 MaterialKind.CONDITION, source=preparation_source)
  spun = g.product("wga_spun_precursor", "Prepared profile DNA in the same wells after spinning",
-                   MaterialKind.MOLECULAR, state=prepared.state)
+                   MaterialKind.MOLECULAR, state=heated.state)
  g.react("spin_wga_precursor", "Centrifuge the prepared wells before adding PCR reagents",
          StepKind.GENERIC, ((heated, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
          (spun,), changes_molecule=False, source=preparation_source)
@@ -151,7 +166,7 @@ def protocol_graph():
                  MaterialKind.CONDITION, source=amplification_source)
  wga_pcr_programme = g.input("wga_pcr_programme", "Supplier WGA4 amplification programme cited in Methods",
                             MaterialKind.CONDITION, source=amplification_source)
- amp=g.product("amplified","WGA-amplified independent profile loci",MaterialKind.MOLECULAR,state=nuclear_profile_scene("amplified",amplified=True))
+ amp=g.product("amplified","WGA-amplified independent profile loci",MaterialKind.MOLECULAR,state=amplified_profiles(spun.state))
  g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,
          ((spun,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
           (pol,InputRole.CATALYST),(water,InputRole.CONDITION),(wga_pcr_programme,InputRole.CONDITION)),

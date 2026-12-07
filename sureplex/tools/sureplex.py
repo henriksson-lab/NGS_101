@@ -60,11 +60,24 @@ def cocktail_allocations(g, key, label, table, *, with_water=False):
  return sample, control
 
 def commercial_stages(g,key,template,pool,pool2):
- pre=g.product(key+'_preamp','12-cycle '+key+' proprietarypreamp material',M.MOLECULAR,state=ss(key+' preamp',(role('possible no-cell amplificationproducts; identity unassigned' if key=='control' else 'genomicDNA-derived native12cycle preamp molecules; ends unassigned'),)))
- g.react(key+'_preamp_stage','NativeSurePlex '+key+' preamplification12cycles',K.MAGIC,((template,I.TEMPLATE),(pool,I.CONDITION)),(pre,),reason='Source supplies a 12-cycle program and a commercial cocktail. Primer species and first-copy geometry remain unassigned.')
+ source = "Illumina SurePlex reference guide 15053626 v02, Pre-amplification and Amplification"
+ pre_mix = g.product(key + "_preamp_mix", "Extraction mixture with added Pre-amp Cocktail",
+                     M.MOLECULAR, state=template.state)
+ g.react(key + "_add_preamp", "Add Pre-amp Cocktail to the extraction mixture", K.GENERIC,
+         ((template,I.TEMPLATE),(pool,I.CONDITION)), (pre_mix,), changes_molecule=False, source=source)
+ pre = g.product(key+'_preamp','12-cycle '+key+' proprietarypreamp material',M.MOLECULAR,state=ss(key+' preamp',(role('possible no-cell amplificationproducts; identity unassigned' if key=='control' else 'genomicDNA-derived native12cycle preamp molecules; ends unassigned'),)))
+ g.react(key+'_preamp_stage','Cycle the '+key+' preamplification mixture 12 times',K.MAGIC,
+         ((pre_mix,I.TEMPLATE),),(pre,),source=source,
+         reason='The primer species and first-copy geometry in the commercial mixture remain unassigned.')
+ amp_mix = g.product(key + "_amp_mix", "Pre-amplification reaction with added Amplification Cocktail",
+                     M.MOLECULAR, state=pre.state)
+ g.react(key + "_add_amp", "Add freshly prepared Amplification Cocktail to the same tube", K.GENERIC,
+         ((pre,I.TEMPLATE),(pool2,I.CONDITION)), (amp_mix,), changes_molecule=False, source=source)
+ g.declare_reviewed_scope((key + "_add_preamp", key + "_add_amp"), source)
  wga=g.product(key+'_wga','14-cycle '+key+' nativeWGA material',M.MOLECULAR,state=ss(key+' WGA',(role('possible no-cell/background artifact products; no genomicidentity assigned' if key=='control' else 'native genomicDNA-derived WGA population; exact primerjunctions unassigned'),)))
  if key=='sample':wga.state.strand('oppositeWGA',[role('opposite native WGA DNAstrand; terminal andpairing coordinatesunassigned')],label='source double-stranded WGA strandclass')
- g.react(key+'_wga_stage','NativeSurePlex '+key+' amplification14cycles',K.MAGIC,((pre,I.TEMPLATE),(pool2,I.CONDITION)),(wga,),reason='Source supplies a 14-cycle program and a separate commercial cocktail. Native primer and strand architecture remain unassigned.')
+ g.react(key+'_wga_stage','NativeSurePlex '+key+' amplification14cycles',K.MAGIC,((amp_mix,I.TEMPLATE),),(wga,),source=source,
+         reason='Native primer, copy architecture and occupied sites remain unassigned.')
  return wga
 
 def protocol_graph():

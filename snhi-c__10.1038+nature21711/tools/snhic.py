@@ -180,20 +180,28 @@ def protocol_graph() -> ProtocolGraph:
             ((cleaned,InputRole.TEMPLATE),),(core_submission,rest),changes_molecule=False,source=core_source)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Amount or existence of a retained stock is unassigned."))
     final = final_library()
-    library = g.product("library", final.name, MaterialKind.LIBRARY,
-                        state=final, inferred=True, source=LIBRARY_CAVEAT)
-    window = g.input("library_size_window", "Reported 300–1300 bp selection interval",
-                     MaterialKind.CONDITION, source=core_source)
+    library = g.product("library", "VBCF library retained by the reported size selection",
+                        MaterialKind.LIBRARY, state=final, inferred=True, source=LIBRARY_CAVEAT)
+    window = g.input("library_size_window", "Reported VBCF 300–1300 bp library selection interval",
+                     MaterialKind.SELECTION, source=core_source)
+    outside_window = g.product("vbcf_outside_size_window", "Material excluded from the reported size selection",
+                               MaterialKind.MOLECULAR, source=core_source)
     service_source = "Flyamer et al. author-submitted GSM2110049 extraction protocol, GSE80006"
     service_stock = g.input("vbcf_neb_reagents", "NEB reagents for VBCF standard Solexa DNA preparation",
                             MaterialKind.MOLECULAR, source=service_source)
-    g.react("library_prep", "Prepare the submitted library with the reported 300–1300 bp size selection",
+    g.react("library_prep", "Receive the retained library fraction from VBCF",
             StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE),
                              (service_stock, InputRole.STRUCTURAL),
-                             (window, InputRole.CONDITION)), (library,),
+                             (window, InputRole.SELECTION)), (library, outside_window),
             source=core_source + "; " + service_source,
-            reason="The pronucleus record identifies the NEB reagent family. The physical kit components, "
-                   "adapter orders and placement of the size selection relative to end conversion remain open.")
+            reason="The supplement establishes the selection interval within the VBCF preparation. "
+                   "The pronucleus record identifies the NEB reagent family. The position of that "
+                   "selection relative to end conversion, its physical method, the kit components "
+                   "and the adapter orders remain unresolved.")
+    g.mark_terminal(Terminal(
+        outside_window.id, Disposition.UNRESOLVED,
+        "Excluded from the submitted sequencing library. The source leaves its final handling unassigned.",
+    ))
     g.declare_reviewed_scope(("submit_library_input", window.id, "read_nanodrop"),core_source)
     g.declare_reviewed_scope((service_stock.id,), service_source)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",

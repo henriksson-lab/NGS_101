@@ -122,16 +122,49 @@ def _gotcha_graph(d, final):
     ], name="Single Index Plate N Set A primer family")
     atac_index = graph.input("atac_index", "Single Index Plate N Set A, PN-3000427",
                              MaterialKind.OLIGO, state=index_pattern, source=atac_index_source)
-    graph.react("atac_library_prep", "Continue parent ATAC library construction per CG000209 Rev F",
-                StepKind.MAGIC, ((atac, InputRole.TEMPLATE), (atac_index, InputRole.STRUCTURAL)),
-                (atac_library,), source=atac_index_source,
-                reason="The published Methods delegate parent ATAC library construction to the standard "
-                       "workflow. The guide provides four index members per selected well. The actual "
-                       "study well, occupied primer sites and complete amplification remain open.")
+    atac_common = graph.input("atac_common_primer", "CG000209 SI-PCR Primer B",
+                             MaterialKind.OLIGO, source=atac_index_source)
+    atac_mix = graph.input("atac_index_amp_mix", "CG000209 Amp Mix polymerase contribution",
+                           MaterialKind.CATALYST, source=atac_index_source)
+    indexed_atac = graph.product("atac_indexed_pool", "Index PCR product before size selection",
+                                 MaterialKind.MOLECULAR, state=atac_final, inferred=True)
+    graph.react("atac_index_pcr", "Amplify and index the parent ATAC library per CG000209 Rev F §4.1",
+                StepKind.PCR, ((atac, InputRole.TEMPLATE), (atac_index, InputRole.STRUCTURAL),
+                               (atac_common, InputRole.STRUCTURAL), (atac_mix, InputRole.CATALYST)),
+                (indexed_atac,), source=atac_index_source,
+                geometry=PCRGeometry.unavailable(
+                    atac.state, reason="The guide specifies the primer families and sample index addition. "
+                    "The chosen study well members and native primer contacts remain unassigned."))
+    cleanup_source = "10x CG000209 Rev F, §4.2, Post Sample Index Double Sided Size Selection"
+    first_beads = graph.input("atac_first_spri", "First SPRIselect addition",
+                              MaterialKind.SELECTION, source=cleanup_source)
+    supernatant = graph.product("atac_selected_supernatant", "Transferred first-stage supernatant",
+                                MaterialKind.MOLECULAR, state=indexed_atac.state)
+    excluded_pellet = graph.product("atac_first_pellet", "First-stage beads outside the transfer",
+                                    MaterialKind.WASTE)
+    graph.react("atac_first_size_cut", "Transfer the first SPRIselect supernatant to a new tube",
+                StepKind.SELECTION, ((indexed_atac, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (supernatant, excluded_pellet), changes_molecule=False, source=cleanup_source)
+    graph.discard(excluded_pellet, "The transferred supernatant carries the selected library fraction.")
+    second_beads = graph.input("atac_second_spri", "Second SPRIselect addition to the transferred fraction",
+                               MaterialKind.SELECTION, source=cleanup_source)
+    elution = graph.input("atac_elution_buffer", "Buffer EB for release from the washed second pellet",
+                           MaterialKind.CONDITION, source=cleanup_source)
+    rejected = graph.product("atac_second_waste", "Second-stage supernatant and wash fractions",
+                             MaterialKind.WASTE)
+    graph.react("atac_second_size_cut", "Capture, wash and elute the library from the second pellet",
+                StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION),
+                                   (elution, InputRole.CONDITION)),
+                (atac_library, rejected), changes_molecule=False, source=cleanup_source)
+    graph.discard(rejected, "The second pellet provides the recovered parent ATAC library.")
+    graph.declare_reviewed_scope(("atac_index", "atac_common_primer", "atac_index_amp_mix",
+                                  "atac_index_pcr"), atac_index_source)
+    graph.declare_reviewed_scope(("atac_first_spri", "atac_first_size_cut", "atac_second_spri",
+                                  "atac_elution_buffer", "atac_second_size_cut", "atac_library"),
+                                 cleanup_source)
     graph.sequence(atac_library, SequencingPlan(read_lengths=READ_LENGTHS,
                    acquired_roles=ACQUIRED_ROLES, limitation="Parent scATAC i5 identifies cells. "
                    "Plate N Set A i7 identifies samples. Exact occupied primer sites remain open."))
-    reviewed.extend(("atac_index", "atac_library_prep", "atac_library"))
     nested_forward = graph.input("nested_forward", "P5 primer", MaterialKind.OLIGO,
                                  state=single("P5", (Segment("P5", P5),)))
     nested_primer = Scene()

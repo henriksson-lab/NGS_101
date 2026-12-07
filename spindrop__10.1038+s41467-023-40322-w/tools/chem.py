@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 DEFINITION = SimpleNamespace(
@@ -224,12 +224,52 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(
         (fragmentation_mix.id, "fragment_reference_arna", stop_beads.id,
          "recover_reference_arna_fragments"), fragmentation_source)
+    library_rt_source = "spinDrop published Methods line 293; cited Zilionis et al. 2017, steps 151–156"
+    random_primer = graph.input("reference_library_rt_primer", "inDrop random-priming oligo class",
+                                MaterialKind.OLIGO, source=library_rt_source, inferred=True)
+    reverse_transcriptase = graph.input("reference_library_rt", "InDrop reference reverse transcriptase",
+                                       MaterialKind.CATALYST, source=library_rt_source, inferred=True)
+    cdna_view = Scene()
+    cdna_view.strand("copied cDNA", (role("copied aRNA interval; primer and transcript boundaries open"),),
+                     label="INFERRED inDrop-reference cDNA from recovered amplified RNA")
+    retained_rna = recovered_fragments.state.strands["fragmented amplified RNA"]
+    cdna_view.strand("amplified RNA template", retained_rna.segs,
+                     label="Separate retained RNA template in the RT mixture")
+    copied_cdna = graph.product("reference_library_cdna", "Random-primed library cDNA and companion RNA",
+                         MaterialKind.MOLECULAR, state=cdna_view, inferred=True)
+    graph.react("reference_library_copy", "INFERRED inherited inDrop — copy recovered aRNA fragments",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((recovered_fragments, InputRole.TEMPLATE), (random_primer, InputRole.STRUCTURAL),
+                 (reverse_transcriptase, InputRole.CATALYST)), (copied_cdna,), source=library_rt_source)
+    reserve = graph.product("reference_library_backup", "InDrop pre-PCR cDNA backup",
+                            MaterialKind.MOLECULAR, state=copied_cdna.state, inferred=True)
+    processing = graph.product("reference_library_processing", "RT-product aliquot for bead cleanup",
+                               MaterialKind.MOLECULAR, state=copied_cdna.state, inferred=True)
+    graph.react("reference_library_allocate", "INFERRED inherited inDrop — separate the pre-PCR backup",
+                StepKind.SPLIT, ((copied_cdna, InputRole.TEMPLATE),), (processing, reserve),
+                changes_molecule=False, source=library_rt_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.STORED, "Stored in the delegated workflow."))
+    reference_beads = graph.input("reference_library_beads", "InDrop reference AMPure cleanup",
+                                  MaterialKind.SELECTION, source=library_rt_source, inferred=True)
+    clean_view = Scene()
+    clean_view.strand("copied cDNA", copied_cdna.state.strands["copied cDNA"].segs,
+                      label="INFERRED cDNA recovered for library finishing")
+    pre_pcr = graph.product("reference_library_pre_pcr", "Recovered library cDNA",
+                            MaterialKind.MOLECULAR, state=clean_view, inferred=True)
+    removed = graph.product("reference_library_removed", "Separated bead-workup fractions",
+                            MaterialKind.WASTE, inferred=True)
+    graph.react("reference_library_cleanup", "INFERRED inherited inDrop — recover the cDNA aliquot",
+                StepKind.CLEANUP, ((processing, InputRole.TEMPLATE), (reference_beads, InputRole.SELECTION)),
+                (pre_pcr, removed), source=library_rt_source)
+    graph.discard(removed, "Separated reference workup fractions. RNA partition remains open.")
+    graph.declare_reviewed_scope((random_primer.id, reverse_transcriptase.id, "reference_library_copy",
+                                  "reference_library_allocate", reference_beads.id, "reference_library_cleanup"),
+                                 library_rt_source)
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
-    graph.react("library_unmodelled", "Remaining inherited inDrop library preparation after fragment recovery", StepKind.MAGIC,
-                ((recovered_fragments, InputRole.TEMPLATE),), (library,),
-                reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
-                        "The delegated reference uses random-primed RT on the recovered fragments (steps 151–156). Its native v3 primer composition and final PCR remain unassigned. "
-                       "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
+    graph.react("library_unmodelled", "Finish the spinDrop library from recovered cDNA", StepKind.MAGIC,
+                ((pre_pcr, InputRole.TEMPLATE),), (library,),
+                reason="The delegated inDrop guide contributes the random-primed copy and recovery. "
+                       "The selected v3 primer composition, actual PCR occupancies and terminal library assembly remain open.")
     acquisition_source = "Published spinDrop Methods, Picoinjection of RT mix"
     sequencing_context = graph.input(
         "nextseq_sequencing_context", "NextSeq 75-bp High Output acquisition",

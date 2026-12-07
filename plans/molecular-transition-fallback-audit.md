@@ -6530,3 +6530,14 @@ join. Keep separately drawn windows where they help explain a contact, and
 identify their source substrate. If the recipient or register remains
 unresolved, preserve the available precursor and donor in the reaction
 without assigning a full junction.
+
+### Checkpoint 12080 isolate supported operations around compound fallbacks
+
+The current production inventory contains 379 explicit unmodelled
+transitions. Prioritize compounds whose defining or delegated original
+separately establishes a material handoff, processing step, or allocation.
+Draw the actual carried material on both sides of any supported physical
+operation. Keep a molecular fallback on the smallest unresolved step and
+name the source needed to close it. If the original leaves the order or
+identity unresolved, retain the physical interval and the scope of any kit
+comparison without extending it to the native route.

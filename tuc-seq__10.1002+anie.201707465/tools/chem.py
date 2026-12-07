@@ -1,4 +1,5 @@
 """Source-owned original TUC-seq model (Riml et al. 2017, Angewandte SI)."""
+from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -162,7 +163,10 @@ def protocol_graph():
                 changes_molecule=False)
     graph.discard(residue,'Outside the recovered amplicons.')
     peers=graph.input('other_purified_amplicons','Other separately purified amplicon stocks',MaterialKind.MOLECULAR)
-    pool=graph.product('amplicon_pool','Equimolar amplicon pool',MaterialKind.MOLECULAR,state=amp_state)
+    pool_state=deepcopy(purified.state)
+    pool_state.strand("other amplicons", (role("Separate gel-purified transcript amplicons"),),
+                      label="Other sample and target classes in the equimolar pool")
+    pool=graph.product('amplicon_pool','Equimolar amplicon pool',MaterialKind.MOLECULAR,state=pool_state)
     graph.react('pool_amplicons','Combine the recovered amplicons at equimolar amounts',StepKind.POOL,
                 ((purified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
     service=graph.input('gatc_context','GATC Biotech sequencing service',MaterialKind.CONDITION)
@@ -171,7 +175,11 @@ def protocol_graph():
     graph.react('submit_pool','Hand off the amplicon pool for outsourced library preparation',
                 StepKind.GENERIC,((pool,InputRole.TEMPLATE),(service,InputRole.CONDITION)),
                 (submitted,),changes_molecule=False)
-    library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+    library_state=deepcopy(submitted.state)
+    library_state.strand("service end context",
+                         (role("Unknown service adapter and index arrangement", inferred=True),),
+                         label="Unplaced library context; original amplicon intervals shown")
+    library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=library_state,inferred=True)
     graph.react('library_preparation','INFERRED — GATC Biotech library preparation from the amplicon pool (service; adapters unassigned)',StepKind.MAGIC,
         ((submitted,InputRole.TEMPLATE),),(library,),
         source='Published TUC-seq Supporting Information, Amplicon sequencing of metabolically labeled transcripts from HEK293 cells',

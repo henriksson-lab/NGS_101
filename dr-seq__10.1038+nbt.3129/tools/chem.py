@@ -447,7 +447,6 @@ def protocol_graph():
         "digest_bound_ad2", "depletion_wash_buffer", "wash_depletion_beads",
         "pool_depletion_liquids",
     ), dna_methods)
-    neb_kit=g.input("neb_kit","NEBNext Ultra DNA Library Prep Kit for Illumina",MaterialKind.CONDITION)
     indexes = g.input("genome_index_primer_supply", "Separate index-primer contribution for the selected cell",
                       MaterialKind.OLIGO, source=dna_methods)
     g.declare_reviewed_scope((indexes.id,), dna_methods)
@@ -507,17 +506,19 @@ def protocol_graph():
     g.declare_reviewed_scope((adapter.id, ligase.id, enhancer.id, "dna_adapter_ligation"), ligation_source)
     preindex = g.product("dna_preindex", "Study adapter-bearing DNA entering index PCR",
                          MaterialKind.MOLECULAR, state=ligated.state)
-    g.react("dna_preindex_recovery", "Recover the adapter-bearing DNA for cell-specific indexing",
-            StepKind.MAGIC, ((ligated, InputRole.TEMPLATE), (neb_kit, InputRole.CONDITION)),
+    g.react("dna_preindex_recovery", "Unresolved adapter workup before cell-specific indexing",
+            StepKind.MAGIC, ((ligated, InputRole.TEMPLATE),),
             (preindex,), source=dna_methods,
-            reason="The original names the kit and subsequent cell-specific index primers. "
-                   "Historical adapter treatment and pre-PCR cleanup remain unassigned.")
+            reason="The study names the kit and subsequent cell-specific index primers. "
+                   "Its adapter treatment and pre-PCR cleanup remain unassigned. "
+                   "The displayed interior is the same representative DNA interval.")
     forward = g.input("genome_index_partner", "Opposing amplification primer; study order unassigned",
                       MaterialKind.OLIGO, source=dna_methods)
     catalyst = g.input("genome_index_polymerase", "Polymerase activity for the cell-specific index PCR",
                        MaterialKind.CATALYST, source=dna_methods)
+    dna_endpoint = Construct([*preindex.state.strands["top"].segs, *DNA], name=DNA.name)
     dna_library = g.product("dna_library", "Indexed genome sequencing library",
-                            MaterialKind.LIBRARY, state=DNA)
+                            MaterialKind.LIBRARY, state=dna_endpoint)
     g.react("dna_library_prep", "Amplify the selected cell’s DNA with its assigned index primer",
             StepKind.PCR, ((preindex, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (indexes, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
@@ -525,7 +526,7 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(preindex.state, reason="Native index primer identity, "
                                              "the opposing contact and adapter processing remain open."))
     g.declare_reviewed_scope(("dna_preindex_recovery", forward.id, catalyst.id), dna_methods)
-    g.sequence(dna_library,SequencingPlan(library=DNA,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
+    g.sequence(dna_library,SequencingPlan(library=dna_endpoint,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,
                  state=Construct([seg("P1", P1)], name="P1"))
@@ -671,7 +672,7 @@ def protocol_graph():
         "strand_polymerase", "random_prime", "quasilinear_cycles", "split",
         "p2_forward", "p2_polymerase", "p2_pcr", "p3_biotin",
         "p3_pcr", "shearing", "sonicate", "streptavidin",
-        "deplete_ad2", "neb_kit", "dna_library_prep", "dna_library", "p1", "second_polymerase",
+        "deplete_ad2", "dna_library_prep", "dna_library", "p1", "second_polymerase",
         "second_strand", "t7_polymerase", "ivt", "cel_adapter", "cel_ligase", "adapt_rna",
         "rna_ligated", "rna_rt_primer", "rna_library_rt_enzyme", "rna_library_rt",
     ]

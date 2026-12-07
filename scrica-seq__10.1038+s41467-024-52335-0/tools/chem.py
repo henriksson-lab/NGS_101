@@ -149,8 +149,16 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cell=g.input("cell","one cell containing RNA and chromatin",MaterialKind.BIOLOGICAL,primary=True)
     rna=g.product("rna","full-length RNA branch",MaterialKind.MOLECULAR,state=_single([Segment("RNA","[RNA]",placeholder=True)],"physically separated RNA fraction; source ref11 boundary"))
-    chromatin=g.product("chromatin","matched accessible-chromatin branch",MaterialKind.MOLECULAR,state=_single([Segment("chromatin","[chromatin]",placeholder=True)],"matched nuclear fraction; source ref11 boundary"))
-    g.react("separate","Separate cytoplasmic RNA and the nucleus from the same cell",StepKind.SPLIT,((cell,InputRole.TEMPLATE),),(rna,chromatin),changes_molecule=False)
+    separation_source = ("Jiang et al. 2024, Results and Supplementary Fig. 1A; "
+                         "Hu et al. 2016, ref. 11, Results and Fig. 1")
+    chromatin=g.product("chromatin","Retained matched nucleus before accessibility library preparation",
+                        MaterialKind.MOLECULAR,state=_single(
+                            [Segment("Nuclear chromatin", "[native chromatin]", placeholder=True)],
+                            "Matched nuclear material; physical ATAC fragment classes are unassigned"),
+                        source=separation_source)
+    g.react("separate","Retain the nucleus separately from cytoplasmic RNA",StepKind.SPLIT,
+            ((cell,InputRole.TEMPLATE),),(rna,chromatin),changes_molecule=False,
+            source=separation_source)
 
     rt_primer=g.input("rt_primer","printed Oligo(dT) primer: SMART handle, N6 cell barcode, N12 UMI, tag1, T30VN",MaterialKind.OLIGO,state=Construct(LABELLED_CDNA.segments[:5],name="source low-throughput Oligo(dT) primer"))
     tso_state=Scene()
@@ -325,7 +333,10 @@ def protocol_graph():
 
     atac_method=g.input("atac_method","Low-throughput accessibility preparation; native reagents and assembly unassigned",MaterialKind.CONDITION)
     atac_library=g.product("atac_library","paired low-throughput accessibility endpoint; assembly unassigned",MaterialKind.LIBRARY,state=ATAC)
-    g.react("atac_prepare","Reported low-throughput ATAC preparation — native reaction details deferred",StepKind.MAGIC,((chromatin,InputRole.TEMPLATE),(atac_method,InputRole.CONDITION)),(atac_library,),reason="Hu et al. 2016 reference 11 supplies nuclear-cytoplasmic separation. Its downstream branches are RNA sequencing and DNA methylome profiling. The scRICA low-throughput ATAC reactions, adapters and run identity remain unassigned.")
+    g.react("atac_prepare","Reported low-throughput ATAC preparation — native reaction details deferred",StepKind.MAGIC,((chromatin,InputRole.TEMPLATE),(atac_method,InputRole.CONDITION)),(atac_library,),reason="The input is the separated same-cell nucleus, before any assigned accessibility reaction. "
+            "Hu et al. 2016 supplies the separation only; its nuclear branch uses methylome preparation. "
+            "Jiang et al. Methods give a Chromium Multiome protocol for the distinct high-throughput organoid "
+            "route. Low-throughput accessibility fragmentation, adapter installation and acquisition remain unassigned.")
     g.sequence(atac_library,SequencingPlan(library=ATAC,primers=(),acquired_roles=(),acquisition="unspecified",read_lengths={},limitation="Low-throughput ATAC native assembly and acquisition are deferred; no generic shell or high-throughput run is substituted."))
     g.annotate(SourceDiscrepancy(
         target="rt_primer", title="Low-throughput barcode length in Supplementary Data 2",

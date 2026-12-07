@@ -67,11 +67,11 @@ def loop_topology(insert_nt: int = 28) -> HairpinTopology:
         stem_length=HANDLE_NT, colour="var(--c-tso)")
 
 
-def unresolved_sequencing_library() -> Construct:
+def unresolved_sequencing_library(genomic_interval: Segment) -> Construct:
     return Construct([
         seg("unidentified left platform arm","[PLATFORM ARM]",placeholder=True,
             inferred=True,note="downstream library-preparation choice unassigned"),
-        seg("MALBAC-amplified genomic insert","X"*36,placeholder=True),
+        genomic_interval,
         seg("unidentified right platform arm","[PLATFORM ARM]",placeholder=True,
             inferred=True,note="downstream library-preparation choice unassigned")],
         name="MALBAC downstream sequencing-library boundary")
@@ -171,7 +171,9 @@ def protocol_graph() -> ProtocolGraph:
         "pcr", "INFERRED — first PCR copy from the opened common handle",
         first_copy.statement, state=first_copy.rows(),
     ))
-    unresolved=unresolved_sequencing_library()
+    genomic_interval, = (segment for segment in amplified.state.strands["top"].segs
+                         if "genomic copy" in segment.name)
+    unresolved=unresolved_sequencing_library(genomic_interval)
     library=graph.product("library",unresolved.name,MaterialKind.LIBRARY,state=unresolved,
                           inferred=True,source=source+" (downstream kit unspecified)")
     graph.react("downstream_library_prep",
@@ -180,6 +182,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((amplified,InputRole.TEMPLATE),),(library,),
                 reason="Figure 1 identifies amplification of the full-amplicon class. It does not specify which purified or allocated portion entered library preparation. The original SOM is still required to establish that handoff, the preparation chemistry and the run layout.",
                 source=source+" (downstream preparation unresolved in this model)")
+    graph.annotate(DetailView(
+        "downstream_library_prep", "INFERRED — representative genomic interval before library preparation",
+        "This interval comes from the modeled PCR duplex. Its physical endpoints and survival "
+        "in the sequenced fragment remain unassigned.",
+        state=amplified.state,
+    ))
     graph.sequence(library,SequencingPlan(
         limitation="Downstream library preparation, physical primer sites and acquired run layout remain unassigned pending original SOM review."))
     graph.declare_reviewed_scope((

@@ -40,15 +40,15 @@ SMRTBELL_LOOP_WINDOW = Segment(
 )
 
 
-def library_region():
-    return population((
+def library_region(sheared):
+    retained = [
+        (name, sheared.strands[name].segs, "Retained interval of " + sheared.strands[name].label)
+        for name in ("strandA", "strandB")
+    ]
+    return population(*retained, (
         "hairpin",
         (role("unassigned hairpin flank"), SMRTBELL_LOOP_WINDOW, role("unassigned hairpin flank")),
-        "Local inferred SMRTbell hairpin interval",
-    ), (
-        "native_insert",
-        (role("original marked genomic DNA; sequence and methylation positions unassigned"),),
-        "Native duplex insert; connection to the displayed hairpin interval remains open",
+        "Conditional SMRTbell primer interval; connection to the retained DNA remains open",
     ))
 
 
@@ -89,8 +89,8 @@ def protocol_graph():
  shear=g.input('shear_conditions','Megaruptor, 10–15 kb target',M.CONDITION)
  x=op(g,'shear',x,'Mechanically shear original markedDNA to source10–15kb target',K.FRAGMENTATION,fiber(True),shear,I.CONDITION)
  kit=g.input('native_kit','original2020 PacBio preparation referenced withoutkitname',M.CONDITION)
- prepared=g.product('prepared_library','Native marked-DNA PacBio library; exact topology and ends unassigned',M.MOLECULAR,state=library_region(),inferred=True)
- g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(prepared,),reason='The Science supplement names Sequel II System 2.0 and the PacBio library endpoint. The inferred region is the documented SMRTbell primer target. The original modified DNA is retained through the vendor preparation; exact kit, end-processing and junctions remain open.')
+ prepared=g.product('prepared_library','Native marked-DNA PacBio library; exact topology and ends unassigned',M.MOLECULAR,state=library_region(x.state),inferred=True)
+ g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(prepared,),reason='The Science supplement names Sequel II System 2.0 and the PacBio library endpoint. The inferred region is the documented SMRTbell primer target. The marked strand intervals come from the actual sheared preparation. Kit steps, end-processing, strand closure and hairpin attachment remain open.')
  instrument=g.input('sequel_context','PacBio Sequel II sequencing context for the selected marked-DNA route',M.CONDITION)
  lib=g.product('library','Native marked-DNA library submitted for Sequel II sequencing',M.LIBRARY,
                state=prepared.state,inferred=True)

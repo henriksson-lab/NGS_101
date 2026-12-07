@@ -5,7 +5,7 @@ from protocol_model import Drawing,molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from circular import circularize_ssdna,CircularizationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_graph import ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView,ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
 import seqprimers as sp
 from paris_2018_oligos import oligos as later_oligos
 TITLE='PARIS — psoralen analysis of RNA interactions and structures'
@@ -155,7 +155,8 @@ def protocol_graph():
     graph.react("rna_size_select","Gel-purify adapter-ligatedRNA",StepKind.SELECTION,((tagged,InputRole.TEMPLATE),(rna_gel,InputRole.SELECTION)),(sized,free));graph.discard(free,"Outside physically excised source gel band.")
     primer=graph.input("library_rt_primer","Flynn2016 RT-primer family;AACC example not assigned",MaterialKind.OLIGO,state=Construct(rt_parts(),name="inherited source RT-primer family"))
     rt=graph.input("library_rt_enzyme","SuperScriptIII;25°C3min,42°C5min,52°C30min;FlynnStep42",MaterialKind.CATALYST)
-    rt_products = Drawing((*cdna_scene().rows(), Row(), *sized.state.rows()))
+    first_strand = cdna_scene()
+    rt_products = Drawing((*first_strand.rows(), Row(), *sized.state.rows()))
     cdna = graph.product("library_cdna", "First-strand cDNA and adapter-tagged RNA in the RT reaction",
                          MaterialKind.MOLECULAR, state=rt_products)
     graph.react("library_rt", "Reverse-transcribe adapted RNA using the inherited primer",
@@ -168,15 +169,24 @@ def protocol_graph():
     remaining_rna = Scene()
     remaining_rna.strand("possible companions", [role("possible RNA templates or RNA products")],
                          label="Presence after variant-dependent handling is unresolved")
-    post_rt_view = Drawing((*cdna_scene().rows(), Row(), *remaining_rna.rows()))
+    post_rt_view = Drawing((*first_strand.rows(), Row(), *remaining_rna.rows()))
     recovered = graph.product("recovered_cdna", "cDNA-containing preparation before column recovery",
                                MaterialKind.MOLECULAR, state=post_rt_view)
-    graph.react("post_rt_recovery", "Post-RT recovery boundary before the cDNA column",
+    graph.react("post_rt_recovery", "Recover the RT-derived cDNA before the column",
                 StepKind.MAGIC, ((cdna, InputRole.TEMPLATE), (handling, InputRole.CONDITION)),
                 (recovered,), source=recovery_source,
                 reason="The HEK293/mES branch delegates this stage to Flynn et al. from step 26. "
-                       "The distinct HeLa primer route supplies no evidence for the selected linker "
-                       "variant. The fate and partition of RNA remain unresolved.")
+                       "The selected linker and affinity handle are unresolved, leaving the physical "
+                       "capture, RNA fate and exact elution path of this preparation open.")
+    graph.annotate(DetailView(
+        recovered.id, "Conditional — original Flynn affinity recovery",
+        "In the source reference, a preparation with a biotin handle is captured on "
+        "streptavidin and washed (steps 43–48). RNase treatment in the elution mixture follows "
+        "(step 49), then heat elution, magnetic separation and transfer to a new tube (step 50). "
+        "The cDNA enters the column in step 51. The PARIS linker variant leaves this "
+        "capture and elution path conditional.",
+        state=first_strand,
+    ))
     column_source = "Flynn et al. 2016, cited library preparation, step 51"
     cdna_column = graph.input("pre_page_cdna_column", "Zymo DNA Clean & Concentrator-5",
                               MaterialKind.SELECTION, source=column_source)
