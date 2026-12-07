@@ -4,7 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan,DetailView
@@ -127,8 +127,21 @@ def daughter_scene(template):
                         if part.placeholder and not part.is_role_token())
  parts = list(FINAL_LIBRARY)
  parts[2] = replace(retained_insert, name=parts[2].name)
- sc=Scene.duplex(parts,label='INFERRED representative daughter library',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
- sc.strand('residuals',[role('possible original tagged DNA and other co-carried molecules; physical recovery unresolved')],label='independent original/background lineage');return sc
+ sc = Scene.duplex(parts, label='INFERRED representative daughter library',
+                   unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
+ original_mate = template.strands['B']
+ retained_mate_insert = next(part for part in original_mate.segs
+                             if part.placeholder and not part.is_role_token())
+ sc.note('bottom', 'Possible original tagged DNA may co-occur with the daughter.')
+ sc.strand('parent A', parent_strand.segs, mod5=parent_strand.mod5, mod3=parent_strand.mod3,
+           label='Possible original tagged strand A')
+ sc.anneal('parent B', original_mate.segs, to='parent A',
+           pair=(retained_mate_insert.name, retained_insert.name),
+           mod5=original_mate.mod5, mod3=original_mate.mod3,
+           unpaired=tuple(part.name for part in original_mate.segs if part.is_role_token()),
+           label='Possible original paired strand B')
+ return sc
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -268,7 +281,7 @@ def protocol_graph():
                              main,main_mix,main_forward,main_reverse,((main_conditions,I.CONDITION),))
  ex=main_ports[0][0]
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene(ex.state), inferred=True)
- g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
+ g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='The source identifies the ATAC primer family, but the retained nick-translated ends lack verified occupied footprints. Both the exact study index and initial registers remain open.'))
  g.annotate(DetailView(
      'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',
      'Buenrostro et al., Supplementary Table 1, lists unindexed Ad1_noMX and indexed Ad2 primers. '

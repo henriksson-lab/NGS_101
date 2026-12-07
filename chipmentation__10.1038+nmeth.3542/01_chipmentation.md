@@ -169,3 +169,9 @@ The authors’ publication-era protocol is CeMM v1.0 (10 July 2015). It specifie
 ChIP version 2 for H3K4me1 and confirms the bead-bound tagmentation and wash
 order shown here. The exact Nextera transposome and the selected sample’s
 index remain open. [CeMM ChIPmentation v1.0](https://www.medical-epigenomics.org/papers/schmidl2015/protocols/ChIPmentation_protocol.v1.0.pdf)
+
+The analytical and production PCR views carry the actual tagged input
+duplex alongside the conditional daughter. This preserves the paired
+genomic interior while leaving both native primer footprints unassigned.
+The fully filled Nextera duplex remains a reference for the cited primer
+family. [Published ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)

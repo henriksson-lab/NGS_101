@@ -321,7 +321,10 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.unavailable(
                     assembled.state,
                     reason="The published route takes the entire bead-purified ligation eluate into PCR. "
-                           "Its occupied primer sites and any hairpin-opening treatment remain unassigned."))
+                           "The article gives no hairpin-opening operation between ligation and "
+                           "bead recovery. The later protocols.io v5 specifies USER at that "
+                           "boundary. Its applicability to the original preparation and the "
+                           "occupied sites remain unassigned."))
     opened_reference = Construct((
         seg("Adjacent copyable cDNA", "X" * 24, placeholder=True),
         seg("Complement of the guide opened Read 1 arm", revcomp(il.NEBNEXT_ARM_READ1), inferred=True),
@@ -333,7 +336,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — HYi5 reference after opening and first adapter copy",
         reference_contact.statement + " This comparison requires both opening and copying. "
-        "Native opening, the founding contact and HYi7 geometry remain unresolved.",
+        "De Rop et al. protocols.io v5 (10.17504/protocols.io.dm6gpwqjjlzp/v5, "
+        "steps 7.3–7.4) explicitly adds USER after ligation and before bead recovery. "
+        "The original paper points to b4xwqxpe and does not specify that operation in "
+        "its Methods. The original preparation's opening and both founding contacts "
+        "remain unresolved.",
         state=reference_contact,
     ))
     beads = graph.input("final_ampure_beads", "0.8× AMPure beads", MaterialKind.SELECTION)

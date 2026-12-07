@@ -103,7 +103,8 @@ def protocol_graph():
                 ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
     s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=Construct(s502()))
     n7=graph.input("n7_index_primer","well-specific N7xx primer",MaterialKind.OLIGO,state=Construct(n701()))
-    assay_source = "Chen et al. Methods, qPCR for library amplification, and the amplification plot labelled Supplementary Figure 2b"
+    assay_source = ("Chen et al. Methods, qPCR for library amplification; the linked plot "
+                    "is labeled Supplementary Figure 2b in the supplement (Methods cite 1b)")
     assay_template = graph.input("optimization_well", "Separate well preparation for cycle optimization",
                                  MaterialKind.MOLECULAR, primary=True, source=assay_source,
                                  state=Construct([seg("Unassigned incoming optimization well fragments",
@@ -114,8 +115,14 @@ def protocol_graph():
                                 MaterialKind.OLIGO, source=assay_source)
     assay_mix = graph.input("optimization_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix in the optimization well",
                             MaterialKind.CATALYST, source=assay_source)
+    assay_population = Scene()
+    assay_population.strand("optimization copies", [
+        seg("Library copies from the optimization well", "[optimization amplicons]", placeholder=True),
+    ])
+    assay_population.strand("possible retained input", assay_template.state.segments,
+                            label="Possible co-present original optimization templates")
     assay_preamplified = graph.product("optimization_preamplified", "Pre-amplified optimization well",
-                                       MaterialKind.MOLECULAR, state=reference, inferred=True)
+                                       MaterialKind.MOLECULAR, state=assay_population, inferred=True)
     graph.react("optimization_preamplify", "Gap-fill for 5 min, then pre-amplify the optimization well for 8 cycles",
                 StepKind.PCR, ((assay_template, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
                                (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST)),
@@ -152,7 +159,7 @@ def protocol_graph():
                 StepKind.PCR, ((assay_aliquot, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
                                (carried_reverse, InputRole.STRUCTURAL), (carried_enzyme, InputRole.CATALYST),
                                (dye, InputRole.STRUCTURAL)), (assay_result, production_cycles),
-                geometry=PCRGeometry.unavailable(assay_aliquot.state, reason="The assay continues the optimization well reaction; its paired interval is a reference. Exact contacts are open."),
+                geometry=PCRGeometry.unavailable(assay_aliquot.state, reason="The assay continues the optimization well reaction; its retained amplicon and original-template classes have unassigned primer sites."),
                 source=assay_source)
     graph.mark_terminal(Terminal(assay_result.id, Disposition.QC, "Separate analytical well material."))
     graph.declare_reviewed_scope(("optimization_well", "optimization_forward", "optimization_reverse",

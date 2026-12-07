@@ -640,8 +640,8 @@ def protocol_graph() -> ProtocolGraph:
         programs = {
             "plate": "98 °C for 30 s; 7–8 cycles of 98 °C for 10 s, 60 °C for 30 s and "
                      "72 °C for 30 s; 72 °C for 10 min",
-            "drop": "98 °C for 2 min; two cycles at 98 °C for 20 s, 55 °C for 30 s and "
-                    "72 °C for 40 s; 5–6 cycles of 98 °C for 20 s, 65 °C for 30 s and 72 °C for 40 s; "
+            "drop": "After the first two cycles, 5–6 cycles of 98 °C for 20 s, "
+                    "65 °C for 30 s and 72 °C for 40 s; "
                     "72 °C for 5 min",
         }
         program = graph.input(f"{fmt}_pcr_program", programs[fmt], MaterialKind.CONDITION,
@@ -651,6 +651,7 @@ def protocol_graph() -> ProtocolGraph:
                       (pcr_polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL),
                       (water, InputRole.CONDITION))
         cycling_template = aliquot
+        cycling_limit = pcr_geometry_limit
         if fmt == "drop":
             final = drop_library(aliquot.chemical_state)
             initial_program = graph.input("drop_founder_program", "98 °C for 2 min; then two cycles of 98 °C for 20 s, 55 °C for 30 s and 72 °C for 40 s",
@@ -674,12 +675,17 @@ def protocol_graph() -> ProtocolGraph:
             graph.declare_reviewed_scope((initial_program.id, "drop_founder_cycles"), recovery_source)
             pcr_inputs = carried
             cycling_template = founded
+            cycling_limit = (
+                "The tube carries the RTP-derived strand and any founding products after the "
+                "two lower-temperature cycles. The founding products' primer-occupied sites "
+                "and boundaries remain unassigned."
+            )
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
                                 state=final, inferred=True, source=unresolved)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,
                     ((cycling_template, InputRole.TEMPLATE), *pcr_inputs, (program, InputRole.CONDITION)),
                     (library,), geometry=PCRGeometry.unavailable(
-                        cycling_template.state, reason=pcr_geometry_limit), source=primer_source)
+                        cycling_template.state, reason=cycling_limit), source=primer_source)
         for cleanup_round in (1, 2):
             cleanup_id = f"{fmt}_pcr_cleanup_{cleanup_round}"
             cleanup_beads = graph.input(f"{cleanup_id}_beads", "AMPure XP for 0.8× cleanup",

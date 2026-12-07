@@ -245,7 +245,8 @@ def protocol_graph():
         raise ValueError('The selected preamplified strand must retain the s5/ME tag and transcript UMI')
     tagged_state = Scene()
     tagged_state.strand('retained_TSO', (
-        Segment('PCR-derived s5 and ME', handle.top[:len(tag_prefix)]),
+        Segment('PCR-derived s5', handle.top[:len(nx.S5)]),
+        Segment('PCR-derived ME', handle.top[len(nx.S5):len(tag_prefix)]),
         Segment('TSO tag', handle.top[len(tag_prefix):]), umi, boundary,
         role('cDNA fragment'), role('native Tn5-transferred opposite boundary'),
     ))
@@ -279,6 +280,11 @@ def protocol_graph():
     filled_state=Scene()
     filled_state.strand('retained_TSO',(*tagged_state.strands['retained_TSO'].segs,role('native extended opposite adapter end')))
     filled_state.strand('internal',(*tagged_state.strands['internal'].segs,role('native extended adapter boundaries')))
+    s5, me = filled_state.strands['retained_TSO'].segs[:2]
+    me_complement, s5_complement = complement_segments((s5, me))
+    filled_state.anneal('retained reciprocal s5', (me_complement, s5_complement), to='retained_TSO',
+                        pair=(s5_complement.name, s5.name),
+                        label='INFERRED — reciprocal window of the retained preamp-derived end')
     filled=g.product('filled','native extension products before index amplification',M.MOLECULAR,state=filled_state)
     index_inputs = ((ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL), (ipol, I.CATALYST),
                     (dntps, I.STRUCTURAL), (buffer, I.CONDITION))
@@ -297,6 +303,16 @@ def protocol_graph():
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=tso_library)
     internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=internal_library)
     g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((filled,I.TEMPLATE),*carried_index_inputs),(lib,internal),geometry=PCRGeometry.unavailable(filled.state,reason='Two retained tagmented classes enter the same indexing mixture after the initial extension. The tag-retaining and internal copies have distinct endpoint roles. Exact occupied native adapter ends and both index-primer contacts remain open.'))
+    reference = PrimerExtension(
+        Construct(filled.state.strands['retained reciprocal s5'].segs,
+                  name='Retained complementary s5 window'),
+        Construct((Segment('Reference Nextera s5 priming suffix', nx.S5, inferred=True),),
+                  name='S50X-compatible suffix'),
+        len(nx.S5), 'A canonical S50X suffix can pair to the retained preamp-derived s5 window. '
+        'The exact custom primer order and the opposite contact remain open.',
+    )
+    g.annotate(DetailView('index_pcr', 'INFERRED — conditional primer contact at the retained s5 end',
+                          reference.statement, state=reference.rows()))
     pool_state = Scene()
     pool_state.strand('retained_tso', lib.state.segments, label=lib.state.name)
     pool_state.strand('internal', internal.state.segments, label=internal.state.name)

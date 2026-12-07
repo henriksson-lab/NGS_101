@@ -256,7 +256,9 @@ def protocol_graph():
     final_program = g.input("final_pcr_program", "Second PCR program with 68 °C annealing",
                              MaterialKind.CONDITION, source=second_pcr_source)
     g.declare_reviewed_scope((final_polymerase.id, final_program.id), second_pcr_source)
-    final_product=g.product("final_amplicons","second-PCR amplified fragments",MaterialKind.MOLECULAR,state=final_library())
+    copied_duplex = Construct(selected.state.segments, name="Representative selected second-round copy")
+    final_product=g.product("final_amplicons","second-PCR amplified fragments",
+                            MaterialKind.MOLECULAR,state=copied_duplex)
     g.react("final_pcr","Second PCR with P5/P7:22 cycles",StepKind.PCR,
         ((selected,InputRole.TEMPLATE),(final_p5,InputRole.STRUCTURAL),(final_p7,InputRole.STRUCTURAL),
          (final_polymerase,InputRole.CATALYST),(final_program,InputRole.CONDITION)),
@@ -265,6 +267,12 @@ def protocol_graph():
     references = final_round_reference(selected.state)
     g.annotate(DetailView(selected.id, 'INFERRED — P5/P7 reference on a first-round duplex',
                           references.statement, state=references.rows()))
+    original_view = Scene.duplex(selected.state.segments,
+                                 label='INFERRED — selected E-gel precursor in the PCR mixture')
+    original_view.note('top', 'The first-round indexed molecule supplies the repeat-copy template.')
+    g.annotate(DetailView(final_product.id, 'INFERRED — first-round parent of the second PCR',
+                          'The original can accompany the PCR products. Its later recovery is unassigned.',
+                          state=original_view))
     final_selector=g.input("final_size_selection","second160–300bp E-gel selection",MaterialKind.SELECTION)
     library=g.product("library","twice E-gel-selected scDNase library",MaterialKind.LIBRARY,state=final_product.state)
     final_reject=g.product("final_rejected_sizes","second E-gel off-size DNA",MaterialKind.WASTE)

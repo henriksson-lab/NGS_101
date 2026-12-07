@@ -37,7 +37,7 @@ for prefix, precursor, forward_nt in (("rna", "rna_quenched", 18), ("atac", "ata
     c(prefix+" both phases use the same primer and polymerase additions", pcr.inputs[1:], hold.inputs[1:])
     c(prefix+" PCR models the actual mixed precursor",
       (pcr.geometry.availability, pcr.geometry.template is g.materials[hold.outputs[0]].state),
-      ("unavailable", True))
+      ("strand_contacts" if prefix == "rna" else "unavailable", True))
     forward_stock, reverse_stock = [g.materials[port.material].state for port in pcr.inputs[1:3]]
     geometry, _ = M._paired_index_geometry(prefix, forward_stock, reverse_stock)
     forward = geometry.forward_hit

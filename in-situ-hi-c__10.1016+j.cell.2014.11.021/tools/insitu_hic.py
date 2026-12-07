@@ -29,6 +29,18 @@ TITLE = "in situ Hi-C — MboI proximity ligation in intact nuclei"
 CITATION = 'Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'
 LIBRARY_CAVEAT = "Rao et al. specify ligation of an indexed Illumina adapter to an on-bead dA-tailed insert. The bead-bound junction retains the biotin label, and the amplified copies retain the junction sequence. The compatible 3′ dT donor end is inferred; the exact indexed oligos and kit generation remain unresolved."
 SEQUENCING_UNAVAILABLE = "The source does not print or identify the sequencing-primer set."
+PCR_SOURCE = ("Rao et al. Extended Experimental Procedures, T1-bead library PCR; "
+              "cited Illumina Genomic DNA Sample Prep Oligo Only Kit guide "
+              "(2007), part 1003492 Rev. A")
+PCR_CONTACT_LIMIT = (
+    "PCR receives washed T1-bead-associated ligated DNA. Rao et al. cite Illumina guide "
+    "1003492 Rev. A for PCR and separately describe the indexed adapter in the ligation. "
+    "The vendor's surviving Genomic DNA Sample Prep Oligo Only contents list Primer 1.1 "
+    "and 2.1, with no demonstrated identity to the ordered primers and indexed adapter "
+    "used in this particular preparation. The retained dA/dT seal leaves occupied primer "
+    "contacts open."
+)
+
 REQUIRED_ROLES = ("Read 1", "Read 2")
 
 
@@ -339,9 +351,9 @@ def protocol_graph() -> ProtocolGraph:
             (washed, wash_waste), changes_molecule=False)
     g.discard(wash_waste, "removed with the ligation supernatant and post-ligation washes")
     forward = g.input("pcr_forward", "Illumina PCR forward primer", MaterialKind.OLIGO,
-                      inferred=True, source=SEQUENCING_UNAVAILABLE)
+                      inferred=True, source=PCR_SOURCE)
     reverse = g.input("pcr_reverse", "Illumina PCR reverse primer", MaterialKind.OLIGO,
-                      inferred=True, source=SEQUENCING_UNAVAILABLE)
+                      inferred=True, source=PCR_SOURCE)
     polymerase = g.input("pcr_polymerase", "Illumina (2007) PCR protocol polymerase", MaterialKind.CATALYST)
     carried_insert = Construct(washed.state.strands["top"].segs).slice(
         "locus A read end", "locus B read end")
@@ -353,10 +365,7 @@ def protocol_graph() -> ProtocolGraph:
             ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
-                washed.state, reason="PCR receives washed T1-bead-associated ligated DNA. "
-                "The local dA/dT junction does not establish ordered primer stocks or occupied "
-                "sites on the retained adapter-bearing strands."),
-            source="Published Rao et al. Extended Experimental Procedures, in situ Hi-C library preparation")
+                washed.state, reason=PCR_CONTACT_LIMIT), source=PCR_SOURCE)
     recovery = g.input("pcr_supernatant_conditions", "Adjust library volume and separate on a magnet",
                        MaterialKind.CONDITION)
     supernatant = g.product("pcr_supernatant", "Transferred PCR supernatant",

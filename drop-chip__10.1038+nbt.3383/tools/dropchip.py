@@ -339,7 +339,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_primer_components", "Identify two inferred primer roles in the supplied preparation",
                 StepKind.GENERIC, ((library_primers, InputRole.TEMPLATE),),
                 (library_forward, library_reverse), changes_molecule=False, source=inferred_source)
-    library_mix = graph.input("library_master_mix", "PfuUltra II Hotstart PCR Master Mix for library PCR",
+    library_mix = graph.input("library_master_mix", "12.5 µL PfuUltra II Hotstart PCR Master Mix for library PCR",
                               MaterialKind.MOLECULAR, source=source)
     library_pol = graph.product("library_polymerase", "Polymerase in the supplied master mix",
                                 MaterialKind.CATALYST)
@@ -348,7 +348,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_mix_inventory", "Identify co-present library PCR mix contributions",
                 StepKind.GENERIC, ((library_mix, InputRole.TEMPLATE),),
                 (library_pol, other_components), changes_molecule=False, source=source)
-    graph.declare_reviewed_scope(("library_master_mix", "library_mix_inventory"), source)
+    pcr_conditions = graph.input(
+        "library_thermal_program", "25 µL PCR; 14 cycles after initial denaturation; 55 °C annealing",
+        MaterialKind.CONDITION, source=source,
+    )
+    graph.declare_reviewed_scope(("library_master_mix", "library_mix_inventory", pcr_conditions.id), source)
     final = inferred_final_library(retained_insert=cleaned_paci.chemical_state)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
@@ -357,10 +361,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "PCR-complete the Illumina library: 14 cycles", StepKind.PCR,
                 ((cleaned_paci, InputRole.TEMPLATE), (library_forward, InputRole.STRUCTURAL),
                  (library_reverse, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST),
-                 (other_components, InputRole.STRUCTURAL)), (post_pcr,),
+                 (other_components, InputRole.STRUCTURAL), (pcr_conditions, InputRole.CONDITION)), (post_pcr,),
                 geometry=PCRGeometry.unavailable(
                     cleaned_paci.state,
-                    reason="PCR receives the retained eluate after repeat PacI and bead cleanup. "
+                    reason="PCR receives the retained eluate after repeat PacI and bead cleanup. The Methods "
+                           "describe one 0.5 µL addition of 25 µM Illumina primers. "
                            "The retained inner DNA supplies the copied sequence. Its known junctions do not establish the Illumina primer orders or "
                            "sites, or the fraction of concatemer-derived DNA that remains."),
                 source=inferred_source)

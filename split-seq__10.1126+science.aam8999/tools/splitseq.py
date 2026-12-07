@@ -579,8 +579,11 @@ def graph_for(protocol: str):
                         reason="Table S12 identifies BC_0076 as the selected representative TSBC07 primer. "
                                "A successful copy contributes its adjacent P7 and i7 intervals to the "
                                "library. The selected PCR product also retains the complementary barcode-bearing "
-                               "interval from the actual input. Both occupied contacts on the incoming "
-                               "tagmented DNA remain open.")))
+                               "interval from the actual input. The prior BC_0062-derived round-3 "
+                               "head shares a 3′ suffix with BC_0076, but the retained candidate "
+                               "starts at the UMI. Table S12 does not locate the native fragment "
+                               "boundary relative to that head. Both occupied contacts on the "
+                               "incoming tagmented DNA remain open.")))
     if protocol=="SPLiT-seq":
         graph.annotate(SourceDiscrepancy(
             "pcr_reverse","Number of round-4 sublibrary index primers",

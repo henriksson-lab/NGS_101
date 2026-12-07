@@ -203,6 +203,9 @@ def protocol_graph():
     p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",
                  MaterialKind.OLIGO, source=source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
+    program = g.input("indexed_pcr_program", "23 cycles; 98 °C for 10 s, 67 °C for 30 s, 72 °C for 30 s",
+                      MaterialKind.CONDITION, source=source)
+    g.declare_reviewed_scope((program.id,), source)
     _, _, genomic, tail, _ = ligated.state.strands["top"].segs
     amplified=g.product(
         "indexed_amplicons", "Indexed amplified protected fragments (conditional arms)",
@@ -211,9 +214,14 @@ def protocol_graph():
         inferred=True, source=inferred_source,
     )
     g.react("indexed_pcr","Index-amplify adapter-ligated fragments:23 cycles",StepKind.PCR,
-        ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
+        ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+         (program,InputRole.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,
             reason="The study-specific universal adapters/indexed primers and their precursor sites are unassigned. The retained adapter-ligated DNA preserves the selected dA/dT junctions; neither terminal primer footprint is resolved."))
+    g.annotate(DetailView(amplified.id, "INFERRED — retained ligation precursor in the PCR mixture",
+                          "The adapter-bearing genomic fragment supplies the copied sequence. "
+                          "The final size selection does not assign recovery of the original strands.",
+                          state=ligated.state))
     primer_reference = Scene()
     primer_reference.strand("opposing reference", p5_primer(),
                             label="INFERRED TruSeq P5-side compatibility reference")

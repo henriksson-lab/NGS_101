@@ -9,7 +9,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from restriction import DPNII, Digest
@@ -27,6 +27,9 @@ LIBRARY_CAVEAT += (" <b>Published primer-junction difference.</b> The supplement
     "the printed PCR primer is not silently repaired. The source does not resolve the "
     "right-arm junction or establish an acquired index-read recipe. The ten-base PCR "
     "barcode is separate from inline BC2 and internal BC1.")
+LIBRARY_CAVEAT += (" The native bead-bound view checks the 13-base terminal contact "
+                   "of printed Illumina F on the ordered SeqShort_BC1_LO arm. The modeled "
+                   "duplex does not assign a reverse-primer contact.")
 READ_LENGTHS = {"Read 1": 250, "Read 2": 250}
 PCR_FORWARD = il.P5 + il.TRUSEQ_READ1[4:]
 PCR_REVERSE_WRITTEN = il.P7 + "[10 bp barcode]" + "TGACTGGAGTTCAGACGTGTGCT"
@@ -413,10 +416,18 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.CATALYST)
     tailed_contact = Construct(tailed_wells[0].state.strands["top"].segs)
     tagged_region = bc2_contact_interval(tailed_contact.slice("locus A", "locus B"))
-    tagged_contact = Scene.duplex(
-        tagged_region.segments,
-        label="INFERRED — regional BC1/BC2 contact; outer Y-adapter arms unresolved",
-    )
+    tagged_contact = Scene()
+    # The insert dA completes the overhang offset immediately before the LO 5′ end.
+    lo_prefix = tagged_region.segments[-2].top + tagged_region.segments[-1].top
+    lo_overlap = lo_prefix[1:]
+    if not Y_LO_A1.startswith(lo_overlap):
+        raise ValueError("The LO oligo must retain the selected BC2 end")
+    lo_body = Segment("Retained LO arm", Y_LO_A1[len(lo_overlap):], "r1", inferred=True)
+    tagged_contact.strand("top", [*tagged_region, lo_body],
+                          label="Selected contact strand continuing into the ordered LO arm")
+    complement = Scene.duplex(tagged_region.segments).strands["bottom"].segs
+    tagged_contact.anneal("bottom", complement, to="top", pair=("DpnII end A'", "DpnII end A"),
+                          label="Represented contact duplex; opposite arm unresolved")
     adapter_ligated = graph.product("adapter_ligated", "BC2-tagged contact DNA",
                                     MaterialKind.MOLECULAR, state=tagged_contact, inferred=True)
     round2_end = indexed_end_geometry(2)
@@ -566,7 +577,8 @@ def protocol_graph() -> ProtocolGraph:
         graph.declare_reviewed_scope((step_id,), pcr_source)
         supplies.append(tuple((portion, role) for portion in portions))
     tube_inputs = tuple(zip(*supplies))
-    final = final_library(Construct(captured.state.strands["top"].segs))
+    retained = Construct(captured.state.strands["top"].segs).slice("BC2 A1", "BC2 end B")
+    final = final_library(retained)
     libraries = []
     for n, aliquot in enumerate(aliquots, start=1):
         product_id = "library" if n == 1 else f"library_{n}"
@@ -575,11 +587,14 @@ def protocol_graph() -> ProtocolGraph:
         pcr_id = "library_pcr" if n == 1 else f"library_pcr_{n}"
         graph.react(pcr_id, f"Amplify the bead suspension in tube {n}",
                     StepKind.PCR, ((aliquot, InputRole.TEMPLATE), *tube_inputs[n-1]),
-                    (library,), source=pcr_source, geometry=PCRGeometry.unavailable(
-                        aliquot.state, reason=(
-                            "Both printed primer orders are carried into this tube. The reverse order's terminal "
-                            "GCT and the separate loaded Y-adapter stock leave its native bead-bound contact "
-                            "unresolved. The compatible downstream library view is conditional.")))
+                    (library,), source=pcr_source, geometry=StrandPCRGeometry(
+                        aliquot.state,
+                        (PCRStrandContact("top", f"pcr_forward_{n}", forward.state, 13),),
+                        "The terminal 13 bases of the printed Illumina F order pair with "
+                        "the retained SeqShort_BC1_LO arm on the selected bead-bound class. "
+                        "The remaining primer prefix and the opposing native reverse contact "
+                        "remain unassigned. The downstream compatible library view is conditional.",
+                        template_id=aliquot.id))
         libraries.append(library)
     pooled = graph.product("pooled_pcr_library", "Combined products from the three PCR reactions",
                            MaterialKind.LIBRARY, state=final)

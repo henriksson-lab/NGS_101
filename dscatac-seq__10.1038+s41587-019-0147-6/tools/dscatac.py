@@ -1,6 +1,7 @@
 """Construct model for the individual dscATAC-seq and dsciATAC-seq pages."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
@@ -268,18 +269,22 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((cycle_template, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (index, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplicons, same_end), source=METHODS, geometry=cycle_geometry)
+    reamp_view = amplicons.state
+    if reamp_view is None:
+        reamp_view = Scene()
+        reamp_view.strand("barcoded amplicons", [role("Recovered droplet amplicon class; ends unresolved")])
+    released_view = deepcopy(reamp_view)
+    released_view.strand("co-released classes", [
+        role("Same-end candidate amplicons and cell-free droplet contents"),
+    ])
     broken = graph.product("broken_emulsion", "Released droplet contents before AMPure recovery",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=released_view)
     graph.react("break_emulsion", "Disrupt the droplet emulsions before AMPure recovery",
                 StepKind.GENERIC,
                 ((amplicons, InputRole.TEMPLATE), (same_end, InputRole.TEMPLATE),
                  (cell_free, InputRole.TEMPLATE)), (broken,),
                 source=METHODS, changes_molecule=False)
     ampure = graph.input("cleanup_beads", "AMPure XP beads", MaterialKind.SELECTION, source=METHODS)
-    reamp_view = recovered_interval
-    if reamp_view is None:
-        reamp_view = Scene()
-        reamp_view.strand("barcoded amplicons", [role("AMPure-purified droplet PCR products; ends unresolved")])
     clean1 = graph.product("cleaned_amplicons", "AMPure-purified barcoded amplicons",
                            MaterialKind.MOLECULAR, state=reamp_view)
     waste1 = graph.product("ampure_1_waste", "material not retained by AMPure XP", MaterialKind.WASTE)

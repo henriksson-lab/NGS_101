@@ -6681,3 +6681,12 @@ whether a specific reachable original can resolve the rest. Distinguish
 index positions, instrument cycles and processed read lengths using the
 matched preparation. Verify the whole publication gate before changing
 status and record any surviving blocker by its actual source or geometry.
+
+### Checkpoint 12400 audit unresolved PCR geometry on published pages
+
+Return to published schematics that still invoke PCRGeometry.unavailable.
+Check whether each use represents a missing stock or precursor assignment,
+or whether the actual retained material supports an already known local
+contact. Repair the molecular model and published annotation together where
+possible. Recheck the public preview and preserve the source limit when a
+complete primer pair or product remains unproved.

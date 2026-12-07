@@ -415,7 +415,7 @@ def protocol_graph():
         MaterialKind.CATALYST, inferred=True, source=neutralization_source,
     )
     rna_programme = graph.input(
-        "rna_index_programme", "Prepublication reference program, initial 72 °C hold then 22 PCR cycles",
+        "rna_index_programme", "Prepublication reference program, initial 5 min at 72 °C then 22 PCR cycles",
         MaterialKind.CONDITION, inferred=True, source=neutralization_source,
     )
     graph.declare_reviewed_scope((rna_npm.id, rna_programme.id), neutralization_source)
@@ -432,7 +432,9 @@ def protocol_graph():
                            "not established for this route."))
     filled_reference = PCRGeometry.exact(
         tagmented_pair("s5", "s7", "cDNA"), *rna_primers,
-        statement="Canonical Nextera footprints on the selected class after gap filling.")
+        statement="Canonical Nextera footprints on the selected class after gap filling. The preprint "
+                  "places a five-minute 72 °C hold after addition of the indexing mix and before "
+                  "the first denaturation. It does not show the completed product of the hold.")
     graph.annotate(DetailView(
         'rna_index_pcr', 'INFERRED — RNA-library primer sites after gap filling',
         filled_reference.statement, state=filled_reference.rows()))

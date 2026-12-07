@@ -97,10 +97,12 @@ def protocol_graph():
  released=graph.product("released_fragments","reverse-crosslinked tagmented fragments",MaterialKind.MOLECULAR,state=wells.state)
  graph.react("reverse_crosslinks","Reverse crosslinks overnight at65°C; inactivate proteinase K at80°C for10min",StepKind.DEPROTEINIZATION,
              ((wells,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),(released,))
- i5=graph.input("i5_primer","well-specific i5 barcoding primer",MaterialKind.OLIGO,
-                inferred=True,source=inferred_source)
- i7=graph.input("i7_primer","well-specific i7 barcoding primer",MaterialKind.OLIGO,
-                inferred=True,source=inferred_source)
+ pcr_source = ("Chen et al. 2018 single-cell library preparation; author Pi-ATAC "
+               "protocol DOI 10.17504/protocols.io.q6gdzbw, step 34")
+ i5=graph.input("i5_primer","Ad1 contribution to the well PCR",
+                MaterialKind.OLIGO, source=pcr_source)
+ i7=graph.input("i7_primer","Individual Ad2 contribution selected for the well PCR",
+                MaterialKind.OLIGO, source=pcr_source)
  mix = graph.input("gap_fill_mix", "25 µL 2× NEBNext High Fidelity PCR Master Mix",
                    MaterialKind.MOLECULAR)
  gap_pol = graph.product("gap_fill_polymerase", "Polymerase in the NEBNext Master Mix",
@@ -134,9 +136,10 @@ def protocol_graph():
                        inferred=True,source=inferred_source)
  graph.react("indexed_pcr","Amplify with well-specific barcoding primers: 20 cycles",StepKind.PCR,
              ((filled,InputRole.TEMPLATE), *carried),(library,),
-             geometry=PCRGeometry.unavailable(
-                 filled.state, reason='The opening hold acts on the released DNA. The exact '
-                 'well-specific primer orders and occupied sites remain unresolved.'))
+             source=pcr_source, geometry=PCRGeometry.unavailable(
+                 filled.state, reason='The opening hold acts on the released DNA. Step 34 '
+                 'names Ad1 and individual Ad2 but leaves their order sequences and selected '
+                 'well assignments open. The predecessor footprints below remain conditional.'))
  graph.annotate(DetailView('indexed_pcr', 'INFERRED — Buenrostro Ad1/Ad2 primer comparator',
                            reference.statement, state=reference.rows()[:-1]))
  peers=graph.input("peer_well_libraries","Other indexed single-cell PCR products",MaterialKind.LIBRARY)

@@ -19,7 +19,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Segment, Scene, complement_segments, feature, oligo, panel, protocol_graph_panels, revcomp
 from page import head, info
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, SequencingPlan, StepKind,
                             AnnotationSlot, SourceClaim, SourceDiscrepancy)
 from protocol_views import assemble_page
@@ -183,20 +183,25 @@ def index_pcr(graph, released, polymerase):
                 (filled, *(reagent for reagent, _ in carried)), source=extension_source)
     def read_interval(strand):
         # The unresolved tagmented termini bracket the represented retained interval.
-        _, *middle, _ = filled.state.strands[strand].segs
-        return middle
+        segments = filled.state.strands[strand].segs
+        first = 2 if strand == "terminal fragments" else 1
+        return segments[first:-1]
 
     five = final_library(copied_interval=read_interval("terminal fragments"))
     internal = final_library(five_prime=False, copied_interval=read_interval("internal fragments"))
     library = graph.product("indexed_library", "5-prime library, illustrative A1/A1", MaterialKind.LIBRARY, state=five)
     other = graph.product("indexed_internal", "Internal library, illustrative A1/A1", MaterialKind.LIBRARY, state=internal)
+    i5_contact = PCRStrandContact("retained terminal s5 complement", carried[0][0].id,
+                                  carried[0][0].state, len(nx.S5))
+    geometry = StrandPCRGeometry(
+        filled.state, (i5_contact,),
+        "The workbook A1 i5 primer illustrates the checked contact on the retained reciprocal s5 window. "
+        "The A1 member is an example. The opposite transposase-derived end and internal-fragment contacts remain open.",
+    )
     graph.react("index_pcr", "Index PCR, 10-base dual indexes (illustrative A1/A1): 95 C 30 s, "
                 "12-14x(95 C 10 s, 55 C 30 s, 72 C 30-60 s), 72 C 5 min", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), *carried),
-                (library, other), geometry=PCRGeometry.unavailable(
-                    filled.state, reason="The native gap-filled tagmentation products are the PCR input. "
-                                         "The indexed A1/A1 endpoint establishes primer-derived ends; "
-                                         "the precursor binding footprints remain unresolved."))
+                (library, other), geometry=geometry)
     pooling_source = "Published PMC9546772, Methods Sequence library preparation, extracted lines 1501–1519"
     peer_state = Scene()
     peer_state.strand("other indexed wells", [Segment(
@@ -313,7 +318,7 @@ def render_page():
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),
-        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The original switched cDNA and the first pre-amplification copy are shown separately. The 5-prime tag and identifier stay with the represented terminal fragment through the opening PCR hold. Native tagmentation ends and index-primer contacts remain unresolved. Stock Nextera sequencing-primer sites are computed on the endpoint; no experiment-specific run cycle recipe is selected."),
+        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The original switched cDNA and the first pre-amplification copy are shown separately. The 5-prime tag and identifier stay with the represented terminal fragment through the opening PCR hold. The retained s5 region supports a checked local i5 contact with the illustrative primer. The opposite tagmentation-derived end and internal-class contacts remain unresolved. Stock Nextera sequencing-primer sites are computed on the endpoint; no experiment-specific run cycle recipe is selected."),
         info("This page represents the Illumina-compatible dual-index library before any MGI conversion. The defining paper also reports MGI adapter conversion/circularization and custom sequencing primers; that branch is outside this schematic."),
         AnnotationSlot.INTRO, ordered,
         "<h2>Step-by-step library generation</h2>", protocol_graph_panels(graph, cls="long"),
@@ -447,10 +452,18 @@ def protocol_graph() -> ProtocolGraph:
     if inherited_tag != TAG:
         raise ValueError("The amplified forward-primer handle must end in the retained 5′ tag.")
     tag = Segment("5-prime tag", inherited_tag, "r1")
+    if not preamp_handle.top.startswith(nx.S5 + nx.ME):
+        raise ValueError("The tag-retaining precursor must preserve the printed s5/ME prefix.")
+    s5 = Segment("Inherited forward-primer s5", preamp_handle.top[:len(nx.S5)])
+    me = Segment("Inherited forward-primer ME", preamp_handle.top[len(nx.S5):-len(TAG)])
     tagged_state.strand(
-        "terminal fragments", [end_a, tag, *amplified_interval, end_b],
+        "terminal fragments", [s5, me, tag, *amplified_interval, end_b],
         label="Representative 5′ tag-retaining fragment",
     )
+    me_complement, s5_complement = complement_segments((s5, me))
+    tagged_state.anneal("retained terminal s5 complement", (me_complement, s5_complement),
+                        to="terminal fragments", pair=(s5_complement.name, s5.name),
+                        label="INFERRED — reciprocal s5 window at the retained preamp-derived end")
     tagged_state.strand(
         "internal fragments", [end_a, amplified_interval.segments[-1], end_b],
         label="Independent internal fragment without the tag",

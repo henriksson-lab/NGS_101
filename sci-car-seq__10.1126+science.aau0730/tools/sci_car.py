@@ -10,8 +10,9 @@ import nextera as nx
 import seqprimers as sp
 from protocol_graph import DetailView, Disposition, Terminal
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import Drawing
+from copy import deepcopy
 
 TITLE="sci-CAR-seq — joint combinatorial RNA and ATAC profiling"
 NOTES="01_sci-car-seq.html"
@@ -294,8 +295,12 @@ def protocol_graph():
   reverse_primer = p7 if prefix == "rna" else atac_p7
   ports=((f,InputRole.STRUCTURAL),(reverse_primer,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))
   filled_ends=_local_end_scenes(prefix, filled=True)
+  filled_state = deepcopy(template.state) if prefix == "rna" else _mixed_end_drawing(filled_ends)
+  if prefix == "rna":
+   filled_state.note("second", "The incoming mixture preserves the RT-derived complementary tract. "
+                      "The filled distal TDE1 sequence remains unassigned.")
   filled=g.product(prefix+"_gap_filled","mixed aliquot after the initial hold; selected end classes shown",
-                   MaterialKind.MOLECULAR,state=_mixed_end_drawing(filled_ends),inferred=True,source=SM)
+                   MaterialKind.MOLECULAR,state=filled_state,inferred=True,source=SM)
   g.react(prefix+"_initial_extension",f"INFERRED — fill selected {prefix.upper()}-branch Tn5 gaps in the initial 72 °C hold ({gap} min)",
           StepKind.EXTENSION,((template,InputRole.TEMPLATE),*ports),(filled,),source=SM)
   g.annotate(DetailView(filled.id, f"{prefix.upper()} local transition before the initial hold",
@@ -315,13 +320,20 @@ def protocol_graph():
   copied_scene = Scene()
   copied_scene.strand("indexed copy", list(indexed_strand), label=indexed_strand.name)
   residual=g.product(prefix+"_pcr_residual","co-carried other modality/RNA and off-target amplification products",MaterialKind.MOLECULAR,state=template.state)
+  if prefix == "rna":
+   geometry = StrandPCRGeometry(
+       filled.state,
+       (PCRStrandContact("second", f.id, f.state, len(_rt_parts()[0].top)),),
+       "The source-printed forward primer lands on the retained complement of the RT-primer handle. "
+       "This checks one local contact in the selected RNA-derived class. "
+       "The TDE1-derived opposite contact and other molecular classes remain open.",
+   )
+  else:
+   geometry = PCRGeometry.unavailable(
+       filled.state, reason="The ATAC representative uses a cited adapter reference. "
+                             "The physical TDE1 stock and native occupied contacts remain unresolved.")
   g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed aliquot in the same PCR mix ({anneal} °C anneal)",
-          StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual),
-          geometry=PCRGeometry.unavailable(
-              filled.state,
-              reason="Each selected target class has a representative paired footprint after the initial "
-                     "extension hold. The same aliquot also carries other molecules, and those "
-                     "local footprints do not establish which strands are occupied across the mixture."))
+          StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual), geometry=geometry)
   g.annotate(DetailView(amp.id, f"{prefix.upper()} P7-initiated copy and reciprocal P5 copying",
       "INFERRED — on the representative target, P7 extension copies the interval carrying the P5 "
       "site. P5 extension on that daughter adds the i5 tail and copies the i7 tail. "

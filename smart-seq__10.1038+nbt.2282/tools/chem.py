@@ -75,8 +75,29 @@ def protocol_graph():
     later_sites = PCRGeometry.symmetric(
         first_copy.product("Representative paired handles"), PCRPrimer("IS primer", IS_PRIMER),
         statement="The opposite IS site becomes available only after the founding copy.")
-    g.react('preamp','PCR preamplification: 12 cycles for the selected 1 ng human reference RNA',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched.state,reason='The actual switched cDNA enters PCR. Native primer occupancy remains unresolved.',symmetric_species=True))
-    g.annotate(DetailView('preamp', 'INFERRED — IS primer extension on the commercial reference',
+    founder_view = Scene()
+    founder_view.strand('original cDNA', switched.state.strands['molecule'].segs,
+                        label='Retained template-switched cDNA')
+    founder_view.strand('copied CDS-side window', complement_segments(tracked_cds_side.segments),
+                        label='INFERRED — CDS handle on the founding complementary strand')
+    founder_view.strand('retained RNA', switched.state.strands['retained_RNA'].segs,
+                        label='RNA-derived material in the same well')
+    founder = g.product('preamp_first_copy', 'Founding copy plus the original cDNA and RNA-derived material',
+                        M.MOLECULAR, state=founder_view, inferred=True)
+    carried = g.product('preamp_primer_carried', 'Same amplification primer stock after the founding copy',
+                        M.OLIGO, state=primers.state)
+    catalyst = g.product('preamp_polymerase_carried', 'Same polymerase after the founding copy', M.CATALYST)
+    g.react('preamp_founder', 'INFERRED — copy from the anchor on the first cDNA',
+            K.EXTENSION, ((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),
+            (founder, carried, catalyst), source=SOURCE)
+    g.declare_reviewed_scope(('preamp_founder',), SOURCE)
+    g.react('preamp', 'PCR preamplification: 12 cycles for the selected 1 ng human reference RNA',
+            K.PCR, ((founder,I.TEMPLATE),(carried,I.STRUCTURAL),(catalyst,I.CATALYST)),
+            (amp,residual_rna), geometry=PCRGeometry.unavailable(
+                founder.state, reason='The defining Methods identify the anchor for founding second-strand '
+                'synthesis. The CDS-derived site on its daughter is tracked here. Exact precommercial '
+                'primer order and complete occupied sites remain unresolved.', symmetric_species=True))
+    g.annotate(DetailView('preamp_founder', 'INFERRED — IS primer extension on the commercial reference',
                           first_copy.statement, state=first_copy.rows()))
     g.annotate(DetailView('preamp', 'INFERRED — inward sites after the first copy',
                           later_sites.statement, state=later_sites.rows()))

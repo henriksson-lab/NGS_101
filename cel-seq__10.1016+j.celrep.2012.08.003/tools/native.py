@@ -171,20 +171,22 @@ def amplified_state(rt_reaction):
 def vendor_pcr_copies(rt_reaction):
  native_copy = rt_reaction.strands["second RT cDNA"]
  rtp_contact = revcomp(TRUSEQ_SMALL_RNA_RA3)
- reference = Construct([Segment("Reference RTP", "G" + rtp_contact, inferred=True),
-                        *native_copy.segs[len(rt2_head()):]],
-                       name="RTP-based comparison using the retained cDNA interior")
  rp1_arm = C.CEL1_RA5.removesuffix("GATC")
  rp1 = Construct([Segment("Reference RP1 flow-cell tail", P5, inferred=True),
                   Segment("Reference RP1 annealing arm", rp1_arm, inferred=True)], name="Reference RP1")
- first = PrimerExtension(reference, rp1, len(rp1_arm),
-                         "The reference RP1 binds the complementary study RA5 interval.")
+ actual_template = Construct(native_copy.segs, name=native_copy.label)
+ native_contact = PrimerExtension(actual_template, rp1, len(rp1_arm),
+                                  "The reference RP1 binds the complementary study RA5 interval.")
+ reference = Construct([Segment("Reference RTP", "G" + rtp_contact, inferred=True),
+                        *native_copy.segs[len(rt2_head()):]],
+                       name="RTP-based comparison using the retained cDNA interior")
+ first = PrimerExtension(reference, rp1, len(rp1_arm), native_contact.statement)
  rpi = Construct([Segment("Reference RPI flow-cell tail", P7, inferred=True),
                   Segment("Reference index", "N" * 6, placeholder=True, inferred=True, feature=INDEX),
                   Segment("Reference RPI arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True)], name="Reference RPI")
  second = PrimerExtension(first.product("Reference RP1-initiated strand"), rpi, len(rtp_contact),
                           "The reference RPI binds the copied RTP interval of the RP1 daughter.")
- return Drawing(tuple(first.rows() + second.rows()))
+ return Drawing(tuple(native_contact.rows() + second.rows()))
 
 def graph_tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None): return g.input(i,label,kind,state=state)
@@ -361,8 +363,9 @@ def protocol_graph():
                                   "remain unresolved."),
          source=SOURCE + " Supplementary Protocol, PCR Amplification")
  g.annotate(DetailView("library_pcr", "INFERRED — two successive copies with the Illumina reference primers",
-  "Reference RP1 pairs to the copied study RA5 region. Its daughter provides the contact for "
-  "reference RPI by copying the RTP end. The oligos are from Illumina's current sequence reference. "
+  "Reference RP1 pairs to the copied study RA5 region on the retained cDNA with its native "
+  "RTP portion unassigned. The RPI view uses an RP1 daughter generated from a comparison "
+  "template with reference RTP substituted into that portion. The oligos are from Illumina's current sequence reference. "
   "The study's historical kit revision and selected RPIX member remain open.",
   state=vendor_pcr_copies(copied.state)))
  cleanup_source = SOURCE + " Supplementary Protocol, Bead Cleanup of PCR Products"

@@ -207,8 +207,9 @@ def protocol_graph():
                      label="Only the DNA arm is paired in this view")
     graph.annotate(DetailView(
         "preamp", "INFERRED — FS TSO DNA-arm pairing on the incoming first strand",
-        "The known DNA intervals pair. The source RNA G tail is outside the checked "
-        "contact, so its physical 3′ end and extension remain unresolved.", state=known_arm))
+        "The known DNA intervals pair on the same cDNA carried through the initial heat hold. "
+        "The RNA G tail is outside this contact. It is the primer’s physical 3′ terminus, "
+        "so complementarity of the DNA arm alone cannot establish an extendable primer end.", state=known_arm))
     graph.annotate(DetailView("preamp", "Conditional amplified reference", geometry.statement,
                               state=geometry))
     beads = graph.input("beads", "SeraMag cleanup beads", MaterialKind.SELECTION)

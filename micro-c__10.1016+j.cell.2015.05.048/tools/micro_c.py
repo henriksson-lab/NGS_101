@@ -275,8 +275,11 @@ def protocol_graph():
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     captured.state,reason="The bead-bound adapter-ligated preparation is the "
-                    "PCR input. The modeled daughter carries its contact sequence. The "
-                    "adapter family and the occupied sites of the paired-end primers remain open."))
+                    "PCR input. The modeled daughter carries its contact sequence. Hsieh et al. "
+                    "name Illumina adaptors and paired-end primers without a kit ID; the matching "
+                    "yeast GEO submission likewise uses generic stock names. The local adapter-seal "
+                    "model leaves both primer contacts and the precise kit family open."),
+                source=primer_source)
     purification=graph.input("final_purification", "Post-PCR purification reagent; identity unassigned",
                              MaterialKind.SELECTION)
     library=graph.product("library", final.name, MaterialKind.LIBRARY, state=amplified.state,
