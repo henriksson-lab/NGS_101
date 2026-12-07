@@ -9,7 +9,7 @@ import seqprimers as sp
 TITLE='Prox-seq — published plate-based reporter preparation'
 NOTES='01_prox-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-022-01684-z">Vistain etal.,NatureMethods2022</a>; publishedMOESM1 plateMethods and MOESM3Tables7–10.'
-SUMMARY='A/B antibody-linked DNA probes ligate on a connector. In the selected non-PFA plate experiment, single-cell lysate directly feeds two DNA PCRs; the source did not measure mRNA in that plate experiment.'
+SUMMARY='The walkthrough starts with antibody-linked A and B DNA probes held by a connector. Ligation joins their protein barcode regions, and PCR copies them with the UMI carried by probe A. The selected NextSeq plate run reads the reporter in 75 cycles of Read 1 and demultiplexes with two 8-cycle index reads. Custom primer placements and the full physical i5 member remain unassigned. The selected plate experiment did not measure mRNA.'
 CAVEAT='This graph selects the non-PFA plate implementation. Table 10 gives a constrained probe UMI (H=A/C/T) with fixed AC interruptions. INFERRED — the connector contacts and first-copy register are computed from the printed oligo orders. Azide and antibody attachments remain on the originals. The full mixed PCR and selected index-member geometry remain open.'
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()

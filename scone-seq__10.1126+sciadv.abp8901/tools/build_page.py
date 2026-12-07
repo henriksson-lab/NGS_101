@@ -4,6 +4,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
-from protocol_build import build
+from batch_page import render
 OUT = HERE.parent / "scone-seq.html"
-build(chem, OUT)
+OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                      first_view=(("depleted_library", "purified_preamp"),)),
+               encoding="utf-8")
+print(f"wrote {OUT}")

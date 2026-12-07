@@ -67,6 +67,12 @@ the remaining v3 construction boundary.
 
 The cited inDrop protocol, steps 138–140, separates cDNA recovery from second-strand synthesis. The graph shows the local copied oligo(dT) window as an inferred comparator. Occupied primer contacts and the precise spinDrop v3 chemistry are unresolved.
 
+The published spinDrop Methods, “Picoinjection of RT mix,” refer the
+library preparation to inDrop. Steps 160–163 of the cited
+[Zilionis et al. protocol](https://doi.org/10.1038/nprot.2016.154) specify
+PCR with a primer pair and separate post-PCR bead recovery. The finishing
+view uses that order as an inferred route. Primer identities, indexing
+choices and PCR settings for the v3 reaction remain unassigned.
 
 The reported NextSeq acquisition takes the inherited inDrop-v3
 library with its cell-barcode, UMI and sample-index roles still visible.

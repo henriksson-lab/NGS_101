@@ -16,7 +16,11 @@ if not all(x.startswith(RAISIN_PCR_PRIMER) for x in (RAISIN_RT_HANDLE,TSO_HANDLE
 TITLE='RAISIN RNA-seq — intact nuclei with ribosome-bound RNA'
 NOTES='01_raisin_rna_seq.html'
 SOURCE='Drokhlyansky et al., Cell2020, <a href="https://doi.org/10.1016/j.cell.2020.08.003">doi:10.1016/j.cell.2020.08.003</a>; PMC8358727 Methods1032–1076/KeyResources3032–3040; expressly inherited Shekhar2016 plateMethods290.'
-SUMMARY='CST preserves intact nuclei with associated ribosomes/RNA; selected plate SMART-seq2 route uses source oligo-dT/lockedTSO,21cycle preamplification and NexteraXT with custom barcode adapters.'
+SUMMARY = ("The selected plate library pools 384 indexed wells for NextSeq 500. The "
+           "reported 75-cycle reagent kit does not specify the mate or index cycle allocation. "
+           "The opening amplified cDNA already carries the SMART ends from oligo(dT) "
+           "priming, locked-TSO copying and preamplification, shown in the full preparation. "
+           "Well indexes are added later, before pooling.")
 CAVEAT='The separate GemCode droplet RAISIN implementation is not merged. Particle components and nuclear/ribosome-associated RNA are independent populations. Physical custom XT barcode/adapter species and native tagmentation/PCR geometry remain unassigned. The named75-cycle NextSeq kit does not assign acquired read/index allocation; no generic8nt indices or fixed transcript lengths are inserted.'
 SEQ_PRIMERS=()
 READ_LENGTHS=None

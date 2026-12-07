@@ -114,9 +114,10 @@ for _library, _primers in ((ATAC, ATAC_P), (ADT, ADT_P)):
 
 TITLE = "ASAP-seq — ATAC and surface-protein profiling"
 NOTES = "01_asap-seq.html"
-SUMMARY = ("Antibody-stained cells are fixed, permeabilized and tagmented; in the 10x scATAC GEM a "
-           "3′-blocked bridge oligo templates extension of each antibody tag so the bead primer barcodes "
-           "tags together with chromatin fragments, which are then recovered as separate libraries.")
+SUMMARY = ("The ATAC library reads accessible DNA. The antibody-tag library reads antibody identities. "
+           "Both receive their cell barcode from the same 10x bead in the GEM, where a 3′-blocked "
+           "bridge templates extension of the antibody tag. The split material shown below retains "
+           "these identifiers for separate library amplification.")
 CAVEAT = ("The article and its supplementary protocol print the BOA/BOB bridges (3′ inverted dT), RPI-x and "
           "D7xx index-primer families, and the reaction modifications. The scATAC constant arms, linear "
           "amplification product, SI-PCR Primer B and final ATAC library are transcribed from the historical "

@@ -17,7 +17,7 @@ CAVEAT = ("The original amplification-free route is shown. The opposite-strand r
           "reported by the article have a plausible mechanism in Supplementary Figure S3; "
           "this graph does not establish that mechanism or represent their molecular branch. "
           "Exact single-end cycle lengths vary across the published datasets.")
-SUMMARY = "Bisulfite-convert genomic DNA first, then install the two sequencing handles by successive random-primer extensions, avoiding conversion-induced loss of completed library molecules."
+SUMMARY = "The walkthrough starts with fragmented single-stranded DNA from bisulfite conversion. Two successive random-primer extensions install the sequencing handles. Read 1 reports the strand complementary to the converted DNA and is generally G-poor. Table 1 lists 101-, 116-, or 121-base single-end reads across different libraries."
 BIOPEA2 = il.TRUSEQ_READ1
 PE_REVERSE = il.P7
 PRIMER3 = il.P5 + il.TRUSEQ_READ1[4:]

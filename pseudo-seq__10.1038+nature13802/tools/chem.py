@@ -1,5 +1,6 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
+import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, Workflow, feature
 from circular import CircularizationGeometry, circularize_ssdna
 import illumina as il
@@ -27,7 +28,10 @@ PSEUDO_REV_STATE = Construct((
 TITLE = 'Pseudo-seq — transcriptome-wide pseudouridine mapping'
 NOTES = '01_pseudo_seq.html'
 SOURCE = 'Carlile et al., Nature (2014); <a href="https://doi.org/10.1038/nature13802">doi:10.1038/nature13802</a>.'
-SUMMARY = 'Persistent Ψ–CMC adducts stop reverse transcriptase; enriched cDNA termini relative to a mock-treated control locate pseudouridines.'
+SUMMARY = ("Enrichment of reverse-transcription stops over the separate mock library "
+           "locates pseudouridines. The opening RNA already carries persistent Ψ–CMC adducts "
+           "after CMC treatment and reversal of U/G adducts, shown in the full preparation. "
+           "The source names HiSeq 2000, leaving the read type, cycle counts and primer landing open.")
 CAVEAT = ("<b>Published adapter discrepancy.</b> Carlile et al., Methods, ‘Pseudo-seq Library Preparation’ (PMC4224642, paragraph on 3′ ligation) call the adapter pre-adenylated, but print its IDT sequence as <code>/5Phos/TGGAATTCTCGGGTGCCAAGG/3ddC/</code>. A 5′ phosphate and a 5′ adenylate are different states. The same paragraph runs the ligation with T4 RNA ligase (NEB M0204) in 1X buffer without ATP, which is consistent with an adenylated donor but does not settle the ordered modification. This page follows the printed base sequence and modification string while depicting ligation as described; whether the ordered or reacted adapter was adenylated remains unresolved.")
 FINAL_LIBRARY = Construct((role('P5'), role('stop-defined RNA cDNA'), role('sample index', tag='cbc', length_bp=6, molecular_feature=feature('sample_index', 'sample_index', 'unknown')), role('P7')), name='Pseudo-seq library')
 FINAL_CAPTION = 'PCR product from circularized, stop-defined cDNA.'
@@ -36,6 +40,10 @@ READ_LENGTHS = None
 SEQUENCING_INTRO = ''
 SEQUENCING_ENDING = 'The defining experiment sequenced the amplified library on an Illumina HiSeq 2000.'
 SEQUENCING_UNAVAILABLE = 'The source prints the library oligos. Primer extension through the spacer-containing template and sequencing-primer landing remain unassigned.'
+
+READ_SPECS = (sp.read_spec(
+    "Sequencing output", None, "RT-stop-defined cDNA; run roles and primer landing unassigned",
+    "include"),)
 
 def oligos():
     return ('3′ adapter — 5′-/5Phos/TGGAATTCTCGGGTGCCAAGG/3ddC/-3′', 'RT primer — 5′-/5Phos/GATCGTCGGACTGTAGAACTCTGAACCTGTCGGTGGTCGCCGTATCATT/iSp18/CACTCA/iSp18/GCCTTGGCACCCGAGAATTCCA-3′', 'PCR forward — 5′-AATGATACGGCGACCACCGA-3′', 'indexed PCR reverse — 5′-CAAGCAGAAGACGGCATACGAGATXXXXXXGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA-3′')

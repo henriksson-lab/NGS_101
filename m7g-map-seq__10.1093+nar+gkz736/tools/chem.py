@@ -316,17 +316,29 @@ PAGE_FILE = 'm7g-map-seq.html'
 
 
 def render_page():
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing["sequencing_input"]
     return "\n".join((
         head('m7G-MaP-seq'), '<main class="wrap" data-protocol-complete="true"><h1>m7G-MaP-seq</h1>',
         info('Selected treated HeLa small-RNA route. INFERRED — the manufacturer guides support '
              'the displayed extraction, adapter and primer geometry. Deposited reads corroborate '
-             'the 3′ adapter sequence. Historical guide revisions, DNase format, the '
-             'study index and exact read mask remain open.'),
+             'the 3′ adapter sequence. Historical guide revisions and DNase format remain open.'),
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         info('<a href="' + ARTICLE + '">Enroth et al. (2019), defining Methods</a>'),
-        protocol_graph_panels(graph, annotations=True),
-        info(graph.sequencing['sequencing_input'].limitation),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec("Read 1", "76 bases on average (deposited)",
+                                   "Single-end sequence from the selected treated HeLa small-RNA library",
+                                   "include"),), plan.limitation),
+        render_annotations(graph, AnnotationSlot.SEQUENCING, collapse_detail_views=True),
+        '<h2>Library preparation</h2>',
+        info("The view starts with RNA recovered after the study's borohydride treatment. "
+             "Adapter ligation and reverse transcription prepare the treated RNA for sequencing. "
+             "The recovered library enters the NextSeq without a further change to its structure."),
+        protocol_graph_panels(graph, first_view=(("library", "treated_rna"),)),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         "</main>",
     ))
 

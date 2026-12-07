@@ -29,10 +29,12 @@ BEAD_PRIMER = (CELL, UMI, CAPTURE_TRACT, CAPTURE_ANCHOR)
 TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a>.'
-SUMMARY = DEFINITION.summary
+SUMMARY = ("The reported NextSeq run uses 61/8/8/14 cycles. In the opening sorted droplets, "
+           "UV has released the bead primers before heat treatment. Picoinjected reagents "
+           "then copy polyadenylated RNA with the released primers.")
 CAVEAT = (f'The bead primer’s 3′ anchoring tract is inferred from the cited <a href="{BEAD_METHOD}">Zilionis bead synthesis protocol</a>. '
           'The whole v3 oligo and barcode arrangement remain open. UV releases the bead primer before picoinjection. '
-          'The downstream inDrop library preparation is summarized at the inherited protocol boundary.')
+          'The cited inDrop protocol supports an inferred amplification and recovery route. The v3 primer identities remain unassigned.')
 FINAL_LIBRARY = Construct([role("inDrop-v3 library end; not yet declared"), *PAYLOAD,
                            SAMPLE, role("inDrop-v3 opposite library end; not yet declared")],
                           name="spinDrop inherited library endpoint roles")
@@ -265,11 +267,44 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((random_primer.id, reverse_transcriptase.id, "reference_library_copy",
                                   "reference_library_allocate", reference_beads.id, "reference_library_cleanup"),
                                  library_rt_source)
-    library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
-    graph.react("library_unmodelled", "Finish the spinDrop library from recovered cDNA", StepKind.MAGIC,
-                ((pre_pcr, InputRole.TEMPLATE),), (library,),
-                reason="The delegated inDrop guide contributes the random-primed copy and recovery. "
-                       "The selected v3 primer composition, actual PCR occupancies and terminal library assembly remain open.")
+    finishing_source = "spinDrop Methods, Picoinjection of RT mix; Zilionis et al. 2017, steps 160–163"
+    primer_mix = graph.input("reference_library_pcr_primer_mix", "InDrop reference library PCR primer mix",
+                             MaterialKind.MOLECULAR, source=finishing_source, inferred=True)
+    primers = tuple(graph.product(
+        f"reference_library_pcr_primer_{number}", f"Primer {number} contribution to the inDrop library PCR mix",
+        MaterialKind.OLIGO, source=finishing_source, inferred=True,
+    ) for number in (1, 2))
+    graph.react("reference_library_primer_components", "Identify two primer contributions from one reference mix",
+                StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), primers,
+                changes_molecule=False, source=finishing_source)
+    polymerase = graph.input("reference_library_pcr_mix", "InDrop reference PCR mix",
+                             MaterialKind.CATALYST, source=finishing_source, inferred=True)
+    amplified = graph.product("reference_library_amplified", "Amplified spinDrop library mixture",
+                              MaterialKind.MOLECULAR, state=final, inferred=True)
+    graph.react(
+        "reference_library_pcr", "INFERRED inherited inDrop — amplify the recovered library cDNA",
+        StepKind.PCR, ((pre_pcr, InputRole.TEMPLATE), (primers[0], InputRole.STRUCTURAL),
+                       (primers[1], InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+        (amplified,), geometry=PCRGeometry.unavailable(
+            pre_pcr.state, reason="The cited protocol specifies library PCR with a primer pair. "
+            "The exact spinDrop v3 primer stocks, binding sites and PCR product geometry remain open."),
+        source=finishing_source,
+    )
+    recovery = graph.input("reference_amplified_library_beads", "InDrop reference post-PCR bead cleanup",
+                           MaterialKind.SELECTION, source=finishing_source, inferred=True)
+    library = graph.product("library_library", "Recovered spinDrop sequencing library",
+                            MaterialKind.LIBRARY, state=amplified.state, inferred=True)
+    recovery_waste = graph.product("reference_amplified_library_waste",
+                                   "Fractions separated during the reference cleanup",
+                                   MaterialKind.WASTE, inferred=True)
+    graph.react("reference_library_pcr_cleanup", "INFERRED inherited inDrop — recover the amplified library",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+                (library, recovery_waste), changes_molecule=False, source=finishing_source)
+    graph.discard(recovery_waste, "The reference workup collects the bead eluate. Fraction composition is unassigned.")
+    graph.declare_reviewed_scope(
+        (primer_mix.id, "reference_library_primer_components", *(p.id for p in primers),
+         polymerase.id, recovery.id, "reference_library_pcr", "reference_library_pcr_cleanup",
+         library.id), finishing_source)
     acquisition_source = "Published spinDrop Methods, Picoinjection of RT mix"
     sequencing_context = graph.input(
         "nextseq_sequencing_context", "NextSeq 75-bp High Output acquisition",
@@ -282,10 +317,9 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope(("nextseq_sequencing_context", "load_library", loaded.id),
                                  acquisition_source)
-    graph.sequence(loaded, SequencingPlan(library=final,
+    graph.sequence(loaded, SequencingPlan(library=loaded.state,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,
         limitation="Published NextSeq profile: R1 61, I1 8, I2 8, R2 14 cycles. The v3 primer landing sites and identifier architecture remain open; acquired index cycles do not establish index-region lengths."))
-    reviewed.extend(("rt_mix", "picoinject", "identify_rt_components", "library_rt",
-                     "library_unmodelled", "library_library"))
+    reviewed.extend(("rt_mix", "picoinject", "identify_rt_components", "library_rt"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

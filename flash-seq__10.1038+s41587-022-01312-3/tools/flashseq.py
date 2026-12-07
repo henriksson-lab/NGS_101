@@ -20,7 +20,8 @@ from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
-from protocol_views import assemble_page, WorkflowSection
+from protocol_views import assemble_page
+from chemdraw import protocol_graph_panels
 
 PAGE_FILE = "flash-seq.html"
 SOURCE = "Hahaut et al. 2022 doi:10.1038/s41587-022-01312-3, Methods and Supplementary Fig.1/Note2"
@@ -347,12 +348,22 @@ def render_page():
         info("This page selects standard FS with cDNA cleanup and the commercial Nextera XT/NT/NPM route. FS-LA, FS-UMI, in-house Tn5/KAPA enrichment and plexWell are separate published options. The recovered original v3 supplies this ordering example; it is not an experimental well assignment."),
         info("INFERRED — canonical Nextera ME regions in the commercial endpoint are model assignments, marked in the sequence. Their complete commercial transposome and intermediate end geometry has not been independently source-checked here. Exact printed FS and index-primer inputs remain distinct from that inference."),
         info("The tagmentation model follows the represented library route; other commercial product structures and fates remain unassigned. A single represented class does not assert complete recovery or physical discard of all other products."),
-        AnnotationSlot.INTRO, "<h2>Source-defined oligos</h2><seq>" + "".join(ordered) + "</seq>",
-        WorkflowSection("Library generation"), AnnotationSlot.AFTER_WORKFLOW,
-        "<h2>Final library — illustrative S502/N714</h2>", panel(Scene.duplex(final_library().segments).rows(), cls="long"),
-        sp.section(final_library(), SEQ_PRIMERS, heading="Source standard run: 75 / 8 / 8 / 0", read_lengths=READ_LENGTHS,
-                   required_roles=tuple(p.role for p in SEQ_PRIMERS), show_read_content=True),
-        info("Read1 is transcript sequence; both eight-cycle index reads serve sample demultiplexing. The defining Methods report NextSeq550 standard 75-8-8-0. No UMI is assigned to this branch. Full physical primer sites on the inferred ME regions are conditional on that endpoint assignment."), "</div>"])
+        AnnotationSlot.INTRO,
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info("The defining Methods report NextSeq 550 with 75 cycles of transcript Read 1 and two eight-cycle sample-index reads. No Read 2 was acquired. This standard branch has no assigned UMI. Primer positions on the inferred Nextera ME regions are conditional on the illustrative endpoint."),
+        sp.section(final_library(), SEQ_PRIMERS, heading="Primer placement on the illustrative library",
+                   read_lengths=READ_LENGTHS, required_roles=tuple(p.role for p in SEQ_PRIMERS)),
+        info("Oligo(dT)-primed reverse transcription initiates the cDNA shown at the start. Template switching adds the opposite FS handle. Both biotinylated oligos come from the lysis mix and also support the subsequent preamplification."),
+        "<h2>Library generation</h2>",
+        protocol_graph_panels(graph, first_view=(("library", "switched"),)),
+        '<details><summary>Supporting reaction annotations</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Source-defined oligo orders</summary><seq>'
+        + "".join(ordered) + "</seq></details>",
+        '<details><summary>Illustrative S502/N714 final library</summary>'
+        + panel(Scene.duplex(final_library().segments).rows(), cls="long")
+        + "</details>", "</div>"])
 
 
 def selftest():

@@ -388,8 +388,10 @@ def _graph(spec):
                 reason="The recovered library contains the represented PCR product. "
                        "The composition of the other cleanup fractions remains unassigned.")
     graph.discard(cleanup_rejected, "Physical cleanup fraction; molecular composition unassigned.")
-    graph.sequence(library, SequencingPlan(library=spec.FINAL_LIBRARY,
-                                           primers=tuple(spec.SEQ_PRIMERS)))
+    graph.sequence(library, SequencingPlan(
+        library=library.state, primers=tuple(spec.SEQ_PRIMERS),
+        limitation="These primer positions show compatible roles for the modeled library. "
+                   "Platform-specific cycle counts and acquired role combinations remain unassigned here."))
     graph.declare_reviewed_scope([
         "tissue_rna", "rt_primer", "reverse_transcriptase", "reverse_transcribe",
         "tdt", "tail", "barcode", "uv_mask", "photocrosslink", "rnase_h",
@@ -406,14 +408,14 @@ def get():
         TITLE="Light-Seq — light-directed spatial transcriptome barcoding",
         NOTES="01_light_seq.html",
         SOURCE='<a href="https://doi.org/10.1038/s41592-022-01604-1">Kishi et al., <i>Nature Methods</i> (2022)</a>; detailed workflow and oligos in <a href="https://doi.org/10.17504/protocols.io.x54v9jno4g3e/v1">the authors\' protocol</a>.',
-        SUMMARY="A random-primed cDNA docking site receives a cnvK-bearing barcode only where UV illuminates the specimen. Cross-junction synthesis converts the covalently linked barcode and cDNA into one strand; a custom asymmetric Nextera XT PCR preserves the GATE end so Read 1 reports UMI, ROI and transcript.",
-        CAVEAT="The depicted productive Bst strand and founding PCR copies are inferred from the source oligos and reaction order. The transcript-specific interval and tail junction remain symbolic. The final molecule is one informative S502/N701 example. S503 and S505–S508 change only the i5 sample index; N702–N706 change only i7. Two source discrepancies (i5-side indexing primer name; Nextera kit catalogue number) are shown below. The protocol reports weak custom-i5 sequencing on NovaSeq and recommends unique i7 indexes for demultiplexing.",
+        SUMMARY="Read 1 reports a UMI, a region-of-interest barcode and transcript sequence. Before the displayed workflow, UV has crosslinked a cnvK-bearing barcode to the docking sequence on cDNA in the illuminated region. RNase H releases the linked material for cross-junction synthesis.",
+        CAVEAT="The productive Bst strand and founding PCR copies are inferred from published oligos and reaction order. The transcript interval and tail junction remain symbolic. S502/N701 is the displayed index pair.",
         oligos=oligos, workflow=workflow,
         FINAL_LIBRARY=final,
         FINAL_CAPTION="Representative S502/N701 Light-Seq molecule. The custom Read 1 primer ends immediately before the 12-base UMI; the authors' parser then recognizes the six-base ROI code, fixed TGAGTTAT and eight-base P domain before transcript sequence. The right boundary is random Nextera tagmentation.",
         SEQ_PRIMERS=primers,
         READ_LENGTHS=None,
-        SEQUENCING_INTRO="Libraries were sequenced on HiSeq, NovaSeq and MiSeq with the custom P5.GATE Read 1 primer and, where supported, GATE*.P5* i5 primer. Read 1 begins UMI–ROI barcode–cross-junction constants–transcript; Read 2 approaches the same insert from the random Nextera end.",
+        SEQUENCING_INTRO="The custom P5.GATE primer reads UMI, ROI barcode, fixed cross-junction bases and transcript. Read 2 approaches from the tagmented end. The authors report weak acquisition with the custom GATE*.P5* i5 primer on NovaSeq and recommend unique i7 indexes there.",
         SEQUENCING_ENDING="", SEQUENCING_UNAVAILABLE="",
     )
     spec.protocol_graph = lambda: _graph(spec)

@@ -17,7 +17,7 @@ import seqprimers as sp
 TITLE = "DMS-MaPseq — mutations report RNA structure"
 NOTES = "01_dms-mapseq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.4057">Zubradt et al., <i>Nature Methods</i> (2017)</a>.'
-SUMMARY = "DMS modifies exposed A and C bases in living cells; TGIRT reads through those lesions and records them as substitutions before cDNA circularization and custom-primer Illumina sequencing."
+SUMMARY = "The walkthrough starts with size-selected, DMS-modified RNA carrying the ligated 3′ linker. TGIRT records lesions as cDNA substitutions. A custom oNTI202 primer reads the mutation-bearing cDNA in 50 cycles of Read 1, and six cycles of Index 1 read the sample index added during PCR."
 CAVEAT = ("This page follows the genome-wide TGIRT branch. Targeted and UMI-targeted branches have different conversion. "
           "The 3′ dideoxy-C of linker-2 is a nucleotide, while the RT primer's internal iSp18 is a non-nucleotide spacer. "
           "Physical circles retain that spacer; the displayed PCR product is the primer-derived candidate excluding it. "

@@ -91,7 +91,13 @@ TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a> '
           '(PMC11794950 Methods). BOA/BOB from the cited ASAP-seq method (PMC8763625).')
-SUMMARY = DEFINITION.summary
+SUMMARY = ("The mixed NextSeq run uses 34/8/16/34 cycles in R1/i7/i5/R2 order. "
+           "The compatible scATAC layout places the cell barcode in Index 2. ATAC mates "
+           "map accessible DNA, while separate "
+           "ADT and HTO libraries report antibody and hash identities. The opening molecules "
+           "already carry cell barcodes installed during GEM extension. Antibody tags carry "
+           "their source-ordered UMI, and hash products acquire a BOA-derived identifier. "
+           "The full preparation shows both origins. Exact native primer landings remain open.")
 CAVEAT = ("INFERRED — final endpoint role order; exact bead and bridge junction geometry is not reconstructed. The published Methods print the home-conjugated TotalSeq-A-style hash and "
           "TotalSeq-B-style antibody tags, the 3′-blocked blocking oligo, the P5 primer and two "
           "indexed P7 families, and the 34/8/16/34 run. BOA and BOB are named but not reprinted; "

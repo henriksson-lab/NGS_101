@@ -99,10 +99,11 @@ for _lib,_primers in ((ATAC,ATAC_P),(ADT,ADT_P)):
 
 TITLE="ICICLE-seq — chromatin accessibility and epitopes"
 NOTES="01_icicle-seq.html"
-SUMMARY=("Tn5 loaded with a 1:1 mix of Poly-T and Nextera R2N (s7) mosaic-end duplexes tagments permeabilized, "
-         "TotalSeq-A-stained cells. In 10x 3′ v3.1 GEMs the poly(T) end and polyadenylated antibody tags anneal "
-         "to the bead oligo; ATAC is copied linearly with F BC Primer and ADTs exponentially with ADT-Rev-AMP, "
-         "then split 3:1 into separately indexed ATAC and ADT libraries.")
+SUMMARY = ("The view starts with the mixed ATAC- and ADT-directed aliquots after GEM barcoding "
+           "and cleanup. Earlier Tn5 transfer supplies the ATAC priming ends, and antibody "
+           "oligos supply the ADT identifiers. The bead primers add the shared cell barcode "
+           "and UMI before the aliquots are split. Each view ends at the retained indexed "
+           "library before separate quality-control sampling.")
 CAVEAT=("<strong>INFERRED regions:</strong> the 10x 3′ v3.1 gel-bead oligo (partial Read 1, 16-base cell barcode, "
         "12-base UMI, oligo(dT)30VN) is not printed in the article; its 16 + 12 split is derived from the 28-cycle "
         "Read 1 and the v3 16-base whitelist. TotalSeq-A barcode length and the Chromium i7 Multiplex Kit N primer "

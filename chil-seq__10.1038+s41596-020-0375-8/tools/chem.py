@@ -20,8 +20,8 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 DEFINITION = SimpleNamespace(
     title="ChIL-seq — chromatin integration labeling", doi="10.1038/s41596-020-0375-8",
     source_label="Handa et al., Nature Protocols (2020)",
-    summary="An oligo-conjugated antibody targets chromatin; nearby Tn5 integration and T7 transcription linearly amplify target-proximal DNA before sequencing.",
-    sequencing="51-cycle single-end sequencing begins at the ChIL-probe-derived side. The Ad2 8-nt sample index is acquired for demultiplexing; its acquired cycle count is unassigned.",
+    summary="The walkthrough starts after antibody-directed ChIL probe labeling and nearby Tn5 integration. T7 transcription carries target-proximal sequence into the RNA used for library preparation. Standard ChIL uses 51-cycle single-end Read 1 from the probe-derived side. The library carries an 8-nt Ad2 sample index whose acquisition is unassigned for this route.",
+    sequencing="51-cycle single-end sequencing begins at the ChIL-probe-derived side. Ad2 supplies a physical 8-nt sample index. Acquisition is unassigned for standard ChIL.",
     caveat=("INFERRED — the final primer/probe-derived endpoint and compatible canonical Nextera sequencing sites are reconstructed locally from source-printed physical inputs; the first two PCR copies are shown on a representative RT product. Source scope: the defining Nature Protocols article (Handa et al. 2020, Procedure Steps 11\u201384, "
             "Reagent setup, Figs. 1\u20132) and its Supplementary Information (Table 4 oligos) were read. Drawn: "
             "sequential in situ Tn5 (90 ng/well) then 20 nM MEDS-B loading, 37\u00b0C transposition in TAPS-DMF, "
@@ -31,8 +31,8 @@ DEFINITION = SimpleNamespace(
             "with Ad1_noMX + Ad2_index (12\u201317 cycles; 17 for \u22641k cells), two 1:1 AMPure XP cleanups, "
             "E-Gel 250\u2013350-bp size selection and MinElute, then 51-cycle single-end sequencing. The "
             "SMART-Seq v4 oligonucleotide is a proprietary kit component (sequence unassigned here; kit manual deferred); its template-switched "
-            "cDNA end beyond the Ad1_noMX binding site is left symbolic. The 8-nt Ad2 index is read for "
-            "demultiplexing, but the index-read cycle count is not stated. The optional MinElute pooling of "
+            "cDNA end beyond the Ad1_noMX binding site is left symbolic. The construct carries the 8-nt Ad2 sample index. Its acquisition "
+            "is unassigned for standard ChIL. The optional MinElute pooling of "
             "libraries and the multitarget (mtChIL-seq, v3 probes, Ad1_mt, dual-index) branch are not drawn. "
             "Supplement caption slips that do not change the drawn library: Supplementary Fig. 4e cites "
             "\u2018Supplementary Table 4\u2019 for the Gapdh/Neurod6 promoter primers, which are printed in "

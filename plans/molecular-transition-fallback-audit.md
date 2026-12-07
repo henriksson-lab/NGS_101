@@ -7167,3 +7167,12 @@ conditions in the full preparation or notes. Verify that every prominent
 sequencing link reaches the relevant display before primer inventories or
 procedural appendices, and use the graph-retained sequence where it can be
 shown without filling in unknown ends.
+
+### Checkpoint 13200 end the first view at the last explanatory change
+
+The scRibo-seq view ends at footprint-library size selection. Elution and
+precipitation recover the same represented sequence and stay in the full
+preparation. Consider the same endpoint choice for repeated terminal
+handling and analytical aliquots. Verify continuity to the sequenced
+material before shortening the view. Keep the cleanup or selection steps
+that explain which represented lineage actually feeds the readout.

@@ -9,8 +9,14 @@ import seqprimers as sp
 TITLE='MALBAC-DT — high-detectability single-cell transcriptomics'
 NOTES='01_malbac_dt.html'
 SOURCE='<a href="https://doi.org/10.1073/pnas.2206938119">Chapman, Lee et al., PNAS2022, PMC9907105</a>, published Methods original/automated MALBAC-DT and Sequence Processing. The directory names the superseded preprint; it is not active recipe authority.'
-SUMMARY='Barcoded poly(T) reverse transcription, excess-primer digestion and MALBAC-style amplification precede Tru2-primer completion and source-specific library preparation. Original Nextera and automated TruePrep routes remain distinct.'
-CAVEAT='The original-plate RT panel shows a local poly(A)/oligo(dT) window, with complete tract and primer lengths unassigned. INFERRED region order — inspected published passages name primer species and barcode/UMI roles but their native strands, internal order, junctions and selected kit/index geometry remain unassigned. No full canonical Nextera shell,8nt index, P7 end or exact customRead2 primer is inferred from names. Published Sequence Processing gives a20nt consensus UMI pattern; this does not establish the physical primer region order. Relevant linked protocol identity remains unresolved; no missing-information claim is accepted.'
+SUMMARY = ("The view starts with the first-strand mixtures from the separate original and "
+           "automated plate experiments. Earlier poly(T)-primed reverse transcription supplies "
+           "the barcode and UMI roles. Native primer strands and their exact identifier order "
+           "remain open. The workflows end at the first finished libraries after kit-specific PCR.")
+CAVEAT = ("The original-plate RT panel shows a local poly(A)/oligo(dT) window. "
+          "Complete native primer strands, tracts, junctions and index geometry remain unassigned. "
+          "The 20-base consensus UMI pattern comes from sequence processing and does not resolve "
+          "the physical region order. The linked protocol identity remains unresolved.")
 
 AUTOMATED_WORKUP_REFERENCE = (
     "Tan et al. 2021, DOI 10.1016/j.cell.2020.12.032, STAR Methods, MALBAC-DT; "

@@ -4,6 +4,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
-from protocol_build import build
+from batch_page import render
 OUT = HERE.parent / "spindrop.html"
-build(chem, OUT)
+if __name__ == "__main__":
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                          first_view=(("library_library", "treated_droplets"),)),
+                   encoding="utf-8")
+    print(f"wrote {OUT}")

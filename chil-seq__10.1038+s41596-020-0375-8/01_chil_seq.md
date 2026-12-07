@@ -68,8 +68,8 @@ Predecessor method: Harada *et al.*, *Nat Cell Biol* 21, 287–296 (2019),
   recovery of 250–350 bp and MinElute (Steps 72–81); Bioanalyzer and Takara qPCR
   quantification (Steps 82–83).
 - 🟢 Sequencing (Step 84): 51 cycles single-end on HiSeq1500/2500 or NovaSeq, 5.26% PhiX;
-  dual-index sequencing only for mtChIL-seq. The index-read cycle count for the 8-nt Ad2
-  index is not stated, so the page leaves Index 1 unfixed and Read 2 not acquired.
+  dual-index sequencing is specified for mtChIL-seq. Standard ChIL Index 1 acquisition
+  remains unassigned, although the library carries a physical 8-nt Ad2 index.
 - 🟢 The overview (line 951) says "approximately 250–400 bp of DNA (Supplementary Fig. 5)"
   is analysed, while Step 72 recovers 250–350 bp; the first describes the Bioanalyzer
   profile after selection, so this is not treated as a conflicting instruction.
@@ -139,14 +139,14 @@ Predecessor method: Harada *et al.*, *Nat Cell Biol* 21, 287–296 (2019),
   template-switching oligonucleotide and SMARTScribe conditions at first strand, SeqAmp
   PCR conditions, two AMPure cleanups and E-Gel 250–350-bp size selection with
   MinElute recovery.
-- Declared the acquired reads: Read 1 = 51 cycles single-end; Index 1 acquired for
-  demultiplexing with no printed cycle count; Read 2 not acquired.
+- Declared Read 1 as 51 cycles single-end. The standard ChIL procedure leaves
+  acquisition of the physical Ad2 index unassigned.
 
 ## Open questions
 
 - Gap/overhang geometry at the Tn5 integration junction before the fill-in (not printed).
 - SMART-Seq v4 oligonucleotide sequence (proprietary kit component; kit manual not read).
-- Index-read cycle count for the 8-nt Ad2 index.
+- Whether any index was acquired for standard ChIL and, if so, its cycle count.
 - The mtChIL-seq final library and how the v3 probe index is read (it is not drawn).
 
 ## Protocol boundary

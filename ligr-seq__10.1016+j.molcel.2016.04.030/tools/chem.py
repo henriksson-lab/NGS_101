@@ -57,10 +57,10 @@ SOURCE = (
     f'<a href="{TAKARA_FAQ}">Takara indexing FAQ 17</a> and '
     f'<a href="{ILLUMINA_OLIGOS}">Illumina Adapter Sequences v00</a>.'
 )
-SUMMARY = (
-    "AMT holds RNA partners through S1 trimming and proximity ligation. RNase R enrichment "
-    "precedes photoreversal and SMARTer stranded library construction."
-)
+SUMMARY = ("The view starts with the recovered, resuspended RNA. Earlier AMT crosslinking "
+           "holds interacting RNAs together for proximity ligation, which joins the RNA partners. "
+           "The view ends at the PAGE eluate that supplies the library. Later sampling withdraws "
+           "a separate size-check aliquot.")
 CAVEAT = (
     "The universal forward PCR primer is inferred for the historical single-index SMARTer kit. "
     "The 2016 paper reports an index on the reverse PCR primer and leaves the exact stock "
@@ -71,6 +71,9 @@ SEQ_PRIMERS = ()
 READ_LENGTHS = None
 ACQUIRED_ROLES = ("Read 1",)
 READ_SPECS = (sp.read_spec("Read 1", "unassigned", "Source-reported 5′ random barcode followed by chimera-derived sequence; partner order and possible concatemers vary", "extract_then_include"),)
+READ_SPECS_NOTE = ("The source reports removal of a 5′ random barcode but leaves its "
+                   "molecular origin open. Exact cycle counts, loaded primer sequences "
+                   "and selected library index remain unassigned.")
 SEQUENCING_INTRO = SEQUENCING
 SEQUENCING_ENDING = SEQUENCING
 SEQUENCING_UNAVAILABLE = "Kit version, primer sites, read length and actual index acquisition remain unassigned; a compatible later kit does not establish them."
@@ -331,6 +334,7 @@ def protocol_graph():
 SPEC = SimpleNamespace(TITLE=TITLE, NOTES=NOTES, SOURCE=SOURCE, SUMMARY=SUMMARY,
     CAVEAT=CAVEAT, FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS,
     READ_LENGTHS=READ_LENGTHS, ACQUIRED_ROLES=ACQUIRED_ROLES, READ_SPECS=READ_SPECS,
+    READ_SPECS_NOTE=READ_SPECS_NOTE,
     SEQUENCING_INTRO=SEQUENCING_INTRO, SEQUENCING_ENDING=SEQUENCING_ENDING,
     SEQUENCING_UNAVAILABLE=SEQUENCING_UNAVAILABLE, FINAL_CAPTION=FINAL_CAPTION,
     oligos=lambda: ("Inferred SMARTer universal forward PCR primer — 5′-" + P5_PRIMER.top + "-3′",),

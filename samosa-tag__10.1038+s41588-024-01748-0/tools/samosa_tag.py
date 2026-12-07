@@ -28,7 +28,10 @@ from topology import HairpinTopology
 TITLE='SAMOSA-Tag — native marked DNA and source hairpin transposition'
 NOTES='01_samosa-tag.html'
 SOURCE='Dennis et al. NatureGenetics2024 doi:10.1038/s41588-024-01748-0; publishedPMC11176058 Methods/Results/Fig1, originalSupplementaryTable5, MOESM1 repair/geometry notes.'
-SUMMARY='EcoGII marks original native DNA before barcoded hairpin-Tn5 transposition. Explicit9ntgap filling/nick sealing produces candidate closed templates; ExoIII hydrolysis and three successive source bead recoveries do not imply complete chemical purity.'
+SUMMARY = ("The view starts with native DNA after hairpin transfer. Earlier EcoGII treatment "
+           "marks accessible adenines, and Tn5 transfer supplies the hairpin sample barcode. "
+           "Gap filling and nick sealing prepare closed templates. The view ends at the final "
+           "cleanup before separate quality-control sampling and Sequel II submission.")
 CAVEAT='Selected in-situ cellline methylated route. Reserved no-EcoGII control is a distinct allocation retaining any native marks; ex-situ andPDX experiments andoptional high/low-size selections remain separate. Native methylation positions/efficiency, exact original-to-repair junction coordinates and polymerase/primer binding polarity are unassigned. Full repair uses short unmodified daughter patches, not a replacement amplified genomic duplex. Published oligo does not establish proprietary sequencing-primer absence.'
 BC='CGGAAGAA'
 LOOP='ATCTCTCTCTTTTCCTCCTCCTCCGTTGTTGTTGTTGAGAGAGAT'
@@ -41,10 +44,20 @@ def adapter_scene():
  sc=population(('hairpin',adapter_parts(),'actual source singleDNA oligo; intramolecularstem shown separately'))
  sc.strands['hairpin'].mod5='p'
  return sc
-TOPOLOGY_PANELS=(('Published native hairpin substrate',HairpinTopology('SMRT-A_bc001',ADAPTER,0,len(ADAPTER)-STEM,STEM).folded_panel('Source5′phosphorylated oligo; stem/barcode folding derived from Table5. This substrate is not a completed closed genomic template.')),)
+HAIRPIN_REFERENCE = (
+    '<details><summary>Published native hairpin substrate</summary>'
+    + HairpinTopology('SMRT-A_bc001', ADAPTER, 0, len(ADAPTER)-STEM, STEM).folded_panel(
+        'Source 5′-phosphorylated oligo; stem and barcode folding derive from Table 5. '
+        'The substrate precedes formation of the closed genomic template.')
+    + '</details>'
+)
 LIMIT='Source closedDNA topology requires gapfill/nickseal after transfer. SourceSequelII8MSMRTcell30hmovies/2hpreextension/4himmobilization; polymerase2.1or2.2 library-size dependent. Native sequencing-primer/fullbinding geometry and which strand enters first are unassigned, not confirmed absent.'
 SEQUENCING_ENDING=LIMIT
-READ_SPECS=(sp.read_spec('Sequencing output',None,'Repeated native template observations and methylation kinetics; samplebarcode physical8bases is not8 acquired index cycles','include'),)
+READ_SPECS = (sp.read_spec("Sequencing output", "variable length",
+                           "Repeated native-template observations and methylation kinetics",
+                           "include"),)
+READ_SPECS_NOTE = ("The eight-base sample barcode is part of the hairpin. The source leaves "
+                   "acquired index cycles, exact sequencing-primer placement and strand entry unassigned.")
 def native(stage='unmarked native',tagged=False,closed=False,digested=False,*,filled=False):
  sc=population(('originalA',(role('original genomicDNAstrandA; '+stage+'; native/accessibility methylation positions unassigned'),),'original sideA of native duplex/template'),('originalB',(role('original genomicDNAstrandB; '+stage+'; independent native/accessibility methylation pattern'),),'original sideB; not a copied replacement'))
  if tagged:

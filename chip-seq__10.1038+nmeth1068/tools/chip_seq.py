@@ -34,7 +34,9 @@ OLIGO_SOURCE = "Illumina, Oligonucleotide Sequences for Genomic DNA, legacy sing
 ADAPTER_INFERENCE = ("INFERRED — the vendor's legacy genomic DNA sequence listing gives both adapter "
                      "strands and both PCR primer bodies. Their assignment to the 2007 experimental "
                      "stocks (parts 1000521, 1000537 and 1000538) remains inferred")
-SUMMARY = "Crosslink and sonicate chromatin, immunoprecipitate target-associated DNA, reverse crosslinks, and prepare the recovered fragments for the original single-read Solexa Genome Analyzer."
+SUMMARY = ("The original Solexa run reads 27 bases from one end of each genomic fragment. "
+           "The opening DNA was recovered from a gel after sonication, immunoprecipitation "
+           "and reversal of the protein–DNA crosslinks.")
 CAVEAT = ("This 2007 protocol predates TruSeq and sample indexing. Chromatin preparation follows Robertson et al.’s Supplementary Methods; "
           "the library order, gel, cleanups, PCR cycles and 27 sequencing cycles follow the article’s Methods. For enzyme mixes the article "
           "defers to Illumina’s instructions, so reagent details shown come from Illumina’s 2007 ChIP-Seq Sample Prep guide "
@@ -137,8 +139,8 @@ FINAL_LIBRARY = final_library()
 # Article Methods line 785 ("27 cycles of sequencing on the Illumina cluster station
 # and 1G analyzer"); also Supplementary Data 1 README (MOESM306) lines 18-21.
 FINAL_READ_LENGTH = 27
-FINAL_CAPTION = ("Unindexed single-read Solexa library from the Adapter Oligo Mix and PCR primers 1.1/2.1. "
-                 "INFERRED — adapter and primer bases are reconstructed; no inspected 2007 original prints them.")
+FINAL_CAPTION = ("INFERRED — the vendor’s legacy adapter and PCR primer sequences reconstruct this "
+                 "single-read library. Their assignment to the study stocks remains inferred.")
 SEQUENCING_INTRO = ("One single-end genomic read of 27 cycles on the Illumina cluster station and 1G analyzer (article "
                     "Methods: \u201c27 cycles of sequencing\u201d; each 27-bp read \u201cdirectionally represents one end of a DNA "
                     "fragment\u201d). No sample index is described; the unindexed layout is inferred.")
@@ -394,7 +396,7 @@ def protocol_graph():
                                   qc_dilution.id, "dilute_library_qc",
                                   quality_assay.id, "measure_library_qc"), qc_source)
     graph.sequence(retained_for_cluster, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=retained_for_cluster.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1",), read_lengths={"Read 1": FINAL_READ_LENGTH},
         read_uses={"Read 1": "include"},
         limitation="The representative connection uses the 10-cycle branch. The article does not "

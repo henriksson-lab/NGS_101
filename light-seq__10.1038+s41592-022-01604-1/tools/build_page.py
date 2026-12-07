@@ -8,5 +8,6 @@ from batch_page import render
 
 OUT = HERE.parent / "light-seq.html"
 if __name__ == "__main__":
-    OUT.write_text(render(chem), encoding="utf-8")
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                          first_view=(("indexed", "released"),)), encoding="utf-8")
     print(f"wrote {OUT}")

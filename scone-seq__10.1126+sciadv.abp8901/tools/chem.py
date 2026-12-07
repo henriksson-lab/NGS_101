@@ -23,11 +23,10 @@ AUTHORITY = f"{CITATION}; doi:{DOI}"
 SOURCE = f'Defining source: <a href="https://doi.org/{DOI}">{CITATION}</a>.'
 TABLE_S2 = AUTHORITY + ", Supplementary Table S2"
 METHODS = AUTHORITY + ", Materials and Methods (PMC9812385)"
-SUMMARY = ("In one tube, a custom Tn5 adaptor labels genomic DNA with a DNA-branch tag and "
-           "UMI, and MATQ-seq-style RT primers label total RNA with an RNA-branch tag and "
-           "UMI; after poly(C) tailing and 3′-adaptor second-strand synthesis both branches "
-           "share one amplification primer. A second, P5-only tagmentation and index PCR "
-           "keep the tagged end for sequencing.")
+SUMMARY = ("The view starts with the purified mixed preamplification product. Earlier "
+           "One-Tn5 tagmentation provides the DNA branch tag and UMI. Internally primed "
+           "reverse transcription and 3′-adaptor copying supply the RNA branch tag and UMI. "
+           "Later tagmentation supplies the Read 1 end before index PCR.")
 
 # Table S2, 5'->3', spaces removed (the table prints the handle, tag, N8 and priming
 # sequence as separate groups).
@@ -204,7 +203,9 @@ SEQ_PRIMERS = (
 SEQUENCING_ENDING = ("NextSeq 500 with the custom primers of Table S2 (Methods line 229); Table S3 "
                      "costs a High Output 150-cycle kit, but the read configuration is not stated. "
                      "The i5 index primer is left to the instrument manufacturer (Table S2 asterisk). "
-                     "An MGI conversion route with ONE-MGI primers is also listed and not drawn.")
+                     "An MGI conversion route with ONE-MGI primers is also listed and not drawn. "
+                     "The model places the printed ONE-Illu primer labelled I7 before the branch "
+                     "tag and the primer labelled Read 2 before i7. Actual primer loading is unresolved.")
 
 
 def protocol_graph():

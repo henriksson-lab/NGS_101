@@ -106,7 +106,9 @@ FINAL_LIBRARY, SEQ_PRIMERS = _time_library()
 TITLE = 'TIME-seq — tagmentation-based indexing for methylation sequencing'
 NOTES = '01_time_seq.html'
 SOURCE = '<a href="https://doi.org/10.1038/s43587-023-00555-2">Griffin et al., <i>Nature Aging</i> (2024)</a>, Supplementary Information and Supplementary Table 5.'
-SUMMARY = 'Bisulfite-resistant Tn5 adapters install a 5-nt sample barcode before pooling; methylated end repair, hybrid capture, bisulfite conversion and indexed PCR produce the targeted methylation library.'
+SUMMARY = ('Read 2 identifies the original sample through the five-base barcode that '
+           'bisulfite-resistant Tn5 adapters added before the opening pool was assembled. '
+           'Read 1 reports converted genomic DNA. Later PCR indexes identify the pool.')
 CAVEAT = ('The displayed B-adapter uses published representative TS301; the paper publishes 64 alternative 5-nt sample indexes. '
           'N501 and N701 are drawn as representatives of the published N501–N506 and N701–N704 pool-index primers; '
           'pool-to-index assignments are study specific. '
