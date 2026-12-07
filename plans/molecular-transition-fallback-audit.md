@@ -6786,3 +6786,12 @@ carry the source-backed state and its known ends into each actual
 aliquot or operation. Verify a fresh preview and record outstanding
 acquisition separately when it lacks evidence. Prioritize a dependency
 that can change the graph or publication decision.
+
+### Checkpoint 12620 verify the stock or delegate that limits the next step
+
+Exclude the last three checkpoints unless a newly retrieved original
+can resolve a recorded blocker. For each selected route, name the
+specific stock, precursor, or procedural section that constrains the
+next reaction. Confirm which parts of an inherited recipe apply before
+making a graph change. Keep precise locators for deferred originals
+and verify any uncovered contact against the product that uses it.

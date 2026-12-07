@@ -159,16 +159,21 @@ def protocol_graph():
 
         purified = clean(name + '_clean', digested, history, 'Purified fragmented and uncut RNA in the first eluate',
                          'Purify MazF-treated RNA and retain the 20 µL water eluate')
-        pnk = g.input(name + '_pnk', 'Vazyme T4PNK, source 1x buffer; 37°C for 30 min', K.CATALYST)
+        pnk = g.input(name + '_pnk', 'Vazyme T4 polynucleotide kinase', K.CATALYST)
+        pnk_buffer = g.input(name + '_pnk_buffer', 'Source 1× T4 PNK buffer',
+                            K.CONDITION, source=SOURCE)
+        repair_hold = g.input(name + '_pnk_incubation', '37 °C for 30 min',
+                              K.CONDITION, source=SOURCE)
         history = history.repair()
         repaired = g.product(name + '_repaired', 'Source end-repaired RNA; precise termini unassigned', K.MOLECULAR,
                              state=history.rows(), chemical_state=history)
         g.react(name + '_repair', 'Source T4PNK end repair', S.END_REPAIR,
-                ((purified, R.TEMPLATE), (pnk, R.CATALYST)), (repaired,))
+                ((purified, R.TEMPLATE), (pnk, R.CATALYST), (pnk_buffer, R.CONDITION),
+                 (repair_hold, R.CONDITION)), (repaired,))
         ready = clean(name + '_ready', repaired, history, 'Purified source RNA ready for historical VAHTS NR801 kit',
                       'Purify the end-treated RNA for concentration measurement')
         add_library_boundary(g, name, ready)
-        reviewed.extend(name + suffix for suffix in ['_buffer', '_pretreat', '_heat', '_denature', '_mazf', '_digest', '_clean_cleanup', '_pnk', '_repair', '_ready_cleanup'])
+        reviewed.extend(name + suffix for suffix in ['_buffer', '_pretreat', '_heat', '_denature', '_mazf', '_digest', '_clean_cleanup', '_pnk', '_pnk_buffer', '_pnk_incubation', '_repair', '_ready_cleanup'])
         if exposed:
             reviewed.append(name + '_fto')
     g.declare_reviewed_scope(reviewed, SOURCE)

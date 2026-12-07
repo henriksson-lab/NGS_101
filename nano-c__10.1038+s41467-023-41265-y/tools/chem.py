@@ -136,7 +136,15 @@ def protocol_graph():
         nonlocal x
         y=g.product(k+'_used',label,K.MOLECULAR,state=x.state);r=g.product(k+'_rest',remainder,K.MOLECULAR,state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));x=y
-    op('fix','Source2percentformaldehyde10minRT/.125Mglycine',(inp('fix_reagent','Actualformaldehydefixative/glycinequench',K.MOLECULAR,R.STRUCTURAL),))
+    host_prep_source = 'Published Nano-C Methods, in situ 3C preparation (PMC10497529, line 231)'
+    op('fix', 'Fix the host chromatin with formaldehyde',
+       (inp('fix_reagent', 'Source 2% formaldehyde'),), kind=S.CROSS_LINKING,
+       product='Fixed host-cell chromatin before quenching', source=host_prep_source)
+    op('quench_fixation', 'Add glycine to quench fixation before lysis',
+       (inp('fix_quench_glycine', 'Source glycine, 0.125 M final'),), kind=S.QUENCHING,
+       product='Quenched fixed cells carried into the two lysis incubations',
+       source=host_prep_source)
+    g.declare_reviewed_scope(('fix_quench_glycine', 'quench_fixation'), host_prep_source)
     clean('lyse','Source2xlysis20minice:10mMTris8/10mMNaCl/.2percentNP40/proteaseinhibitors; actualfractionsunassigned')
     op('sds','Source.5percentSDS62C10min/1percentTritonquench',(inp('sds_supplies','ActualSDS/Tritonchemicalsupplies; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),))
     op('nla_first','SourceNlaIII400U37C4h',(inp('nla_first_stock','Actualfirst400UNlaIII',K.CATALYST,R.CATALYST),))

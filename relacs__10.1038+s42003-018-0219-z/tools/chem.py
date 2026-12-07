@@ -333,7 +333,11 @@ def protocol_graph():
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')
     pc=components('pcr_master','One 25 µL NEBNext Ultra II Q5 Master Mix stock',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
-    user=g.input('user','Actual3ulUSERenzyme',K.CATALYST)
+    opening_source = 'Published RELACS Methods, Library amplification for RELACS ChIP-seq samples'
+    user = g.input('user', '3 µL USER enzyme', K.CATALYST, source=opening_source)
+    opening_condition = g.input('user_temperature', '37 °C incubation for 15 minutes',
+                                K.CONDITION, source=opening_source)
+    g.declare_reviewed_scope((opening_condition.id,), opening_source)
     primers=components('primer_supplies','Actual2ul10uMuniversal+2ul10uMindexedprimerstocks, aggregateinventorynotpremix',[
         ('universal',K.OLIGO,R.STRUCTURAL,'ActualuniversalPCRprimer; wholeordernotassembledinselectedpass'),('indexed',K.OLIGO,R.STRUCTURAL,'ActualindexedChIPPCRprimer; wholebody/indexidentityunassigned')],prepared=False)
     opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(restriction_fragment),inferred=True)
@@ -351,7 +355,7 @@ def protocol_graph():
                             if reference is not None else m.source),
                     inferred=reference is not None)
         carried.append(c);carryports.append((c,port_role))
-    g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
+    g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),(opening_condition,R.CONDITION))+primers,(opened,)+tuple(carried),source=opening_source,reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
     index_daughter = indexed_reference.product('Representative Bar1 indexed daughter')
     index_product_view = Scene()
     index_product_view.strand('Indexed daughter', list(index_daughter),

@@ -12,7 +12,6 @@ from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal,
 )
 from protocol_handoff import declare_input_origin
-from protocol_model import role
 
 PAGE_FILE = "capseq.html"
 GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586"
@@ -38,21 +37,24 @@ def adapter_duplex():
     return sc
 
 
-def sealed_adapter_end(duplex):
-    phosphorylated = duplex.strands["phosphorylated arm"].segs
-    stem, d_t = duplex.strands["amino arm"].segs
-    fragment = Segment("cDNA insert (symbolic length)", "NNNNNNNN", placeholder=True)
-    complement = Segment("complementary cDNA insert", revcomp(fragment.top), placeholder=True)
-    d_a = Segment("cDNA 3′ dA", "A", inferred=True)
+def sealed_adapter_end(recipient, donor):
+    phosphorylated = donor.strands["phosphorylated arm"].segs
+    stem, d_t = donor.strands["amino arm"].segs
+    fragment, d_a = recipient.strands["top"].segs
+    complement, distal_d_a = recipient.strands["bottom"].segs
 
     scene = Scene()
-    scene.strand("ligated top", [fragment, d_a, *phosphorylated], mod3="ddC")
-    scene.anneal("ligated bottom", [stem, d_t, complement], to="ligated top",
-                 pair=(d_t.name, d_a.name), mod5="AmMC6")
+    scene.strand("ligated top", [fragment, d_a, *phosphorylated],
+                 mod5=recipient.strands["top"].mod5,
+                 mod3=donor.strands["phosphorylated arm"].mod3)
+    scene.anneal("ligated bottom", [stem, d_t, complement, distal_d_a], to="ligated top",
+                 pair=(d_t.name, d_a.name), unpaired=(distal_d_a.name,),
+                 mod5=donor.strands["amino arm"].mod5)
+    scene.overhang("ligated bottom", distal_d_a.name, polarity="3-prime", owner="substrate")
     scene.junction("ligated top", d_a.name, phosphorylated[0].name, "cDNA 3′ → adapter 5′")
     scene.junction("ligated bottom", d_t.name, complement.name, "adapter 3′ → cDNA 5′")
+    scene.note("ligated bottom", "Only the illustrated end carries an assigned adapter seal.")
     return scene
-
 
 
 def patent_p7_contact():
@@ -119,7 +121,7 @@ def protocol_graph():
                             K.CONDITION, source=GEO)
     fs_program = graph.input("fs_program", "Sample-specific 37 °C fragmentation and 65 °C end preparation",
                              K.CONDITION, source=GEO)
-    region = Construct([role("amplified cDNA insert; exact sequence and barcodes unassigned")])
+    region = Construct([Segment("Amplified cDNA insert (symbolic length)", "N" * 8, placeholder=True)])
     prepared = dA_tailed_scene(repair_and_dA_tail(region, inferred=True),
                                label="Inferred end-repaired, dA-tailed representative")
     tailed = graph.product("tailed", "End-repaired and dA-tailed cDNA", K.MOLECULAR,
@@ -143,7 +145,7 @@ def protocol_graph():
     ligase = graph.input("ligation_mix", "NEBNext Ultra II ligation master mix", K.CATALYST, source=GEO)
     enhancer = graph.input("ligation_enhancer", "NEBNext ligation enhancer", K.CONDITION, source=GEO)
     ligated = graph.product("ligated", "Adapter-ligated preparation", K.MOLECULAR,
-                           state=sealed_adapter_end(duplex), source=GEO, inferred=True)
+                           state=sealed_adapter_end(selected.state, donor.state), source=GEO, inferred=True)
     graph.react("ligate", "INFERRED — seal a representative custom adapter–cDNA junction",
                 S.LIGATION, ((selected, R.TEMPLATE), (donor, R.STRUCTURAL),
                              (ligase, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),

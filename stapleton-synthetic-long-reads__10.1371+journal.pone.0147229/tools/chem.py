@@ -100,7 +100,7 @@ def genomic_end_state(tail=''):
         sc.overhang(strand, overhang.name, polarity='3-prime', owner='substrate', text='3′ dT')
     return sc
 
-def extended_barcode_adapter(include_alternate=False):
+def barcode_adapter_duplex(include_alternate=False, *, filled):
     """Derive the Ol1/Ol2 paired footprint and templated fill from S13."""
     sc = Scene()
     for alternate in (False, True) if include_alternate else (False,):
@@ -113,11 +113,13 @@ def extended_barcode_adapter(include_alternate=False):
         top, bottom = 'oligo1' + suffix, 'oligo2' + suffix
         sc.strand(top, [*copied, Segment('Oligo 2 footprint', contact), distal],
                   label='Source Oligo 1', mod5='phosphate')
-        sc.anneal(bottom, [Segment('Source Oligo 2 (U = deoxyuridine)', PRIMER2.sequence),
-                           *complement_segments(copied)], to=top,
-                  pair=('Source Oligo 2 (U = deoxyuridine)', 'Oligo 2 footprint'),
-                  label='Oligo 2 with templated Klenow fill')
-        sc.note(bottom, 'Templated fill only; ligation-ready terminal chemistry remains unresolved.')
+        primer = Segment('Source Oligo 2 (U = deoxyuridine)', PRIMER2.sequence)
+        daughter = [primer, *complement_segments(copied)] if filled else [primer]
+        sc.anneal(bottom, daughter, to=top,
+                  pair=(primer.name, 'Oligo 2 footprint'),
+                  label='Oligo 2 with templated Klenow fill' if filled else 'Annealed Oligo 2 before fill')
+        if filled:
+            sc.note(bottom, 'Templated fill only; ligation-ready terminal chemistry remains unresolved.')
     return sc
 
 def variant_graph(variant):
@@ -178,11 +180,23 @@ def variant_graph(variant):
             adapter_state.strand('alternate_adapter',barcode_adapter(True).segments,label='Second source sequencing-region variant for single-tube barcode pairing',mod5='phosphate')
         # Reagent formation is not a second substrate genome or copied dU chemistry.
         source1=inp('oligo1','Source5primephosphorylated barcode adapter;selected sequence inventory',K.OLIGO,state=adapter_state)
-        assembly=inp('adapter_extension','Klenow exo− after the adapter annealing step')
-        adapter_dntps=inp('adapter_dntps','Source dNTPs for adapter extension',K.MOLECULAR)
-        made=g.product('assembled_adapter','Source extended barcode-adapter preparation',K.ADAPTER,
-                       state=extended_barcode_adapter(variant.endswith('single_tube')))
-        g.react('make_adapter','Anneal and extend source barcode oligos',S.EXTENSION,((source1,R.TEMPLATE),(ol2,R.STRUCTURAL),(assembly,R.CATALYST),(adapter_dntps,R.STRUCTURAL)),(made,))
+        assembly_source = SOURCE + ', Methods: adapter preparation and Supplementary Table S13'
+        alternate = variant.endswith('single_tube')
+        anneal_conditions = g.input(
+            'barcode_anneal_conditions', 'NEB buffer 2; heat to 95 °C and cool to 37 °C',
+            K.CONDITION, source=assembly_source)
+        annealed = g.product('barcode_annealed', 'Oligo 1 and Oligo 2 annealed before extension',
+                             K.ADAPTER, state=barcode_adapter_duplex(alternate, filled=False))
+        g.react('anneal_barcode_adapter', 'Anneal Oligo 1 and Oligo 2', S.HYBRIDIZATION,
+                ((source1, R.TEMPLATE), (ol2, R.STRUCTURAL), (anneal_conditions, R.CONDITION)),
+                (annealed,), source=assembly_source)
+        assembly = inp('adapter_extension', 'Klenow exo− added to the annealed adapter mix')
+        adapter_dntps = inp('adapter_dntps', 'Source dNTPs for adapter extension', K.MOLECULAR)
+        made = g.product('assembled_adapter', 'Source extended barcode-adapter preparation',
+                         K.ADAPTER, state=barcode_adapter_duplex(alternate, filled=True))
+        g.react('make_adapter', 'Extend the annealed Oligo 2 with Klenow', S.EXTENSION,
+                ((annealed, R.TEMPLATE), (assembly, R.CATALYST), (adapter_dntps, R.STRUCTURAL)),
+                (made,), source=assembly_source)
         x=ligate('barcode_ligation',x,made,'Ligate source extended adapters to dT-tailed DNA')
         x=clean('barcoded_recovery',x,'Source optionalgel purification if necessary;elute inEB')
     # Both source front ends explicitly enter quantification/amplification here.
@@ -448,7 +462,7 @@ COMMON_TARGETS = tuple("""
 DNA_TARGETS = tuple("""
     dna gtube input_shear input_end_repair input_repair input_column_selection input_column
     dt_tail_reagents dt_tail_dttp dt_tail_pnk dt_tail oligo1 adapter_extension adapter_dntps
-    make_adapter barcode_ligation_ligase barcode_ligation barcoded_recovery_selection barcoded_recovery
+    barcode_anneal_conditions anneal_barcode_adapter make_adapter barcode_ligation_ligase barcode_ligation barcoded_recovery_selection barcoded_recovery
 """.split())
 RNA_TARGETS = ('rna', 'rt12', 'tso13', 'rt_reagents', 'rna_front')
 # Published Methods 191–193: separate barcode-pairing tube.

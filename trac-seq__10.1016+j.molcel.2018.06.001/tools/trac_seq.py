@@ -272,10 +272,16 @@ def protocol_graph():
                                     (variant, R.CATALYST)), (prior,), source=SOURCE,
             reason='The defining TRAC Methods assign both enzymes. Study-specific '
                    'pretreatment formulation and site-level conversion remain unassigned.')
-    hydride=g.input('hydride','0.1MNaBH4,30min on ice/in dark',K.CONDITION)
+    reduction_source = 'Published TRAC-seq Methods, PMC6086580 line 353'
+    hydride = g.input('hydride', '0.1 M sodium borohydride reductant', K.MOLECULAR,
+                      source=reduction_source)
+    reduction_hold = g.input('reduction_hold', '30 min on ice in darkness',
+                             K.CONDITION, source=reduction_source)
+    g.declare_reviewed_scope((reduction_hold.id,), reduction_source)
     carrier=g.input('free_m7gtp','1mM free m7GTP methylation carrier; separate from covalent RNA residues',K.MOLECULAR)
     reduced=g.product('reduced','Reduced RNA-site paths plus free carrier/reduction products and unreacted material; no residue deletion',K.MOLECULAR,chemical_state={'RNA_site':'reduction-treated selected m7G; detailed reduced/intermediate structure unassigned','free_carrier':'separate molecular population; not RNA incorporation'})
-    g.react('reduce','Source RNA reduction in free m7GTP-containing solution',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(hydride,R.CONDITION),(carrier,R.STRUCTURAL)),(reduced,))
+    g.react('reduce','Source RNA reduction in free m7GTP-containing solution',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(hydride,R.STRUCTURAL),(carrier,R.STRUCTURAL),
+             (reduction_hold,R.CONDITION)),(reduced,),source=reduction_source)
     def precipitate(key, x, reagent_label):
         reagent = g.input(key + '_reagents', reagent_label, K.SELECTION)
         keep=g.product(key+'_rna','Physically recovered RNA-containing population; soluble-product carryover unassigned',K.MOLECULAR,state=x.state)

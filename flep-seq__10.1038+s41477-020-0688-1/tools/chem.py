@@ -137,12 +137,15 @@ def protocol_graph():
                  (peg, InputRole.CONDITION), (protectant, InputRole.STRUCTURAL),
                  (incubation, InputRole.CONDITION)), (linked, excess), geometry=ligation,
                 source=SOURCE)
-    cleanup = graph.input("zymo", "Zymo RNA Clean & Concentrator-5", MaterialKind.CONDITION)
+    cleanup = graph.input("zymo", "Zymo RNA Clean & Concentrator-5 (R1013)", MaterialKind.SELECTION)
+    elution = graph.input("ligated_rna_elution", "6 µL RNase-free water for the linker-bearing RNA",
+                          MaterialKind.CONDITION, source=SOURCE)
     purified = graph.product("purified_rna", "Recovered linker-bearing RNA", MaterialKind.MOLECULAR,
                              state=joined, chemical_state=ligated)
     removed = graph.product("cleanup_waste", "Physically separated cleanup fraction", MaterialKind.WASTE)
     graph.react("cleanup", "Recover linker-bearing RNA after ligation", StepKind.CLEANUP,
-                ((linked, InputRole.TEMPLATE), (excess, InputRole.TEMPLATE), (cleanup, InputRole.CONDITION)),
+                ((linked, InputRole.TEMPLATE), (excess, InputRole.TEMPLATE),
+                 (cleanup, InputRole.SELECTION), (elution, InputRole.CONDITION)),
                 (purified, removed))
     graph.discard(removed, "Source purification separates the recovered eluate; partition is unquantified.")
 
@@ -465,7 +468,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("rna", "linker", "ligation_preheat", "preheat_ligation", "heated_rna", "heated_linker",
          "ligase", "ligation_buffer", "ligation_peg", "ligation_rnaseout", "ligation_incubation",
-         "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
+         "ligate", "zymo", elution.id, "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
     )
     for item in OBLIGATIONS:
         graph.add_source_item(item)

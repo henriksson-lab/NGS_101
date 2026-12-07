@@ -388,8 +388,11 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.mark_terminal(Terminal(rt_input_rest.id,Disposition.UNRESOLVED,
                              'Outside the selected reverse-transcription reaction.'))
     scope += ['allocate_rt_input','selected_rt_input']
-    primer = g.input('rt_primer', 'Study barcoded RT primer; exact member and contact unresolved', K.OLIGO)
-    rt = g.input('ssii', 'SuperScript II for the adapter-ligated RNA library', K.CATALYST)
+    rt_source = 'Published RBS-seq SI Appendix pp. 5–6, first-strand library cDNA synthesis'
+    primer = g.input('rt_primer', 'Illumina barcoded RT primer supplied to the selected 4 µL',
+                     K.OLIGO, source=rt_source)
+    rt = g.input('ssii', 'SuperScript II for the adapter-ligated RNA library', K.CATALYST,
+                 source=rt_source)
     rt_view = Scene()
     rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
     rt_view.strand("RNA template class", [
@@ -398,7 +401,7 @@ def graph_for_sample(fraction='polyA',bs=True):
     ])
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
-    g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((rt_input,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
+    g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((rt_input,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,),source=rt_source);scope+=['rt_primer','ssii','rt']
     reference_primer = Segment('Small RNA v1.5 reference RT primer', P7[:20], inferred=True)
     reference_adapter = legacy_3.strands['Illumina v1.5 reference adapter'].segs[0]
     paired_suffix = revcomp(reference_primer.top)

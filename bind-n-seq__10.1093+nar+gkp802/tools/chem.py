@@ -92,9 +92,14 @@ def branch_graph(branch='resin'):
     protein=g.input('binding_protein','Source purifiedMBP-zincfingerDBD;actualconcentration/saltcondition unassigned',K.MOLECULAR)
     x=join(g,'binding',(x,protein),'Source50µL protein/DNA equilibrium incubation23°C2h;herringDNA/Zn/DTT/BSA/KClconditions')
     if branch=='resin':
-        resin=g.input('amylose','Source50µLamylose resin;two water/two washbufferprewashes',K.MOLECULAR)
-        x=join(g,'resin_capture',(x,resin),'Source30min23°CMBP-amylosecapture,mixeach10min;unboundDNA/protein coexist')
-        x=clean('wash',x,'Three10min sourceparameter-specific bufferwashes;keep resin-associated preparation')
+        resin = g.input('amylose', '50 µL packed amylose resin', K.MOLECULAR)
+        for key, label in RESIN_PREWASHES:
+            resin = clean(key, resin, label)
+        x = join(g, 'resin_capture', (x, resin),
+                 'Bind to the prepared amylose resin; unbound DNA and protein coexist')
+        for number in range(1, 4):
+            x = clean(f'wash_bound_{number}', x,
+                      f'Wash the retained resin with condition-specific buffer for 10 minutes ({number} of 3)')
         x=op('maltose',x,'Source50µL10mMmaltose10min elution;releasedMBPprotein/DNAclasses+resinremainuntilpellet','10mMmaltose/10mMTrispH8.5',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
         for pass_number in (1, 2):
             suffix = '' if pass_number == 1 else '_repeat'
@@ -172,7 +177,18 @@ def branch_graph(branch='resin'):
 # Independently curated source inventory: main Methods25-59, with actual opaque
 # production/primer/linked-original limits still behind the unassembled item.
 COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse qpcr_template_standards calibrate_qpcr choose_cycles production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
-RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect pellet_collect_repeat'.split())
+RESIN_PREWASHES = (
+    ('resin_water_1', 'Wash packed amylose resin with water'),
+    ('resin_water_2', 'Repeat the water wash of the retained resin'),
+    ('resin_buffer_1', 'Wash the retained resin with the condition-specific buffer'),
+    ('resin_buffer_2', 'Repeat the condition-specific buffer wash'),
+)
+RESIN_SCOPE = ('amylose', 'resin_capture', 'maltose_reagent', 'maltose',
+               'pellet_collect', 'pellet_collect_repeat') + tuple(
+    item
+    for key in (*[name for name, _ in RESIN_PREWASHES], 'wash_bound_1', 'wash_bound_2', 'wash_bound_3')
+    for item in (key, key + '_selection')
+)
 GEL_SCOPE=tuple('emsa_reagent emsa band_selection band elute_gel gel_liquid_selection gel_liquid ethanol_selection ethanol'.split())
 
 def protocol_graph():return branch_graph()

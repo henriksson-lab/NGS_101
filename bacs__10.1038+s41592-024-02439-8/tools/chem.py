@@ -228,13 +228,14 @@ def protocol_graph():
         graph.annotate(DetailView("index_pcr", "INFERRED — " + caption,
                                   contact.statement + " Native E6440S primer orders and study well remain open.",
                                   state=contact.rows()))
-    ampure = graph.input("ampure", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
-    cleaned = graph.product("cleaned_indexed_cdna", "Purified control library", MaterialKind.LIBRARY,
-                            state=product_view)
+    ampure = graph.input("ampure", "0.8× AMPure XP cleanup of the indexed reaction",
+                         MaterialKind.SELECTION, source=index_source)
+    cleaned = graph.product("cleaned_indexed_cdna", "Recovered indexed control library",
+                            MaterialKind.LIBRARY, state=product_view, source=index_source)
     cleanup_waste = graph.product("ampure_waste", "AMPure-separated fraction", MaterialKind.WASTE)
     graph.react("cleanup_indexed_cdna", "Purify the indexed cDNA", StepKind.CLEANUP,
                 ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
-                (cleaned, cleanup_waste))
+                (cleaned, cleanup_waste), source=index_source)
     graph.discard(cleanup_waste, "Outside the purified control library.")
     qubit = graph.product("qubit_sample", "Aliquot for Qubit dsDNA HS quantification",
                           MaterialKind.QC, state=cleaned.state)

@@ -122,13 +122,24 @@ def protocol_graph():
         S.REVERSE_TRANSCRIPTION, ((cell,R.TEMPLATE),(v,R.STRUCTURAL),(r,R.STRUCTURAL),
                                   (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),
                                   (rt,R.CATALYST)),(cdna,*carried_primers,carried_mix))
+    thermal_source = 'Published PMC4337815 Methods, Single-cell sorting and sequencing, line 124'
+    activation = g.input('one_step_activation', 'OneStep RT-PCR transition at 95 °C for 15 minutes',
+                         K.CONDITION, source=thermal_source)
+    activated_cdna = g.product('activated_well_cdna', 'First-strand cDNA retained in the heated well',
+                               K.MOLECULAR, state=cdna.state)
+    activated_mix = g.product('activated_well_mix', 'Heated OneStep mix in the same well', K.CATALYST)
+    g.react('activate_one_step_mix', 'Heat the same RT well before the first PCR cycles',
+            S.THERMAL_TREATMENT, ((cdna, R.TEMPLATE), (carried_mix, R.CATALYST),
+                                  (activation, R.CONDITION)),
+            (activated_cdna, activated_mix), changes_molecule=False, source=thermal_source)
+    g.declare_reviewed_scope((activation.id, 'activate_one_step_mix'), thermal_source)
     first=g.product('first','Multiplex first-PCR products in original well',K.MOLECULAR,
                     state=gata3_first_product(*(primer.state.strands['GATA3 ordering'].segs[0]
                                                  for primer in carried_primers[2:])), inferred=True)
     g.react('first_pcr','INFERRED — selected phenotyping product from the first multiplex PCR (25 cycles)',S.PCR,
-        ((cdna,R.TEMPLATE),*((primer,R.STRUCTURAL) for primer in carried_primers),
-         (carried_mix,R.CATALYST)),(first,),
-        geometry=PCRGeometry.unavailable(cdna.state,reason='Multiplex target/primer-pool geometry is unassigned.'))
+        ((activated_cdna,R.TEMPLATE),*((primer,R.STRUCTURAL) for primer in carried_primers),
+         (activated_mix,R.CATALYST)),(first,),
+        geometry=PCRGeometry.unavailable(activated_cdna.state,reason='Multiplex target/primer-pool geometry is unassigned.'))
     tcr=g.product('tcr_aliquot','1 µL first-PCR aliquot for nested TCR PCR',
                   K.MOLECULAR,state=first.state,inferred=first.inferred)
     pheno=g.product('phenotype_aliquot','Separate1µl first-PCR aliquot for phenotype nestedPCR',

@@ -251,7 +251,15 @@ def protocol_graph():
     donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer unassembled',K.ADAPTER,state=donor_scene, source=NATIVE_LIGATION_SOURCE)
     motor=g.product('motor_component','Motor-protein component of same actual adaptor supply; not a nucleotide strand or fresh independent motor addition',K.MOLECULAR)
     g.react('adapter_components','Expose DNA and protein components of one actual supplied adaptor stock',S.GENERIC,((stock,R.TEMPLATE),),(donor,motor),changes_molecule=False,reason='Source explicitly describes leader DNA and motor proteins in supplied sequencing adaptors. Inventory views of the same stock, not a separation or independently prepared protein dose.')
-    ligase=g.input('ligase','source NEBBlunt/TALigaseMasterMix',K.CATALYST)
+    ligation_mix = g.input('ligation_master_mix', 'NEB Blunt/TA Ligase Master Mix',
+                           K.MOLECULAR, source=NATIVE_LIGATION_SOURCE)
+    ligase = g.product('ligase', 'Ligase in the NEB Blunt/TA master mix', K.CATALYST)
+    ligation_solution = g.product('ligation_solution', 'Reaction medium supplied by the same master mix',
+                                  K.CONDITION)
+    g.react('ligation_mix_components', 'Identify the contributors of the single master mix',
+            S.GENERIC, ((ligation_mix, R.TEMPLATE),), (ligase, ligation_solution),
+            changes_molecule=False, source=NATIVE_LIGATION_SOURCE)
+    g.declare_reviewed_scope((ligation_mix.id, 'ligation_mix_components'), NATIVE_LIGATION_SOURCE)
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
                       K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=NATIVE_LIGATION_SOURCE)
     geometry = AdapterLigationGeometry.unavailable(
@@ -262,7 +270,7 @@ def protocol_graph():
 
     g.react('ligate','Ligate the named leader adapter to the recovered genomic DNA',
             S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),
-                        (ligase,R.CATALYST)),(library,),geometry=geometry,source=NATIVE_LIGATION_SOURCE)
+                        (ligase,R.CATALYST),(ligation_solution,R.CONDITION)),(library,),geometry=geometry,source=NATIVE_LIGATION_SOURCE)
     g.annotate(DetailView(
         'ligate', 'INFERRED — kit-family AMX 1D end reference',
         AMX_CONTACT_SOURCE + ' Applicability to the study leader stock remains open.',

@@ -462,6 +462,15 @@ def protocol_graph():
                 StepKind.GENERIC, ((final, InputRole.TEMPLATE), (miseq, InputRole.CONDITION),
                                    (qc_result, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=SOURCE)
+    graph.annotate(SourceDiscrepancy(
+        loaded.id, "The yeast recipe and archive report different read lengths",
+        (SourceClaim("Published Supporting Information, yeast library sequencing", "MiSeq single-end 150"),
+         SourceClaim("GSM3061026, linked SRR6879696", "Mean deposited length 151 bases")),
+        "Use the published 150-base recipe and report the archive mean separately.",
+        "The archive value summarizes deposited spots and does not specify programmed cycles.",
+        "The reason for the difference and the exact instrument mask remain open.",
+        slot=AnnotationSlot.AFTER_WORKFLOW,
+    ))
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
                                         read_uses={"Read 1": "extract_then_include"},
                                         limitation="Published yeast Methods report MiSeq single-end 150 "

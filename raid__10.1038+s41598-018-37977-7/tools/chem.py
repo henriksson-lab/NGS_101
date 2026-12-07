@@ -199,10 +199,19 @@ def protocol_graph():
     stained=g.product('stained','ARC-stained cells plus free ARC/RNA/reagent fractions',K.MOLECULAR,chemical_state=Reporter().pcp().tco().conjugate())
     g.react('stain','Overnight source ARC immunostaining',S.BINDING,((accessible,R.TEMPLATE),(arc,R.STRUCTURAL)),(stained,),changes_molecule=False)
     washed=cleanup(g,'cell_washes',stained,'Washed stained cells','Six gentle10ml washes;source0.1×PFBB/PBS')
-    sort=g.input('sorter','Source FACS single-cell collection into primer/oil-preloaded384well plates',K.SELECTION)
+    sorting_source = 'Published RAID Methods, single-cell library preparation, PMC6365588 line 90'
+    sort = g.input('sorter', 'FACS single-cell collection into primer-preloaded 384-well plates',
+                   K.SELECTION, source=sorting_source)
+    oil = g.input('well_oil', '5 µL mineral oil overlay per original collection well',
+                  K.CONDITION, source=sorting_source)
     well=g.product('well','One source collected-cell well; mineral oil remains until aqueous transfer',K.MOLECULAR)
     other=g.product('other_cells','Other source cells/collection fractions',K.MOLECULAR)
-    g.react('sort','Physically collect cells into separate barcode wells',S.SELECTION,((washed,R.TEMPLATE),(sort,R.SELECTION)),(well,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Other wells/nonselected material not represented as discarded or a covalent pool'))
+    g.react('sort', 'Physically collect cells into separate barcode wells', S.SELECTION,
+            ((washed, R.TEMPLATE), (sort, R.SELECTION), (oil, R.CONDITION)),
+            (well, other), source=sorting_source)
+    g.declare_reviewed_scope((oil.id,), sorting_source)
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Other wells and nonselected material have unassigned fates.'))
     release_source = 'Published RAID Detailed Protocol, reverse crosslinking and first-strand synthesis'
     dtt=g.input('dtt','Source DTT reducing reagent',K.MOLECULAR,source=release_source)
     release_heat=g.input('release_heat','Source 25 °C for 45 min, then 65 °C for 5 min',

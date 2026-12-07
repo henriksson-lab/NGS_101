@@ -147,7 +147,21 @@ def graph_for_target(target='5fC'):
     parts=[g.product('ip_'+str(i),'SourceoneoffourparallelIPallocations;amountnotinvented',K.MOLECULAR) for i in range(4)];g.react('allocate_ip','SourcefourparallelIP',S.SPLIT,((x,R.TEMPLATE),),parts)
     recovered=[]
     for i,x in enumerate(parts):
-        k='ip'+str(i);ab=g.input(k+'_antibody','Sourceanti5fC1ulActiveMotif' if target=='5fC' else 'Sourceanti5caC0.5ul antiserumgiftYiZhang',K.MOLECULAR);mix=g.product(k+'_complex','AntibodyDNAcomplexes plus freeDNA/antibody/other companions',K.MOLECULAR);g.react(k+'_bind','SourceIPbuffer4C4h',S.BINDING,((x,R.TEMPLATE),(ab,R.STRUCTURAL)),(mix,));beads=g.input(k+'_beads','Source40ulPREWASHEDproteinGDynabeads;priorwashmechanicsunassembled',K.SELECTION)
+        k = 'ip' + str(i)
+        ip_source = 'Published DIP-CAB-seq Supplementary Methods, pp. S3 and S6'
+        antibody_label = ('Anti-5fC antibody (Active Motif)' if target == '5fC'
+                          else 'Anti-5caC antiserum from Yi Zhang')
+        ab = g.input(k + '_antibody', antibody_label, K.MOLECULAR, source=ip_source)
+        ip_buffer = g.input(k + '_binding_buffer', 'Source sodium phosphate/NaCl/Triton IP buffer',
+                            K.CONDITION, source=ip_source)
+        mix = g.product(k + '_complex', 'Antibody–DNA complexes plus free DNA and antibody',
+                        K.MOLECULAR)
+        g.react(k + '_bind', 'Incubate the sheared input and antibody in 1× IP buffer',
+                S.BINDING, ((x, R.TEMPLATE), (ab, R.STRUCTURAL), (ip_buffer, R.CONDITION)),
+                (mix,), source=ip_source)
+        beads = g.input(k + '_beads', 'Separate prewashed Invitrogen Protein G Dynabead addition',
+                        K.SELECTION, source=ip_source)
+        g.declare_reviewed_scope((ip_buffer.id,), ip_source)
         bound=g.product(k+'_bound','Sourcebead-associatedantibodyDNA with nonspecificcarryover',K.MOLECULAR);flow=g.product(k+'_flow','SourcephysicalunboundIPfraction',K.WASTE);g.react(k+'_capture','SourceproteinG4Covernightcapture',S.AFFINITY_CAPTURE,((mix,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Sourceenrichedfractionselected,noperfectantibodyspecificityassumed.')
         y=cleanup(g,k+'_wash',bound,'Source3x1mlIPbuffer/3xIPbuffer+150mMNaCl actualwashes')
         y=op(g,k+'_pk',y,'SourcePK55C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK',catalyst=True,product='IPDNA plus proteolytic fragments/beads/remnants until extraction')

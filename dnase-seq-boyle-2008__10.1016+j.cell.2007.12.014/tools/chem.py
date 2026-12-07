@@ -273,11 +273,22 @@ def protocol_graph():
                         K.MOLECULAR, state=cut_mixture, inferred=True)
     g.react('mmei_digest', 'INFERRED — nominal MmeI stagger on the tagged fragment class', S.DIGESTION,
             ((tagged,R.TEMPLATE),(mme,R.CATALYST)), (cleaved,))
-    streptavidin = g.input('streptavidin', 'Invitrogen streptavidin beads', K.SELECTION)
+    capture_source = 'Boyle et al. 2008 published Cell, p. 320, Preparation of DNase I-Treated DNA'
+    streptavidin = g.input('streptavidin', 'Invitrogen streptavidin beads for the Solexa preparation',
+                           K.SELECTION, source=capture_source)
     retained = g.product('retained', 'bead-enriched DNase tag population', K.MOLECULAR,
                          state=tagged_cut, inferred=True)
-    wash = g.product('wash', 'material excluded by affinity enrichment', K.WASTE)
-    g.react('capture', 'Enrich DNase ends on streptavidin beads', S.AFFINITY_CAPTURE, ((cleaved,R.TEMPLATE),(streptavidin,R.SELECTION)), (retained,wash))
+    excluded_view = Scene()
+    excluded_view.strand('other cleavage products',
+                         cleaved.state.strands['other cleavage products'].segs,
+                         label='Representative cleavage products outside the retained bead fraction')
+    wash = g.product('wash', 'material excluded by affinity enrichment', K.WASTE,
+                     state=excluded_view, inferred=True)
+    g.react('capture', 'Enrich DNase ends on streptavidin beads', S.AFFINITY_CAPTURE,
+            ((cleaved, R.TEMPLATE), (streptavidin, R.SELECTION)), (retained, wash),
+            changes_molecule=False, source=capture_source,
+            reason='The Solexa Methods specify Invitrogen beads. The streptavidin column in '
+                   'the same paragraph belongs to the separate DNase-chip procedure.')
     g.discard(wash, 'The reported bead enrichment separates unretained products. The reviewed article leaves the wash and recovery procedure unresolved.')
     linker2 = g.input('linker2', 'phosphorylated/NN linker II oligos as printed', K.OLIGO, state=linker_ii())
     ligation2 = g.input('ligation2_condition', 'Linker II ligation activity; enzyme, conditions and workup unresolved',

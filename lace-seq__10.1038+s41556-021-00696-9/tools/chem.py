@@ -279,13 +279,17 @@ def protocol_graph():
                 StepKind.SELECTION, ((final_pcr, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (gel_slice, gel_remainder), changes_molecule=False)
     graph.discard(gel_remainder, "Outside the transferred gel slice.")
-    gel_kit = graph.input("gel_extraction_kit", "Source Qiagen Gel Extraction Kit",
-                          MaterialKind.SELECTION)
+    gel_source = "Cited LACE-seq Protocol Exchange v1, low-input step 53 and reagent 20"
+    gel_kit = graph.input("gel_extraction_kit", "Qiagen MinElute Gel Extraction Kit (28604)",
+                          MaterialKind.SELECTION, source=gel_source)
+    elution = graph.input("gel_elution_buffer", "Elution buffer for the 16 µL library eluate",
+                          MaterialKind.CONDITION, source=gel_source)
     library = graph.product("gel_extracted_library", "Library DNA recovered from the gel slice",
                             MaterialKind.LIBRARY, state=gel_slice.state, inferred=True)
-    graph.react("extract_library", "Recover DNA from the excised gel",
-                StepKind.EXTRACTION, ((gel_slice, InputRole.TEMPLATE), (gel_kit, InputRole.SELECTION)),
-                (library,))
+    graph.react("extract_library", "Recover the excised DNA in 16 µL of elution buffer",
+                StepKind.EXTRACTION, ((gel_slice, InputRole.TEMPLATE), (gel_kit, InputRole.SELECTION),
+                                      (elution, InputRole.CONDITION)), (library,), source=gel_source)
+    graph.declare_reviewed_scope((elution.id,), gel_source)
     loading = graph.product("sequencing_stock", "Retained sequencing library",
                             MaterialKind.LIBRARY, state=library.state, inferred=True)
     library_qc = graph.product("library_qc", "Qubit dsDNA HS analytical sample", MaterialKind.QC)

@@ -23,9 +23,34 @@ def protocol_graph():
     digest_source = (
         "Published G4access Methods, human-cell MNase digestion and short-fragment size selection"
     )
-    lysate = graph.input(
-        "raji_lysate", "Raji MNase digest after RNase and proteinase K treatment",
+    digest_start = graph.input(
+        "stopped_mnase_digest", "Raji MNase digest stopped with EDTA and carried in SDS lysis buffer",
         MaterialKind.MOLECULAR, source=digest_source, primary=True)
+    water = graph.input("digest_dilution_water", "Water added to dilute SDS",
+                        MaterialKind.CONDITION, source=digest_source)
+    diluted_digest = graph.product("diluted_mnase_digest", "Raji digest after SDS dilution",
+                                   MaterialKind.MOLECULAR)
+    graph.react("dilute_digest_sds", "Dilute the SDS before the enzymatic workup",
+                StepKind.GENERIC, ((digest_start, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted_digest,), changes_molecule=False, source=digest_source)
+    rnase = graph.input("digest_rnase_a", "Thermo Fisher RNase A, EN0531",
+                        MaterialKind.CATALYST, source=digest_source)
+    after_rnase = graph.product("digest_after_rnase", "RNase-treated Raji MNase digest",
+                                MaterialKind.MOLECULAR)
+    graph.react("treat_digest_rna", "Treat the diluted digest with RNase A", StepKind.DIGESTION,
+                ((diluted_digest, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
+                (after_rnase,), source=digest_source)
+    prok = graph.input("digest_proteinase_k", "Euromedex proteinase K, 09-0911",
+                       MaterialKind.CATALYST, source=digest_source)
+    lysate = graph.product("raji_lysate", "Raji MNase digest after RNase and proteinase K treatment",
+                           MaterialKind.MOLECULAR, source=digest_source)
+    graph.react("treat_digest_protein", "Complete the lysis with proteinase K",
+                StepKind.DEPROTEINIZATION, ((after_rnase, InputRole.TEMPLATE),
+                                           (prok, InputRole.CATALYST)),
+                (lysate,), source=digest_source)
+    graph.declare_reviewed_scope((digest_start.id, water.id, "dilute_digest_sds", rnase.id,
+                                  "treat_digest_rna", prok.id, "treat_digest_protein"),
+                                 digest_source)
     sizing = graph.product("digest_sizing_aliquot", "125 µL MNase digest for quality control",
                            MaterialKind.QC)
     production = graph.product("digest_retained", "Digest retained for short-fragment isolation",

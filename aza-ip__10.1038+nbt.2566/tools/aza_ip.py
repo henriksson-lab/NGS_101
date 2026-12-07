@@ -78,22 +78,51 @@ def protocol_graph():
     g.react('split_for_precipitation', 'Add carrier and divide the pooled supernatant into three tubes',
             S.SPLIT, ((pooled, R.TEMPLATE), (precipitation_carrier, R.CONDITION)),
             aliquots, changes_molecule=False)
-    precipitation = g.input('precipitation_reagents', 'Ethanol precipitation and 70% ethanol wash',
-                            K.SELECTION)
-    pellets = []
+    precipitation = g.input('precipitation_reagents', 'Absolute ethanol for precipitation',
+                            K.SELECTION, source=pool_source)
+    wash_ethanol = g.input('pellet_wash_ethanol', 'Cold 70% ethanol for each pellet wash',
+                           K.SELECTION, source=pool_source)
+    air_dry = g.input('pellet_air_dry', 'Air drying after removal of wash ethanol',
+                      K.CONDITION, source=pool_source)
+    water = g.input('pellet_water', 'RNase-free water shared across all three recovered fractions',
+                    K.CONDITION, source=pool_source)
+    eluates = []
+    reviewed = [wash_ethanol.id, air_dry.id, water.id]
     for i, aliquot in enumerate(aliquots, start=1):
-        pellet = g.product(f'pellet_{i}', f'Washed and redissolved RNA fraction {i}',
+        pellet = g.product(f'pellet_{i}', f'Precipitated RNA pellet {i}',
                            K.MOLECULAR, chemical_state=Site().processed())
-        waste = g.product(f'ethanol_waste_{i}', f'Precipitation and wash rejects for tube {i}', K.WASTE)
-        g.react(f'precipitate_{i}', f'Precipitate, wash and redissolve RNA from aliquot {i}',
+        waste = g.product(f'ethanol_waste_{i}', f'Precipitation supernatant {i}', K.WASTE)
+        g.react(f'precipitate_{i}', f'Precipitate recovered RNA from aliquot {i}',
                 S.CLEANUP, ((aliquot, R.TEMPLATE), (precipitation, R.SELECTION)), (pellet, waste),
                 changes_molecule=False)
-        g.discard(waste, 'Physical precipitation and wash fractions.')
-        pellets.append(pellet)
+        g.discard(waste, 'Outside the recovered RNA pellet.')
+        washed = g.product(f'washed_pellet_{i}', f'Washed RNA pellet {i}',
+                           K.MOLECULAR, chemical_state=pellet.chemical_state)
+        wash = g.product(f'pellet_wash_waste_{i}', f'Removed ethanol wash {i}', K.WASTE)
+        wash_step = f'wash_pellet_{i}'
+        g.react(wash_step, f'Wash pellet {i} separately',
+                S.CLEANUP, ((pellet, R.TEMPLATE), (wash_ethanol, R.SELECTION)), (washed, wash),
+                changes_molecule=False, source=pool_source)
+        g.discard(wash, 'Outside the retained RNA pellet.')
+        dried = g.product(f'dried_pellet_{i}', f'Air-dried RNA pellet {i}',
+                          K.MOLECULAR, chemical_state=washed.chemical_state)
+        dry_step = f'dry_pellet_{i}'
+        g.react(dry_step, f'Air dry the retained pellet {i}', S.GENERIC,
+                ((washed, R.TEMPLATE), (air_dry, R.CONDITION)), (dried,),
+                changes_molecule=False, source=pool_source)
+        eluate = g.product(f'redissolved_rna_{i}', f'Redissolved recovered RNA fraction {i}',
+                           K.MOLECULAR, chemical_state=dried.chemical_state)
+        dissolve = f'dissolve_pellet_{i}'
+        g.react(dissolve, f'Redissolve pellet {i} before pooling', S.GENERIC,
+                ((dried, R.TEMPLATE), (water, R.CONDITION)), (eluate,),
+                changes_molecule=False, source=pool_source)
+        eluates.append(eluate)
+        reviewed.extend((wash_step, dry_step, dissolve))
+    g.declare_reviewed_scope(reviewed, pool_source)
     pellet = g.product('pellet', 'Pooled redissolved RNA from the three tubes of one IP sample',
                        K.MOLECULAR, chemical_state=Site().processed())
     g.react('pool_redissolved_rna', 'Recombine the three recovered RNA fractions from one IP sample',
-            S.POOL, tuple((fraction, R.TEMPLATE) for fraction in pellets), (pellet,),
+            S.POOL, tuple((fraction, R.TEMPLATE) for fraction in eluates), (pellet,),
             changes_molecule=False)
     trizol=g.input('trizol','Source Trizol RNA extraction procedure',K.SELECTION)
     rna=g.product('recovered_rna','Physically extracted RNA-containing material; residual adduct chemistry/purity unassigned',K.MOLECULAR,chemical_state=Site().processed())
