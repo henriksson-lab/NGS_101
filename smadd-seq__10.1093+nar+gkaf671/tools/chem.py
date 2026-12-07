@@ -74,7 +74,31 @@ def protocol_graph():
             (eluate, residual), changes_molecule=False)
     g.discard(residual, 'Excluded capture matrix and residual material')
     b.x = eluate
-    b.split('dna_qc','ActualQubitBroadRange/TapeStationQC aliquotsseparatefromDNAproductionstock',[('production','RemainingHMWDNAstock',None),('qubit','SourceQubitBroadRangeQCaliquot; volumeunassigned',Disposition.QC),('tapestation','SourcegenomicDNAQCaliquot; volumeunassigned',Disposition.QC)])
+    qc_source = 'Published PMC12276009, SMAdd-seq Methods, HMW DNA preparation line 94'
+    production = g.product('dna_qc_production', 'Remaining high-molecular-weight DNA for library preparation',
+                            K.MOLECULAR, state=b.x.state)
+    assays = (
+        ('qubit', 'Qubit DNA Broad Range kit', 'DNA concentration'),
+        ('tapestation', 'TapeStation 4150 genomic DNA ScreenTape', 'Genomic DNA size profile'),
+    )
+    aliquots = [
+        g.product('dna_qc_' + key, f'Separate analytical sample for {label}',
+                  K.QC, state=b.x.state)
+        for key, label, _ in assays
+    ]
+    g.react('dna_qc', 'Allocate DNA separately to library preparation and quality assays',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (production, *aliquots),
+            changes_molecule=False, source=qc_source)
+    for (key, label, measurement), aliquot in zip(assays, aliquots, strict=True):
+        assay = g.input(key + '_assay', label, K.CONDITION, source=qc_source)
+        observed = g.product(key + '_result', measurement, K.QC)
+        g.react('measure_' + key, f'Measure the separate aliquot with {label}', S.GENERIC,
+                ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (observed,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(observed.id, Disposition.QC, 'Independent analytical material.'))
+        g.declare_reviewed_scope((assay.id, 'measure_' + key), qc_source)
+    g.declare_reviewed_scope(('dna_qc',), qc_source)
+    b.x = production
     b.split('library_input','Source3–4ugHMWDNAselectedforONTkit; otherstockretained',[('selected','Source3–4ugselectedDNA',None),('remainder','UntransferredHMWDNAstock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
     insert = Construct([Segment('Unknown genomic duplex interval', 'N' * 20,
                                 placeholder=True, inferred=True)],

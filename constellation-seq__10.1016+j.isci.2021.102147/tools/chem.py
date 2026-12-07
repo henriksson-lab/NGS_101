@@ -98,8 +98,11 @@ def protocol_graph():
     g.react('linear_mix_components','Declared co-present components of one ReadyMix addition, not physical fractionation',S.GENERIC,((mix,R.STRUCTURAL),),(enzyme,nt,buf),changes_molecule=False)
     x=opaque(g,'linear_extension','Source20 rounds of single-primer linear amplification at60C; no SMART reverse-primer PCR at this stage',x,(pool,(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),condition(g,'linear_water','Source24.6ulwater/50ul final; primer dosing convention unassigned')),S.EXTENSION,state=representative_linear_product())
     guide = 'McCarroll Lab Drop-seq protocol v3.1, pp. 3 and 16–17'
+    reference_primer = Scene()
+    reference_primer.strand('SMART PCR primer',
+                            (Segment('Full SMART PCR primer', DROPSEQ_SMART, inferred=True),))
     primer = g.input('smart_pcr_primer', 'Reference SMART PCR primer species',
-                     K.OLIGO, inferred=True, source=guide)
+                     K.OLIGO, state=reference_primer, inferred=True, source=guide)
     master_mix = g.input('smart_pcr_mix', 'Reference KAPA HiFi PCR ReadyMix',
                          K.CATALYST, inferred=True, source=guide)
     amplified = g.product('standard_pcr_product', 'Amplified cDNA from the selected preparation',

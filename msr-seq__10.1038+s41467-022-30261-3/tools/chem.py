@@ -1,4 +1,5 @@
 """Private source-qualified partial preparation; no complete molecular/absence claim."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -240,7 +241,12 @@ def protocol_graph():
     )
     reference = conditional_library()
     schematic = Scene.duplex(list(reference),label=reference.name)
-    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products, possible free-CHO-derived amplicons, and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=geometry)
+    pcr_view = deepcopy(schematic)
+    pcr_view.strand("bead-associated material", [
+        Segment("Original bead-bound CDNA and possible other molecules",
+                "[bead-associated]", placeholder=True),
+    ], label="Separate retained bead material before column workup")
+    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products, possible free-CHO-derived amplicons, and residual bead-bound molecules; one conditional product shown',state=pcr_view,geometry=geometry)
     cleanup_source = 'Published MSR-seq Library amplification, PMC9072684 JATS line 199'
     libstock = g.product('off_bead_dna', 'Zymo-cleaned off-bead PCR product',
                          K.MOLECULAR, state=schematic)

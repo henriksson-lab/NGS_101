@@ -367,8 +367,14 @@ def protocol_graph():
     nts=g.product('q5_nts','Nucleotidecomponentofsame25ulmasterstock; doseunassigned',K.MOLECULAR)
     buf=g.product('q5_buffer','Buffercomponentofsame25ulmasterstock',K.CONDITION)
     g.react('q5_components','Componentrepresentationofactualmasterstock, notindependentfreshadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False)
-    pf=g.input('neb_universal','Source1ulNEBuniversalprimer; wholebodyunassembled',K.OLIGO)
-    pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
+    pcr_reagent_source = (
+        'Published ESI §10f, PCR amplification reagent table. This primer '
+        'has its own entry with no catalogue number.'
+    )
+    pf = g.input('neb_universal', '1 µL NEB universal primer, sequence unassigned',
+                 K.OLIGO, source=pcr_reagent_source)
+    pr = g.input('neb_index', '1 µL NEB index primer, sequence and index unassigned',
+                 K.OLIGO, source=pcr_reagent_source)
     fragment_barcode = next(
         part for part in x.state.strands['cDNA'].segs if part.feature is not None)
     amplified = Scene.duplex(

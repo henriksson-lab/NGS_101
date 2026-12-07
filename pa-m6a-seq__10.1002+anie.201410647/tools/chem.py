@@ -15,7 +15,8 @@ class B:
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
     def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
         state=kw.pop('state',None)
-        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
+        product_kind=kw.pop('product_kind',K.MOLECULAR)
+        y=self.g.product(key+'_product',product,product_kind,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -99,7 +100,10 @@ def build_library(b):
         ),
         state=ligated_rna(five_prime_adapter=True), product="RNA bearing both kit-family adapters",
     )
+    original = next(iter(b.x.state.strands.values()))
     cdna = Scene()
+    cdna.strand("retained adapted RNA", original.segs, mod3=original.mod3,
+                label="RNA template retained through cDNA copying; occupancy unassigned")
     cdna.strand("cDNA", [
         region("3′ adapter-derived cDNA"),
         region("protected RNA-derived cDNA"),
@@ -233,7 +237,7 @@ def protocol_graph():
     b.x = kept
     build_library(b)
     prior=b.x;b.x=g.input('igg_control_input','Actualseparate4SU-mRNAparallelIgGvalidationpreparation, originalallocationunassembled',K.MOLECULAR,primary=True)
-    b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')))
+    b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')),product_kind=K.QC)
     g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceparallelIgGvalidationboundary; nozero-backgroundclaimorproductionlibrarymerge.'));b.x=prior
     g.add_source_item(SourceItem(
         'source_limits', 'Published English issue article read from a full-text mirror. '

@@ -5796,3 +5796,10 @@ the production route. Track shared assay stock before allocating its
 reagents. Use the actual recovered strand and declared oligo in
 downstream annealing and ligation views, with separate buffer charges
 where the reviewed source assigns them.
+
+### Checkpoint 10720 review disabled entries for restoration
+
+Compare each private graph with the original methods, sequence tables and
+directly delegated methods. Check visible sequence, source inventory and
+molecular connectivity independently. Keep the actual unresolved precursor
+or reagent named in the catalogue when a partial schematic stays disabled.

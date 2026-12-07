@@ -108,8 +108,10 @@ def protocol_graph():
                            K.CATALYST, inferred=True, source=ligation_source)
         enhancer = g.product(key+'_ligation_enhancer', 'Reference NEBNext Ligation Enhancer',
                              K.CONDITION, inferred=True, source=ligation_source)
+        finish_supplies = g.product(key+'_remaining_finishing_supplies', 'Other kit finishing supplies',
+                                    K.MOLECULAR, inferred=True)
         g.react(key+'_ligation_components', 'Identify the ligation reagents within the kit inventory',
-                S.GENERIC, ((other, R.TEMPLATE),), (ligase, enhancer), changes_molecule=False)
+                S.GENERIC, ((other, R.TEMPLATE),), (ligase, enhancer, finish_supplies), changes_molecule=False)
         adapted = g.product(key+'_adapter_ligated', 'Representative adapter-ligated DNA preparation',
                             K.MOLECULAR, inferred=True)
         g.react(key+'_adapter_ligation', 'INFERRED — ligate adapters to the end-prepared cDNA',
@@ -122,7 +124,7 @@ def protocol_graph():
                     prepared.state))
         b.x = adapted
         b.op(key+'_library_finish', 'Complete the library from adapter-ligated DNA',
-             inputs=((other,R.STRUCTURAL), (oligos,R.STRUCTURAL)),
+             inputs=((finish_supplies,R.STRUCTURAL), (oligos,R.STRUCTURAL)),
              product='DNA sequencing library; exact strand selection and PCR geometry unresolved',
              reason='The two candidate kits differ in second-strand chemistry and downstream strand '
                     'selection. Study USER pathway and indexed PCR remain open.')

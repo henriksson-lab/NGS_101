@@ -176,7 +176,25 @@ def protocol_graph():
     b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_program,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'),
          state=amplified_library())
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')
-    b.split('library_qc','ActualQubitandqPCRQCaliquotsfromqualifiedlibrary',[('production','Remainingproductionlibrary',None),('qubit','SourceQubitQCaliquot; quantityunassigned',Disposition.QC),('qpcr','SourceqPCRQCaliquot; quantityunassigned',Disposition.QC)])
+    assay_source = 'Published PMC10287960 Library preparation, line 85'
+    production = g.product('library_qc_production', 'Quantified library stock retained for sequencing',
+                            K.MOLECULAR, state=b.x.state)
+    qubit = g.product('library_qc_qubit', 'Separate Qubit aliquot', K.QC, state=b.x.state)
+    qpcr = g.product('library_qc_qpcr', 'Separate qPCR aliquot', K.QC, state=b.x.state)
+    g.react('library_qc', 'Allocate purified library for quantification',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (production, qubit, qpcr),
+            changes_molecule=False, source=assay_source)
+    for key, aliquot, label in (('qubit', qubit, 'Qubit'), ('qpcr', qpcr, 'qPCR')):
+        assay = g.input(key + '_assay', label + ' library quantification', K.CONDITION,
+                        source=assay_source)
+        observed = g.product(key + '_measurement', f'{label} quantification result', K.QC)
+        g.react('measure_' + key, f'Quantify the separate library aliquot by {label}',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (observed,),
+                changes_molecule=False, source=assay_source)
+        g.mark_terminal(Terminal(observed.id, Disposition.QC, 'Independent analytical material.'))
+        g.declare_reviewed_scope((assay.id, 'measure_' + key), assay_source)
+    g.declare_reviewed_scope(('library_qc',), assay_source)
+    b.x = production
     b.split('loading','Selectedsequencingaliquot/remainder; amountunassigned',[('selected','Sourceproductionloadingaliquot',None),('rest','Untransferredfinishedlibrarystock',Disposition.UNRESOLVED)])
     run_source = 'Published PMC10287960 Library preparation, line 85'
     instrument = g.input('miniseq_mid', 'Illumina MiniSeq, 300-cycle Mid Output kit',

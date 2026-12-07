@@ -134,9 +134,26 @@ def protocol_graph():
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred bead stock'))
     cells=g.input('cells','Source single-cell preparation; selected sample not fixed as a particular mixing cohort',K.BIOLOGICAL,primary=True)
     x=opaque(g,'capture_rt','Source selected preparedbeads in680ulSampleBuffer; RNAcapture/cDNAsynthesis delegated to exactBDDoc210966',cells,((chosen,R.STRUCTURAL),add(g,'capture_kit','Source BDcDNA reagents/RT and molecular substrates; whole historical formulation unassembled')))
-    roi_stock=g.input('roi_stock','Source1ul100uM eGFP ROIprimer diluted to10ul',K.OLIGO,state=strand(ROI,'roi'))
-    a=g.product('roi_four_ul','Source4ul dilutedROI mix for randompriming',K.OLIGO,state=strand(ROI,'roi'));r=g.product('roi_six_ul','Source6ul unused dilutedROI mix',K.OLIGO,state=strand(ROI,'roi'))
-    g.react('roi_aliquot','Source4ul from10ul dilutedprimerstock',S.SPLIT,((roi_stock,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actual diluted primer remainder.'))
+    roi_source = 'Cited RoCK and ROI protocols.io v2, step 67.2, single-primer random priming.'
+    roi_stock = g.input('roi_stock', 'Selected 1 µL of 100 µM eGFP ROI primer', K.OLIGO,
+                        state=strand(ROI, 'roi'), source=roi_source)
+    roi_water = g.input('roi_dilution_water', 'Double-distilled water', K.CONDITION,
+                        source=roi_source)
+    diluted_roi = g.product('diluted_roi_stock', '1:10 diluted eGFP ROI primer stock',
+                            K.OLIGO, state=roi_stock.state)
+    g.react('dilute_roi_primer', 'Dilute the ROI primer 1:10 in double-distilled water',
+            S.GENERIC, ((roi_stock, R.TEMPLATE), (roi_water, R.CONDITION)),
+            (diluted_roi,), changes_molecule=False, source=roi_source)
+    a = g.product('roi_four_ul', '4 µL diluted ROI primer for random priming',
+                  K.OLIGO, state=diluted_roi.state)
+    r = g.product('roi_six_ul', '6 µL untransferred diluted ROI primer stock',
+                  K.OLIGO, state=diluted_roi.state)
+    g.react('roi_aliquot', 'Transfer an aliquot of the diluted ROI primer for random priming',
+            S.SPLIT, ((diluted_roi, R.TEMPLATE),), (a, r), changes_molecule=False,
+            source=roi_source)
+    g.mark_terminal(Terminal(r.id, Disposition.UNRESOLVED,
+                             'Later fate of the untransferred diluted primer is unassigned.'))
+    g.declare_reviewed_scope((roi_water.id, 'dilute_roi_primer'), roi_source)
     x=opaque(g,'roi_extend','Source randompriming/extension with selectedROIprimer plus standard randomers; no original RNA capture replaced by ROIpriming',x,((a,R.STRUCTURAL),add(g,'rpe_stock','Source BD RandomPrimingMix/randomers/extensionreagents; enzyme/nucleotide components unassembled')))
     x=opaque(g,'rpe_pcr','Source RPEPCR with1ul100uM Tprimer added to standardRPEPCRmix/purifiedRPEproduct',x,(add(g,'t_primer','Source Tprimer',K.OLIGO,R.STRUCTURAL,state=strand(T_PRIMER,'Tprimer')),add(g,'rpe_pcr_stock','Source RPEPCR preparation and standard universal primer; full components unassembled')))
     # Two actual aliquots from common primarylibrary, not two complete copies of its mass.

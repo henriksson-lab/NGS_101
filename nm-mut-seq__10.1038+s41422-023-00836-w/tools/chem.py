@@ -152,7 +152,7 @@ def protocol_graph():
                             K.MOLECULAR, state=x.state)
         pc = g.product(arm+'_pcr_input','Source 10 µL cDNA for production PCR',
                        K.MOLECULAR,state=x.state,inferred=True)
-        rem = g.product(arm+'_cdna_remainder','Untransferred RT stock remainder',K.MOLECULAR)
+        rem = g.product(arm+'_cdna_remainder','Untransferred RT stock remainder',K.MOLECULAR,state=x.state)
         g.react(arm + '_cdna_split','Separate the QC and production aliquots',S.SPLIT,
                 ((x,R.TEMPLATE),),(aliquot,pc,rem),source=qc_source)
         g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferred stock.'))

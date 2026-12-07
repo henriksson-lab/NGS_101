@@ -301,10 +301,20 @@ def protocol_graph():
             ((qc, R.TEMPLATE), (q_assay, R.CONDITION)), (measured, concentration),
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independently analyzed material.'))
-    b.x = retained
-    b.aliquot('pool_aliquot','ActualqPCR-directedmultiplexingselectedcontribution, amountunassigned')
-    other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
-    pool=g.product('library_pool','Actual multiplexed library pool, selected contribution shown',K.MOLECULAR,state=b.x.state);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE),(concentration,R.CONDITION)),(pool,));b.x=pool
+    selected = g.product('pool_aliquot_selected', 'Library contribution selected by qPCR',
+                         K.MOLECULAR, state=retained.state)
+    rest = g.product('pool_aliquot_remainder', 'Library stock outside the multiplexing allocation',
+                     K.MOLECULAR, state=retained.state)
+    g.react('pool_aliquot', 'Select the library contribution using the qPCR result',
+            S.SPLIT, ((retained,R.TEMPLATE),(concentration,R.CONDITION)), (selected,rest),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Amount and subsequent use are unassigned.'))
+    other=g.input('other_library_aliquots','Other library contributions; normalization volumes unassigned',K.MOLECULAR)
+    pool=g.product('library_pool','Actual multiplexed library pool, selected contribution shown',
+                   K.MOLECULAR,state=selected.state)
+    g.react('pool','Combine the qPCR-selected contributions',S.POOL,
+            ((selected,R.TEMPLATE),(other,R.TEMPLATE)),(pool,),changes_molecule=False,source=qc_source)
+    b.x=pool
     run_source = 'Published PMC7428014, QuantM-tRNA-seq library preparation, line 189'
     instrument = g.input('nextseq_550', 'Illumina NextSeq 550 (v2.5), Genomics Core Facility',
                          K.CONDITION, source=run_source)

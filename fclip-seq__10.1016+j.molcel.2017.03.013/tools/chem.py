@@ -1,4 +1,5 @@
 """Private fCLIP-seq model of gel recovery and the RNA-to-cDNA handoff."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -191,8 +192,12 @@ def protocol_graph():
         "The 3′ portion of the vendor primer pairs with the copied 5′ RNA adapter if it is retained "
         "in the indexed descendant. The legacy primer's upstream segment and the study read remain unassigned.",
     )
-    amplified = graph.product("amplified_cdna", "Amplified cDNA library", MaterialKind.MOLECULAR,
-                              state=duplex, inferred=True)
+    pcr_mixture = deepcopy(duplex)
+    pcr_mixture.strand("Possible reaction companions", [
+        role("Residual original RNA and other reaction components"),
+    ], label="Recovery before gel selection is unresolved")
+    amplified = graph.product("amplified_cdna", "Amplified cDNA and co-present reaction material",
+                              MaterialKind.MOLECULAR, state=pcr_mixture, inferred=True)
     graph.react("amplify_library", "Amplify the first-strand preparation with Phusion HF", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
@@ -212,7 +217,7 @@ def protocol_graph():
                                   state=geometry.rows()))
     library_gel = graph.input("library_gel", "6% acrylamide gel", MaterialKind.SELECTION)
     band = graph.product("selected_library_band", "Selected acrylamide band containing amplified cDNA",
-                         MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+                         MaterialKind.MOLECULAR, state=duplex, inferred=True)
     excluded = graph.product("nonselected_library_gel", "Separated library gel fractions", MaterialKind.WASTE)
     graph.react("select_library_band", "Select the amplified cDNA fraction on acrylamide", StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (library_gel, InputRole.SELECTION)), (band, excluded))

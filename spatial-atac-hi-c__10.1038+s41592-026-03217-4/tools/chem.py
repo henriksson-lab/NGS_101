@@ -155,14 +155,20 @@ def protocol_graph():
     held_view = bead_pcr_precursor(after_hold=True)
     begun = g.product('after_opening_hold', 'Bead-bound DNA preparation after the opening hold',
                      K.MOLECULAR, state=held_view)
+    carried = tuple(
+        (g.product('after_hold_' + material.id, material.label + ' retained in the same PCR mixture',
+                   material.kind, state=material.state, chemical_state=material.chemical_state), role)
+        for material, role in pcr_supplies
+    )
     g.react('initial_extension', 'Hold the selected bead-bound preparation at 72 °C before cycling',
             S.EXTENSION, ((template, R.TEMPLATE), *pcr_supplies, (hold, R.CONDITION)),
-            (begun,), source=pcr_source)
-    g.declare_reviewed_scope(('opening_hold','initial_extension'), pcr_source)
+            (begun, *(material for material, _ in carried)), source=pcr_source)
+    g.declare_reviewed_scope(('opening_hold', 'initial_extension',
+                              *(material.id for material, _ in carried)), pcr_source)
     b.x = begun
     b.op(
         'pcr', 'Cycle the same PCR preparation after the source 72 °C hold',
-        S.PCR, pcr_supplies,
+        S.PCR, carried,
         geometry=PCRGeometry.unavailable(
             begun.state,
             reason='The reaction cycles the same bead-bound preparation after the opening hold. '
@@ -236,7 +242,9 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();transposome_duplex('A');transposome_duplex('B')
-    c('Contactligationbeforetransposition',g.steps['pre_tn5_wash'].inputs[0].material,'contact_ligate_product');c('Transpositionusesactualselectedstock',g.steps['tagment'].inputs[1].material,'transposome_aliquot_selected');c('BarcodeBfollowsphysicalAworkup',g.steps['barcode_b'].inputs[0].material,'barcode_a_wash_kept');c('WholeROIlysisfollowsbothaxes',g.steps['roi_lyse'].inputs[0].material,'barcode_b_wash_kept');c('Opening hold uses selected 10 µL',g.steps['initial_extension'].inputs[0].material,'pcr_beads_selected');c('PCR consumes the preparation after the hold',g.steps['pcr'].inputs[0].material,'after_opening_hold');c('Retains20ulstock',g.terminals['pcr_beads_remainder'].disposition,Disposition.UNRESOLVED);c('OneactualQ5physicalstock',g.steps['q5_components'].inputs[0].material,'q5_stock');c('PCRconsumessameQ5components',{x.material for x in g.steps['pcr'].inputs if x.material.startswith('q5_')},{'q5_enzyme','q5_nucleotides','q5_buffer'});c('Onephysicaljointlibrary',set(g.sequencing),{'joint_library'})
+    c('Contactligationbeforetransposition',g.steps['pre_tn5_wash'].inputs[0].material,'contact_ligate_product');c('Transpositionusesactualselectedstock',g.steps['tagment'].inputs[1].material,'transposome_aliquot_selected');c('BarcodeBfollowsphysicalAworkup',g.steps['barcode_b'].inputs[0].material,'barcode_a_wash_kept');c('WholeROIlysisfollowsbothaxes',g.steps['roi_lyse'].inputs[0].material,'barcode_b_wash_kept');c('Opening hold uses selected 10 µL',g.steps['initial_extension'].inputs[0].material,'pcr_beads_selected');c('PCR consumes the preparation after the hold',g.steps['pcr'].inputs[0].material,'after_opening_hold');c('Retains20ulstock',g.terminals['pcr_beads_remainder'].disposition,Disposition.UNRESOLVED);c('OneactualQ5physicalstock',g.steps['q5_components'].inputs[0].material,'q5_stock');c('PCR uses all component contributions retained from the opening hold',
+        tuple(port.material for port in g.steps['pcr'].inputs[1:]),
+        tuple(g.steps['initial_extension'].outputs[1:]));c('Onephysicaljointlibrary',set(g.sequencing),{'joint_library'})
     root=sources_root()/Path(__file__).resolve().parents[1].name;p=root/'s41592-026-03217-4_supp_41592_2026_3217_MOESM1_ESM.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41592-026-03217-4')):
         t=''.join(p.read_text().split())
