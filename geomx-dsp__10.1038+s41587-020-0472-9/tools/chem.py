@@ -21,8 +21,8 @@ SOURCE = ('Defining method: <a href="https://doi.org/10.1038/s41587-020-0472-9">
 SUMMARY = ("Patterned UV releases target-identifying synthetic tags from a selected "
            "tissue area. A well-specific unique-dual-index PCR preserves that AOI, while "
            "a 12-nt RTS ID identifies the RNA or protein target and a 14-nt UMI counts molecules.")
-CAVEAT = ("The vendor publishes the construct order and exact lengths but not the tag or "
-          "Seq Code bases. Canonical TruSeq bases are shown with inferred styling solely "
+CAVEAT = ("The inspected manual establishes the tag and Seq Code positions and lengths. "
+          "Canonical TruSeq bases are shown with inferred styling solely "
           "to explain standard-primer binding; UMI, RTS-ID and UDI values remain placeholders.")
 FINAL_LIBRARY, SEQ_PRIMERS = dsp.library()
 READ_LENGTHS = {"Read 1": 27, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 27}
@@ -81,7 +81,7 @@ def protocol_graph():
                         "dry-down (65 °C 1 h or overnight) and rehydration in water "
                         "(10 µL RNA / 80 µL protein, 10 min RT)",MaterialKind.CONDITION)
     rehydrated=graph.product("rehydrated_tags","rehydrated AOI aspirate in one plate well",
-                             MaterialKind.MOLECULAR,state=dsp.photocleaved_tag())
+                             MaterialKind.MOLECULAR,state=tags.state)
     graph.react("rehydrate","Dry down the collection plate and rehydrate each aspirate",
                 StepKind.GENERIC,
                 ((tags,InputRole.TEMPLATE),(drydown,InputRole.CONDITION)),
@@ -121,7 +121,7 @@ def protocol_graph():
     peers=graph.input("other_rp_wells","PCR product aliquots from the other wells",
                       MaterialKind.MOLECULAR)
     pooled=graph.product("pooled_amplicons","GeoMx DSP PCR product pool before bead recovery",
-                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+                         MaterialKind.MOLECULAR,state=amplified.state,inferred=True)
     graph.react("pool_wells","Combine the per-well PCR product aliquots",StepKind.POOL,
                 ((amplified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),
                 changes_molecule=False)
@@ -132,7 +132,7 @@ def protocol_graph():
         beads=graph.input(f"ampure_{repeat}",f"1.2× AMPure XP for pass {repeat}",
                           MaterialKind.SELECTION)
         recovered=graph.product(recovered_id,f"GeoMx DSP pool recovered after AMPure pass {repeat}",
-                                MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+                                MaterialKind.LIBRARY,state=library.state,inferred=True)
         cleanup_waste=graph.product(f"cleanup_waste_{repeat}","Excluded bead supernatant and washes",
                                     MaterialKind.WASTE)
         graph.react(step,f"Recover the pooled library by AMPure pass {repeat}",StepKind.CLEANUP,
@@ -160,7 +160,7 @@ def protocol_graph():
         "The article does not state its index-read lengths or whether its prototype tag "
         "arms equal the commercial SPR1/SPR2 lengths."))
     graph.sequence(library,SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=library.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS,
         read_length_basis="recommended",
         limitation="Commercial MAN-10153-01 run settings. The defining study used other "

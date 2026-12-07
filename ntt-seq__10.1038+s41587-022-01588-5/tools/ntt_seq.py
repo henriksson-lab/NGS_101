@@ -117,8 +117,9 @@ if _problems:
 
 FINAL_CAPTION = ("Representative MEDSA_1/MEDSB molecule. The MEDSA barcode identifies "
                  "the nanobody target and the 10x barcode identifies the cell.")
-SEQUENCING_INTRO = ("Custom Read 1 enters through the MEDSA connector/ME and custom i5 "
-                    "reads back through that adapter toward the 10x cell barcode.")
+SEQUENCING_INTRO = ("The custom Read 1 primer lands across the MEDSA connector and mosaic end. "
+                    "Read 1 starts in genomic DNA. Custom i5 reads the target barcode first "
+                    "and continues toward the 10x cell barcode.")
 READ_LENGTHS = {"Read 1": 60, "Index 1 (i7)": 8,
                 "Index 2 (i5)": 38, "Read 2": 60}
 SHOW_READ_CONTENT = True

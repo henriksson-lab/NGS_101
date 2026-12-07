@@ -347,13 +347,13 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.LIBRARY, source=source,
     )
     pooled = graph.product("sequencing_pool", "Pool of indexed scDamID libraries",
-                           MaterialKind.LIBRARY, state=final)
+                           MaterialKind.LIBRARY, state=library.state)
     graph.react("pool_libraries", "Pool separately indexed libraries for multiplex sequencing",
                 StepKind.POOL, ((library, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
                 (pooled,), source=source + "; Single-Cell DamID Mapping Results",
                 changes_molecule=False)
     graph.sequence(pooled, SequencingPlan(
-        library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
+        library=pooled.state, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 51},
         read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex"},
         limitation="The 51-nt single-end read is stated by the Figure S1E legend; the index width and every adapter base are inferred, because Figure S1E itself and Table S2 are behind the PMC download gate."))

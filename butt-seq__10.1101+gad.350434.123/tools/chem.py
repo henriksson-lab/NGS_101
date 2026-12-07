@@ -349,7 +349,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(profile.id, Disposition.QC, "TapeStation aliquot is separate from sequencing."))
     graph.declare_reviewed_scope(("allocate_gel_recovered_library", tape.id,
                                   "measure_tapestation", sequencing_stock.id), acquisition_source)
-    graph.sequence(sequencing_stock, SequencingPlan(
+    graph.sequence(sequencing_stock, SequencingPlan(library=sequencing_stock.state,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths=READ_LENGTHS, read_length_basis="minimum",
         read_uses={"Read 1": "include", "Read 2": "include",

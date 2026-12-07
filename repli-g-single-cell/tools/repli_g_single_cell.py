@@ -31,7 +31,7 @@ SOURCE = ('QIAGEN <a href="https://www.ys-bio.cn/app/wp-content/uploads/2021/12/
           RG35 + " " + NEXTERA_GUIDE + " " + NEXTERA_SEQUENCES)
 AUTHORITY = HANDBOOK + "; " + RG35 + " " + NEXTERA_GUIDE + " " + NEXTERA_SEQUENCES
 SUMMARY = ("Phi29 multiple-displacement amplification makes branched copies of the single-cell genome. "
-           "An aliquot of 50 ng of the amplified DNA enters the historical RG35 Nextera workflow, "
+           "An aliquot of that amplified DNA enters the historical RG35 Nextera workflow, "
            "which installs tagmentation handles, then adds i5/i7 indexes and the flow-cell ends by PCR.")
 CAVEAT = ("The MDA primer bases, length, protection positions and carrying component remain unassigned. "
           "The Nextera workflow draws one fragment with unlike adapter ends. "
@@ -222,7 +222,7 @@ def protocol_graph() -> ProtocolGraph:
                           "The index members are unspecified."))
     library = _cleanup(g, "ampure", indexed, "AMPure XP beads",
                        "Purify indexed library with AMPure XP", kind=M.LIBRARY)
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
+    g.sequence(library, SequencingPlan(library=library.state, acquisition="unspecified",
                                        limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(tuple(g.materials) + tuple(g.steps), AUTHORITY)
     return g.require_publishable()

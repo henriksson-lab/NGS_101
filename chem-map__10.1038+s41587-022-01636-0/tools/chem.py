@@ -354,97 +354,77 @@ def declare_page_scope(g):
 
 PAGE_FILE = 'chem-map.html'
 
-def molecular_walkthroughs(graph):
-    reagent=Workflow(MolecularState('Known source ME adapter orders; separate annealing preparations',tuple(adapter('A').rows()+adapter('B').rows()+adapter('rev').rows())),track_graph=False)
-    reagent.react('1R · Prepare the two source ME duplexes independently',duplex('A').rows()+duplex('B').rows(),
-        note='Explicitly delegated ref24 component only: anneal 200 µl 200 µM MErev with the same amount of ME-A, and separately with ME-B. The 19-bp cores are computed from whole source oligos; MErev has a 5′ phosphate. The two preparations are not one covalent adapter or a G4 cellular recipe.')
-    reagent.react('2R · Load adapter duplex aliquots onto pA–Tn5',duplex('A').rows()+duplex('B').rows(),
-        note='Use 8 µl of each prepared duplex with 100 µl pA–Tn5 for 1 h at room temperature; retain the source stock boundary. These rows show loaded-adapter inventory, not physically free adapters or a measured dimer occupancy. Exact occupied transposome/genomic geometry remains unassembled. Only the selected 5 µl transposome contribution enters the five-sample Chem-map precomplex.')
-    genomic = Scene.duplex([Segment('source genomic DNA interval', 'XXXX', placeholder=True, inferred=True)],
-                            label='INFERRED genomic DNA class')
-    sample = Workflow(MolecularState('K562 cells before selected JQ1-biotin Chem-map preparation',
-                                     tuple(genomic.rows())), track_graph=False)
-
-    def step(title, state, note):
-        sample.react(title, state.rows(), name=title, note=note)
-
-    step('1 · Fix K562 cells and capture five separate aliquots on ConA beads',genomic,
-         '0.1% formaldehyde for 2 min at room temperature, final75 mM glycine; collect and wash. Selected JQ1 route uses sodium buffers and 1,500 cells/µl. Five100-µl samples receive10 µl prepared ConA beads each,25°C10 min, then wash. G4 potassium-buffer and doxorubicin alternatives remain separate; cell capture is not DNA adapter ligation.')
-    step('2 · Bind the preassembled JQ1-biotin / primary anti-biotin complex',genomic,
-         'Five-sample batch:20 µl10 µM probe +16.7 µl approximately10 µM rabbit anti-biotin +200 µl antibody buffer,1 h on ice; add300 µl antibody buffer. Incubate each cell sample in100 µl precomplex overnight at4°C. Source nominal0.4 µM and summed536.7-µl recipe are both retained; their concentration/volume conventions are not silently normalized. The small-molecule drug is not an oligo or sequence barcode.')
-    step('3 · Recruit the separate secondary-antibody / loaded pA–Tn5 complex',genomic,
-         'Five-sample batch:2.5 µl secondary antibody +5 µl loaded transposome +200 µl Dig-300,1 h on ice; add300 µl antibody buffer. Source total507.5 µl is retained. After drug-complex washes, incubate cells in100 µl secondary complex at25°C1 h and wash Dig-300 three times. Recruitment is through the drug/antibody system, not direct anti-BRD4 CUT&Tag or fresh independent Tn5 additions to every cell.')
-    step('4 · INFERRED — Mg²⁺ activates nearby DNA tagmentation',graph.materials['t1_tagment_product'].state,
-         '300 µl tagmentation buffer,10 mM MgCl₂ in Dig-300,37°C1 h. Source-loaded adapter classes can enter nearby genomic DNA. The class view does not force one A/B orientation, complete occupancy, a measured cut position or filled-in ends. Adapter bodies are known reagents; the exact genomic strand-transfer/repair products remain unassembled.')
-    step('5 · Recover each sample independently and select 21 µl DNA for PCR',graph.materials['t1_pcr_template_selected'].state,
-         'TAPS washes, then150 µl proteinaseK/SDS extraction buffer,55°C1 h. Phenol/chloroform phase extraction, chloroform wash and source ethanol precipitation recover DNA. Resuspend in25 µl elution buffer with RNaseA; transfer21 µl to PCR and keep4 µl stock explicit. The five samples are not physically pooled before independent indexing.')
-    step('6 · INFERRED — source v2Ad1.x / v2Ad2.x PCR adds the indexed boundaries',graph.materials['t1_pcr_product'].state,
-         '50 µl:21 µl DNA +25 µl NEBNext UltraII Q5 2×mix +2 µl each10 µM source-indexed v2 primer. Programme72°C5 min /98°C30 s;10 cycles98°C10 s /63°C10 s;72°C1 min. Direct ref40 original Table1 now establishes both constant bodies and eight-base ordered index windows; actual study members and full genomic/repair/read geometry remain unassembled. The PCR-reference diagram is a conditional boundary class, not a complete source-validated product.')
-    step('7 · Clean and QC each library; pool selected balanced contributions',graph.materials['balanced_pool'].state,
-         '1.3×AMPure (65 µl),10 min, two80% ethanol washes, elute25 µl Tris. QC consumes separate analytical allocations. Select balanced library contributions from the five actual samples and retain untransferred stocks; the final sample pool is a physical combination, unlike computational duplicate/read filtering.')
-    step('8 · Two-stage size selection and NextSeq500 PE36 loading',graph.materials['library'].state,
-         'First0.4×AMPure retains supernatant and excludes its bead-bound fraction. The following1.3×addition captures DNA on beads; its ratio-reference convention remains unassigned. Elute40 µl, select the actual loading aliquot and sequence NextSeq500 High Output paired-end36. Selected index values, acquired index-read orientation/masks and full primer landing remain unresolved.')
-    return reagent,sample
+def molecular_walkthrough(graph):
+    tagged = graph.materials['t1_tagment_product']
+    workflow = Workflow(MolecularState(tagged.label, tuple(tagged.state.rows())), track_graph=False)
+    for action, key, note in (
+        ('Recover tagged DNA from one sample', 't1_pcr_template_selected',
+         'Each of the five samples contributes its own DNA to indexing.'),
+        ('INFERRED — attach the indexed boundaries by PCR', 't1_pcr_product',
+         'The fixed v2Ad1 and v2Ad2 regions come from the cited primer families. Study index members remain unassigned.'),
+        ('Pool the independently cleaned and indexed libraries', 'balanced_pool',
+         'The balanced pool follows separate analytical checks and physical sample allocations.'),
+        ('Size-select the pool and retain the loading aliquot', 'library',
+         'Retain the first supernatant, then the second bead-bound fraction. The acquired reads come from this selected pooled library.'),
+    ):
+        material = graph.materials[key]
+        workflow.react(action, material.state.rows(), name=material.label, note=note)
+    return workflow
 
 
 def render_page():
-    from page import head,info,caveat,table
+    import seqprimers as sp
+    from page import head, info, caveat
     from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    from chemistry_validation import check_graph,Status
-    g=protocol_graph();g.require_publishable()
-    overview=(
-        '<div class="wrap" data-protocol-complete="true"><h1>Chem-map</h1>'
-        '<p>Map where a small molecule binds chromatin by recruiting adapter-loaded pA–Tn5 through antibodies. '
-        'This page follows JQ1-biotin in K562 cells, including the five-sample source preparation.</p>'
-        +info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01636-0">Yu et al., Nature Biotechnology (2023)</a>. '
-              'The publication explicitly delegates the loaded pA–Tn5 component to '
-              '<a href="https://doi.org/10.1038/s41598-021-02943-3">Hui et al. (2021), Supplementary Information</a>. '
-              'Only that component is inherited; the earlier G4 cellular assay is not substituted for Chem-map.')
-        +caveat('Whole ME-A, ME-B and phosphorylated MErev oligos are known. Occupied transposome/genome junctions, '
-                'the selected v2Ad1.x/Ad2.x index members and precise read landing remain unassembled. Their constant bodies and eight-base ordered index windows are verified from the directly cited ref40 Table1. '
-                'A passing workflow gate accounts for source operations and material fates; molecular validation remains scoped.')
-        +'<h2>How recruitment becomes a DNA library</h2>'
-        +table(('Stage','Source-defined operation','Molecular meaning'),(
-            ('Prepare cells','Fix K562 cells and allocate five 100 µl samples; bind washed ConA beads.','The selected JQ1 route uses sodium buffers. G4 and doxorubicin branches are separate.'),
-            ('Prepare probe complex','Preassemble JQ1-biotin with anti-biotin antibody.','The biotinylated drug is a small molecule, not an oligo or sequence barcode.'),
-            ('Recruit Tn5','Bind the probe complex, then a separately prepared secondary-antibody/pA–Tn5 complex.','Drug–target binding recruits the transposome. This is not direct anti-BRD4 CUT&Tag.'),
-            ('Tagment','Activate the bound transposome with MgCl₂.','Known loaded adapter classes enter nearby genomic DNA; full occupied products remain unassembled.'),
-            ('Recover and PCR','Extract each sample independently, select 21 µl of its 25 µl eluate, and amplify for ten cycles.','Q5 master-mix components come from the same physical 25 µl allocation.'),
-            ('Pool and sequence','QC each library, select balanced contributions and perform two-stage bead selection.','Only a loading aliquot is sequenced; unused sample and pool stocks remain explicit.'),
-        ))
-        +'<h2>Five-sample stock accounting</h2>'
-        +caveat('The primary recipe lists 20 µl probe + 16.7 µl antibody + 200 µl buffer, then 300 µl buffer: '
-                '536.7 µl in additive volumes, alongside a stated nominal 0.4 µM probe concentration. The secondary complex lists '
-                '2.5 µl antibody + 5 µl transposome + 200 µl buffer, then 300 µl buffer: 507.5 µl. '
-                'Five 100 µl allocations and untransferred stock remainders are retained; volume-additivity and nominal-concentration '
-                'conventions are unassigned rather than silently rounded to 500 µl.')
-        +info('The 0.4× AMPure step retains supernatant. The following 1.3× addition captures DNA on beads; its reference-volume '
-              'convention remains unassigned. The source elutes the final pool in 40 µl before a selected loading aliquot.')
-        +'<h2>Read setup</h2>'
-        +table(('Item','Declaration'),(
-            ('Platform','NextSeq500 High Output; paired-end 36 + 36 bases.'),
-            ('PCR','21 µl DNA + 25 µl NEBNext Ultra II Q5 2× mix + 2 µl of each 10 µM indexed primer; ten cycles.'),
-            ('Indices / primer landing','Ref40 v2Ad1/Ad2 constant bodies and 8-nt ordered index windows are known. Selected Chem-map members, acquired index-read orientation/masks and genomic landing geometry remain unassigned.'),
-        ))
-        +'<h2>Known loaded-adapter component</h2>'
-        +'<p>The directly delegated component source specifies 200 µl of 200 µM MErev annealed with the same amount of ME-A or ME-B. '
-        'Eight µl of each prepared duplex is mixed with 100 µl pA–Tn5 for one hour. MErev has a source-specified 5′ phosphate. '
-        'The figures below show the actual whole orders and computed 19-base-pair cores, not a completed genomic library.</p>'
-    )
-    primer_views='<h2>Source v2 indexing-primer families</h2><p>Chem-map directly cites <a href="https://doi.org/10.1038/nature14590">Buenrostro et al. (2015), original Supplementary Table1</a>. The published workbook defines v2Ad1 as P5 / an eight-base i5 window / its fixed priming foot, and v2Ad2 as P7 / an eight-base i7 window / its different fixed foot. N8 below is an unassigned selected fixed index, not random synthesis or a UMI.</p>'
-    primer_views+=''.join(panel(indexed_primer_scene(end).rows(),caption='Verified ref40 v2Ad'+end+'.x family; actual Chem-map index member unassigned')for end in ('1','2'))
-    primer_views+=panel(indexing_geometry().rows(),caption='INFERRED — fixed v2Ad1 and v2Ad2 primer sites on one filled A/B duplex class')
-    primer_views+='<p>For example, Table1 names v2_Ad1.1_TAGATCGC and orders TAGATCGC in its index window. It names v2_Ad2.1_TAAGGCGA but orders TCGCCTTA, the reverse complement, in that primer. These are ordered molecular sequences, not an automatic samplesheet convention; neither example is assigned to the five Chem-map samples.</p>'
-    primer_views+=''.join(panel(indexed_primer_scene(end,index).rows(),caption='Ref40 family example only; not a selected Chem-map study index')for end,index in (('1','TAGATCGC'),('2','TCGCCTTA')))
-    molecules=''.join('<h3>'+name+'</h3>'+panel(adapter(name).rows(),caption='Whole source oligo; other occupied complex/end states remain unassembled.')for name in ('rev','A','B'))
-    molecules+=''.join(panel(duplex(name).rows(),caption='Computed ME-'+name+'/MErev duplex from the source orders; no occupied transposome is implied.')for name in ('A','B'))
-    claims=check_graph(g)
-    audit=('<h2>Molecular validation scope</h2>'+table(('Claim status','Computed count'),tuple((s.value,str(sum(c.status==s for c in claims)))for s in Status))
-           +'<p>Local adapter-pairing claims do not establish all enzymatic transitions. The complete five-sample workflow below includes validation warnings, side fractions and untransferred stock fates.</p>')
-    return assemble_page(g,[head('Chem-map — small-molecule recruitment and DNA library preparation'),overview,
-        '<h2>Step by step</h2><p>INFERRED — the source-qualified classes below distinguish independent adapter loading and drug/antibody recruitment from tagmentation and later indexed PCR. Whole occupied transposome/genomic/repair products and actual index assignments remain unassembled.</p>',
-        *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(g),('Prepare the explicitly delegated loaded-adapter component','Five actual JQ1-biotin Chem-map samples through library pooling'))),
-        primer_views,molecules,audit,'<details><summary>Complete preparation, fractions and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_chem-map.html">Research note and source boundaries</a></p></div>'])
+    from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
 
-if __name__=='__main__':selftest()
+    g = protocol_graph()
+    plan = g.sequencing['library']
+    parts = [
+        head('Chem-map — small-molecule recruitment and DNA library preparation'),
+        '<div class="wrap" data-protocol-complete="true"><h1>Chem-map</h1>',
+        '<p>JQ1-biotin recruits adapter-loaded pA–Tn5 to chromatin through antibodies. '
+        'The selected K562 experiment generates five separately indexed libraries before pooling.</p>',
+        info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01636-0">Yu et al., Nature Biotechnology (2023)</a>. '
+             'The loaded-adapter component comes from the directly cited '
+             '<a href="https://doi.org/10.1038/s41598-021-02943-3">Hui et al. Supplementary Information</a>.'),
+        '<h2>Sequencing readout</h2><p>NextSeq 500 High Output, paired 36-base genomic reads.</p>',
+        sp.read_spec_table(
+            [sp.ReadContent(role, str(plan.read_lengths[role]), 'Genomic DNA from the size-selected pool',
+                          plan.read_uses[role]) for role in plan.acquired_roles],
+            'The fixed v2Ad1 and v2Ad2 families each carry an eight-base physical index window. '
+            'Selected index members, index acquisition and exact read entry remain unassigned.',
+        ),
+        PlanLimitationSection('library'),
+        caveat('INFERRED — local transfer and indexing classes use source-supported fixed ends. '
+               'Occupied transposome/genome junctions and complete end-repair products remain open.'),
+        '<h2>Tagged genomic DNA to the sequencing pool</h2>',
+        workflow_panel(molecular_walkthrough(g)),
+        '<details><summary>Independent ME adapter preparations and transposome loading</summary>',
+        '<p>The cited source prepares ME-A and ME-B duplexes independently with phosphorylated MErev. '
+        'The diagrams show known strands and computed 19-base-pair cores. Occupied pA–Tn5 complexes remain unresolved.</p>',
+        *(panel(duplex(name).rows(), caption='Computed ME-'+name+'/MErev duplex from the source orders')
+          for name in ('A','B')),
+        '</details>',
+        '<details><summary>Index-primer orders and conditional primer contacts</summary>',
+        '<p>Chem-map directly cites <a href="https://doi.org/10.1038/nature14590">Buenrostro et al. (2015), Supplementary Table 1</a>. '
+        'The two eight-base windows mark fixed, unassigned study indices.</p>',
+        *(panel(indexed_primer_scene(end).rows(), caption='Verified ref40 v2Ad'+end+'.x family')
+          for end in ('1','2')),
+        panel(indexing_geometry().rows(), caption='INFERRED — fixed primer sites on one filled A/B duplex class'),
+        '<p>Ref40 names v2_Ad1.1_TAGATCGC and orders TAGATCGC in its index window. '
+        'It names v2_Ad2.1_TAAGGCGA and orders the reverse complement TCGCCTTA. '
+        'These are family examples with unassigned applicability to the Chem-map samples.</p>',
+        '</details>',
+        '<details><summary>Full preparation, stock accounting and material outcomes</summary>',
+        '<p>The primary and secondary precomplex recipes sum to 536.7 µl and 507.5 µl, respectively. '
+        'The source also gives a nominal 0.4 µM primary-probe concentration. '
+        'The volume-additivity and concentration conventions remain unassigned.</p>',
+        WorkflowSection('Complete preparation and material fates'), '</details>',
+        '<p><a href="01_chem-map.html">Research note and source boundaries</a></p></div>',
+    ]
+    return assemble_page(g, parts)
+
+
+if __name__ == '__main__':
+    selftest()

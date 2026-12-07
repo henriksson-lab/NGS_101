@@ -253,9 +253,32 @@ def _olink_graph(source: str) -> ProtocolGraph:
             ((panel_pool, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
             (purified, bead_waste))
     g.discard(bead_waste, "Removed in the bead supernatant before sequencing.")
-    g.sequence(purified, SequencingPlan(
-        OLINK_LIBRARY, OLINK_SEQ_PRIMERS, ("Read 1",), {"Read 1": 66},
+    run_source = "Wik et al. 2021, Bead Purification and Sample QC; NGS (PMC8633680 JATS lines 172, 176)"
+    bioanalyzer = g.input("bioanalyzer", "Bioanalyzer High Sensitivity DNA sizing", MaterialKind.CONDITION)
+    measured = g.product("measured_library", "Panel library sizing assay", MaterialKind.QC)
+    retained = g.product("retained_library", "Panel library retained for loading",
+                         MaterialKind.LIBRARY, state=purified.state)
+    g.react("library_qc", "Check the purified library size on a separate analytical portion",
+            StepKind.SPLIT, ((purified, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+            (retained, measured), changes_molecule=False, source=run_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical sizing is separate from loading."))
+    phix = g.input("phix", "Independent PhiX Control v3 library", MaterialKind.MOLECULAR)
+    loading_view = Scene.duplex(
+        list(retained.state), label="Representative sample library before denaturation",
+        unpaired=tuple(part.name + "'" for part in retained.state if part.is_role_token()),
+    )
+    loading_view.strand("phix", [role("independent PhiX library molecules")],
+                        label="Independent PhiX control")
+    loaded = g.product("loaded_library", "Pre-denaturation Olink panel library and PhiX mixture",
+                       MaterialKind.LIBRARY, state=loading_view)
+    g.react("prepare_loading", "Mix the retained panel library with independent PhiX",
+            StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN)),
+            (loaded,), changes_molecule=False, source=run_source)
+    g.sequence(loaded, SequencingPlan(
+        retained.state, OLINK_SEQ_PRIMERS, ("Read 1",), {"Read 1": OLINK_READ_CYCLES},
         {"Read 1": "extract_and_demultiplex"}))
+    g.declare_reviewed_scope(("bioanalyzer", "measured_library", "retained_library", "library_qc",
+                              "phix", "loaded_library", "prepare_loading"), run_source)
     g.declare_reviewed_scope((
         "sample", "antibody_probes", "probe_oligos", "bind", "hybridize_probes",
         "pcr1_mix", "pcr1_mix_inventory", "extend",
@@ -319,8 +342,11 @@ spec = SimpleNamespace(
         "extract_and_demultiplex"),),
     SEQUENCING_INTRO=("A Read 1 primer binds the published Rd1SP site (bases inferred "
                       "as Illumina's standard Read 1 site). "
-                      "The NovaSeq run acquires one 66-cycle read and no separate "
-                      "index read; assay and sample identities are inline."))
+                      "The NovaSeq 6000 S1 run acquires a 66-cycle Read 1 covering all three "
+                      "inline identifiers. The bead-purified panel libraries receive an "
+                      "independent PhiX control before denaturation and loading. Individual barcode lengths "
+                      "and first and last base positions remain unassigned. The paired diagram shows "
+                      "the sample library before denaturation."))
 
 
 def protocol_graph() -> ProtocolGraph:

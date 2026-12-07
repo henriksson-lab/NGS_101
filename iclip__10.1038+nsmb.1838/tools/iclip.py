@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
+import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, revcomp, feature, panel,MolecularState,Workflow,workflow_panel,complement_segments
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -387,16 +388,51 @@ def protocol_graph():
 SOURCE_INVENTORY=('bound_rna','sap','dephosphorylate','preligation_washes_conditions','preligation_washes','l3','rna_ligase','ligate_l3','bead_release_buffer','release_complex','gel_membrane_conditions','gel_membrane','membrane_fraction','proteinase_k','recover_rna','phenol_extract_conditions','phenol_extract','aqueous450','aqueous400','rna_glycoblue','rna_precipitation_conditions','rna_precipitation','rt_primer','rt_nucleotides','anneal_rt','superscript_iii','reverse_transcribe','rnase_a','remove_rna','cdna_glycoblue','cdna_precipitation_conditions','cdna_precipitation','cdna_size_gel_conditions','cdna_size_gel','cdna_size_fraction','gel_glycogen','gel_recovery_conditions','gel_recovery','circligase','circularize','linearization_primer','anneal_bamhi','bamhi','linearize','opened_glycoblue','opened_precipitation_conditions','opened_precipitation','pcr_primer_mix','pcr_primer_components','immomix','immomix_components','pcr','g25_column','g25_pre_spin','prepare_g25','g25_desalt_conditions','g25_desalt','loading','loading_selected')
 
 
+def library_walkthrough(graph):
+    states = graph.materials
+    rna = states['rna_precipitation_retained']
+    workflow = Workflow(MolecularState('Recovered adaptor-bearing RNA', tuple(rna.state.rows())),
+                        track_graph=False)
+    workflow.react('INFERRED — copy RNA from the barcoded RT primer',
+                   _linear_scene(states['rt_hybrid'].state).rows(),
+                   name='cDNA with a random barcode and replicate identifier')
+    workflow.react('Select and recover the L2 cDNA',
+                   _linear_scene(states['gel_recovery_retained'].state).rows(),
+                   name='Size-selected cDNA after RNA removal')
+    workflow.react('INFERRED — circularize the selected cDNA', states['cdna_circle'].state,
+                   name='Circular cDNA with both identifiers preserved')
+    workflow.react('Anneal the opener and cut at the designed BamHI site',
+                   states['opened_precipitation_retained'].state.rows(),
+                   name='Recovered opened cDNA, conditional on the designed-site cut')
+    workflow.react('INFERRED — amplify and recover the desalted library',
+                   states['g25_desalt_retained'].state.rows(),
+                   name='Representative library contribution to the sequenced lane')
+    return workflow
+
+
 def render_page():
     g=protocol_graph()
+    plan = g.sequencing['replicate_lane_pool']
     return assemble_page(g,(head('iCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>iCLIP</h1>',info('König et al. 2010, <a href="https://doi.org/10.1038/nsmb.1838">Nature Structural &amp; Molecular Biology</a>. Publisher Supplementary Methods governs this selected replicate-1 post-IP preparation.'),
-    '<p>Recover crosslink-truncated cDNA by circularizing a phosphorylated RT-primer-derived molecule, reopening its internal BamHI site and amplifying with source Illumina primers. Upstream HeLa UV/RNase-I/hnRNP-C capture is represented by its actual post-IP material boundary.</p>',
-    info('INFERRED — the occupied RNA interval and source-derived cDNA reference are unassigned. Exact occupied BamHI/PCR products and acquired sequencing-primer geometry remain unassembled; conditional primer-footprint references below do not establish the whole preparation; this is a source-supported preparation, not a complete base-by-base experimental construct.'),
-    '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)), AnnotationSlot.AFTER_WORKFLOW,
-    '<h2>Source oligos</h2>',panel(l3_scene().rows(),caption='Source L3: 5′phosphate, mixed U/T notation and 3′Puromycin retained. Complete sugar partition is unassigned.'),
-    '<p>Replicate-1 RT primer: <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer: <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7: <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5: <seq>'+PCR_PRIMERS[1]+'</seq></p>',
-    '<h2>Read setup and identifiers</h2><p>The source reports Illumina GA2 sequencing with 54-nt reads. <a href="https://www.ncbi.nlm.nih.gov/sra/ERX006813">ERX006813</a> archives three runs with uniform 54-base single reads. The archive labels do not map the CA code to a specific run. The source uses a three-base random barcode and a two-base experiment identifier introduced in RT; this graph selects replicate 1 (CA). The source calls its PCR primers paired-end, which does not alone establish acquired Read 2. No separate index-read mask or exact sequencing-primer landing is invented.</p>',
-    info('Printed source values retained: the RT paragraph says 1 ml of 10 mM dNTPs, the gel paragraph says 400 ml TE, and a mixture named 6 µl lists components totaling 7 µl. These are unresolved source quantities/conventions, not silently repaired executable instructions. Replicate-2 GA/shorter primer and the mapping identifier set TG/TC/CA remain unreconciled; no changed primer is substituted.'),
+    '<p>iCLIP recovers cDNA that stops at an RNA–protein crosslink. Circularization and reopening expose the PCR handles while preserving the inline identifiers.</p>',
+    '<h2>Sequencing readout</h2>',
+    sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+        'Three-base random barcode, two-base replicate identifier and RNA-derived sequence',
+        'extract_then_include'),),
+        'Illumina GA2 single-end. The selected replicate uses CA. The exact loaded primer '
+        'and separate index acquisition remain unassigned.'),
+    '<p>The three hnRNP C replicates share one lane. The archive contains three uniform 54-base '
+    'single-end runs and leaves the CA-to-run assignment open. '
+    '<a href="https://www.ncbi.nlm.nih.gov/sra/ERX006813">ERX006813</a></p>',
+    panel(g.materials['replicate_lane_pool'].state.rows(),
+          caption='INFERRED — one representative CA-bearing library in the pool. Exact sequencing-primer landing is unassigned.'),
+    '<h2>How the library is made</h2>', workflow_panel(library_walkthrough(g)),
+    '<details><summary>Source oligos and adapter reference</summary>',
+    panel(l3_scene().rows(),caption='Source L3 retains its printed 5′ phosphate, mixed U/T and 3′ puromycin. The complete sugar partition is unassigned.'),
+    '<p>Replicate-1 RT primer <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7 <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5 <seq>'+PCR_PRIMERS[1]+'</seq></p></details>',
+    info('Source discrepancies remain unresolved. The replicate-2 RT primer has GA and a shorter arm, while the mapping section lists TG, TC and CA. The printed RT and gel methods give 1 ml and 400 ml respectively, and the components of the stated 6 µl mix total 7 µl.'),
+    '<details><summary>Detailed selected material route and conditions</summary>',
+    workflow_panel(walkthrough(g)), AnnotationSlot.AFTER_WORKFLOW, '</details>',
     '<details><summary>Full selected workflow and unresolved molecular checks</summary>',WorkflowSection('Post-IP RNA → source cDNA circle → BamHI → library'),'</details>',
     '<p><a href="01_iclip.html">Source notes and limitations</a></p></div>'))
 

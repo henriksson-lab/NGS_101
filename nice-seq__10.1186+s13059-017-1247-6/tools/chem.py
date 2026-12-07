@@ -6,7 +6,7 @@ from pcr import PCRGeometry
 import seqprimers as sp
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene, ligation_product_scene
 
 
 HISTORICAL_ADAPTER = (
@@ -51,7 +51,9 @@ FINAL_LIBRARY, SEQ_PRIMERS = nice_library()
 TITLE = 'NicE-seq — nick-translation labelling of accessible chromatin'
 NOTES = '01_nice_seq.html'
 SOURCE = '<a href="https://doi.org/10.1186/s13059-017-1247-6">Ponnaluri et al., Genome Biology (2017)</a>; downstream library reagents from the named NEBNext Ultra DNA E7370 kit.'
-SUMMARY = 'Standard-reaction illustration: Nt.CviPII nicks exposed CCD sites inside nuclei and DNA polymerase I converts each accessible nick into a tract containing biotin-dATP and/or biotin-dCTP. After random sonication and adapter ligation, streptavidin selects labelled fragments for PCR. The standard method uses a 4-µL aliquot of a 40-µL bead suspension; the remaining 36 µL has an unresolved fate in this model. The separate 25-cell branch sonicates all recovered DNA and captures it using 10 µL beads; its template handling is not substituted for this standard branch.'
+SUMMARY = ('Nt.CviPII nicks accessible chromatin, where DNA polymerase I introduces biotin-labelled '
+           'bases. The standard preparation ligates adapters to sheared fragments and then enriches '
+           'the labelled DNA on streptavidin for library PCR.')
 CAVEAT = ("<b>Published article/deposit differences.</b> The article Methods specify "
           "10 U DNA polymerase I, overnight SDS/proteinase K treatment at 65°C, and "
           "0.05% Triton X-100 in B&W washes. The authors' GSE97889 NicE-seq sample "
@@ -196,7 +198,8 @@ def protocol_graph() -> ProtocolGraph:
         note="Representative paired region; sequence, length and internal biotin positions unassigned")
     repaired = graph.product(
         "repaired_fragments", "end-repaired labelled fragments", MaterialKind.MOLECULAR,
-        state=Scene.duplex([genomic_insert], label="Representative blunt repaired genomic duplex"))
+        state=blunt_duplex_scene(Construct([genomic_insert]),
+                                 label="Representative blunt repaired genomic duplex"))
     graph.react("end_repair", "End-repair labelled fragments", StepKind.END_REPAIR,
                 ((fragments, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
                 (repaired,))
@@ -206,8 +209,8 @@ def protocol_graph() -> ProtocolGraph:
         "tailed_fragments", "dA-tailed labelled genomic fragments",
         MaterialKind.MOLECULAR,
         state=dA_tailed_scene(
-            EndPreparedDuplex(Construct([genomic_insert]), five_prime_phosphate=False,
-                              three_prime_overhang="A"),
+            dA_tail_only(Construct([genomic_insert]), top_five_prime_phosphate=None,
+                         bottom_five_prime_phosphate=None),
             label="Representative genomic duplex with opposed 3′ dA overhangs"))
     graph.react("a_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
@@ -289,7 +292,7 @@ def protocol_graph() -> ProtocolGraph:
                     aliquot.state,
                     reason="The study-specific oligos and pre-PCR adapter-ligated template geometry remain unresolved."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR does not consume internally biotinylated bead-bound originals; source-specific recovery after amplification is unassigned."))
-    graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
+    graph.sequence(library, SequencingPlan(library=library.state, acquired_roles=("Read 1", "Read 2"),
                             read_uses={"Read 1": "include", "Read 2": "include"},
                             limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope((
@@ -304,5 +307,5 @@ def protocol_graph() -> ProtocolGraph:
     return graph.require_publishable()
 
 ACQUIRED_ROLES=("Read 1","Read 2")
-READ_SPECS=(sp.read_spec("Read 1",None,"Sourcepaired-end genomic read; native length/entry unassigned","include"),
+READ_SPECS=(sp.read_spec("Read 1", None, "Genomic read from one end of the paired library fragment", "include"),
             sp.read_spec("Read 2", None, "Opposite genomic read; native length and entry unassigned", "include"))

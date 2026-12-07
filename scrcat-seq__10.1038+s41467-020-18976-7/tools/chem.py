@@ -91,18 +91,19 @@ TSS_LIBRARY = Construct(_p5_end() + [
 ] + _p7_end(), name="scRCAT-seq TSS-end molecule")
 
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
-TES_PRIMERS = sp.standard_primers(TES_LIBRARY)
-TSS_PRIMERS = sp.standard_primers(TSS_LIBRARY)
+TES_PRIMERS = tuple(p for p in sp.standard_primers(TES_LIBRARY) if p.role in READ_LENGTHS)
+TSS_PRIMERS = tuple(p for p in sp.standard_primers(TSS_LIBRARY) if p.role in READ_LENGTHS)
 FINAL_LIBRARIES = (
     ("TES-end molecules", TES_LIBRARY, TES_PRIMERS,
      "Derived from the printed RT and index primers. Read 1 crosses the capture tag, UMI, "
      "cell barcode and oligo(dT); Read 2 enters the transcript from the Tn5 end toward the poly(A).",
-     "Standard Nextera primer sites are computed on the derived molecule; the paper states only "
-     "Illumina X Ten PE150."),
+     "Standard Nextera primer sites are computed on the derived molecule. The reported "
+     "X Ten PE150 setting specifies the biological reads. The physical sample-index "
+     "segments are present in the PCR product, with index acquisition unassigned."),
     ("TSS-end molecules (same library)", TSS_LIBRARY, TSS_PRIMERS,
      "Read 1 begins with the printed TSS tag (capture tag, ACAT, GGG) and then the transcript 5′ end. "
      "The Methods tag carries no UMI or cell barcode (see discrepancy notice).",
-     "Same physical library and primers as the TES-end molecules."),
+     "This class is present in the same physical pool and uses the same paired-end readout."),
 )
 CAVEAT = ("Both end molecules are assembled from the printed primers and TSS read tag; the mosaic "
           "end on the P7 side is inferred from the Nextera XT kit (not inspected). The Smart-seq2 "
@@ -280,8 +281,8 @@ def protocol_graph():
                              METHODS + "; Fig. 1a legend")
     g.sequence(pool, SequencingPlan(
         library=TES_LIBRARY, primers=TES_PRIMERS,
-        acquired_roles=tuple(p.role for p in TES_PRIMERS), read_lengths=READ_LENGTHS,
-        limitation="Illumina X Ten PE150 (Methods); the primer set and index-read cycles are not stated, "
+        acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS,
+        limitation="Illumina X Ten PE150 (Methods); loaded primer identities and index acquisition are unassigned, "
                    "so standard Nextera primer landing is computed on the representative TES class in the pooled library."))
 
     g.annotate(SourceDiscrepancy(

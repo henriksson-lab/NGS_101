@@ -140,7 +140,9 @@ SUMMARY = ("A tetrameric Tn5 complex inserts a biotinylated two-ME linker across
            "and rolling-circle amplification recover the linked pair without Hi-C proximity ligation.")
 CAVEAT = ("The local linker duplex follows printed Bio67F/67bpR; the former repeated-ME orientation was a repository error. This graph traces the NlaIII aliquot; the source's parallel MluCI aliquot is not reconstructed. INFERRED — contact-circle flanks and RCA traversal represent a selected path through the heterogeneous experimental products.")
 FINAL_CAPTION = "PCR-completed Nextera-compatible molecule copied from a circularized TrAC contact product."
-SEQUENCING_INTRO = "Paired reads enter the two genomic ends represented in the amplified circle; dual indexes come from N5xx/N7xx PCR primers."
+SEQUENCING_INTRO = ("The reported HiSeq 2500 paired reads enter opposite genomic regions in the "
+                    "selected library model. The printed N5xx/N7xx primers install two physical "
+                    "indexes; the diagram shows compatible index primer sites.")
 
 
 def oligos():
@@ -259,7 +261,7 @@ def protocol_graph():
     release = graph.input("capture_elution", "Source SDS elution buffer", MaterialKind.CONDITION)
     pk = graph.input("capture_proteinase", "Source Proteinase K", MaterialKind.CATALYST)
     released = graph.product("released_capture_dna", "Released DNA and associated material",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=washed.state)
     residual_beads = graph.product("capture_residual_beads", "Bead fraction after DNA elution",
                                    MaterialKind.MOLECULAR)
     graph.react("elute_capture", "Release captured DNA with SDS and Proteinase K", StepKind.EXTRACTION,
@@ -268,13 +270,15 @@ def protocol_graph():
     graph.mark_terminal(Terminal(residual_beads.id, Disposition.UNRESOLVED,
                                  "Residual bead-associated material outside the recovered eluate."))
     solvent = graph.input("capture_extraction_solvent", "Source phenol-chloroform", MaterialKind.CONDITION)
-    aqueous = graph.product("capture_aqueous_dna", "Aqueous DNA fraction", MaterialKind.MOLECULAR)
+    aqueous = graph.product("capture_aqueous_dna", "Aqueous DNA fraction",
+                            MaterialKind.MOLECULAR, state=released.state)
     organic = graph.product("capture_extraction_waste", "Excluded extraction fraction", MaterialKind.WASTE)
     graph.react("extract_capture_dna", "Recover the aqueous DNA fraction", StepKind.CLEANUP,
                 ((released, InputRole.TEMPLATE), (solvent, InputRole.CONDITION)), (aqueous, organic))
     graph.discard(organic, "Excluded organic and interphase material.")
     ethanol = graph.input("capture_precipitation_ethanol", "Source ethanol", MaterialKind.CONDITION)
-    eluted = graph.product("eluted", "Recovered DNA for circularization", MaterialKind.MOLECULAR)
+    eluted = graph.product("eluted", "Recovered DNA for circularization",
+                           MaterialKind.MOLECULAR, state=aqueous.state)
     precip_waste = graph.product("capture_precipitation_waste", "Excluded precipitation fraction",
                                  MaterialKind.WASTE)
     graph.react("recover_capture_dna", "Recover captured DNA by ethanol precipitation", StepKind.CLEANUP,
@@ -374,8 +378,11 @@ def protocol_graph():
                 ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (final, offsize))
     graph.discard(offsize, "outside recovered E-gel size interval")
     graph.sequence(final, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS)))
+        library=final.state, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        limitation="Published Methods report paired-end HiSeq 2500 sequencing after gel recovery. "
+                   "The acquired read lengths and index-read settings remain unassigned."))
     graph.declare_reviewed_scope((
         "chromatin", "bivalent_linker", "tetrameric_tn5", "bivalent_tagmentation",
         "four_base_cutter", "digest", "streptavidin", "capture", "t7_ligase",

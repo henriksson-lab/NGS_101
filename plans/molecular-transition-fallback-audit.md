@@ -7216,3 +7216,13 @@ only where the run source establishes them. For processed reads that
 exclude technical bases, record the raw layout and the processing boundary
 separately. Continue checking source-supported local contacts before
 expanding an inferred library drawing.
+
+### Checkpoint 13300 trace the sequenced material through final handling
+
+The molecular pixelation graph carries the retained library through QC
+and represents PhiX as an independent molecule at loading. Use the same
+trace in this batch: identify the selected library, follow it through
+cleanup and any aliquot split, and check that the readout uses the
+resulting state. Fold unchanged handling in the first view and give
+independent controls and production routes their own labelled views.
+If primer contact is conditional, qualify it on the displayed library.

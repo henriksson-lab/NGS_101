@@ -48,8 +48,9 @@ PCR = PCRGeometry.exact(
     statement="Both cited methods use v1.5. The forward primer adds the flow-cell "
               "extension, while the reverse primer already matches the copied adapter end. "
               "The geometry shows the duplex after the first cDNA-copying cycle.")
-FINAL_CAPTION = ('Each RNase footprint or control branch gives a separate DSN-normalized '
-                 'library. The v1.5 construct is reconstructed from the cited methods and vendor guide.')
+FINAL_CAPTION = ('INFERRED — conditional v1.5 layout of the retained DSN-normalized library. '
+                 'Each footprint or control branch produces a separate library. The open workflow '
+                 'follows the RNA isolated from the single-strand-specific RNase footprint.')
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
@@ -231,7 +232,7 @@ def protocol_graph():
         g.react(f"{p}_dsn_step", "Deplete rapidly re-annealing abundant duplexes with DSN",
                 StepKind.DIGESTION, ((raw, InputRole.TEMPLATE), (dsn, InputRole.CATALYST)),
                 (library,))
-        g.sequence(library, SequencingPlan(
+        g.sequence(library, SequencingPlan(library=library.state,
             limitation="Run-specific trimming and adapter assignments remain open for the defining study.",
             acquired_roles=("Read 1",), read_lengths={"Read 1": READ_LENGTH},
             read_uses={"Read 1": "include"}))

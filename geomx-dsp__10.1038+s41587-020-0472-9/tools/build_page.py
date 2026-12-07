@@ -7,5 +7,7 @@ import chem as P
 from batch_page import render
 OUT = H.parent / "geomx-dsp.html"
 if __name__ == "__main__":
-    OUT.write_text(render(P), encoding="utf-8")
+    OUT.write_text(render(P, compact_first_view=True, link_readout=True,
+                          collapse_precursors=True, first_view=(("library", "tags"),)),
+                   encoding="utf-8")
     print(f"wrote {OUT}")

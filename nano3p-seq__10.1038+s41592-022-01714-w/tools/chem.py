@@ -10,15 +10,20 @@ from nano3p_chem import R_RNA,D_DNA,COMPA_DNA,oligos
 TITLE='Nano3P-seq — Nanopore3′-end capture'
 NOTES='01_nano3p_seq.html'
 SOURCE='Begik et al., Nature Methods(2023), <a href="https://doi.org/10.1038/s41592-022-01714-w">doi:10.1038/s41592-022-01714-w</a>; published Methods and SupplementaryProtocol.'
-SUMMARY='TGIRT starts on an RNA/DNA duplex and template-switches onto native RNA3′ends; CompA provides a local duplex/A-overhang end for PCR-free AMX ligation.'
-CAVEAT='Selected Methods route uses50ngRNA/1µLTGIRT and100µL AMX ligation. Source100ng/2µLTGIRT and smaller supplementary ligation are distinct alternatives. Native RNA and blocked starterRNA persist through RT until RNase; cDNA remains single stranded apart from CompA-bound handle. The single AMX 3′ dT end is inferred from the published CompA A overhang and the historical SQK-DCS109 end-prep/ligation protocol. The motor-adapter body and opposite strand junction remain unresolved.'
+SUMMARY=('TGIRT copies native RNA starting at its 3′ end. CompA forms a short duplex '
+         'at the cDNA handle for PCR-free motor-adapter ligation.')
+CAVEAT=('The AMX 3′ dT is inferred from the published CompA 3′ dA and the historical '
+        'SQK-DCS109 protocol. The motor-adapter body and opposite-strand junction remain unresolved.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 FINAL_CAPTION='PCR-free cDNA contains the actual D_DNA handle and RNA-derived copy. The inferred AMX 3′ dT forms the sequenced-strand junction to the D_DNA handle.'
 SEQUENCING_MECHANISM='nanopore_motor'
 MOTOR_ADAPTER_NAME='SQK-DCS109 AMX motor adapter'
 READ_LENGTHS=None
-SEQUENCING_INTRO="The selected article Methods route uses MinION R9.4.1 with MinKNOW 3.5.5 and variable-length nanopore reads."
+SEQUENCING_INTRO=("The article Methods report Flongle or MinION R9.4.1 flow cells "
+                  "with MinKNOW 3.5.5. In the proposed physical read direction, "
+                  "the motor feeds cDNA from the starter handle into the copy of the "
+                  "native RNA’s 3′ end. The first base retained after processing is unassigned.")
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='The exact AMX motor-adapter body and opposite strand junction remain unresolved.'
 
@@ -118,7 +123,7 @@ def protocol_graph():
                                 MaterialKind.CONDITION, source=loading_source)
     loading_beads = g.input('loading_beads', 'Flow-cell loading beads',
                             MaterialKind.CONDITION, source=loading_source)
-    flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 flow cell on MinION for the selected article route',
+    flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 Flongle or MinION flow cell',
                         MaterialKind.CONDITION, source=loading_source)
     mix = g.product('loading_mix', 'Purified AMX-bearing library in the loading mixture',
                     MaterialKind.LIBRARY, state=lib.state, inferred=True)

@@ -1,6 +1,7 @@
 """Source-owned fragmented, random-nonamer SHAPE-MaP preparation."""
 from chemdraw import Construct, Scene, Segment, feature
 import illumina as il
+import seqprimers as sp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import (ProtocolGraph, MaterialKind as M, InputRole as I,
@@ -16,7 +17,16 @@ CAVEAT = 'The 16S rRNA sequence window shows reference positions 20–39 from th
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SHOW_READ_CONTENT = False
-SEQUENCING_ENDING = 'The source names MiSeq or HiSeq. Exact run lengths and primer sites remain unassigned. Demultiplexing, quality trimming (retain reads ≥25 nt after Q10 trimming), alignment and mutation counting are computational operations; they do not physically purify the library.'
+SEQUENCING_ENDING = ('The fragmented preparation was sequenced on MiSeq or HiSeq. '
+                     'Platform assignment, run lengths and primer sites remain open '
+                     'for the illustrated 16S rRNA library.')
+READ_SPECS = (sp.read_spec(
+    'Sequencing output', 'unassigned',
+    'cDNA reads carry reverse-transcription mutations used to measure 16S rRNA reactivity.',
+    'include'),)
+READ_SPECS_NOTE = ('The processing method retains reads with at least 25 bases after quality '
+                   'trimming at Q10. In the random-nonamer route it excludes ten bases '
+                   'at the 3′ end from mutation counting. These are processing boundaries.')
 
 
 # Model-RNA supplement, model_RNAs_DATA/16S.1m7.map, rows 20–39, sequence column.
