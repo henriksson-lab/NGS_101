@@ -129,8 +129,25 @@ def protocol_graph():
  geo=AdapterLigationGeometry.unavailable(
      "The annealed decoding strand receives the probe. The bead DNA supplies the template; "
      "the probe orders, docking register and occupied bond remain open.",dec.state,probe.state)
- dec=op("decode_ligate","Ligate SOLiDprobe onto annealed decoder strand; image",StepKind.LIGATION,((dec,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),decoding_scene("ligated SOLiDprobe"),geometry=geo)
- buffer=inp("cleave_buffers","SOLiDbuffersC/B cleave fluorophore; bufferF washes",MaterialKind.CONDITION)
+ ligation_mixture = decoding_scene("ligated SOLiD probe")
+ ligation_mixture.strand("Flow-cell solution", [role("Possible unbound probes and ligation reagents")])
+ dec=op("decode_ligate","Ligate SOLiD probe onto annealed decoder strand; image",StepKind.LIGATION,
+        ((dec,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),
+        ligation_mixture,geometry=geo)
+ puck_source = "Associated NIHMS1036108 Slide-seq Supplementary Materials, Puck sequencing"
+ retained_decoder = out("decode_on_puck", "Probe-bearing decoding strands retained on the puck",
+                        decoding_scene("ligated SOLiD probe"))
+ returned_mix = out("decode_returned_mix", "Ligation mixture returned to its original reservoir")
+ g.react("return_ligation_mix", "Return the ligation solution to the reservoir",
+         StepKind.SPLIT, ((dec,InputRole.TEMPLATE),), (retained_decoder,returned_mix),
+         changes_molecule=False,source=puck_source)
+ g.mark_terminal(Terminal(returned_mix.id,Disposition.UNRESOLVED,
+                          "The source reuses the mix in later ligations; its fate beyond the represented cycle is open."))
+ dec=clean("decode_post_ligation_wash","Wash the retained decoding strand with SOLiD buffer F",
+           retained_decoder)
+ g.declare_reviewed_scope(("return_ligation_mix","decode_post_ligation_wash_selection",
+                           "decode_post_ligation_wash"),puck_source)
+ buffer=inp("cleave_buffers","SOLiD buffers C and B for fluorophore cleavage",MaterialKind.CONDITION)
  dec=op("decode_cleave","Cleave fluorophore; repeat probe ligation for optical decoding",StepKind.CHEMICAL_CONVERSION,((dec,InputRole.TEMPLATE),(buffer,InputRole.CONDITION)),decoding_scene("probe cleavage products; exact residue state unassigned"))
  dec=clean("decode_strip","80%formamide strip10min and instrument-buffer flow; repeat primers",dec,bead_scene())
  rna=inp("tissue_rna","independent tissue RNA;6×SSC15min capture",MaterialKind.MOLECULAR)

@@ -1,4 +1,6 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
+from copy import deepcopy
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene, ligation_product_scene
@@ -204,8 +206,13 @@ def protocol_graph():
     precursor.anneal("insert complement", (opposite,), to="ligated fragment",
                      pair=(opposite.name, insert.name), label="Paired insert window")
     precursor.note("insert complement", "Only the insert duplex is shown. Both adapter ends remain unresolved.")
-    adapted = graph.product("adapted_dna", "duplex-UMI adapter-ligated DNA",
-                            MaterialKind.MOLECULAR, state=precursor)
+    ligation_mix = deepcopy(precursor)
+    ligation_mix.strand("reaction companions", [
+        Segment("Unassigned companion material", "[free adapter, unligated DNA and reaction material]",
+                placeholder=True),
+    ])
+    adapted = graph.product("adapted_dna", "Duplex-UMI adapter-ligated DNA in the reaction mixture",
+                            MaterialKind.MOLECULAR, state=ligation_mix)
     graph.react("adapter_ligation", "Ligate custom duplex-UMI adapters in the step 4 mix",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
@@ -227,7 +234,7 @@ def protocol_graph():
         "separate end modification carried by the repaired fragment.",
         state=after))
     adapted_clean = _cleanup(graph, "ligation_cleanup", "1.2X Ampure cleanup after ligation",
-                             adapted, "purified adapter-ligated DNA", reviewed)
+                             adapted, "purified adapter-ligated DNA", reviewed, state=precursor)
     forward = graph.input("pcr_forward", "custom duplex-library PCR forward primer (sequence unassigned)",
                           MaterialKind.OLIGO)
     reverse = graph.input("pcr_reverse", "custom duplex-library PCR reverse primer (sequence unassigned)",

@@ -280,7 +280,7 @@ def add_library_boundary(graph, arm, recovered):
     graph.react(arm + '_library_prep', f'Amplify the library for {PCR_CYCLES} cycles', S.PCR,
                 ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (mix, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
-                    cdna.state, reason='The library PCR starts from the selected template-switched cDNA preparation. '
+                    cdna.state, reason='The library PCR starts from cDNA copied from the adapted RNA by the retained RT primer. '
                                       'The reviewed guide identifies primer roles, but the study-selected '
                                       'kit orders and founding contacts remain open.'), source=guide)
     graph.declare_reviewed_scope(
@@ -307,7 +307,8 @@ def add_library_boundary(graph, arm, recovered):
     graph.discard(rejected, 'Excluded by gel purification; recovery and size range unassigned.')
     loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY,
                             state=retained.state)
-    stock = graph.product(arm + '_library_stock', 'Remaining purified library stock', K.LIBRARY)
+    stock = graph.product(arm + '_library_stock', 'Remaining purified library stock', K.LIBRARY,
+                          state=retained.state)
     graph.react(arm + '_load_allocation', 'Take the sequencing contribution',
                 S.SPLIT, ((retained, R.TEMPLATE),), (loading, stock))
     graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))

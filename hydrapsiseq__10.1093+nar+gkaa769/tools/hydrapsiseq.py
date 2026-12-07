@@ -93,6 +93,9 @@ def three_prime_ligation_product(*, primed=False, five_prime=False):
     sc.strand('ligated fragment', parts,
               label='INFERRED 3′-adaptor junction on the selected RNA fragment', mod3='NH₂')
     sc.junction('ligated fragment', UPSTREAM.name, adapter.name, 'RNA 3′ end–adapter junction')
+    sc.strand('possible excess 3′ adapter', [
+        role('Unincorporated 3′ adaptor and any associated primer; occupancy unassigned'),
+    ], label='Separate reaction companion')
     if primed:
         primer = Segment('SR RT primer family reference', SR_RT_PRIMER, inferred=True)
         sc.anneal('SR RT primer', [primer], to='ligated fragment', pair=(primer.name, adapter.name))
@@ -239,8 +242,10 @@ def protocol_graph():
             (primed, carried_primer),source=guide + '; ' + SR_OLIGO_REFERENCE)
     finishing_guide = ('NEB E7300/E7330 manual v3.0 (November 2015), pp. 6–7. '
                        'Conditional family reference; exact study revision remains unassigned.')
+    adapter5_view = Scene()
+    adapter5_view.strand('5′ adapter stock', (role('Historical strand order and ligating end unassigned'),))
     adapter5 = g.product('kit_5prime_adapter', '5′ adapter contribution of the reference kit',
-                         MaterialKind.ADAPTER)
+                         MaterialKind.ADAPTER, state=adapter5_view)
     ligase5 = g.product('kit_5prime_ligase', '5′ ligation enzyme mix contribution', MaterialKind.CATALYST)
     rt = g.product('kit_reverse_transcriptase', 'Reverse-transcriptase contribution', MaterialKind.CATALYST)
     forward = g.product('kit_pcr_forward', 'Kit universal PCR primer class', MaterialKind.OLIGO)
@@ -258,7 +263,7 @@ def protocol_graph():
                                 (ligase5, InputRole.CATALYST)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 'The guide specifies a 5′ ligation. Study-specific adapter and joined ends remain open.',
-                primed.state), source=finishing_guide)
+                primed.state, adapter5.state), source=finishing_guide)
     conditional_rna = Construct(adapted.state.strands['ligated fragment'].segs,
                                name='Conditional doubly adapted RNA')
     reference_copy = PrimerExtension(

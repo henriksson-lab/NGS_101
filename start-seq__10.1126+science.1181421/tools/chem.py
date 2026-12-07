@@ -137,13 +137,17 @@ def protocol_graph():
         insert = role("Variable source RNA")
         linked3_view = molecule(kind + " 3′-linked RNA", (insert, linker3),
                                 junctions=((insert.name, linker3.name, "RNA 3′–linker 5′ junction"),))
+        ligation_mix = deepcopy(linked3_view)
+        ligation_mix.strand("Other ligation material", [
+            role("Possible unligated RNA, free linker and reaction companions"),
+        ])
         linked3 = product('linked3', '3′-linker-bearing RNA and co-carried reaction products',
-                          scene=linked3_view)
+                          scene=ligation_mix)
         react('ligate3', 'Ligate the branch-specific 3′ linker', StepKind.LIGATION,
               ((enriched, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
                (ligase3, InputRole.CATALYST)), (linked3,), geometry=geometry3)
         cleanup=reagent('post_ligation_gel','gel purification after 3-prime ligation',MaterialKind.SELECTION)
-        clean=product('clean_linked3','gel-purified 3-prime-linked RNA',scene=linked3.state)
+        clean=product('clean_linked3','gel-purified 3-prime-linked RNA',scene=linked3_view)
         gel_waste=product('post_ligation_excluded','gel-excluded material; composition unassigned',MaterialKind.WASTE)
         react('purify_linked3','Gel-purify the 3′-linker product',StepKind.CLEANUP,
               ((linked3,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(clean,gel_waste))

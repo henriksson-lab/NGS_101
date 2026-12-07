@@ -83,12 +83,11 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     g.react(prefix + 'kit_anneal', 'Hybridize the RT primer before 5′ adapter ligation',
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
             (annealed, carried_primer), source=guide)
-    adapted_view = None
+    adapted_view = Scene()
     if "nm" in annealed.state.strands:
         selected = annealed.state.strands["nm"]
         blocked = annealed.state.strands["n"]
         donor_body = role("5′ adapter body; exact oligo open", inferred=True)
-        adapted_view = Scene()
         adapted_view.strand("nm", (donor_body, *selected.segs), mod3=selected.mod3,
                             label="INFERRED — conditional 5′ and 3′ adapter-bearing RNA")
         adapted_view.junction("nm", donor_body.name, selected.segs[0].name,
@@ -97,8 +96,14 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                               "Retained conditional RNA-to-3′ adapter junction")
         adapted_view.strand("n", blocked.segs, mod5=blocked.mod5, mod3=blocked.mod3,
                             label="Susceptible RNA class; ligation occupancy at 5′ is unassigned")
+    else:
+        retained = next(iter(annealed.state.strands.values()))
+        adapted_view.strand("retained control preparation", retained.segs,
+                            label="Untreated-input molecules after the reference 5′ ligation")
+        adapted_view.note("retained control preparation",
+                          "The dual-adapter control class is expected. Exact end assignments and occupancy remain open.")
     adapted = g.product(prefix + 'kit_adapted', 'Selected dual-adapter RNA and residual reaction material',
-                        K.MOLECULAR, state=adapted_view, inferred=adapted_view is not None)
+                        K.MOLECULAR, state=adapted_view, inferred=True)
     priming_component = g.product(prefix + 'kit_ligated_rt_primer',
                                   'RT primer carried through the 5′ ligation', K.OLIGO,
                                   state=carried_primer.state, source=guide)

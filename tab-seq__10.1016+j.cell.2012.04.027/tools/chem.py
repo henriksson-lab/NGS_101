@@ -215,7 +215,7 @@ def protocol_graph():
      'placement of methylated bases remain symbolic in this reference.',
      wgbs_rev_b_contact(sealed=True)))
  prepared=clean(g,'wgbs_gel',ligated,
-                'INFERRED — gel-purify adapter-ligated molecules before bisulfite')
+                'H1 reference — recover ligated fragments with 200–600 bp inserts by 2% agarose gel before bisulfite')
  g.declare_reviewed_scope(('wgbs_repair_mix','wgbs_repair','wgbs_tail_mix','wgbs_tail',
                            'wgbs_adapter','wgbs_ligase','wgbs_ligate','wgbs_gel_reagent','wgbs_gel'),
                           H1_LIBRARY_SOURCE)

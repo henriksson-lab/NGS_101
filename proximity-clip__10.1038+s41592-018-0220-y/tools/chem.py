@@ -296,8 +296,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('intact_oligo_stock', 'intact_oligo_inventory'), e7530_reference)
     ligase = g.input('intact_ligase', 'Ligase mix for adapter attachment',
                      K.CATALYST, inferred=True, source=e7530_reference)
+    adapted_view = Scene.duplex([insert], label='Selected cDNA interior after comparator ligation')
+    adapted_view.note('top', 'The adapter bodies and sealed junctions remain unassigned.')
     adapted = g.product('intact_adapted', 'Adapter ligation mixture, exact complexes unassigned',
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, state=adapted_view, inferred=True)
     g.react('intact_ligate', 'INFERRED — ligate adapters to the prepared cDNA', S.LIGATION,
             ((ready, R.TEMPLATE), (adaptor, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(
@@ -370,11 +372,14 @@ def protocol_graph():
         statement = ('Supplementary Table 1 5′ RNA adapter supplies its 3′ ligating end in step 94.'
                      if five_prime else 'Steps 84–87 identify the preadenylated 5′ donor. '
                      'The exact variant sequence and distal end remain unassigned.')
-        geometry = AdapterLigationGeometry.known('single-strand', adapter_state,
-                                                 statement=statement)
         mix=g.input(key+'_mix','Source3ligation DMSO/bufferwithoutATP and32P19/35marker aliquot' if key=='ligate3' else 'Source5ligation DMSO/bufferwithATP; ATPpartofactualbuffersupply',K.MOLECULAR)
         heat=g.input(key+'_heat_condition','SourceRNA+adapter+mix90C1minthentoice BEFOREaddingligase',K.CONDITION)
-        warmed=g.product(key+'_heated_rna','SameRNA/mix material afterheating; marker/reagentcarryoverunassigned',K.MOLECULAR);warm_adapter=g.product(key+'_heated_adapter','Samecopresentadapter afterheat, notfreshaddition',K.ADAPTER)
+        warmed = g.product(key + '_heated_rna', 'Footprint RNA in the heated ligation preparation',
+                           K.MOLECULAR, state=x.state)
+        warm_adapter = g.product(key + '_heated_adapter', 'Same adapter in the heated preparation',
+                                 K.ADAPTER, state=adapter.state)
+        geometry = AdapterLigationGeometry.known('single-strand', warm_adapter.state,
+                                                 statement=statement)
         g.react(key+'_heat','SourcecopresentRNA/adapterdenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(mix,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,warm_adapter))
         cat=g.input(key+'_enzyme',enzyme,K.CATALYST);out=g.product(key+'_product','Source adapter-ligated footprint population plus unligated/carryover molecules',K.MOLECULAR)
         ligated_scene = ligated_footprint_scene() if five_prime else three_prime_ligation_product()

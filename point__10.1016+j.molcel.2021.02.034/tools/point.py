@@ -340,9 +340,16 @@ def seq_graph():
                 "The guide identifies the adapter family and order of operations. Native adapter "
                 "member, contact and closed junction remain unresolved.", ready.state, diluted.state))
     precursor_region = Scene()
+    retained_insert = ligated.state.strands["top"].segs[1:-1]
+    opposite_insert = ligated.state.strands["bottom"].segs[1:-1]
     precursor_region.strand("cDNA precursor", [
-        READ1_INTERVAL, role("nascent RNA-derived cDNA and junctions"), role("opposite adapter arm"),
+        READ1_INTERVAL, *retained_insert, role("opposite adapter arm"),
     ], label="Representative USER-opened cDNA strand interval")
+    precursor_region.anneal(
+        "retained cDNA complement", opposite_insert, to="cDNA precursor",
+        pair=(opposite_insert[-1].name, retained_insert[0].name),
+        label="Paired cDNA interior survives guide-reference adapter opening",
+    )
     opened = g.product("kit_opened", "USER-treated directional cDNA and reaction products",
                        K.MOLECULAR, state=precursor_region, inferred=True, source=VENDOR)
     g.react("kit_user_open", "INFERRED — add USER directly to the ligation mixture", S.DIGESTION,
@@ -350,7 +357,7 @@ def seq_graph():
     purification = g.input("kit_prepare_beads", "Kit-reference post-ligation SPRI cleanup",
                             K.SELECTION, source=VENDOR)
     precursor = g.product("kit_precursor", "Recovered adapter-bearing directional cDNA for PCR",
-                          K.MOLECULAR, state=precursor_region, inferred=True)
+                          K.MOLECULAR, state=opened.state, inferred=True)
     kit_reject = g.product("kit_reject", "Excluded pre-PCR cleanup fractions", K.WASTE)
     g.react("kit_prepare", "INFERRED — recover the USER-treated library precursor", S.CLEANUP,
             ((opened, R.TEMPLATE), (purification, R.SELECTION)), (precursor, kit_reject),

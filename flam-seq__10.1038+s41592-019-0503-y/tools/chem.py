@@ -108,7 +108,7 @@ def first_strand_reference():
 def tso_scene():
     sc=Scene();sc.strand('tso',[Segment('5prime iso-dC iso-dG iso-dC','[iso-dC][iso-dG][iso-dC]',placeholder=True,note='Physical noncanonical bases, not ordinary CGC'),Segment('TSO DNA body',TSO_BODY),Segment('terminal RNA GGG','GGG',note='Physical riboguanosines rGrGrG')]);return sc
 
-def blunt_reference(*, adapter=False, ligated=False):
+def blunt_reference(*, adapter=False, ligated=False, show_companions=True):
     """Regional paired interval at a source-supported blunt junction."""
     insert = role('end-repaired cDNA interval; bases unassigned')
     stem = role('adapter duplex stem interval; bases unassigned')
@@ -126,7 +126,8 @@ def blunt_reference(*, adapter=False, ligated=False):
                            text='flush adapter end; base and terminal chemistry unassigned')
     elif ligated:
         scene.junction('top',insert.name,stem.name,'sealed local blunt junction')
-        scene.strand('other',[role('unligated and partly ligated molecules may coexist')])
+        if show_companions:
+            scene.strand('other',[role('unligated and partly ligated molecules may coexist')])
     else:
         scene.ligation_end('top',insert.name,kind='blunt',polarity='3-prime',owner='substrate',
                            text='flush repaired cDNA end')
@@ -316,8 +317,23 @@ def protocol_graph():
                 'blunt',x.state,adapter_scene,
                 statement='Published Supplementary Protocol names end-repaired DNA and Annealed Blunt Adapter. '
                           'The diagram establishes flush local ends; adapter sequence and complete hairpin structure remain open.'))
-    x=ligated
-    x=op(g,'exo',x,'SourceExoIIIandVII37C60min',S.DIGESTION,reagent='ExonucleasesIII/VII',product='Sourceexonuclease-treatedSMRTbellpreparationplusdegradedDNAfragments/freeadapters/reagents; noinstantdiscard')
+    cleanup_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 11–22'
+    heat = g.input('smrt_ligase_inactivation', '65 °C ligase inactivation following ligation',
+                   K.CONDITION, source=cleanup_source)
+    cooled = g.product('smrt_heat_treated', 'Heat-treated SMRTbell ligation mixture',
+                       K.MOLECULAR, state=ligated.state)
+    g.react('inactivate_smrt_ligase', 'Heat-inactivate the ligase before exonuclease treatment',
+            S.THERMAL_TREATMENT, ((ligated,R.TEMPLATE),(heat,R.CONDITION)), (cooled,),
+            source=cleanup_source, changes_molecule=False)
+    exo3 = g.input('smrt_exonuclease_iii', 'Exonuclease III', K.CATALYST, source=cleanup_source)
+    exo7 = g.input('smrt_exonuclease_vii', 'Exonuclease VII', K.CATALYST, source=cleanup_source)
+    x = g.product('exo_product', 'Selected treated SMRTbell class and remaining reaction companions',
+                  K.MOLECULAR, state=blunt_reference(ligated=True, show_companions=False))
+    g.react('exo', 'Treat the ligation mixture with exonucleases III and VII',
+            S.DIGESTION, ((cooled,R.TEMPLATE),(exo3,R.CATALYST),(exo7,R.CATALYST)), (x,),
+            source=cleanup_source)
+    g.declare_reviewed_scope((heat.id, 'inactivate_smrt_ligase', exo3.id, exo7.id, 'exo'),
+                             cleanup_source)
     x=clean(g,'smrt_clean1',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
     x=clean(g,'smrt_clean2',x,'Source repeatedAMPurecleanup/elute11ulEB')
     smrt_qc_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation step 23'
@@ -352,7 +368,7 @@ def protocol_graph():
     annealing_buffer = g.input('primer_bind_reagent', 'Primer Buffer v2 and water', K.CONDITION)
     annealed = g.product('primer_bind_product',
                          'Primer-annealed template mixture; primer footprint and occupancy unresolved',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=x.state)
     g.react('primer_bind', 'Anneal conditioned sequencing primer to the cleaned library', S.HYBRIDIZATION,
             ((x, R.TEMPLATE), (conditioned, R.STRUCTURAL), (annealing_buffer, R.CONDITION)),
             (annealed,), source=f'{setup_source}, steps 4–5')

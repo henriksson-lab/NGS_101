@@ -156,8 +156,15 @@ def protocol_graph():
  user=inp("user","USER37°C2h")
  released=out("released","actual USER-released cDNA; exact5′boundary unassigned",cdna_scene());remnant=out("bead_remnants","bead-linked dU cleavage fragments; recovery unassigned",None)
  g.react("release","Cleave dU5release tract",StepKind.DIGESTION,((cdna,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(released,remnant));g.mark_terminal(Terminal(remnant.id,Disposition.UNRESOLVED,"Chemical cleavage is not an asserted physical discard; downstream bead-remnant recovery unassigned."))
+ transfer_source = "Vickovic et al. HDST Methods; Jemt et al. 2016, Automation of spatial transcriptomics"
+ transferred = out("transferred_cdna", "Released material transferred to the library workstation",
+                   released.state)
+ g.react("transfer_released_cdna", "Transfer the USER-released cDNA to the library workup",
+         StepKind.GENERIC, ((released,InputRole.TEMPLATE),), (transferred,),
+         changes_molecule=False,source=transfer_source)
+ g.declare_reviewed_scope(("transfer_released_cdna",),transfer_source)
  second=inp("second_mix","Jemt second-strand synthesis reagents; exact enzymes deferred")
- ds=op("second_strand","Synthesize actual paired-promoter dsDNA",StepKind.EXTENSION,((released,InputRole.TEMPLATE),(second,InputRole.CATALYST)),cdna_scene(True));ds=clean("second_cleanup","Jemt reaction cleanup after second strand",ds)
+ ds=op("second_strand","Synthesize actual paired-promoter dsDNA",StepKind.EXTENSION,((transferred,InputRole.TEMPLATE),(second,InputRole.CATALYST)),cdna_scene(True));ds=clean("second_cleanup","Jemt reaction cleanup after second strand",ds)
  repair=inp("end_repair_mix","Jemt end-repair reagents; exact end chemistry deferred")
  ds=op("end_repair","End-repair promoter-bearing DNA",StepKind.END_REPAIR,((ds,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),ds.state);ds=clean("repair_cleanup","Jemt reaction cleanup after end repair",ds)
  t7=inp("t7","T7IVT reagents with RNA nucleotides; detailed conditions deferred")

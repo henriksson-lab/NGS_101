@@ -5521,3 +5521,11 @@ Carry the retained ligation product into its next chemical or physical
 operation. Where a documented workup cools, opens or recovers a preparation,
 keep those states distinct and preserve the limits of the selected reference
 on adapter arms and companion-strand fates.
+
+### Checkpoint 9980 preserve junction intervals through preparative workup
+
+Trace source-supported internal junctions through sonication or enzymatic
+treatment and into the retained physical fraction. Keep the representative
+interval visible while leaving whole ends, incomplete products and recovery
+open. Distinguish catalyst inactivation and product digestion from physical
+cleanup when the source separates those operations.

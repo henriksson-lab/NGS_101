@@ -187,15 +187,20 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                     'The Swift guide gives the strand and stage but does not establish a native '
                     'ligating register for these study molecules.', recovered_extension.state, adapter2.state),
                 source=SWIFT_MANUAL)
-    ligation_beads = graph.input('post_ligation_beads', 'Swift post-ligation bead cleanup',
-                                 MaterialKind.SELECTION, source=SWIFT_MANUAL)
+    workup_source = 'Swift v2.0, Appendix C, Post-Ligation Clean-Up for genomic DNA'
+    ligation_beads = graph.input('post_ligation_beads', 'Guide 1.0× bead recovery for genomic DNA',
+                                 MaterialKind.SELECTION, source=workup_source)
+    ligation_eluant = graph.input('post_ligation_eluant', 'Guide 20 µL Low EDTA TE',
+                                  MaterialKind.CONDITION, source=workup_source)
     cleaned_ligation = graph.product('cleaned_ligation', 'Recovered ligated precursor for indexing PCR',
                                      MaterialKind.MOLECULAR, state=ligated.state)
     post_ligation_waste = graph.product('post_ligation_waste', 'Removed bead-workup fractions',
                                         MaterialKind.WASTE)
-    graph.react('clean_ligation', 'Clean up the ligation before indexing PCR', StepKind.CLEANUP,
-                ((ligated, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION)),
-                (cleaned_ligation, post_ligation_waste), changes_molecule=False, source=SWIFT_MANUAL)
+    graph.react('clean_ligation', 'Guide reference — elute the genomic DNA ligation product from beads',
+                StepKind.CLEANUP,
+                ((ligated, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION),
+                 (ligation_eluant, InputRole.CONDITION)),
+                (cleaned_ligation, post_ligation_waste), changes_molecule=False, source=workup_source)
     graph.discard(post_ligation_waste, 'Separated bead-cleanup fractions; carryover unassigned.')
     p5 = graph.product('p5_primer', 'Reference Set A forward-primer role',
                        MaterialKind.OLIGO, inferred=True)
@@ -253,7 +258,7 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     graph.declare_reviewed_scope((
         'adaptase', 'adaptase_attach', 'extension_primer', 'extension_enzyme',
         'adapter_extension', 'adapter2', 'ligation_enzyme', 'ligation_buffer', 'bottom_strand_ligation',
-        'post_ligation_beads', 'clean_ligation', 'p5_primer', 'p7_primer', 'pcr_enzyme', 'index_pcr', 'library_cleanup',
+        'post_ligation_beads', 'post_ligation_eluant', 'clean_ligation', 'p5_primer', 'p7_primer', 'pcr_enzyme', 'index_pcr', 'library_cleanup',
         'purify_library', 'sequencing_library',
     ), SWIFT_MANUAL)
     return graph.require_publishable()

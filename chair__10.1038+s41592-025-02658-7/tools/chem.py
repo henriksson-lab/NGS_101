@@ -433,7 +433,10 @@ def protocol_graph():
     ), label="Adaptor Oligos PN-2000094")
     adapter = g.input("gex_adapter", "GEX adaptor oligo stock", MaterialKind.ADAPTER,
                       state=adapter_stock, source=gex_source)
-    ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST, source=gex_source)
+    ligase = g.input("gex_ligase", "GEX DNA ligase PN-220110/220131", MaterialKind.CATALYST,
+                     source=gex_source)
+    ligation_buffer = g.input("gex_ligation_buffer", "Guide Ligation Buffer PN-2000092",
+                              MaterialKind.CONDITION, source=gex_source)
     adapted_view = Scene.duplex(
         [*selected.chemical_state.insert, Segment("unresolved junction", "XXXX", placeholder=True),
          Segment("Read 2-side tract", il.INDEX1_PRIMER, "r2", inferred=True)],
@@ -442,7 +445,8 @@ def protocol_graph():
     adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
                         state=adapted_view, inferred=True, source=gex_source)
     g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,
-            ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C)), (adapted,),
+            ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C),
+             (ligation_buffer, InputRole.CONDITION)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The Rev G p. 19 diagram places the Read 2-side tract before sample-index PCR. "
                 "The separate CG000317 Rev B p. 70 reference supplies a conditional dT tip "
@@ -457,7 +461,9 @@ def protocol_graph():
                           "CG000317 Rev B p. 70 prints a terminal dT for the same guide "
                           "part number. It can face the retained 3′ dA. The actual "
                           "ChAIR oligo and sealed junction remain open.", comparison))
-    recovered = gex_cleanup("gex_ligation_cleanup", "Recover ligated cDNA by 0.8× SPRI", adapted)
+    recovered = gex_cleanup(
+        "gex_ligation_cleanup", "Recover the 0.8× SPRI bead-bound cDNA and transfer 30 µL of cleared eluate (Rev G reference)",
+        adapted, waste_label="Post-ligation supernatant, washes and residual material after eluate transfer")
     indexed = g.product("gex_indexed", "ChAIR-RNA indexed PCR product", M, state=RNA_LIBRARY)
     gex_polymerase = g.input("gex_index_polymerase", "GEX index-PCR mix", MaterialKind.CATALYST)
     _pcr(g, "gex_index_pcr", "Amplify with GEX sample-index primers", recovered,

@@ -236,8 +236,11 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     gel_library = g.product("gel_purified_ligation", "gel-purified adapter-ligated fragments",
                             MaterialKind.MOLECULAR, state=cleaned.state)
     gel2_rest = g.product("library_gel_rejected", "material outside the excised band", MaterialKind.WASTE)
-    g.react("gel_purify", "Gel-purify the ligated library (manual)", StepKind.SELECTION,
-            ((cleaned, InputRole.TEMPLATE), (gel2, InputRole.SELECTION)), (gel_library, gel2_rest))
+    manual_source = source + " Materials and methods, Library preparation for cDNA (PMC3185437 JATS line 60)"
+    g.react("gel_purify", "INFERRED order — manually gel-purify the ligated library", StepKind.SELECTION,
+            ((cleaned, InputRole.TEMPLATE), (gel2, InputRole.SELECTION)), (gel_library, gel2_rest),
+            source=manual_source, reason="The article lists manual gel purification and manual "
+                   "amplification. The exact ordering of those manual workups remains unassigned.")
     g.discard(gel2_rest, "left in the gel outside the excised band")
     forward = g.input("pcr_forward", "library PCR forward primer", MaterialKind.OLIGO, inferred=True,
                       source=source + " (primer not named or printed)")
@@ -246,13 +249,9 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     pcr_polymerase = g.input("pcr_polymerase", "library PCR polymerase (not named)", MaterialKind.CATALYST)
     pcr_program = g.input("pcr_program", "Manual 15-cycle library amplification",
                           MaterialKind.CONDITION, source=source)
-    amplified_view = Scene()
-    amplified_view.strand("amplified adapter-bearing DNA",
-                           (OVATION_LIBRARY.segments[0], insert, OVATION_LIBRARY.segments[-1]),
-                           label="INFERRED — representative library PCR daughter")
-    amplified_view.anneal("copied insert strand", [opposite], to="amplified adapter-bearing DNA",
-                          pair=(opposite.name, insert.name))
-    amplified_view.note("amplified adapter-bearing DNA",
+    amplified_view = deepcopy(gel_library.state)
+    amplified_view.strands["adapter-bearing DNA"].label = "INFERRED — representative library PCR daughter"
+    amplified_view.note("adapter-bearing DNA",
                         "The interior remains paired. The adapter-derived PCR endpoints and "
                         "copied barcode position remain unassigned.")
     library = g.product("library", "Illumina library from Ribo-SPIA cDNA",

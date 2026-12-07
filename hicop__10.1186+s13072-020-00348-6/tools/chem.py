@@ -66,6 +66,8 @@ def finishing_scene(stage):
  if stage == "amplified":
   scene.note("top", "Selected product carries the internal filled contact junction. "
              "The occupied primer sites and complete library ends remain open.")
+ if stage == "fragmented":
+  scene.note("top", "Selected interval that retains a contact. Sonication breakpoints lie outside the view.")
  if stage == "tailed":
   for strand in ("top", "bottom"):
    scene.ligation_end(strand, f"{strand} 3′ dA", kind="cohesive", polarity="3-prime",
@@ -130,18 +132,19 @@ def protocol_graph():
  b.op('sonicate','Sonicate the washed contact material in cold TE buffer',
       (b.inp('sonication_conditions','Q800R2 for 20 min, 15 s on/25 s off, at 60% amplitude'),),
       kind=S.FRAGMENTATION,
+      state=finishing_scene('fragmented'),
       chemical_state={'DNA':'Sonicated contact fragments; exact break positions unassigned'})
- selected=g.product('column_input','Actual360ulremainingchromatin forCoPcolumn',K.MOLECULAR);saved=g.product('saved_input','Actual40ulsparedinputfrom400ulsonicate; separatecontrolstock',K.MOLECULAR)
+ selected=g.product('column_input','Actual360ulremainingchromatin forCoPcolumn',K.MOLECULAR,state=b.x.state);saved=g.product('saved_input','Actual40ulsparedinputfrom400ulsonicate; separatecontrolstock',K.MOLECULAR,state=b.x.state)
  g.react('input_split','Actual40ulinput/360ulcolumnallocation',S.SPLIT,((b.x,R.TEMPLATE),),(selected,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'Savedsourceinputcontrolprocessedseparately; notpooled intoselectedHiCoPlibrary'));b.x=selected
  column=g.input('cop_column','ActualPCRpurificationcolumn silica selection;sourceDongShengN1093, not generic DNAcleanupsubstitution',K.SELECTION)
- captured=g.product('column_bound','Actualcolumn-retainedprotein-freecontactfragmentpopulation; specificitynotabsolute',K.MOLECULAR);flow=g.product('column_nonselected','Actualnonselectedprotein-bound/othercolumnfraction',K.WASTE)
+ captured=g.product('column_bound','Actualcolumn-retainedprotein-freecontactfragmentpopulation; specificitynotabsolute',K.MOLECULAR,state=selected.state);flow=g.product('column_nonselected','Actualnonselectedprotein-bound/othercolumnfraction',K.WASTE)
  g.react('cop_select','SourceCoPsilica-columnselection BEFORE decrosslinking',S.SELECTION,((b.x,R.TEMPLATE),(column,R.SELECTION)),(captured,flow));g.discard(flow,'Actualnonselectedcolumnfraction; noperfectaccessibilityclaim');b.x=captured
  b.clean('column_elute','Actual40ulEBelution; retainedcolumnmaterial excluded, not magicallydecrosslinked')
- b.op('rnase','Actual1ul100mgmlRNase A37C30min',(b.inp('rnase_a','ActualRNase A1ul100mgml',K.CATALYST,R.CATALYST),),kind=S.DIGESTION)
- b.op('pk','Actual5ul10mgmlProteinaseK55C30min',(b.inp('proteinase_k','ActualProteinaseK5ul10mgml',K.CATALYST,R.CATALYST),),kind=S.DEPROTEINIZATION)
+ b.op('rnase','Actual1ul100mgmlRNase A37C30min',(b.inp('rnase_a','ActualRNase A1ul100mgml',K.CATALYST,R.CATALYST),),kind=S.DIGESTION,state=b.x.state)
+ b.op('pk','Actual5ul10mgmlProteinaseK55C30min',(b.inp('proteinase_k','ActualProteinaseK5ul10mgml',K.CATALYST,R.CATALYST),),kind=S.DEPROTEINIZATION,state=b.x.state)
  b.op('reverse_crosslinks','Reverse crosslinks at 65 °C overnight',
       (b.inp('reverse_conditions','Source overnight heat treatment following proteinase K'),),
-      kind=S.DEPROTEINIZATION)
+      kind=S.DEPROTEINIZATION, state=b.x.state)
  b.clean('dna_purify','ActualPCRcolumnDNApurification/elute50ulEB')
  b.aliquot('dna_qc','ActualQubitDNAquantificationallocation;volumeunassigned',True)
  raw=g.input('c1_raw','Actual5ul10mgmlC1streptavidinbeads',K.MOLECULAR)
@@ -150,7 +153,7 @@ def protocol_graph():
  support=g.product('c1_prepared','ActualwashedC1beads resuspended50ul2xbindingbuffer',K.SELECTION,chemical_state={'support':'SourceC1streptavidin','binding':'Biotin-affinity, not covalentbiotinbondcleavage'})
  g.react('c1_resuspend','Actual50ul2xbindingbuffer10Tris7.5/1EDTA/2MNaCl',S.GENERIC,((washed,R.TEMPLATE),b.inp('c1_binding_buffer','Actual50ul2xbindingbuffer')),(support,),changes_molecule=False)
  bound=g.product('biotin_bound','ActualC1boundbiotinDNApreparation;supportremainscopresent',
-                 K.MOLECULAR,state=finishing_scene('captured'));unbound=g.product('biotin_nonselected','ActualunboundC1capturesupernatant',K.WASTE)
+                 K.MOLECULAR,state=b.x.state);unbound=g.product('biotin_nonselected','ActualunboundC1capturesupernatant',K.WASTE)
  g.react('biotin_capture','AddpreparedbeadstoactualDNAstock;RT15minrotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(support,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actualnonselectedcapturesupernatant, notperfectbiotinpurity');b.x=bound
  b.clean('capture_wash_first','First 200 µL TWB wash at 55 °C for 2 minutes, then retain magnetic beads')
  b.clean('capture_wash','Repeat the TWB wash and recover retained beads for end repair')

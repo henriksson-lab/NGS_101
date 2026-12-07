@@ -141,16 +141,13 @@ def _bulk_library(g,prefix,dna,cycles):
                    K.MOLECULAR,state=first,inferred=True)
  g.react(prefix+'_swift_adaptase','INFERRED — tail the selected DNA strand and attach the first truncated adaptor',
          S.CHEMICAL_CONVERSION,((dna,R.TEMPLATE),adaptase),(adapted,),source=SWIFT_GUIDE)
- def duplex_view(*, second_adaptor=False):
+ def duplex_view():
   parent=Segment('Genomic DNA interior','XXXXXX',placeholder=True,inferred=True)
   tail=role('First truncated adaptor and Adaptase tail',inferred=True)
   complement,=complement_segments((parent,))
-  copied=[complement]
-  if second_adaptor:
-   copied.append(role('Second truncated adaptor',inferred=True))
   view=Scene()
   view.strand('parent DNA',[parent,tail],label='INFERRED parent with first adaptor')
-  view.anneal('copied DNA',copied,to='parent DNA',pair=(complement.name,parent.name),
+  view.anneal('copied DNA',[complement],to='parent DNA',pair=(complement.name,parent.name),
               label='INFERRED complementary DNA interior and selected adaptor class')
   return view
 
@@ -171,8 +168,17 @@ def _bulk_library(g,prefix,dna,cycles):
  ligase=stock('swift_ligase','Reference ligation enzyme B3',K.CATALYST,R.CATALYST)
  ligation_buffer=stock('swift_ligation_buffer','Reference Buffer B1 in the Ligation mix',
                        K.CONDITION,R.CONDITION)
+ retained_parent = clean.state.strands['parent DNA']
+ retained_copy = clean.state.strands['copied DNA']
+ ligated_view = Scene()
+ ligated_view.strand('parent DNA', retained_parent.segs, label=retained_parent.label)
+ second_adaptor = role('Second truncated adaptor', inferred=True)
+ ligated_view.anneal('copied DNA', [*retained_copy.segs, second_adaptor], to='parent DNA',
+                     pair=(retained_copy.segs[0].name, retained_parent.segs[0].name),
+                     unpaired=(second_adaptor.name,), label=retained_copy.label)
+ ligated_view.note('copied DNA', 'The second adaptor is shown regionally. Occupied terminal bases and the seal remain open.')
  ligated=g.product(prefix+'_swift_ligated','Reference DNA with the second truncated adaptor',
-                   K.MOLECULAR,state=duplex_view(second_adaptor=True),inferred=True)
+                   K.MOLECULAR,state=ligated_view,inferred=True)
  g.react(prefix+'_swift_ligate','INFERRED — ligate the second truncated adaptor after extension',
          S.LIGATION,((clean,R.TEMPLATE),adapter,ligase,ligation_buffer),(ligated,),source=SWIFT_GUIDE,
          geometry=AdapterLigationGeometry.unavailable('The exact second-adaptor ligating ends remain open.',
