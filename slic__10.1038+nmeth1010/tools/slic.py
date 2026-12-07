@@ -74,9 +74,13 @@ def protocol_graph():
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_slic.html">Research notes</a></p>',
-        info('<a href="https://doi.org/'+DOI+'">Defining method</a>. INFERRED — invented bases and exact processing boundaries; known method chemistry is described separately in the notes.'),
+        '<h2>Constructed DNA</h2>',
+        info('The illustrative DNA assembly ends with annealed, unsealed junctions. The bases and exact processing boundaries belong to the example.'),
+        info('<a href="https://doi.org/'+DOI+'">Defining method</a>.'),
         WorkflowSection('Illustrative molecular steps through the unsealed assembly'),
-        info('The panels separate molecular relations, not separate incubations. Source alternatives, experimental conditions, yields and complete vector construction are outside this example.'),'</div>'))
+        '<details><summary>Scope of the molecular example</summary>',
+        info('The panels depict molecular relations within the preparation. Experimental conditions, yields, other branches and complete vector construction are outside this example.'),
+        '</details></div>'))
 
 
 def selftest():

@@ -117,10 +117,13 @@ def render_page():
     return assemble_page(protocol_graph(),(
         head(TITLE),'<div class="wrap">',f'<h1>{TITLE}</h1>',
         '<p class="research-notes"><a href="01_slim.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/gnh172">Chiu et al., Nucleic Acids Research (2004)</a>; original Figure1A and Methods.'),
-        info('Insertion branch. The published 18-base insertion tail is shown; target-specific primer cores and the retained plasmid are schematic inferred roles. No target gene, complete map or experimental clone is assigned. The other fourteen potential hybrids are not claimed to be physically removed.'),
+        '<h2>Constructed DNA</h2>',
+        info('The insertion branch shows the expected repaired plasmid carrying the published insertion. The target-specific primer cores and plasmid are schematic. The full map and individual clone identity are unassigned.'),
+        info('<a href="https://doi.org/10.1093/nar/gnh172">Chiu et al., Nucleic Acids Research (2004)</a>, Figure 1A and Methods.'),
         WorkflowSection('Four-primer assembly', paths=(('candidate',()),)),
-        '<h2>Output</h2>',info('Constructed DNA. No sample index, UMI, NGS library or sequencing run is assigned. Deletion and substitution branches require separate target maps and are outside this insertion schematic.'),'</div>'))
+        '<details><summary>Other hybrid products and method variants</summary>',
+        info('The fates of the other fourteen potential hybrids are unassigned. Deletion and substitution branches require separate target maps.'),
+        '</details></div>'))
 
 
 def selftest():

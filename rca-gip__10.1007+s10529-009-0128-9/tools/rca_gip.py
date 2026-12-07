@@ -82,11 +82,10 @@ SOURCE_INVENTORY=("dna","ecori","digest","ligase","make_circles","circles","phi2
 def render_page():
     g=protocol_graph().require_publishable()
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
-        '<h1>RCA-GIP</h1><p>Rolling-circle-assisted genome walking: amplify circular genomic fragments into concatemers, then use inverse PCR to recover DNA flanking a known region.</p>',
+        '<h1>RCA-GIP</h1>',
+        '<h2>Constructed DNA</h2><p>The genome-walking amplicon contains DNA flanking the known CsatAP1/FUL region. The model ends at that amplicon. The paper describes subsequent direct sequencing, and the exact nested primer orders and readout remain open.</p>',
         info('<a href="https://doi.org/10.1007/s10529-009-0128-9">Tsaftaris et al., Biotechnology Letters</a>, online 2009; issue 2010. Published Fig. 1, Methods and Table 1 define the selected Crocus sativus EcoRI route.'),
         info('INFERRED — regional example of the source CsatAP1/FUL EcoRI route. The restriction seam and primer-derived ends are shown. The full promoter sequence and exact original primer landings remain open.'),
-        '<h2>How the template changes</h2><p>Circular genomic fragments are amplified with phi29 DNA polymerase. The resulting linear concatemers provide templates for inverse PCR, allowing recovery of unknown 5′ and 3′ flanks without attaching anchor sequences. EcoRI fragmentation and T4 ligation precede RCA initiated with phosphorothioate-protected random hexamers.</p>',
-        '<h2>Constructed output</h2><p>The declared endpoint is the genome-walking amplicon. The paper describes subsequent direct sequencing with gene-specific nested primers. The exact nested primer orders and readout remain open.</p>',
         WorkflowSection('Circle assembly, RCA and inverse PCR'),
         '<p><a class="research-notes" href="01_rca_gip.html">Source notes and remaining questions</a></p></div>'))
 

@@ -9,13 +9,13 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'lib')]
 from lib.nucleotide_simulator import Simulator, Polymerase, Ligase, complement
 from nucleotide_view import NucleotideState
-from chemdraw import Construct, Segment, Scene, revcomp
+from chemdraw import Construct, Segment, Scene, protocol_graph_panels, revcomp
 from topology import HairpinTopology, FoldLayout, FoldStrand, FoldPairing
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S
-from protocol_views import assemble_page, WorkflowSection, OligoEntry, OligoSection
-from page import head, info, table
+from protocol_views import assemble_page, OligoEntry, OligoSection
+from page import head, info
 
 PAGE_FILE='splinkerette.html'
 TITLE='Splinkerette PCR — recover DNA beside an insertion'
@@ -170,12 +170,12 @@ def protocol_graph():
     b=g.input('bottom_oligo','SPLNK-BOT; 5′ OH',K.OLIGO,state=Construct([Segment('BOT',BOT)],'BOT'))
     cooling=g.input('cooling','95°C 3min, cool to room temperature',K.CONDITION)
     folded=g.product('folded','Terminal hairpin in TOP',K.MOLECULAR,
-        state=NucleotideState(r['fold'].after,(('TOP; folded topology above, linear sequence map here',r['adapter_top']),)),
+        state=NucleotideState(r['fold'].after,(('TOP; linear sequence map',r['adapter_top']),)),
         chemical_state=FOLD)
     from protocol_graph import MolecularRelation as M
     g.react('fold','Fold TOP; retain its free 3′ end',S.FOLDING,[(a,R.TEMPLATE),(cooling,R.CONDITION)],[folded],relations=(M.HAIRPIN_STEM,))
     adapter=g.product('adapter','Asymmetric splinkerette; unfolded sequence map',K.ADAPTER,
-        state=state(r,'adapter_ready',('TOP; terminal hairpin shown above','adapter_top'),('BOT; single-stranded 5′ arm','adapter_bottom'),note='Linear sequence map; the TOP hairpin is folded in the topology view.'))
+        state=state(r,'adapter_ready',('TOP; linear sequence map','adapter_top'),('BOT; single-stranded 5′ arm','adapter_bottom'),note='See the adapter topology view for the folded TOP hairpin.'))
     g.react('anneal_adapter','Anneal the 23-bp core; cool from 95°C',S.HYBRIDIZATION,[(folded,R.TEMPLATE),(b,R.STRUCTURAL)],[adapter])
     ligase=g.input('ligase','T4 DNA ligase + ATP-containing ligase buffer',K.CATALYST)
     geo=Scene();geo.strand('adapter',[Segment('GATC',TOP[:4]),Segment('core',CORE),Segment('hairpin tail',TOP[27:])],mod5='OH',mod3='OH')
@@ -186,7 +186,7 @@ def protocol_graph():
     geo.note('bottom','Unfolded sequence map. Only recessed BOT 3′ OH seals to genomic 5′ P; TOP 5′ OH stays unsealed.')
     geometry=AdapterLigationGeometry.known('cohesive',geo,statement='Source 5′ GATC cohesive end. Only BOT 3′ OH → restriction-derived genomic 5′ P is sealed; genomic 3′ OH → TOP 5′ OH remains unsealed. Both oligos are unmodified.')
     linked=g.product('linked','INFERRED locus — one sealed strand; opposite nick remains',K.MOLECULAR,
-        state=state(r,'ligated',('BOT covalently joined to genomic bottom','linked'),('genomic top; free 3′ OH','genome_top'),('TOP; free 5′ OH','adapter_top'),note='One bond made; TOP and genomic top remain distinct physical chains. Hairpin shown separately above.'))
+        state=state(r,'ligated',('BOT covalently joined to genomic bottom','linked'),('genomic top; free 3′ OH','genome_top'),('TOP; free 5′ OH','adapter_top'),note='One bond made; TOP and genomic top remain distinct physical chains.'))
     g.react('ligate','INFERRED junction — ligate only BOT to genomic 5′ phosphate',S.LIGATION,
         [(fragment,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)],[linked],geometry=geometry)
     pol=g.input('polymerase','Phusion DNA polymerase',K.CATALYST)
@@ -260,27 +260,30 @@ def protocol_graph():
 
 
 def render_page():
-    r=simulate()
-    oligos=OligoSection('Adapter and nested primers',tuple(OligoEntry(name,(Segment(name,seq),)) for name,seq in OLIGOS),
-        note_html='All sequences 5′→3′, verbatim from Protocol S1 Table13. TOP and BOT are unmodified and unphosphorylated; do not order 5′ phosphates. T1/T2/T3 target the P-element 3′ end. For other constructs use the source’s matching primer set.',multiline=True)
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
-        '<p>Map an insertion by amplifying from its known transposon end into unknown genomic DNA. A restriction digest supplies a ligatable end; the asymmetric splinkerette supplies the second PCR handle. No circularization or cut inside the transposon is required.</p>',
-        info('<a href="https://doi.org/'+DOI+'">Potter and Luo, PLoS ONE5:e10168 (2010)</a>; Figure1, Table1 and <a href="https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0010168.s002&amp;type=supplementary">published Protocol S1</a>.'),
-        info(EXAMPLE+' Published oligos are exact; highlighted inferred template bases and spacing are a teaching example, not a validated experimental insertion.'),oligos,
-        '<h2>Why the adapter does not prime immediately</h2><p>S1 and S2 have the same polarity as the unpaired BOT arm. They cannot prime that arm. T1 first binds the known transposon sequence and copies the covalently joined genomic/BOT template. Only that newly synthesized strand contains the complementary adapter-primer sites. S1 can then copy back in the next cycle. TOP’s terminal hairpin reduces background end-repair priming; it is not a universal chemical block or a claim of zero background.</p>',
-        adapter_fold().svg(930,300,'Splinkerette: 23-bp core, terminal hairpin and single-stranded BOT arm'),
-        '<p>The folded view specifies a complementary 7-bp stem and TTTC loop within TOP. This is a geometric rendering of Figure1C, not a folding-energy prediction. The workflow below uses unfolded sequence maps; the simulator retains the actual self-pairs until thermal denaturation.</p>',
-        '<h2>Design and experimental order</h2><ol><li>Choose a transposon end and its three source primers, ordered T1 → T2 → T3 toward the unknown flank. Confirm their sites on the actual construct. T1/S1 perform round1, T2/S2 are nested inside that product, and T3 reads from the transposon into the recovered flank.</li><li>Digest with a compatible 5′ GATC enzyme. The source recommends BstYI first; BglII, BamHI and BfuCI are alternatives. Use a site beyond the insertion junction; the enzyme need not cut inside the transposon.</li><li>Anneal TOP/BOT at95°C for3min and cool to room temperature. Ligate to the restriction digest using T4 DNA ligase for at least2h at room temperature. Only BOT3′ OH joins the genomic5′ phosphate. The opposite junction stays nicked because TOP5′ is OH.</li><li>Round1 uses S1 plus T1 and Phusion HF chemistry. Round2 uses no more than1µl of round1 with S2 plus T2. The first nested extensions reach the physical outer-template ends; later cycles establish both nested boundaries.</li><li>Gel-purify the desired product, or treat the remaining round2 reaction with Antarctic phosphatase and ExonucleaseI at37°C for2h, then80°C for15min. Sequence with T3 using Sanger chemistry and map the genomic sequence beyond the transposon boundary.</li></ol>',
-        table(('Source recipe','Published setting'),(
-            ('Genomic digest','35µl; ≥2h. BstYI60°C, then80°C20min; BglII37°C; BamHI37°C and purify; BfuCI37°C, then80°C20min.'),
-            ('Ligation','35µl digest +2.5µl water +5µl10×ligase buffer +6µl annealed adapter +1.5µl T4 ligase(400U/µl);50µl total.'),
-            ('Round1, P-element3′ end','25µl:10µl ligation,5µl5×HF buffer,0.5µl10mM dNTP,0.5µl each10µM S1/T1,0.25µl Phusion,8.25µl water. Source annealing61°C.'),
-            ('Round1 cycling','98°C75s;2×(98°C20s,64°C15s);30×(98°C20s,61°C15s,72°C2min);72°C7min.'),
-            ('Round2, P-element3′ end','25µl:≤1µl round1,5µl5×HF,0.5µl10mM dNTP,0.5µl each10µM S2/T2,0.25µl Phusion; water to25µl.98°C75s;30×(98°C20s,58°C15s,72°C90s);72°C7min.'))),
-        '<p>Follow Protocol S1 for enzyme-specific digest handling, alternative transposon ends and controls. The model does not predict background, insertion multiplicity, fragment recovery, PCR efficiency or Sanger quality. Negative-control DNA and checking both insertion ends are recommended in the source.</p>',
-        WorkflowSection('Step-by-step selected chemistry'),
-        '<h2>Final molecule and read direction</h2><p>The product runs from the T2 boundary through the remaining known transposon segment, the unknown genomic flank, the restriction-derived junction and the copied S2 adapter boundary. TOP and its hairpin are not incorporated. T3 binds within the transposon and reads toward the unknown flank. The read may eventually reach adapter sequence; trim this before genomic mapping. No sample index, UMI or Illumina read layout is present.</p>',
-        '<p><a class="research-notes" href="01_splinkerette.html">Source notes and simulation limits</a></p></div>'))
+    graph = protocol_graph()
+    oligos = OligoSection(
+        'Adapter and nested primers',
+        tuple(OligoEntry(name, (Segment(name, seq),)) for name, seq in OLIGOS),
+        note_html='Orders from published Protocol S1 Table 13 for the P-element example.',
+        multiline=True,
+    )
+    return assemble_page(graph, (
+        head(TITLE), '<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The constructed DNA is a nested amplicon spanning a known insertion end and '
+        'its unknown genomic flank. The reported downstream Sanger read points from the '
+        'insertion into the flank. The drawing uses an illustrative locus.</p>',
+        info('<a href="https://doi.org/'+DOI+'">Potter and Luo, PLoS ONE (2010)</a>. '
+             '<a href="https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0010168.s002&amp;type=supplementary">Published bench procedure and oligo table</a>.'),
+        '<details><summary>Adapter topology and primer orders</summary>',
+        oligos,
+        adapter_fold().svg(930, 300, 'Splinkerette: paired core, terminal hairpin and single-stranded BOT arm'),
+        '<p>The adapter-primer site first appears on the copied strand. The adapter fold '
+        'illustrates Figure 1C. The reaction drawings use linear sequence maps.</p>',
+        '</details>',
+        '<h2>From the selected restriction fragment to the nested amplicon</h2>',
+        protocol_graph_panels(graph, first_view=(('treated_amplicon', 'fragment'),)),
+        '<p><a class="research-notes" href="01_splinkerette.html">Source notes and simulation limits</a></p></div>',
+    ))
 
 
 def selftest():

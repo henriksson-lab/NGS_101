@@ -7406,3 +7406,19 @@ must explain a molecular change, a required contact, or a selection that
 affects the endpoint. A construct-only page explains its constructed
 product. Check any site-added sections and keep consequential source
 limits beside the affected readout or diagram.
+
+### Checkpoint 13520 lead with the actual construct endpoint
+
+For construct-only pages, name and qualify the retained product before
+the graph. Fold reagent orders, independent assembly routes, and detached
+reference views. When a local view carries the demonstrated sequence for
+a production contact or selection, keep that view visible and name its
+role. Do not assign new product sequence to make a symbolic endpoint pass
+the sequence gate. Distinguish a reported downstream measurement from the
+declared construct endpoint, as on Splinkerette PCR.
+
+Use the [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13520.tsv)
+for the twenty audited pages. This brings recorded first-reading coverage
+to 460 of the 508 public entries, with 48 left in this baseline. Keep the
+first-reading queue distinct from source repair and recheck changed pages
+after site assembly.

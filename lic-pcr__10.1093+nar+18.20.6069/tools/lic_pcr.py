@@ -2,13 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Row,Scene,Segment,revcomp
+from chemdraw import Construct,Row,Scene,Segment,protocol_graph_panels,revcomp
 from pcr import PCRGeometry,PCRPrimer
 from assembly_geometry import pcr_product,NucleotideBoundary
 from cohesive_assembly import CohesiveFragment,CircularCohesiveAssembly
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='lic_pcr.html'
 TITLE='LIC-PCR — illustrative nucleotide-controlled end processing'
@@ -54,10 +54,17 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+    graph = protocol_graph()
+    return assemble_page(graph, (
+        head(TITLE), f'<div class="wrap"><h1>{TITLE}</h1>',
+        '<p>The illustrated assembly is annealed DNA with unsealed junctions. '
+        'The displayed processing boundaries are illustrative. Exact enzymatic stopping remains unresolved.</p>',
+        info('<a href="https://doi.org/10.1093/nar/18.20.6069">Aslanidis and de Jong (1990)</a>'),
         '<p class="research-notes"><a href="01_lic_pcr.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/18.20.6069">Aslanidis and de Jong1990</a>. INFERRED — invented PCR substrates, primers and idealized retention boundaries. Supplied nucleotides constrain the illustrated composition; exact enzymatic stopping, terminal heterogeneity and yield are not established.'),
-        WorkflowSection('Tailed PCRs → nucleotide-qualified processing → unsealed assembly'),'</div>'))
+        '<h2>Amplicon reference to the unsealed assembly</h2>',
+        protocol_graph_panels(graph, first_view=(("joint", "insert_pcr_product"),)),
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check

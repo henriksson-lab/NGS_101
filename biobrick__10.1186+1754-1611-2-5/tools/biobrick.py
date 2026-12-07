@@ -2,13 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,Row,revcomp
+from chemdraw import Construct,Scene,Segment,Row,protocol_graph_panels,revcomp
 from plasmid import Enzyme,Cut,find_all
 from cohesive_assembly import CohesiveFragment,CircularCohesiveAssembly
 from assembly_geometry import StrandRetention,DuplexEndState
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing,closed_circle,unsealed_circular_duplex
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='biobrick.html'
 TITLE='BioBrick / RFC10 — illustrative 3A assembly'
@@ -85,7 +85,17 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_biobrick.html">Research notes</a></p>',info('<a href="https://doi.org/10.1186/1754-1611-2-5">Shetty et al.2008</a>. INFERRED — neutral bodies and recipient reference arc. The RFC10 noncoding scar is retained. Destination dephosphorylation leaves an unsealed product before the host boundary; matching cohesive ends do not validate recovery.'),WorkflowSection('Three source-specific digest pairs → recipient dephosphorylation → ligation → host boundary'),'</div>'))
+    graph = protocol_graph()
+    return assemble_page(graph, (
+        head(TITLE), f'<div class="wrap"><h1>{TITLE}</h1>',
+        '<p>The conditional circular DNA reference retains the RFC10 noncoding scar. '
+        'The molecule is incompletely sealed before the host boundary. Recovery is unverified.</p>',
+        info('<a href="https://doi.org/10.1186/1754-1611-2-5">Shetty et al. (2008)</a>'),
+        '<p class="research-notes"><a href="01_biobrick.html">Research notes</a></p>',
+        '<h2>Prepared fragments to the circular reference</h2>',
+        protocol_graph_panels(graph, first_view=(("final", "prefix_purified"),)),
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

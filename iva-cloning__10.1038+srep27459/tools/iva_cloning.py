@@ -3,12 +3,12 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Row,Scene,Segment,revcomp
+from chemdraw import Construct,Row,Scene,Segment,protocol_graph_panels,revcomp
 from pcr import PCRPrimer,PCRGeometry
 from assembly_geometry import pcr_product,CircularOverlapReference
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing,closed_circle
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='iva_cloning.html'
 TITLE='IVA cloning — illustrative single-mixture subcloning'
@@ -69,10 +69,18 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+    graph = protocol_graph()
+    return assemble_page(graph, (
+        head(TITLE), f'<div class="wrap"><h1>{TITLE}</h1>',
+        '<p>The endpoint is an illustrative circular DNA reference. '
+        'Intracellular assembly and clone recovery remain unverified.</p>',
+        info('<a href="https://doi.org/10.1038/srep27459">García-Nafría et al. (2016)</a>'),
         '<p class="research-notes"><a href="01_iva_cloning.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1038/srep27459">Garcia-Nafria et al.2016</a>. INFERRED — invented maps, primers and overlap values. The two PCR panels describe simultaneous reference-copying relations in one tube; they are not separate PCRs. Host chemistry, methylation-specific cleavage, terminal heterogeneity and background frequencies are unassigned.'),
-        WorkflowSection('Shared PCR → DpnI mixture treatment → in-vivo assembly boundary'),'</div>'))
+        '<h2>Shared amplicon mixture to the circular reference</h2>',
+        '<p>The two copying views in the full preparation represent one shared PCR mixture.</p>',
+        protocol_graph_panels(graph, first_view=(("final", "insert_amp"),)),
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

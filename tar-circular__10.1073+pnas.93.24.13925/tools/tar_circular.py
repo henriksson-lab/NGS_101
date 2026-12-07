@@ -60,6 +60,7 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(), (head(TITLE), '<div class="wrap"><h1>' + TITLE + '</h1>',
+        '<p>The constructed output is an illustrative circular DNA reference. The graph leaves physical recovery in yeast unresolved.</p>',
         '<p class="research-notes"><a href="01_tar_circular.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1073/pnas.93.24.13925">Larionov et al.1996</a>. INFERRED — short neutral prepared maps, homology stand-ins and intended reference order. This illustrates the single-recipient circular branch; it is not the paper’s vector, human repeats, source-scale capture or a functioning YAC.'),
         WorkflowSection('Prepared target and single recipient → yeast boundary → intended circular reference'), '</div>'))

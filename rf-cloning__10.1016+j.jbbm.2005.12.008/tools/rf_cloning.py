@@ -3,12 +3,12 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,Row,revcomp
+from chemdraw import Construct,Scene,Segment,Row,protocol_graph_panels,revcomp
 from pcr import PCRGeometry,PCRPrimer
 from assembly_geometry import pcr_product
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing,closed_circle,unsealed_circular_duplex
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='rf_cloning.html'
 TITLE='RF cloning — illustrative duplex-megaprimer copying'
@@ -94,7 +94,17 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_rf_cloning.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.jbbm.2005.12.008">van den Ent and Lowe2006</a>. INFERRED — neutral maps, insert and primers. Original RF uses a duplex megaprimer for linear amplification; exact stopping, nick positions, parental background and host repair remain unassigned.'),WorkflowSection('Insert PCR → duplex-megaprimer linear copying → DpnI-treated nicked DNA'),'</div>'))
+    graph = protocol_graph()
+    return assemble_page(graph, (
+        head(TITLE), f'<div class="wrap"><h1>{TITLE}</h1>',
+        '<p>The illustrated product is a nicked circular DNA duplex. Exact nick positions, '
+        'extension boundaries, and parental background remain unassigned.</p>',
+        info('<a href="https://doi.org/10.1016/j.jbbm.2005.12.008">van den Ent and Lowe (2006)</a>'),
+        '<p class="research-notes"><a href="01_rf_cloning.html">Research notes</a></p>',
+        '<h2>Recipient reference to nicked circular DNA</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

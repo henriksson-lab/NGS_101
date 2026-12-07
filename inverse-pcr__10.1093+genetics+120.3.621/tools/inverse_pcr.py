@@ -98,12 +98,10 @@ SOURCE_INVENTORY = ("dna","nuclease","digest","ligase","circularize","forward","
 def render_page():
     g=protocol_graph().require_publishable()
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
-        '<h1>Inverse PCR</h1><p>Recover DNA flanking a known region by circularizing a restriction fragment and amplifying around its flanking arc with outward-facing primers.</p>',
+        '<h1>Inverse PCR</h1><p>The constructed DNA is a linear amplicon containing the unknown flanks of a known region. The circular intermediate brings the outward-facing primer sites into the orientation shown below.</p>',
         info('<a href="https://doi.org/10.1093/genetics/120.3.621">Ochman, Gerber and Hartl, Genetics 120:621–623 (1988)</a>. Materials and Methods and Figures 1–2 establish the EcoRI/T4 DNA ligase route shown.'),
         info('ILLUSTRATIVE EXAMPLE — generic known and flanking regions with the paper’s EcoRI junction. Primer sequences, positions and fragment lengths depend on the chosen locus.'),
-        '<h2>Why outward primers work</h2><p>A genomic restriction fragment is ligated into a circle. Primers that face away from each other on the original linear locus become convergent around the circularized flanking arc. PCR therefore recovers adjacent unknown DNA. The EcoRI site between the flanks marks the junction made during circularization.</p>',
-        '<h2>Constructed output</h2><p>The endpoint is a linear flanking-sequence amplicon class, not a sequencing-ready library. No downstream cloning vector, sequencing adapter, barcode or run layout is assigned. The graph checks its stated molecular declarations; it does not establish recovery efficiency or a complete experimental recipe.</p>',
-        '<details open><summary>Inferred preparation graph and unresolved chemistry</summary>',WorkflowSection('Restriction fragment → circle → flanking amplicon'),'</details>',
+        WorkflowSection('Restriction fragment to flanking amplicon'),
         '<p><a class="research-notes" href="01_inverse_pcr.html">Source notes and remaining questions</a></p></div>'))
 
 

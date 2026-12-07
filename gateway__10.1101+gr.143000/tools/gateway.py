@@ -67,9 +67,12 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The example ends at a circular destination DNA reference with an insert between symbolic attB sites. '
+        'The exact recognition sequences and strand exchange remain unresolved.</p>',
         '<p class="research-notes"><a href="01_gateway.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1101/gr.143000">Defining method (2000)</a>; <a href="https://doi.org/10.1101/pdb.top094912">explicit explanatory source (2018)</a>. INFERRED — invented DNA bodies and symbolic att-site roles. Exact recombination bases and strand exchange are unassigned, rather than invented.'),
-        WorkflowSection('BP entry formation → LR destination transfer'),'</div>'))
+        info('The symbolic drawing follows the <a href="https://doi.org/10.1101/pdb.top094912">2018 explanation</a>. '
+             'The <a href="https://doi.org/10.1101/gr.143000">defining original</a> was unavailable for this review.'),
+        WorkflowSection('From the insert to the destination reference'),'</div>'))
 
 def selftest():
     from checks import Check

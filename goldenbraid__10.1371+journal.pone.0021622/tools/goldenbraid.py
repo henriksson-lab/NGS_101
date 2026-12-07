@@ -2,13 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Row,Scene,Segment,revcomp
+from chemdraw import Construct,Row,Scene,Segment,protocol_graph_panels,revcomp
 from plasmid import BsaI,BsmBI,Plasmid,digest
 from assembly_geometry import StrandRetention,dna_window
 from cohesive_assembly import CohesiveFragment,CircularCohesiveAssembly
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing,closed_circle
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='goldenbraid.html'
 TITLE='GoldenBraid 2011 — illustrative binary double loop'
@@ -92,10 +92,14 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+    graph = protocol_graph()
+    return assemble_page(graph,(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The example ends at a circular alpha DNA reference, after an alpha-to-omega assembly and return. '
+        'The receiver maps and fusion sequences are invented illustrations.</p>',
         '<p class="research-notes"><a href="01_goldenbraid.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1371/journal.pone.0021622">Original GoldenBraid2011</a>. INFERRED — neutral receiver maps and fusion strings. The source four-receiver alpha/omega topology uses BsaI/BsmBI; exact standard-map compatibility and biological performance are not claimed.'),
-        WorkflowSection('Multipartite alpha assemblies → binary omega assemblies → binary alpha return'),'</div>'))
+        info('<a href="https://doi.org/10.1371/journal.pone.0021622">Original GoldenBraid (2011)</a>.'),
+        '<h2>Return to the alpha construct</h2>',
+        protocol_graph_panels(graph, first_view=(('return_alpha', 'omega_1'),)), '</div>'))
 
 def selftest():
     from checks import Check,Source,have

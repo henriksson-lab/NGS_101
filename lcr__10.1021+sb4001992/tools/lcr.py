@@ -61,10 +61,13 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The example ends at a circular DNA reference containing the two input fragments. '
+        'The bridging oligos support the illustrated joins and remain outside the product sequence.</p>',
         '<p class="research-notes"><a href="01_lcr.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1021/sb4001992">de Kok et al.2014</a>. INFERRED — invented blunt fragments, bridge arms and prepared end chemistry. Short arm lengths illustrate geometry, not a workable design.'),
-        WorkflowSection('Bridge-supported seams and fragment-only circular product'),
-        info('The graph summarizes the molecular relation within source thermal cycling; it does not claim that one cycle is sufficient or reconstruct the full original workflow.'),'</div>'))
+        info('<a href="https://doi.org/10.1021/sb4001992">de Kok et al. (2014)</a>. '
+             'The fragment sequences, bridge arms and starting end chemistry are invented illustrations. '
+             'The drawing summarizes the molecular relationship across cycling.'),
+        WorkflowSection('From DNA fragments to the circular reference'), '</div>'))
 
 def selftest():
     from checks import Check

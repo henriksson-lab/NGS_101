@@ -2,13 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Row,Scene,Segment,revcomp
+from chemdraw import Construct,Row,Scene,Segment,protocol_graph_panels,revcomp
 from plasmid import BsaI,Enzyme,Plasmid,digest
 from assembly_geometry import StrandRetention,dna_window
 from cohesive_assembly import CohesiveFragment,CircularCohesiveAssembly
 from protocol_graph import ProtocolGraph,Disposition,Terminal,InputRole as R,MaterialKind as K,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing,closed_circle
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='loop_assembly.html'
 TITLE='Loop assembly — illustrative two-level recursion'
@@ -81,11 +81,17 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+    graph = protocol_graph()
+    return assemble_page(graph,(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The example ends at a circular level-2 DNA reference with sites retained for a later return to an odd level. '
+        'The receiver maps and fusion sequences are invented illustrations.</p>',
         '<p class="research-notes"><a href="01_loop_assembly.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1111/nph.15625">Published Pollak et al.2019</a>. INFERRED — invented maps and fusion grammar. BsaI/SapI identities and alternating architecture follow the published method. <a href="https://www.neb.com/en-us/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities">NEB</a> independently specifies SapI GCTCTTC(1/4).'),
-        info('Published wording discrepancy: Results and Figure1a assign BsaI to odd receivers and SapI to even receivers. The publisher HTML Figure2b caption calls its BsaI receiver both odd and even. This model follows Results/Figure1a; the intended caption correction is unconfirmed. Superseded preprint maps are not used to resolve it.'),
-        WorkflowSection('BsaI odd-level assembly → SapI even-level assembly → retained BsaI return sites'),'</div>'))
+        info('<a href="https://doi.org/10.1111/nph.15625">Pollak et al. (2019)</a>.'),
+        '<h2>From the level-1 reference to the level-2 construct</h2>',
+        info('The Results and Figure 1a assign BsaI to odd receivers and SapI to even receivers. '
+             'The publisher’s Figure 2b caption calls its BsaI receiver both odd and even. '
+             'The drawing follows the Results and Figure 1a. The intended caption wording is uncertain.'),
+        protocol_graph_panels(graph, first_view=(('l2_final', 'l1_1'),)), '</div>'))
 
 def selftest():
     from checks import Check,Source,have

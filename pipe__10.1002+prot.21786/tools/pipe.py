@@ -68,11 +68,16 @@ def render_page():
     graph = protocol_graph()
     return assemble_page(graph,(head(TITLE),'<div class="wrap">','<h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_pipe.html">Research notes</a></p>',
+        '<h2>Constructed DNA</h2>',
+        info('The endpoint is the intended host-repaired vector–insert construct. Clone genotype and purity remain unassigned.'),
         info('<a href="'+URL+'">Klock et al., published original</a>.'),
-        info('INFERRED: generic roles and candidate topology. PCR products have primer-defined 5′ sequences and variable 3′ extensions; no fixed cohesive-end geometry is assigned. Unpurified populations are mixed and transformed; gaps and nicks are repaired in the host.'),
+        info('INFERRED — the candidate topology uses generic roles. The extent of annealing and the cohesive-end geometry remain unassigned.'),
         WorkflowSection('Population assembly boundary'),
+        '<h2>Sequence detail for the annealing step</h2>',
         example_overlap_panel(graph),
-        info('The diagnostic nuclease/ligation experiment is excluded from this cloning branch. Complete primers, target maps and sequencing readouts are outside this diagram’s scope.'),'</div>'))
+        '<details><summary>Diagnostic experiment and example scope</summary>',
+        info('The diagnostic nuclease and ligation experiment is outside the illustrated branch. Complete primers and target maps are unassigned.'),
+        '</details></div>'))
 
 
 def selftest():

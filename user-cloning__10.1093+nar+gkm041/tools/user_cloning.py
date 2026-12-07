@@ -56,10 +56,16 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+    return assemble_page(protocol_graph(), (
+        head(TITLE), f'<div class="wrap"><h1>{TITLE}</h1>',
+        '<p>The endpoint is an illustrative circular DNA reference. Its annealed precursor '
+        'has unsealed junctions. Intracellular repair and clone recovery remain unverified.</p>',
+        info('<a href="https://doi.org/10.1093/nar/gkm041">Bitinaite et al. (2007)</a>'),
         '<p class="research-notes"><a href="01_user_cloning.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/gkm041">Bitinaite et al.2007</a>. INFERRED — short invented DNA and exact uracil positions. U represents DNA deoxyuridine, not an RNA substrate. The recipient is already prepared; its actual source preparation is not replaced by PCR.'),
-        WorkflowSection('Uracil-bearing insert → compatible extensions → repair boundary'),'</div>'))
+        '<p>U denotes deoxyuridine. The recipient is shown as a prepared input.</p>',
+        WorkflowSection('Insert reference to the conditional circular product'),
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check

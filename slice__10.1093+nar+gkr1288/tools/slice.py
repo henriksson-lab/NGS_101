@@ -61,9 +61,12 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The example ends at the intended sequence order for an extract-treated DNA assembly. '
+        'Its strand ends and covalent closure remain unresolved.</p>',
         '<p class="research-notes"><a href="01_slice.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/gkr1288">Zhang et al.2012</a>. INFERRED — invented short parts and intended reference order. The panel ends at the extract-treated reference. Its strand ends and covalent closure remain unresolved.'),
-        WorkflowSection('Overlapping parts → extract boundary → intended reference'),'</div>'))
+        info('<a href="https://doi.org/10.1093/nar/gkr1288">Zhang et al. (2012)</a>. '
+             'The short parts and their order are illustrative.'),
+        WorkflowSection('From overlapping parts to the sequence reference'),'</div>'))
 
 def selftest():
     from checks import Check

@@ -87,14 +87,16 @@ def protocol_graph():
 def render_page():
     return assemble_page(protocol_graph(), (
         head(TITLE), '<div class="wrap">', '<h1>'+TITLE+'</h1>',
+        '<p>The illustrated endpoint is the intended circular control construct before host recovery. Its full template and final genotype remain unassigned.</p>',
         '<p class="research-notes"><a href="01_q5_sdm.html">Research notes</a></p>',
         info('<a href="'+SOURCE_URL.replace('&','&amp;')+'">NEB E0554 manual Version2.0_7/20</a>.'),
         info('INFERRED: the control-example product has the source primer-written ends and an unknown intervening interval. Full template, mismatch coordinates and end chemistry are unassigned. No generic plasmid length or exact primer landing is claimed.'),
         info('KLD is one mixture/incubation. The graph separates phosphorylation, ligation and parental-template digestion to explain the molecular relations; it does not prescribe separate incubations. Primers for Q5/KLD are back-to-back, unlike complementary overlapping QuikChange primers.'),
-        OligoSection('Published control primers', (OligoEntry('forward, source mixed case retained',tuple(primer('forward',FORWARD))),
-            OligoEntry('reverse',tuple(primer('reverse',REVERSE))))),
         WorkflowSection('Linear amplification and KLD circularization'),
-        info('The endpoint precedes transformation, biological recovery and clone verification. Correct source-primer transcription does not establish the full PCR product, reaction yield or clone genotype.'),
+        '<details><summary>Published control primer orders</summary>',
+        OligoSection('Control example', (OligoEntry('forward, source mixed case retained',tuple(primer('forward',FORWARD))),
+            OligoEntry('reverse',tuple(primer('reverse',REVERSE))))),
+        '</details>',
         '</div>'))
 
 

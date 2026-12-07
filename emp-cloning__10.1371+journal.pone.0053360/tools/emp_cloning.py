@@ -147,13 +147,17 @@ def render_page():
     return assemble_page(graph,(
         head(TITLE),'<div class="wrap">',f'<h1>{TITLE}</h1>',
         '<p class="research-notes"><a href="01_emp_cloning.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1371/journal.pone.0053360">Ulrich et al., PLOS ONE (2012)</a>; published Figure1A, Methods and TableS1.'),
-        info('Original two-step EMP branch. The insertion topology is source-defined; neutral payload, primer sites and backbone are inferred role placeholders. No target sequence or experimental clone is reconstructed. The first product is duplex DNA; its active strand exposes the recipient homology after denaturation, rather than carrying an asserted persistent single-stranded overhang.'),
+        '<h2>Constructed DNA</h2>',
+        info('The two-step EMP example ends at the expected circular insert–backbone candidate. Payload, primer sites and backbone are schematic. The target sequence and experimental clone are unassigned.'),
+        info('<a href="https://doi.org/10.1371/journal.pone.0053360">Ulrich et al., PLOS ONE (2012)</a>, Figure 1A, Methods and Table S1.'),
+        info('The first product is duplex DNA. Denaturation exposes the recipient homology on its active strand.'),
         info('Published discrepancy: Methods, second EMP PCR (p3), specifies 25 cycles; TableS1 second-EMP cycle scheme specifies 35. Its adjacent lower-left heading reads “2nd RF PCR”. The model follows the Methods reaction identity and records 25 cycles in the note; no molecular claim depends on the disputed cycle count. The intended correction is unconfirmed.'),
         WorkflowSection('Two-step EMP assembly',paths=(('purified_megaprimer',()),('candidate',()))),
+        '<h2>Parental-template removal</h2>',
         parental_digest_panel(graph),
-        info('DpnI recognition and the central blunt cut follow the <a href="https://www.neb.com/en-us/products/r0176-dpni">NEB enzyme specification</a>.'),
-        '<h2>Output</h2>',info('Constructed DNA. One-step EMP, multi-insert EMP and restriction-free cloning comparisons are separate branches outside this schematic. No NGS index, library or run is assigned.'),'</div>'))
+        '<details><summary>Cleavage source and other EMP branches</summary>',
+        info('DpnI recognition and the central blunt cut follow the <a href="https://www.neb.com/en-us/products/r0176-dpni">NEB enzyme specification</a>. One-step and multi-insert EMP and restriction-free cloning comparisons are outside this example.'),
+        '</details></div>'))
 
 
 def selftest():

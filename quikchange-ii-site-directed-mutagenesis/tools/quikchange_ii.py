@@ -61,12 +61,14 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap">','<h1>'+TITLE+'</h1>',
+        '<p>The illustrated endpoint is an intended closed circular construct after host repair. The exact genotype remains unassigned.</p>',
         '<p class="research-notes"><a href="01_quikchange_ii.html">Research notes</a></p>',
         info('<a href="'+URL+'">Agilent QuikChangeII manual, RevisionE1</a>.'),
         info('INFERRED: control-primer region with unassigned plasmid body and nick positions. The pre-host intermediate is an unsealed circular duplex; only the intended host-repaired endpoint is shown as a closed reference strand. Complementary overlapping primers are kept distinct from back-to-back inverse-PCR geometry.'),
-        OligoSection('Published control oligos',(OligoEntry('control oligo1',tuple(primer('oligo1',FORWARD))),OligoEntry('control oligo2',tuple(primer('oligo2',REVERSE))))),
         WorkflowSection('Strand synthesis, parental digestion and host repair'),
-        info('No sample index or sequencing read is assigned. Source oligos and complementarity do not establish genotype, reaction yield or quantitative template removal.'),'</div>'))
+        '<details><summary>Published control oligo orders</summary>',
+        OligoSection('Control example',(OligoEntry('control oligo1',tuple(primer('oligo1',FORWARD))),OligoEntry('control oligo2',tuple(primer('oligo2',REVERSE))))),
+        '</details></div>'))
 
 
 def selftest():
