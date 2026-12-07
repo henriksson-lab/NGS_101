@@ -21,7 +21,9 @@ FILLED=DIGEST.fill_in(biotin_base="A")
 TITLE = "Nagano single-cell Hi-C — ligate first, isolate nuclei second"
 NOTES = "01_nagano-single-cell-hi-c.html"
 CITATION = 'Defining source: <a href="https://doi.org/10.1038/nature12593">Nagano et al., <i>Nature</i> (2013)</a>; <a href="https://www.nature.com/nature/journal/v502/n7469/extref/nature12593-s1.pdf">original supplementary methods</a>; detailed protocol: <a href="https://doi.org/10.1038/nprot.2015.127">Nagano et al. (2015)</a>.'
-SUMMARY = "BglII contact ends are biotin-filled and ligated in fixed nuclei; individual nuclei are isolated only after ligation."
+SUMMARY = ("Each 40-base mate starts with a three-base inline cell tag, followed by "
+           "sequence from one side of the captured genomic contact. Separate index "
+           "acquisition remains unassigned.")
 STEPS = (("Crosslink and digest", "Digest fixed chromatin in intact nuclei with BglII."),
          ("Fill and ligate", "Fill the 5′ overhang with biotin-14-dATP, then proximity-ligate."),
          ("Isolate one nucleus", "Pick individual ligated nuclei under a microscope with mouth-controlled glass capillaries before reversal of crosslinks."),

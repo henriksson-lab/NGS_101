@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from dumbbell import Dumbbell, OpenedDumbbell
 import illumina as il
+import seqprimers as sp
 from endprep import repair_and_dA_tail, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from protocol_graph import InputRole
@@ -69,6 +70,14 @@ SEQ_PRIMERS = ()
 FINAL_CAPTION = "Source-named NEBNext universal/unique index-primer endpoint; physical strand geometry unassigned."
 SEQUENCING_INTRO = DEFINITION.sequencing
 READ_LENGTHS = {"Read 1":75,"Read 2":75}
+READ_SPECS = (
+    sp.read_spec("Read 1", f"{READ_LENGTHS['Read 1']} (recommended)",
+                 "Enriched cfDNA fragment", "include"),
+    sp.read_spec("Read 2", f"{READ_LENGTHS['Read 2']} (recommended)",
+                 "Opposite mate of the enriched cfDNA fragment", "include"),
+)
+READ_SPECS_NOTE = ("The paired-end recommendation is from Procedure step 158. "
+                   "Native primer placement and index acquisition remain unassigned.")
 SEQUENCING_UNAVAILABLE = "Source Step158 specifies paired75 reads; native sequencing-primer sites and index acquisition remain unassigned."
 SEQUENCING_ENDING = "The broader Sequencing section reports single- or paired-end50–125bp runs; this graph selects Step158 paired75."
 

@@ -14,7 +14,10 @@ PAGE_FILE='gloe-seq.html'
 TITLE='GLOE-Seq — capture native 3-prime hydroxyl ends before fragmentation'
 NOTES='01_gloe-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.molcel.2020.03.027">Sriramachandran et al. (2020)</a>, published STAR Methods, MethodsS1 and rendered FigureS1.'
-SUMMARY='A random splinter bridges a native DNA 3-prime hydroxyl and a phosphorylated biotinylated adapter. Ligation precedes sonication; streptavidin enrichment, complementary-strand synthesis, distal adapter ligation and PCR form a strand-specific library.'
+SUMMARY = ("A single-end read starts at the captured fragment's original 3′ boundary. "
+           "Direct mapping assigns that terminal nucleotide on the opposite genomic strand. "
+           "Read lengths vary by NextSeq run. The single-index runs use seven cycles, "
+           "whereas the represented P7 family contains six index bases.")
 CAVEAT='INFERRED — strand assemblies are derived from the printed oligos and FigureS1. Genomic sequence and the selected six-base P7 index are unassigned. This page follows the native-end core route, not a lesion-specific enzyme treatment or an assigned dual-index run. Heat release from streptavidin is represented operationally; the specific covalent biotin-release chemistry is unassigned.'
 SPLINT_CORE=il.TRUSEQ_READ1[-22:]
 SPLINT=SPLINT_CORE+'N'*6
@@ -312,7 +315,8 @@ def protocol_graph():
 
 def render_page():
  from batch_page import render
- return render(sys.modules[__name__])
+ return render(sys.modules[__name__], compact_first_view=True, link_readout=True,
+               collapse_precursors=True)
 
 def selftest():
  import re

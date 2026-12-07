@@ -6,5 +6,6 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from batch_page import render
 OUT = HERE.parent / "fragseq.html"
-OUT.write_text(render(chem), encoding="utf-8")
+OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                      collapse_precursors=True), encoding="utf-8")
 print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

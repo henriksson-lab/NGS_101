@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from nextera import ME
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
@@ -15,7 +15,9 @@ NOTES="01_g-t-seq.html"
 SOURCE=('Defining source: <a href="https://doi.org/10.1038/nmeth.3370">Macaulay et al., <i>Nature Methods</i> (2015)</a>; '
         '<a href="https://zenodo.org/records/895966">accepted author manuscript with Online Methods (Zenodo 895966)</a>; '
         '<a href="https://www.pure.ed.ac.uk/ws/files/181359881/Separation_and_parallel_sequencing_of_the_genomes_and_transcriptomes_of_single_cells_using_G_T_seq.pdf">authors\' detailed protocol, <i>Nature Protocols</i> (2016)</a>.')
-SUMMARY="A biotinylated oligo(dT) captures a cell's poly(A) RNA on streptavidin beads, physically separating it from genomic DNA; the two fractions then undergo Smart-seq2-like WTA and MDA/PicoPLEX WGA, respectively."
+SUMMARY=("The transcriptome library reports cDNA, and the genome library reports amplified genomic DNA "
+         "from the same cell. The selected Nextera XT route pools individually barcoded libraries for "
+         "HiSeq 2500 fast mode or MiSeq. The original does not assign individual read cycles to these branches.")
 CAVEAT="G&T-seq separates one cell into genome and transcriptome branches. The original 2015 Online Methods print the capture, template-switch and PCR oligos. Their TSO is AAGCAGTGGTATCAACGCAGAGTACrGrG+G (accepted-manuscript Online Methods, extracted lines 336–337); the authors' 2016 detailed protocol prints AAGCAGTGGTATCAACGCAGAGTACATrGrG+G (oligo list lines 652–653), adding AT immediately before rGrG+G. The model uses the 2015 value for this defining version; the 2016 recipe is a separately scoped later version, not a correction or replacement of the defining2015 oligo. Downstream selected Nextera XT index members and WGA kit-specific oligos still need source checks. INFERRED — the template-switch panel draws untemplated C additions pairing with the TSO rGrG+G end; that mechanism and its length are not printed. The drawn capture oligo and TSO residues are the printed 2015 oligos."
 CAPTURE_HANDLE="AAGCAGTGGTATCAACGCAGAGTAC"
 CAPTURE_POLYT="T"*30
@@ -23,10 +25,11 @@ TSO_DNA="AAGCAGTGGTATCAACGCAGAGTAC"
 TSO_WRITTEN=TSO_DNA+"rGrG+G"
 TSO_2016="AAGCAGTGGTATCAACGCAGAGTACATrGrG+G"
 ISPCR="AAGCAGTGGTATCAACGCAGAGT"
-RNA=Construct([role("NexteraXT transcript-library physical adapter/index architecture unassigned",inferred=True,
-    molecular_feature=feature("gt_rna_sample_index","sample_index","unknown",note="Libraries individually barcoded per2015Methods"))],name="G&T2015 transcriptome endpoint (bounded)")
-DNA=Construct([role("NexteraXT WGA-library physical adapter/index architecture unassigned",inferred=True,
-    molecular_feature=feature("gt_dna_sample_index","sample_index","unknown",note="Libraries individually barcoded per2015Methods"))],name="G&T2015 genome endpoint (bounded)")
+XT_END = Segment("XT shared mosaic end", ME, inferred=True)
+RNA = Construct((XT_END, role("Transcript-derived cDNA; fragment boundary open")),
+                name="G&T 2015 transcriptome library region")
+DNA = Construct((XT_END, role("MDA-amplified genomic DNA; fragment boundary open")),
+                name="G&T 2015 genome library region")
 RNA_P=DNA_P=()
 FINAL_LIBRARIES=(("Transcriptome library",RNA,RNA_P,"2015 bead-captured RT/WTA and NexteraXT library; no later kit/index oligos substituted.","Historical NexteraXT physical read/index geometry remains unassigned."),
  ("Genome library",DNA,DNA_P,"Selected 2015 GenomiPhi V2 MDA branch followed by Nextera XT library construction. PicoPLEX is a separate reported alternative.","Historical NexteraXT physical read/index geometry remains unassigned."))
@@ -256,8 +259,7 @@ def protocol_graph():
         transferred_region = Scene()
         transferred_region.strand("partial XT transfer", (
             role("Outer transferred arm; native assignment open"),
-            Segment("XT shared mosaic end", ME, inferred=True),
-            role(fragment_origin + "; fragment boundary open"),
+            *final.segments,
         ), label="INFERRED — regional tag on " + fragment_origin)
         transferred_region.note(
             "partial XT transfer", "Illumina Adapter Sequences 1000000002694 v00 prints "
@@ -340,6 +342,8 @@ def protocol_graph():
                 StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (acquisition, InputRole.CONDITION)),
                 (loaded,), source=allocation_scope, changes_molecule=False)
         g.declare_reviewed_scope((acquisition.id, handoff, loaded.id), allocation_scope)
+        if (mosaic_end, insert) != tuple(final):
+            raise ValueError(f"{prefix} readout must use the retained Nextera XT region")
         g.sequence(loaded, SequencingPlan(
             library=final, acquisition="unspecified",
             limitation=SEQUENCING_UNAVAILABLE + " The source does not assign the branch libraries to specific pools."))

@@ -535,7 +535,7 @@ def sequencing(protocol: str) -> str:
     if protocol == S.STRT:
         primers = (S.STRT_READ1,)
         hit = sp.locate(lib, S.STRT_READ1)
-        rows = [("Read 1", "~55", "6-nt cell barcode &middot; GGG &middot; transcript 5' end")]
+        rows = [("Read 1", "55", "6-nt cell barcode &middot; three to six C residues &middot; transcript 5' end")]
         note = "The custom primer assignment remains unverified; the drawn reference site ends immediately before the barcode. The original article reports 55-base reads and three to six C residues after the barcode; GGG in the opposite construct orientation is representative rather than a fixed-length tail."
     elif protocol == S.C1:
         primers = S.C1_PRIMERS
@@ -565,6 +565,10 @@ def sequencing(protocol: str) -> str:
                           c, content.replace("&middot;", "·"),
                           "extract_then_include" if r == "Read 1" else "extract")
              for r, c, content in rows]
+    if protocol == S.STRT:
+        return ('<h2>Read layout</h2>' + sp.read_spec_table(specs, note)
+                + '<details><summary>Conditional primer placement</summary>'
+                + sp.diagram(lib, primers) + '</details>')
     return ('<h2>Read layout</h2>' + sp.diagram(lib, primers)
             + table(("Read", "Cycles", "Content"), rows) + info(note)
             + sp.read_spec_table(specs, "Read roles and cycle counts are reported by the defining source.")
@@ -575,8 +579,14 @@ def render_page(protocol: str, out: Path, *, graph=None) -> None:
     title = PAPERS[protocol][1]
     graph = graph if graph is not None else graph_for(protocol)
     workflow = "<h2>Library generation</h2>\n" + protocol_graph_panels(graph)
-    out.write_text(assemble_page(graph, [
-        head(f"{title} library chemistry"), preamble(protocol, complete=True),
-        AnnotationSlot.INTRO, oligos(protocol), workflow,
-        AnnotationSlot.AFTER_WORKFLOW, sequencing(protocol)]), encoding="utf-8")
+    intro = [head(f"{title} library chemistry"), preamble(protocol, complete=True),
+             AnnotationSlot.INTRO]
+    if protocol == S.STRT:
+        body = [sequencing(protocol), workflow, AnnotationSlot.AFTER_WORKFLOW,
+                '<details><summary>Oligo orders</summary>', oligos(protocol),
+                '</details></div>']
+    else:
+        body = [oligos(protocol), workflow, AnnotationSlot.AFTER_WORKFLOW,
+                sequencing(protocol)]
+    out.write_text(assemble_page(graph, [*intro, *body]), encoding="utf-8")
     print(f"wrote {out}  ({out.stat().st_size:,} bytes)")

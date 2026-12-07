@@ -58,7 +58,29 @@ def sequencing(graph)->str:
 
 def main()->None:
     graph = D.protocol_graph()
-    page="\n".join([head("Drop-seq library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">Macosko et al., <i>Cell</i> (2015)</a>.'),info('Oligos and conditions: the paper\u2019s Supplemental Information (Table S6 and Supplemental Experimental Procedures). Two bead batches were used. The construction workflow follows the human–mouse comparison with Barcoded Bead SeqA.'),caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse transcriptase (paired by the TSO rGrGrG) is inferred from the standard template-switching mechanism; its length is not printed. Steps carrying it are marked INFERRED.'),oligos(),discrepancies(),construction(graph),sequencing(graph),'</div>'])
+    page = "\n".join([
+        head("Drop-seq library chemistry"),
+        '<div class="wrap" data-protocol-complete="true">',
+        '<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',
+        info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">'
+             'Macosko et al., <i>Cell</i> (2015)</a>. The workflow follows the SeqA '
+             'human–mouse comparison from the Supplemental Experimental Procedures.'),
+        info('In both bead variants, 20-base Read 1 supplies the 12-base cell barcode '
+             'and eight-base UMI. Transcript Read 2 is 50 bases in the SeqA human–mouse '
+             'comparison and 60 bases in the SeqB retina libraries. Index acquisition '
+             'for these experiments remains unassigned.'),
+        '<p><a href="#sequencing-readout">Sequencing layouts</a></p>',
+        caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse '
+               'transcriptase (paired by the TSO rGrGrG) is inferred from the standard '
+               'template-switching mechanism; its length is not printed. Steps '
+               'carrying it are marked INFERRED.'),
+        discrepancies(),
+        construction(graph),
+        '<section id="sequencing-readout" aria-label="Sequencing layouts">',
+        sequencing(graph), '</section>',
+        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
+        '</div>',
+    ])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

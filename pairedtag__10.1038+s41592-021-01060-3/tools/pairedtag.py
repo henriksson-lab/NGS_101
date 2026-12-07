@@ -31,9 +31,9 @@ TITLE = "PairedTag — joint histone-mark and transcriptome profiling"
 NOTES = "01_pairedtag.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41592-021-01060-3">'
           'Zhu et al., <i>Nature Methods</i> (2021)</a>.')
-SUMMARY = ("A BC1-loaded pA–Tn5 marks antibody-bound chromatin while matched BC1 "
-           "oligo(dT) and random-hexamer primers copy nuclear RNA. Two exact splinted "
-           "ligations add BC2, BC3 and a UMI before modality-specific library finishing.")
+SUMMARY = ("Read 1 maps histone-mark DNA or transcript cDNA, depending on the library. "
+           "In both libraries, Read 2 carries the UMI and reads barcodes 3, 2 and 1. "
+           "Index 1 acquires the six-base sample index in seven cycles.")
 CAVEAT = ("Round-3 barcode oligos contain a 0–3-nt phase block. Drawings use the "
           "published zero-phase A1 member. The four-base FokI product overhang varies "
           "with the cut molecule; the adapter's source-printed NNDC cohesive end is shown.")

@@ -368,13 +368,13 @@ def render_page():
         caveat('The original probe table anchors the inferred local 18S-1 contact. '
                'The authors’ 2017 protocol supplies the reference for local reverse '
                'transcription. Complete historical cDNA and library primer sites remain open.'),
-        WorkflowSection('Library preparation'),
         '<h2>Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', 150, 'Single-end footprint-derived cDNA', 'include'),)),
         '<p>The original Methods describe a HiSeq 2500 run, with quality and adapter trimming '
         'before analysis. Index acquisition and native sequencing-primer placement remain open.</p>',
         caveat('Table 3 labels the final probe “5S-1” and lists “5.8S rRNA” as its target. '
                'The model retains the printed probe order and leaves the target assignment open.'),
+        WorkflowSection('Library preparation'),
         '<details><summary>Probe orders and preparation boundaries</summary>',
         '<p>The initial sediment contains mRNAs with at least one translating ribosome. '
         'The article discusses a potential 19–75 nt window. The applied preparation '

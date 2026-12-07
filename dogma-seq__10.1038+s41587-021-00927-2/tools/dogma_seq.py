@@ -165,9 +165,11 @@ for _library, _primers in ((RNA, RNA_P), (ATAC, ATAC_P), (ADT, ADT_P)):
 
 TITLE = "DOGMA-seq — RNA, ATAC and protein from one cell"
 NOTES = "01_dogma-seq.html"
-SUMMARY = ("TotalSeq-A-stained cells are permeabilized (LLL with light fixation, or digitonin) and run through "
-           "10x Multiome ATAC + Gene Expression; an ADT additive primer in preamplification and a separate "
-           "SI-PCR/RPI-x reaction turn the poly(A)-captured antibody tags into a third library.")
+SUMMARY = ("Three libraries report transcripts, accessible DNA and antibody-derived tags "
+           "from the same cell. The compatible RNA layout puts the cell barcode and UMI in "
+           "Read 1. The ATAC layout puts the cell barcode in i5 and genomic DNA in the two "
+           "mates. The tag layout has a Read 1 site for the cell barcode and UMI. Actual run "
+           "settings and the tag Read 2 and i7 primer sites remain unassigned.")
 CAVEAT = ("The cited " + GUIDE + " prints both gel-bead primers and the final ATAC and gene-expression libraries; "
           "the article and supplementary protocol print the ADT additive, SI-PCR and RPI-x primers. "
           "<strong>INFERRED:</strong> the TotalSeq-A conjugate sequence is not printed in the inspected sources; the "
@@ -182,12 +184,12 @@ ADT_LIMITATION = ("Read 2 and Index 1 primers for the small-RNA arm of the tag l
                   "inspected sources, so their binding sites and antibody-barcode cycles are not asserted.")
 FINAL_LIBRARIES = (
     ("RNA library", RNA, RNA_P, "CG000338 Rev A gene-expression library (dual 10-nt sample indexes).",
-     "TruSeq Read 1 acquires cell barcode and UMI; TruSeq Read 2 reads the cDNA insert."),
+     "Compatible TruSeq Read 1 covers the cell barcode and UMI; TruSeq Read 2 reads the cDNA insert."),
     ("ATAC library", ATAC, ATAC_P, "CG000338 Rev A ATAC library: cell barcode and 8-nt spacer lie between P5 and Read 1N.",
      "Read 1N/Read 2N read the insert; the i5 read covers the spacer and cell barcode."),
     ("Antibody-tag library", ADT, ADT_P,
      "INFERRED — TotalSeq-A tag library from SI-PCR and RPI-x; barcode adjacency to the bead poly(dT)VN is inferred.",
-     "TruSeq Read 1 acquires cell barcode and UMI."),
+     "Compatible TruSeq Read 1 covers the cell barcode and UMI."),
 )
 
 
@@ -253,7 +255,7 @@ def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forwar
         g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample."))
         g.declare_reviewed_scope((device.id, tag + "_measure"), qc_source)
     g.sequence(library, SequencingPlan(library=final, primers=tuple(primers),
-                                       acquired_roles=tuple(p.role for p in primers), limitation=limitation))
+                                       acquisition="unspecified", limitation=limitation))
     reviewed.extend((polymerase.id, prefix + "_pcr", library.id))
 
 

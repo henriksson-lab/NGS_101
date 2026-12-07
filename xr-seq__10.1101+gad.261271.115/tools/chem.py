@@ -15,7 +15,8 @@ PAGE_FILE='xr-seq.html'
 TITLE='XR-seq — excised UV-repair oligonucleotides'
 NOTES='01_xr-seq.html'
 SOURCE='<a href="https://doi.org/10.1101/gad.261271.115">Hu et al., Genes & Development (2015)</a>; published Methods, Supplemental Material and Table5.'
-SUMMARY='TFIIH-associated excision products receive two splinted DNA adapters. Sequential lesion-specific immunoprecipitation separates CPD and6-4 products; appropriate photolyase repairs the selected oligo before indexed KAPA PCR.'
+SUMMARY=('One 50-base HiSeq read reports the excised repair oligo with adapter sequence. '
+         'Trimming recovers the insert. Alignment determines the strand reported in the analysis.')
 CAVEAT='INFERRED — representative fragment-end and PCR-reference assemblies follow the printed oligos, with genomic sequence unassigned. Five random bases in each blocked splint are hybridization degeneracy, not UMIs. The displayed lane follows the four NHF1 libraries. NHF1 and CS-B use anti-CPD first and anti-6-4 on the flowthrough. XP-C reverses that order. Exact source-linked lesion-IP buffer recipe, sample index assignments and loaded run primers remain unreviewed. A nominal30mer or mean26nt is not a fixed insert-length constraint.'
 A5F=il.TRUSEQ_SMALL_RNA_RA5
 A5R='N'*5+revcomp(A5F)
@@ -239,7 +240,8 @@ def protocol_graph():
 
 def render_page():
  from batch_page import render
- return render(sys.modules[__name__])
+ return render(sys.modules[__name__], compact_first_view=True, link_readout=True,
+               collapse_precursors=True)
 
 def selftest():
  import re

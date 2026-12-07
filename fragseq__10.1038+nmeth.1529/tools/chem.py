@@ -16,8 +16,9 @@ SOURCE = (
     'pp. 4–5, 9–12 and Appendix A p. 21.'
 )
 SUMMARY = (
-    "Nuclease P1 generates 5′ monophosphate and 3′ hydroxyl RNA ends. Parallel untreated "
-    "and PNK controls distinguish accessible cuts from endogenous breaks."
+    "The 50-base SOLiD3 read identifies a sampled RNA 5′ end. Reads that reach the "
+    "3′ adapter identify both fragment ends. Untreated and PNK-treated controls "
+    "distinguish P1 cuts from endogenous breaks."
 )
 CAVEAT = (
     "The model uses the cited ABI kit manual for the physical PCR-primer family. "

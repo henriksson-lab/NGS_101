@@ -7109,3 +7109,12 @@ check each newly placed adapter or primer interval against the retained
 precursor. Preserve source-specific read limits where the compatible
 diagram is stronger than the evidence for the actual run. Continue the
 ranked first-view queue alongside reported gaps.
+
+### Checkpoint 13080 keep modality-specific readouts distinct
+
+The SNARE and OAK reviews show that a slot called an index can report
+genomic sequence or aliquot identity depending on the library. State
+what the slot measures in each selected modality. Keep cell barcodes,
+sample indexes, UMIs and technical cycles separate. Link to each readout
+when one page has several production libraries. Refresh the ranked
+first-view inventory and record specific source blockers in the audit ledger.

@@ -20,7 +20,7 @@ from chemdraw import (Row, Scene, Segment, annotation_rows, complement_segments,
                       oligo, panel, strand_row, tm, workflow_from_protocol_graph, workflow_panel)
 import seqprimers as sp
 from illumina import P5, P7
-from page import caveat, head, info, legend, table
+from page import caveat, head, info, table
 from protocol_views import assemble_page, WorkflowSection
 
 OUT = HERE.parent / "smallseq.html"
@@ -65,22 +65,8 @@ def preamble() -> str:
 Original method: Faridani <i>et al.</i>, <i>Nat Biotechnol</i> 2016;<b>34</b>:1264.
 Pipeline: <a href="https://github.com/eyay/smallseq">github.com/eyay/smallseq</a>.""")}
 
-{info("""A miRNA is 22 nucleotides of single-stranded RNA with no poly(A) tail, no cap and
-no handle. It cannot be tagmented, cannot be primed with oligo-dT, and offers a reverse
-transcriptase nothing to hold on to. So Small-seq <b>ligates</b> a defined end onto it
-&mdash; twice, in sequence, with no polymerase involved in either step.""")}
-
-{legend("""<b>Four things here appear nowhere else in this repo.</b>
-<b>(1)</b> TruSeq <i>Small RNA</i> adapters (<r1>RA5</r1>, <r2>RA3</r2>) rather than the
-TruSeq DNA adapter, so the read-1 landing site is a different sequence entirely.
-<b>(2)</b> <b>Sequential ligation</b>: 3' adapter, then a digestion step that destroys the
-leftovers, then the 5' adapter.
-<b>(3)</b> A <umi>UMI</umi> inside the ligated 5' adapter &mdash; the first thing
-sequenced, before any biology.
-<b>(4)</b> A <w1>masking oligonucleotide</w1> that depletes 5.8S rRNA by occupying its 3'
-end, so no adapter can be ligated there. Written up once in
-<code>ref/concepts/small-rna-ligation.md</code>.""")}
-
+{info("Sequential adapter ligation adds a reverse-transcription handle and places "
+      "the UMI before the small-RNA insert.")}
 {info("""<b>Implementation shown: the 2018 detailed protocol.</b> Its Supplementary
 Table 1 supplies the 192 eight-base SRX index primers; SR001 is the representative here.
 The 2016 defining paper instead used 48 six-base INDEX-RPI primers (Supplementary Table 2)
@@ -504,8 +490,8 @@ def sequencing(plan) -> str:
             before the insert.""",
             required_roles=plan.required_roles, content_primers=plan.primers,
             read_lengths=plan.read_lengths, read_uses=plan.read_uses,
-            unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
-            + info(plan.limitation)
+            unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis,
+            show_read_content=False)
             + "<h3>Read processing</h3>\n"
             + info(f"The 2018 procedure first moves the UMI into the FASTQ read name. CA and 3′ adapter trimming then apply to the sequence field, with a {sm.SMALLRNA_MIN_NT}-nt minimum after trimming.")
             + table(["Step", "What happens"],
@@ -531,8 +517,7 @@ def sequencing(plan) -> str:
                       "split evenly across annotated loci"]])
             + info(f"""&#9989; A read at the {sm.MIN_READ_LEN}-bp minimum
             less {sm.TRIM_5P}&nbsp;nt leaves {sm.MIN_READ_LEN - sm.TRIM_5P}&nbsp;bp, and the
-            paper's own worked example of a 76-bp read leaves {76 - sm.TRIM_5P}&nbsp;bp.""")
-            + "</div>")
+            paper's own worked example of a 76-bp read leaves {76 - sm.TRIM_5P}&nbsp;bp."""))
 
 
 def limits() -> str:
@@ -569,14 +554,27 @@ def main() -> None:
     plan = graph.sequencing["loading_pool"]
     parts = [head("Small-seq Chemistry"), preamble().replace(
              '<div class="wrap">','<div class="wrap" data-protocol-complete="true">'),
-             oligos(), interlock(), WorkflowSection("Reaction workflow"),
+             '<h2>Sequencing readout</h2>',
+             sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                                   plan.read_uses, plan.acquired_roles,
+                                   unassigned_roles=plan.unassigned_roles,
+                                   read_length_basis=plan.read_length_basis),
+             info(plan.limitation),
+             WorkflowSection("Library preparation"),
+             '<details><summary>Oligo orders and binding references</summary>',
+             oligos(), interlock(), '</details>',
+             '<details><summary>QC aliquots before size selection</summary>',
              '<h2>QC before size selection</h2>',
              '<p>Qubit and Bioanalyzer use separate aliquots of the purified pool. '
              'The retained pool goes to size selection and later molarity adjustment.</p>',
              *(workflow_panel(workflow_from_protocol_graph(
                  graph, endpoint, stop_steps={'allocate_pool_qc'}))
                for endpoint in ('pool_qubit_measured', 'pool_bioanalyzer_measured')),
-             final_library(plan.library), limits(), sequencing(plan)]
+             '</details>',
+             '<details><summary>Library size checks and method limitations</summary>',
+             final_library(plan.library), limits(), '</details>',
+             '<details><summary>Primer placement and read processing</summary>',
+             sequencing(plan), '</details>', '</div>']
     OUT.write_text(assemble_page(graph, parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

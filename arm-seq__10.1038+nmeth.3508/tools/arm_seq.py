@@ -341,7 +341,10 @@ def protocol_graph():
 SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material gel_ladder egel egel_kept egel_waste recover_egel recover_egel_kept recover_egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate analytical_library_aliquot bioanalyzer_diluent qa_dilute bioanalyzer_input qa_stock qa_readout load_allocate loading library_stock""".split())
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    plan = graph.sequencing["treated_loading"]
     return assemble_page(graph, (
         head("ARM-seq — modification-sensitive RNA recovery"),
         '<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1>',
@@ -350,12 +353,13 @@ def render_page():
         info('<a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a>. '
              'The inferred NEBNext 3′ adapter and RT-primer bodies come from the '
              'named kit family. Exact historical stocks and primer sites remain open.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            [sp.read_spec(role, None, "RNA-derived mate. " + plan.read_uses[role] + ".",
+                          "include") for role in plan.acquired_roles],
+            "Both treated and control libraries use this paired MiSeq readout. " + plan.limitation),
         AnnotationSlot.BEFORE_WORKFLOW,
         WorkflowSection("Matched library preparations"),
-        '<h2>Sequencing readout</h2>',
-        '<p>MiSeq paired-end reads are trimmed for barcode and adapter sequence, '
-        'then merged. The reported analysis keeps inserts of at least 15 nt. '
-        'Acquired cycle counts and index masks remain open.</p>',
         '<details><summary>Conditional PCR contacts and preparation sources</summary>',
         info(BOUNDARY),
         AnnotationSlot.AFTER_WORKFLOW,

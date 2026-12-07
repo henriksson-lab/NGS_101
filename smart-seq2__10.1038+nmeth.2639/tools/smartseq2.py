@@ -453,7 +453,7 @@ def protocol_graph() -> ProtocolGraph:
     # Online Methods "Read alignments": Nextera dual indexes (i7+i5), HiSeq 2000,
     # "43bp reads after demultiplexing"; index cycle counts are not printed.
     graph.sequence(loaded, SequencingPlan(
-        library=final, primers=primers,
+        library=loaded.state, primers=primers,
         acquired_roles=tuple(p.role for p in primers),
         read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
                    "Index 2 (i5)": "demultiplex"},
@@ -626,6 +626,7 @@ def source_section() -> str:
 
 def render_page() -> str:
     graph = protocol_graph()
+    plan = graph.sequencing["hiseq_submission"]
     preamble = (f'<div class="wrap" data-protocol-complete="true">\n'
                 f'<h1>SMART-seq2 &mdash; full-length single-cell mRNA</h1>\n\n'
                 + info(f'Defining source: <a href="https://doi.org/{DOI}">doi:{DOI}</a>.')
@@ -636,17 +637,25 @@ def render_page() -> str:
                   "Cell identity is supplied by the well's i5/i7 index pair rather "
                   "than by a\ncell barcode in the molecule.</p>\n</details>\n")
     return assemble_page(graph, [head("SMART-seq2 library chemistry"), preamble,
-                                 AnnotationSlot.INTRO, oligo_section(),
-                                 WorkflowSection("Step-by-step library generation"),
-                                 final_section(graph), AnnotationSlot.AFTER_WORKFLOW,
+                                 AnnotationSlot.INTRO, '<h2>Sequencing readout</h2>',
+                                 info("The original HiSeq 2000 data contain 43-base Read 1 records "
+                                      "after demultiplexing. The i5/i7 pair identifies the source "
+                                      "well. Acquired read and index cycle counts remain open."),
+                                 sp.read_content_table(
+                                     plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                                     plan.acquired_roles),
+                                 WorkflowSection("Library preparation"),
+                                 AnnotationSlot.AFTER_WORKFLOW,
+                                 '<details><summary>Final library and compatible primer sites</summary>',
+                                 final_section(graph),
                                  PrimerBindingSection(
                                      "hiseq_submission", "Library sequencing",
                                      "Sequencing primers: SMART-seq2",
-                                     "The HiSeq 2000 run acquired Read 1 and both Nextera index reads. "
-                                     "Online Methods and the deposit report 43-base single reads after "
-                                     "demultiplexing. The actual instrument cycle counts remain unassigned.",
-                                     info("The i5 + i7 index pair identifies the source well.")
-                                     + source_section() + '</div>')])
+                                     show_read_content=False),
+                                 '</details>',
+                                 '<details><summary>Adapter and primer orders</summary>',
+                                 oligo_section(), '</details>',
+                                 source_section(), '</div>'])
 
 
 def selftest() -> None:
