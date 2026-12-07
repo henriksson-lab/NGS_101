@@ -76,7 +76,7 @@ def main() -> None:
     page = "\n".join([head("PIP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>PIP-seq &mdash; particle-templated single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-023-01685-z">Clark et al., <i>Nature Biotechnology</i> (2023)</a>.'),
-        '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders. The PCR detail uses a conditional copied fragment and the vendor N701 example.</div>',
+        '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders. The selected regional PCR precursor shows the custom P5 contact on the copied bead end. The opposing N7xx contact remains open. The separate two-ended view uses a vendor N701 example.</div>',
         oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long", annotations=True),
         sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")

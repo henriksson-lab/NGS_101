@@ -384,3 +384,10 @@ a separate post-barcoding functionalization on their earlier beads.
 The model leaves the prototype donor's ligating end and splint register
 open.
 [Published Methods, Synthesis of barcoded bead templates](https://www.nature.com/articles/s41587-023-01685-z)
+
+The selected PIP-seq bead-end fragment now retains a paired regional
+view through tagmentation and cleanup. The custom P5 primer has a
+checked contact on the complementary strand across the copied SMART
+handle and two adjacent junction bases. The native opposite join and
+N7xx contact remain open. The separate two-ended example still uses a
+representative index primer.

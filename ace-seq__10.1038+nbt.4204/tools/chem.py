@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, complement_segments, revcomp
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal
 from chemdraw import Segment, feature, oligo
 from base_conversion import BasePath
 from protocol_model import role
@@ -202,6 +202,28 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                  (ligation_eluant, InputRole.CONDITION)),
                 (cleaned_ligation, post_ligation_waste), changes_molecule=False, source=workup_source)
     graph.discard(post_ligation_waste, 'Separated bead-cleanup fractions; carryover unassigned.')
+    qc_source = 'Published ACE-seq Supplementary Protocol 2, Library preparation, lines 1462–1465'
+    qc_aliquot = graph.product('index_cycle_sample', 'Analytical sample from the cleaned ligation',
+                               MaterialKind.QC, state=cleaned_ligation.state)
+    production = graph.product('retained_indexing_precursor', 'Retained ligated DNA for indexing',
+                               MaterialKind.MOLECULAR, state=cleaned_ligation.state)
+    graph.react('allocate_cycle_test', 'Reserve a qPCR sample before final amplification',
+                StepKind.SPLIT, ((cleaned_ligation, InputRole.TEMPLATE),),
+                (production, qc_aliquot), changes_molecule=False, source=qc_source)
+    cycle_selection = graph.product('selected_index_cycles', 'qPCR-selected number of final amplification cycles',
+                                    MaterialKind.CONDITION)
+    assayed = graph.product('index_cycle_qpcr_product', 'Assayed qPCR aliquot', MaterialKind.QC)
+    qf = graph.input('index_cycle_qpcr_forward', 'Analytical qPCR forward primer; order open', MaterialKind.OLIGO)
+    qr = graph.input('index_cycle_qpcr_reverse', 'Analytical qPCR reverse primer; order open', MaterialKind.OLIGO)
+    qp = graph.input('index_cycle_qpcr_polymerase', 'Analytical qPCR enzyme; identity open', MaterialKind.CATALYST)
+    graph.react('measure_index_cycles', 'Use qPCR to choose the production amplification cycle count',
+                StepKind.PCR, ((qc_aliquot, InputRole.TEMPLATE), (qf, InputRole.STRUCTURAL),
+                               (qr, InputRole.STRUCTURAL), (qp, InputRole.CATALYST)),
+                (assayed, cycle_selection), source=qc_source,
+                geometry=PCRGeometry.unavailable(qc_aliquot.state,
+                    reason='Supplementary Protocol 2 specifies an empirical cycle test; its primer orders and binding sites remain open.'))
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Assayed separately from production DNA.'))
+    graph.declare_reviewed_scope(('allocate_cycle_test', qf.id, qr.id, qp.id, 'measure_index_cycles'), qc_source)
     p5 = graph.product('p5_primer', 'Reference Set A forward-primer role',
                        MaterialKind.OLIGO, inferred=True)
     p7 = graph.input('p7_primer', 'Indexed Set A P7 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
@@ -221,11 +243,11 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                               MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react('index_pcr', 'INFERRED — representative Set A indexed PCR product',
                 StepKind.PCR,
-                ((cleaned_ligation, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((production, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
-                 (remaining, InputRole.STRUCTURAL)), (amplified,),
+                 (remaining, InputRole.STRUCTURAL), (cycle_selection, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    cleaned_ligation.state, reason='Swift Appendix D prints completed arms. The first-cycle '
+                    production.state, reason='Swift Appendix D prints completed arms. The first-cycle '
                     'primer footprints on the truncated-adapter precursor remain unresolved.'),
                 source=SWIFT_MANUAL)
     beads = graph.input('library_cleanup', 'Post-PCR bead purification', MaterialKind.SELECTION,

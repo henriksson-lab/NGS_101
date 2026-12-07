@@ -351,21 +351,31 @@ def protocol_graph():
             changes_molecule=False, source=dna_methods)
     g.mark_terminal(Terminal(p2_remainder.id, Disposition.UNRESOLVED, "Outside the selected P3 aliquot."))
 
-    p3 = g.input("p3_biotin", "5-prime-biotin P3 primer", MaterialKind.OLIGO,
-                 state=Construct([seg("5'-biotin P3", P3)], name="5'-biotin P3"))
+    p3_order = Construct([seg("P3 primer body", P3)], name="5′-biotin P3")
+    p3_state = Scene()
+    p3_state.strand("P3", p3_order.segments, mod5="Biotin")
+    p3 = g.input("p3_biotin", "5′-biotin P3 primer", MaterialKind.OLIGO,
+                 state=p3_state, chemical_state=p3_order, source=dna_methods)
     p3_product = g.product(
         "p3_product", "biotin-P3/P3 genomic amplicons",
         MaterialKind.MOLECULAR, state=common_population(pcr_product=P3_AMPLICON))
+    matched_suffix = len(P3) - max(p3_mismatch_positions())
+    p3_contacts = StrandPCRGeometry(
+        p3_input.state,
+        tuple(PCRStrandContact(strand, p3.id, p3_order, matched_suffix, primer_mod5="Biotin")
+              for strand in ("genome population", "opposite genomic strand")),
+        "The exact 3′ suffix of biotin-P3 contacts each strand of the selected P2 duplex. "
+        "Printed differences upstream of the suffix occur at positions "
+        + ", ".join(map(str, p3_mismatch_positions()))
+        + ". Those positions are outside the verified contact. First-cycle extension "
+          "and all native template occupancy remain open.",
+        symmetric_species=True)
     g.react(
-        "p3_pcr", "Re-amplify 80 ng with 5-prime-biotin P3 (4 cycles 46 °C, 9 cycles 59 °C)",
+        "p3_pcr", "Re-amplify 80 ng with 5′-biotin P3 (4 cycles 46 °C, 9 cycles 59 °C)",
         StepKind.PCR,
         ((p3_input, InputRole.TEMPLATE), (p3, InputRole.STRUCTURAL),
          (p2_polymerase, InputRole.CATALYST)), (p3_product,),
-        geometry=PCRGeometry.unavailable(
-            p3_input.state,symmetric_species=True,
-            reason="The Methods list only biotin-P3, which differs from the Ad-2 handle at positions "
-                   + ", ".join(map(str, p3_mismatch_positions()))
-                   + "; the priming geometry of the mismatched first cycles is not modelled."))
+        geometry=p3_contacts)
     shear = g.input("shearing", "Bioruptor low, 15 one-minute cycles with cooling", MaterialKind.CONDITION)
     fragmented = g.product("fragmented_dna", "sonicated genome amplicons",
                            MaterialKind.MOLECULAR, state=molecule("sonicated population",(role("internal fragments and biotin-P3 end fragments; lengths/end positions unassigned"),)))

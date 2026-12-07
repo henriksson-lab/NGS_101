@@ -64,3 +64,9 @@ expression branch now follows that order as a guide reference. The study's
 exact guide revision, complete adaptor orders and selected index remain
 unassigned.
 [10x Chromium Single Cell 3′ v2 guide, steps 3.1–3.6](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d65ff7b9bb5e88c2bb9e15e58f280e18/CG00052_SingleCell3_ReagentKitv2UserGuide_RevE.pdf#page=45)
+
+The selected pre-capture cDNA model supports local contacts for both
+printed PCR primers. Each post-capture reaction shows only the
+checked TSO contact on the retained captured cDNA strand. Native
+probe occupancy, primer access and the complete opposite contact
+after capture remain open.

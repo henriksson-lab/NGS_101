@@ -439,8 +439,12 @@ def protocol_graph():
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              "Quantity and fate of any remaining stopped reaction are unassigned."))
     g.declare_reviewed_scope(("allocate_library_pcr",), library_source)
-    forward = g.input("library_f", "Library F; 5′P and terminal phosphorothioates", MaterialKind.OLIGO,
-                      state=Construct([Segment("library F", LIBRARY_F)]))
+    forward_scene = Scene()
+    forward_scene.strand("Library F", [Segment("Library F", LIBRARY_F)],
+                         mod5="p", label="Library F; source order ends G*C*A")
+    forward_scene.note("Library F", "The two terminal asterisks mark phosphorothioate linkages.")
+    forward = g.input("library_f", "Library F; 5′ phosphate and two terminal phosphorothioates",
+                      MaterialKind.OLIGO, state=forward_scene)
     reverse = g.input("library_r", "Library R", MaterialKind.OLIGO,
                       state=Construct([Segment("library R", LIBRARY_R)]))
     library_mix = g.input("library_kapa", "KAPA HiFi HotStart ReadyMix for library PCR",
@@ -454,7 +458,8 @@ def protocol_graph():
             (library_enzyme, library_reagents), changes_molecule=False, source=library_source)
     water = g.input("library_water", "Nuclease-free water added to the library PCR",
                     MaterialKind.CONDITION, source=library_source)
-    program = g.input("library_program", "Published 13-cycle library PCR program",
+    program = g.input("library_program", "95 °C for 5 min, then 13 cycles of 98 °C for 20 s, 58 °C for 20 s and "
+                      "72 °C for 30 s, then 72 °C for 5 min",
                       MaterialKind.CONDITION, source=library_source)
     g.declare_reviewed_scope((library_mix.id, "library_mix_inventory", water.id, program.id),
                              library_source)
@@ -478,7 +483,8 @@ def protocol_graph():
                            MaterialKind.OLIGO,
                            state=Construct([Segment("library splint", LIBRARY_SPLINT)]))
     closure_scene, circle_reference = sequencing_circle_reference(
-        splint=splint_stock.state.top(), forward=forward.state.top(), reverse=reverse.state.top())
+        splint=splint_stock.state.top(), forward=forward.state.strands["Library F"].segs[0].top,
+        reverse=reverse.state.top())
     closure_ligase = g.input("library_closure_ligase", "Inferred nick-sealing activity; enzyme unassigned",
                              MaterialKind.CATALYST, inferred=True)
     circle = g.product("library_circle", "Inferred closed F-strand library class",

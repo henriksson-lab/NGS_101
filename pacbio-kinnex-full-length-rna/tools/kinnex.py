@@ -118,7 +118,12 @@ def terminal_adapter_index_view():
 def oriented_pool_state():
     pool = Scene()
     for mix, insert in zip(KINNEX_PRIMER_MIXES, INSERTS, strict=True):
+        interior = insert.get("full-length cDNA")
+        opposite_interior, = complement_segments((interior,))
         pool.strand(mix, list(insert), label=f'Unjoined PCR product, mix {mix}')
+        pool.anneal(f'{mix} opposite strand', [opposite_interior], to=mix,
+                    pair=(opposite_interior.name, interior.name),
+                    label='Paired insert interior; segmentation ends unassigned')
     return pool
 
 
@@ -328,7 +333,9 @@ def protocol_graph():
             source=SOURCE + " (step 4.1: 98 °C 3 min; 9 × [98 °C 20 s, 68 °C 30 s, 72 °C 4 min]; 72 °C 5 min)",
             geometry=PCRGeometry.unavailable(
                 template.state,
-                reason="The kit fixes the eight primer-mix identities (A–G, HQ); their primer composition and sequences are not printed."))
+                reason="The kit fixes the eight primer-mix identities (A–G, HQ). "
+                       "The analysis motifs identify segmentation registers after assembly. "
+                       "Complete physical primer sequences and positions on native cDNA remain open."))
         transfer = graph.product(tube + "_pool_aliquot", f"23 µL from tube {i} for the pool",
                                  MaterialKind.MOLECULAR, state=product.state)
         remainder = graph.product(tube + "_remainder", f"Untransferred PCR mixture from tube {i}",

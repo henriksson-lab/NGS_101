@@ -123,12 +123,18 @@ def walkthrough(graph):
     add('4 · Recover the RNA fragments by a second precipitation',materials['recovered_fragments'].state,
         'Source fragment-end identities retained through physical recovery',
         'The source repeats ethanol precipitation after aniline. RNA fragments are recovered and supernatant/washes separated; exact recovery of very short fragments and chemical debris is unassigned. Cleavage-generated molecular products are not labelled physical waste before this separation.')
-    add('5 · ATP-free T4PNK removes only the3′phosphate class',materials['repaired_fragments'].state,
-        'Source N−1 RNA3′OH; downstream N+1 RNA5′phosphate retained',
-        '10U T4PNK,100mM Tris-HCl pH6.5, source-printed100mM magnesium acetate and5mM β-mercaptoethanol,37°C6h. SupplementalFigureS1 explicitly identifies ATP-free3′phosphatase activity without removal of5′phosphate. Do not treat this as a kinase reaction that first discards/recreates the useful downstream phosphate. Heat inactivate65°C20min.')
-    add('6 · Extract and recover ligation-compatible RNA ends',materials['kit_input'].state,
-        'Source recovered fragment-end class; whole fragment sequences unassigned',
-        'Phenol/chloroform extraction and ethanol precipitation, resuspend inRNase-free water. The3′OH enables RNA3-adapter ligation while the5′P enables RNA5-adapter ligation. These source end requirements do not identify the historical commercial adapter sequences or guarantee every population member has those ends.')
+    add('5 · ATP-free T4 PNK removes the 3′ phosphate', materials['repaired_fragments'].state,
+        'Source N−1 RNA 3′ OH and downstream N+1 RNA 5′ phosphate',
+        'Supplementary Figure S1 identifies the ATP-free 3′ phosphatase activity. '
+        'The downstream 5′ phosphate is retained.')
+    add('Heat-inactivate T4 PNK', materials['heat_inactivated_fragments'].state,
+        'Repaired RNA after enzyme inactivation', 'The repaired RNA ends carry through the heat treatment.')
+    add('6 · Retain the aqueous RNA after extraction', materials['extracted_fragments'].state,
+        'Repaired RNA in the retained aqueous fraction', 'The source uses phenol/chloroform extraction.')
+    add('Precipitate extracted RNA and resuspend the pellet', materials['kit_input'].state,
+        'Recovered fragment ends ready for the library kit',
+        'The 3′ hydroxyl supplies the acceptor end for 3′ adapter ligation. '
+        'The downstream 5′ phosphate remains available for the 5′ adapter.')
     add('Prepare the recovered RNA and the 3′ adapter',
         graph.steps['kit_3prime_ligation'].geometry,
         'Recovered RNA 3′ hydroxyl and study adapter stock',
@@ -186,24 +192,47 @@ def protocol_graph():
             ((cleaved,InputRole.TEMPLATE),(glycoblue,InputRole.STRUCTURAL),(precipitation,InputRole.CONDITION)),(fragments,rejected))
     g.discard(rejected,'Physical supernatant/wash fraction; released products were molecular material before separation')
     pnk=g.input('pnk','Actualsource10UT4PNK3primephosphatase,ATP-free',MaterialKind.CATALYST)
-    pnk_buffer=g.input('pnk_buffer','Source100mMTrisHCl,pH6.5/100mMMgOAc;37C6h then65C20min',MaterialKind.CONDITION)
-    beta_me=g.input('beta_me','Actualsource5mMbeta-mercaptoethanol contribution',MaterialKind.MOLECULAR)
-    repaired=cleaned.dephosphorylate()
-    ends=g.product('repaired_fragments','RNA fragment3′OH; downstream5′p retained',MaterialKind.MOLECULAR,
-                   state=repaired.scene(),chemical_state=repaired)
-    g.react('dephosphorylate','ATP-free T4PNK3′dephosphorylation, then heat inactivation',
-            StepKind.DEPHOSPHORYLATION,((fragments,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(beta_me,InputRole.STRUCTURAL),(pnk_buffer,InputRole.CONDITION)),(ends,))
+    end_source = 'Marchand et al. 2020, RNA 3′-end dephosphorylation, PMC7641733'
+    pnk_buffer = g.input('pnk_buffer', '100 mM Tris–HCl pH 6.5 and 100 mM magnesium acetate; 37 °C for 6 h',
+                         MaterialKind.CONDITION, source=end_source)
+    beta_me = g.input('beta_me', '5 mM β-mercaptoethanol contribution', MaterialKind.MOLECULAR)
+    repaired = cleaned.dephosphorylate()
+    ends = g.product('repaired_fragments', 'RNA fragment with 3′ OH and retained downstream 5′ phosphate',
+                     MaterialKind.MOLECULAR, state=repaired.scene(), chemical_state=repaired)
+    g.react('dephosphorylate', 'Remove the RNA 3′ phosphate with ATP-free T4 PNK',
+            StepKind.DEPHOSPHORYLATION, ((fragments, InputRole.TEMPLATE), (pnk, InputRole.CATALYST),
+            (beta_me, InputRole.STRUCTURAL), (pnk_buffer, InputRole.CONDITION)), (ends,), source=end_source)
+    heat = g.input('pnk_inactivation', '65 °C for 20 min', MaterialKind.CONDITION,
+                   source=end_source)
+    heated = g.product('heat_inactivated_fragments', 'RNA after T4 PNK inactivation',
+                       MaterialKind.MOLECULAR, state=ends.state, chemical_state=repaired)
+    g.react('inactivate_pnk', 'Heat-inactivate T4 PNK', StepKind.THERMAL_TREATMENT,
+            ((ends, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (heated,), source=end_source)
+    extraction = g.input('extraction_supply', 'Phenol/chloroform', MaterialKind.CONDITION,
+                         source=end_source)
+    aqueous = g.product('extracted_fragments', 'RNA in the retained aqueous fraction',
+                        MaterialKind.MOLECULAR, state=heated.state, chemical_state=repaired)
+    extraction_waste = g.product('extraction_waste', 'Excluded phenol/chloroform extraction fractions',
+                                 MaterialKind.WASTE)
+    g.react('extract_ends', 'Retain RNA after phenol/chloroform extraction', StepKind.EXTRACTION,
+            ((heated, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+            (aqueous, extraction_waste), source=end_source)
+    g.discard(extraction_waste, 'The recovered aqueous RNA supplies the precipitation.')
     kit_input_scene = repaired.scene()
     kit_input_scene.ligation_end('upstream', UPSTREAM.name, kind='single-strand',
                                 polarity='3-prime', owner='substrate',
                                 text='RNA 3′ OH after PNK')
-    extract=g.product('kit_input','phenol/chloroform-extracted and ethanol-recovered kit input RNA',MaterialKind.MOLECULAR,
-                      state=kit_input_scene,chemical_state=repaired)
-    extraction_waste=g.product('extraction_waste','extraction phases and precipitation supernatant',MaterialKind.WASTE)
-    extraction=g.input('extraction_supply','Actualsourcephenol/chloroform thenethanol recovery; solventamounts/ratiosunassigned',MaterialKind.CONDITION)
-    g.react('recover_ends','Phenol/chloroform and ethanol recovery after PNK',StepKind.CLEANUP,
-            ((ends,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(extract,extraction_waste))
-    g.discard(extraction_waste,'Physical extraction and precipitation reject')
+    recovery = g.input('end_recovery_supply', 'Ethanol precipitation and water resuspension',
+                       MaterialKind.SELECTION, source=end_source)
+    extract = g.product('kit_input', 'Recovered RNA pellet resuspended for ligation',
+                        MaterialKind.MOLECULAR, state=kit_input_scene, chemical_state=repaired)
+    rejected_ends = g.product('end_recovery_waste', 'Unretained precipitation fraction',
+                              MaterialKind.WASTE)
+    g.react('recover_ends', 'Precipitate extracted RNA and resuspend the pellet', StepKind.CLEANUP,
+            ((aqueous, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+            (extract, rejected_ends), source=end_source)
+    g.discard(rejected_ends, 'Physical precipitation reject. Exact recovery remains open.')
+    g.declare_reviewed_scope((heat.id, 'inactivate_pnk', 'extract_ends', recovery.id), end_source)
     kit=g.input('kit_supply','ActualsourceNEBNextSmallRNAlibrarykit reagentcollection; historicaledition,individualstocks/oligos unassembled, notapremix',MaterialKind.MOLECULAR)
     guide = 'NEB NEBNext Small RNA Library Prep Set, 14 April 2020 export, steps 1–3'
     adapter_state = Scene()

@@ -178,13 +178,32 @@ def protocol_graph():
  arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),ligated_rna,geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
  rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
  copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene(arna.state));copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
+ cycle_source = "Vickovic et al. HDST Methods; Jemt et al. 2016, Figures 2 and 3, indexing cycle selection"
+ retained_cdna=out("retained_second_cdna","Retained second cDNA for production indexing",copied.state)
+ qc_aliquot=out("cycle_selection_sample","Sample of second cDNA for qPCR",copied.state,MaterialKind.QC)
+ g.react("allocate_cycle_test","Reserve an analytical sample after second cDNA synthesis",
+         StepKind.SPLIT,((copied,InputRole.TEMPLATE),),(retained_cdna,qc_aliquot),
+         changes_molecule=False,source=cycle_source)
+ cycles=out("index_cycles","qPCR-guided indexing cycle count",kind=MaterialKind.CONDITION)
+ qf=inp("index_cycle_qpcr_forward","Analytical qPCR forward primer; order open",MaterialKind.OLIGO)
+ qr=inp("index_cycle_qpcr_reverse","Analytical qPCR reverse primer; order open",MaterialKind.OLIGO)
+ qp=inp("index_cycle_qpcr_polymerase","Analytical qPCR enzyme; identity open")
+ assayed=out("index_cycle_qpcr_product","Assayed second-cDNA sample",kind=MaterialKind.QC)
+ g.react("measure_index_cycles","Use the second-cDNA qPCR result to select indexing cycles",
+         StepKind.PCR,((qc_aliquot,InputRole.TEMPLATE),(qf,InputRole.STRUCTURAL),
+                       (qr,InputRole.STRUCTURAL),(qp,InputRole.CATALYST)),
+         (assayed,cycles),source=cycle_source,
+         geometry=PCRGeometry.unavailable(qc_aliquot.state,
+            reason="Jemt reports cycle selection by qPCR. Native analytical primers and occupied sites remain open."))
+ g.mark_terminal(Terminal(assayed.id,Disposition.QC,"Assayed separately from retained library material."))
+ g.declare_reviewed_scope(("allocate_cycle_test",qf.id,qr.id,qp.id,"measure_index_cycles"),cycle_source)
  f=inp("forward","native library forward primer; unassigned",MaterialKind.OLIGO);r=inp("reverse","native library indexed opposite primer; member/width unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")
  final=Scene()
  add_duplex(final,"expected library",list(FINAL_LIBRARY),"Expected amplified duplex class; native PCR ends unassigned")
  final.strand("retained second RT class",copied.state.strands["second cDNA"].segs,
               label="Independent original second-RT molecules could remain in the PCR reaction")
  amplified=out("pcr_preparation","Amplified HDST library and PCR companion material",final)
- g.react("pcr","Amplify actual secondRTssDNA; native boundaries unassigned",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual recovered ssDNA supplied; native ordered primers and first-cycle geometry remain deferred, not a finished-duplex input."))
+ g.react("pcr","Amplify actual secondRTssDNA; native boundaries unassigned",StepKind.PCR,((retained_cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(retained_cdna.state,reason="Actual recovered ssDNA supplied; native ordered primers and first-cycle geometry remain deferred, not a finished-duplex input."))
  recovery_source = "Vickovic et al., HDST library preparation; cited Jemt et al. 2016, PCR indexing and PEG purification, PMC5111054 line 53."
  beads=g.input("final_recovery_beads","Jemt post-indexing PEG/carboxylic bead purification",
                MaterialKind.SELECTION,source=recovery_source)

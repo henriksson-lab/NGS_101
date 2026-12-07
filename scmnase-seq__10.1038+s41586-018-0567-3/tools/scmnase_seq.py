@@ -147,7 +147,9 @@ def protocol_graph():
             ((aqueous, InputRole.TEMPLATE), (precipitant, InputRole.SELECTION)),
             (recovered, supernatant), changes_molecule=False)
     g.discard(supernatant, "Excluded from the precipitated DNA used for library preparation.")
-    repair=g.input("end_repair_mix","PNK/Klenow end repair, inherited from the cited procedure",
+    kinase=g.input("end_repair_kinase","PNK in the cited end-preparation procedure",
+                   MaterialKind.CATALYST,inferred=True,source=inferred_source)
+    repair=g.input("end_repair_mix","Klenow in the cited end-preparation procedure",
                    MaterialKind.CATALYST,inferred=True,source=inferred_source)
     polished=blunt_duplex_scene(Construct(recovered.state.strands["top"].segs),
                          label="Representative blunt end-repaired duplex",
@@ -155,7 +157,8 @@ def protocol_graph():
     repaired=g.product("repaired_fragments","Blunt protected DNA in the cited procedure",
                        MaterialKind.MOLECULAR,state=polished,inferred=True,source=inferred_source)
     g.react("end_prepare","INFERRED — polish the fragment ends in the cited workflow",StepKind.END_REPAIR,
-        ((recovered,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,),source=inferred_source)
+        ((recovered,InputRole.TEMPLATE),(kinase,InputRole.CATALYST),
+         (repair,InputRole.CATALYST)),(repaired,),source=inferred_source)
     tailing=g.input("tailing_enzyme","Taq dA addition in the cited procedure",
                     MaterialKind.CATALYST,inferred=True,source=inferred_source)
     tailed=g.product("a_tailed_fragments","Representative duplex with opposed 3′ dA overhangs",
@@ -163,7 +166,7 @@ def protocol_graph():
                     inferred=True,source=inferred_source)
     g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
         ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
-    g.declare_reviewed_scope((tailing.id, "tail_duplex", repaired.id), inferred_source)
+    g.declare_reviewed_scope((kinase.id, tailing.id, "tail_duplex", repaired.id), inferred_source)
     native_adapter_stock = Scene()
     native_adapter_stock.strand("universal adapter supply", [
         inferred("Ordered adapter strands unassigned", "[universal adapter]", placeholder=True),

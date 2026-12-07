@@ -305,9 +305,15 @@ def protocol_graph():
                                      (analogue, InputRole.STRUCTURAL)),
                 (duplex,), source=KIT_SOURCE)
     donor = Scene()
-    donor.strand('adapter lineage', [role('kit-family analogue-bearing adapter strand', inferred=True)])
-    donor.strand('opposite lineage', [role('kit-family opposite adapter strand; reactive ends unknown',
-                                          inferred=True)])
+    donor_body = seg('adapter duplex interior', 'X' * 12, placeholder=True, inferred=True)
+    donor_partner = seg('complementary adapter interior', 'x' * 12, placeholder=True, inferred=True)
+    donor.strand('adapter lineage', [donor_body],
+                 label='INFERRED — kit-family analogue-bearing adapter strand')
+    donor.anneal('opposite lineage', [donor_partner], to='adapter lineage',
+                 pair=(donor_partner.name, donor_body.name),
+                 label='INFERRED — complementary interior of the duplex adapter')
+    donor.note('opposite lineage', 'The paired region excludes reactive termini. The historical '
+               'study adapter sequence, dangling ends and junctions are unassigned.')
     adapter = graph.input('adapter', 'Kit-family duplex adaptors with one analogue-bearing strand',
                           MaterialKind.ADAPTER, state=donor, inferred=True, source=KIT_SOURCE)
     ligase = graph.input('adapter_ligase', 'Kit-family adaptor ligation enzyme',

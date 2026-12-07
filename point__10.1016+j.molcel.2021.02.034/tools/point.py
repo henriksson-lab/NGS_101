@@ -350,8 +350,12 @@ def seq_graph():
         pair=(opposite_insert[-1].name, retained_insert[0].name),
         label="Paired cDNA interior survives guide-reference adapter opening",
     )
+    opening_mixture = deepcopy(precursor_region)
+    opening_mixture.strand("opening by-products", [
+        role("Released USER-cleaved hairpin segments and possible unopened adapter species"),
+    ], label="Guide-reference reaction companions")
     opened = g.product("kit_opened", "USER-treated directional cDNA and reaction products",
-                       K.MOLECULAR, state=precursor_region, inferred=True, source=VENDOR)
+                       K.MOLECULAR, state=opening_mixture, inferred=True, source=VENDOR)
     g.react("kit_user_open", "INFERRED — add USER directly to the ligation mixture", S.DIGESTION,
             ((ligated, R.TEMPLATE), (user, R.CATALYST)), (opened,), source=VENDOR)
     purification = g.input("kit_prepare_beads", "Kit-reference post-ligation SPRI cleanup",

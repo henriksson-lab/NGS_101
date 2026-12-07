@@ -167,7 +167,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((cdna_sizing.id,), cdna_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.STORED,
                                  "The guide allows the remaining cDNA to be stored for additional libraries."))
-    fragmentation_source = "CG000731 Rev B §3.1, Fragmentation Mix"
+    fragmentation_source = authority + " §3.1, Fragmentation Mix"
     fragmentation = graph.input("fragmentase", "Fragmentation Enzyme PN-2000090/2000104",
                                 MaterialKind.CATALYST, source=fragmentation_source)
     frag_buffer = graph.input("fragmentation_buffer", "Fragmentation Buffer PN-2000091",
@@ -230,13 +230,14 @@ def protocol_graph():
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
-    index_pair = graph.input("index_well", "One Dual Index TT Set A well contribution",
-                             MaterialKind.OLIGO)
+    index_source = authority + " §3.5, Sample Index PCR"
+    index_pair = graph.input("index_well", "One well of Dual Index Plate TT Set A (PN-3000431)",
+                             MaterialKind.MOLECULAR, source=index_source)
     index_f = graph.product("index_forward", "i5 oligo in the selected well", MaterialKind.OLIGO)
     index_r = graph.product("index_reverse", "i7 oligo in the selected well", MaterialKind.OLIGO)
     graph.react("index_inventory", "Identify the two co-present index oligos (§3.5)",
                 StepKind.GENERIC, ((index_pair, InputRole.TEMPLATE),),
-                (index_f, index_r), changes_molecule=False)
+                (index_f, index_r), changes_molecule=False, source=index_source)
     index_pol = graph.input("index_polymerase", "Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103", MaterialKind.CATALYST)
     final = final_library()
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
@@ -246,7 +247,7 @@ def protocol_graph():
                     reason="The recovered adapter-ligated cDNA enters this reaction with retained cell "
                            "barcode and UMI. The TT table establishes sample-index pairs. Full ordered "
                            "primers and their occupied sites on this precursor remain unresolved."),
-                source="CG000731 Rev B §3.5, Sample Index PCR")
+                source=index_source)
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§3.6)", "library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)

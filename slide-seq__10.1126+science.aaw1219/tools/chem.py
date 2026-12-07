@@ -190,20 +190,27 @@ def protocol_graph():
          StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(nt_buffer,InputRole.CONDITION)),
          (stopped,),changes_molecule=False,source="Illumina Nextera XT 15031942 Rev. C p. 24; exact study revision unassigned")
  tagged=stopped
- f=inp("library_forward","sourceTruseq5",MaterialKind.OLIGO,TRUSEQ5);r=inp("library_reverse","nativeN700indexprimer; exactmember/fullstrand unassigned",MaterialKind.OLIGO);p=inp("library_pol","native indexingPCR;72°C3min then12cycles55°Cannealing")
+ f=inp("library_forward","sourceTruseq5",MaterialKind.OLIGO,TRUSEQ5);r=inp("library_reverse","nativeN700indexprimer; exactmember/fullstrand unassigned",MaterialKind.OLIGO);p=inp("library_pol","Native indexing PCR polymerase")
+ indexing_program=inp("index_cycle_program", "95 °C for 30 s, then 12 cycles of 95 °C "
+                      "for 10 s, 55 °C for 30 s and 72 °C for 30 s, then 72 °C "
+                      "for 5 min and hold at 10 °C", MaterialKind.CONDITION)
+ pre_cycle_program=inp("index_fill_program", "72 °C for 3 min", MaterialKind.CONDITION)
+ g.declare_reviewed_scope((indexing_program.id, pre_cycle_program.id),
+                          "Rodriques Supplementary Methods, PCR cleanup and Nextera Tagmentation, lines 118–128")
  extended=out("initial_extension_out","Tagged preparation after the pre-cycle extension",tagged.state)
  carried_f=out("cycling_forward","Truseq5 primer carried in the same well",f.state,MaterialKind.OLIGO)
  carried_r=out("cycling_reverse","N700 primer carried in the same well",r.state,MaterialKind.OLIGO)
  carried_p=out("cycling_enzyme","Indexing polymerase carried in the same well",kind=MaterialKind.CATALYST)
  g.react("initial_extension","Native 72 °C pre-cycle extension; fill geometry unassigned",
          StepKind.EXTENSION,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
-                              (r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),
+                              (r,InputRole.STRUCTURAL),(p,InputRole.CATALYST),(pre_cycle_program,InputRole.CONDITION)),
          (extended,carried_f,carried_r,carried_p))
  final=tagged_scene();add_duplex(final,"expected library",list(FINAL_LIBRARY),"expected native daughter; prior populations retained")
  library=out("library","Slide-seq native indexed library",final,MaterialKind.LIBRARY)
  g.react("library_pcr","Amplify the extended preparation in the same well",StepKind.PCR,
          ((extended,InputRole.TEMPLATE),(carried_f,InputRole.STRUCTURAL),
-          (carried_r,InputRole.STRUCTURAL),(carried_p,InputRole.CATALYST)),(library,),
+          (carried_r,InputRole.STRUCTURAL),(carried_p,InputRole.CATALYST),
+          (indexing_program,InputRole.CONDITION)),(library,),
          geometry=PCRGeometry.unavailable(extended.state,reason="The same well carries the "
              "extended tagged preparation and its reagents into cycling. The N700 member and "
              "early-cycle adapter geometry remain unassigned."))

@@ -365,16 +365,22 @@ def protocol_graph():
     i7w=g.product("nextera_i7_well","Nextare-i7 index primer (well-unique)",O,state=tuple(nextera_i7_index_primer()))
     p5=g.product("p5_primer","P5 primer",O,state=(seg("P5 primer",P5_PRIMER,"p5"),))
     tso=g.product("partial_tso","Partial TSO (Methods: Partial TSO/IS)",O,state=(seg("Partial TSO",PARTIAL_TSO,"tso"),))
-    q5=g.product("q5","NEBNext Ultra II Q5 Master Mix",MaterialKind.CATALYST)
+    q5=g.product("q5","Polymerase from NEBNext Ultra II Q5 Master Mix M0544L",
+                 MaterialKind.CATALYST)
+    q5_nt=g.product("well_pcr_nucleotides","Nucleotides from the same Q5 master mix",
+                     MaterialKind.MOLECULAR)
+    q5_buffer=g.product("well_pcr_buffer","Buffer from the same Q5 master mix",
+                         MaterialKind.CONDITION)
     g.react("well_index_pcr_components", "Identify contributions of one well-specific PCR mix",
-            StepKind.GENERIC, ((well_pcr_mix,InputRole.TEMPLATE),), (i5,i7w,p5,tso,q5),
+            StepKind.GENERIC, ((well_pcr_mix,InputRole.TEMPLATE),), (i5,i7w,p5,tso,q5,q5_nt,q5_buffer),
             changes_molecule=False, source=mix_source)
     indexed=g.product("well_indexed","well-indexed cDNA and ATAC products",MaterialKind.MOLECULAR,
                       inferred=True,source=KIT)
     g.react("well_pcr","Well-index PCR for both modalities (72 °C 5 min, 98 °C 3 min, 7 × 98 °C 20 s / "
             "63 °C 30 s / 72 °C 1 min, 72 °C 1 min)",StepKind.PCR,
             ((purified,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),
-             (p5,InputRole.STRUCTURAL),(i7w,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(indexed,),
+             (p5,InputRole.STRUCTURAL),(i7w,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),
+             (q5_nt,InputRole.STRUCTURAL),(q5_buffer,InputRole.CONDITION)),(indexed,),
             geometry=PCRGeometry.unavailable(
                 purified.state, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
                 "The opposite native ATAC terminus and RNA primer sites remain unassigned."))

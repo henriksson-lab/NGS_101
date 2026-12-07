@@ -9,7 +9,7 @@ import rt
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -359,13 +359,14 @@ def protocol_graph() -> ProtocolGraph:
     tn5_adapter = graph.input("tn5_adapter", "Nextera XT loaded adapter contribution",
                               MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Nextera XT transposase contribution", MaterialKind.CATALYST)
-    tagged_preview = Scene()
-    tagged_preview.strand("bead-end fragment", [
-        *list(bead_oligo())[1:],
-        seg("Transcript-derived sequence", "[fragment]", placeholder=True),
-    ])
+    bead_region = purified.state.segments[:len(bead_oligo().segments) - 1]
+    tagged_preview = Scene.duplex(
+        [*bead_region, seg("Transcript-derived sequence", "X" * 24, placeholder=True)],
+        label="INFERRED — retained internal duplex interval of a bead-end fragment",
+    )
     tagged_preview.note(
-        "bead-end fragment", "Retained bead-end interval. Tn5 junction and opposing strand remain unresolved.")
+        "top", "The retained SMART handle and adjacent bead junction come from amplified cDNA. "
+        "The distal Tn5 join and opposing PCR contact remain unresolved.")
     tagged = graph.product(
         "tagged_cdna", "Tagmented WTA mixture, including fragments lacking the selected end pair",
         MaterialKind.MOLECULAR, state=tagged_preview)
@@ -395,11 +396,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Select the bead end and PCR-complete the library", StepKind.PCR,
                 ((ready, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (xt_pcr_mix, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    ready.state, reason="The study assigns P5 selection of the bead-derived end. "
-                                         "The displayed bead-end strand has the P5-side sequence in coding orientation. "
-                                         "Its complementary binding strand and native s7 junction remain unverified. "
-                                         "The two companion contacts concern a conditional copied fragment."),
+                geometry=StrandPCRGeometry(
+                    ready.state,
+                    (PCRStrandContact("bottom", p5.id, p5.state, len(rt.SMART_HANDLE) + 2),),
+                    "The published P5 primer binds the copied SMART handle and the two adjacent "
+                    "bead-junction bases on this retained regional strand. The native s7 join "
+                    "and the occupied N7xx contact remain open."),
                 source=unresolved)
     reference = tagged_pcr_reference()
     graph.annotate(DetailView(ready.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",

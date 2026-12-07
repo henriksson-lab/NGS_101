@@ -184,15 +184,20 @@ def protocol_graph():
  selected=gex_cleanup("rna_size_select","Size-select end-prepared cDNA",prepared)
  native_adapter = Scene()
  native_adapter.strand("5′ HT GEX ligation stock", (role("Ordered adapter strands and ends unassigned"),))
- adapter=g.input("rna_adapter","5′ HT GEX ligation adapter; study strand order unassigned",
+ adapter=g.input("rna_adapter","Guide Adaptor Oligos (PN-2000094); study strands unassigned",
                  MaterialKind.ADAPTER, state=native_adapter, inferred=True, source=GEX_SOURCE)
- ligase=g.input("rna_ligase","5′ HT v2 GEX ligation mix",MaterialKind.CATALYST)
+ ligase=g.input("rna_ligase","Guide DNA Ligase (PN-220110)",MaterialKind.CATALYST,
+                inferred=True,source=GEX_SOURCE)
+ liga_buffer=g.input("rna_ligation_buffer","Guide Ligation Buffer (PN-2000092)",
+                    MaterialKind.CONDITION,inferred=True,source=GEX_SOURCE)
+ g.declare_reviewed_scope((liga_buffer.id,), GEX_SOURCE)
  ligated_view=Scene.duplex((fragment,), label="Selected endogenous cDNA duplex interval")
  ligated_view.note("top", "Native adapter strands and junctions are unassigned.")
  ligated=g.product("rna_ligated","Adapter-ligated cDNA; native junctions unassigned",
                    MaterialKind.MOLECULAR,state=ligated_view,inferred=True)
  g.react("rna_ligate","INFERRED — attach the GEX library adapter",StepKind.LIGATION,
-         ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
+         ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+          (ligase,InputRole.CATALYST),(liga_buffer,InputRole.CONDITION)),(ligated,),
          geometry=AdapterLigationGeometry.unavailable(
              "The selected endogenous cDNA enters this guide-reference ligation after size selection. "
              "The native GEX adapter strands, ends and occupied junctions remain unresolved.",

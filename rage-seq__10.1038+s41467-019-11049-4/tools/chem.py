@@ -5,7 +5,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Highlight, Terminal
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from rage_seq_chem import R1_PRIMER, TSO_PRIMER, oligos as rage_seq_oligos
 
 # Identifier lengths from Methods "Demultiplexing nanopore sequencing data":
@@ -71,12 +71,21 @@ def _pcr(graph, ident, label, template, cycles, conc, *, starting_strand):
     pol = graph.input(ident + "_kapa", "KAPA HotStart HiFi ReadyMix", MaterialKind.CATALYST)
     amp = _amplicon(label)
     out = graph.product(ident + "_product", label, MaterialKind.MOLECULAR, state=_duplex(amp))
+    if ident == "pre_capture_pcr":
+        contacts = (
+            PCRStrandContact("bottom", fwd.id, fwd.state, len(R1_PRIMER)),
+            PCRStrandContact("top", rev.id, rev.state, len(TSO_PRIMER)),
+        )
+    else:
+        contacts = (PCRStrandContact("captured cDNA", rev.id, rev.state, len(TSO_PRIMER)),)
+    geometry = StrandPCRGeometry(
+        template.state, contacts,
+        starting_strand + " The checked ends belong to the selected cDNA model. "
+        "Native occupancy and primer access in the probe-containing capture fractions remain unresolved.")
     graph.react(ident, f"PCR with TSO and R1 primers ({cycles})", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (out,),
-                geometry=PCRGeometry.unavailable(
-                    template.state, reason=starting_strand + " The printed R1 and TSO primer ends "
-                    "do not establish occupied first-cycle sites on that recovered population."),
+                geometry=geometry,
                 source="Published RAGE-Seq Methods, Targeted capture of antigen receptor transcripts")
     return out
 

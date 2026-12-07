@@ -291,8 +291,14 @@ def protocol_graph():
  rna_adapter_view.strand("RNA-library adapter stock", [role("Study-selected adapter ends and order unassigned")])
  rna_adapter = g.input("rna_adapter_stock", "Separately supplied library adapter; historical stock unassigned",
                        MaterialKind.ADAPTER, state=rna_adapter_view, source=ligation_source)
+ joined_state = Scene.duplex(
+     reference_duplex.insert.segments,
+     label="INFERRED — retained cDNA interior in the adapter ligation mixture",
+ )
+ joined_state.note("top", "The separately supplied adapter and its sealed junctions remain "
+                          "outside this selected duplex interval.")
  joined=g.product("rna_joined","Candidate E7370 adapter-joined cDNA before bead workup",
-                  MaterialKind.MOLECULAR,state=populations("cDNA with candidate E7370 adapter regions; junction geometry unassigned"),inferred=True)
+                  MaterialKind.MOLECULAR,state=joined_state,inferred=True)
  g.react("e7370_prepare", "INFERRED — ligate adapters to E7370-prepared cDNA", StepKind.LIGATION,
          ((prepared, InputRole.TEMPLATE), (rna_adapter, InputRole.STRUCTURAL),
           (kit, InputRole.CATALYST), (enhancer, InputRole.CONDITION)), (joined,),

@@ -6096,3 +6096,19 @@ A static call-site inventory finds 39 documented protocols with both
 constructors in protocol-owned code. This is a candidate list. Trace
 each call to its rendered and selected route, since some belong to
 conditional comparisons, alternate branches or inactive helpers.
+
+### Checkpoint 11220 follow both fallbacks on published workflows
+
+Trace unavailable adapter and PCR geometry to the page's production
+path. Determine which source supplies the input, end chemistry or
+local contact before changing either declaration. When a named
+procedure supports a physical recovery without resolving the native
+oligo, retain that workup in its source scope and keep the molecular
+contact open.
+
+Two early 11220 cases establish different levels of evidence. PIP-seq
+has one checked primer contact on the retained representative
+tagmented duplex. DR-seq has checked local contacts on both strands
+for one physical P3 primer species. Preserve the remaining
+second-end or product limitations even when those local checks
+replace an unavailable-geometry declaration.

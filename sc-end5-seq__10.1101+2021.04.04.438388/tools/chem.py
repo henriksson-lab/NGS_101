@@ -149,11 +149,20 @@ def protocol_graph() -> ProtocolGraph:
                     (cdna_primers, cdna_primers_rt), changes_molecule=False)
         cdna_polymerase = graph.input(prefix + "_cdna_polymerase", "kit cDNA amplification polymerase",
                                       MaterialKind.CATALYST)
+        cDNA_interior = Segment("Transcript cDNA interior", "X" * 24,
+                                  placeholder=True, inferred=True)
+        opposite_interior = Segment("Complementary cDNA interior", "x" * 24,
+                                    placeholder=True, inferred=True)
+        amplified_view = Scene()
+        amplified_view.strand("selected cDNA", (CELL, UMI, role("template-switch junction"),
+                                                 cDNA_interior),
+                              label="INFERRED — one amplified 5′-end cDNA")
+        amplified_view.anneal("opposite strand", [opposite_interior], to="selected cDNA",
+                               pair=(opposite_interior.name, cDNA_interior.name),
+                               label="Paired cDNA interior; termini and kit primer sites unassigned")
         amplified = graph.product(
             prefix + "_amplified_cdna", label + " amplified 5-prime-end cDNA",
-            MaterialKind.MOLECULAR,
-            state=molecule("amplified 5-prime-end cDNA", (
-                CELL, UMI, role("template-switch junction"), role("transcript cDNA"))))
+            MaterialKind.MOLECULAR, state=amplified_view)
         graph.react(prefix + "_cdna_pcr", f"Amplify cDNA with the kit cDNA primer mix ({cycles} cycles)",
                     StepKind.PCR,
                     ((switched, InputRole.TEMPLATE), (cdna_primers, InputRole.STRUCTURAL),

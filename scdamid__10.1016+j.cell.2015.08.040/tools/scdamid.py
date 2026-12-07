@@ -212,9 +212,13 @@ def protocol_graph() -> ProtocolGraph:
     preamp = graph.product("preamp_product", "single-primer DamID pre-amplification product",
                            MaterialKind.MOLECULAR, state=preamp_product(), inferred=True,
                            source=secondary_source)
+    preamp_program = graph.input(
+        "preamp_program", "26 total PCR cycles in the same well as DpnI digestion and adaptor ligation",
+        MaterialKind.CONDITION, source=source + "; Single-Cell DamID Mapping Results",
+    )
     graph.react("preamp_pcr", "INFERRED — N4-tailed single-primer geometry; source-stated 26 amplification cycles", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (preamp_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (preamp,),
+                 (polymerase, InputRole.CATALYST), (preamp_program, InputRole.CONDITION)), (preamp,),
                 geometry=PCRGeometry.unavailable(
                     adapted.state, symmetric_species=True,
                     reason="The source states the N4 tail. The conventional oligo gives a "
@@ -310,7 +314,7 @@ def protocol_graph() -> ProtocolGraph:
         limitation="The 51-nt single-end read is stated by the Figure S1E legend; the index width and every adapter base are inferred, because Figure S1E itself and Table S2 are behind the PMC download gate."))
     graph.declare_reviewed_scope((
         "dam_marked_genome", "dpni", "dpni_digest", "damid_adaptor", "ligase",
-        "adaptor_ligation", "preamp_primer", "polymerase", "preamp_pcr",
+        "adaptor_ligation", "preamp_primer", "polymerase", "preamp_program", "preamp_pcr",
         "end_repair_enzymes", "end_repair", "tailing_polymerase", "da_tailing",
         "indexed_adapter", "library_ligase", "illumina_ligation", "p5_primer", "p7_primer",
         "library_polymerase", "library_pcr", "library", "other_indexed_libraries",

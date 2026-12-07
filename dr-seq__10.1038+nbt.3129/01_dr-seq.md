@@ -111,3 +111,9 @@ for finishing the purified, depleted fragments. NEB E7370 v9.1_1/23 §1
 shows a distinct end preparation before adapter ligation. The graph uses
 that operation as a conditional comparator. The later guide does not
 establish the historical end geometry, adapter or occupied PCR sites.
+
+The printed biotin-P3 primer now has a checked local 3′ contact on
+each strand of the selected P2 duplex. One physical primer species
+supplies both contacts. The upstream differences between P3 and the
+P2-derived handle remain outside the checked footprint, and the
+complete first-cycle extension geometry remains open.

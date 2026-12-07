@@ -17,7 +17,7 @@ check = Check()
 graph = pip_seq.protocol_graph()
 check("Nextera XT tagmentation uses filtered and cleaned cDNA",
       graph.steps["tagmentation"].inputs[0].material, "purified_wta")
-check("Library PCR fallback draws the tagmented cDNA precursor",
+check("Library PCR local contact uses the retained tagmented cDNA precursor",
       graph.steps["library_pcr"].geometry.template is graph.materials["tagged_cdna"].state, True)
 table = Source(sources_root() / HERE.parent.name / "s41587-023-01685-z_41587_2023_1685_MOESM2_ESM.xlsx.txt",
                "Published Supplementary Table 1")
