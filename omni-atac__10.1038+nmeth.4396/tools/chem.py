@@ -31,7 +31,11 @@ VARIANT = SimpleNamespace(
 TITLE = VARIANT.title
 NOTES = "01_omni_atac.html"
 SOURCE = VARIANT.source
-SUMMARY = VARIANT.summary
+SUMMARY = ("The selected deep and low-depth runs each use paired 75-base reads that enter "
+           "accessible genomic DNA from opposite mosaic ends. The physical Ad2 index is "
+           "eight bases, with the acquired Index 1 mask unassigned. The opening tagmented "
+           "DNA carries the inferred S5/S7 geometry from the earlier Tn5 transfer, shown "
+           "in the full preparation.")
 CAVEAT = VARIANT.caveat
 # Original Ad1_noMX/Ad2 geometry is an explicitly scoped predecessor
 # reference for the SupplementaryProtocol1 Ad1/Ad2 reagents.

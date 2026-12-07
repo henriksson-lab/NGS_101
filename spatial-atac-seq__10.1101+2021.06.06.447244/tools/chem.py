@@ -36,9 +36,10 @@ SOURCE = (f'Defining source: <a href="{DENG}">Deng et al., <i>Nature</i> (2022)<
           'Methods and Supplementary Table 3 (oligos and barcodes). The authors\' later '
           f'<a href="{FARZAD}">Farzad et al., <i>Nature Protocols</i> (2024)</a> '
           'describes the same workflow.')
-SUMMARY = ("Tn5 loaded with a linker-bearing Tn5ME-A adapter tags accessible chromatin in "
-           "a fixed tissue section. Two perpendicular microfluidic ligations append 8-nt A "
-           "and B barcodes whose ordered pair identifies a tissue pixel.")
+SUMMARY = ("The view starts with accessible fragments that in-tissue Tn5 transfer has tagged "
+           "with the linker-bearing Tn5ME-A end. Two perpendicular ligations attach A and B "
+           "barcodes whose ordered pair identifies a tissue pixel. The view ends at the recovered "
+           "indexed library before the separate QC sample is withdrawn.")
 
 # -- Deng et al. 2022, Methods "Preparation of the transposome", 5'->3' as printed.
 TN5_ME_REV_WRITTEN = "/5Phos/CTGTCTCTTATACACATCT"
@@ -156,11 +157,17 @@ FINAL_LIBRARY, SEQ_PRIMERS = library()
 READ_LENGTHS = {"Read 1": 150, "Index 1 (i7)": 8, "Read 2": 150}
 SHOW_READ_CONTENT = True
 def _read1_start(name: str) -> int:
-    """1-based raw Read 1 cycle of a segment, counted from the custom primer's 3' end."""
-    segs = list(FINAL_LIBRARY)
-    names = [s.name for s in segs]
-    first = names.index("custom Read 1 site") + 1
-    return sum(len(s.top) for s in segs[first:names.index(name)]) + 1
+    """Raw Read 1 cycle of a segment on the retained reference."""
+    primer = next(p for p in SEQ_PRIMERS if p.role == "Read 1")
+    landing = sp.locate(FINAL_LIBRARY, primer)
+    if landing is None or landing.strand != "bottom":
+        raise ValueError("Spatial-ATAC Read 1 needs a unique bottom-strand landing")
+    return FINAL_LIBRARY.offset(name) - landing.end + 1
+
+def _barcode_cycles(name: str) -> str:
+    start = _read1_start(name)
+    left, right = FINAL_LIBRARY.span(name)
+    return f"{start}–{start + right - left - 1}"
 
 
 GENOMIC_READ1_START = _read1_start(INSERT)
@@ -168,8 +175,10 @@ FINAL_CAPTION = ("The custom-primer end reads barcode B, linker 2, barcode A, th
                  "barcode-A mosaic end, the Tn5ME-A extension and its mosaic end before "
                  "accessible genomic DNA. ** marks the two in-tissue ligations.")
 SEQUENCING_INTRO = ("HiSeq 4000 or NovaSeq 6000 paired-end 150 sequencing with a custom "
-                    "Read 1 primer. Raw Read 1 carries barcode B at cycles 1–8 and barcode "
-                    f"A at cycles 39–46; genomic DNA starts at cycle {GENOMIC_READ1_START}. "
+                    "Read 1 primer. Raw Read 1 carries barcode B at cycles "
+                    f"{_barcode_cycles('spatial barcode B')} and barcode A at cycles "
+                    f"{_barcode_cycles('spatial barcode A')}; genomic DNA starts at cycle "
+                    f"{GENOMIC_READ1_START}. "
                     "Read 2 reports the opposite genomic end.")
 
 

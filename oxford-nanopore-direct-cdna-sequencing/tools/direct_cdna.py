@@ -7,7 +7,7 @@ from adapter_ligation import reported_adapter_end
 from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, oligo
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from nanopore_library import motor_library, motor_sequencing_plan, role
+from nanopore_library import motor_library, motor_sequencing_plan, role, single_strand_rows
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 from protocol_model import molecule, role as molecular_role
 
@@ -20,7 +20,9 @@ VNP_EVIDENCE = ('<a href="https://doi.org/10.1038/s41592-022-01714-w">Begik et a
 SOURCE = ('Commercial protocol: Oxford Nanopore <a href="https://nanoporetech.com/document/chemistry-technical-document">Chemistry Technical Document</a> '
           '(CHTD_500_v1_revAV_24July2026, historical "Direct cDNA Sequencing Kit" SQK-DCS109 section) and kit comparison in the Oxford Nanopore '
           '<a href="https://store.nanoporetech.jp/sites/default/files/s3/literature/product-brochure.pdf">product brochure</a> (BR_1009(EN)_V5_30Nov2020, "Which RNA kit?"). ' + VENDOR_PROTOCOL)
-SUMMARY = "Poly(A) RNA is reverse-transcribed with strand switching, RNA is removed and second-strand DNA is synthesized. The PCR-free duplex cDNA is end-repaired, dA-tailed and ligated to a motor-loaded dT-overhang sequencing adapter."
+SUMMARY = ("The nanopore reads one cDNA strand, starting from the motor-bearing adapter end. "
+           "The opening cDNA comes from poly(A)-primed reverse transcription and strand switching, "
+           "followed by removal of the RNA template.")
 CAVEAT = ("INFERRED — the historical manual names VNP. The drawn VNP sequence is the one Begik et al. report in their "
           "SQK-DCS109-derived annealing method, which changes the reverse transcriptase and adds a complementary oligo. "
           "The correspondence of its sequence to the packaged Rev L primer is inferred. The workflow follows the vendor "
@@ -35,11 +37,11 @@ FINAL_LIBRARY = motor_library([
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 SEQUENCING_ENDING = "There is no synthesis sequencing primer. A motor in the ligated sequencing adapter presents one strand of the PCR-free duplex cDNA to the pore. The adapter-ligated end enters first."
-SEQUENCING_UNAVAILABLE = ("The historical brochure describes a variable-length, PCR-free cDNA "
+SEQUENCING_LIMITATION = ("The historical brochure describes a variable-length, PCR-free cDNA "
                           "read. A pore measures one DNA strand at a time. SQK-DCS109 adapter bases "
                           "and the complete motor-bearing assembly remain unassigned. "
                           "The kit brochure does not specify a fixed cycle count or an instance run.")
-FINAL_CAPTION = "The motor-bearing dT adapter is ligated to dA-tailed PCR-free duplex cDNA."
+FINAL_CAPTION = "Pore-entry path through one strand of the adapter-ligated duplex cDNA."
 # Begik et al. report these bases in an adaptation of SQK-DCS109. The
 # vendor manual documents the component name, but does not print its bases.
 VNP_HANDLE = Segment("VNP 5′ handle", "ACTTGCCTGTCGCTCTATCTTC", "r1", inferred=True)
@@ -59,6 +61,10 @@ def vnp_sequence():
 
 def oligos():
     return (oligo("INFERRED — Rev L VNP assignment", VNP_PARTS, mods="/5Phos/"),)
+
+
+def final_rows():
+    return single_strand_rows(FINAL_LIBRARY)
 
 
 def _hybrid(*, extended):
@@ -228,6 +234,6 @@ def protocol_graph():
             ((load_mix,InputRole.TEMPLATE),(flow_cell,InputRole.CONDITION)), (loaded,),
             changes_molecule=False,source=load_source)
     g.sequence(loaded, motor_sequencing_plan(
-        FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+        loaded.state, limitation=SEQUENCING_LIMITATION))
     g.declare_reviewed_scope(tuple(g.materials) + tuple(g.steps), SOURCE)
     return g.require_publishable()

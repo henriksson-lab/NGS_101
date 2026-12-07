@@ -2,6 +2,13 @@
 
 Defining source: Bae *et al.*, [10.1038/s41588-023-01376-0](https://doi.org/10.1038/s41588-023-01376-0).
 
+For adapter set 1, each outward read begins with three UMI bases, its
+18-base sample barcode, and T, as described in the Supplementary Text
+“CODECSuite: demultiplexing.” The top strand in the drawing therefore
+shows the complement of the Read 2 terminal T. The earlier drawing
+showed T on the top strand at both junctions. Construction now checks
+both read starts against the published order and source index pair.
+
 ## Evidence used
 
 - 🟢 The article defines CODEC as “Concatenating Original Duplex for Error Correction” and states that an adapter quadruplex plus strand-displacing extension physically links information from both original DNA strands in one Illumina read pair.

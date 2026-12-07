@@ -11,7 +11,9 @@ SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
 SEQUENCING_INTRO=''
 SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
-SEQUENCING_ENDING='Illumina-compatible source kit endpoint; complete native primer geometry is unassigned.'
+SEQUENCING_ENDING=("Read 1 can continue from the small-RNA insert into the right-hand trimming interval. "
+                  "In paired-end sequencing, Read 2 can read through into the opposite interval on the other strand. "
+                  "The trimming intervals establish these local orientations. Exact primer sites remain unassigned.")
 CAVEAT='The amplified library shows the two read-through intervals specified in the kit guide. Full adapter and splint orders, primer binding sites and index placement remain open. The read-length recommendation describes a possible run.'
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
@@ -56,13 +58,15 @@ def sequence(g,current,endpoint):
  g.mark_terminal(Terminal(
      assessed.id, Disposition.QC,
      'Dilute the analytical sample if needed for the instrument range; retain separate sequencing stock.'))
- g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(lib,SequencingPlan(library=lib.state,limitation=SEQUENCING_UNAVAILABLE))
  return lib
 
 TITLE='NEBNext Low-bias Small RNA'
 NOTES='01_nebnext-low-bias-small-rna.html'
 SOURCE='<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale3420.pdf">NEB E3420 manual v2.0_5/26</a>; LV UDI manual v2.0_6/26.'
-SUMMARY='Selected post-PCR8A route: native randomized-splint adapter ligations, enzymatic free-adapter processing, source-generated RT primer, two-stage RT bead selection and two-stage short-insert library selection.'
+SUMMARY=('The recommended read reports the small-RNA insert and may continue into the adapter. '
+         'The opening RNA comes from the earlier heat denaturation. The workflow retains the manual’s '
+         'two adapter ligations and short-insert selection in route 8A.')
 MANUAL_TRIM={'Read 1':'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA','Read 2':'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'}
 INPUT=ss('eligible small RNA',(role('native smallRNA less than120nt'),))
 INPUT.strands['molecule'].mod5='p';INPUT.strands['molecule'].mod3='OH'
@@ -79,7 +83,8 @@ FINAL_LIBRARY = endpoint("Low-bias Small RNA 8A library, Read 1 strand orientati
     Segment("Read 1 read-through interval", MANUAL_TRIM["Read 1"], inferred=True),
 ), LEFT, RIGHT)
 FINAL_CAPTION='INFERRED library intervals from the two manual-specified trimming sequences. The remaining adapter sequences and exact index member remain open.'
-READ_SPECS=(sp.read_spec('Sequencing output','recommendation:56','Vendor says single56-base read is typically sufficient; longer/paired-end possible. No executed read/index recipe assigned.','include'),)
+READ_SPECS=(sp.read_spec('Read 1', '56 (recommendation)',
+                         'Small RNA insert, with adapter read-through for short inserts', 'include'),)
 
 def three_prime_product(substrate):
  insert, = substrate.strands['molecule'].segs

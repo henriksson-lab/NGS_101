@@ -115,7 +115,9 @@ FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 TITLE = 'BotSeqS — bottleneck sequencing system'
 NOTES = '01_botseqs.html'
 SOURCE = '<a href="https://doi.org/10.1073/pnas.1607794113">Hoang et al., <i>PNAS</i> (2016)</a>.'
-SUMMARY = 'A TruSeq PCR-free library is diluted after adapter ligation and before PCR; native fragment endpoints group redundant Watson and Crick read families without a synthetic UMI.'
+SUMMARY = ('The two reads locate the genomic endpoints used to group Watson and Crick read families. '
+           'The opening pool already carries Y adapters from ligation to end-prepared fragments. '
+           'BotSeqS dilutes this pool before PCR, and the optional matched WGS aliquot is kept separately.')
 CAVEAT = ('INFERRED — the canonical single-index adapter arrangement is a compatibility model; the source-named2016 kit/index-set revision and physical ends remain unassigned. The post-dilution PCR primers (TS-PCR Oligo1/Oligo2, one 3-prime phosphorothioate), '
           'Q5 Hot Start polymerase, cycling, 1.0x AMPure cleanup and the pBlueScript-carrier serial '
           'dilution are from the PNAS SI Appendix; per-library dilution (10-, 10^5- or 10^7-fold) '
@@ -139,18 +141,24 @@ def final_rows():
 def workflow():
     return _botseqs_workflow(FINAL_LIBRARY)
 
-def adapter_ligated_precursor():
-    """Actual pre-PCR population without assuming the candidate final duplex."""
-    sc = Scene()
-    sc.strand("Y-adapter precursor population",
-        [role("Y-adapter-ligated genomic molecule; native strands and ends unresolved", inferred=True)],
-        label="source-named PCR-Free Y-adapter population; physical architecture unassigned")
-    return sc
+def adapter_ligated_precursor(tailed: Scene) -> Scene:
+    """Keep the paired insert within the inferred Y-adapter ligation product."""
+    left = role("unassigned left Y-adapter arm", inferred=True)
+    right = role("unassigned right Y-adapter arm", inferred=True)
+    top = [left, Segment("adapter junction dT on top", "T", inferred=True),
+           *tailed.strands["top"].segs, right]
+    bottom = [Segment(right.name + "'", right.top, placeholder=True, inferred=True),
+              Segment("adapter junction dT on bottom", "T", inferred=True),
+              *tailed.strands["bottom"].segs,
+              Segment(left.name + "'", left.top, placeholder=True, inferred=True)]
+    return Scene.duplex(
+        top, bottom=bottom, on="genomic insert", unpaired=(left.name + "'", right.name + "'", "genomic insert'"),
+        label="INFERRED — retained ligated insert; exact Y-adapter arms unresolved",
+    )
 
 
 def protocol_graph():
     library = FINAL_LIBRARY
-    precursor = adapter_ligated_precursor()
     primers = SEQ_PRIMERS
     source = "Hoang et al., PNAS (2016); doi:10.1073/pnas.1607794113"
     graph = ProtocolGraph("BotSeqS", authority=source)
@@ -205,8 +213,9 @@ def protocol_graph():
                            MaterialKind.ADAPTER)
     ligase = graph.input("adapter_ligase", "TruSeq DNA PCR-Free ligation reagents",
                          MaterialKind.CATALYST)
-    adapted = graph.product("adapted_pool", "adapter-ligated pool (canonical architecture inferred)",
-                            MaterialKind.MOLECULAR, state=precursor, inferred=True, source=source+" source-named kit; exact2016 adapter architecture not assigned")
+    adapted = graph.product("adapted_pool", "adapter-ligated pool (local junctions inferred)",
+                            MaterialKind.MOLECULAR, state=adapter_ligated_precursor(tailed.state),
+                            inferred=True, source=source+" source-named kit; exact2016 adapter architecture not assigned")
     graph.react("adapter_ligation", "INFERRED architecture — ligate source-named kit Y adapters", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,), geometry=inferred_y_ligation(tailed.state))
@@ -318,7 +327,7 @@ def protocol_graph():
                 (submitted,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((instrument.id, "submit_botseqs", submitted.id), acquisition_source)
     graph.sequence(submitted, SequencingPlan(
-        library, tuple(primers), ("Read 1", "Read 2"),
+        submitted.state, tuple(primers), ("Read 1", "Read 2"),
         {"Read 1": BOTSEQS_READ_BP, "Read 2": BOTSEQS_READ_BP},
         read_uses={"Read 1": "include", "Read 2": "include"},
         unassigned_roles=("Index 1 (i7)",),

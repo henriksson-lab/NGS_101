@@ -28,7 +28,9 @@ def caps_plus_path(base: str) -> BasePath:
 
 TITLE = "scCAPS+ — single-cell 5hmC sequencing"
 NOTES = "01_sccaps-plus.html"
-SUMMARY = "Barcoded Tn5 fragments each single-cell genome before pooling. ACT+BF4− and Pinnick oxidation selectively take 5hmC through 5fC to 5caC; pyridine–borane then makes only 5hmC read as T."
+SUMMARY = ("The genomic reads report 5hmC as T after CAPS+ conversion. The opening DNA carries "
+           "the two cell barcodes installed by Tn5 before pooling. The custom index reads recover "
+           "those barcodes, while the two genomic reads enter the converted insert.")
 CAVEAT = shared.CAVEAT
 SOURCE_OLIGO_EXCEPTIONS = shared.SOURCE_OLIGO_EXCEPTIONS
 CONVERTS = ("5hmC",)

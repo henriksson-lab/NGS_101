@@ -14,7 +14,11 @@ from protocol_model import molecule, role
 TITLE = 'CUT&Tag — original 2019 bulk antibody-tethered tagmentation'
 NOTES = '01_cut-tag.html'
 SOURCE = '<a href="https://doi.org/10.1038/s41467-019-09982-5">Kaya-Okur et al., <i>Nature Communications</i> (2019)</a>; exact loaded oligos: cited <a href="https://doi.org/10.1101/gr.177881.114">Picelli et al. (2014)</a>; historical author protocol <a href="https://doi.org/10.17504/protocols.io.wnufdew">Version 1 (March 2019)</a>.'
-SUMMARY = 'Antibodies recruit adapter-loaded Protein A–Tn5 to chromatin. Magnesium activates targeted tagmentation; DNA extraction precedes the gap-fill extension and library PCR.'
+SUMMARY = ("Paired reads map genomic DNA near the antibody target. The original bulk "
+           "protocol gives 25 bases per mate as a pooling example. Exact bulk cycles, "
+           "index acquisition and loaded primers remain open. The opening recovered DNA "
+           "already carries the A/B adapter ends from antibody-tethered pA–Tn5 "
+           "tagmentation, shown in the full preparation.")
 CAVEAT = ('This page represents the original bulk method, whose PCR uses a universal i5 primer and a uniquely barcoded i7 primer. '
           'The exact universal i5 oligo and choice between the source-allowed Nextera/Buenrostro primer families are not assigned here. '
           'The paper’s separate single-cell method uses 72 i5 and 72 i7 indices. '

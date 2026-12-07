@@ -85,10 +85,10 @@ def codec_final_library() -> Construct:
     # Preserve bridge7's printed SID7rc–NNN–Read2rc local region. Read2
     # extends toward its 5′ end and therefore reports the source SID7 in sense.
     # This local orientation does not resolve global post-extension topology.
-    return Construct([
+    library = Construct([
         Segment("P7", il.P7, "p7"),
         Segment("Crick-strand copy", "x" * 28, placeholder=True),
-        Segment("adap7 terminal T", "T"),
+        Segment("adap7 terminal T complement", revcomp(CODEC_ADAP7_1[-1])),
         Segment("SID7 reverse complement", revcomp(CODEC_SID7_1), "cbc",
                 feature=SID7_FEATURE),
         Segment("Read 2 UMI", "N" * 3, "umi",
@@ -101,10 +101,16 @@ def codec_final_library() -> Construct:
                 feature=UMI5_FEATURE,placeholder=True,length_bp=3),
         Segment("SID5", CODEC_SID5_1, "cbc",
                 feature=SID5_FEATURE),
-        Segment("adap5 terminal T", "T"),
+        Segment("adap5 terminal T", CODEC_ADAP5_1[-1]),
         Segment("Watson-strand copy", "X" * 28, placeholder=True),
         Segment("P5 reverse complement", il.P5_RC, "p5"),
     ], name="CODEC linked-duplex sequencing library")
+    for role, sid in (("R1", CODEC_SID5_1), ("R2", CODEC_SID7_1)):
+        prefix = "NNN" + sid + "T"
+        landing = sp.locate(library, sp.TRUSEQ[role], n=len(prefix))
+        if landing is None or landing.reads.upper()[:len(prefix)] != prefix:
+            raise ValueError(f"{role} must read the set-1 UMI, matched inline index and terminal T")
+    return library
 
 
 def _p(name: str, base: str, n: int, tag: str | None = None) -> Segment:
@@ -132,7 +138,7 @@ DEFINITION = SimpleNamespace(
     title='CODEC — single-duplex error correction',
     doi='10.1038/s41588-023-01376-0',
     source_label='Bae et al., Nature Genetics (2023)',
-    summary='An adapter quadruplex and strand-displacing extension place readable copies of both strands of one original DNA duplex into a single Illumina cluster molecule.',
+    summary='Each mate reads one original strand from a single cluster molecule. The opening DNA comes from a sheared duplex whose ends were repaired and recovered before adapter ligation.',
     sequencing='Standard TruSeq Read 1 and Read 2 primers bind within the two published bridge oligos and read outward through a 3-nt UMI, an 18-nt inline sample index and one original strand copy.',
     caveat='Supplementary Table 5 publishes all four adapter oligos in eight matched sample-index sets. Set 1 is shown as a representative; native linked post-extension architecture has not yet been reconstructed as a complete contiguous strand; the endpoint remains a region-level reference.',
 )

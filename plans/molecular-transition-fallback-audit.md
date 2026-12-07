@@ -7186,3 +7186,13 @@ first-view queue. When the evidence establishes the constituent operations,
 represent them with their own graph inputs and outputs. Keep inherited
 reaction order, primer identity and product geometry qualified separately.
 Retain an explicit limit when the source supports only part of the path.
+
+### Checkpoint 13240 check that each read enters the intended strand
+
+The BLESS readout initially showed the distal tag in its read direction on
+the top strand, even though the second read enters from the opposite strand.
+Compare known read-start bases with the retained material and computed
+primer positions, especially for asymmetric ends and opposite-facing tags.
+Keep verified cores visible through boundaries with unknown outer arms.
+For long-read libraries, show the physical topology and explain the
+polymerase path without turning a traversal into a second molecule.

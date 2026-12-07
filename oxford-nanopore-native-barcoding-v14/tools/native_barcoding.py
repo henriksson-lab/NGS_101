@@ -23,10 +23,9 @@ SOURCE = ('Commercial defining source: Oxford Nanopore '
           'NBE_9169_v114 rev X (15 Jul 2026)</a>; barcode flanks and Native Adapter strands from the '
           '<a href="https://nanoporetech.com/document/chemistry-technical-document">Chemistry Technical '
           'Document</a> CHTD_500 v1 rev AV, sections 14–15.')
-SUMMARY = ("PCR-free sample multiplexing: repair and dA-tail each DNA sample, clean up and "
-           "normalise to equimolar mass, ligate a dT-tailed native barcode, stop with EDTA, "
-           "pool and clean up, then ligate the motor-bearing Native Adapter through the "
-           "barcode adapter's cohesive end.")
+SUMMARY = ("The view starts with equimolar end-prepared DNA. Earlier end repair and dA-tailing "
+           "supply the compatible ends for dT-tailed barcode ligation. The pooled material receives "
+           "the Native Adapter, and the view ends at the cleaned library before flow-cell handling.")
 CAVEAT = ("The selected genomic-DNA route is NBE_9169_v114_revX_15Jul2026. "
           "CHTD_500_v1_revAV_24July2026 publishes barcode analysis contexts and Native "
           "Adapter DNA strands. Analysis contexts do not establish a complete physical "
@@ -68,10 +67,12 @@ BARCODE_FEATURE = feature("native_barcode", "sample_index", "whitelist",
                           whitelist="Oxford Nanopore NB01–NB24 published barcode set")
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
-SEQUENCING_ENDING = ("A motor-associated Native Adapter captures DNA at a nanopore; "
-                     "there is no synthesis sequencing primer. The selected sample barcode "
-                     "is used for demultiplexing; read length and barcode-cycle placement "
-                     "are not assigned by a short-read run recipe.")
+SEQUENCING_MECHANISM = "nanopore_motor"
+MOTOR_ADAPTER_NAME = "Native Adapter"
+SEQUENCING_ENDING = ("The motor-associated Native Adapter captures a DNA strand at a nanopore. "
+                     "The modeled NB01 core is part of the genomic library and supports "
+                     "demultiplexing. The unassigned motor linkage and strand-entry polarity "
+                     "leave the first sequenced bases and barcode offset unresolved.")
 MOTOR_LIMITATION = ("Rev X describes basecalling genomic strand signals and demultiplexing with the "
                     "SQK-NBD114.24 kit option. The inline barcode is part of the variable-length strand read. "
                     "Native Adapter DNA strands and barcode analysis contexts are published; "

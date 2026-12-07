@@ -23,23 +23,23 @@ def oligos() -> str:
     return "<h2>Key oligos</h2>\n<seq>\n" + "\n".join(rows) + "\n</seq>"
 
 
-def construction(graph) -> str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
-
-
-def sequencing() -> str:
-    lib=S.final_library()
-    rows=[]
-    for p,h in S.primer_landings():
-        rows.append((html.escape(p.role),html.escape(p.name),html.escape(", ".join(h.covers)),f"<code>{html.escape(h.reads)}</code>&hellip;"))
-    return f'''<h2>Sequencing</h2>
-{info('Read 1: 18 cycles; Index 1: 10; Index 2: 10; Read 2: 52. Read 1 contains UMI + RT barcode; Read 2 contains transcript sequence.')}
-{sp.diagram(lib,S.SEQ_PRIMERS)}
-{table(("Read","Primer","Primer site","First bases"),rows)}
-<h3>Read 1 barcode layout</h3>{table(("Cycles","Content"),S.read1_layout(),scroll=False)}
-{sp.read_content_table(lib, S.SEQ_PRIMERS,
-    {"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52})}
-'''
+def sequencing(graph) -> str:
+    plan = graph.sequencing["nextseq_library"]
+    lib = graph.materials["nextseq_library"].state
+    rows = []
+    for primer in plan.primers:
+        hit = sp.locate(lib, primer)
+        rows.append((html.escape(primer.role), html.escape(primer.name),
+                     html.escape(", ".join(hit.covers)),
+                     f"<code>{html.escape(hit.reads)}</code>&hellip;"))
+    return f"""<h2>Read layout</h2>
+{sp.read_content_table(lib, plan.primers, plan.read_lengths, read_uses=plan.read_uses,
+                       acquired_roles=plan.acquired_roles)}
+<h3>Read 1 barcode layout</h3>{table(("Cycles", "Content"), S.read1_layout(), scroll=False)}
+<details><summary>Sequencing-primer placement</summary>
+{sp.diagram(lib, plan.primers)}
+{table(("Read", "Primer", "Primer site", "First bases"), rows)}
+</details>"""
 
 
 def main() -> None:
@@ -55,8 +55,15 @@ def main() -> None:
              'INFERRED — the selected RT-handle/s7 path uses the canonical Nextera mosaic end and a 9-base Tn5 stagger. The initial 75 °C hold is shown filling that gap and copying the transferred arm. The released commercial TDE1 assembly remains unassigned. '
              'This page models the two-level branch. The final article also tests a third level with indexed Tn5; '
              'that branch differs from the later 2019 sci-RNA-seq3 ligation workflow.'),
-        AnnotationSlot.INTRO, oligos(), construction(graph), AnnotationSlot.AFTER_WORKFLOW,
-        sequencing(), '</div>'])
+        AnnotationSlot.INTRO, sequencing(graph),
+        '<h2>From the sorted cDNA to the sequenced library</h2>',
+        info('The first-strand RT primer supplies the UMI and RT barcode before cells '
+             'are pooled and sorted. The opening state retains those features. Later '
+             'index PCR adds the two PCR-well indexes.'),
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("library", "sorted_cdna"),)),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Oligo orders</summary>', oligos(), '</details></div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

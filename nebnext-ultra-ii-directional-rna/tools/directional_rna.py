@@ -7,13 +7,13 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import illumina as il
 import seqprimers as sp
-SEQ_PRIMERS=()
-ACQUIRED_ROLES=()
-SEQUENCING_INTRO=''
-SEQUENCING_UNAVAILABLE='The E7335 Index 1 example has no acquired run. Its first-strand contact and the reciprocal daughter contact apply to the represented reagent choice.'
-SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
+SEQUENCING_INTRO = ("These standard Illumina primers have computed compatible sites on "
+                    "the retained E7335 example. The example does not identify a loaded "
+                    "sequencing primer, acquired index, cycle count or run-specific read orientation.")
+SEQUENCING_UNAVAILABLE = SEQUENCING_INTRO
+SEQUENCING_ENDING = SEQUENCING_INTRO
 CAVEAT='This reference uses the separately sold E7335 single-index oligos. Index 1 is the illustrated vendor option. No sequencing run is assigned. The ligation view shows a local compatible end; the full loop-to-insert assembly and the extent of native USER cleavage remain open.'
-SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
 def ss(label,parts):return molecule(label,tuple(parts))
@@ -55,16 +55,20 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase):
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
-def sequence(g,current,endpoint):
+def sequence(g,current):
  lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=current.state)
  g.react('retain_library','Retain recovered library for sequencing',K.GENERIC,((current,I.TEMPLATE),),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(lib, SequencingPlan(library=lib.state, primers=SEQ_PRIMERS,
+                                acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
  return lib
 
 TITLE='NEBNext Ultra II Directional RNA'
 NOTES='01_nebnext-ultra-ii-directional-rna.html'
 SOURCE='<a href="https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf">NEB E7760/E7765 original manual v7.0_4/25</a>, selectedSection4 purified mRNA/rRNA-depleted RNA.'
-SUMMARY='Source random-primed RNA copies are followed by dUTP second-strand synthesis, native endprep/ligation, USER treatment and source bead recoveries. Native RNA/dU originals remain distinct from daughter DNA.'
+SUMMARY = ("The view starts with the directional cDNA duplex. Earlier random-primed reverse "
+           "transcription produced the first strand, while second-strand synthesis incorporated "
+           "dUTP into its complement. USER treatment and the illustrated E7335 PCR follow adapter "
+           "ligation. The view ends at recovered library before the analytical sample is withdrawn.")
 CAVEAT+=' The dUTP-marked second strand and USER reagents are source-known; USER cleavage/strand-selectivity and native adapter processing are inferred, not a validated complete-destruction mechanism. No second-strand primer pool is invented from a buffer name. The blunt duplex and opposed dA tails are inferred from the combined End Prep and selected dT-adapter chemistry.'
 OLIGOS = "NEB E7335 Index Primer Set 1 manual v8.0, pp. 5 and 9"
 HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
@@ -87,7 +91,6 @@ FINAL_LIBRARY = Construct([
     Segment("P7 complement in 5′ to 3′ orientation", revcomp(il.P7)),
 ], name="Representative amplified E7335 single-index library")
 FINAL_CAPTION = "Representative E7335 single-index library. Index 1 is shown as a reagent choice. Read acquisition remains open."
-READ_SPECS=(sp.read_spec('Sequencing output',None,'Source directional-library product; native strand-specific read orientation/primer sites and index acquisition remain unassigned','include'),)
 FRAG_MINUTES=(8,15)
 RT_PROGRAM=((25,10),(42,15),(70,15))
 SECOND_STRAND=(16,60)
@@ -235,7 +238,7 @@ def protocol_graph():
          K.GENERIC,((assay,I.TEMPLATE),(chip,I.CONDITION)),(readout,),changes_molecule=False)
  g.mark_terminal(Terminal(readout.id,Disposition.QC,'Independent analytical aliquot.'))
  g.declare_reviewed_scope((chip.id,'measure_library_qc'),qc_source)
- sequence(g,final,FINAL_LIBRARY)
+ sequence(g,final)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_copy','dutp_buffer','second_enzyme','second_copy','ds_cleanup_selection','ds_cleanup','endprep','endprep_buffer','end_repair','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','pcr_bead_wash_selection','pcr_bead_wash','pcr_elution_buffer','pcr_elute','sample_library_qc','retain_library','library')

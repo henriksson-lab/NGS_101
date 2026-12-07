@@ -6,6 +6,8 @@ published oligo workbook MOESM3 Supplementary Tables 16-19.  The constant oligo
 handles below are verbatim from those sources; they happen to equal canonical
 Illumina/Nextera strings, so they are composed from ``illumina``/``nextera``.
 """
+import seqprimers as sp
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, oligo
 from illumina import INDEX2_PRIMER_RC, P5, P7, P7_RC, TRUSEQ_READ1
@@ -93,7 +95,11 @@ TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a>, '
           'Supplementary Protocol 1 and Supplementary Tables 16–19.')
-SUMMARY = DEFINITION.summary
+SUMMARY = ("The walkthrough starts with first-strand cDNA carrying the UMI and RT-well "
+           "barcode contributed by the barcoded RT primer. The source protocol specifies "
+           "100/10/10/100 cycles. Read 1 traverses the UMI and RT barcode before cDNA in "
+           "the projected layout; Read 2 starts on the opposite cDNA end. The loaded "
+           "sequencing primers remain unassigned.")
 CAVEAT = ("The ligation junction, Tn5 gap fill and read content below are derived from the "
           "published oligo sequences and step order; the protocol does not draw them. "
           "Barcodes, UMI, priming end and insert are placeholders.")
@@ -111,11 +117,24 @@ SEQUENCING_INTRO = (
     'These processing steps leave the acquired cycle counts as defined in the protocol. '
     'In the derived model, Read 1 would start at the '
     'TruSeq Read 1 site formed by the ligation-primer arm plus RT handle and cover UMI, '
-    'RT barcode and priming end before cDNA; Read 2 would start in the Tn5-ME-B handle.')
+    'RT barcode and priming end before cDNA; the inferred Read 2 primer would bind the Tn5-ME-B handle and start reading in cDNA.')
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE = ("The source gives run lengths but names no sequencing-primer reagent; "
                           "primer landing on the TruSeq-Read-1-like and Nextera-Read-2-like "
                           "handles is a derivation, so no binding oligo is asserted.")
+
+READ_SPECS = (
+    sp.read_spec("Read 1", READ_LENGTHS["Read 1"],
+                 "Inferred order: UMI, RT-well barcode, priming end, cDNA", "extract_then_include"),
+    sp.read_spec("Index 1 (i7)", READ_LENGTHS["Index 1 (i7)"],
+                 "PCR-well barcode", "demultiplex"),
+    sp.read_spec("Index 2 (i5)", READ_LENGTHS["Index 2 (i5)"],
+                 "Ligation-well barcode", "demultiplex"),
+    sp.read_spec("Read 2", READ_LENGTHS["Read 2"],
+                 "Inferred start in cDNA from the Tn5-ME-B end", "include"),
+)
+READ_SPECS_NOTE = ("The read lengths are source-specified. Canonical primer placement is "
+                   "compatible with the represented construct; native sequencing-primer orders are unassigned.")
 
 
 def ligation_geometry(acceptor=None, primer=None, splint=None) -> AdapterLigationGeometry:

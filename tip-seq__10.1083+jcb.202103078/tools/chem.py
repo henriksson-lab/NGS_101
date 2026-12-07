@@ -21,9 +21,12 @@ TITLE = "TIP-seq — targeted insertion of promoters"
 NOTES = "01_tip_seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1083/jcb.202103078">'
           'Bartlett et al., <i>Journal of Cell Biology</i> (2021)</a>.')
-SUMMARY = ("Antibody-tethered pA–Tn5 inserts a T7 promoter beside targeted chromatin. "
-           "T7 transcription linearly amplifies that one-ended insertion before random-hexamer "
-           "reverse transcription, second-strand synthesis, MeB tagmentation and indexed PCR.")
+SUMMARY = ("The walkthrough starts with promoter-tagged chromatin after gap fill. "
+           "Antibody-tethered pA–Tn5 introduced the T7 promoter and r5 well barcode. "
+           "In the reported 51/8/29/51 run, both genomic reads begin in target-proximal "
+           "cDNA. The modeled Index 2 starts with r5 at cycles 1–6, then spans the "
+           "second-strand site at 7–21 and i5 at 22–29. The source disagrees on the "
+           "relevant Index 2 primer and precise i5 starting cycle.")
 CAVEAT = ("The workflow draws the published representative sciTIP r5001/S502/N701 branch. "
           "Table S1 supplies 384 r5 transposons and the full i5/i7 PCR-index families. "
           "Bulk TIP-seq (ME-T7-bulk, sss_bulk-nXT, standard Nextera index PCR) is not drawn. "

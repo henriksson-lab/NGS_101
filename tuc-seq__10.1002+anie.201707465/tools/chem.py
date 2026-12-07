@@ -9,7 +9,11 @@ import seqprimers as sp
 TITLE='TUC-seq — original thiouridine-to-cytidine conversion'
 NOTES='01_tuc_seq.html'
 SOURCE='<a href="https://doi.org/10.1002/anie.201707465">Riml et al., Angewandte Chemie International Edition (2017)</a> and its Supporting Information (anie201707465-sup-0001). Later TUC-seq DUAL and protocol chapters are version-scoped comparisons.'
-SUMMARY='HEK293 cells are pulse-labelled with 4sU; total RNA is treated with OsO4 in ammonium chloride, which converts 4sU into native cytidine; random-hexamer cDNA is amplified with gene-specific barcoded primers for seven transcripts, and the gel-purified amplicon pool is sequenced to count U-to-C changes. This native-C product differs from the substituted cytidine analogue in TimeLapse chemistry.'
+SUMMARY = ("The readout counts U-to-C changes in gene-specific amplicons. Analysis uses both "
+           "sample barcode windows but their read assignments and the provider's primer "
+           "geometry remain open. The recovered input RNA already carries cytidine "
+           "formed from pulse-incorporated 4sU. The full preparation shows that recoding; "
+           "gene-specific PCR introduces the assay barcodes later.")
 SI='Riml et al. 2017 Supporting Information (anie201707465-sup-0001)'
 CAVEAT=('Sources: the 2017 Supporting Information (metabolic labelling, RNA isolation, tRNA and amplicon methods, Supporting Fig. 1 and Table 4) and the PubMed abstract. The main article, whose Experimental Section the SI cites for the 4sU-to-C conversion, has not been read. '
         'Conversion conditions are therefore partial: Supporting Fig. 1 gives OsO4 450 µM in 180 mM ammonium chloride for synthetic oligoribonucleotides, and the amplicon section gives 3 h at room temperature for cellular RNA; pH, the cellular-RNA OsO4 concentration and the post-conversion purification are unassigned. '
@@ -36,7 +40,10 @@ FINAL_CAPTION='Barcoded gene-specific amplicons as far as the SI describes them.
 SEQ_PRIMERS=()
 SEQUENCING_ENDING='SI: reads were demultiplexed by sample-specific forward and reverse barcodes (flexbar), aligned to amplicon references (bowtie2) and U-to-C positions called within 146 bases of the amplicon ends. Illumina HiSeq (GATC Biotech); read length not stated.'
 SEQUENCING_UNAVAILABLE='The service-provider library architecture and the acquired read layout are not printed in the SI; the barcode overhang sequences are also not printed.'
-READ_SPECS=(sp.read_spec('Read 1','unassigned','sample barcode then gene-specific amplicon with U-to-C conversions; exact run/read primer unassigned','undetermined'),)
+READ_SPECS = (sp.read_spec(
+    "Sequencing output", None,
+    "Barcoded gene-specific amplicons for U-to-C analysis; read roles and start sites unassigned",
+    "undetermined"),)
 
 
 def oligos():

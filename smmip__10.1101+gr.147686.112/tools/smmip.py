@@ -17,7 +17,11 @@ from protocol_model import molecule, role
 TITLE="Single-molecule molecular inversion probes (smMIPs)"
 NOTES="01_smmip.html"
 SOURCE='Hiatt et al. 2013, <a href="https://doi.org/10.1101/gr.147686.112">doi:10.1101/gr.147686.112</a>; later MIP protocol (different 70-mer, 5–8-nt-tag design) supplying the inferred PCR/run primers: <a href="https://doi.org/10.1007/978-1-4939-6442-0_6">Cantsilieris et al. 2017</a>.'
-SUMMARY="A 12-nt-tagged inversion probe copies a target gap, circularizes, survives exonuclease and is universally amplified so reads can be collapsed by original molecule."
+SUMMARY=("The walkthrough starts with a probe hybridized around its target gap. Its "
+         "12-nt molecular tag comes from the synthesized probe. The reported HiSeq run "
+         "used 101-base paired reads and one 8-base sample-index read; the reverse read "
+         "starts with the tag. Exact 2013 sequencing primers remain unassigned. The "
+         "illustrated contacts use the later 2017 primer set conditionally.")
 CAVEAT=("Probe arms, target bases and tag/index values are variable. The original panel's 28-nt invariant probe backbone is specified in unavailable Supplemental Table S9, so the capture circle keeps it symbolic. INFERRED — the drawn PCR handles and custom sequencing primers are transcribed from the later Cantsilieris et al. 2017 MIP protocol (Notes 8 and 18), which describes 70-mer MIPs with 5–8-nt tags rather than this 80-mer N12 panel; the 2013 article assigns its own PCR, sequencing and index primers to the same unavailable Table S9, so their identity with the 2013 primers is not established. "
         "PCR starts on the exonuclease-resistant single-stranded capture circle. Exact docking of the original PCR primers remains unresolved. "
         "Published reaction-volume discrepancy: Hiatt et al. 2013, Methods ‘Capture and library construction’, gap-fill recipe says to add water to 10 mL and then calls the total reaction 20 µL. Both cannot describe one reaction. This model uses neither volume; the intended water amount remains uncertain.")
@@ -47,7 +51,7 @@ FINAL_LIBRARY=Construct([
 SEQ_PRIMERS=(
  sp.custom("Read 1","MIP forward sequencing primer",READ1_PRIMER,
            "Cantsilieris et al. 2017, Note 18 (later protocol; 2013 Table S9 unavailable)",
-           "The 5'-terminal C is an unpaired flap; the 31-nt 3' end anneals exactly."),
+           "On the conditional library, the full primer pairs across the P5–forward-handle boundary."),
  sp.custom("Index 1 (i7)","MIP sample-index sequencing primer",INDEX1_PRIMER,
            "Cantsilieris et al. 2017, Note 18 (later protocol; 2013 Table S9 unavailable)"),
  sp.custom("Read 2","MIP reverse sequencing primer",READ2_PRIMER,

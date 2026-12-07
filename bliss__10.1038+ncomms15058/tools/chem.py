@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
+import seqprimers as sp
 from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE, RA5
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from illumina import P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
@@ -16,7 +17,7 @@ from protocol_graph import SequencingPlan
 DEFINITION = SimpleNamespace(
     title="BLISS — breaks labeling in situ and sequencing", doi="10.1038/ncomms15058",
     source_label="Yan et al., Nature Communications (2017)",
-    summary="Native DSBs are blunted and ligated in situ to a T7/RA5 adapter carrying a sample barcode and UMI, then linearly amplified by IVT.",
+    summary="The walkthrough starts with blunted native DNA break ends. In situ ligation adds the T7/RA5 adapter, which contributes the UMI and sample barcode copied during transcription. Most study libraries were single-end. The representative A1 Read 1 starts with the UMI, then the A1 barcode and break-adjacent DNA. The exact primer site and acquired cycle count remain unassigned.",
     sequencing="For the representative classic A1 adapter, Read 1 begins with the 8-nt UMI and 8-nt sample barcode, then break-adjacent DNA. Most study libraries were single-end. Exact sequencing primer sites, acquired cycles and the chosen RPI member remain unassigned.",
 )
 
@@ -60,6 +61,13 @@ SPEC = SimpleNamespace(
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), FINAL_CAPTION=DEFINITION.sequencing,
     SEQUENCING_INTRO=DEFINITION.sequencing, READ_LENGTHS=None,
     SEQUENCING_ENDING=DEFINITION.sequencing, SEQUENCING_UNAVAILABLE=DEFINITION.sequencing,
+    READ_SPECS=(
+        sp.read_spec("Read 1", "unassigned",
+                     f"8-nt UMI, 8-nt A1 sample barcode {A1_BARCODE}, then break-adjacent DNA",
+                     "extract_then_include"),
+    ),
+    READ_SPECS_NOTE=("Source-reported order on the representative classic adapter. "
+                     "The exact primer binding site, acquired cycles and chosen RPI member remain open."),
     oligos=_oligos,
 )
 
