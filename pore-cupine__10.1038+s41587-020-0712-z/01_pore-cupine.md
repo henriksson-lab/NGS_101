@@ -44,14 +44,12 @@ from each strand's 5′ end. A full straight duplex fails the pairing check at t
 interval is a local pairing inference. The flank conformation is unresolved. The exact RNA docking interval
 and the downstream motor-bearing junction remain open.
 
-The study's [original experiment record](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
-identifies a Tetrahymena NAI sample, GSM4490615, as a single-read MinION run.
-The depositor's construction text states 3′ adapter ligation, motor association,
-and direct RNA acquisition. Its generic selection field says cDNA. The record
-does not identify the exposure duration, so it remains supporting evidence for
-the route and does not assign that run to the five-minute branch. The full
+The Tetrahymena NAI-N3 sample GSM4490616 (SRX8237439) identifies MinION.
+Its treatment field describes column purification, 3′ adapter ligation and
+motor association. Its generic selection field says cDNA. The record leaves
+the exact link between the modeled five-minute preparation and a run open. The full
 Methods and applicability of the cited Garalde direct-RNA method remain open
-before any read analysis.
+before any read analysis. [GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4490616)
 
 The private preview keeps the standalone oligo inventory and the inferred
 20-base contact separate from the selected library route. Only the local
@@ -93,24 +91,20 @@ finished for sequencing remain open. [Published Extended Data Fig. 4](https://ww
 The private workflow now constructs the Table 3 Tetrahymena replacement
 RTA from the two ordered oligos. The verified 20-base interval is paired
 and the rest of each published oligo remains visible. The construction
-metadata for the Tetrahymena NAI sample describes 3′ adapter ligation
+metadata for the Tetrahymena NAI-N3 sample describes 3′ adapter ligation
 followed by motor association. The model shows this as a conditional
 finish, with the assembled RTA as the proposed adapter. The deposited
 sample does not assign an exposure duration, and the precise RNA
 docking register, motor junction, and historical kit implementation
 remain open.
-[Published Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx) · [Tetrahymena construction metadata](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
+[Published Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx) · [Tetrahymena NAI-N3 metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4490616)
 
 The published Extended Data Fig. 4f–i caption provides the Bioanalyzer readout. The private preview now follows the analytical sample through sizing and retains the production aliquot for native library construction. The caption leaves the aliquot volume, complete docking register, motor junction and instrument setup unresolved.
 
 ## Deposited Tetrahymena RNA preparation and acquisition
 
-The SRX8237438 construction field places column purification before RNA 3′ adapter ligation. The preview shows the column-recovered RNA as the input to ligation. The instrument and layout fields identify one single-read MinION run, SRR11676513. The run has no assigned treatment duration and cannot uniquely identify the plotted five-minute branch. Column chemistry, the exact flow cell and the occupied adapter junction remain open. The record's cDNA selection field does not explain the construction description of directly sequencing RNA.
-[NCBI experiment and run record](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
-
-## Tetrahymena acquisition scope
-
-The Tetrahymena NAI deposit records one native-RNA read per molecule on
-MinION. The graph declares that acquisition role while leaving the exact
-exposure duration, flow cell, and occupied adapter register unassigned.
-[NCBI sample experiment SRX8237438](https://www.ncbi.nlm.nih.gov/sra/SRX8237438)
+The preview shows the column-recovered RNA as the input to ligation and
+marks its receiving 3′ end. Column chemistry, the exact flow cell and the
+occupied adapter junction remain open. The independently deposited NAI
+comparison is GSM4490615 (SRX8237438, SRR11676513).
+[NAI-N3 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4490616) · [NAI comparison experiment](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)

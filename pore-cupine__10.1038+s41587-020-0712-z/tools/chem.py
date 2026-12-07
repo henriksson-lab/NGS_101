@@ -11,7 +11,7 @@ PAGE_FILE = 'pore-cupine.html'
 OLIGO_A = 'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC'
 TETRA_OLIGO_B = 'GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCCGAGTACTCC'
 RTA_SOURCE = 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena.'
-MOTOR_SOURCE = 'Tetrahymena NAI sample SRX8237438, Construction protocol; exposure duration unassigned.'
+MOTOR_SOURCE = 'Tetrahymena NAI-N3 sample GSM4490616 (SRX8237439), Treatment protocol; exposure duration unassigned.'
 
 
 def adapter_inventory():
@@ -98,13 +98,16 @@ def protocol_graph():
     g.declare_reviewed_scope(('bioanalyzer','bioanalyzer_instrument','bioanalyzer_measure'),
                              'Published Extended Data Fig. 4f–i caption')
     b.x = production
-    column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI deposit',
+    column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI-N3 deposit',
                      K.SELECTION)
     rna_region = Scene()
     rna_region.strand('recovered RNA', [
         Segment('Tetrahymena RNA body', '[recovered RNA sequence]', placeholder=True),
         Segment('receiving 3′ terminal interval', '[3′ terminal bases]', placeholder=True),
     ], label='Selected column-purified RNA')
+    rna_region.ligation_end('recovered RNA', 'receiving 3′ terminal interval',
+                            kind='single-strand', polarity='3-prime', owner='substrate',
+                            text='Source-assigned receiving end; terminal chemistry and bases unassigned')
     recovered = g.product('column_rna', 'Column-purified RNA supplied for native adapter ligation',
                           K.MOLECULAR, state=rna_region, inferred=True)
     other = g.product('column_remainder', 'Material outside the recovered RNA fraction', K.MOLECULAR)
@@ -145,7 +148,7 @@ def protocol_graph():
                              'Loading amount and subsequent fate of any retained material are open.'))
     g.declare_reviewed_scope(('loading',), acquisition_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
-                                 read_uses={'Read 1': 'Variable-length native RNA read'}, limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports one native-RNA read per sequenced molecule on MinION; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
+                                 read_uses={'Read 1': 'Variable-length native RNA read'}, limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI-N3 sample GSM4490616 identifies MinION. The exact plotted exposure, flow cell, motor junction and read landing remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '

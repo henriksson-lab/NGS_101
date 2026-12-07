@@ -267,7 +267,7 @@ def protocol_graph():
 
     end_mix = g.input('intact_end_mix', 'E7530 end-repair and dA-tailing enzyme mix',
                       K.CATALYST, inferred=True, source=e7530_reference)
-    da = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+    da = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphates=(None, None),
                                            overhang_inferred=True),
                          label='Selected dA-tailed double-stranded cDNA')
     ready = g.product('intact_end_ready', 'End-prepared cDNA and reaction companions',
@@ -279,8 +279,11 @@ def protocol_graph():
     oligo_stock = g.input('intact_oligo_stock',
                           'Separately supplied Illumina oligo kit in the E7530 reference',
                           K.MOLECULAR, inferred=True, source=e7530_reference)
+    adapter_view = Scene()
+    adapter_view.strand('adapter stock', [Segment('Unassigned historical adapter',
+                                                '[ordered strands and termini unassigned]', placeholder=True)])
     adaptor = g.product('intact_adaptor', 'Sequencing adapter contribution, study order unassigned',
-                        K.ADAPTER, inferred=True)
+                        K.ADAPTER, state=adapter_view, inferred=True)
     user = g.product('intact_user', 'USER supplied with the comparator adapter kit',
                      K.CATALYST, inferred=True)
     forward = g.product('intact_index_forward', 'Kit-family forward PCR primer role',
@@ -299,7 +302,7 @@ def protocol_graph():
             ((ready, R.TEMPLATE), (adaptor, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(
                 'The reference kit supports a dA-tailed cDNA substrate. The study adapter '
-                'structure and occupied junction remain unresolved.', da),
+                'structure and occupied junction remain unresolved.', ready.state, adaptor.state),
             source=e7530_reference)
 
     finishing_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.5–3.8; later kit-family reference'

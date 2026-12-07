@@ -220,7 +220,7 @@ def protocol_graph():
                                       placeholder=True, note='Length and bases are unassigned')])
     prepared_reference = dA_tailed_scene(EndPreparedDuplex(
         guide_insert, five_prime_phosphates=(None, None), overhang_inferred=True))
-    end_prepared = g.product('ont_end_prepped', 'Reference repaired and end-prepared amplicon mixture',
+    end_prepared = g.product('ont_end_prepped', 'Guide-reference end preparation of the selected long pooled amplicons',
                              K.MOLECULAR, state=prepared_reference, inferred=True, source=ont_guide)
     g.react('ont_end_prep', 'INFERRED — perform same-tube repair and end preparation', S.END_REPAIR,
             ((x, R.TEMPLATE), (repair_mix, R.CATALYST), (end_mix, R.CATALYST)),
@@ -243,8 +243,9 @@ def protocol_graph():
                          (ligase, R.CATALYST), (buffer, R.CONDITION)), (ligated,),
             source=ont_guide,
             geometry=AdapterLigationGeometry.unavailable(
-                'The dated end-prep comparator supplies dA-tailed duplex ends. The historical adapter geometry, '
-                'occupied study ends and optional preligation cleanup remain unresolved.',
+                'The study submits the selected long pooled amplicons for SQK-LSK109 library construction. '
+                'The MinION guide supplies the conditional dA-tailed precursor view. Exact PromethION '
+                'study adapter contacts and any intervening preligation cleanup remain open.',
                 end_prepared.state, adapter.state))
     beads = g.input('ont_recovery_beads', 'Reference AMPure XP for post-ligation recovery',
                     K.SELECTION, inferred=True, source=ont_guide)

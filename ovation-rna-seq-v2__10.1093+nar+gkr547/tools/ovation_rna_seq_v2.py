@@ -1,6 +1,7 @@
 """Source-backed models for named isothermal-amplification sequencing protocols."""
 from __future__ import annotations
 
+from copy import deepcopy
 from types import SimpleNamespace
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
@@ -50,8 +51,8 @@ def _tailed():
     return sc
 
 
-def _conditional_adapter_contact():
-    scene = _tailed()
+def _conditional_adapter_contact(substrate):
+    scene = deepcopy(substrate)
     adapter = Segment("representative adapter dT", "T", inferred=True)
     core = Segment("unassigned adapter duplex window", "X" * 8, placeholder=True)
     opposite_core = complement_segments([core])[0]
@@ -208,6 +209,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     g.react("ligate_adapters", "Ligate bar-coded adapters", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),
+            source=source + " Materials and methods, Library preparation for cDNA (PMC3185437 JATS line 60)",
             geometry=AdapterLigationGeometry.unavailable(
                 "The study describes dA-tailed Illumina fragments and double-stranded bar-coded "
                 "adapters ligated using NEB reagents. Kit and adapter stock identities remain open.",
@@ -218,7 +220,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "Improved Protocols for Illumina Sequencing, including the paired adapter end and "
         "the opposing 5′ phosphate. The Ovation study does not identify "
         "its adapter stock or demonstrate this specific contact.",
-        state=_conditional_adapter_contact()))
+        state=_conditional_adapter_contact(tailed.state)))
     purification = g.input("ligation_purification", "automated post-reaction purification (method not named)",
                            MaterialKind.SELECTION)
     cleaned = g.product("purified_ligation", "purified adapter-ligated fragments", MaterialKind.MOLECULAR,

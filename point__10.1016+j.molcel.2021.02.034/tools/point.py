@@ -1,4 +1,5 @@
 """Published POINT nascent-RNA isolation and source-specific library branch prefixes."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -303,26 +304,19 @@ def seq_graph():
     g.react("kit_end_prepare", "INFERRED — end-prepare the recovered directional cDNA",
             S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)),
             (ready,), source=VENDOR)
-    contact = Scene()
-    contact.strand("cDNA end", [
-        role("end-prepared cDNA"), Segment("cDNA dA", "A", inferred=True),
-    ])
+    contact = deepcopy(ready.state)
+    cdna_tip = ready.state.strands["top"].segs[-1].name
     contact.anneal("reference adapter end", [
         Segment("E7337A stem interval", NEBNEXT_HAIRPIN_MODEL.right_stem, inferred=True),
         Segment("adapter dT", NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True),
-    ], to="cDNA end", pair=("adapter dT", "cDNA dA"), unpaired=("E7337A stem interval",))
-    contact.ligation_end("cDNA end", "cDNA dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    ], to="top", pair=("adapter dT", cdna_tip), unpaired=("E7337A stem interval",))
     contact.ligation_end("reference adapter end", "adapter dT", kind="cohesive", polarity="3-prime")
     g.annotate(DetailView(ready.id, "INFERRED — E7337A hairpin contact before ligation",
                           "The E7335 oligo manual and workflow support this local dA/dT contact. "
                           "The panel omits the distal hairpin and leaves the study adapter member unresolved.",
                           state=contact))
     adapter_view = Scene()
-    adapter_view.strand("NEBNext adapter stock", [
-        role("Unresolved distal hairpin"),
-        Segment("E7337A reference stem", NEBNEXT_HAIRPIN_MODEL.right_stem, inferred=True),
-        Segment("E7337A reference dT", NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True),
-    ], label="INFERRED — conditional terminal arm of the NEBNext stock")
+    adapter_view.strand("NEBNext adapter stock", [role("Study adapter strand order and exact ends unassigned")])
     adapter = g.input("kit_adapter", "Separate NEBNext adapter addition; study order unassigned",
                       K.ADAPTER, state=adapter_view, inferred=True, source=VENDOR)
     diluent = g.input("kit_adapter_diluent", "Reference adapter dilution buffer",

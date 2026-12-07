@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DetailView
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
@@ -119,10 +119,8 @@ class MethylatedDNA:
         return 'other context'
 
 
-AMX_CONTACT_SOURCE = (
-    "nanoNOMe Nanopore sequencing Methods and Oxford Nanopore US11085078B2, "
-    "SQK-LSK108 AMX 1D dT-overhang example."
-)
+NATIVE_LIGATION_SOURCE = "Lee et al. PMC7704922, Nanopore sequencing Methods"
+AMX_CONTACT_SOURCE = "Oxford Nanopore US11085078B2, SQK-LSK108 AMX 1D dT-overhang example."
 
 
 def amx_ligation_end():
@@ -247,14 +245,15 @@ def protocol_graph():
                            (end_buffer, R.CONDITION)), (tailed,), source=end_guide)
     current=tailed
     current=cleanup(g,'end_cleanup','Source1xAMPureXP after end preparation',current,current.state)
-    donor_scene = amx_ligation_end()
+    donor_scene = Scene()
+    donor_scene.strand('native leader', (role('Leader DNA, stock strands and ends unassigned'),))
     stock=g.input('leader_motor','Actual source LSK-SQK108 adaptor supply:leaderDNA and associated motorprotein; molecular packaging/occupancy unassembled',K.MOLECULAR)
-    donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer unassembled',K.ADAPTER,state=donor_scene, inferred=True, source=AMX_CONTACT_SOURCE)
+    donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer unassembled',K.ADAPTER,state=donor_scene, source=NATIVE_LIGATION_SOURCE)
     motor=g.product('motor_component','Motor-protein component of same actual adaptor supply; not a nucleotide strand or fresh independent motor addition',K.MOLECULAR)
     g.react('adapter_components','Expose DNA and protein components of one actual supplied adaptor stock',S.GENERIC,((stock,R.TEMPLATE),),(donor,motor),changes_molecule=False,reason='Source explicitly describes leader DNA and motor proteins in supplied sequencing adaptors. Inventory views of the same stock, not a separation or independently prepared protein dose.')
     ligase=g.input('ligase','source NEBBlunt/TALigaseMasterMix',K.CATALYST)
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
-                      K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=AMX_CONTACT_SOURCE)
+                      K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=NATIVE_LIGATION_SOURCE)
     geometry = AdapterLigationGeometry.unavailable(
         'The recovered genomic DNA has 3′ dA ends. The SQK-LSK108 AMX 1D example supplies '
         'a compatible dT comparator. Exact study stock geometry and the sealed junction remain open.',
@@ -262,7 +261,11 @@ def protocol_graph():
 
     g.react('ligate','Ligate the named leader adapter to the recovered genomic DNA',
             S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),
-                        (ligase,R.CATALYST)),(library,),geometry=geometry,source=AMX_CONTACT_SOURCE)
+                        (ligase,R.CATALYST)),(library,),geometry=geometry,source=NATIVE_LIGATION_SOURCE)
+    g.annotate(DetailView(
+        'ligate', 'INFERRED — kit-family AMX 1D end reference',
+        AMX_CONTACT_SOURCE + ' Applicability to the study leader stock remains open.',
+        state=amx_ligation_end()))
     bead_bound = cleanup(g, 'library_bind', 'Bind ligated DNA to 0.4× AMPure XP beads',
                          library, library.state, kind=K.LIBRARY)
     abb_washed = cleanup(g, 'library_wash', 'INFERRED — wash retained beads with kit ABB',

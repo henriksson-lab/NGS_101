@@ -311,12 +311,14 @@ def protocol_graph():
        kind=S.THERMAL_TREATMENT, state=native_rta_contact(copied=True, paired=False))
     clean('rt_cleanup', 'Source2xRNACleanXP as prior ligation cleanup; elution unassigned',
           recovered_state=x.state)
-    rmx = g.input('rmx', 'Actual6ul historicalRNA002 RMX motor-adapter oligo class; whole strands/mods unassembled', K.ADAPTER, state=rmx_stock_scene())
+    rmx_source = 'Published Nano-tRNAseq Fig. 1b and Methods, tRNA library preparation'
+    rmx = g.input('rmx', '6 µL historical RNA002 RMX motor-adapter stock',
+                  K.ADAPTER, state=rmx_stock_scene(), inferred=True, source=rmx_source)
     op('rmx_ligate', 'INFERRED local junction — 40 µl with 1× Quick buffer, 3 µl T4 DNA ligase and 6 µl RMX; 30 min at room temperature',
        ((rmx, R.STRUCTURAL), inp('rmx_ligase', 'Actual fresh3ulT4DNA ligase M0202M; distinct post-cleanup addition', K.CATALYST, R.CATALYST),
         inp('rmx_buffer', 'Actual QuickLigation buffer')),
        kind=S.LIGATION, product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
-       geometry=rmx_ligation_geometry(x.state, rmx.state),
+       geometry=rmx_ligation_geometry(x.state, rmx.state), source=rmx_source,
        state=native_rta_contact(copied=True, motor=True, paired=False))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min',
           recovered_state=x.state)
@@ -454,6 +456,7 @@ def rmx_stock_scene():
 
 def rmx_ligation_geometry(prepared, stock):
     return AdapterLigationGeometry.unavailable(
+        "The Methods add RMX to the recovered native tRNA and protective cDNA preparation. "
         "Figure 1b supports an inferred RTA A 3′ hydroxyl–RMX 5′ phosphoryl junction. "
         "The RMX paired strand, occupied annealing register, other ends and motor assembly remain open.", prepared, stock)
 

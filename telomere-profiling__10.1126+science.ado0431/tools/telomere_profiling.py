@@ -337,7 +337,9 @@ def protocol_graph() -> ProtocolGraph:
                     state=molecule("SQK-LSK110 adapter stock", (role("motor-bearing adapter assembly"),)),
                     source=PUBLISHED)
     kit = g.input("motor_ligase", "Quick T4 DNA ligase in the SQK-LSK110 reference", MaterialKind.CATALYST,
-                  source=ONT_SOURCE)
+                  source=ONT_SOURCE, inferred=True)
+    ligation_buffer = g.input("motor_ligation_buffer", "SQK-LSK110 reference Ligation Buffer (LNB)",
+                              MaterialKind.CONDITION, source=ONT_SOURCE, inferred=True)
     library_state = Scene()
     library_state.strand(
         "retained tagged DNA", end_prepared.state.strands["telomere"].segs[:-1],
@@ -363,7 +365,8 @@ def protocol_graph() -> ProtocolGraph:
         "historical motor adapter’s exact assembly and the sealed junction remain open.",
         end_prepared.state, motor.state)
     g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
-            ((end_prepared, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (kit, InputRole.CATALYST)),
+            ((end_prepared, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
+             (ligation_buffer, InputRole.CONDITION), (kit, InputRole.CATALYST)),
             (library,), source=PUBLISHED, geometry=geometry)
     ready_ref, joined_ref = _ont_ligation_reference(end_prepared.state)
     g.annotate(DetailView("ligate_motor", "INFERRED — compatible ONT adapter contact",

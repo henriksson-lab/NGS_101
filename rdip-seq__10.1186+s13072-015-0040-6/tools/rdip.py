@@ -148,13 +148,15 @@ def protocol_graph():
         "base immediately after the six-base index. The whole study adapter and "
         "physical index cycles remain unassigned.")
     adapters=inp('truseq_adapters','Historical TruSeq indexed adapters;complete polymers/ends unassembled',K.ADAPTER,state=index_state)
-    ligase=inp('quick_ligase','Quickligase/2xligationbuffer;roomtemperature15min')
+    ligase = inp('quick_ligase', 'Source Quick ligase')
+    ligation_buffer = inp('adapter_ligation_buffer', 'Source 2× ligation buffer', K.CONDITION)
     geom = AdapterLigationGeometry.unavailable(
         'Supplementary procedure steps 4–5 print ATP for the Add A step and refer to DNA from step 3 '
         'in the following ligation. The graph follows the adjacent workups provisionally. '
         'The actual terminal base, historical adapter strands and junction remain unresolved.',
         x.state.scene(), adapters.state)
-    x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST)),state=replace(x.state,adapter_ligated=True),geometry=geom)
+    x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST),
+          (ligation_buffer,R.CONDITION)),state=replace(x.state,adapter_ligated=True),geometry=geom)
     x=clean('ligation_cleanup',x,'Zymo cleanup after adapter ligation')
     f=inp('forward','Source10µMforwardPCRprimer;full polymer unreviewed',K.OLIGO)
     r=inp('reverse','Source10µMreversePCRprimer;full polymer unreviewed',K.OLIGO)
@@ -239,7 +241,7 @@ def protocol_graph():
     g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.'),SourceClaim('NEB exo-minus Klenow A-tailing protocol','Uses dATP for a DNA 3′ dA tail.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna_pk','wcna_lysis_buffer','wcna_lysis','wcna_salt_reagents','wcna_salt',
-                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','multiplex_partners','library_handoff','library'),SOURCE)
+                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation_buffer','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','multiplex_partners','library_handoff','library'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))
     return g
 

@@ -83,7 +83,15 @@ def protocol_graph():
             S.EXTRACTION, ((embedded, R.TEMPLATE), (lysis, R.CONDITION)), (x, outside), source=plug_source)
     g.mark_terminal(Terminal(outside.id, Disposition.UNRESOLVED, 'Composition and fate unassigned.'))
     g.declare_reviewed_scope(('meiotic_dna', agarose.id, 'embed', lysis.id, 'plug_lysis'), plug_source)
-    x=op(g,'digest',x,'Source ssDNAnucleaseprocessingof3primetails',S.DIGESTION,reagent='SourceS1Seqnuclease/endprocessinginventoryandconditionsunreviewed',catalyst=True,product='SelectedprocessedssDNA-dsDNAboundaryDNA pluscleavedtailresidues/otherDNA/reagentmaterial; nophysicalremovalorrecreatedtail')
+    processed = Scene.duplex(
+        [Segment('retained genomic duplex interval', 'N' * 24, placeholder=True)],
+        label='Paired genomic interior after processing the single-stranded tails',
+    )
+    processed.note('top', 'The drawn interval omits the cleavage register and native ligatable ends.')
+    x = op(g, 'digest', x, 'Process the 3′ single-stranded tails in the plug', S.DIGESTION,
+           reagent='Source S1-seq nuclease; end-processing reagents and conditions unreviewed',
+           catalyst=True, state=processed,
+           product='Processed genomic DNA and remaining cleavage products in the plug')
     donor = Scene()
     donor.strand('biotinylated component', [Segment('unknown adapter body', '[first adapter]',
                                                      placeholder=True)], mod5='biotin')
@@ -96,7 +104,7 @@ def protocol_graph():
             ((x, R.TEMPLATE), (a, R.STRUCTURAL), (lig, R.CATALYST)), (y,),
             geometry=AdapterLigationGeometry.unavailable(
                 'The original Figure 1A identifies 5′ biotin but does not establish '
-                'the participating donor terminus, annealing or sealed junction.', a.state))
+                'the participating donor terminus, annealing or sealed junction.', x.state, a.state))
     extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
                          'reagents and conditions unassigned', K.CONDITION)
     x = g.product('extract_product', 'Recovered DNA preparation before sonication',

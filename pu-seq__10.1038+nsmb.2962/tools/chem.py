@@ -160,8 +160,9 @@ def protocol_graph():
             source='Pu-seq Methods: Library production and sequencing; '
                    'NEBNext Ultra E7370 manual, Adaptor Ligation.',
             geometry=AdapterLigationGeometry.unavailable(
-                'The study ligates adapters to converted DNA before USER. Historical stock ends '
-                'and the occupied junction remain open.', x.state, donor.state))
+                'The source ligates the end-prepared dU-copy duplex before USER. The E7370 '
+                'manual refers to a separately purchased oligo kit. The study stock and '
+                'occupied junction remain open.', x.state, donor.state))
     x=cleanup(g,'insert_selection','Source AMPureXP insertselection250–600bp BEFORE USER',ligated,ligated.state)
     user_view = mixture(
         ('selected original strand', (role('adapter-bearing original DNA; native ends unassigned'),)),

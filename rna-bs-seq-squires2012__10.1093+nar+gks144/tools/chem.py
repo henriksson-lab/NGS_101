@@ -67,6 +67,8 @@ def protocol_graph():
                 ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)),
                 (hybrid, retained_adapters))
     ligase = graph.input("ligase", "SOLiD kit ligation enzyme mix", MaterialKind.CATALYST)
+    ligation_buffer = graph.input("ligation_buffer", "Reference SOLiD kit 2× ligation buffer",
+                                  MaterialKind.CONDITION, inferred=True, source=KIT)
     adapted_rna = Scene()
     adapted_rna.strand("Adapted RNA", (
         role("Kit-associated 5′ adapter region"),
@@ -79,7 +81,8 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=adapted_rna, inferred=True)
     graph.react("ligate", "Ligate adapters to the already fragmented RNA", StepKind.LIGATION,
                 ((hybrid, InputRole.TEMPLATE), (retained_adapters, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,),
+                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)),
+                (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The Rev. F guide describes a degenerate single-stranded end on the reference "
                     "SOLiD adaptor mixes and adds ligase to the existing hybridization. The study "

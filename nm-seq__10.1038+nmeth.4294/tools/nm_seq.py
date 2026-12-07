@@ -221,7 +221,10 @@ def protocol_graph():
             (loading,),changes_molecule=False,
             reason='Physical sample handoff. The manuscript gives 10 pM per sample; template hybridization and primer loading are outside the resolved geometry.')
     g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Associated manuscript reports pairedreads/HiSeq2500 and10pMtemplate. Exact rawlengths, sampleindexes, loadedprimers and wholelibrary geometry unassigned; R2start is sourceanalysis of capturedRNA3ends, not a derived primerlanding here.'))
-    control_rna=g.input('control_rna','Associated-manuscript actual untreatedinput RNAfragments; sourceendhandling unassembled, not equated with treatedRNA',K.MOLECULAR,primary=True)
+    control_precursor = Scene()
+    control_precursor.strand('untreated fragments', (role('Untreated RNA fragments; terminal classes open'),))
+    control_rna = g.input('control_rna', 'Untreated input fragments allocated to the control library',
+                          K.MOLECULAR, primary=True, state=control_precursor)
     control_kit = g.input('control_kit_supply',
                           'Separately allocated small-RNA library kit supplies for the untreated input',
                           K.MOLECULAR)
@@ -235,16 +238,18 @@ def protocol_graph():
     control_condition = g.input('control_condition',
                                 'Source overnight 3′ adapter ligation; earlier end handling remains open',
                                 K.CONDITION)
-    control_precursor = Scene()
-    control_precursor.strand('untreated fragments', (role('Untreated RNA fragments; terminal classes open'),))
+    control_product = Scene()
+    control_product.strand('control ligation mixture', (
+        role('Untreated-input RNA, including possible adaptor-bearing molecules; junctions open'),
+    ))
     control_ligated = g.product('control_ligated', 'Untreated-input 3′ ligation mixture', K.MOLECULAR,
-                                state=control_precursor)
+                                state=control_product)
     g.react('control_kit_prep', 'Ligate the 3′ adapter to the untreated input overnight', S.LIGATION,
             ((control_rna, R.TEMPLATE), (control_adapter, R.STRUCTURAL),
              (control_ligase, R.CATALYST), (control_condition, R.CONDITION)),
             (control_ligated,), geometry=AdapterLigationGeometry.unavailable(
                 'The manuscript reports overnight ligation. Control end handling, '
-                'adapter orders and occupied contacts remain open.', control_precursor))
+                'adapter orders and occupied contacts remain open.', control_rna.state))
     control_lib = _finish_small_rna_kit(g, control_ligated, control_remaining,
                                         prefix='control_', library_id='control_library')
     control_aliquot=g.product('control_loading_aliquot','Selected untreatedcontrol library-to-run contribution; volumeunassigned',K.LIBRARY,state=control_lib.state)

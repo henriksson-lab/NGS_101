@@ -1,6 +1,8 @@
 """Molecular construct model for the paper-described PIP-seq workflow."""
 from __future__ import annotations
 
+from copy import deepcopy
+
 import illumina as il
 import nextera as nx
 import rt
@@ -175,8 +177,12 @@ def protocol_graph() -> ProtocolGraph:
     splints = graph.input("barcode_splints", "complementary oligos for successive rounds",
                          MaterialKind.OLIGO, state=splint_view, source=unresolved)
     ligase = graph.input("ligase", "T4 DNA ligase for bead barcoding", MaterialKind.CATALYST)
+    annealed_seed_view = deepcopy(bead_seed.state)
+    first_splint = splints.state.strands["complementary oligo"]
+    annealed_seed_view.strand("annealed complementary oligo", first_splint.segs,
+                              label="Splint present after annealing; paired register unassigned")
     annealed_seed = graph.product("annealed_bead_seed", "Prototype bead seed after first splint annealing",
-                                 MaterialKind.MOLECULAR, state=seed_view)
+                                 MaterialKind.MOLECULAR, state=annealed_seed_view)
     graph.react("bead_splint_annealing", "Anneal the complementary oligo to the bead seed",
                 StepKind.BINDING, ((bead_seed, InputRole.TEMPLATE), (splints, InputRole.STRUCTURAL)),
                 (annealed_seed,), source=unresolved)
@@ -199,7 +205,7 @@ def protocol_graph() -> ProtocolGraph:
                     "repeat the annealing and ligation with the next donor. Delley and Abate "
                     "used a different seed. The exact prototype contacts and junctions "
                     "remain unassigned.",
-                    annealed_seed.state, barcode_cassettes.state, splints.state),
+                    annealed_seed.state, barcode_cassettes.state),
                 source=unresolved)
     tail_view = Scene()
     tail_view.strand("capture tail", capture_tail_segments(), label="UMI and poly(T) donor region")

@@ -210,14 +210,27 @@ def protocol_graph():
     adapted = Scene.duplex(processed_insert.segments,
                            label='Representative NEXTflex-ligated DNA interior')
     adapted.note('top', 'Adapter bodies, junctions and strand ends are outside this view.')
-    op('adapter2', 'Ligate NEXTflex barcode adapters', S.LIGATION,
-       'Blunt/TA Ligase Master Mix and ligation enhancer',
-       'NEXTflex-ligated and unligated DNA',
-       ('Bioo NEXTflex DNA Barcodes–12, 514102; selected adapter member unassigned',),
-       geometry=AdapterLigationGeometry.unavailable(
-           'Known prepared duplex. Exact selected NEXTflex adapter and joined ends remain unassigned.',
-           x.state,
-       ), drawing=adapted)
+    ligation_source = 'Published PMC5458117 Methods, Standard NGS library preparation, line 141'
+    adapter_stock = Scene()
+    adapter_stock.strand('NEXTflex adaptor', (
+        Segment('Barcode adaptor stock', '[member and ends unassigned]', placeholder=True),
+    ))
+    adapter = g.input('adapter2_oligo_0', '0.17 µL NEXTflex DNA Barcodes stock 514102',
+                      K.ADAPTER, state=adapter_stock, source=ligation_source)
+    ligase = g.input('adapter2_stock', '5 µL Blunt/TA Ligase Master Mix', K.CATALYST,
+                     source=ligation_source)
+    enhancer = g.input('adapter2_enhancer', '0.33 µL NEBNext Ligation Enhancer',
+                       K.CONDITION, source=ligation_source)
+    ligated = g.product('adapter2_product', 'NEXTflex-ligated and unligated DNA',
+                        K.MOLECULAR, state=adapted)
+    g.react('adapter2', 'Add ligation reagents directly to the end-prepared DNA and incubate at 20 °C for 30 minutes',
+            S.LIGATION, ((x, R.TEMPLATE), (ligase, R.CATALYST), (adapter, R.STRUCTURAL),
+                         (enhancer, R.CONDITION)), (ligated,), source=ligation_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                'The prepared displacement-product duplex enters ligation in the same mixture. '
+                'The exact NEXTflex member, its physical ends and the joined ends remain open.',
+                x.state, adapter.state))
+    x = ligated
     clean('adapter2_clean', 'Recover ligated DNA with 0.8× AMPure', drawing=adapted)
     primer_mix = g.input('nextflex_primer_mix', 'One NEXTflex 514102 Primer Mix aliquot',
                          K.MOLECULAR)

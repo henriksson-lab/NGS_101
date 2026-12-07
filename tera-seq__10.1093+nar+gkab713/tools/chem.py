@@ -407,6 +407,11 @@ def protocol_graph_for(mode='both'):
             S.GENERIC, ((x,R.TEMPLATE),), (rt_template,rt_primer), changes_molecule=False)
     hybrid = (splinted_rta_scene(sealed=True, copied=True, both=mode=='both')
               if custom_rta else deepcopy(rt_template.state))
+    if not custom_rta:
+        hybrid.strand('companion cDNA', [role('First-strand cDNA; copied interval unassigned')],
+                      label='Companion cDNA of the reported hybrid', rev=True)
+        hybrid.note(next(iter(hybrid.strands)),
+                    'The retained prep carries RTA. Its historical strand register remains open.')
     x = op(g, 'rt', rt_template, 'Extend the RTA primer on the native RNA',
            S.REVERSE_TRANSCRIPTION, reagent='Source SuperScript III',
            structural=(rt_primer,), state=hybrid,
@@ -416,21 +421,29 @@ def protocol_graph_for(mode='both'):
     x = clean(g, 'rt_elute', x, 'Elute the RNA/cDNA hybrid in 20 µL nuclease-free water')
     motor = g.input('sequencing_adapter', 'Source nanopore sequencing adapter; RNA002 guide calls it RMX',
                     K.ADAPTER, state=scene('sequencing adapter', '[native motor adapter strands unresolved]'))
-    views = (x.state, motor.state) if custom_rta else (motor.state,)
     geometry = AdapterLigationGeometry.unavailable(
         'The study describes ligating a sequencing adapter to the RTA-bearing RNA/cDNA hybrid. '
         'The historical RNA002 guide confirms the hybrid before adapter attachment. '
         'The junction and motor strand architecture remain open.',
-        *views)
+        x.state, motor.state)
     motor_in_library = deepcopy(x.state)
     if custom_rta:
         motor_in_library.note(next(iter(motor_in_library.strands)),
-                              'The sequencing adapter is attached in this step. Its occupied '
-                              'leader, junction and motor assembly remain unresolved.')
-    x = op(g, 'motor_adapter', x, 'Attach sequencing adapter to the RTA-bearing hybrid (30 °C, 15 min)',
-           S.LIGATION, reagent='T4 DNA ligase and Quick ligation buffer', structural=(motor,),
-           geometry=geometry, state=motor_in_library,
-           product='Motor-adapter-associated native RNA/cDNA and reaction companions')
+                              'The sequencing adapter is attached to the preparation. '
+                              'The receiving strand, junction and motor assembly remain unresolved.')
+    motor_source = 'Published TERA-seq Methods, PMC8599856 lines 65, 69–73'
+    motor_ligase = g.input('motor_adapter_reagent', 'T4 DNA ligase', K.CATALYST,
+                           source=motor_source)
+    motor_buffer = g.input('motor_adapter_buffer', 'NEB Quick ligation buffer', K.CONDITION,
+                           source=motor_source)
+    motor_product = g.product('motor_adapter_product',
+                              'Motor-adapter-associated native RNA/cDNA and reaction companions',
+                              K.MOLECULAR, state=motor_in_library)
+    g.react('motor_adapter', 'Attach sequencing adapter to the RTA-bearing hybrid (30 °C, 15 min)',
+            S.LIGATION, ((x, R.TEMPLATE), (motor, R.STRUCTURAL), (motor_ligase, R.CATALYST),
+                         (motor_buffer, R.CONDITION)), (motor_product,),
+            geometry=geometry, source=motor_source)
+    x = motor_product
     cleanup_source = ('Published TERA-seq Methods lines 65, 69–73; ONT RNA002 '
                       'DRS_9080_v2_revR_14Aug2019, steps 24–32 as a reference.')
     cleanup_beads = g.input('final_clean_beads', 'Source RNAClean XP beads', K.SELECTION,

@@ -5449,3 +5449,10 @@ Follow the retained recipient and named adapter stock into each ligation.
 Represent separate workups when the delegated method requires them, and select
 an explicit source route when a control or reagent is optional. Preserve
 source limits on strand contacts, sealed junctions and cleanup partitioning.
+
+### Checkpoint 9800 preserve recipient views across adapter-ligation routes
+
+Compare the selected graph and alternate routes at the same ligation. Show
+the recovered recipient and structural stock in each view, including companion
+strands where the source establishes their presence. Record kit-reference
+reagents with their revision and keep unresolved native contacts open.

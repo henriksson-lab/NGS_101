@@ -70,7 +70,7 @@ EXTENSION_PRIMER = complement_segments((EXTENSION_CONTACT,))[0]
 KIT_SCOPE = (
     'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix',
     'extension_primer', 'extension_buffer', 'extension_y1', 'extension_w2', 'extension_te', 'extension',
-    'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligate_second',
+    'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligation_buffer', 'ligation_te', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
     'index_forward', 'index_reverse', 'pcr_enzyme', 'pcr_w2', 'pcr_buffer', 'index_pcr',
     'polish_condition', 'polish_step', 'polish',
@@ -142,10 +142,15 @@ def swift_library(g, template):
     adapter = g.input('ligation_mix', 'Swift second adapter contribution in the Ligation mixture',
                       K.ADAPTER, state=adapter_view, source=KIT_SOURCE)
     ligase = g.input('ligation_enzyme', 'Swift Ligation Enzyme B3', K.CATALYST, source=KIT_SOURCE)
+    buffer = g.input('ligation_buffer', 'Swift Buffer B1 in the ligation mix',
+                     K.CONDITION, source=KIT_SOURCE)
+    diluent = g.input('ligation_te', 'Low-EDTA TE in the ligation mix',
+                      K.CONDITION, source=KIT_SOURCE)
     ligated = g.product('ligate_second_product', 'DNA bearing both truncated adapter regions',
                         K.MOLECULAR, state=_extension_duplex(ligated=True, incoming=ready.state))
-    g.react('ligate_second', 'Attach the second truncated adapter at the 5′ end',
-            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+    g.react('ligate_second', 'Guide reference — add the ligation mix to the retained extension eluate',
+            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+                         (buffer, R.CONDITION), (diluent, R.CONDITION)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
                 'The Swift guide places 5′ attachment after extension. The copied strand is '
                 'shown paired over an internal genomic window. The adapter termini, terminal '
