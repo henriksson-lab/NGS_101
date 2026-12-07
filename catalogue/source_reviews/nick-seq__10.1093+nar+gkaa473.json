@@ -82,7 +82,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Members 2 and 3 have prior scoped reviews. Table 5 has untreated-control, treated genomic, and Genome-CDS header review. Table 6 has untreated/treated plasmid header review. Table 4 is outside this DH10B check and remains open in the archive inventory.",
+      "reason": "Members 2 and 3 have prior scoped reviews. Table 5 has untreated-control, treated genomic, and Genome-CDS header review. Table 6 has untreated/treated plasmid header review. Checkpoint 12780 cross-checked Table 4’s caption and workbook title/header only. It reports organism-specific site results from a separate sample and remains outside the non-pathogenic DNA lesion detection library scope. No result rows or chemistry from that sample were used.",
       "inspection_scope": "Original ZIP member names checked against Supporting Information DOCX Table 2–6 captions. These are identified as genomic or plasmid site result tables; full sheets remain unread."
     },
     {

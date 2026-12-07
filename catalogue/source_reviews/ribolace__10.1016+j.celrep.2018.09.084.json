@@ -236,6 +236,20 @@
         "Exact study-specific chemistry and acquisition assignments left under existing gates."
       ],
       "verification": "Focused protocol suite and private preview."
+    },
+    {
+      "round": "12780",
+      "reviewer": "checkpoint_12780_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "HEK-293 footprint library source and original Table S2",
+      "locations": "Clamer 2018 publisher PDF, Key Resources Table pp. e1–e2 and STAR Methods p. e4; University of Trento IRIS handle 11572/223072 attachment listing.",
+      "findings": "The resource table points to the article’s Table S2 and Epicenter RPHMR12126. The footprint methods assign Table S2 to the PCR forward primer and indexed reverse primers and cite an adapted Ingolia preparation. The Trento institutional record for the exact DOI lists one publisher-layout main PDF and no separate Table S2 attachment. It supplies a second main-paper route.",
+      "deferred": [
+        "The exact 2018 Table S2 original still needs retrieval. A predecessor or later study’s index table does not assign the actual 2018 orders. No raw reads examined."
+      ],
+      "oligo_scraper": "Ran the source-bundle locator. Oligo roles and applicability were checked against the originals.",
+      "verification": "Scoped source-review schema check and existing protocol self-test."
     }
   ]
 }

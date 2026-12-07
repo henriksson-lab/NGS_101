@@ -179,21 +179,32 @@ def protocol_graph():
         adapter = graph.input(name + '_adapter', 'Kit Adapter Oligo Mix 1000521',
                               MaterialKind.ADAPTER, state=legacy_adapter_view(),
                               inferred=True, source=OLIGO_REFERENCE)
+        dilution_water = graph.input(name + '_adapter_water', 'Water for the reference adapter dilution',
+                                     MaterialKind.CONDITION, source=KIT_GUIDE)
+        diluted_adapter = graph.product(name + '_diluted_adapter', 'Guide-diluted Adapter Oligo Mix',
+                                        MaterialKind.ADAPTER, state=adapter.state, inferred=True, source=KIT_GUIDE)
+        graph.react(name + '_dilute_adapter', 'INFERRED — dilute the adapter stock for ligation',
+                    StepKind.GENERIC, ((adapter, InputRole.TEMPLATE), (dilution_water, InputRole.CONDITION)),
+                    (diluted_adapter,), changes_molecule=False, source=KIT_GUIDE)
         ligase = graph.input(name + '_ligase', 'Kit DNA ligase', MaterialKind.CATALYST,
                              source=KIT_GUIDE)
-        precursor = legacy_sealed_end(ligation_input.state, adapter.state)
+        ligase_buffer = graph.input(name + '_ligase_buffer', 'Guide DNA ligase buffer',
+                                    MaterialKind.CONDITION, source=KIT_GUIDE)
+        precursor = legacy_sealed_end(ligation_input.state, diluted_adapter.state)
         adapted = graph.product(name + '_adapted', f'Adapter-bearing {label} preparation',
                                 MaterialKind.MOLECULAR, state=precursor, inferred=True)
         graph.react(name + '_ligation', 'INFERRED — attach the historical kit adapter',
                     StepKind.LIGATION,
-                    ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                     (ligase, InputRole.CATALYST)), (adapted,),
+                    ((ligation_input, InputRole.TEMPLATE), (diluted_adapter, InputRole.STRUCTURAL),
+                     (ligase, InputRole.CATALYST), (ligase_buffer, InputRole.CONDITION)), (adapted,),
                     geometry=AdapterLigationGeometry.known(
-                        "cohesive", ligation_input.state, adapter.state,
+                        "cohesive", ligation_input.state, diluted_adapter.state,
                         statement="Illustrative legacy Genomic DNA fork and source dA/dT contact. "
                                   "Historical study lot, opposite end and complete product remain unresolved."),
                     source=KIT_GUIDE)
-        gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band', source=SOURCE)
+        purified_ligation = recover('_purified_ligation', adapted,
+                                     'INFERRED — guide MinElute cleanup after ligation')
+        gel = recover('_gel_template', purified_ligation, 'Recover the study 300 bp E-Gel band', source=SOURCE)
         primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1 (1000537)', MaterialKind.OLIGO,
                               state=Construct([Segment('Legacy primer 1.1', TRUSEQ_P5_FULL, inferred=True)]),
                               inferred=True, source=OLIGO_REFERENCE)
@@ -220,7 +231,7 @@ def protocol_graph():
                         'The study lot and that register on the retained gel-band strands remain '
                         'unassigned. Separate P5/P7 qPCR assesses library generation.'),
                     source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
-        reference = legacy_reverse_primer_contact(precursor)
+        reference = legacy_reverse_primer_contact(gel.state)
         graph.annotate(DetailView(name + '_pcr', f'INFERRED — {label} legacy primer 2.1 contact',
                                   'This contact spans the adapter strand and the immediately '
                                   'adjacent insert dA on the kit-reference ligation product.',
@@ -287,7 +298,8 @@ def protocol_graph():
             tuple(name + suffix for suffix in (
                 '_repair_reagents', '_repair', '_repair_column', '_repair_cleanup',
                 '_tail_enzyme', '_datp', '_tail', '_ligation_input_selection',
-                '_ligation_input_cleanup', '_ligase', '_ligation',
+                '_ligation_input_cleanup', '_adapter_water', '_dilute_adapter', '_ligase', '_ligase_buffer',
+                '_ligation', '_purified_ligation_selection', '_purified_ligation_cleanup',
                 '_pcr_enzyme', '_library_selection', '_library_cleanup')),
             KIT_GUIDE + '; conditional legacy kit reference, exact study revision unresolved')
     graph.add_source_item(SourceItem(

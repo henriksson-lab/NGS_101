@@ -652,6 +652,20 @@
       "deferred": [
         "Exact historical C05030001 kit formulation, primer bodies, occupied sites and cycle mask remain unassigned."
       ]
+    },
+    {
+      "round": "12780",
+      "reviewer": "checkpoint_12780_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "K562 native D-Plex guide and index family applicability",
+      "locations": "Published Nature paper Library preparation, PMC10307641 text line 248; 31 August 2021 Diagenode C05030001 SDS cover Bill of materials; C05030001 user guide cover and Kit Materials Table 1, V2 03_2024.",
+      "findings": "The K562 100-cell production library uses the single-index module. The historical SDS labels RT primers and switching oligo as UDI stocks. The current guide explicitly limits its in-box RT primers and switching oligo to UDI construction. Both vendor records therefore have insufficient applicability for assigning the ordered oligos to the K562 single-index reaction, even though they identify the same core catalog number.",
+      "deferred": [
+        "Recover a historical C05030001 guide that includes the single-index preparation, or a study-specific oligo record. The selected run cycles and paired native PCR contacts remain open. No raw reads examined."
+      ],
+      "oligo_scraper": "Ran the source-bundle locator. Oligo roles and applicability were checked against the originals.",
+      "verification": "Scoped source-review schema check and existing protocol self-test."
     }
   ],
   "unlinked_page_adjudication": {

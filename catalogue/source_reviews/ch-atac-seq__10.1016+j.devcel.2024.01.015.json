@@ -179,6 +179,16 @@
       }
     },
     {
+      "id": "vazyme_nm201_v202",
+      "role": "linked_material",
+      "locator": "https://bio.vazyme.com/companyfile/599.html",
+      "source_version": "Vazyme manufacturer NM201 V20.2 instructions, manufacturer catalogue locator",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "reason": "The manufacturer lists a 433.2 kB instruction document with this revision and exact product name. The landing page was read but the document was not delivered by the available browser access. The earlier product listing identifies a second real revision in the family, so neither that revision nor the already-reviewed V22.1 can be assigned to the study from the trade name alone."
+    },
+    {
       "id": "mgi_h_t_012",
       "role": "vendor",
       "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf",

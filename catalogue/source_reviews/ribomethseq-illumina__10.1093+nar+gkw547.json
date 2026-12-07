@@ -5,12 +5,19 @@
     {
       "id": "paper",
       "role": "predecessor",
-      "locator": "doi:10.1002/anie.201408362",
-      "availability": "unavailable",
+      "locator": "https://eurekamag.com/research/055/206/055206761.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_12780_source_reader",
+        "date": "2026-12-07",
+        "locations": "Publisher-formatted mirror, pp. 451 and 455, Figure 1 and Experimental Section; compare Marchand PMC5027498 Introduction and Discussion lines 40–44 and 198",
+        "finding": "Verified the original published distinction between the alkaline cleavage/read-end principle and the predecessor-specific ligation on the original end classes, followed by phosphate processing, cDNA and Ion Torrent readout. The child uses its separately specified end repair and Illumina library workflow. No predecessor oligos or reactions were adopted."
+      },
       "pass_2": null,
-      "reason": "Original Wiley paper not locally obtainable through DOI route. This is the undrawn2015 Ion Torrent predecessor; Marchand2016 is the defining article for this directory."
+      "reason": "The browser-readable published original resolves the earlier DOI route failure. Birkedal and the defining Marchand paper share the alkaline cleavage/read-end principle. The original captured library is an Ion Torrent-specific predecessor; Marchand explicitly changes the library construction for Illumina.",
+      "original": "https://doi.org/10.1002/anie.201408362",
+      "source_version": "Birkedal et al. published Wiley-VCH article, Angew. Chem. Int. Ed. 54 (2015), pp. 451–455"
     },
     {
       "id": "wiley_si",

@@ -443,9 +443,9 @@ def protocol_graph():
                                    'The shown P5 region follows PCR2_for incorporation. The SBS12-to-P7 boundary follows '
                                    'PCR2_rev incorporation and copying. The assay member, other '
                                    'outer intervals and intervening span remain unresolved.')
-        forward = b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
+        forward = b.stock(name + '_pcr2_forward', 'Table S2 forward primer, 0.2 µM in PCR2',
                           K.OLIGO, R.STRUCTURAL, state=pcr2_forward)
-        reverse = b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',
+        reverse = b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family, 0.2 µM in PCR2',
                           K.OLIGO, R.STRUCTURAL, state=pcr2_reverse)
         geometry = StrandPCRGeometry(
             retained_pcr1,

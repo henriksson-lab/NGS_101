@@ -208,7 +208,7 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "Study identifies SQK-LSK109 kit but does not state the manual revision. Rev AJ is now recorded as a separately inspected same-kit comparator; printed 2019 identifier alone does not establish the deployed revision. The published multiple platform options also prevent treating the MinION/SpotON Rev AJ guide as universal study loading evidence."
+      "reason": "Study identifies SQK-LSK109 kit but does not state the manual revision. Rev AJ is now recorded as a separately inspected same-kit comparator; printed 2019 identifier alone does not establish the deployed revision. The published multiple platform options also prevent treating the MinION/SpotON Rev AJ guide as universal study loading evidence. Checkpoint 12780 rechecked the printed AJ comparator. No study-specific manufacturer guide revision was established."
     },
     {
       "id": "ont_gdna_lsk109_rev_aj",
@@ -217,7 +217,7 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "NIH-hosted ONT MinION/SpotON export establishes a genomic same-kit comparator under printed Rev AJ identity. Deshpande et al. identify the kit after SPRI selection and cite several platforms, without naming an edition. The operation-level comparator does not establish the study version, exact reaction, loading quantities or adapter junction.",
+      "reason": "NIH-hosted ONT MinION/SpotON export establishes a genomic same-kit comparator under printed Rev AJ identity. Deshpande et al. identify the kit after SPRI selection and cite several platforms, without naming an edition. The operation-level comparator does not establish the study version, exact reaction, loading quantities or adapter junction. Checkpoint 12780 inspected rendered pp. 8–10 against the archived guide. Section 5 steps 11–18 distinguish bead retention and washes from release into EB and transfer of cleared eluate. This same-kit reference informs the modeled preparation without assigning an exact study wash or historical revision.",
       "pass_1": {
         "reviewer": "round-7160-original-scope",
         "date": "2026-12-06",

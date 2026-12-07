@@ -84,6 +84,22 @@
         "finding": "Identifies baseline barcode and 4-nt UMI hairpin families. Does not assign an actual selected library member."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7645_2020_revision_history",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6",
+      "source_version": "E7645S/L and E7103S/L manufacturer instruction manual, Version 6.1_5/20",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "checkpoint-12780-scope-reader",
+        "date": "2026-12-07",
+        "locations": "NEB manual cover, p. 11 E7645L table and p. 14 revision history. Defining Methods, Nuclei barcoding and Library amplification for RELACS ChIP-seq samples.",
+        "finding": "The same kit number establishes a stock inventory comparator. The dated history identifies April and June 2018 versions and a May 2020 document version. The figure and study Methods provide the actual hairpin, timing and reagent allocation used here, with the study-era kit revision unassigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -138,8 +154,8 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Original Protocol Exchange nprot-6973 v1, \u00a77 steps 44\u201358.",
-      "findings": "The exact companion procedure recommends paired 50\u201375-base runs and an eight-cycle index read. Display the recommendation separately from the reported paper and matched deposit metadata. The guide's conditional stock alternatives do not determine the selected run mask or index sequence.",
+      "locations": "Original Protocol Exchange nprot-6973 v1, §7 steps 44–58.",
+      "findings": "The exact companion procedure recommends paired 50–75-base runs and an eight-cycle index read. Display the recommendation separately from the reported paper and matched deposit metadata. The guide's conditional stock alternatives do not determine the selected run mask or index sequence.",
       "deferred": [
         "Actual historical stock/index assignment, measured run mask, and source coverage of the modeled operations."
       ],
@@ -152,7 +168,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining Arrigoni et al. PMC6281648 Supplementary Figure 1C and Methods; listed NEB E7335 guide compare primer region in pp. 7\u20139.",
+      "locations": "Defining Arrigoni et al. PMC6281648 Supplementary Figure 1C and Methods; listed NEB E7335 guide compare primer region in pp. 7–9.",
       "findings": "Carry same physical PCR components through USER and derive the conditional index-1 contact from the retained Bar1 precursor at the PCR consumer, distinguishing the reference universal contact on the daughter.",
       "deferred": [
         "Exact study E7335 component revision, chosen index set and occupied complete PCR contacts."

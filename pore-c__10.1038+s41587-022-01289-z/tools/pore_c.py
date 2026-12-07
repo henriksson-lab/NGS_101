@@ -214,18 +214,31 @@ def protocol_graph():
                 ((cleaned_tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)),
                 (ligated,), geometry=lsk109_geometry(cleaned_tailed.state), source=vendor)
-    cleanup = graph.input("ont_postligation_cleanup", "Guide-reference bead cleanup and elution",
+    cleanup = graph.input("ont_postligation_cleanup", "Guide-reference post-ligation AMPure XP",
                           MaterialKind.SELECTION, inferred=True, source=vendor)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=ligated.state, inferred=True, source=vendor)
-    rejected = graph.product("ont_postligation_rejected", "Material outside the recovered eluate",
+    wash = graph.input("ont_postligation_wash", "Guide-reference LFB or SFB; study choice open",
+                       MaterialKind.SELECTION, inferred=True, source=vendor)
+    pellet = graph.product("ont_postligation_pellet", "Washed bead fraction retaining adapted concatemers",
+                           MaterialKind.MOLECULAR,state=ligated.state,inferred=True,source=vendor)
+    rejected = graph.product("ont_postligation_rejected", "Separated supernatant and washes",
                              MaterialKind.WASTE, inferred=True, source=vendor)
-    graph.react("recover_amx_library", "INFERRED — recover the ligated library after bead cleanup",
-                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                (library, rejected), changes_molecule=False, source=vendor,
-                reason="The guide permits short- or long-fragment buffer. The study does not "
-                       "assign the wash buffer or its effect on the input size distribution.")
-    graph.discard(rejected, "Guide-reference workup fractions outside the library eluate.")
+    graph.react("recover_amx_library", "INFERRED — retain ligated DNA on washed beads",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE),(cleanup,InputRole.SELECTION),
+                                   (wash,InputRole.SELECTION)), (pellet,rejected),
+                changes_molecule=False,source=vendor,
+                reason="The guide permits short- or long-fragment buffer. Study-specific use is unassigned.")
+    graph.discard(rejected, "Guide-reference workup fractions outside the retained beads.")
+    eb = graph.input("ont_postligation_eb", "Guide-reference Elution Buffer",
+                     MaterialKind.CONDITION,inferred=True,source=vendor)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=pellet.state,inferred=True,source=vendor)
+    spent = graph.product("ont_spent_beads", "Separated beads after recovering the cleared eluate",
+                          MaterialKind.WASTE)
+    graph.react("elute_amx_library", "INFERRED — recover the cleared ligated DNA eluate",
+                StepKind.EXTRACTION, ((pellet,InputRole.TEMPLATE),(eb,InputRole.CONDITION)),
+                (library,spent),changes_molecule=False,source=vendor)
+    graph.discard(spent,"Magnetically separated beads outside the recovered eluate.")
+    graph.declare_reviewed_scope((wash.id,eb.id,"elute_amx_library"),vendor)
     graph.sequence(library,SequencingPlan(
         limitation="Nanopore sequencing is primer-free. The defining 2022 paper's Methods record SQK-LSK109; the same-kit ONT guide supports the inferred dA/dT attachment. The complete AMX structure and study revision remain open.",
         acquired_roles=("Nanopore strand",),

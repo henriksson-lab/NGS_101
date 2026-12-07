@@ -4,7 +4,7 @@
 doi:10.1093/nar/gkw547 (PMC5027498) — the Illumina implementation this page draws.
 **Original method (not drawn):** Birkedal *et al.*, *Angewandte Chemie* (2015),
 doi:10.1002/anie.201408362, an Ion Torrent implementation. Its Wiley Supporting
-Information was obtained and read on 2026-10-17; the article itself is still unobtained.
+Information was read on 2026-10-17. The published Figure 1 and Experimental Section were checked on 2026-12-07 using the [publisher-formatted article mirror](https://eurekamag.com/research/055/206/055206761.pdf).
 
 *Catalogue boundary (2026-10-17):* this entry was re-anchored from the Birkedal 2015 DOI
 to Marchand 2016 because every drawn oligo, condition and step comes from the 2016
@@ -13,11 +13,7 @@ be described by this page's construct.
 
 ## Evidence used
 
-- 🟡 The defining method's principle — protection of the phosphodiester bond immediately
-  3′ of a 2′-O-methylated ribose and inference from depleted fragment endpoints — is
-  taken from Marchand *et al.*'s description of Birkedal *et al.* (PMC5027498 JATS
-  lines 40, 94); the Birkedal SI Figure S5 legend (lines 487–495) states the same read-end
-  logic first-hand.
+- 🟢 Birkedal Figure 1 and the Experimental Section describe protection of the bond immediately 3′ of a 2′-O-methylated ribose and detection from depleted fragment endpoints. Marchand's introduction and principle section carry this read-end method into the separate Illumina library chemistry.
 - 🟢 The Illumina method compares alkaline, MgCl₂ and ZnCl₂ fragmentation and selects
   alkaline hydrolysis for its precision.
 - 🟢 It specifies alkaline hydrolysis of 1–250 ng RNA in 50 mM bicarbonate pH 9.2 at

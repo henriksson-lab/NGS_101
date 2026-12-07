@@ -45,6 +45,8 @@ product remain unresolved.
 
 The adapter-ligation panel now pairs the kit-reference stem and the T overhang with a representative dA-tailed duplex and marks the two sealed bonds at that end. The illustrated junction is conditional on the published kit assignment. The historical lot and full indexed PCR geometry remain open.
 
+The Rev. A guide's ligation procedure dilutes the adapter stock, adds it with DNA ligase and buffer, and recovers the ligation product on a MinElute column. The schematic carries this guide-qualified eluate into the study's 300 bp E-Gel selection, then uses the retained kit-reference junction to show the conditional primer 2.1 contact. The study's E-Gel selection comes from its own §3.5. [Illumina guide, pp. 9–10](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf) [Defining in-press copy, §3.5](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq)
+
 ## Conditional primer 2.1 binding on the sealed end
 
 The historical IP-102-1001 kit guide identifies primer 1000538 and the

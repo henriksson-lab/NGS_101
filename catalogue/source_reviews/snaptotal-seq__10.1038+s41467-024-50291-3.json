@@ -43,10 +43,10 @@
     {
       "id": "publisher_supp",
       "role": "supplement",
-      "locator": "Original publisher MOESM1-17 supplements in local bundle",
+      "locator": "Published Nature Communications supplement collection, DOI 10.1038/s41467-024-50291-3, MOESM10–12 remaining",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "MOESM1–6 and MOESM13–17 are tracked individually. MOESM7–12 remain deferred in the current inventory."
+      "reason": "MOESM1–9 and MOESM13–17 are tracked individually. The remaining deferred files are MOESM10–12 (Supplementary Data 7–9). Their file identities are the original Springer supplements listed in the published description. See individual records for the read MOESM7–9 worksheets."
     },
     {
       "id": "predecessor",
@@ -242,6 +242,57 @@
         "date": "2026-12-07",
         "locations": "Table S3, Supplementary Data 3; worksheet title and column headings",
         "finding": "Assignments of genes to Type I and Type II cell-cycle modules. The workbook is a downstream analysis table outside the production library source scope."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm7_12780",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM7_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM7_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX, validated PMC Cloud original",
+      "reason": "The workbook reports verified cell-cycle transcription-factor modules in HEK293T. Its ChIP-seq and motif scores classify downstream results and do not supply stocks or steps for snapTotal-seq library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_12780_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table S4, Supplementary Data 4; worksheet title and verification/FDR/motif-score column headings",
+        "finding": "The workbook reports verified cell-cycle transcription-factor modules in HEK293T. Its ChIP-seq and motif scores classify downstream results and do not supply stocks or steps for snapTotal-seq library preparation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm8_12780",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM8_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM8_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX, validated PMC Cloud original",
+      "reason": "The workbook reports candidate transcription-factor relationships estimated by LASSO regression. It belongs to downstream analysis rather than the physical library route.",
+      "pass_1": {
+        "reviewer": "checkpoint_12780_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table S5, Supplementary Data 5; worksheet title and Target, TF and Coeff column headings",
+        "finding": "The workbook reports candidate transcription-factor relationships estimated by LASSO regression. It belongs to downstream analysis rather than the physical library route."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm9_12780",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM9_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM9_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX, validated PMC Cloud original",
+      "reason": "The workbook reports expression statistics for the study’s senescence comparison. Its result columns do not supply ligation, amplification or acquisition instructions for the modeled library.",
+      "pass_1": {
+        "reviewer": "checkpoint_12780_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table S6, Supplementary Data 6; worksheet title and Gene, Exon_FDR and Intron_FDR column headings",
+        "finding": "The workbook reports expression statistics for the study’s senescence comparison. Its result columns do not supply ligation, amplification or acquisition instructions for the modeled library."
       },
       "pass_2": null
     }

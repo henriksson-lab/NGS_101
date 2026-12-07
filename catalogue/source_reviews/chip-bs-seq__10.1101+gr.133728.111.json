@@ -55,7 +55,7 @@
       "inspection_scope": "Brinkman et al. published PDF p. 12 supplement locator; associated PMC manifest and ZIP file listing",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The exact DC1 endpoint and article-relative supplement endpoint did not expose a retrievable original."
+      "reason": "The exact DC1 endpoint and article-relative supplement endpoint did not expose a retrievable original. At checkpoint 12780 the NDL/CiNii record led to the alternate HighWire syndication DOI page, which also did not open. There is still no chemistry attachment in the PMC ZIP, which contains paired GIF/JPG exports of the five main figures."
     },
     {
       "id": "gu2010_cycle_selection_comparator",

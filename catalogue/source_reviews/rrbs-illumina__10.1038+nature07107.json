@@ -276,6 +276,20 @@
       "deferred": [
         "This comparator begins with already converted DNA. Exact relevant historical conversion and library stock revisions, and native sequencing-primer geometry remain open."
       ]
+    },
+    {
+      "round": "12780",
+      "reviewer": "checkpoint_12780_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Mammalian selected size-fraction RRBS conversion-to-PCR material handoff.",
+      "locations": "Meissner et al. published Nature 454 final Online Methods, MspI RRBS library construction, text lines 411–416 in university-hosted PDF; publisher SI Figure S2; period QIAGEN EpiTect Handbook April 2006 kit 59104 column-cleanup scope.",
+      "findings": "The defining published Methods explicitly describe elution of uracil-containing single-stranded DNA and allocation from that material into analytical and preparative PCR. Model the post-desulfonation column wash and the 20 µL recovery separately, with the eluate feeding the existing allocation.",
+      "deferred": [
+        "Exact historical Illumina adapter revision, occupied preparative PCR contacts and native Genome Analyzer priming remain unaccounted for. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran cached defining bundle and inspected Figure S2 hit scope. The illustrative read/insert strings supply no oligo order.",
+      "verification": "11 checks, private build, pairing lint and source structural validator passed. 12 visible sequence steps and three graph source findings."
     }
   ],
   "checkpoint_5960_publication_check": {

@@ -5,10 +5,11 @@ from copy import deepcopy
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from hairpin import Hairpin
-from protocol_model import closed_circle, role
+from circular import ClosedCircle
+from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -31,33 +32,37 @@ def barcoded_hairpin(bc):
                    bc+left+'U'+right+revcomp(bc)+'T',21,overhang_3_len=1)
 
 
-def opened_chromatin(fragment):
-    """Derive the representative two-ended precursor shown in Supplementary Fig. 1C."""
-    barcode = BARCODES[0]
-    hairpin = barcoded_hairpin(barcode)
-    opened = hairpin.user_open_at(hairpin.sequence.index("U"))
-    right_stem = hairpin.right_stem[:-len(barcode)]
-    left_stem = hairpin.left_stem[len(barcode):]
-    insert = tuple(fragment)
-    other = tuple(complement_segments(insert))
+def opened_chromatin(closed):
+    """Excise the two dU segments from the retained representative backbone."""
+    backbone = tuple(closed.linear)
+    first_cut, second_cut = (
+        i for i, part in enumerate(backbone) if part.name.startswith("physicaldeoxyU") and part.top == "U"
+    )
 
-    def strand(body):
-        return [
-            Segment("5′ fork arm", opened.right_arm[:-hairpin.stem_len-1], inferred=True),
-            Segment("5′ stem", right_stem),
-            Segment("5′ barcode", revcomp(barcode), feature=NUCLEAR_BARCODE),
-            Segment("adapter T", hairpin.overhang_3, note="Source PS bond before this T"),
+    def strand(parts):
+        right, right_barcode, adapter_t, *body, insert_a, left_barcode, left = parts
+        hairpin = barcoded_hairpin(left_barcode.top)
+        stem_length = hairpin.stem_len - len(left_barcode)
+        rendered = (
+            replace(right, name="5′ fork arm", top=right.top[:-stem_length], inferred=True),
+            replace(right, name="5′ stem", top=right.top[-stem_length:]),
+            replace(right_barcode, name="5′ barcode"),
+            replace(adapter_t, name="adapter T"),
             *body,
-            Segment("insert A", "A"),
-            Segment("3′ barcode", barcode, feature=NUCLEAR_BARCODE),
-            Segment("3′ stem", left_stem),
-            Segment("3′ fork arm", opened.left_arm[hairpin.stem_len:], inferred=True),
-        ]
+            replace(insert_a, name="insert A"),
+            replace(left_barcode, name="3′ barcode"),
+            replace(left, name="3′ stem", top=left.top[:stem_length]),
+            replace(left, name="3′ fork arm", top=left.top[stem_length:], inferred=True),
+        )
+        return rendered, body
+
+    top, insert = strand(backbone[second_cut + 1:] + backbone[:first_cut])
+    bottom, other = strand(backbone[first_cut + 1:second_cut])
 
     scene = Scene()
-    scene.strand("top", strand(insert), mod5="phosphate", mod3="phosphate",
+    scene.strand("top", top, mod5="phosphate", mod3="phosphate",
                  label="INFERRED USER-opened precursor, representative Bar1")
-    scene.anneal("bottom", strand(other), to="top", pair=(other[1].name, insert[1].name),
+    scene.anneal("bottom", bottom, to="top", pair=(other[1].name, insert[1].name),
                  unpaired=("5′ fork arm", "3′ fork arm"), mod5="phosphate", mod3="phosphate")
     for name in ("top", "bottom"):
         body = (insert if name == "top" else other)[0].name
@@ -115,11 +120,11 @@ def barcoded_chromatin(prepared, folded_adapter):
     adenylate = replace(top_tail, name='insert 3′ dA')
     other_adenylate = replace(bottom_tail, name='reciprocal insert 3′ dA')
     second_hairpin = tuple(replace(part, name=part.name + " on second hairpin") for part in hairpin)
-    return closed_circle(
-        'Bar1 chromatin with two sealed hairpins',
+    backbone = Construct(
         (*top, adenylate, *hairpin, *reciprocal, other_adenylate, *second_hairpin),
-        closure_label='INFERRED — continuous backbone through both ligated hairpins',
+        name='INFERRED — Bar1 chromatin with two sealed hairpins',
     )
+    return ClosedCircle(backbone, second_hairpin[-1].name, top[0].name)
 
 
 PAGE_FILE = 'relacs.html'
@@ -340,7 +345,7 @@ def protocol_graph():
     g.declare_reviewed_scope((opening_condition.id,), opening_source)
     primers=components('primer_supplies','Actual2ul10uMuniversal+2ul10uMindexedprimerstocks, aggregateinventorynotpremix',[
         ('universal',K.OLIGO,R.STRUCTURAL,'ActualuniversalPCRprimer; wholeordernotassembledinselectedpass'),('indexed',K.OLIGO,R.STRUCTURAL,'ActualindexedChIPPCRprimer; wholebody/indexidentityunassigned')],prepared=False)
-    opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(restriction_fragment),inferred=True)
+    opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(x.state),inferred=True)
     indexed_reference, universal_reference = pcr_primer_references(opened.state)
     primer_references = {
         'primer_supplies_indexed': indexed_reference.primer,

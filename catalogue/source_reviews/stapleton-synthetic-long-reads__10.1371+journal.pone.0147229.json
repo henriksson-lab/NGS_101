@@ -42,15 +42,15 @@
       "id": "smartseq2_detailed",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nprot.2014.006",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published Picelli et al. 2014 Nature Protocols 9 pp. 174–175, Steps 7–11, file nprot.2014.006.pdf in Smart-seq2 source cache.",
-      "reason": "Source covers dT priming and RT with template switching; Stapleton Methods line 204 replaces both primers with study Oligos 12 and 13. Only the RT operation is inherited; no standard primer, mixture transfer, downstream recipe or exact enzyme allocation assumed.",
+      "inspection_scope": "Published Nature Protocols 2014 pp. 174–175, steps 7–11, and Stapleton published mRNA Methods line 204.",
+      "reason": "Steps 7–8 describe oligo(dT) priming and steps 9–11 describe first-strand RT with TSO present. Stapleton replaces both oligos. The selected Oligo 12 founder and copy of the Oligo 13 barcode continue into Stapleton library quantification. Native junction, second-strand occupancy and exact local mix remain open.",
       "pass_1": {
         "reviewer": "protocol source audit",
         "date": "2026-12-07",
-        "locations": "Published Picelli et al. 2014 Nature Protocols 9 pp. 174–175, Steps 7–11, file nprot.2014.006.pdf in Smart-seq2 source cache.",
-        "finding": "Source covers dT priming and RT with template switching; Stapleton Methods line 204 replaces both primers with study Oligos 12 and 13. Only the RT operation is inherited; no standard primer, mixture transfer, downstream recipe or exact enzyme allocation assumed."
+        "locations": "Published Nature Protocols 2014 pp. 174–175, steps 7–11, and Stapleton published mRNA Methods line 204.",
+        "finding": "Steps 7–8 describe oligo(dT) priming and steps 9–11 describe first-strand RT with TSO present. Stapleton replaces both oligos. The selected Oligo 12 founder and copy of the Oligo 13 barcode continue into Stapleton library quantification. Native junction, second-strand occupancy and exact local mix remain open."
       },
       "pass_2": null
     },
@@ -58,15 +58,15 @@
       "id": "smartseq2_defining",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nmeth.2639",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published Picelli et al. 2013 Nature Methods, Results Fig. 1 and Online Methods Reverse transcription at extracted lines 630–645, file nmeth.2639.pdf in Smart-seq2 source cache.",
-      "reason": "Source establishes Smart-seq2 RT and template-switch ancestry. Stapleton results line 139 describe a modified barcoded implementation; reference primer sequence or complete recipe cannot substitute for the study specification.",
+      "inspection_scope": "Published Nature Methods 2013, Online Methods Reverse transcription, extracted lines 630–645, and Stapleton published Results line 139.",
+      "reason": "Confirms preceding oligo(dT) priming and TSO-directed RT framework. Stapleton cites it for the modified approach in Results and delegates the procedural RT step directly to the newer detailed Methods. No reference oligo order or later workflow is inherited.",
       "pass_1": {
         "reviewer": "protocol source audit",
         "date": "2026-12-07",
-        "locations": "Published Picelli et al. 2013 Nature Methods, Results Fig. 1 and Online Methods Reverse transcription at extracted lines 630–645, file nmeth.2639.pdf in Smart-seq2 source cache.",
-        "finding": "Source establishes Smart-seq2 RT and template-switch ancestry. Stapleton results line 139 describe a modified barcoded implementation; reference primer sequence or complete recipe cannot substitute for the study specification."
+        "locations": "Published Nature Methods 2013, Online Methods Reverse transcription, extracted lines 630–645, and Stapleton published Results line 139.",
+        "finding": "Confirms preceding oligo(dT) priming and TSO-directed RT framework. Stapleton cites it for the modified approach in Results and delegates the procedural RT step directly to the newer detailed Methods. No reference oligo order or later workflow is inherited."
       },
       "pass_2": null
     },
@@ -184,10 +184,9 @@
     "All full strand/end/USERcut/biotin/circle/ligation/primer/read geometry",
     "RemainingS13variant applicability and S14multiplexingoligos",
     "S1–S3/S12andsingle-tube rendered figures;remaining original sections",
-    "Directly cited2014full-lengthRTprotocol and definingSmartseq2original",
     "Historical kit sources and independentlinked-source review"
   ],
   "index_width_validation": "Source S13 Index=n-base key is parsed;both actual model primer feature widths are compared to that source value. Unknown-width generic matching alone cannot establish the width.",
-  "conclusion": "Keep notes status. Source-supported physical library operations and allocations are explicit; complete modified products, sequence and remaining procedural sources are open.",
+  "conclusion": "Keep disabled status. The selected RNA handoff retains both study barcode intervals through the complexity assay and bottleneck. Exact switch products, downstream geometry and study acquisition remain open.",
   "checkpoint_5580_scope": "Native genomic analytical branch only. Production supports distinct barcodes, while the separate complexity assay does not establish native production read geometry."
 }

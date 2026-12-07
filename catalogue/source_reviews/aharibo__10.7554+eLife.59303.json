@@ -609,6 +609,20 @@
       ],
       "verification": "Scoped source-review schema check; publication status unchanged.",
       "oligo_scraper": "Defining source bundle scanned; exact source headers and representative rows inspected."
+    },
+    {
+      "round": "12780",
+      "reviewer": "checkpoint_12780_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Native mammalian footprint-library vendor document",
+      "locations": "Published eLife v2 Methods, RNA sequencing and RIBO-seq; manufacturer RiboLace Mod.1 guide p. 6 Related products; Funakoshi mirror candidate path RL001_mod2.pdf.",
+      "findings": "The defining methods separately assign Takara 634443 to whole RNA and Immagina RL001_mod2 to the footprint library. The Mod.1 guide identifies RL001_mod2 as another stock. The candidate exact-name sibling PDF URL was not accessible through the web reader and its identity remains unverified.",
+      "deferred": [
+        "Locate an original study-period RL001_mod2 guide or an author-supplied component sheet. Archive access to a similarly named RiboLace preparation would need exact catalog and revision corroboration. No raw reads examined."
+      ],
+      "oligo_scraper": "Ran the source-bundle locator. Oligo roles and applicability were checked against the originals.",
+      "verification": "Scoped source-review schema check and existing protocol self-test."
     }
   ],
   "unlinked_page_adjudication": {

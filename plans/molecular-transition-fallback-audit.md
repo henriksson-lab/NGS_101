@@ -6857,3 +6857,28 @@ source-supported contact through each subsequent handoff. Distinguish
 recovery of an actual fraction from which molecules are shown within
 it. Verify source-local assignments and leave unresolved native ends
 explicit in the graph and ledger.
+
+### Checkpoint 12780 prioritize source-review dispositions
+
+The catalogue has 839 distinct first-pass ledger entries. The live catalogue
+contains 470 documented sequencing protocols, 33 construct endpoints, four
+assays and 332 disabled entries. The source verifier reports 22 reviewed
+protocols, one accepted missing-information claim and 815 reviews in progress
+or blocked, with one entry pending a review. Use these separate counts to
+track work remaining.
+
+Take the next batch from the live open-source list. Prioritize a specific
+accessible original that can close a disabled protocol's publication blocker
+or an unresolved source assignment in a published protocol. Reconcile what
+each source establishes with the graph and its publication gate. Count an
+unavailable original as a retrieval blocker and revisit it when there is a
+new retrieval route. Where the source is available but its role is unclear,
+check the relevant sections and record the disposition. Recompute the queue
+after each checkpoint and record which blockers were cleared and which
+schematics, if any, were restored.
+
+The batch reduced the count of relevant available or unread source rows
+from 94 to 89. The RiboMethSeq version of record and the two Smart-seq2
+originals cited by Stapleton were checked. Eight published routes and
+twelve disabled routes built as local previews. Four private routes still
+failed the sequence gate. No catalogue status changed.

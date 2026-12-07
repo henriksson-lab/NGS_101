@@ -130,7 +130,9 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "article",
-      "reason": "The defining Methods do not name a kit number or manual revision. The dated E7300 Set 1 and later combined-kit instructions remain comparators; neither identifies the study stock."
+      "reason": "The defining Methods do not name a kit number or manual revision. The dated E7300 Set 1 and later combined-kit instructions remain comparators; neither identifies the study stock.",
+      "checkpoint_12780_candidate_match": "The mirrored NEBNext Small RNA manual at https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i... has an explicit Version 3.0, 11/15 footer (lines 1442–1443). It postdates the 3 August 2015 Nature Methods publication. The study Methods still give the family name only. The January 2013 E7300S/L v1.2 remains a period comparator and does not select the study set or primer orders.",
+      "checkpoint_12780_model_scope": "Retained 3′-ligated RNA, SR RT primer site and blocked free adapter are propagated across the 5′ joining step in the same kit-family reference."
     },
     {
       "id": "neb_e7300_v12_reference",

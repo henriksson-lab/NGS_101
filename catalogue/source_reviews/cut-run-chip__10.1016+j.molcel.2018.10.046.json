@@ -10,7 +10,7 @@
       "relevance": "relevant",
       "source_version": "Published supplement linked from PMC6475595",
       "pass_2": null,
-      "reason": "JATS links this original. The recorded PMC route and exact PMC Cloud path did not provide the PDF in this pass."
+      "reason": "JATS links this original. The recorded PMC route and exact PMC Cloud path did not provide the PDF in this pass. At checkpoint 12780 PubMed confirmed publisher PII S1097-2765(18)30940-7. The Cell CDN candidate https://ars.els-cdn.com/content/image/1-s2.0-S1097276518309407-mmc1.pdf did not return a readable PDF in the browser. The author site links the Cell article and Fred Hutch links ScienceDirect, not separate supplemental copies. The candidate publisher file and associated manuscript PDF cannot yet be compared."
     },
     {
       "id": "main",

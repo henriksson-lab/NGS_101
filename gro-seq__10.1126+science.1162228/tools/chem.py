@@ -201,13 +201,26 @@ def protocol_graph():
                 ((oh, InputRole.TEMPLATE), (pnk_high, InputRole.CATALYST)), (p,))
     ready = _extract(graph, "repair_extract", p, "Extract and precipitate end-repaired RNA")
     ligation_source = "Core, Waterfall and Lis 2008 published SOM, Adapter ligations, p. 18"
+    ligation_buffer = graph.input(
+        "adapter_ligation_buffer", "RNA ligase-1 buffer with PEG 8000",
+        MaterialKind.CONDITION, source=ligation_source)
+    ligation_inhibitor = graph.input(
+        "adapter_ligation_inhibitor", "SUPERase In for the adapter ligations",
+        MaterialKind.CONDITION, source=ligation_source)
+    ligation_program = graph.input(
+        "adapter_ligation_program", "Four-hour bench incubation",
+        MaterialKind.CONDITION, source=ligation_source)
+    ligation_conditions = tuple((stock, InputRole.CONDITION)
+                                for stock in (ligation_buffer, ligation_inhibitor, ligation_program))
+    graph.declare_reviewed_scope(
+        (ligation_buffer.id, ligation_inhibitor.id, ligation_program.id), ligation_source)
     adapter5_view = Scene()
     adapter5_view.strand("adapter", [ADAPTER_5_RNA], label="Historical 5′ adapter, inferred body", mod3="OH")
     adapter5_view.ligation_end("adapter", ADAPTER_5_RNA.name, kind="single-strand",
                               polarity="3-prime", owner="adapter", text="3′ OH")
     adapter5 = graph.input("adapter5", "5′ adapter, historical Illumina Small RNA Isolation Kit",
                            MaterialKind.ADAPTER, state=adapter5_view, source=ligation_source)
-    ligase5 = graph.input("ligase5", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
+    ligase5 = graph.input("ligase5", "T4 RNA ligase-1", MaterialKind.CATALYST)
     adapted5 = molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
                         junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),))
     adapted5.strands["molecule"].mod3 = "OH"
@@ -216,7 +229,7 @@ def protocol_graph():
     ligated5 = graph.product("ligated5", "5′-adapter-ligated RNA", MaterialKind.MOLECULAR,
                             state=adapted5)
     graph.react("ligate5", "INFERRED — historical 5′ adapter body at the first ligation", StepKind.LIGATION,
-                ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
+                ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST), *ligation_conditions),
                 (ligated5,), geometry=AdapterLigationGeometry.known(
                     "single-strand", ready.state, adapter5.state,
                     statement="T4 RNA ligase joins the adapter 3′ hydroxyl to the prepared RNA 5′ phosphate. "
@@ -229,13 +242,13 @@ def protocol_graph():
                                polarity="5-prime", text="Adapter 5′ ligating end")
     adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit",
                            MaterialKind.ADAPTER, state=adapter3_view, source=ligation_source)
-    ligase3 = graph.input("ligase3", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
+    ligase3 = graph.input("ligase3", "T4 RNA ligase-1", MaterialKind.CATALYST)
     ligated3 = graph.product("ligated3", "RNA bearing both adapters", MaterialKind.MOLECULAR,
                             state=molecule("Doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA),
                                            junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),
                                                       (RNA_INSERT.name, ADAPTER_3_RNA.name, "RNA 3′–adapter 5′ seal"))))
     graph.react("ligate3", "INFERRED 5′ adapter body — ligate the 3′ RNA adapter second", StepKind.LIGATION,
-                ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
+                ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST), *ligation_conditions),
                 (ligated3,), geometry=AdapterLigationGeometry.known(
                     "single-strand", second.state, adapter3.state,
                     statement="T4 RNA ligase 1 joins the recaptured RNA’s repaired 3′ hydroxyl "

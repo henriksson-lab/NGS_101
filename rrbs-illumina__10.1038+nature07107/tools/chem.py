@@ -331,9 +331,19 @@ def protocol_graph():
             ((bound, R.TEMPLATE), (desulfonation, R.STRUCTURAL), (incubation, R.CONDITION)),
             (desulfonated,),
             source=EPITECT_SOURCE)
-    pcr_ready = cleanup(g, 'epitect_elute',
-                        'Wash the EpiTect column with BW and recover DNA in 20 µL elution buffer',
-                        desulfonated, BisulfiteState('converted', adapters=True))
+    washed_column = cleanup(g, 'epitect_wash', 'Wash the desulfonated DNA on the EpiTect column with BW',
+                            desulfonated, BisulfiteState('converted', adapters=True))
+    elution_source = 'Meissner et al., final Online Methods, MspI RRBS library construction; ' + EPITECT_SOURCE
+    eluent = g.input('epitect_elute_condition', '20 µL EpiTect elution buffer',
+                     K.CONDITION, source=elution_source)
+    pcr_ready = g.product('epitect_elute_dna', 'Recovered single-stranded uracil-containing DNA',
+                          K.MOLECULAR,state=washed_column.state)
+    residual_column = g.product('epitect_elute_waste', 'Column and any material outside the recovered eluate',
+                                K.WASTE)
+    g.react('epitect_elute', 'Elute the single-stranded converted DNA for both PCR allocations',
+            S.EXTRACTION, ((washed_column,R.TEMPLATE),(eluent,R.CONDITION)),
+            (pcr_ready,residual_column),changes_molecule=False,source=elution_source)
+    g.discard(residual_column, 'Outside the recovered PCR input stock.')
     forward = g.input('forward', 'Illumina genomic PCR primer 1.1', K.OLIGO, inferred=True,
                       state=Construct((Segment('kit-family primer 1.1',PCR_FORWARD,inferred=True),)))
     reverse = g.input('reverse', 'Illumina genomic PCR primer 2.1', K.OLIGO, inferred=True,
@@ -534,6 +544,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('epitect_bind_condition', 'epitect_bind_dna', 'epitect_bind_waste',
                               'epitect_bind', 'epitect_bd', 'epitect_bd_incubation',
                               'epitect_desulfonated', 'epitect_desulfonate',
+                              'epitect_wash_condition', 'epitect_wash',
                               'epitect_elute_condition', 'epitect_elute_dna', 'epitect_elute_waste',
                               'epitect_elute'), EPITECT_SOURCE + "; Meissner et al. final Online Methods")
     g.declare_reviewed_scope(

@@ -35,18 +35,22 @@ RT_PRIMER = Segment("NEBNext SR RT primer", revcomp(ADAPTER_3.top), inferred=Tru
 ADAPTER_5 = role("Historical NEBNext 5′ RNA adapter; body open")
 
 
-def adapter_primed_rna(*, five_prime=False):
-    parts = (ADAPTER_5, RNA, ADAPTER_3) if five_prime else (RNA, ADAPTER_3)
+def adapter_primed_rna(ligated, primer, excess_adapter, *, adapter5=None):
+    leading = adapter5.segs if adapter5 is not None else ()
+    parts = (*leading, *ligated.segs)
+    recipient, adapter3 = ligated.segs
     scene = Scene()
-    scene.strand("ligated RNA", parts, mod3="NH2", mod5="" if five_prime else "P")
-    scene.anneal("retained primer", [RT_PRIMER], to="ligated RNA",
-                 pair=(RT_PRIMER.name, ADAPTER_3.name))
-    scene.junction("ligated RNA", RNA.name, ADAPTER_3.name, "3′ adapter ligation")
-    if five_prime:
-        scene.junction("ligated RNA", ADAPTER_5.name, RNA.name, "5′ adapter ligation")
-    scene.strand("excess adapter", [ADAPTER_3], label="Excess 3′ adapter", mod5="rApp", mod3="NH2")
-    scene.anneal("blocking primer", [RT_PRIMER], to="excess adapter",
-                 pair=(RT_PRIMER.name, ADAPTER_3.name))
+    scene.strand("ligated RNA", parts, mod3=ligated.mod3,
+                 mod5=adapter5.mod5 if adapter5 is not None else ligated.mod5)
+    scene.anneal("retained primer", [primer], to="ligated RNA",
+                 pair=(primer.name, adapter3.name))
+    scene.junction("ligated RNA", recipient.name, adapter3.name, "3′ adapter ligation")
+    if leading:
+        scene.junction("ligated RNA", leading[-1].name, recipient.name, "5′ adapter ligation")
+    scene.strand("excess adapter", excess_adapter.segs, label="Excess 3′ adapter",
+                 mod5=excess_adapter.mod5, mod3=excess_adapter.mod3)
+    scene.anneal("blocking primer", [primer], to="excess adapter",
+                 pair=(primer.name, excess_adapter.segs[0].name))
     return scene
 
 
@@ -132,7 +136,9 @@ def protocol_graph():
         primer = g.input(prefix + "kit_rt_primer", "Inferred NEBNext SR RT primer",
                          MaterialKind.OLIGO, state=Construct([RT_PRIMER]), inferred=True, source=KIT_AUTHORITY)
         primed = g.product(prefix + "kit_primed", "Primer-bound adapted RNA with blocked free adapter",
-                           MaterialKind.MOLECULAR, state=adapter_primed_rna())
+                           MaterialKind.MOLECULAR, state=adapter_primed_rna(
+                               ligated3.state.strands["molecule"], primer.state.segments[0],
+                               adapter3.state.strands["adapter"]))
         g.react(prefix + "kit_prime", "INFERRED — anneal RT primer and block excess 3′ adapter",
                 StepKind.HYBRIDIZATION, ((ligated3, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL)),
                 (primed,), source=KIT_AUTHORITY)
@@ -142,7 +148,11 @@ def protocol_graph():
                            MaterialKind.ADAPTER, state=ligation_adapter(five_prime=True), inferred=True)
         ligase5 = g.input(prefix + "kit_ligase5", "NEBNext 5′ ligation enzyme mix", MaterialKind.CATALYST)
         ligated5 = g.product(prefix + "kit_ligated5", "Doubly adapted, RT-primed RNA mixture",
-                             MaterialKind.MOLECULAR, state=adapter_primed_rna(five_prime=True))
+                             MaterialKind.MOLECULAR, state=adapter_primed_rna(
+                                 primed.state.strands["ligated RNA"],
+                                 primed.state.strands["retained primer"].segs[0],
+                                 primed.state.strands["excess adapter"],
+                                 adapter5=adapter5.state.strands["adapter"]))
         g.react(prefix + "kit_ligate5", "Ligate the 5′ RNA adapter to compatible 5′ monophosphate RNA",
                 StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
                                     (ligase5, InputRole.CATALYST)), (ligated5,),

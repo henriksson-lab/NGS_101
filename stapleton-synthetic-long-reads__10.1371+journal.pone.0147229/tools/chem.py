@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 from chemdraw import Scene,Construct,Segment,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -160,8 +161,39 @@ def variant_graph(variant):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
         rt=inp('rt12','Source barcoded oligo-dT Oligo12',K.OLIGO,RT12);tso=inp('tso13','Source mixed-sugar TSO Oligo13',K.OLIGO,TSO13)
         enzyme=inp('rt_reagents','SuperScript II in cited Picelli 2014 RT procedure; exact Stapleton formulation unassigned')
-        x=op('rna_front',rna,'Source modified Smart-seq2 reverse transcription and template switching',
-             S.REVERSE_TRANSCRIPTION,((rt,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)))
+        rna_source = ('Stapleton et al., published mRNA Methods, PMC4720449 line 204; '
+                      'Picelli et al. 2014 Nature Protocols pp. 174–175, steps 7–11, '
+                      'with local Oligos 12 and 13 replacing both reference primers')
+        founder = Scene()
+        founder.strand('first cDNA', [*rt.state.strands['oligo'].segs,
+                                     role('Copied endogenous mRNA interval')])
+        first_rna_copy = g.product('rna_first_copy', 'Oligo 12-primed first-strand cDNA',
+                                   K.MOLECULAR, state=founder, inferred=True)
+        carried_tso = g.product('rna_carried_tso', 'Oligo 13 in the same RT reaction',
+                                K.OLIGO, state=tso.state)
+        carried_rt = g.product('rna_carried_rt', 'Reverse transcriptase in the same reaction',
+                               K.CATALYST)
+        g.react('rna_prime_and_copy', 'INFERRED — make the first copy from Oligo 12',
+                S.REVERSE_TRANSCRIPTION, ((rna,R.TEMPLATE),(rt,R.STRUCTURAL),
+                                          (tso,R.STRUCTURAL),(enzyme,R.CATALYST)),
+                (first_rna_copy,carried_tso,carried_rt), source=rna_source)
+        switched = Scene()
+        tso_dna, tso_barcode, _ = carried_tso.state.strands['oligo'].segs
+        switched.strand('selected barcoded cDNA', [
+            *first_rna_copy.state.strands['first cDNA'].segs,
+            role('Switch junction and copied Oligo 13 terminal interval'),
+            *complement_segments((tso_dna, tso_barcode)),
+        ], label='INFERRED — selected cDNA with both source barcode intervals')
+        switched.strand('other products', [role('Original RNA, complementary cDNA and co-present material')],
+                        label='Cofractions and exact duplex occupancy unassigned')
+        x = g.product('rna_front_product', 'Barcoded human cDNA entering library quantification',
+                      K.MOLECULAR, state=switched, inferred=True)
+        g.react('rna_front', 'INFERRED — copy the Oligo 13 barcode during template switching',
+                S.TEMPLATE_SWITCHING, ((first_rna_copy,R.TEMPLATE),(carried_tso,R.STRUCTURAL),
+                                       (carried_rt,R.CATALYST)),(x,), source=rna_source,
+                reason='The selected strand retains both barcode classes. The exact junction, '
+                       'second-strand occupancy and full study reaction remain open.')
+        g.declare_reviewed_scope(('rna_prime_and_copy',), rna_source)
 
     else:
         sample = 'Source plant genomic DNA representative' if variant == 'dna_two_tube' else 'Source genomic DNA'
@@ -200,18 +232,18 @@ def variant_graph(variant):
         x=ligate('barcode_ligation',x,made,'Ligate source extended adapters to dT-tailed DNA')
         x=clean('barcoded_recovery',x,'Source optionalgel purification if necessary;elute inEB')
     # Both source front ends explicitly enter quantification/amplification here.
-    genomic_pcr_input = None
+    pcr_input_state = x.state
     if not variant.startswith('rna'):
-        genomic_pcr_input = Scene.duplex(
+        pcr_input_state = Scene.duplex(
             [Segment('Doubly adapter-ligated genomic DNA', 'XXXXXXXX', placeholder=True)],
             label='Selected duplex; end junctions unresolved')
     quant_source = 'Stapleton et al., PMC4720449 JATS lines 184–185 and 200, library quantification'
     if variant.startswith('rna'):
         quant_source += '; line 204 delegates this boundary to the barcoded human cDNA'
     measurement_input = g.product('complexity_sample', 'Analytical doubly barcoded stock sample',
-                                  K.QC, state=genomic_pcr_input)
+                                  K.QC, state=pcr_input_state)
     retained = g.product('complexity_retained', 'Doubly barcoded stock available for selection',
-                         K.MOLECULAR, state=genomic_pcr_input)
+                         K.MOLECULAR, state=pcr_input_state)
     g.react('reserve_complexity_sample', 'Reserve analytical material for complexity estimation',
             S.SPLIT, ((x,R.TEMPLATE),), (measurement_input,retained),
             changes_molecule=False, source=quant_source)
@@ -229,7 +261,7 @@ def variant_graph(variant):
     x = retained
     estimate_ports = ((estimate,R.CONDITION),)
     chosen = g.product('chosen', 'Approximately 100,000 doubly barcoded molecule input',
-                       K.MOLECULAR, state=genomic_pcr_input)
+                       K.MOLECULAR, state=pcr_input_state)
     unused = g.product('untransferred', 'Untransferred quantified preparation', K.MOLECULAR)
     g.react('molecule_bottleneck','Dilute and select the reported molecule input',S.SPLIT,((x,R.TEMPLATE), *estimate_ports),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred material not presumed disposed;no destructiveQC aliquot is returned to library.'))
     aliquots = tuple(g.product(f'long_pcr_input_{i}', f'Source LongAmp PCR tube {i + 1} input',

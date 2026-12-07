@@ -158,7 +158,9 @@
       "relevance": "relevant",
       "discovered_from": "core_2008_supp",
       "reason": "Exact 2008 edition and vendor original URL to identify; newer TruSeq supplies are not equivalent.",
-      "note": "The published SOM pp. 18–19 names the kit for both adapter contributions and the RT primer; study ligation and RT conditions are stated locally. Exact kit title searches did not identify original instructions. Later TruSeq small-RNA preparation and similarly named Lexogen or Ambion products cannot supply these reagents."
+      "note": "The published SOM pp. 18–19 names the kit for both adapter contributions and the RT primer; study ligation and RT conditions are stated locally. Exact kit title searches did not identify original instructions. Later TruSeq small-RNA preparation and similarly named Lexogen or Ambion products cannot supply these reagents.",
+      "checkpoint_12780_candidate_match": "Illumina 11251913 Rev A cover and copyright p. 1 confirm 2007 origin. Guide pp. 4–5 identify SRA 5′/3′ adapters 1000595/1000596, SRA RT 1000597, and GX1/GX2 1000591/1000592 for the Small RNA Sample Prep Kit. The original Core SOM pp. 18–19 instead names the Small RNA Isolation Kit without catalogue number or revision and supplies its own ligation workup. Rev A remains a period comparator. The exact study assignment remains open.",
+      "checkpoint_12780_model_scope": "The defining SOM directly establishes both ligation-condition and inhibitor contributions. Guide conditions and adapter identity are kept provisional."
     }
   ],
   "linked_information": {
