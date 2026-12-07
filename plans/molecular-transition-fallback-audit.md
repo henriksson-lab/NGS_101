@@ -5995,3 +5995,49 @@ workflow diagrams without distinguishing production from validation.
 Where an independent assay is the only qualifying diagram, inspect its
 relationship to the production graph and document the outstanding
 production evidence before considering publication.
+
+### Checkpoint 11140 resolve source obligations on the production route
+
+The refreshed 11120 inventory found four disabled previews with visible
+sequence and a single graph finding. In each case that finding is a broad
+source item. Treat it as a group of obligations. Record distinct unresolved
+inputs, occupied contacts and run assignments where those require different
+evidence. Cover only the obligations established by a reviewed original.
+For routes below the visible sequence threshold, identify which steps have
+source-backed local geometry before choosing the next repair.
+
+Duplex-Repair confirmed a concrete false positive. Its only qualifying
+sequence was a separate ddPCR footprint rendered as a workflow alongside
+the clinical library graph. The footprints now appear as reference
+states. For a shared checker change, carry provenance from graph paths
+ending at a sequencing or construct output into rendered workflow markup.
+A precursor supplying molecular material may qualify. An analytical
+aliquot connected only through a measured condition does not establish
+sequence on the retained material. Inventory custom and legacy renderers
+before enforcing the marker. Include a regression for a visible assay
+beside a sequence-free production path.
+
+An offline comparison of the existing previews found 358 documented
+pages with qualifying sequence under the standard Reaction workflow
+heading and two qualifying only elsewhere. In both exceptions the
+adjacent diagram presents production chemistry. meta3C shows the
+custom adapter inputs and nCATS shows molecular details. Another 109
+documented previews use custom or legacy headings. These counts are
+a compatibility inventory, so the checker should rely on graph
+material provenance and explicit diagram roles instead of headings.
+
+The first verifier change adds an explicit reference marker to workflow
+diagrams. Marked workflows remain visible and contribute to presentation
+metrics. The publication check excludes them. The 5PSeq control workflows
+exercise this marker, and a regression pairs a visible assay with a
+sequence-free production workflow. Unmarked workflows retain their
+existing behavior while graph-derived role coverage is audited.
+
+The graph renderer now assigns that reference marker to paths whose
+endpoint supplies only a condition or other noncontributing input.
+Starting at the sequencing and construct outputs, it follows template,
+structural, catalyst, selection, spike-in and self-primer ports to
+identify production materials and reagents. The full site build exposed
+CaBagE as a compatibility case because a prepared reagent contributes
+to production through a catalyst port. The derived-condition fixture verifies that a sequence on the
+measurement branch alone leaves the publication gate unmet.

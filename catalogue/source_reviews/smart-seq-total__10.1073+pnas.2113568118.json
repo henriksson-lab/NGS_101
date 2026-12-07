@@ -174,6 +174,15 @@
         "locations": "Published Isakova et al. PNAS PMC8713755 text 133; official Roche KR0405 v8.17 January 2017, pp. 1–2, KK4923 kit-code matrix and Product Description.",
         "finding": "Resolved KK4923 to 07960441001 Universal qPCR master mix and Illumina primer premix. Corrected its graph stock description and notes to distinguish separately supplied standards. The study does not identify the actual standard stock; no native occupied contact was inferred."
       }
+    },
+    {
+      "id": "gu_diagnostic_dash_reference",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1186/s13059-016-0904-5",
+      "source_version": "Gu et al., 2016, Genome Biology version of record",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Fig. 1b and Methods CRISPR/Cas9 treatment, human RNA library example only. Assembly precedes contact of the complex with the library. Smart-seq-total uses its own guide pool, proteinase K conditions and size selection. No predecessor library preparation or ratios adopted."
     }
   ],
   "linked_information": {

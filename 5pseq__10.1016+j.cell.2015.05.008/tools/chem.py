@@ -388,8 +388,8 @@ def render_page():
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         sequencing_limitation(graph.sequencing['native_library']),
         '<h2>Separate 5′ end controls</h2>',
-        workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=True), 'cap_control_tap_product')),
-        workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=False), 'composite_control_tap_product')),
+        workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=True), 'cap_control_tap_product'), reference=True),
+        workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=False), 'composite_control_tap_product'), reference=True),
         '</main>',
     ))
 

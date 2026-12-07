@@ -44,6 +44,7 @@ class Presentation(HTMLParser):
         svg=next((f['svg'] for f in reversed(self.stack) if 'svg' in f),None)
         if tag=='svg':
             svg={'hidden':hidden,'workflow':'chem-workflow' in classes,
+                 'reference':attrs.get('data-chem-reference')=='true',
                  'groups':[_step()],
                  'width':0.0,'label_columns':0}
             try:
@@ -199,7 +200,7 @@ class Presentation(HTMLParser):
 
     def has_sequence_step(self):
         return any(
-            diagram['workflow'] and not diagram['hidden']
+            diagram['workflow'] and not diagram['hidden'] and not diagram['reference']
             and any(output['label']
                     and max(input_state['longest_sequence'], output['longest_sequence'])
                     >= MIN_PUBLISHED_SEQUENCE
@@ -213,7 +214,7 @@ def measure(text):
 
 
 def has_sequence_step(text: str) -> bool:
-    """Require a concrete interval in the input or output of a visible reaction."""
+    """Require a concrete interval in the input or output of a visible, non-reference reaction."""
     presentation=Presentation()
     presentation.feed(text)
     presentation.close()

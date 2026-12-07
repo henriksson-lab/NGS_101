@@ -102,8 +102,18 @@ def protocol_graph():
                   "bodies and any requirement for USER opening remain unresolved.")
     adapter = graph.input("adapter", "Study Illumina-compatible ligation adapter; stock unassigned",
                           MaterialKind.ADAPTER, source=ARTICLE, inferred=True, state=geometry.scenes[0])
-    ligase = graph.input("ligase", "E7645S ligation catalyst role",
-                         MaterialKind.CATALYST, source=KIT)
+    ligation_mix = graph.input("ligation_mix", "Conditional E7645S Ligation Master Mix",
+                               MaterialKind.MOLECULAR, inferred=True, source=KIT)
+    ligase = graph.product("ligase", "Catalytic contribution in the Ligation Master Mix",
+                           MaterialKind.CATALYST)
+    reaction_medium = graph.product("ligation_medium", "Medium in the same Ligation Master Mix",
+                                    MaterialKind.CONDITION)
+    graph.react("ligation_mix_inventory", "INFERRED — identify Ligation Master Mix contributions",
+                StepKind.GENERIC, ((ligation_mix, InputRole.TEMPLATE),),
+                (ligase, reaction_medium), changes_molecule=False, source=KIT)
+    enhancer = graph.input("ligation_enhancer", "Separate kit Ligation Enhancer",
+                           MaterialKind.CONDITION, inferred=True, source=KIT)
+    graph.declare_reviewed_scope((ligation_mix.id, "ligation_mix_inventory", enhancer.id), KIT)
     insert_end, dA = product.state.strands["top"].segs
     adapter_window = Segment("Unassigned compatible adapter interval", "N" * 8,
                              placeholder=True, inferred=True)
@@ -130,7 +140,8 @@ def protocol_graph():
     graph.react("ligate", "INFERRED — ligate compatible adapters to the prepared DNA",
                 StepKind.LIGATION,
                 ((product, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,), source=ARTICLE, geometry=geometry)
+                 (ligase, InputRole.CATALYST), (reaction_medium, InputRole.CONDITION),
+                 (enhancer, InputRole.CONDITION)), (ligated,), source=ARTICLE, geometry=geometry)
     beads = graph.input("cleanngs", "CleanNGS beads at the source 2:1 bead:DNA ratio",
                         MaterialKind.SELECTION, source=ARTICLE)
     recovered = graph.product("recovered", "Recovered adapter-ligated DNA for library PCR",

@@ -274,5 +274,12 @@
     "scope": "Version-of-record DOI and volume/pages; Methods, Reverse transcription on beads through RT, PCR barcoding and deep sequencing; LACE-seq data mapping; reference 45. Compared exact Protocol Exchange v1 steps 23–24 and 46–55.",
     "finding": "Exonuclease I treatment precedes the RNase H release. Published P7 and five-base-index P5 class, 130–300 bp gel selection and HiSeq 2500 single-end run at Novogene are confirmed. NextSeq 500 is an option in the linked protocol, without an assignment to the defining run. The indexed P5 leg and subsequent P7 contact can be modeled locally on the conditional complete copy.",
     "remaining": "Selected index member, occupied native ends, actual acquired cycles, sequencing-primer landing and full remaining independent source review."
+  },
+  "checkpoint_11140_scope": {
+    "reviewer": "checkpoint_11140_source_reader",
+    "date": "2026-12-07",
+    "locations": "Published Methods, RT, PCR barcoding and deep sequencing, LACE-seq data mapping and Data availability; Protocol Exchange v1; GEO GSE137925 record for GSM4094532 / SRX6895031.",
+    "finding": "The study deposit identifies the Ddx4 single-oocyte replicate. The Methods distinguish adapter and poly(A) removal during analysis from the single-end run acquisition.",
+    "remaining": "Exact run-specific mask, selected P5 index and native occupied primer sites. No FASTQ was sampled: study-era manufacturer AMPure XP and RNA Clean workup instructions cited by the defining Methods remain unreviewed. ENA run-metadata endpoint did not return a usable response in this pass."
   }
 }

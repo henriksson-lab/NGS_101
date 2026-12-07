@@ -174,7 +174,11 @@ class EndHistory:
                     role('Remainder of the variable TdT poly(A) tail'),
                     Segment('Representative terminal dA of the poly(A) tract', 'A', inferred=True),
                 ))
-            sc.strand('native',parts,label='native eligible3OH class',mod3='source ddN cap; identity/efficiency unassigned' if self.stage=='blocked_A' else '3-primeOH')
+            if self.stage == 'blocked_A':
+                parts.append(Segment('Terminal dideoxynucleotide', 'N', placeholder=True,
+                                     note='One of four reported bases, sample identity open.'))
+            sc.strand('native', parts, label='Native eligible break end',
+                      mod3='ddN; lacks 3′ OH' if self.stage == 'blocked_A' else '3′ OH')
             if self.stage!='nuclei':sc.strand('mnase',[role('MNase fragment end; exact sequence unassigned')],label='artificial fragmentation-end class',mod3='phosphate; not a TdT3OH substrate in selected source route')
         else:
             if self.stage=='library':
@@ -192,7 +196,11 @@ class EndHistory:
                         role('Remainder of the variable TdT poly(C) tail'),
                         Segment('Representative terminal dC of the poly(C) tract', 'C', inferred=True),
                     ))
-                sc.strand('copy',parts,label='extended DNA/RNA-chimeric product',mod3='ddC' if self.stage=='blocked_C' else 'DNA3-primeOH')
+                if self.stage == 'blocked_C':
+                    parts.append(Segment('Terminal dideoxycytidine', 'C', inferred=True,
+                                         note='A represented capped product has a terminal ddC.'))
+                sc.strand('copy', parts, label='Extended DNA/RNA chimeric product',
+                          mod3='ddC; lacks 3′ OH' if self.stage == 'blocked_C' else 'DNA 3′ OH')
             sc.strand('originals',[role('original genomic strands retain polya/ddN caps or MNase3P; no new polyc assigned')],label='original DNA remains a distinct physical class')
             sc.strand('free_primer',[role('possible residual free dT50-rT3 primer; terminal RNA, no polyc assigned')],label='RNA-ended free-primer class; recovery unquantified')
         return sc.rows()
@@ -298,8 +306,28 @@ def protocol_graph():
     dna=cleanup(g,'tail_clean','Recover poly(A)-tailed DNA with two sample volumes of VAHTS beads; use all 16.2 µl eluate for linear copying',stopped,stopped.state)
     primer=g.input('linear_primer','source dT50-rT3 chimeric primer',K.OLIGO,state=chimeric_primer(),chemical_state=ChimericPrimerState())
     taq=g.input('taq_linear','Tiangen Taq;10source primer-extension cycles94/55/72C',K.CATALYST)
-    linear=g.product('linear','extended products, old genomic strands and possible residual free primer',K.MOLECULAR,state=EndHistory('linear'))
-    g.react('linear_copy','Ten-cycle linear amplification using source chimeric primer',S.EXTENSION,((dna,R.TEMPLATE),(primer,R.STRUCTURAL),(taq,R.CATALYST),(g.input('linear_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('linear_buffer','Actual2µl10xPCRbuffer',K.CONDITION),R.CONDITION)),(linear,))
+    linear_source = 'Cao et al., Published Methods, Linear amplification, PMC6925131 line 219'
+    linear_nts = g.input('linear_nts', 'Deoxynucleotides in the linear reaction', K.MOLECULAR)
+    linear_buffer = g.input('linear_buffer', 'Linear reaction PCR buffer', K.CONDITION)
+    linear_heat = g.input('linear_initial_heat', 'Initial 94 °C denaturation', K.CONDITION,
+                          source=linear_source)
+    heated = g.product('linear_initial_product', 'Initial denatured linear reaction mixture',
+                       K.MOLECULAR, state=dna.state)
+    formulation = ((primer, R.STRUCTURAL), (taq, R.CATALYST), (linear_nts, R.STRUCTURAL),
+                   (linear_buffer, R.CONDITION))
+    retained = tuple(
+        (g.product(stock.id + '_heated', stock.label + ' carried in the same tube',
+                   stock.kind, state=stock.state, chemical_state=stock.chemical_state), role)
+        for stock, role in formulation
+    )
+    g.react('linear_initial_denaturation', 'Denature the assembled linear reaction at 94 °C',
+            S.THERMAL_TREATMENT, ((dna, R.TEMPLATE), *formulation, (linear_heat, R.CONDITION)),
+            (heated, *(stock for stock, _ in retained)), source=linear_source)
+    linear = g.product('linear', 'Extended products, genomic templates and residual free primer',
+                       K.MOLECULAR, state=EndHistory('linear'))
+    g.react('linear_copy', 'Run ten primer-extension cycles in the same linear reaction',
+            S.EXTENSION, ((heated, R.TEMPLATE), *retained), (linear,), source=linear_source)
+    g.declare_reviewed_scope((linear_heat.id, 'linear_initial_denaturation'), linear_source)
     dna=cleanup(g,'linear_clean','Clean the linear-copy preparation with two sample volumes of VAHTS beads; elute in 15 µl water',linear,linear.state)
     denatured=step(g,'denature_c','95C5min then ice before polyc tailing',S.THERMAL_TREATMENT,dna,'source TdTbuffer/CoCl2',K.CONDITION,R.CONDITION,dna.state)
     ctailed=step(g,'polyc','TdT/dCTP37C30min on new DNA3OH; no polyc on old ddN/3P or RNA-ended free primer',S.TAILING,denatured,'Actualfresh5UTdT forC-tailing',K.CATALYST,R.CATALYST,EndHistory('polyc'),extra=((g.input('dctp','Actual2µl10mMdCTP',K.MOLECULAR),R.STRUCTURAL),))
@@ -463,7 +491,9 @@ def protocol_graph():
                                  'metadata that reconciles the observed mate lengths with the report. '
                                  'The original instrument run configuration and submitted-file transformation record '
                                  'would address acquisition. Published Figure 1 and the Methods primer orders '
-                                 'alone do not establish which RNA/DNA contacts were occupied.'))
+                                 'alone do not establish the RNA/DNA contacts occupied during the linear primer-to-PCR '
+                                 'handoff or the complete reciprocal product. The compatibility calculation '
+                                 'only covers the local retained ends.'))
     return g
 
 def selftest():

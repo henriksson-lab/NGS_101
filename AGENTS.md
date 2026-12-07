@@ -321,6 +321,11 @@ distinction does not waive source checks or establish that information is absent
   strand in the input or output of a visible reaction before publication.
   Final-library panels, closed details and placeholder-only reactions do not
   satisfy this check. Use reviewed source evidence for the displayed sequence.
+  Mark standalone analytical or comparison workflows with
+  `workflow_panel(..., reference=True)`. They remain visible and do not supply
+  sequence for publication. Graph rendering derives this distinction for
+  precursor paths. A reagent prepared for direct use in production can qualify,
+  while an analytical branch that supplies only a measured condition cannot.
   Set catalogue status `disabled` to skip a known-broken protocol in the normal
   schematic build and exclude it from the public list, search and protocol count.
   Try a source-backed repair first. Keep the directory and source notes available

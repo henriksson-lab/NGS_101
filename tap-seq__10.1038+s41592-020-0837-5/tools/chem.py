@@ -173,7 +173,21 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.declare_reviewed_scope(('final_qubit_assay', 'final_bioanalyzer_assay'), final_qc_source)
-    g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
+    g.add_source_item(SourceItem(
+        'pcr1_stock_arithmetic', 'First targeted PCR stock reconciliation',
+        'Published Supplementary Information steps 16–17 and the associated Methods differ '
+        'in the representative PCR1 program. The published PCR1 components exceed the '
+        'printed target volume before water is added.'))
+    g.add_source_item(SourceItem(
+        'native_target_contacts', 'Occupied target primers and recovered source cDNA',
+        'Published Supplementary Information step 8 omits the standard TSO and Tables S1/S6 '
+        'provide primer orders. A conditional ARFIP2 product anchors shared handles. '
+        'Native target contacts and the complete intervening sequence remain open.'))
+    g.add_source_item(SourceItem(
+        'native_sequence_assignment', 'Selected library index and sequencing-primer stocks',
+        'Published Methods give representative Read 1, Read 2 and i7 schedules. The '
+        'conditional adapter product checks contact direction, while the actual selected '
+        'index member and run-specific sequencing-primer stock remain open.'))
     declare_input_origin(g,'cdna',protocol='10x-chromium-single-cell-3-ge-v2',page='10x-3prime-v2.html',
         stage='Purified GEM-RT cDNA before targeted PCR; upstream template-switch oligo omitted',
         source='Published Supplementary Information MOESM1, Chromium run step 8 (PDF text lines 1226–1246); associated manuscript Methods Cell barcoding and reverse transcription (PMC7610614, line 191).',
@@ -278,7 +292,11 @@ def selftest():
     from checks import Check
     c=Check(); g=protocol_graph()
     issues=g.publication_problems()
-    c('Only explicit unassembled-source coverage blocks publication',issues,["authoritative source item 'unassembled_source' is not accounted for"])
+    c('Only the specific open source obligations block publication', issues, [
+        "authoritative source item 'pcr1_stock_arithmetic' is not accounted for",
+        "authoritative source item 'native_target_contacts' is not accounted for",
+        "authoritative source item 'native_sequence_assignment' is not accounted for",
+    ])
     c('Private preview does not claim protocol completion','data-protocol-complete="true"' in render_page(),False)
     extra_checks(c,g)
     ports=lambda key:tuple(p.material for p in g.steps[key].inputs)
@@ -298,7 +316,6 @@ def selftest():
     c('Read 1 starts at the bead-derived identifiers in the selected product',
       '10x cell barcode cycles 1–16, 10x UMI cycles 17–26' in render_page(), True)
     c('PCR3 conditional contacts render', 'ARFIP2 PCR3 contacts' in render_page(), True)
-    c('required fullassembly not excluded','unassembled_source' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 
 ADDITIONAL_REVIEWED=('outer_mix','outer_mix_inventory','outer_conditions','outer_crop','inner_mix','inner_mix_inventory','inner_conditions','inner_crop','adapters_mix','adapters_mix_inventory','adapters_conditions','outer_qubit','inner_qubit','final_qubit','final_bioanalyzer','loading','loading_selected')

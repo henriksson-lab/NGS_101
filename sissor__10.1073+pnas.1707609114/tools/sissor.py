@@ -314,15 +314,29 @@ def graph_for_route(route='core'):
                    'cycle counts and primer, adapter and index placement unresolved.' + selected_archive))
 
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
-    g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','The defining SI §§I.3–I.5 assigns separate CoRE and transposon routes. '
-                                 'CoRE uses loop opening before indexed PCR; the transposon route uses protease '
-                                 'inactivation, end filling and two PCR stages. Peters supplementary handoff and '
-                                 'the occupied historical adapters and native read contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'mda_initiation', 'Historical initiation chemistry of the chamber MDA primer',
+        PRIMER_NOTE))
+    if route == 'core':
+        g.add_source_item(SourceItem(
+            'core_library_contacts', 'CoRE termini and occupied historical NEBNext contacts',
+            'SISSOR SI Appendix §I.3 and Peters Supplementary Methods describe the incision '
+            'and fill route. The historical adapter junction after loop opening and the '
+            'occupied PCR primer contacts remain unassigned.'))
+    else:
+        g.add_source_item(SourceItem(
+            'transposon_library_contacts', 'Historical Nextera and two-stage PCR contacts',
+            'SISSOR SI Appendix §I.4 describes end filling and two PCR stages. The occupied '
+            'transposon, barcode and second-PCR primer contacts remain unassigned.'))
+    g.add_source_item(SourceItem(
+        'chamber_run_geometry', 'Native index, sequencing-primer landing and acquired layout',
+        'SISSOR SI Appendix §I.5 specifies several run programs. The pooled endpoint leaves '
+        'the selected cycle counts and occupied primer and index geometry unresolved.'))
     return g
 
 
 # Literal source inventory from main Fig1/Results74/Methods164 and SI I.3-I.5.
-# Source-dependent unresolved polymers stay behind historical_geometry.
+# Unresolved source items are tracked separately for shared and route-specific obligations.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
 CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_user_components loop_open loop_beads loop_bead_capture loop_elution_water loop_water_elution core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
 TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_poly2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
@@ -366,7 +380,12 @@ def selftest():
     c('CoRE fill consumes the incised preparation',g.steps['core_fill'].inputs[0].material,'core_incision_mixture')
     c('CoRE PCR geometry references the recovered USER-treated precursor',
       g.steps['core_pcr'].geometry.template is g.materials['loop_cleanup'].state, True)
-    c('Required historical geometry remains uncovered',(g.publication_problems(),t.publication_problems()),(["authoritative source item 'historical_geometry' is not accounted for"],)*2)
+    for route_graph, route_item in ((g, 'core_library_contacts'),
+                                    (t, 'transposon_library_contacts')):
+        missing = ('mda_initiation', route_item, 'chamber_run_geometry')
+        c(f'{route_item} keeps shared and route-specific source gaps open',
+          route_graph.publication_problems(),
+          [f"authoritative source item '{item}' is not accounted for" for item in missing])
     c('Both source routes remain incomplete',(g.publishable,t.publishable),(False,False))
     c('No finished-page marker','data-protocol-complete=' in render_page(),False)
     c('Separate bulk library routes do not physically combine','core_pcr' not in t.steps and 'tag_pcr1' not in g.steps,True)

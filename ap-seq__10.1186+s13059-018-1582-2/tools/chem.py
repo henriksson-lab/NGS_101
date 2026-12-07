@@ -38,7 +38,14 @@ def render_page():
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend(['<h2>Synthetic guanine pulldown control</h2>',
                   panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1')])
-    parts.extend([info('The optional KK8504 amplification mix requires the P5 and P7 handles. '
+    parts.extend([info(
+        'The article and GEO GSE121005 name HiSeq 2000. The article also gives high-output '
+        'kit FC-401-4002, which Illumina lists as HiSeq 2500 SBS v4 (50-cycle package). '
+        'The model retains the reported paired 125-base acquisition and leaves the individual '
+        'run instrument, package count and index mask open. '
+        '<a href="https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html">'
+        'Illumina high-output kit reference</a>.'),
+        info('The optional KK8504 amplification mix requires the P5 and P7 handles. '
                        'The reported kit leaves the study adapter bodies and the use of optional PCR open.'),
                   info(READOUT), '</main>'])
     return '\n'.join(parts)
@@ -111,13 +118,15 @@ def protocol_graph():
     arp_condition=g.input('arp_condition','Source ARP tagging in PBS; exact branch scaling unassigned',K.CONDITION)
     end_mix = g.input('kapa_end_mix', 'KAPA KK8504 End Repair & A-Tailing enzyme mix',
                       K.CATALYST, source=KAPA_GUIDE)
+    end_buffer = g.input('kapa_end_buffer', 'KK8504 End Repair & A-Tailing Buffer',
+                         K.CONDITION, source=KAPA_GUIDE, inferred=True)
     kit=g.input('kapa','remaining KAPA KK8504 library preparation; study oligos unassigned',K.CONDITION)
     ligase = g.input('kapa_ligase', 'DNA ligase in the KK8504 adapter-ligation stage',
                      K.CATALYST, source=KAPA_GUIDE)
     ligation_buffer = g.input('kapa_ligation_buffer', 'Separate KK8504 Ligation Buffer stock',
                                   K.CONDITION, source=KAPA_GUIDE)
     reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa','kapa_end_mix',
-              'kapa_ligase', 'kapa_ligation_buffer']
+              'kapa_ligase', 'kapa_ligation_buffer', end_buffer.id]
     for prefix,exposed in [('direct',False),('ogg',True)]:
         extraction_source = 'Published Methods, AP-site colorimetry and AP-Seq, PMC6284305 JATS line 173'
         sample = g.input(prefix + '_sample', 'Independent source sample for ' + ('OGG1-AP' if exposed else 'direct AP'),
@@ -223,7 +232,8 @@ def protocol_graph():
             prepared = g.product(branch + '_end_prepared', 'End-repaired, 5′-phosphorylated and 3′-dA-tailed DNA',
                                  K.MOLECULAR, state=tail_state, inferred=True, source=KAPA_GUIDE)
             g.react(branch + '_end_prep', 'INFERRED — KK8504 combined end repair and A-tailing',
-                    S.END_REPAIR, ((x, R.TEMPLATE), (end_mix, R.CATALYST)), (prepared,))
+                    S.END_REPAIR, ((x, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)),
+                    (prepared,), source=KAPA_GUIDE)
             geometry = reported_adapter_end(
                 'Representative adapter proximal strand', kind='cohesive', polarity='3-prime',
                 terminal_sequence='T', inferred=True, substrate_scenes=(prepared.state,),
@@ -279,7 +289,7 @@ def protocol_graph():
                            'view spans the insert boundary shared by an unamplified precursor and its '
                            'copied descendants.')
             acquisition_source = 'Poetsch et al., Library preparation and sequencing, PMC6284305 line 183'
-            instrument = g.input(branch + '_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
+            instrument = g.input(branch + '_hiseq', 'Reported Illumina HiSeq 2000; kit-based assignment open', K.CONDITION,
                                  source=acquisition_source)
             submitted = g.product(branch + '_submitted', library.label + ' submitted for acquisition',
                                   K.LIBRARY, state=library.state)
@@ -294,7 +304,7 @@ def protocol_graph():
                     'Read 1': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
                     'Read 2': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
                 },
-                limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Library-to-run assignments remain open. Exact KAPA library assembly, '
+                limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Methods and GEO name HiSeq 2000, but FC-401-4002 is listed for HiSeq 2500 high-output SBS v4. Library-to-run assignments and exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),

@@ -1,4 +1,5 @@
 """Private native DAP source route; no ampDAP or newer recipe inheritance."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -98,12 +99,14 @@ def protocol_graph():
     polymerase = g.input('indexed_polymerase', 'PCR catalyst; identity and packaging unassigned',
                          K.CATALYST, source=pcr_source)
     indexed_view = Scene.duplex(
-        [Segment('Unassigned left library arm', 'X' * 8, placeholder=True),
-         Segment('Recovered Arabidopsis DNA interval', 'X' * 24, placeholder=True),
-         Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
-        label='INFERRED — representative amplified library')
-    indexed_view.note('top', 'The source establishes an indexed amplified library. The '
-                      'symbolic intervals have unassigned native lengths and primer boundaries.')
+        [replace(part, inferred=True) for part in corrected_index_parts()] + [
+            Segment('Recovered Arabidopsis DNA interval', 'X' * 24, placeholder=True),
+            Segment('Opposite library arm', 'X' * 8, placeholder=True),
+        ],
+        label='INFERRED — product interval with the corrected primer-derived arm')
+    indexed_view.note('top', 'The selected sample index, first founding contact and opposite '
+                      'primer remain open. The drawn primer-derived arm represents the '
+                      'reported indexed PCR family in a copied product.')
     b.x = g.product('index_pcr_product', 'Indexed capture amplicons and reaction companions',
                     K.MOLECULAR, state=indexed_view, inferred=True)
     g.react('index_pcr', 'Amplify the recovered DNA with indexed TruSeq primers', S.PCR,
@@ -132,6 +135,30 @@ def protocol_graph():
                    'Native primer landing and index acquisition remain open.',
     ))
     g.add_source_item(SourceItem('unavailable_sources','Actual Supplemental Experimental Procedures PDFs mmc1/mmc5 remain unavailable.','The published correction supplies Adaptor B and the index primer, with the opposite strand, full ligation geometry and final source coverage still open.'));return g
+
+PAGE_FILE = 'dap-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import render_annotations
+    from protocol_graph import AnnotationSlot
+
+    graph = protocol_graph()
+    title = 'Native Arabidopsis DAP-seq library preparation'
+    workflow = workflow_from_protocol_graph(graph, 'library')
+    return '\n'.join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_dap-seq.html">Research notes</a></p>',
+        info('Private preview. INFERRED — the corrigendum supports the primer-derived arm. '
+             'Native adaptor contacts and the opposite primer remain open.'),
+        workflow_panel(workflow),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

@@ -162,10 +162,15 @@ def finish(g,x,reference,limitation,template):
      'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
      'Supplementary Figure 4. Selected known control and conditional primer-derived copy classes.')
  g.add_source_item(SourceItem(
-     'pending', 'Study-specific gel recovery and MiSeq run layout',
-     'The selected control provides an exact conditional primer-to-product reference. The '
-     'RNA-control gel interval and allocation of the 77 overall run cycles remain open. The '
-     'separate bisulfite-converted and plasma DNA results report their own excision ranges.'))
+     'control_gel_recovery', 'RNA-control preparative gel excision interval',
+     'Published Figure 2B reports 3% agarose for the control comparison. Materials and '
+     'Methods report 4% agarose and PureLink for preparative library recovery. Neither '
+     'description assigns a control-specific excision interval.'))
+ g.add_source_item(SourceItem(
+     'miseq_cycle_allocation', 'MiSeq per-read and per-index acquisition cycles',
+     'Published Deep Sequencing reports 77 run cycles and Supplementary Figure 4 identifies '
+     'the custom Read 1 primer. The split between Read 1 and any acquired index or second '
+     'read requires the study run record.'))
  return g
 
 from illumina import P5,P7,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
@@ -330,8 +335,9 @@ def render_page():
         info('Private preview of the RNA control branch. The representative amplicon uses the '
              'printed PCR primers and a selected template-switch junction. The 77-cycle '
              'MiSeq run establishes the custom-primed Read 1. Read 2 and index acquisition '
-             'remain unassigned, along with the cycle allocation. The cited DNA gel ranges '
-             'are for bisulfite-converted DNA and circulating DNA and the RNA-control interval is open.'),
+             'remain unassigned, along with the cycle allocation. Figure 2B uses 3% agarose '
+             'for the control comparison. The Methods use 4% agarose for preparative '
+             'library recovery. The selected RNA-control excision interval is open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         workflow_panel(workflow_from_protocol_graph(graph, 'bioanalyzer_measured',
                                                     stop_steps={'gel_extraction'})),

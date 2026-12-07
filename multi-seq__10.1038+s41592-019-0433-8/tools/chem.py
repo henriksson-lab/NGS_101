@@ -27,8 +27,8 @@ def render_page():
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info('Private incomplete source model. '+LIMIT),detail(),
         info('The published barcode processing section places the UMI at Read 2 bases 17–26. '
-             'The paper-linked deMULTIplex code takes its configurable UMI from Read 1. '
-             'The original study run assignment remains open.'),
+             'The linked deMULTIplex v1.0.2 documentation illustrates a configurable Read 1 '
+             'UMI and Read 2 tag. The original study run assignment remains open.'),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
 
 def selftest():
@@ -76,12 +76,13 @@ class MembraneComplex:
     def anchor(self):return ANCHOR_SI if self.version=='published_si' else ANCHOR_MAIN
     @property
     def additive(self):return ADDITIVE_SI if self.version=='published_si' else ADDITIVE_MAIN
-    def scene(self):
+    def scene(self, *, include_co_anchor=True):
         sc=Scene()
         arms=[Segment('barcode-binding arm',BARCODE_ARM),Segment('co-anchor-binding arm',revcomp(CO))]
         if self.version=='published_main':arms.reverse()
-        sc.strand('anchor',arms,mod5='lipid (version-specific source)',label=self.version+' anchor; noncovalent membrane association')
-        sc.anneal('co',[Segment('co-anchor',CO)],to='anchor',pair=('co-anchor','co-anchor-binding arm'),mod3='lipid (version-specific source)')
+        sc.strand('anchor',arms,mod5='lipid (version-specific source)',label=self.version+' lipid anchor')
+        if include_co_anchor:
+            sc.anneal('co',[Segment('co-anchor',CO)],to='anchor',pair=('co-anchor','co-anchor-binding arm'),mod3='lipid (version-specific source)')
         sc.anneal('barcode',[Segment('sample-tag handle',HANDLE),Segment('sample tag','N'*8,'idx',placeholder=True,
             feature=feature('multi.biological_sample','sample_index','unknown',note='Membrane sample tag; distinct from Illumina library index')),
             Segment('polyA capture tail','A'*30)],to='anchor',pair=('sample-tag handle','barcode-binding arm'),unpaired=('sample tag','polyA capture tail'))
@@ -171,9 +172,12 @@ def protocol_graph():
     barcode=g.input('barcode','Published SI sample-tag DNA with8base tag and A30',K.OLIGO,state=Construct([Segment('handle',HANDLE),
         Segment('sample tag','N'*8,'idx',placeholder=True,feature=feature('multi.biological_sample','sample_index','unknown')),
         Segment('polyA','A'*30)]))
-    assembly=g.product('assembly','Noncovalent anchor/barcode duplex from1:1 stock; co-anchor supplied later',K.MOLECULAR)
+    preassembled = MembraneComplex().scene(include_co_anchor=False)
+    assembly=g.product('assembly','Noncovalent anchor/barcode duplex from1:1 stock; co-anchor supplied later',K.MOLECULAR,
+                       state=preassembled)
     g.react('assemble','Pre-anneal anchor and sample-barcode oligos in1:1 molar ratio',S.HYBRIDIZATION,((anchor,R.TEMPLATE),(barcode,R.STRUCTURAL)),(assembly,))
-    bound=g.product('bound','Anchor/barcode membrane-associated cells plus free reagent fractions',K.MOLECULAR)
+    bound=g.product('bound','Anchor/barcode membrane-associated cells plus free reagent fractions',K.MOLECULAR,
+                    state=preassembled)
     cold=g.input('cold','Published SI5min on ice; no BSA or serum during initial labeling',K.CONDITION)
     g.react('label','Associate anchor/barcode with cell membranes',S.BINDING,((cells,R.TEMPLATE),(assembly,R.STRUCTURAL),(cold,R.CONDITION)),(bound,),changes_molecule=False)
     co=g.input('co','Published SI3prime-lipid co-anchor',K.OLIGO,state=Construct([Segment('co-anchor',CO)]))
@@ -333,9 +337,19 @@ def protocol_graph():
     ))
     g.declare_reviewed_scope(REVIEWED + ('barcode_library_allocate', 'barcode_library_qa',
                                         'barcode_loading'), SOURCE)
-    g.add_source_item(SourceItem('unassembled_source',
-                                 'Remaining source library/input chemistry and full strand/read assembly',
-                                 LIMIT))
+    g.add_source_item(SourceItem(
+        'native_barcode_stock', 'Study assignment of the published barcode preparation variants',
+        'Published Methods and Supplementary Information give different anchor and additive-'
+        'primer variants. The selected preview follows the Supplementary Information route.'))
+    g.add_source_item(SourceItem(
+        'historical_endogenous_library', 'Endogenous Chromium v2 adapter and PCR occupancy',
+        'Published Methods and CG00052 Rev E support the historical route. The study guide '
+        'revision, actual library oligos and complete native ligation/PCR contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'barcode_read_register', 'Barcode sequencing allocation and original UMI read register',
+        'Published Barcode library pre-processing and the linked deMULTIplex code place the UMI '
+        'on different reads. The linked README records versioned API changes. The study revision, '
+        'pooling choice and actual index and read mask remain open.'))
     return g
 
 def endogenous_library(graph, cdna):

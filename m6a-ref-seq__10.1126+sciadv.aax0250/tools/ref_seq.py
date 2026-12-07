@@ -219,6 +219,17 @@ def add_library_boundary(graph, arm, recovered):
         adapter_view.strand(name, [adapter_region], mod5='App' if name == 'rl3' else '')
         adapter = graph.input(arm + '_' + name, 'Guide ' + name.upper() + ' adapter',
                               K.ADAPTER, state=adapter_view, inferred=True, source=guide)
+        if name == 'rl5':
+            heat = graph.input(arm + '_rl5_heat', 'Separate RL5 heat and immediate cooling',
+                               K.CONDITION, source=guide)
+            denatured_adapter = graph.product(arm + '_denatured_rl5', 'Guide RL5 after denaturation',
+                                             K.ADAPTER, state=adapter.state, inferred=True)
+            operation = arm + '_denature_rl5'
+            graph.react(operation, 'INFERRED — heat and chill RL5 separately before ligation',
+                        S.THERMAL_TREATMENT, ((adapter, R.TEMPLATE), (heat, R.CONDITION)),
+                        (denatured_adapter,), source=guide)
+            inventory.extend((adapter.id, heat.id, operation))
+            adapter = denatured_adapter
         ligase = graph.input(arm + '_' + name + '_ligase', 'Guide ' + name.upper() + ' enzyme mix',
                              K.CATALYST, inferred=True, source=guide)
         buffer = graph.input(arm + '_' + name + '_buffer', 'Guide ' + name.upper() + ' buffer',
@@ -267,12 +278,15 @@ def add_library_boundary(graph, arm, recovered):
             current = primed
     rt = graph.input(arm + '_rt_mix', 'Guide reverse transcription enzyme mix',
                      K.CATALYST, inferred=True, source=guide)
+    rt_buffer = graph.input(arm + '_rt_buffer', 'Separate guide RT buffer',
+                            K.CONDITION, inferred=True, source=guide)
     cdna_view = molecule('Selected first-strand cDNA', (role('RT-derived region'),
                           role('copied RNA fragment'), role('opposite adapter-derived region')))
     cdna = graph.product(arm + '_cdna', 'cDNA with companion RNA and reagents',
                          K.MOLECULAR, state=cdna_view, inferred=True)
     graph.react(arm + '_rt', 'INFERRED — copy adapter-bearing RNA from its retained primer',
-                S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST)),
+                S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST),
+                                           (rt_buffer, R.CONDITION)),
                 (cdna,), source=guide)
     forward = graph.input(arm + '_pcr_forward', 'Guide universal PCR primer', K.OLIGO,
                           inferred=True, source=guide)
@@ -291,7 +305,7 @@ def add_library_boundary(graph, arm, recovered):
                                       'The reviewed guide identifies primer roles, but the study-selected '
                                       'kit orders and founding contacts remain open.'), source=guide)
     graph.declare_reviewed_scope(
-        [*inventory, rt.id, arm + '_rt', forward.id, reverse.id, mix.id, arm + '_library_prep'],
+        [*inventory, rt.id, rt_buffer.id, arm + '_rt', forward.id, reverse.id, mix.id, arm + '_library_prep'],
         guide)
 
     denatured_view = Scene()

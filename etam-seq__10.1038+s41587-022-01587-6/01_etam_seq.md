@@ -221,3 +221,5 @@ and a separate overnight incubation for cDNA adapter ligation. The
 preview records those conditions on their own steps without assigning
 a historical stock revision. The final publisher Methods were
 inaccessible in this pass. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)
+
+The canonical TruSeq Read 2 primer matches the conditional submitted duplex interval. Its calculated cycle span places the adapter UMI in bases 1–6, where the associated manuscript’s processing extracts it. This supports local compatibility. The actual primer used, programmed cycles, and historical E6440S well remain open. See PMC10625715, library preparation and data pre-processing.

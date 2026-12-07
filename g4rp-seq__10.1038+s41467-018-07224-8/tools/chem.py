@@ -155,8 +155,16 @@ def protocol_graph():
     g.react('fragment','Source thermal RNA fragmentation',S.FRAGMENTATION,((treated,R.TEMPLATE),(frag,R.CONDITION)),(fragments,))
     probes = g.input('ribozero', 'Ribo-Zero removal probes; exact variant and sequences unassigned',
                      K.OLIGO, source=RIBO_ZERO)
+    hybrid_mixture = Scene()
+    hybrid_mixture.strand('hybrid class', [
+        Segment('hybrid inventory', '[rRNA–removal probe hybrids]', placeholder=True,
+                inferred=True),
+    ])
+    hybrid_mixture.strand('unbound RNA', [
+        Segment('free RNA inventory', '[unbound RNA]', placeholder=True, inferred=True),
+    ])
     hybrids = g.product('ribo_hybrids', 'Mixture containing rRNA–probe hybrids and unbound RNA',
-                        K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+                        K.MOLECULAR, state=hybrid_mixture, inferred=True, source=RIBO_ZERO)
     g.react('ribozero_hybridize', 'Ribo-Zero reference mechanism — hybridize removal probes to rRNA',
             S.HYBRIDIZATION, ((fragments, R.TEMPLATE), (probes, R.STRUCTURAL)),
             (hybrids,), source=RIBO_ZERO)

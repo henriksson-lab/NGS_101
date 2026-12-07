@@ -346,14 +346,16 @@ from chemdraw import workflow_from_protocol_graph
 
 decision_graph = ProtocolGraph("Analytical result feeding production", authority="test source")
 sample = decision_graph.input("sample", "Prepared DNA", MaterialKind.MOLECULAR, primary=True,
-                              state=Construct([Segment("fixture", "ACGT")]))
+                              state=Construct([Segment("unknown fixture", "XXXX", placeholder=True)]))
 bulk = decision_graph.product("bulk", "Retained DNA", MaterialKind.MOLECULAR, state=sample.state)
 aliquot = decision_graph.product("aliquot", "Withdrawn DNA", MaterialKind.MOLECULAR, state=sample.state)
 decision_graph.react("split", "Allocate separate aliquots", StepKind.SPLIT,
                      ((sample, InputRole.TEMPLATE),), (bulk, aliquot), changes_molecule=False)
 standard = decision_graph.input("standard", "Reference threshold", MaterialKind.CONDITION)
 assayed = decision_graph.product("assayed", "Assayed aliquot", MaterialKind.QC)
-signal = decision_graph.product("signal", "Measured signal", MaterialKind.CONDITION)
+assay_probe = Construct([Segment("known assay sequence", "ACTG")])
+signal = decision_graph.product("signal", "Measured signal", MaterialKind.CONDITION,
+                                state=assay_probe)
 decision_graph.react("measure", "Measure the withdrawn aliquot", StepKind.GENERIC,
                      ((aliquot, InputRole.ANALYTE),), (assayed, signal), changes_molecule=False)
 decision_graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent assayed material."))
@@ -376,9 +378,38 @@ check("derived-condition branches show the assay and calculation once",
        for diagram in decision_page.diagrams if diagram["workflow"]],
       [["Measure the withdrawn aliquot", "Compare the measured signal with the threshold"],
        ["Allocate separate aliquots", "Finish the production library"]])
+check("a sequence on a derived-condition branch cannot pass publication",
+      decision_page.has_sequence_step(), False)
+check("derived-condition workflow remains visible as a reference",
+      [diagram["reference"] for diagram in decision_page.diagrams if diagram["workflow"]],
+      [True, False])
 check("derived-condition branches stay off the production template spine",
       [reaction.action for reaction in workflow_from_protocol_graph(decision_graph, "library").reactions],
       ["Allocate separate aliquots", "Finish the production library"])
+reagent_graph = ProtocolGraph("Prepared reagent used in production", authority="test source")
+substrate = reagent_graph.input("substrate", "Unknown substrate", MaterialKind.MOLECULAR,
+                                primary=True, state=bulk.state)
+component = reagent_graph.input("component", "Known reagent component", MaterialKind.OLIGO,
+                                state=assay_probe)
+reagent = reagent_graph.product("reagent", "Prepared catalyst", MaterialKind.CATALYST,
+                               state=component.state)
+partner = reagent_graph.input("partner", "Binding partner", MaterialKind.MOLECULAR)
+reagent_graph.react("prepare", "Prepare catalyst", StepKind.BINDING,
+                    ((component, InputRole.TEMPLATE), (partner, InputRole.STRUCTURAL)),
+                    (reagent,))
+library = reagent_graph.product("library", "Production library", MaterialKind.LIBRARY,
+                                state=substrate.state)
+reagent_graph.react("finish", "Use the prepared catalyst", StepKind.GENERIC,
+                    ((substrate, InputRole.TEMPLATE), (reagent, InputRole.CATALYST)),
+                    (library,), changes_molecule=False)
+reagent_graph.sequence(library, SequencingPlan(limitation="Test endpoint"))
+reagent_graph.declare_reviewed_scope(("substrate", "component", "partner", "prepare", "finish", "library"),
+                                     "test source")
+reagent_page = Presentation()
+reagent_page.feed(protocol_graph_panels(reagent_graph, paths=(("reagent", ()), ("library", ()))))
+reagent_page.close()
+check("a known sequence in a directly used production reagent can qualify",
+      reagent_page.has_sequence_step(), True)
 from types import SimpleNamespace
 from batch_page import (_render_page_sequencing, _render_separate_readouts,
                         _render_terminal_sequencing)

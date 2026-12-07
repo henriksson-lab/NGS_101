@@ -117,3 +117,5 @@ SISSOR Table S9 supplies Alu and mitochondrial primers for amplification
 QC in §I.2. The historical library adapter and indexing sequences
 remain unassigned.
 [Peters Supplementary Methods](https://pmc-oa-opendata.s3.amazonaws.com/PMC3397394.1/NIHMS377834-supplement-3.pdf)
+
+Both route graphs now track the chamber MDA initiation chemistry and native sequencing geometry separately. The CoRE route tracks occupied historical NEBNext contacts and the transposon route tracks occupied Nextera and two-stage PCR contacts. The main article and SI Appendix §§ I.3–I.5 establish the distinct routes and sequencing programs. The corresponding source requirements remain open.

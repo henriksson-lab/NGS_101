@@ -933,6 +933,23 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
     main_outputs = list(graph.sequencing) + [
         t.material for t in graph.terminals.values()
         if t.disposition is Disposition.CONSTRUCT]
+    # Molecular inputs and reagents can support the production workflow,
+    # including a prepared catalyst used directly in a production reaction.
+    # An analytical output can affect conditions without contributing its aliquot.
+    contributing_roles = {InputRole.TEMPLATE, InputRole.STRUCTURAL, InputRole.CATALYST,
+                          InputRole.SELECTION, InputRole.SPIKE_IN, InputRole.SELF_PRIMER}
+    production_materials = set()
+    pending = list(main_outputs)
+    while pending:
+        material_id = pending.pop()
+        if material_id in production_materials:
+            continue
+        production_materials.add(material_id)
+        producer = graph.producer_of(material_id)
+        if producer is not None:
+            pending.extend(port.material for port in producer.inputs
+                           if port.role in contributing_roles)
+
     if paths is not None:
         displayed = set()
         for endpoint, stop_steps in paths:
@@ -947,7 +964,8 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
             panels.append(f"<h3>{html.escape(material.label)}</h3>")
             panels.append(workflow_panel(
                 workflow_from_protocol_graph(graph, endpoint, stop_steps=frozenset(stop_steps)),
-                cls=cls, caption=f"{material.label} preparation"))
+                cls=cls, caption=f"{material.label} preparation",
+                reference=endpoint not in production_materials))
         missing = set(graph.steps) - displayed
         if missing:
             raise ValueError("explicit workflow paths omit graph reactions: " + ", ".join(sorted(missing)))
@@ -1017,7 +1035,8 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
             panels.append(f"<h4>{html.escape(heading)}</h4>")
             panels.append(workflow_panel(
                 precursor_workflow, cls=cls,
-                caption=f"{precursor_material.label} preparation"))
+                caption=f"{precursor_material.label} preparation",
+                reference=precursor not in production_materials))
         panels.append(workflow_panel(workflow_from_protocol_graph(graph, material_id), cls=cls,
                                      caption=f"{material.label} provenance"))
     other_terminals = [terminal for terminal in graph.terminals.values()
@@ -1537,12 +1556,13 @@ def _svg_rows(rows: Sequence[Row], *, x: float, y: float, font: float,
 
 
 def workflow_panel(workflow: Workflow, cls: str = "long",
-                   caption: str = "Reaction workflow") -> str:
+                   caption: str = "Reaction workflow", *, reference: bool = False) -> str:
     """Render molecular states once, connected by real vector reaction arrows.
 
     The SVG is derived only from ``Workflow``. Protocol pages do not draw arrows or copy
     input states themselves, and the workflow constructor guarantees every arrow starts
-    at the immediately preceding molecular state.
+    at the immediately preceding molecular state. Reference workflows are
+    visible but do not supply sequence evidence for publication.
     """
     font = 11.8 if cls == "long" else 13.4
     cell = font * 0.602
@@ -1591,7 +1611,8 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
         items = "".join(f'<li><b>{html.escape(r.action)}.</b> {html.escape(r.note)}</li>'
                         for r in notes)
         note_html = f'<figcaption><ol class="reaction-notes">{items}</ol></figcaption>'
-    svg = (f'<svg class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
+    reference_attr = ' data-chem-reference="true"' if reference else ""
+    svg = (f'<svg{reference_attr} class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
            f'height="{height:.0f}" viewBox="0 0 {width:.2f} {height:.2f}" role="img" '
            f'aria-label="{label}">\n' + "\n".join(elements) + "\n</svg>")
     return (f'<figure class="chem-panel reaction-panel"><div class="diagram-scroll">'

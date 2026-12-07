@@ -327,10 +327,19 @@ def protocol_graph():
     graph.declare_reviewed_scope(("qubit_rna_hs", "measure_ivt_rna", "qubit_dsdna_hs", "measure_library_dna"),
                                  "Cited Protocol Exchange v1, steps 45 and 54; author reagent inventory")
     graph.declare_reviewed_scope((exo.id, "digest_unpaired_dna"), PUBLISHED_METHODS)
-    graph.add_source_item(SourceItem("main_methods", "Selected low-input library occupancy and read layout",
-                                     "The defining Methods and Protocol Exchange v1 establish the ordered "
-                                     "preparation and primer class. The exact selected index and occupied "
-                                     "native primer sites, including the sequencing primer, remain open."))
+    graph.add_source_item(SourceItem(
+        "native_copy_occupancy", "Occupied native primer contacts after IVT",
+        "Published Methods, RT, PCR barcoding and deep sequencing, and Protocol Exchange v1 "
+        "steps 46–50 give the primer classes. Native full-copy occupancy remains open."))
+    graph.add_source_item(SourceItem(
+        "selected_sample_index", "Selected P5 index member",
+        "Published Methods give a five-base P5 index window. Supplementary Table 10 "
+        "is an assay-specific oligo list. The run assignment for this library remains open."))
+    graph.add_source_item(SourceItem(
+        "sequencing_acquisition", "Sequencing primer landing and acquired Read 1 cycles",
+        "Published Methods identify single-end HiSeq 2500. GEO GSE137925 includes the "
+        "Ddx4 single-oocyte sample GSM4094532 (SRX6895031). The study run mask and primer "
+        "landing remain open."))
     return graph
 
 
@@ -344,6 +353,10 @@ def render_page():
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library_on_instrument")),
         info(graph.sequencing["library_on_instrument"].limitation),
+        info("The published data workflow trims the adapter and the 3′ poly(A) tract "
+             "before mapping. GEO identifies Ddx4 single-oocyte replicate 1 as "
+             '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4094532">'
+             "GSM4094532 (SRX6895031)</a>."),
         "<h2>Separate RNA and DNA concentration assays</h2>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"})),

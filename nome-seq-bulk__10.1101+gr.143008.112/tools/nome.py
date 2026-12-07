@@ -365,11 +365,20 @@ def protocol_graph():
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library',
                              'clustered_library'), SOURCE)
-    g.add_source_item(SourceItem('linked_source_boundaries', 'Nuclear isolation, complete historical adapter/end/library/run geometry and supplemental originals',
-                                'Miranda 2010 Basic Protocol 1 materials and Fig. 21.17.3 are available, '
-                                'while the isolation procedure remains unchecked. Berman 2012 supports '
-                                'adapter methylation before conversion. Exact study adapters and primer '
-                                'assignments, linked procedures and the publisher supplement remain open.'))
+    g.add_source_item(SourceItem(
+        'miranda_nuclear_isolation', 'Delegated IMR90 nuclear isolation procedure',
+        'Kelly et al. Methods cite Miranda 2010. Basic Protocol 1 materials and Fig. 21.17.3 '
+        'were located, while applicability of the actual isolation workup remains unchecked.'))
+    g.add_source_item(SourceItem(
+        'native_library_interfaces', 'Historical methylated adapters, end preparation and PCR contacts',
+        'Kelly et al. cite Lister 2009, Kelly 2010 and Berman 2012. Lister Methods Summary '
+        'and Berman support ligation of methylated adapters before conversion. Exact study '
+        'oligos, junctions and precursor-specific PCR contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'original_supplement_and_run_mask', 'Publisher supplement and original IMR90 run acquisition',
+        'The publisher supplement endpoint remains inaccessible. The defining Methods report '
+        '76-base SE and the matching GEO SRX186031 archive reports longer average spots. '
+        'The original cycle mask and occupied sequencing primer remain open.'))
     return g
 
 
@@ -382,7 +391,8 @@ def render_page():
             '<main class="wrap"><h1>NOMe-seq — bulk IMR90 branch</h1>' +
             '<p><a href="01_nome-seq.html">Research notes</a></p>' +
             info('Private incomplete model. Conditional methylation/base classes, not a prediction of nucleosome occupancy or conversion efficiency. '
-                 'GCG origin is ambiguous and source-reported CCG off-target marking is not excluded. '
+                 'The GCG letters illustrate a context class from the source rather than an '
+                 'assigned native insert. GCG origin is ambiguous, and the source reports CCG off-target marking. '
                  'The published Methods describe fragmentation to about 200 bp for a library starting '
                  'with 5 µg. IMR90 GEO GSM1001125 records Covaris to about 150 bp before 5 µg end repair. '
                  'The sequence drawing leaves the fragment length symbolic. '

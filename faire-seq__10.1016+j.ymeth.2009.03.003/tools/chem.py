@@ -1,4 +1,5 @@
 """Source-owned bounded model; no inherited historical library recipe."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -417,7 +418,13 @@ def protocol_graph():
     g.react('denature_reference', 'INFERRED — denature the selected ligation products in PCR',
             S.THERMAL_TREATMENT, ((selected,R.TEMPLATE),(denaturing_heat,R.CONDITION)), (denatured,),
             source=OLIGO_SOURCE,
-            reason='Only one strand is drawn. Both polarities remain in the PCR mixture.')
+            reason='Only the selected strand is used to establish the first checked primer contact.')
+    denatured_mixture = deepcopy(denatured_view)
+    denatured_mixture.strand('opposite original strand', selected.state.strands['bottom'].segs,
+                            label='INFERRED — the other ligated strand after denaturation')
+    g.annotate(DetailView(denatured.id, 'INFERRED — both original strands after denaturation',
+                          'Both ligated polarities remain in the physical PCR mixture.',
+                          state=denatured_mixture))
     reverse_dna = reverse_copy.product('Representative reverse-primer copy')
     first_copy_view = Scene()
     first_copy_view.strand('retained input strand', list(reverse_copy.template),

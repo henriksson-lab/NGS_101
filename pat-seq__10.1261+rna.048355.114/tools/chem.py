@@ -490,12 +490,19 @@ def protocol_graph():
     g.declare_reviewed_scope(('index_primer',), 'Published Supplemental Methods Step 7; '
                              'Epicentre ScriptSeq Index PCR Primers Lit. 312, August 2012, §3.B')
     g.add_source_item(SourceItem(
-        'pending', 'Selected ScriptSeq index, complete library and mixed rT identity',
-        'Published Supplementary Methods Step 6 points to Protocol Exchange 1889 for '
-        'additional cDNA gel information. The retained library follows the local PAT-seq '
-        'instructions. The exact legacy reagent page remains inaccessible. The Epicentre '
-        'reference distinguishes ScriptSeq and TruSeq index-primer flanks but does '
-        'not identify the study’s selected index or occupied first-strand endpoint.'))
+        'page_reagent_delegate', 'Protocol Exchange 1889 gel reagent reference',
+        'Supplementary Methods Step 6 links the exact legacy reagent page. Its contents '
+        'remain inaccessible. The local PAT-seq supplement establishes the gel workup shown.'))
+    g.add_source_item(SourceItem(
+        'splint_rt_identity', 'Chemical identity of the source rT residues',
+        'The Supplementary Methods oligo list prints (rA)(rT)(rC)(rT). The local geometry '
+        'retains the printed base letters. The order record or a source clarification is '
+        'needed to settle the physical residue chemistry.'))
+    g.add_source_item(SourceItem(
+        'indexed_pcr_occupancy', 'Selected ScriptSeq index and the occupied cDNA endpoint',
+        'Supplementary Methods Step 7 identifies ScriptSeq. Epicentre Lit. 312 §3.B '
+        'establishes the family and distinguishes it from TruSeq, while the study-specific '
+        'member and its occupied native cDNA endpoint remain open.'))
     return g
 
 PAGE_FILE = 'pat-seq.html'

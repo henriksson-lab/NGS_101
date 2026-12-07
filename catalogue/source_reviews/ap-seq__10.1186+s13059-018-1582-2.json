@@ -74,6 +74,24 @@
         "locations": "NEB M0309 product page FAQ, question on covalent base modifications; defining AP-seq PMC6284305 Methods 181–183",
         "finding": "Vendor statement concerns covalent modifications on DNA bases. The selected AP-seq tag is attached at an abasic sugar or end intermediate rather than a nucleobase. This FAQ does not determine the fate of the AP-seq tag, the study mixture or the exact library adapter."
       }
+    },
+    {
+      "id": "illumina_hiseq2500_catalog_fc4014002",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html",
+      "source_version": "Illumina HiSeq 2500 high-output catalog, kit FC-401-4002",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "HiSeq 2500 high-output kit catalogue; period Illumina HiSeq System Specifications ordering table identifies FC-401-4002 as the 50-cycle SBS v4 package. It does not disclose sample run settings."
+    },
+    {
+      "id": "geo_gse121005_platform",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE121005",
+      "source_version": "GEO Series GSE121005 submitted study metadata",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Overall design and Platforms name paired 125-base sequencing and GPL11154 HiSeq 2000. Exact instrument and mode for each of the paper’s combined run components remain unknown. Metadata only."
     }
   ],
   "linked_information": {

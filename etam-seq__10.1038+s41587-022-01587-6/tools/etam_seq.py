@@ -381,6 +381,23 @@ def graph_for_control(control):
             (submitted,), changes_molecule=False, source=instrument_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), instrument_source)
     g.declare_reviewed_scope((beads.id, 'library_cleanup', library.id), finishing_source)
+    from seqprimers import TRUSEQ, feature_spans, locate
+    regional_library = Construct(submitted.state.strands['top'].segs,
+                                 name='Submitted representative eTAM-seq library interval')
+    read2 = TRUSEQ['R2']
+    local_hit = locate(regional_library, read2)
+    if local_hit is None or local_hit.free5:
+        raise ValueError('The canonical Read 2 reference should match the retained arm')
+    identifier, = feature_spans(regional_library, (read2,), {read2.role: 6})
+    if (identifier.feature.id, identifier.cycle_start, identifier.cycle_end) != ('etam_random_identifier', 1, 6):
+        raise ValueError('The conditional Read 2 start must match the six-base identifier')
+    g.annotate(DetailView(
+        submitted.id, 'INFERRED — conditional Read 2 start at the six-base identifier',
+        'The canonical Read 2 primer matches this retained library interval in full. '
+        'The computed first six bases are the adapter UMI, consistent with the paper’s '
+        'processing. This interval does not assign the actual run primer or cycle mask.',
+        state=regional_library,
+    ))
     deposited_reads = tuple(
         DepositedReadLayout(
             run, (('Read 1', 60), ('Read 2', 160)),

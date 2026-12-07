@@ -27,11 +27,11 @@ c('Repeated display spines do not inflate unique coverage',measure(visible+visib
 c('SVG/CSS words do not masquerade as prose',measure('<style>word '*100+'</style>'+visible)['visible_words'],0)
 c('Final-state diagrams alone are not reaction steps',measure('<svg>'+row()+'</svg>')['visible_steps'],0)
 
-def rendered_reaction_rows(rows):
+def rendered_reaction_rows(rows, *, reference=False):
     state = MolecularState('Template', tuple(rows))
     workflow = Workflow(state, track_graph=False)
     workflow.reactions.append(Reaction('Carry the displayed strand', state, state))
-    return workflow_panel(workflow)
+    return workflow_panel(workflow, reference=reference)
 
 def rendered_reaction(segments):
     scene = Scene()
@@ -47,6 +47,14 @@ c('Placeholder breaks a run between two known fragments',
 c('Known sequence adjacent to a placeholder still passes publication',
   has_sequence_step(rendered_reaction([Segment('known 5′ end', 'ACT'),
                                       Segment('unknown', 'AAAA', placeholder=True)])), True)
+assay = Scene()
+assay.strand('assay primer', [Segment('known primer', 'ACGTACGT')])
+assay_markup = rendered_reaction_rows(assay.rows(), reference=True)
+symbolic_route = rendered_reaction([Segment('unassigned library', 'XXXX', placeholder=True)])
+c('A visible reference assay next to a symbolic workflow cannot pass publication',
+  has_sequence_step(symbolic_route + assay_markup), False)
+c('A visible reference assay still contributes to presentation metrics',
+  measure(assay_markup)['visible_sequence_steps'], 1)
 scene = Scene()
 scene.strand('host', [Segment('known two-base end', 'AC')])
 scene.strand('guest', [Segment('guest placeholder', 'AAAA', placeholder=True)], label='', at=20)

@@ -173,3 +173,5 @@ the proposed 16-base UMI interval. It does not identify the
 loaded sequencing primer or establish index acquisition.
 [GEO sample GSM5211026](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5211026)
 · [ENA run SRR14068615](https://www.ebi.ac.uk/ena/browser/view/SRR14068615)
+
+The selected v2 direct-index view distinguishes DASH complex assembly from exposure of the plate pool. A conditional internal regional interval is carried into the post-DASH pool when its insert avoids cleavage and passes the Pippin selection. The complete indexed strand and the loaded Read 1 primer remain unresolved. The original human rRNA DASH method supports the assembly distinction. [Gu et al. 2016](https://doi.org/10.1186/s13059-016-0904-5).

@@ -470,16 +470,36 @@ def full_v2_graph():
                 (pooled_plate,), changes_molecule=False, source=SOURCE)
         p = pooled_plate
         p=clean(key+'_pool_cleanup',p,'0.8x')
-        guides=inp(key+'_guides','Actual source guideRNA/tracrRNA allocations for45S+rRNA targets; TableS1 identities, whole orders/selected dose unassembled',K.OLIGO)
-        cas=inp(key+'_cas9','Source Cas9 allocation; main guide/tracrRNA/Cas9 ratio wording retained without new stoichiometry',K.CATALYST)
-        cb=inp(key+'_cas9_buffer','Source1xCas9 buffer in actual plate-pool reaction',K.CONDITION)
-        p=op(key+'_dash','Main selected DASH37°C1h; cut and uncut DNA remain physically together',p,((guides,R.STRUCTURAL),(cas,R.CATALYST),(cb,R.CONDITION)),S.DIGESTION)
+        guides = inp(key+'_guides','DASH guide RNA pool targeting 45S pre-rRNA and other abundant transcripts', K.OLIGO)
+        tracr = inp(key+'_tracr','Source tracrRNA contribution to the DASH complexes', K.OLIGO)
+        cas = inp(key+'_cas9','Source Cas9 allocation', K.CATALYST)
+        active = g.product(key+'_dash_complexes', 'Assembled DASH guide–tracrRNA–Cas9 complexes',
+                           K.CATALYST)
+        assembly = key + '_assemble_dash'
+        g.react(assembly, 'Assemble the guide RNAs and tracrRNA with Cas9 before adding the library',
+                S.BINDING, ((guides, R.TEMPLATE), (tracr, R.STRUCTURAL), (cas, R.CATALYST)),
+                (active,), source=SOURCE)
+        g.declare_reviewed_scope((tracr.id, assembly), SOURCE)
+        cb = inp(key+'_cas9_buffer','Source 1× Cas9 buffer in the plate-pool reaction', K.CONDITION)
+        survivor = Scene()
+        survivor.strand('copy', p.state.strands['copy'].segs[1:-1],
+                        label='INFERRED — internal region of a surviving library class')
+        survivor.note('copy', 'Retention requires an insert that avoids DASH cleavage and passes size selection. '
+                      'The founding primer ends and complete indexed assembly are outside this regional view.')
+        p=op(key+'_dash','INFERRED — DASH leaves cleaved and uncleaved library classes in the same tube',
+             p,((active,R.CATALYST),(cb,R.CONDITION)),S.DIGESTION,state=survivor)
         pk=inp(key+'_proteinase_supply','Actual source proteinase K allocation',K.CATALYST)
-        p=op(key+'_proteinase','Main selected proteinase K50°C15min; protein breakdown does not physically remove products',p,((pk,R.CATALYST),),S.DEPROTEINIZATION)
+        p=op(key+'_proteinase','Inactivate Cas9 with proteinase K before physical cleanup',
+             p,((pk,R.CATALYST),),S.DEPROTEINIZATION,state=survivor)
         p=clean(key+'_dash_cleanup',p,'1.2x')
-        gel=inp(key+'_pippin','Actual source2percent Pippin gel selection210–600bp',K.SELECTION)
-        kept=g.product(key+'_size_kept','Size-selected DNA from actual plate pool',K.MOLECULAR);reject=g.product(key+'_size_removed','Physical size-selection rejects',K.WASTE)
-        g.react(key+'_size_select','Pippin210–600bp physical selection',S.CLEANUP,((p,R.TEMPLATE),(gel,R.SELECTION)),(kept,reject));g.discard(reject,'Actual size-selection fraction.');p=kept
+        gel=inp(key+'_pippin','Actual source 2% Pippin gel selection of 210–600 bp',K.SELECTION)
+        kept=g.product(key+'_size_kept','Size-selected DNA from actual plate pool',
+                       K.MOLECULAR,state=survivor,inferred=True)
+        reject=g.product(key+'_size_removed','Physical size-selection rejects',K.WASTE)
+        g.react(key+'_size_select','Pippin 210–600 bp physical selection',S.SELECTION,
+                ((p,R.TEMPLATE),(gel,R.SELECTION)),(kept,reject),changes_molecule=False)
+        g.discard(reject,'Actual size-selection fraction.')
+        p=kept
         fragment_qc = g.product(key+'_fragment_qc', 'Fragment Analyzer capillary electrophoresis aliquot', K.QC)
         quantification = g.product(key+'_qpcr', 'KAPA qPCR quantification aliquot', K.QC)
         remaining = g.product(key+'_qc_remainder', 'Plate pool remaining for normalization', p.kind, state=p.state)
@@ -522,13 +542,14 @@ def full_v2_graph():
         'Retention of the interval through DASH depends on whether the insert is targeted.',
         state=example_pool.state,
     ))
-    pool = g.product('eight_plate_pool', 'Physical pool of equal volumes from eight plate pools', K.LIBRARY)
+    pool = g.product('eight_plate_pool', 'Physical pool of equal volumes from eight plate pools',
+                     K.LIBRARY, state=finished[0].state, inferred=True)
     g.react('eight_plate_pooling', 'Mix the eight normalized plate-pool aliquots', S.POOL,
             tuple((p, R.TEMPLATE) for p in finished), (pool,), changes_molecule=False, source=SOURCE)
     phix = inp('phix', 'Independent PhiX control library', K.LIBRARY)
     phix = select('phix_aliquot', phix, 'PhiX contribution spiked in at the reported nominal 10%')
     with_control = g.product('phix_mix_product', 'Study DNA libraries and independent PhiX control',
-                             K.LIBRARY)
+                             K.LIBRARY, state=pool.state, inferred=True)
     g.react('phix_mix', 'Spike PhiX control into the sequencing pool', S.POOL,
             ((pool, R.TEMPLATE), (phix, R.TEMPLATE)), (with_control,),
             changes_molecule=False, source=SOURCE)

@@ -265,8 +265,10 @@ def protocol_graph():
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
  amplified_reference = legacy_pe_amplicon_reference(insert.segments[0])
+ library_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
- amplified_view.strand("co-present material", [role("Other CAP PCR and carryover species")])
+ amplified_view.strand("original CAP template", recovered.state.strands["DNA"].segs,
+                       label="Representative original adapter-bearing strand in the PCR mixture")
  amplified = g.product("amplified", "CAP PCR mixture with a conditional amplified strand pair",
                        M.MOLECULAR, state=amplified_view, chemical_state=amplified_reference, inferred=True)
  g.react("library_pcr", "INFERRED product view — amplify the recovered adapter-ligated DNA", K.PCR,
@@ -293,7 +295,7 @@ def protocol_graph():
  binding = g.input("pcr_binding_buffer", "QIAquick Buffer PB", M.CONDITION,
                    inferred=True, source=qiaquick)
  bound = g.product("column_bound_pcr", "Amplified library retained on the column", M.MOLECULAR,
-                   state=amplified.state, inferred=True)
+                   state=library_view, inferred=True)
  flowthrough = g.product("pcr_flowthrough", "Separated binding flow-through", M.WASTE)
  g.react("bind_pcr", "INFERRED kit reference — bind the amplified DNA to the QIAquick column",
          K.AFFINITY_CAPTURE, ((amplified, I.TEMPLATE), (column, I.SELECTION),

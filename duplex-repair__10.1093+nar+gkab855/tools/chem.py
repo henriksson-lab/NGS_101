@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, revcomp, workflow_panel
+from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, panel, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
@@ -117,18 +117,12 @@ def ddpcr_contact_scene(index):
 
 
 def _ddpcr_assay_panel():
-    primers = Scene()
-    for i, sequence in enumerate(DDPCR_ASSAY_PRIMERS, 1):
-        primer = Segment(f"Published assay primer {i}", sequence)
-        primers.strand(f"p{i}", [primer], label=primer.name)
-    assay = Workflow(MolecularState("Published conversion-assay primers", tuple(primers.rows())),
-                     track_graph=False)
-    contacts = tuple(row for i in (1, 2) for row in ddpcr_contact_scene(i).rows())
-    assay.react("INFERRED — assay primers contact flanking adapter regions", contacts,
-                name="Separate local primer footprints",
-                note="Supplementary Text, Quantification of library conversion efficiency by ddPCR. "
-                     "The exact amplicon and contact placement on the full adapter are unassigned.")
-    return workflow_panel(assay)
+    return "".join(
+        panel(ddpcr_contact_scene(i).rows(),
+              caption=f"INFERRED — local contact for published ddPCR primer {i}. "
+                      "Placement on the full adapter is unassigned.")
+        for i in (1, 2)
+    )
 
 
 TOPOLOGY_PANELS = (("Library conversion assay (separate ddPCR experiment)", _ddpcr_assay_panel()),)
@@ -337,7 +331,16 @@ def protocol_graph():
     graph.react("pool", "Pool quantified libraries for sequencing", StepKind.POOL,
                 ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
                 (library,), changes_molecule=False)
-    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+    platform = graph.input(
+        "clinical_run_program", "HiSeq 2500 rapid 100 bp paired-end or HiSeq X 151 bp paired-end",
+        MaterialKind.CONDITION, source=clinical_source)
+    submitted = graph.product("submitted_library", "Clinical library pool at sequencing submission",
+                              MaterialKind.LIBRARY, state=library.state, source=clinical_source)
+    graph.react("submit_clinical_pool", "Submit the clinical library pool for paired-end sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=clinical_source)
+    graph.declare_reviewed_scope((platform.id, "submit_clinical_pool", submitted.id), clinical_source)
+    graph.sequence(submitted, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
         limitation="HiSeq 2500 rapid run (100 bp paired-end) or HiSeq X (151 bp paired-end) is reported, but custom adapter and sequencing-primer bases are unavailable, so read starts and UMI cycles are not derived."))
     graph.declare_reviewed_scope((
         "damaged_dna", "lesion_enzymes", "lesion_excision", "blunting_enzymes", "fill_atp", "fill_dntps",

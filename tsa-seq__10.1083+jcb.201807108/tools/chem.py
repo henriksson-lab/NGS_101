@@ -224,11 +224,18 @@ def protocol_graph():
       label='INFERRED — representative amplified DNA duplex')
   product_view.strand('adapter index', [INDEX_ROLE],
                       label='Source six-base adapter barcode; position unassigned')
-  # The PCR leaves amplified DNA and its original templates in the same tube.
+  # Preserve the input duplex separately from the copies until cleanup.
   pcr_mixture = deepcopy(product_view)
-  pcr_mixture.strand('reaction companions',
-                     [role('Original DNA, carrier and possible nonamplified classes')],
-                     label='Co-present material before cleanup')
+  original_top = ligation_eluate.state.strands['top'].segs
+  original_bottom = ligation_eluate.state.strands['bottom'].segs
+  original_label = 'Original ligated template interior'
+  pcr_mixture.strand('original top', original_top, label=original_label)
+  pcr_mixture.anneal('original bottom', original_bottom, to='original top',
+                    pair=(original_bottom[0].name, original_top[0].name),
+                    label=original_label)
+  if is_carrier:
+   carrier_strand = ligation_eluate.state.strands['glycogen']
+   pcr_mixture.strand('glycogen', carrier_strand.segs, label=carrier_strand.label)
   lib = g.product(key+'_library', key + ' PCR products and co-present reaction material',
                    MaterialKind.LIBRARY, state=pcr_mixture, inferred=True)
   g.react(key+'_pcr', 'Amplify the recovered ' + key + ' ligation (8–16 cycles)', StepKind.PCR,

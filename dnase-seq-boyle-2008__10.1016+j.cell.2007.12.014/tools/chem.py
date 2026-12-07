@@ -320,8 +320,12 @@ def protocol_graph():
     g.annotate(DetailView(adapted.id, 'INFERRED — linker II contact on the first daughter',
                           later_contact.statement, state=later_contact.rows()))
     amplicon = amplicon_reference(first_contact)
-    amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
-                          state=Scene.duplex(list(amplicon), label=amplicon.name),
+    library_duplex = Scene.duplex(list(amplicon), label=amplicon.name)
+    pcr_mixture = Scene.duplex(list(amplicon), label=amplicon.name)
+    pcr_mixture.strand('original linker-bearing region', list(native_projection),
+                       label='INFERRED — representative original template retained in the PCR mixture')
+    amplified = g.product('amplified', 'Linker-PCR mixture with an original template and copies',
+                          K.MOLECULAR, state=pcr_mixture,
                           chemical_state=amplicon, inferred=True)
     g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers',
             S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
@@ -337,7 +341,7 @@ def protocol_graph():
     gel = g.input('page_selection_gel', 'Source PAGE separation matrix', K.SELECTION,
                   source=page_source)
     selected_band = g.product('page_selected_band', 'PCR library material selected from PAGE',
-                              K.MOLECULAR, state=amplified.state,
+                              K.MOLECULAR, state=library_duplex,
                               chemical_state=amplified.chemical_state, inferred=True)
     excluded = g.product('page_excluded_fraction', 'Gel fractions outside the selected material',
                          K.WASTE)
