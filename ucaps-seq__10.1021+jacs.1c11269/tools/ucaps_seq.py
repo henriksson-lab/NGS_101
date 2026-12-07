@@ -128,7 +128,7 @@ def indexed_library_reference(adapted):
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=AUTHORITY, representation="published_instance")
-    sample = graph.input("cell_sample", "Mammalian cell preparation for genomic DNA isolation",
+    sample = graph.input("cell_sample", "HeLa cell preparation for genomic DNA isolation",
                          K.BIOLOGICAL, primary=True)
 
     def convert(key, label, material, kind, extra=(), state=None, *, inferred=False, **options):
@@ -170,7 +170,12 @@ def protocol_graph():
     sonication = graph.input("sonication", "Physical sonication", K.CONDITION)
     end_prep = graph.input("end_prep_mix", "NEBNext Ultra II End Prep mix", K.CATALYST)
     sheared = convert("shear", "Sonicate the genomic DNA", dna, S.FRAGMENTATION, ((sonication, R.CONDITION),))
-    purified = cleanup("fragment_cleanup", "Recover sheared DNA after bead cleanup", sheared)
+    shear_source = "Published Supporting Information, Ucaps-seq library preparation, p. 9."
+    fragment_beads = graph.input("fragment_beads", "Equal volume of DNA FragSelect XP Magnetic Beads",
+                                 K.SELECTION, source=shear_source)
+    purified = cleanup("fragment_cleanup", "Recover sheared DNA after DNA FragSelect XP cleanup",
+                       sheared, extra=((fragment_beads, R.SELECTION),))
+    graph.declare_reviewed_scope((fragment_beads.id,), shear_source)
     repaired = convert("end_repair", "Repair the sheared fragment ends", purified, S.END_REPAIR,
                        ((end_prep, R.CATALYST),),
                        state=Scene.duplex((INSERT,), label="Selected repaired duplex"))

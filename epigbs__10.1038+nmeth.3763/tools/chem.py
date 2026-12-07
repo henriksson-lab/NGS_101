@@ -270,27 +270,45 @@ def protocol_graph():
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
-    ready_mix = g.input('pcr_reagent', '5 µL KAPA HiFi HotStart Uracil+ ReadyMix',
-                        K.MOLECULAR, source=LAB_PROTOCOL)
-    enzyme = g.product('pcr_polymerase', 'Uracil-tolerant polymerase in the same ReadyMix', K.CATALYST)
-    dntps = g.product('pcr_dntps', 'dNTPs in the same ReadyMix', K.MOLECULAR)
-    buffer = g.product('pcr_buffer', 'Buffer in the same ReadyMix', K.CONDITION)
-    g.react('pcr_ready_mix', 'Identify the co-present ReadyMix contributions', S.GENERIC,
-            ((ready_mix, R.TEMPLATE),), (enzyme, dntps, buffer),
-            source=LAB_PROTOCOL + '; KAPA HiFi HotStart Uracil+ ReadyMix technical data sheet, p. 2',
-            changes_molecule=False)
-    amplified=g.product('amplified','New PCR descendants, original converted molecules, unextended primers and other reaction companions; no faithful inheritance of synthetic methyl marks asserted',K.MOLECULAR)
-    g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST),(dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
+    aliquots = tuple(g.product(f'pcr_aliquot_{number}', f'1 µL converted DNA for PCR tube {number}',
+                               K.MOLECULAR, state=x.state)
+                     for number in range(1, 5))
+    remainder = g.product('untransferred_converted_dna', 'Unassigned remainder of the converted eluate',
+                          K.MOLECULAR, state=x.state)
+    g.react('allocate_replicate_pcr', 'Allocate four aliquots from the same converted species pool',
+            S.SPLIT, ((x, R.TEMPLATE),), (*aliquots, remainder),
+            changes_molecule=False, source=LAB_PROTOCOL)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'The companion protocol does not assign remaining eluate to the final library.'))
+    g.declare_reviewed_scope(('allocate_replicate_pcr',), LAB_PROTOCOL + ', step 15')
+    products = []
+    geometry = PCRGeometry.unavailable(
         x.state,
         reason='On the conditionally reconstructed converted A-to-B strand, the printed PE-PCR 2 order '
         'pairs to the retained B-side arm. The PE-PCR 1 reference uses its daughter. '
-        'The native recovered population and complete products remain unresolved.'), source=LAB_PROTOCOL)
-    # The source recipe pools the selected PCR with three independent like reactions.
-    peers = g.input('peer_pcr_products', 'Products of the other three species-pool PCR reactions',
-                    K.MOLECULAR, source=LAB_PROTOCOL)
+        'The native recovered population and complete products remain unresolved.')
+    for number, aliquot in enumerate(aliquots, 1):
+        key = 'pcr' if number == 1 else f'pcr_{number}'
+        ready_mix = g.input(key + '_reagent', f'5 µL KAPA HiFi HotStart Uracil+ ReadyMix for tube {number}',
+                            K.MOLECULAR, source=LAB_PROTOCOL)
+        enzyme = g.product(key + '_polymerase', 'Polymerase from that aliquot', K.CATALYST)
+        dntps = g.product(key + '_dntps', 'dNTPs from that aliquot', K.MOLECULAR)
+        buffer = g.product(key + '_buffer', 'Buffer from that aliquot', K.CONDITION)
+        g.react(key + '_ready_mix', 'Identify the co-present ReadyMix contributions', S.GENERIC,
+                ((ready_mix, R.TEMPLATE),), (enzyme, dntps, buffer),
+                source=LAB_PROTOCOL + '; KAPA HiFi HotStart Uracil+ ReadyMix technical data sheet, p. 2',
+                changes_molecule=False)
+        amplified = g.product('amplified' if number == 1 else f'amplified_{number}',
+                              f'PCR descendants and reaction companions in tube {number}', K.MOLECULAR)
+        g.react(key, f'Amplify converted DNA in species PCR tube {number}', S.PCR,
+                ((aliquot, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
+                 (enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
+                (amplified,), geometry=geometry, source=LAB_PROTOCOL)
+        products.append(amplified)
+        g.declare_reviewed_scope((ready_mix.id, key + '_ready_mix', key), LAB_PROTOCOL + ', step 15')
     amplified_pool = g.product('replicate_pcr_pool', 'Per-species pool of PCR products', K.MOLECULAR)
     g.react('pool_replicate_pcr', 'Pool the four per-species PCR products', S.POOL,
-            ((amplified, R.TEMPLATE), (peers, R.TEMPLATE)), (amplified_pool,), source=LAB_PROTOCOL)
+            tuple((product, R.TEMPLATE) for product in products), (amplified_pool,), source=LAB_PROTOCOL)
     concentration = g.product('qubit_fraction', 'Post-PCR aliquot for Qubit dsDNA HS', K.MOLECULAR)
     size_sample = g.product('bioanalyzer_fraction', 'Post-PCR aliquot for Bioanalyzer', K.MOLECULAR)
     reserve = g.product('species_library', 'Retained species library for the sequencing pool',
@@ -316,7 +334,7 @@ def protocol_graph():
             S.POOL, ((reserve, R.TEMPLATE), (other_libraries, R.TEMPLATE), *outcomes),
             (sequencing_pool,), source=LAB_PROTOCOL)
     g.declare_reviewed_scope(
-        (peers.id, 'pool_replicate_pcr', 'allocate_library_qc', 'qubit_assay', 'qubit_measure',
+        ('pool_replicate_pcr', 'allocate_library_qc', 'qubit_assay', 'qubit_measure',
          'bioanalyzer_assay', 'bioanalyzer_measure', 'other_libraries',
          'pool_sequencing_libraries', sequencing_pool.id),
         LAB_PROTOCOL + ', steps 15–20; optional nano-run feedback outside this graph',
@@ -377,7 +395,11 @@ def selftest():
     for k in ('A','B'):adapter(k) # Scene validates both barcode and fixed-body pairing.
     g=protocol_graph()
     c('repair precedes conversion',g.steps['reserve_for_conversion'].inputs[0].material,'repaired')
-    c('post-conversion original population remains PCR template',g.steps['pcr'].inputs[0].material,'pre_pcr_workup_product')
+    c('post-conversion eluate supplies the four PCR aliquots',
+      g.steps['allocate_replicate_pcr'].inputs[0].material,'pre_pcr_workup_product')
+    c('All four reaction products feed the species pool',
+      tuple(g.producer_of(port.material).id for port in g.steps['pool_replicate_pcr'].inputs),
+      ('pcr', 'pcr_2', 'pcr_3', 'pcr_4'))
     c('unreviewed geometry prevents finished promotion',bool(g.publication_problems()),True)
     src=Source(sources_root()/'epigbs__10.1038+nmeth.3763'/'nmeth.3763_41592_2016_BFnmeth3763_MOESM158_ESM.pdf.txt','PublishedSI FigS9p11 original rendered; source chemical operation, not absence evidence')
     if have(c,src,label='published SI'):

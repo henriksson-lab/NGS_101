@@ -276,8 +276,10 @@ def protocol_graph():
                              MaterialKind.OLIGO, inferred=True, source=bead_guide)
     polymerase = graph.input("solid_emulsion_polymerase", "Guide-reference AmpliTaq Gold DNA Polymerase",
                              MaterialKind.CATALYST, inferred=True, source=bead_guide)
+    copied_template = role("Bead-bound P1-to-P2 template; sequence and contacts unassigned")
+    bead_template = molecule("Reference bead-bound DNA", (copied_template,))
     emulsion = graph.product("solid_emulsion_product", "Emulsion with templated and untemplated beads",
-                             MaterialKind.MOLECULAR, state=retained.state)
+                             MaterialKind.MOLECULAR, state=bead_template, inferred=True)
     graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
                 StepKind.PCR, ((retained, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
                                (beads, InputRole.SELECTION), (primer_one, InputRole.STRUCTURAL),
@@ -312,8 +314,14 @@ def protocol_graph():
                              MaterialKind.CATALYST)
     end_dutp = graph.input("solid_end_dutp", "Guide-reference dUTP end-modification supply",
                            MaterialKind.MOLECULAR)
+    modified_template = Scene()
+    modified_template.strand(
+        "Bead-bound source reference",
+        [copied_template, Segment("Terminal deoxyuridine", "U", inferred=True)],
+        label="Guide-reference 3′ dU on the bead-bound template",
+    )
     library = graph.product("library", "Bead-amplified SOLiD mate-pair sequencing preparation",
-                            MaterialKind.LIBRARY, state=retained.state)
+                            MaterialKind.LIBRARY, state=modified_template, inferred=True)
     graph.react("solid_end_modify", "INFERRED — modify bead-bound template ends for deposition",
                 StepKind.TAILING, ((retained, InputRole.TEMPLATE),
                                    (end_enzyme, InputRole.CATALYST),
@@ -324,9 +332,9 @@ def protocol_graph():
          "solid_enrich", "solid_end_enzyme", "solid_end_dutp", "solid_end_modify"), bead_guide)
     deposition_source = 'Applied Biosystems SOLiD 3 Plus Instrument Operation Guide PN 4442357A, chapter 2'
     chosen_beads = graph.product("solid_selected_beads", "Guide-reference bead aliquot selected for deposition",
-                                 MaterialKind.MOLECULAR, inferred=True)
+                                 MaterialKind.MOLECULAR, state=library.state, inferred=True)
     unused_beads = graph.product("solid_stored_beads", "Remaining prepared beads in the guide workflow",
-                                 MaterialKind.MOLECULAR, inferred=True)
+                                 MaterialKind.MOLECULAR, state=library.state, inferred=True)
     graph.react("solid_allocate_beads", "INFERRED — allocate prepared beads for slide deposition",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (chosen_beads, unused_beads),
                 changes_molecule=False, source=deposition_source)
@@ -335,7 +343,7 @@ def protocol_graph():
     slide = graph.input("solid_slide", "Deposition chamber and sequencing slide",
                         MaterialKind.CONDITION, inferred=True, source=deposition_source)
     loaded = graph.product("solid_sequencing_slide", "Guide-reference slide carrying prepared mate-pair beads",
-                           MaterialKind.LIBRARY, inferred=True)
+                           MaterialKind.LIBRARY, state=chosen_beads.state, inferred=True)
     graph.react("solid_deposit_beads", "INFERRED — deposit prepared beads onto the sequencing slide",
                 StepKind.GENERIC, ((chosen_beads, InputRole.TEMPLATE), (slide, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=deposition_source)

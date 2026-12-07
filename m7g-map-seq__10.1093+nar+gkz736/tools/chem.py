@@ -11,7 +11,6 @@ from page import head, info
 from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import AnnotationSlot, DetailView, Highlight, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
-from protocol_handoff import declare_input_origin
 from protocol_model import role
 from protocol_views import render_annotations
 
@@ -49,15 +48,26 @@ def primer_site(retained):
 
 def protocol_graph():
     g = ProtocolGraph("m7G-MaP-seq — private human small-RNA component", authority=ARTICLE)
-    untreated = g.input("input_total_rna", "Isolated HeLa total RNA selected for the small-RNA library",
-                        K.MOLECULAR, primary=True, source=ARTICLE)
-    declare_input_origin(g, untreated, stage="Selected HeLa total RNA before the reported reduction",
-                         source=ARTICLE,
-                         version="Enroth et al., Nucleic Acids Research 47:e126 (2019), p. 3",
-                         limitation="Small RNA library preparation identifies total RNA with RIN ≥9.8 "
-                         "as the treatment input. The mock comparison, exact integrated fragmentation "
-                         "boundary and separate regular RNA library are outside this graph.",
-                         title="Enroth et al. published m7G-MaP-seq", url=ARTICLE)
+    preparation = ARTICLE + " Published Methods, Cell culture and RNA isolation and DNase treatment, p. 2"
+    cells = g.input("hela_cells", "HeLa cells for the selected human library",
+                    K.MOLECULAR, primary=True, source=preparation)
+    trizol = g.input("trizol", "Invitrogen TRIzol (15596026)", K.CONDITION,
+                     source=preparation)
+    extracted = g.product("extracted_hela_rna", "Extracted HeLa total RNA", K.MOLECULAR)
+    g.react("extract_hela_rna", "Extract total RNA using the cited TRIzol preparation",
+            S.EXTRACTION, ((cells, R.TEMPLATE), (trizol, R.CONDITION)), (extracted,),
+            source=preparation)
+    dnase = g.input("rnase_free_dnase", "Qiagen RNase-Free DNase Set (79254)",
+                    K.CATALYST, source=preparation)
+    untreated = g.product("input_total_rna", "DNase-treated HeLa total RNA selected at RIN ≥9.8",
+                          K.MOLECULAR)
+    g.react("digest_residual_dna", "DNase-treat the isolated RNA",
+            S.DIGESTION, ((extracted, R.TEMPLATE), (dnase, R.CATALYST)), (untreated,),
+            source=preparation,
+            reason="The small-RNA library accepts total RNA with RIN ≥9.8. The Bioanalyzer "
+                   "assay assesses the preparation without becoming library input.")
+    g.declare_reviewed_scope((cells.id, trizol.id, "extract_hela_rna", dnase.id,
+                              "digest_residual_dna"), preparation)
     treatment_source = ARTICLE + " Methods, Small RNA library preparation and NaBH₄ reduction"
     reductant = g.input("borohydride", "Source sodium borohydride reductant", K.MOLECULAR,
                         source=treatment_source)
@@ -254,7 +264,9 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         "human_small_rna_source_completion",
         "Human small-RNA upstream preparation and historical library assembly",
-        "The selected library component starts from isolated total RNA. Exact upstream preparation remains open. GEO GSM3450081 (BioSample SAMN10342740) identifies the treated HeLa library. "
+        "Published Methods identify TRIzol and the RNase-Free DNase Set for the selected HeLa total RNA. "
+        "The applicable historical manufacturer procedures remain open. GEO GSM3450081 "
+        "(BioSample SAMN10342740) identifies the treated HeLa library. "
         "The historical kit revision, "
         "sample index members, exact E-Gel lower cutoff and run geometry remain open."))
     return g

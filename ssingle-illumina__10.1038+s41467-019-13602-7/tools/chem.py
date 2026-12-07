@@ -330,10 +330,12 @@ def protocol_graph():
     dna=cleanup(g,'c_tail_clean','Clean poly(C)-tailed DNA with two sample volumes of VAHTS beads; use all 15.2 µl eluate in PCR',stopped,stopped.state)
     forward=g.input('p5g10','source P5G10 primer; HN not an assigned UMI',K.OLIGO,state=molecule('P5G10',tuple(primer_parts('P5G10',P5G10))))
     reverse=g.input('p7t12','source P7T12 primer; VN anchoring, no UMI assignment',K.OLIGO,state=molecule('P7T12',tuple(primer_parts('P7T12',P7T12))))
-    taq=g.input('taq_pcr','Source Tiangen Taq DNA polymerase',K.CATALYST)
     pcr_source = 'Published PMC6925131, Library construction, Methods line 223'
-    nts = g.input('pcr_nts', 'Deoxynucleotides in the assembled PCR', K.MOLECULAR)
-    buffer = g.input('pcr_buffer', 'Buffer in the assembled PCR', K.CONDITION)
+    taq = g.input('taq_pcr', '1 U Tiangen Taq DNA polymerase', K.CATALYST, source=pcr_source)
+    nts = g.input('pcr_nts', '0.4 µL of 10 mM dNTP mix in the 20 µL PCR',
+                  K.MOLECULAR, source=pcr_source)
+    buffer = g.input('pcr_buffer', '1× buffer in the assembled 20 µL PCR',
+                     K.CONDITION, source=pcr_source)
     supplies = ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),
                 (nts,R.STRUCTURAL),(buffer,R.CONDITION))
     def carried_pcr(stage, ports):

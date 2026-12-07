@@ -375,20 +375,22 @@ def protocol_graph():
 
     recovered = recover_reporter(protein, recoveries[0])
     exo = g.input('exonuclease', 'Exonuclease I', K.CATALYST, source=recovery_source)
+    digest_hold = g.input('exonuclease_incubation', '37 °C for 60 min with Exonuclease I',
+                          K.CONDITION, source=recovery_source)
     cleaned = g.product('exo_treated','dsDNA reporter and free-ssDNA digestion mixture',
                         K.MOLECULAR,state=recovered.state)
     exo_buffer = g.input('exonuclease_buffer', 'Exonuclease I reaction buffer',
                          K.CONDITION, source=recovery_source)
     g.react('exo_digest','Digest excess single-stranded DNA',S.DIGESTION,
-            ((recovered,R.TEMPLATE),(exo,R.CATALYST),(exo_buffer,R.CONDITION)),
+            ((recovered,R.TEMPLATE),(exo,R.CATALYST),(exo_buffer,R.CONDITION),(digest_hold,R.CONDITION)),
             (cleaned,), source=recovery_source)
-    heat = g.input('exo_inactivation_heat', 'Study heat inactivation conditions',
+    heat = g.input('exo_inactivation_heat', '80 °C for 20 min after Exonuclease I treatment',
                    K.CONDITION, source=recovery_source)
     stopped = g.product('exo_inactivated', 'Reporter and digest mixture after nuclease inactivation',
                         K.MOLECULAR,state=cleaned.state)
     g.react('exo_inactivate','Heat-inactivate Exonuclease I',S.THERMAL_TREATMENT,
             ((cleaned,R.TEMPLATE),(heat,R.CONDITION)),(stopped,), source=recovery_source)
-    g.declare_reviewed_scope((exo_buffer.id,heat.id,'exo_inactivate'), recovery_source)
+    g.declare_reviewed_scope((exo_buffer.id,digest_hold.id,heat.id,'exo_inactivate'), recovery_source)
     pcr_precursor = recover_reporter(stopped, recoveries[1])
     p5 = g.input('p5_index','Indexed P5 representative primer (Table 6)',K.OLIGO,
                  state=indexed_protein_primer())

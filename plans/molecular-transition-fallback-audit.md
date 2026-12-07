@@ -6777,3 +6777,12 @@ or acquisition setting is supported for the selected study. Scope any
 predecessor mechanism to the evidence that transfers. When a single
 finding contains several dependencies, identify the exact original for
 the next pass and retain any independent publication blocker.
+### Checkpoint 12600 trace the earliest unresolved material handoff
+
+For each candidate, identify the first unresolved physical handoff on the
+selected route. Revisit the primary original or named delegate that can
+settle it. Where two or more downstream steps use the same material,
+carry the source-backed state and its known ends into each actual
+aliquot or operation. Verify a fresh preview and record outstanding
+acquisition separately when it lacks evidence. Prioritize a dependency
+that can change the graph or publication decision.

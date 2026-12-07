@@ -273,14 +273,16 @@ def protocol_graph():
                                    polarity='5-prime', text='5′ phosphate donor')
         adapter = inp(key('cdna_adapter'), '5′phosphorylated N10/core adapter,3′C3 spacer',
                       K.ADAPTER, state=adapter_input)
-        ligase1 = inp(key('ligase1'), 'High-concentration T4 RNA ligase1,25°C overnight', K.CATALYST)
+        ligase1 = inp(key('ligase1'), 'High-concentration T4 RNA ligase 1', K.CATALYST)
+        ligation_hold = inp(key('cdna_ligation_hold'), '25 °C overnight for cDNA adapter ligation',
+                           K.CONDITION)
         adapted_scene = strand_scene(ligated_first_strand(group), mod3='C3 spacer')
         adapted_scene.junction('cdna', 'transcript-derived DNA', 'random molecular barcode',
                                'ligation to cDNA 3′ end')
         adapted = g.product(key('adapted'), 'Selected adapter-ligated first-strand cDNA',
                             K.MOLECULAR, state=adapted_scene)
         react(key('cdna_ligation'), 'Source cDNA3′adapter ligation', S.LIGATION,
-              ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase1, R.CATALYST)), (adapted,), geometry=AdapterLigationGeometry.known(
+              ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase1, R.CATALYST), (ligation_hold, R.CONDITION)), (adapted,), geometry=AdapterLigationGeometry.known(
                   'single-strand', adapter_input, cdna.state,
                   statement='cDNA 3′ hydroxyl attaches to the 5′ phosphorylated adapter.'))
         adapted = cleanup(key('adapted_clean'), adapted, 'Silane-recovered adapted cDNA',
@@ -377,7 +379,7 @@ def protocol_graph():
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer first_copy pcr library_gel select_library_band library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation_hold cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer first_copy pcr library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()

@@ -3,6 +3,15 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "solid_3_plus_bead_preparation_guide",
+      "role": "vendor",
+      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/4442695.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Applied Biosystems SOLiD 3 Plus Templated Bead Preparation Guide PN 4442695A, October 2009",
+      "inspection_scope": "Chapter 2 pp. 8–11, enrichment and terminal transferase reaction. Conditional vendor reference for bead-bound material and 3′ dU modification. The defining Methods do not identify this revision or assign its native adapter and primer occupancies."
+    },
+    {
       "id": "solid_3_mate_pair_comparator",
       "role": "vendor",
       "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/4407413b.pdf",

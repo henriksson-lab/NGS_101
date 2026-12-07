@@ -162,14 +162,16 @@ def protocol_graph():
                     StepKind.TAILING,
                     ((recovered, InputRole.TEMPLATE), (tail, InputRole.CATALYST),
                      (datp, InputRole.STRUCTURAL)), (tailed,), source=KIT_GUIDE)
-        def recover(suffix, material, label_text, *, kind=MaterialKind.MOLECULAR):
-            selection = graph.input(name + suffix + '_selection', label_text, MaterialKind.SELECTION)
-            kept = graph.product(name + suffix, label_text, kind, state=material.state)
+        def recover(suffix, material, label_text, *, source=KIT_GUIDE, kind=MaterialKind.MOLECULAR):
+            selection = graph.input(name + suffix + '_selection', label_text,
+                                    MaterialKind.SELECTION, source=source)
+            kept = graph.product(name + suffix, label_text, kind, state=material.state,
+                                 source=source)
             waste = graph.product(name + suffix + '_removed', 'Separated preparation fraction',
                                   MaterialKind.WASTE)
             graph.react(name + suffix + '_cleanup', label_text, StepKind.CLEANUP,
                         ((material, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
-                        (kept, waste))
+                        (kept, waste), source=source)
             graph.discard(waste, 'Physical cleanup documented by the study or kit guide.')
             return kept
 
@@ -191,7 +193,7 @@ def protocol_graph():
                         statement="Illustrative legacy Genomic DNA fork and source dA/dT contact. "
                                   "Historical study lot, opposite end and complete product remain unresolved."),
                     source=KIT_GUIDE)
-        gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band')
+        gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band', source=SOURCE)
         primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1 (1000537)', MaterialKind.OLIGO,
                               state=Construct([Segment('Legacy primer 1.1', TRUSEQ_P5_FULL, inferred=True)]),
                               inferred=True, source=OLIGO_REFERENCE)

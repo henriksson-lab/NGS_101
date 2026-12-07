@@ -274,7 +274,22 @@ def protocol_graph():
        'Two separated strand classes with covalently linked native and copy intervals',
        state=linked_strands(bridge_umis, annealed=False, protected=True))
     op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products(bridge_umis))
-    clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
+    clean('converted_clean', 'Purify converted DNA with 0.75× AMPure XP and elute in 16 µL')
+    conversion_handoff = g.input(
+        'converted_pcr_volume', 'Reported PCR input: 20 µL converted library',
+        K.CONDITION, source='Published Library amplification Methods, PMC12135180 line 95')
+    pcr_template = g.product(
+        'converted_pcr_template', 'Converted DNA carried from the eluate into PCR',
+        K.MOLECULAR, state=x.state)
+    g.react('allocate_converted_pcr_template', 'Carry the recovered converted DNA into PCR',
+            S.GENERIC, ((x, R.TEMPLATE), (conversion_handoff, R.CONDITION)), (pcr_template,),
+            changes_molecule=False, source=conversion_handoff.source,
+            reason='The supplement reports a 16 µL eluate. The main Methods report 20 µL into '
+                   'PCR. An intervening volume adjustment is unassigned.')
+    g.declare_reviewed_scope((conversion_handoff.id, 'allocate_converted_pcr_template'),
+                             'Published Supplementary Methods, APOBEC deamination, line 24, '
+                             'and Library amplification Methods, PMC12135180 line 95.')
+    x = pcr_template
     primer_source = 'Roche KAPA KR0408 v8.17, pp. 1–2 and 5, KK2623 (07958994001)'
     primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix',
                          K.MOLECULAR, source=primer_source)
@@ -405,7 +420,7 @@ def selftest():
     c('USERafterligationcleanup',g.steps['user'].inputs[0].material,'ligation_clean_kept')
     c('Phi29usesUSERproduct',g.steps['copy'].inputs[0].material,'user_product')
     c('Oxidationbeforedeamination',g.steps['denature'].inputs[0].material,'oxidation_clean_kept')
-    c('PCRusesconvertedDNA',g.steps['pcr'].inputs[0].material,'converted_clean_kept')
+    c('PCRusesconvertedDNA',g.steps['pcr'].inputs[0].material,'converted_pcr_template')
     c('QCisindependent',g.terminals['agilent_assay'].disposition,Disposition.QC)
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
     c.report()

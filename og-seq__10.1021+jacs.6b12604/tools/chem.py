@@ -98,7 +98,7 @@ def _extension_duplex(*, ligated=False, incoming=None):
                "at the truncated 3′ adapter. The genomic 5′ register remains unassigned.")
     if ligated:
         scene.junction("recovered genomic strand", SECOND_STUB.name, genomic_end.name,
-                       "sealed 5′ attachment; junction bases unassigned")
+                       "guide-supported attachment to the recovered strand’s 5′ boundary; junction bases unassigned")
     return scene
 
 def swift_library(g, template):
@@ -160,9 +160,10 @@ def swift_library(g, template):
             S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
                          (buffer, R.CONDITION), (diluent, R.CONDITION)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The Swift guide places 5′ attachment after extension. The copied strand is '
-                'shown paired over an internal genomic window. The adapter termini, terminal '
-                'register of the copy and exact junction bases remain open.',
+                'Swift Protocol Overview places the second truncated adapter at the recovered '
+                'strand’s 5′ end. The extension daughter facilitates ligation and remains '
+                'separate from the sequenced strand. The copied strand is shown paired '
+                'internally. The adapter termini, copy register and exact seal remain open.',
                 ready.state, adapter.state), source=KIT_SOURCE)
     ready = cleanup(g, 'ligation_cleanup', 'Post-ligation SPRI cleanup', ligated, ligated.state)
 

@@ -10,7 +10,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import TRUSEQ_READ1
 from protocol_model import role, molecule
 from protocol_views import render_annotations
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceClaim, SourceDiscrepancy
 from page import head, info
 from pcr import PCRGeometry
 
@@ -320,6 +320,17 @@ def protocol_graph():
                 S.GENERIC, ((product, R.TEMPLATE), (platform, R.CONDITION)), (loaded,),
                 changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((platform.id, branch + '_submit_library', loaded.id), acquisition_source)
+        if branch == 'pre':
+            g.annotate(SourceDiscrepancy(
+                platform.id, 'The article and selected predigestion archive name different instruments',
+                (SourceClaim('Published Methods, Excision-seq library methods', 'Illumina MiSeq or HiSeq 2000'),
+                 SourceClaim('Archive SRR1015389, selected yeast predigestion',
+                             'Illumina Genome Analyzer II')),
+                'Show the archive instrument on the selected predigestion handoff.',
+                'The archive record identifies this specific yeast library.',
+                'The relationship to the broader Methods instrument statement remains open.',
+                slot=AnnotationSlot.AFTER_WORKFLOW,
+            ))
         g.sequence(loaded, SequencingPlan(
             acquired_roles=('Read 1',),
             limitation=f'Single-end Illumina {instrument} in archive run {run}. '

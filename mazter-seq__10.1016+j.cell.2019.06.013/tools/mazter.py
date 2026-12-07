@@ -287,7 +287,12 @@ def protocol_graph():
                                  polarity='5-prime', owner='adapter')
     dna_adapter = g.input('dna_adapter', 'Published 5ILL DNA adapter (5iLL-22 in Methods)',
                           K.ADAPTER, state=dna_adapter_view, source=OLIGO_SOURCE)
-    cdna_ligase = g.input('cdna_ligase', 'T4 RNA ligase 1; 4% DMSO, 1 mM ATP, 21% PEG8000', K.CATALYST)
+    ligation_source = SOURCE + ' STAR Methods, Library preparation.'
+    cdna_ligase = g.input('cdna_ligase', 'T4 RNA Ligase 1 (NEB M0437M)',
+                          K.CATALYST, source=ligation_source)
+    cdna_atp = g.input('cdna_ligation_atp', '1 mM ATP cofactor', K.CONDITION, source=ligation_source)
+    cdna_conditions = g.input('cdna_ligation_conditions', '4% DMSO and 21% PEG8000',
+                              K.CONDITION, source=ligation_source)
     adapted_construct = Construct([*first_strand_regions(), Segment('5ILL DNA', DNA_ADAPTER)],
                                   name='Selected dual-adapter cDNA')
     adapted_view = Scene()
@@ -297,8 +302,10 @@ def protocol_graph():
     adapted = g.product('adapted_cdna', 'Representative cDNA with the second adapter at its 3′ end',
                         K.MOLECULAR, state=adapted_view, chemical_state=adapted_construct, inferred=True)
     g.react('cdna_ligation', 'INFERRED — attach 5iLL-22 to a selected cDNA 3′ end, 23°C for 3 h', S.LIGATION,
-            ((cdna, R.TEMPLATE), (dna_adapter, R.STRUCTURAL), (cdna_ligase, R.CATALYST)), (adapted,),
-            geometry=single_strand_ligation(cdna.state, dna_adapter.state))
+            ((cdna, R.TEMPLATE), (dna_adapter, R.STRUCTURAL), (cdna_ligase, R.CATALYST),
+             (cdna_atp, R.CONDITION), (cdna_conditions, R.CONDITION)), (adapted,),
+            geometry=single_strand_ligation(cdna.state, dna_adapter.state), source=ligation_source)
+    g.declare_reviewed_scope((cdna_atp.id, cdna_conditions.id), ligation_source)
     adapted = cleanup('adapted_clean', adapted, 'Purified dual-adapter cDNA population')
     forward = g.input('pcr_f', 'Published library PCR primer F', K.OLIGO,
                       state=Construct([Segment('PCR F', PCR_F)]), source=OLIGO_SOURCE)

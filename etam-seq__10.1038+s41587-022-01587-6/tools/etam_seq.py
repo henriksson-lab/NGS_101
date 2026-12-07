@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 import illumina as il
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
 SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
 REPORTING_SUMMARY = (
     'https://media.springernature.com/original/springer-static/esm/'
@@ -450,10 +450,22 @@ def graph_for_control(control):
                    'rule applies to Read 2 after barcode extraction, not to the programmed run. '
                    'The Reporting Summary assigns MiSeq to the separate amplicon deep-sequencing assay. '
                    'Exact NovaSeq cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
+    if matched_sample:
+        g.annotate(SourceDiscrepancy(
+            'rt_primer', 'HeLa RT primer orders in manuscript and deposit',
+            (SourceClaim('Associated manuscript PMC10625715, Methods line 211', RT_PRIMER),
+             SourceClaim('Author deposit GSM6463599 / SRX17085463, Construction protocol',
+                         'AGACGTGTGCTCTTCCGATCT')),
+            'Keep the manuscript order in the representative RNA-adapter contact.',
+            'The manuscript order provides the modeled 19-base terminal match to the printed ligated adapter.',
+            'The exact ordered primer in the deposited replicate and the applicability of the '
+            'depositor protocol text remain unresolved.',
+            slot=AnnotationSlot.AFTER_WORKFLOW,
+        ))
     g.add_source_item(SourceItem(
         'published_library_methods', 'Version-of-record production-library methods',
         'The accepted manuscript specifies 10–11 typical cycles using E6440S, separate '
-        'M0544 mix and AMPure recovery. The version-of-record production text remains '
+        'M0544 mix and AMPure recovery. The matching GSM6463599 construction record independently names the same stock families and typical cycle range. The version-of-record production text remains '
         'unverified. Published Reporting Summary acquisition context is independently available.'))
     g.add_source_item(SourceItem(
         'historical_index_primer_orders', 'Historical E6440S ordered primers and actual well',

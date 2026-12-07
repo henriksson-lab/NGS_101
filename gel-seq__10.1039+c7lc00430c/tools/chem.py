@@ -317,8 +317,9 @@ def protocol_graph():
         K.CONDITION, source='Published Gel-seq Experimental section, qt4120h56x PDF lines 490–497',
     )
     qpcr_source = 'Published Gel-seq Experimental section, qt4120h56x PDF lines 490–497'
-    qpcr_mix = g.product('assembled_cdna_qpcr', 'Recovered RNA/cDNA in the prepared qPCR mixture',
-                         K.MOLECULAR, state=tcon.state)
+    qpcr_mix = g.product('assembled_cdna_qpcr',
+                         '10 µL of recovered RNA/cDNA in the assembled 25 µL qPCR mixture',
+                         K.MOLECULAR, state=tcon.state, source=qpcr_source)
     reaction_components = ((single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),
                            (dye,R.STRUCTURAL),(mix_buffer,R.CONDITION))
     carried_components = tuple(
@@ -326,7 +327,7 @@ def protocol_graph():
                    reagent.kind, state=reagent.state, chemical_state=reagent.chemical_state), role)
         for reagent, role in reaction_components
     )
-    g.react('assemble_cdna_qpcr', 'Combine the recovered RNA/cDNA, primer, master mix and water',
+    g.react('assemble_cdna_qpcr', 'Combine 10 µL of recovered RNA/cDNA with primer, master mix and water in a 25 µL reaction',
             S.GENERIC, ((tcon,R.TEMPLATE), *reaction_components, (water,R.CONDITION)),
             (qpcr_mix, *(reagent for reagent, _ in carried_components)),
             changes_molecule=False, source=qpcr_source)

@@ -422,10 +422,12 @@ def protocol_graph():
             (transferred,), changes_molecule=False, source=capture_source)
     bw_washed = cleanup(g, 'capture_bw', 'Wash the DNA-bound beads twice with 1× B&W buffer',
                         transferred, transferred.state)
-    neb_washed = cleanup(g, 'capture_neb', 'Wash once with 1× NEBuffer 2',
+    neb_washed = cleanup(g, 'capture_neb', 'Wash once with 600 µL of 1× NEBuffer 2',
                          bw_washed, bw_washed.state)
-    eb_washed = cleanup(g, 'capture_eb', 'Wash once with 1× EB', neb_washed, neb_washed.state)
-    eb = g.input('capture_resuspend_buffer', '80 µL of 1× EB', K.CONDITION)
+    eb_washed = cleanup(g, 'capture_eb', 'Wash once with 600 µL of 1× EB',
+                        neb_washed, neb_washed.state)
+    eb = g.input('capture_resuspend_buffer', 'Separate 80 µL aliquot of 1× EB for PCR resuspension',
+                 K.CONDITION, source=capture_source)
     selected = g.product('capture_wash', 'Washed bead-bound DNA resuspended in EB for PCR',
                          K.MOLECULAR, state=eb_washed.state)
     g.react('capture_resuspend', 'Resuspend washed beads in EB for PCR',

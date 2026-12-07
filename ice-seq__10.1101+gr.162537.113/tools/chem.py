@@ -175,20 +175,38 @@ def protocol_graph():
     cleaned = prep_step("clean_cdna", "Purify duplex cDNA", second, StepKind.CLEANUP,
                         (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
                         authority=PE_PREP)
-    repaired = prep_step("repair_cdna", "End-repair the purified duplex", cleaned, StepKind.END_REPAIR,
-                         (("enzymes", "Illumina reference end-repair enzymes", MaterialKind.CATALYST, InputRole.CATALYST),),
-                         state=duplex, authority=PE_PREP)
+    recovery_source = SOURCE + "; Supplemental Methods, ICE-seq cDNA preparation"
+    repaired = prep_step("repair_cdna", "End-repair the purified duplex", cleaned, StepKind.END_REPAIR, (
+        ("t4_pol", "T4 DNA polymerase", MaterialKind.CATALYST, InputRole.CATALYST),
+        ("klenow", "Klenow DNA polymerase", MaterialKind.CATALYST, InputRole.CATALYST),
+        ("kinase", "OPTIkinase", MaterialKind.CATALYST, InputRole.CATALYST),
+        ("dntp", "End-repair dNTP mix", MaterialKind.MOLECULAR, InputRole.STRUCTURAL),
+        ("buffer", "End-repair buffer and 20 °C incubation",
+         MaterialKind.CONDITION, InputRole.CONDITION)),
+        state=duplex, authority=recovery_source)
+
+    def redissolve(key, eluate, volume):
+        dry = prep_step("dry_" + key, "Dry the recovered cDNA eluate", eluate,
+                        StepKind.GENERIC, (), state=eluate.state,
+                        authority=recovery_source, changes_molecule=False)
+        return prep_step("redissolve_" + key, f"Dissolve the dried cDNA in {volume} µL water",
+                         dry, StepKind.GENERIC,
+                         (("water", f"{volume} µL water", MaterialKind.CONDITION, InputRole.CONDITION),),
+                         state=dry.state, authority=recovery_source, changes_molecule=False)
+
     repaired_clean = prep_step("clean_repaired", "Recover the end-repaired duplex", repaired, StepKind.CLEANUP,
                                (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
                                state=repaired.state, authority=PE_PREP)
+    tail_input = redissolve("repaired_cdna", repaired_clean, 32)
     tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), overhang_inferred=True))
-    tailed = prep_step("tail_cdna", "INFERRED — add opposing 3′ dA overhangs", repaired_clean, StepKind.TAILING, (
+    tailed = prep_step("tail_cdna", "INFERRED — add opposing 3′ dA overhangs", tail_input, StepKind.TAILING, (
         ("enzyme", "Klenow exo-minus", MaterialKind.CATALYST, InputRole.CATALYST),
         ("datp", "dATP", MaterialKind.MOLECULAR, InputRole.STRUCTURAL)),
         state=tailed_view, authority=PE_PREP)
     tailed_clean = prep_step("clean_tailed", "Recover dA-tailed cDNA before ligation", tailed, StepKind.CLEANUP,
                              (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
                              state=tailed.state, authority=PE_PREP)
+    ligation_input = redissolve("tailed_cdna", tailed_clean, 23)
     adapter_reference = legacy_pe_adapter_reference()
     adapter = graph.input("ligate_adaptors_adapter", "Legacy PE adaptor mix",
                           MaterialKind.ADAPTER, state=adapter_reference, inferred=True, source=PE_PREP)
@@ -197,13 +215,13 @@ def protocol_graph():
                                   MaterialKind.CONDITION, source=PE_PREP)
     hold = graph.input("ligate_adaptors_hold", "Study ligation at 25 °C for 15 minutes",
                        MaterialKind.CONDITION, source=SOURCE)
-    insert_end, junction_base = tailed_clean.state.strands["top"].segs
+    insert_end, junction_base = ligation_input.state.strands["top"].segs
     adapter_arm = Segment("legacy PE donor arm in the conditional ligated class",
                           LEGACY_PE_ADAPTER_DONOR, inferred=True)
     product_view = Scene()
     product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
                         label="INFERRED — cDNA-to-adapter strand in the named legacy PE reference")
-    partner = tailed_clean.state.strands["bottom"].segs
+    partner = ligation_input.state.strands["bottom"].segs
     product_view.anneal("retained cDNA partner", partner, to="ligated",
                         pair=(partner[0].name, insert_end.name),
                         unpaired=(partner[-1].name,),
@@ -220,16 +238,16 @@ def protocol_graph():
     graph.react(
         "ligate_adaptors", "INFERRED end view — ligate the paired-end adapters",
         StepKind.LIGATION,
-        ((tailed_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+        ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
          (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
          (hold, InputRole.CONDITION)), (adapted,),
         geometry=AdapterLigationGeometry.unavailable(
             "The historical guide identifies the PE adapter mix and dA-tailed precursor. "
             "The legacy ordering table yields the conditional complementary 3′ dT. "
-            "Native stock and ligated junction remain open.", tailed_clean.state, adapter.state),
+            "Native stock and ligated junction remain open.", ligation_input.state, adapter.state),
         source=PE_PREP,
     )
-    conditional_contact = deepcopy(tailed_clean.state)
+    conditional_contact = deepcopy(ligation_input.state)
     donor_tip = adapter_reference.strands["top"].segs[-1]
     conditional_contact.anneal(
         "legacy adapter tip", [donor_tip], to="top",

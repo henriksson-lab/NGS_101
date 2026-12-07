@@ -72,6 +72,19 @@ def protocol_graph():
     splint_state.strand("BRAF15-1", [rest, contact], mod3="biotin")
     splint = graph.input("p1_splint", "Representative Table 1 BRAF15-1 in the biotinylated splint mixture",
                          MaterialKind.OLIGO, state=splint_state, source=table_source)
+    annealing_conditions = graph.input(
+        "p1_annealing_conditions", "Source T7 DNA ligation buffer and pre-ligation heat/cool program",
+        MaterialKind.CONDITION, source=table_source)
+    annealed = graph.product("p1_annealed_stock", "Redissolved RC-A1 DNA with P1 and splint mixture",
+                             MaterialKind.MOLECULAR, state=incoming.state)
+    graph.react("anneal_p1_stock", "Redissolve the first eluate with P1 and the splint mixture, then heat and cool",
+                StepKind.THERMAL_TREATMENT,
+                ((incoming, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (splint, InputRole.STRUCTURAL), (annealing_conditions, InputRole.CONDITION)),
+                (annealed,), source=table_source,
+                reason="The pre-ligase mixture receives both oligonucleotide contributions. "
+                       "The ligase step references these same stocks. The occupied splints and recipient contact remain open.")
+    graph.declare_reviewed_scope((annealing_conditions.id, "anneal_p1_stock"), table_source)
     ligase = graph.input("t7_ligase", "T7 DNA ligase", MaterialKind.CATALYST)
     ligated = graph.product("p1_ligated_dna", "Representative P1/RC-A1 joined preparation",
                             MaterialKind.MOLECULAR, state=strand(original, mod3="inverted dT"),
@@ -83,7 +96,7 @@ def protocol_graph():
     ligated.state.note("BRAF15-1", "Independent affinity splint; only its P1 contact is drawn.")
     graph.react("ligate_p1", "INFERRED — join P1 to the 5′ end using a biotinylated splint",
                 StepKind.LIGATION,
-                ((incoming, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                ((annealed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (splint, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (ligated,), geometry=AdapterLigationGeometry.known(
                     "splinted", ready,

@@ -320,7 +320,26 @@ def deplete_abundant_rnas(g, rna):
 def protocol_graph_for(mode='both'):
     if mode not in {'5p','5oh','cap','cap_5p','tera3','both'}:raise ValueError('Explicit source TERA branch required')
     g=ProtocolGraph('TERA-seq '+mode+' — selected published path',authority=SOURCE,representation='published_instance')
-    x=g.input('total_rna','SourceHeLatotalRNA afterTrizol/DNase; extraction/predecessorinternalsunassembled',K.MOLECULAR,primary=True)
+    preparation = 'Published TERA-Seq Methods, RNA preparation (PMC8599856 JATS line 61).'
+    cells = g.input('hela_cells', 'HeLa cells for the selected human library', K.MOLECULAR,
+                    primary=True, source=preparation)
+    trizol = g.input('trizol', 'TRIzol used for immediate lysis and RNA extraction',
+                     K.CONDITION, source=preparation)
+    extracted = g.product('extracted_total_rna', 'HeLa total RNA recovered after TRIzol extraction',
+                          K.MOLECULAR)
+    g.react('extract_total_rna', 'Lyse cells immediately in TRIzol and extract total RNA',
+            S.EXTRACTION, ((cells, R.TEMPLATE), (trizol, R.CONDITION)), (extracted,),
+            source=preparation)
+    dnase = g.input('dnase', 'Source DNase treatment delegated to Akron-seq (reference 43)',
+                    K.CATALYST, source=preparation)
+    x = g.product('total_rna', 'DNase-treated HeLa total RNA before integrity assessment',
+                  K.MOLECULAR)
+    g.react('digest_residual_dna', 'Treat the recovered total RNA with DNase',
+            S.DIGESTION, ((extracted, R.TEMPLATE), (dnase, R.CATALYST)), (x,),
+            source=preparation, reason='The defining Methods delegate the DNase preparation '
+                                      'to reference 43. The schematic does not assign stock composition.')
+    g.declare_reviewed_scope((cells.id, trizol.id, 'extract_total_rna', dnase.id,
+                              'digest_residual_dna'), preparation)
     x = check_rna_integrity(g, x)
     if mode in {'tera3','both'}:
         prep_source = 'Published TERA-Seq RNA preparation, PMC8599856 JATS line 61'
@@ -547,7 +566,7 @@ def protocol_graph_for(mode='both'):
                              'adapter sequences with Cutadapt in downstream processing.'},
         limitation=acquisition))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
-                             'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')
+                             'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The QC aliquot branches from the same DNase-treated RNA preparation.')
     if mode=='both':
         g.declare_reviewed_scope(
             ('decap_reagent','decap','edta_reagent','edta','decap_clean_condition','decap_clean',

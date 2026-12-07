@@ -256,9 +256,16 @@ def protocol_graph():
         'cohesive', prepared.state, p7.state, statement='Publisher SI Table 1 and adapter '
         'annealing establish P7 3′ dT. Ultra II kit-family instructions support the '
         'inferred complementary 3′ dA genomic ends. The sealed junction remains open.'))
-    sap=g.input('sap','3U SAP/CutSmart,37C30min',K.CATALYST)
-    dephos=g.product('dephosphorylated','SAP-treated preparation before AP-specific hot cleavage',K.MOLECULAR,state=APHistory('sap'))
-    g.react('dephosphorylate','Dephosphorylate source preparation',S.DEPHOSPHORYLATION,((adapted,R.TEMPLATE),(sap,R.CATALYST)),(dephos,))
+    sap = g.input('sap', '3 U shrimp alkaline phosphatase', K.CATALYST, source=p7_source)
+    sap_buffer = g.input('sap_buffer', 'CutSmart buffer for SAP at 37 °C for 30 minutes',
+                         K.CONDITION, source=p7_source)
+    dephos = g.product('dephosphorylated', 'SAP-treated preparation before AP-specific hot cleavage',
+                       K.MOLECULAR, state=APHistory('sap'))
+    g.react('dephosphorylate', 'Treat the retained custom P7 ligation product with SAP',
+            S.DEPHOSPHORYLATION,
+            ((adapted, R.TEMPLATE), (sap, R.CATALYST), (sap_buffer, R.CONDITION)),
+            (dephos,), source=p7_source)
+    g.declare_reviewed_scope((sap_buffer.id,), p7_source)
     recovered_beads=cleanup(g,'p7_clean','Retain SAP-treated DNA with 1.4× AMPure XP',
                             dephos,dephos.state)
     p7_elution = g.input('p7_elution_buffer', '48 µL of 10 mM Tris–HCl pH 7.4',

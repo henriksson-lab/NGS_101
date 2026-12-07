@@ -198,7 +198,28 @@ def sequence_of(sc):
 
 def protocol_graph():
     g=ProtocolGraph('m6A-ORL-Seq selected5ug293TpolyA branch', authority=AUTHORITY, representation='published_instance')
-    x=g.input('polya_rna', 'Source5ug293TpolyA RNA; actual occupied sequences/m6A/m6Am and end populations unassigned', K.MOLECULAR, primary=True)
+    preparation = AUTHORITY + " Experimental, Isolation of total RNA and poly (A)+ RNA from cells"
+    cells = g.input('hek293t_cells', 'HEK-293T cells', K.MOLECULAR, primary=True, source=preparation)
+    trizol = g.input('trizol', 'Invitrogen TRIzol', K.CONDITION, source=preparation)
+    total = g.product('total_rna', 'Recovered HEK-293T total RNA', K.MOLECULAR)
+    g.react('extract_total_rna', 'Extract total RNA using TRIzol', S.EXTRACTION,
+            ((cells, R.TEMPLATE), (trizol, R.CONDITION)), (total,), source=preparation)
+    dnase = g.input('turbo_dnase', 'Invitrogen TURBO DNase', K.CATALYST, source=preparation)
+    treated = g.product('dnase_treated_rna', 'DNase-treated total RNA', K.MOLECULAR)
+    g.react('digest_residual_dna', 'Treat the recovered RNA with TURBO DNase', S.DIGESTION,
+            ((total, R.TEMPLATE), (dnase, R.CATALYST)), (treated,), source=preparation)
+    oligo_dt = g.input('oligo_dt_beads', 'NEB Oligo d(T)25 Magnetic Beads', K.SELECTION,
+                       source=preparation)
+    x = g.product('polya_rna', 'Recovered poly(A)-enriched HEK-293T RNA', K.MOLECULAR)
+    excluded = g.product('polya_excluded', 'Material outside the recovered poly(A) fraction', K.WASTE)
+    g.react('enrich_polya_rna', 'Recover poly(A)-enriched RNA using oligo d(T)25 beads',
+            S.AFFINITY_CAPTURE, ((treated, R.TEMPLATE), (oligo_dt, R.SELECTION)),
+            (x, excluded), source=preparation,
+            reason='The defining Experimental section delegates the TRIzol and bead procedures '
+                   'to manufacturer instructions. Exact retained ends and carryover remain open.')
+    g.discard(excluded, 'Outside the selected RNA fraction.')
+    g.declare_reviewed_scope((cells.id, trizol.id, 'extract_total_rna', dnase.id,
+                              'digest_residual_dna', oligo_dt.id, 'enrich_polya_rna'), preparation)
     def reagent(key,label,kind=K.CONDITION,role=R.CONDITION,**kw): return g.input(key,label,kind,**kw),role
     def op(key,label,kind,inputs=(),product='Source mixture including unreacted/background/off-products; whole molecules/occupancy/yield unassembled', chemical_state=None, state=None, **kw):
         nonlocal x
@@ -223,7 +244,10 @@ def protocol_graph():
         g.mark_terminal(Terminal(aliquot.id, Disposition.QC, label))
         x = kept
 
-    op('fragment','Source70C15minRNAfragmentation60–200nt',S.MAGIC,(reagent('fragmentation_reagent','Source ThermoRNAfragmentation prepared reagent',K.MOLECULAR,R.STRUCTURAL),),reason='Sourcefragmentation positive; exact cleavages/ends/populations unassembled.')
+    op('fragment', 'Fragment the poly(A)-enriched RNA at 70 °C for 15 minutes',
+       S.FRAGMENTATION, (reagent('fragmentation_reagent', 'Source Thermo RNA fragmentation reagent'),),
+       product='Fragmented RNA, reported 60–200 nt range. Exact ends and populations remain open.',
+       source=AUTHORITY + " Experimental, RNA fragmentation")
     op('nitrosate','SourceNOexposure/3Macetate4.5/2mMEDTA;ice6min then4C20h',S.CHEMICAL_CONVERSION,
        (reagent('no_reactant','SourceNO/O2 chemistry reactants, prepared prior to graph',K.MOLECULAR,R.STRUCTURAL),reagent('nitrosation_conditions','Source200ulRNA nitrosation conditions')),
        product='SourceNm6A-bearing RNA classes plus unreactedRNA and AtoI/GtoX/CtoU side-change classes; not nucleoside88percent-yield assignment')
