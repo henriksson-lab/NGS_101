@@ -1,5 +1,7 @@
 # Rho-seq: associated-manuscript selected chemical pair
 
+Each selected yeast preparation carries the identifier supplied by its barcoded PCR primer into the amplified strand and through both AMPure selections. The names R+ and R− identify the chemical preparations. Exact index members and index cycles remain unassigned.
+
 Finet et al., **Transcription-wide mapping of dihydrouridine reveals that mRNA dihydrouridylation is required for meiotic chromosome segregation**, DOI10.1016/j.molcel.2021.11.003.
 
 ## Identity and source scope

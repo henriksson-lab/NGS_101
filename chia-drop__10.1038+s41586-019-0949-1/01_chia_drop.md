@@ -77,6 +77,10 @@ the remote genomic fragments never become one covalent contact molecule.
 - 🟢 Figure 1 calls the adjacent sequence a random 8-mer. GEO calls those same eight
   bases a UMI. These statements are compatible: the random priming sequence is retained
   on the product and can distinguish copies.
+- The standard Chromium Genome v2 guide CG00043 Rev A §1.1 specifies a six-base
+  random primer. The ChIA-Drop schematic uses the eight-base study figure and GEO
+  assignment. The complete bead oligo sequence remains unresolved.
+  [10x CG00043 Rev A](https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf)
 - 🟢 The defining libraries were sequenced 2 × 150 bp. Read 1 starts with the 16-bp
   barcode and 8-bp UMI before genomic sequence; Read 2 is biological/genomic sequence.
 - 🟢 ChIA-DropBox groups reads by GemCode, merges overlapping reads into fragments and

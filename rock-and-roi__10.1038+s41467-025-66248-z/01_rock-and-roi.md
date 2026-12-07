@@ -49,3 +49,9 @@ for the T4 polymerase stock. The detailed v2 protocol gives 6.3 µL at
 each corresponding addition, in steps 28 and 31. The representative
 factory diagram uses the article amounts. The reason for the difference
 is unassigned. [Published Methods](https://doi.org/10.1038/s41467-025-66248-z) · [Detailed protocol v2](https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2)
+
+The study's Sequencing Methods assign the same eight-base sample
+index to the WTA and RoCK libraries of a given sample before pooling.
+The schematic tracks the shared index role on both contributions.
+Its sequence, strand placement and primer footprint remain unresolved.
+[Published Sequencing Methods](https://doi.org/10.1038/s41467-025-66248-z)

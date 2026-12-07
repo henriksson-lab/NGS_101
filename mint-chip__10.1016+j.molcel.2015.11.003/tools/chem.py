@@ -97,13 +97,16 @@ def rt_primer_scene():
     return sc
 
 
-def first_strand_cdna():
+def first_strand_cdna(transcript):
+    sample = transcript.strands['T7 RNA'].segs[1]
     sc = Scene()
     sc.strand('cDNA', [
         Segment('RT primer arm', RT_PRIMER_ARM),
         Segment('Random priming tract', 'NNNNNN'),
         Segment('Copied IVT RNA', '[variable cDNA]', placeholder=True, inferred=True),
-    ], label='Representative first-strand cDNA; terminal copy extent unknown')
+        Segment('Copied T7 sample barcode', revcomp(sample.top.replace('U', 'T')),
+                feature=sample.feature, inferred=True),
+    ], label='INFERRED — first strand if copying reaches the example sample barcode')
     return sc
 
 
@@ -343,7 +346,7 @@ def protocol_graph():
         reaction_mix = g.input(name+'_rt_reaction_mix', 'Reference First-Strand Reaction Mix',
                                K.MOLECULAR, source=rt_reference, inferred=True)
         cdna = g.product(name+'_rt_product', 'First-strand cDNA and retained reaction companions',
-                         K.MOLECULAR, state=first_strand_cdna(), inferred=True)
+                         K.MOLECULAR, state=first_strand_cdna(rna.state), inferred=True)
         g.react(name+'_rt', 'Reverse-transcribe the primed IVT RNA', S.REVERSE_TRANSCRIPTION,
                 ((primed,R.TEMPLATE),(primed,R.SELF_PRIMER),(enzyme_mix,R.CATALYST),
                  (reaction_mix,R.STRUCTURAL)), (cdna,), source=rt_reference)
@@ -416,14 +419,16 @@ def protocol_graph():
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
         ), name='Table S2 PCR2_rev example; assay-specific member unassigned')
         retained_pcr1 = b.x.state
+        sample_index = next(part for part in retained_pcr1.strands['top'].segs
+                            if part.feature == SAMPLE_INDEX_1)
         assay_index = pcr2_reverse.segments[1]
         forward_prefix = pcr2_forward.segments[0]
         reverse_prefix, _, reverse_arm = pcr2_reverse.segments
         amplified_pcr2 = Scene.duplex([
             Segment('Source PCR2_for outer P5 region', forward_prefix.top, inferred=True),
             Segment('Unassigned sequence before the sample barcode', 'N' * 8, placeholder=True),
-            Segment('T7-derived sample barcode', 'N' * 6, placeholder=True,
-                    inferred=True, feature=SAMPLE_INDEX_1),
+            Segment('T7-derived sample barcode', 'N' * len(sample_index), placeholder=True,
+                    inferred=True, feature=sample_index.feature),
             Segment('Unassigned intervening PCR2 DNA', 'N' * 24, placeholder=True),
             Segment('Copied PCR2_rev SBS12 arm', revcomp(reverse_arm.top), inferred=True),
             Segment('Assay index-derived interval', 'N' * len(assay_index.top), placeholder=True,

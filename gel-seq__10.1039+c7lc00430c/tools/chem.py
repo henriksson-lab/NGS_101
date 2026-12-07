@@ -142,8 +142,9 @@ def nextera_xt_library(g, branch, material):
     g.react(prefix + 'xt_initial_extension', 'Initial 72 °C extension in the indexing PCR mix',
             S.EXTENSION, ((neutralized, R.TEMPLATE), *extension_supplies),
             (extended, *(stock for stock, _ in retained_supplies)), source=XT_SOURCE)
+    retained_me = extended.state.strands['selected tagged fragment'].segs[1]
     regional_library = Scene.duplex((
-        mosaic_end, Segment('Variable insert interval', 'XXXXXXXX', placeholder=True),
+        retained_me, Segment('Variable insert interval', 'XXXXXXXX', placeholder=True),
     ), label='INFERRED — regional indexed library')
     for role_name, (primer, _) in zip(('Index 1', 'Index 2'), retained_supplies[1:]):
         regional_library.strand(role_name, [primer.state.strands[role_name].segs[-1]],
@@ -383,6 +384,9 @@ def protocol_graph():
         g.declare_reviewed_scope((submit, loaded.id), run_source)
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)'),
             read_lengths={'Index 1 (i7)': 8, 'Index 2 (i5)': 8},
+            read_uses={'Read 1': f'Read the retained {branch} insert.',
+                       'Index 1 (i7)': f'Identify the {branch} library with its N7XX member.',
+                       'Index 2 (i5)': f'Identify the {branch} library with its S5XX member.'},
             limitation='Supplemental sequencing methods report MiSeq v3, at least 50 '
                        'Read 1 cycles and two 8-cycle index reads. Exact Read 1 count, '
                        'additional read layout and primer/index identities remain open.'))

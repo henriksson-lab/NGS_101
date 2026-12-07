@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct, MolecularState, Scene,Segment,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from page import head, info
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_views import render_annotations
@@ -199,10 +199,17 @@ def protocol_graph():
         a=g.input(key('dna_adapter'),'Source40pmolDNAadapter',K.ADAPTER,state=adapter('dna'),chemical_state={'polymer':'DNA','five_prime':'P','three_prime':'ddC'});b=g.input(key('dna_heat'),'Source75C2min',K.CONDITION);templ=g.product(key('dna_template'),'cDNAcomponentofheatedmixture',K.MOLECULAR,state=x.state);aret=g.product(key('retained_dna_adapter'),'Co-retained40pmolDNAadaptercomponent;notnewaddition',K.ADAPTER,state=adapter('dna'));g.react(key('dna_prepare'),'SourceDNAadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
         lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna'),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('dna'),statement='AssociatedMS288DNA3endligationandkey8865P/terminalddCadapter;fullcDNAsealedproductunassembled.'));x=y;clean('silane7','SourceMyOneSILANE/RLTbetweenlibraryoperations',state=y.state)
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)
-        amplified = Scene.duplex(
-            [Segment('Source amplicon interval', 'X' * 24, placeholder=True)],
-            label='Selected amplified Rho-seq duplex',
-        )
+        index = f.state.strands['barcoded_primer'].segs[1]
+        copied_interval = Segment('Source amplicon interval', 'X' * 24, placeholder=True)
+        opposite, = complement_segments([copied_interval])
+        amplified = Scene()
+        amplified.strand('indexed daughter', (index, copied_interval),
+                         label='Selected copy with the library-specific primer index')
+        amplified.anneal('opposite interior', (opposite,), to='indexed daughter',
+                         pair=(opposite.name, copied_interval.name),
+                         label='Representative paired insert region')
+        amplified.note('indexed daughter', 'The primer-derived index remains with this preparation. '
+                       'Its bases, full adapter order and sequenced footprint remain open.')
         mixture = MolecularState(
             'Representative amplicon duplex and residual adapter-bearing inputs',
             tuple(amplified.rows()) + tuple(x.state.rows()),

@@ -71,7 +71,15 @@ def index_pcr(g, tagged):
         'index_pcr_forward', 'Published custom P5-PCR hybrid', K.OLIGO,
         state=Construct([Segment('Source P5 hybrid', P5_HYBRID,
                                  note='T*A*C; two terminal phosphorothioate bonds')]))
-    reverse = g.input('index_pcr_reverse', 'Kit-side indexing primer; study member unassigned', K.OLIGO)
+    kit_index = role(
+        'Kit-side PCR index interval',
+        molecular_feature=feature('dart.capture.library_index', 'sample_index', 'unknown',
+                                  note='Nextera XT N7XX reference; study order unassigned'))
+    kit_primer = Scene()
+    kit_primer.strand('kit-side primer', [kit_index],
+                      label='INFERRED — P7-side sample identifier role')
+    reverse = g.input('index_pcr_reverse', 'Kit-side indexing primer; study member unassigned',
+                      K.OLIGO, state=kit_primer, inferred=True)
     enzyme = g.input('index_pcr_enzyme', 'Source Nextera library PCR', K.CATALYST)
     nucleotides = g.input('index_pcr_nucleotides',
                           'Source library PCR nucleotide supply; formulation unassembled', K.MOLECULAR)
@@ -84,12 +92,15 @@ def index_pcr(g, tagged):
     indexed = Scene()
     indexed.strand('P5-bearing copy', first_copy.product().segments,
                    label='INFERRED — selected P5-bearing copy with retained cell barcode and UMI')
+    indexed.strand('conditional sample identifier', reverse.state.strands['kit-side primer'].segs,
+                   label='Expected kit-side identifier role; exact product incorporation unresolved')
     indexed.strand('other products', [role('Remaining product and original template classes')])
     product = g.product('index_pcr_product', 'Indexed DART-seq products', K.MOLECULAR, state=indexed)
     g.react('index_pcr', 'INFERRED — index tagmented cDNA with custom P5 hybrid and kit-side primer',
             S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL)), (product,), geometry=contact,
-            source='Published detailed protocol MOESM3, section 5b')
+            source='Published detailed protocol MOESM3, section 5b; Illumina Nextera XT '
+                   '15031942 Rev. D, Amplify Libraries, kit-side reference only')
     return product
 
 

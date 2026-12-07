@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, revcomp, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -19,7 +19,7 @@ def cleanup(g,key,label,x):
     y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),condition(g,key+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
 def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned'):
-    y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
+    y=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
@@ -100,6 +100,8 @@ def render_page():
         info('INFERRED — the custom Read 1 contact assumes retention of the copied RoCK indexing handle. '
              'The nearby barcode and library junctions remain unassigned. The alternate indexing approach described in the cited v2 protocol was untested in that source.'),
         panel(inferred_read1_contact().rows(), caption='INFERRED — selected RoCK Read 1 contact'),
+        panel(graph.materials['paired_library_pool'].state.rows(),
+              caption='WTA and RoCK library contributions share an eight-base sample index'),
         '<p><a href="https://doi.org/10.1038/s41467-025-66248-z">Published Methods</a> · '
         f'<a href="{V2}">Detailed protocol v2</a> · '
         '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',
@@ -236,15 +238,28 @@ def protocol_graph():
     # Two actual aliquots from common primarylibrary, not two complete copies of its mass.
     wta=g.product('wta_primary','Selected primarylibrary aliquot for WTAindexPCR; amount unassigned',K.MOLECULAR);tso=g.product('tso_primary','Selected primarylibrary aliquot for TSOindexPCR; amount unassigned',K.MOLECULAR);rem=g.product('primary_remaining','Untransferred primarylibrary stock',K.MOLECULAR)
     g.react('primary_split','Source separateWTA andTSO indexingPCRs from same primarylibrary; allocation amounts unassembled',S.SPLIT,((x,R.TEMPLATE),),(wta,tso,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Actual allocation unassigned.'))
+    sample_index = feature('rock_roi_common_sample_index', 'sample_index', 'unknown',
+                           note='The selected WTA and RoCK library contributions use the same reported 8-base index.')
     selected=[]
     for label,part in [('wta',wta),('tso',tso)]:
         ins=[add(g,label+'_index_mix','Source standardBDLibraryReverseprimer/indexPCRstock; full formulation unassembled')]
         if label=='tso':ins.append(add(g,'custom_index_primer','Source5ul100uM customTindexprimer replaces5ulLibraryForwardPrimer',K.OLIGO,R.STRUCTURAL,state=strand(INDEX_PRIMER,'index_primer')))
         else:ins.append(add(g,'wta_forward','Source BDLibraryForwardPrimer, whole ordering unassembled',K.OLIGO))
-        part=opaque(g,label+'_index','Source separate '+label+'indexPCR; same8bp sample index used for both libraries, value unassigned',part,ins)
+        index_view = Scene()
+        index_view.strand(label, [Segment('Shared sample index', 'N' * 8, placeholder=True, feature=sample_index)],
+                          label=f'{label.upper()} library index interval; sequence and position unassigned')
+        part=opaque(g,label+'_index','Source separate '+label+' indexing PCR',part,ins,state=index_view)
         selected.append(aliquot(g,label+'_pool_aliquot','Source selected '+label+' library amount for1:1concentrationpool, volume unassigned',part))
-    pool=g.product('paired_library_pool','Source1:1WTA:TSO selectedlibrarypool',K.MOLECULAR);g.react('pool','Source actual two-library pool, not whole-stock consumption',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,))
-    lib=g.product('sequencing_library','Source pool plus actualPhiXDNAcontrol',K.LIBRARY)
+    pool_view = Scene()
+    for library_part in selected:
+        for name, strand_view in library_part.state.strands.items():
+            pool_view.strand(name, strand_view.segs, label=strand_view.label)
+    pool=g.product('paired_library_pool','Source1:1WTA:TSO selectedlibrarypool',K.MOLECULAR,
+                   state=pool_view)
+    g.react('pool','Pool the selected WTA and RoCK library contributions',S.POOL,
+            tuple((x,R.TEMPLATE)for x in selected),(pool,))
+    lib=g.product('sequencing_library','Source pool plus actualPhiXDNAcontrol',K.LIBRARY,
+                  state=pool.state)
     g.react('loading','Source3percentPhiX and customRead1primer addition',S.GENERIC,((pool,R.TEMPLATE),add(g,'phix','Source PhiXDNAsequencinglibrary',K.MOLECULAR,R.SPIKE_IN),add(g,'custom_read1','Source customRead1sequencingprimer',K.OLIGO,R.STRUCTURAL,state=strand(SEQ_PRIMER,'custom_read1'))),(lib,),changes_molecule=False)
     run_source = 'Published PMC12695968 Sequencing Methods line 352, Pdgfra and cell-line mixture'
     instrument = g.input('novaseq_sp200', 'Illumina NovaSeq 6000 SP 200 at FGCZ',

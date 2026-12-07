@@ -1,5 +1,7 @@
 # TSA-seq — research notes
 
+Each input and pulldown prep carries its own six-base adapter barcode from the adapter stock through the ligated precursor and copied library. The schematic preserves the corresponding region on possible original molecules in the PCR mixture. Exact barcode positions, members and acquisition cycles remain open.
+
 Chen et al., *Journal of Cell Biology* (2018),
 [doi:10.1083/jcb.201807108](https://doi.org/10.1083/jcb.201807108).
 

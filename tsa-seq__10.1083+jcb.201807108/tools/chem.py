@@ -185,8 +185,8 @@ def protocol_graph():
                          note='Six-base barcode; member, position and acquisition unassigned')
   index_role = role(key + ' adapter barcode', length_bp=6, molecular_feature=branch_index)
   stock=Scene()
-  stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
-                                            molecular_feature=branch_index)])
+  stock.strand('indexed adapter stock', [index_role],
+               label='Printed barcode interval; surrounding adapter sequence unresolved')
   adapters=g.input(key+'_adapters','source6nt-indexed adapters; native strands/member/count/position unassigned',
                    MaterialKind.ADAPTER,state=stock)
   ligase=g.input(key+'_ligase','KAPA HyperPrep ligation enzymes',MaterialKind.CATALYST)
@@ -234,8 +234,9 @@ def protocol_graph():
       [left_arm, copied_interior, right_arm], on=copied_interior.name,
       unpaired=(left_arm.name + "'", right_arm.name + "'"),
       label='INFERRED — representative amplified ' + key + ' DNA duplex')
-  product_view.strand('adapter index', [index_role],
-                      label='Source six-base adapter barcode; position unassigned')
+  retained_barcode, = ligation_eluate.state.strands['adapter index'].segs
+  product_view.strand('adapter index', [retained_barcode],
+                      label='Copied six-base sample barcode; physical site unassigned')
   # Preserve the input duplex separately from the copies until cleanup.
   pcr_mixture = deepcopy(product_view)
   original_top = ligation_eluate.state.strands['top'].segs
@@ -245,6 +246,8 @@ def protocol_graph():
   pcr_mixture.anneal('original bottom', original_bottom, to='original top',
                     pair=(original_bottom[0].name, original_top[0].name),
                     label=original_label)
+  pcr_mixture.strand('original adapter index', [retained_barcode],
+                     label='Barcode on the co-present original; recovery unassigned')
   if is_carrier:
    carrier_strand = ligation_eluate.state.strands['glycogen']
    pcr_mixture.strand('glycogen', carrier_strand.segs, label=carrier_strand.label)

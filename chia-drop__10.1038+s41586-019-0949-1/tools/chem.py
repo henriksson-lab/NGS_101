@@ -22,6 +22,7 @@ from protocol_model import chain, molecule, role
 GENOME_V2_GUIDE = 'https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf'
 
 
+from dataclasses import replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -44,18 +45,21 @@ def _seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
     return Segment(name, top, tag, **kw)
 
 
-def grouped_fragments(label: str, *, copied: bool = False) -> Scene:
+def bead_identifier_intervals():
+    return (
+        _seg("GEM barcode", "B" * 16, "cbc", placeholder=True, feature=CHIA_COMPLEX),
+        _seg("random 8-mer / UMI", "U" * 8, "umi", placeholder=True, feature=CHIA_UMI),
+    )
+
+
+def grouped_fragments(label: str, *, copied: bool = False, identifiers=None) -> Scene:
     """Three independent DNA molecules in one complex/GEM, never one joined strand."""
     sc = Scene()
     for n in range(1, 4):
         parts = []
         if copied:
-            parts.extend((
-                _seg(f"GEM barcode {n}", "B" * 16, "cbc", placeholder=True,
-                     feature=CHIA_COMPLEX),
-                _seg(f"random 8-mer / UMI {n}", "U" * 8, "umi", placeholder=True,
-                     feature=CHIA_UMI),
-            ))
+            intervals = bead_identifier_intervals() if identifiers is None else identifiers
+            parts.extend(replace(interval, name=f"{interval.name} {n}") for interval in intervals)
         parts.append(_seg(f"genomic fragment {n}", "X" * (26 + n * 4),
                           placeholder=True))
         sc.strand(f"fragment {n}", parts, label=f"fragment {n}")
@@ -267,14 +271,18 @@ def _chia_graph(spec):
                 (partitioned, no_template))
     graph.mark_terminal(Terminal(no_template.id, Disposition.UNRESOLVED,
         "Supplementary Methods p. 5 associates short barcode-only reads with empty or inaccessible-template GEMs. Their detailed downstream products are not traced here; this is not a physical discard. Colliding complexes remain in the main amplification path."))
+    bead_view = Scene()
+    bead_view.strand("bead oligo", bead_identifier_intervals(),
+                     label="Study GemCode and adjacent random priming window")
     bead_oligo = graph.input("bead_oligo", "GemCode barcode/random-primer bead oligo",
-                             MaterialKind.OLIGO, inferred=True,
-                             source=source + " (exact commercial oligo not resolved in this review)")
+                             MaterialKind.OLIGO, state=bead_view, inferred=True,
+                             source=source + " (study Figure 1a; complete commercial order unassigned)")
     polymerase = graph.input("isothermal_polymerase", "isothermal extension polymerase",
                              MaterialKind.CATALYST)
     copied = graph.product("copied", "independent copies sharing one GEM barcode",
                            MaterialKind.MOLECULAR,
-                           state=grouped_fragments("barcoded copies", copied=True))
+                           state=grouped_fragments("barcoded copies", copied=True,
+                                                   identifiers=bead_oligo.state.strands["bead oligo"].segs))
     graph.react("amplify", "Random-prime linear amplification at 30 °C overnight",
                 StepKind.EXTENSION,
                 ((partitioned, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
@@ -456,7 +464,9 @@ def get():
         CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
         f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
         "identifies PN-120262 as the i7 index kit. The guide places the combined End Repair and A-tailing Mix in the library kit and lists Adaptor Mix PN-220026 for the 16-reaction PN-120258 configuration named in the study. "
-        "The graph uses that kit configuration as a reference. The study-specific end-preparation formulation, adapter lot and exact molecules remain open.",
+        "The graph uses that kit configuration as a reference. Figure 1a specifies an eight-base random tract for the study, "
+        "and the selected GEO sample describes it as a UMI. CG00043 Rev A §1.1 describes a six-base random primer for ordinary Genome v2. "
+        "The study-specific figure and sample govern the displayed width. The exact bead oligo order remains open.",
         oligos=lambda: (),
         workflow=chia_drop_workflow,
         FINAL_LIBRARY=final,

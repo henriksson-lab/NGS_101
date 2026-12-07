@@ -237,6 +237,11 @@ def protocol_graph():
         list(daughter), label='INFERRED — selected indexed copy in the PCR mixture')
     amplified.note('top', 'The index-bearing interval comes from the ordered primer. '
                    'This local copy leaves the opposite adapter and complete contact insert unresolved.')
+    original = x.state.strands['joined DNA']
+    amplified.strand('possible original joined DNA', original.segs,
+                     label='Independent original template in the PCR mixture')
+    amplified.note('possible original joined DNA', 'The shown template does not acquire the new index; '
+                   'its recovery in the sized library is unresolved.')
     y = g.product('pcr_product', 'Amplified duplexes and reaction companions',
                   K.MOLECULAR, state=amplified, inferred=True)
     g.react('pcr', 'INFERRED — local contact in the source four-primer Q5 PCR',
@@ -252,6 +257,8 @@ def protocol_graph():
                              'Published BL-Hi-C Supplementary Methods §§10–11')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Read one end of the genomic proximity library.',
+                   'Read 2': 'Read the opposite end of the genomic proximity library.'},
         limitation='Published Supplementary Methods §11 describes HiSeq X Ten paired-end '
                    'acquisition at 2 × 150 bases. '
                    'The deposited five-million-cell HaeIII/two-step replicate BL01 '

@@ -228,7 +228,7 @@ def protocol_graph():
             Segment('Left junction region', 'XXXX', placeholder=True),
             *tag_parts,
             Segment('Right junction region', 'XXXX', placeholder=True),
-            *complement_segments(p4_family().segments),
+            *complement_segments(g.materials['p4'].state.segments),
         ], name='One represented sld-3/sld-4 descendant')
         later_contacts = PCRGeometry.exact(
             copied_reference, PCRPrimer('sld-5', P5), PCRPrimer('sld-6', P6),
@@ -236,6 +236,8 @@ def protocol_graph():
                       'The initial adapter occupancy and exact internal junctions remain open.')
         copied_tag = Scene.duplex(
             copied_reference.segments, label='INFERRED — regional four-primer PCR descendant')
+        copied_index = next(segment for segment in copied_reference if segment.feature == BC)
+        copied_tag.mark('top', copied_index.name, 'Copied sld-4 sample barcode')
         copied_tag.note('top', 'The founder primer arms supply the later contacts in this selected class. '
                                'The intervening tag and junction length are schematic.')
         out = g.product(key + '_mixture', 'PCR products and remaining reaction components',

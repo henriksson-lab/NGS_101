@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from protocol_model import role
@@ -13,7 +13,7 @@ from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
 TRUSEQ_LT_GUIDE = (
     'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012, '
-    'pp. 63–81 and 99–117, LT kit workflow'
+    'pp. 37–40, 63–81 and 99–117, LT index stock and workflow'
 )
 SOURCE_ORDERS={'top':'GTTGGATCCGATA[Bio-dT]CGC','bottom':'GGCCGCGATATCGGATCCAACT'}
 TOP=SOURCE_ORDERS['top'].replace('[Bio-dT]','T')
@@ -162,6 +162,13 @@ def preparation_graph(branch='b'):
             adapter = b.inp(prefix+'_sequencing_adaptor', 'TruSeq LT indexed adapter contribution',
                             K.ADAPTER, R.STRUCTURAL, state=geometry.scenes[0],
                             inferred=True, source=TRUSEQ_LT_GUIDE)
+            lt_index = role(
+                'TruSeq LT single P7 index', length_bp=6,
+                molecular_feature=feature(
+                    f'etipa.{prefix}.p7_index', 'sample_index', 'whitelist',
+                    whitelist='Illumina 15026486 Rev. C, Table 14, pp. 37–40'))
+            adapter[0].state.strand('kit index region', [lt_index],
+                                    label='TruSeq LT index family; member unassigned')
             right_tail = tailed.strands['top'].segs[-1]
             left_tail = tailed.strands['bottom'].segs[-1]
             boundary = Construct([
@@ -172,6 +179,8 @@ def preparation_graph(branch='b'):
             ], name='Regional eTIPa ligated interval')
             adapted_state = adapter_bearing_fragment(
                 'INFERRED — adapter-bearing eTIPa duplex with both junction-base pairs', boundary)
+            adapted_state.strand('kit index region', [lt_index],
+                                 label='TruSeq LT P7 index; occupied site unassigned')
             b.op(prefix+'_library_adapter', 'INFERRED — ligate the indexed sequencing adapters',
                  ports=(adapter, b.cat(prefix+'_ligase_mix', 'TruSeq LT Ligation Mix')),
                  kind=S.LIGATION, state=adapted_state, geometry=geometry, source=TRUSEQ_LT_GUIDE)
@@ -185,6 +194,8 @@ def preparation_graph(branch='b'):
                                         name='Copied eTIPa insert and dA/dT junction-base pairs')
             amplified = adapter_bearing_fragment(
                 'INFERRED — eTIPa PCR copy through both ligation boundaries', copied_interval)
+            amplified.strand('kit index region', b.x.state.strands['kit index region'].segs,
+                             label='Copied LT P7 identifier role; member unassigned')
             b.op(prefix+'_library_pcr', f'Amplify the cleaned adapter-bearing fragments for {cycles} cycles',
                  ports=primers+(master,), kind=S.PCR, source=AUTHORITY + ' ' + TRUSEQ_LT_GUIDE,
                  state=amplified,

@@ -1,5 +1,7 @@
 # Methyl-CODEC
 
+The model carries each bridge UMI through the two linked Phi29 products, strand separation, conversion, amplification and final cleanup. The UMIs support deduplication with paired alignment endpoints. The selected NA12878 run has no index cycles, and the precise UMI cycle placement remains unassigned.
+
 Methyl-CODEC enables simultaneous methylation and duplex sequencing. Nucleic Acids Research (2025), [doi:10.1093/nar/gkaf482](https://doi.org/10.1093/nar/gkaf482).
 
 🟢 Sources read: published PMC12135180 main75–99/111/141; publishedSI first-pageMethods and originalTableS1p9; originalp8FigS7 was also viewed while locating the table, without adopting chemistry from it. TWO originals, counted before opening. Table text extraction is garbled; the rendered original was inspected, not treated as absent because the scraper missed it. Mandatory scraper reviewed5candidates/1file. Exact12full modified adapter orderings/folding remain unassembled in this bounded model. Published sources take precedence over superseded2024preprint, which was not read.

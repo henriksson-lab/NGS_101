@@ -599,13 +599,16 @@ def protocol_graph():
     contact = sp.locate(reference, read1, n=9, min_anneal=len(read1.seq))
     if contact is None:
         raise ValueError('Illumina reference Read 1 no longer pairs with the selected daughter duplex')
-    barcode, = (span for span in sp.feature_spans(reference, (read1,), {'Read 1': 196})
-                if span.feature.role == 'inline_barcode')
+    spans = sp.feature_spans(reference, (read1,), {'Read 1': 196})
+    barcode, = (span for span in spans if span.feature.role == 'inline_barcode')
+    umi = ', '.join(str(span.cycles) for span in spans if span.feature.role == 'umi')
     g.annotate(DetailView(
         'submit_hiclip_library', 'INFERRED — standard Read 1 on the retained reference',
         f'The standard primer compatibility view places the sample barcode at cycles '
-        f'{barcode.cycles}. The 2015 manuscript specifies positions 3–6. The actual '
-        f'primer and sequencing start remain unresolved.',
+        f'{barcode.cycles} and the two UMI intervals at cycles {umi}. '
+        'The manuscript reports experimental barcode positions 3–6 and random barcode positions '
+        '1–2 and 7–9. Keep the manuscript coordinates for demultiplexing. '
+        'The actual primer and sequencing start remain unresolved.',
         state=PCRGeometry.single_contact(
             reference, PCRPrimer(read1.name, read1.seq, len(read1.seq)),
             strand=contact.strand, statement='Standard Illumina compatibility only.',

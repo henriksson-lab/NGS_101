@@ -17,7 +17,8 @@ AUTHORITY='Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirs
 INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydroxymethyl-dCTP-copy route, otheranalogues/HCT116controls independent'
 READOUT = ('The selected NA12878 NovaSeq S4 run used no index cycles. The HCT116 '
            'NovaSeq X run used a separate 161-base mate length and eight index cycles. '
-           'The analysis classifies mates after trimming. Native primer placement remains open.')
+           'Adapter UMIs support deduplication with paired alignment endpoints. The analysis '
+           'classifies mates after trimming; exact UMI cycle placement remains open.')
 DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; The cited CODEC analysis supports demultiplexing and trimming. The Q5U catalyst dilution and accompanying reaction components remain unassigned, along with exact historical kit formulations and remaining procedural dependencies.'
 
 PAGE_FILE = "methyl-codec.html"
@@ -71,7 +72,7 @@ def render_page():
 
 def inventory_state(label):return None
 
-def linked_strands(*, annealed, protected=False):
+def linked_strands(bridge_umis, *, annealed, protected=False):
     """Selected Figure S1A strand classes after Phi29 and before APOBEC."""
     native_first = Segment("Original first strand interval", "XXXXXX", placeholder=True)
     native_second = Segment("Original second strand interval", "XXXXXX", placeholder=True)
@@ -81,22 +82,22 @@ def linked_strands(*, annealed, protected=False):
     copied_second = Segment("Reverse copy of the second strand", "xxxxxx", placeholder=True, note=copy_note)
     first_link = role("Linking adapter")
     second_link = role("Linking adapter")
-    first = (native_first, first_link, copied_second)
-    second = (native_second, second_link, copied_first)
+    first = (native_first, bridge_umis["first"], first_link, copied_second)
+    second = (native_second, bridge_umis["second"], second_link, copied_first)
     scene = Scene()
     scene.strand("first", first, label="Original first strand linked to the copy of the second")
     if annealed:
         scene.anneal("second", second, to="first", pair=(copied_first.name, native_first.name),
-                     unpaired=(second_link.name,),
+                     unpaired=(bridge_umis["second"].name, second_link.name),
                      label="Original second strand linked to the copy of the first")
         scene.note("first", "The paired insert intervals follow Figure S1A. "
-                            "Linker sequence and pairing are unresolved in this view.")
+                            "Bridge UMIs are shown in their source roles with their mutual pairing unresolved.")
     else:
         scene.strand("second", second, label="Original second strand linked to the copy of the first")
     return scene
 
 
-def conversion_products():
+def conversion_products(bridge_umis):
     scene = Scene()
     for native, protected, prefix, suffix in (
         ('first', 'second', P5, P7_RC), ('second', 'first', P7, P5_RC),
@@ -112,9 +113,7 @@ def conversion_products():
             Segment('native adapter flow-cell arm', prefix, inferred=True),
             role('native-side adapter interval'),
             *regions[:3],
-            Segment("Adapter UMI", "DDD", "umi", placeholder=True, inferred=True,
-                    bottom="HHH", feature=feature(f"bridge_{native}_umi", "umi", "random"),
-                    note="Supplementary Table S1: D = A, G or T"),
+            bridge_umis[native],
             *regions[3:],
             role('copied-side adapter interval'),
             Segment('copied opposite flow-cell arm', suffix, inferred=True),
@@ -244,8 +243,14 @@ def protocol_graph():
     g.react('copy_nt_components', 'Identify the nucleotide substrates in the same dNTP mix',
             S.GENERIC, ((nucleotides, R.TEMPLATE),), components,
             changes_molecule=False, source=extension_source)
+    bridge_umis = {
+        strand: Segment("Adapter UMI", "DDD", "umi", placeholder=True, inferred=True,
+                        bottom="HHH", feature=feature(f"bridge_{strand}_umi", "umi", "random"),
+                        note="Supplementary Table S1: D = A, G or T; molecular deduplication")
+        for strand in ("first", "second")
+    }
     extended = g.product('copy_product', 'Selected annealed products with linked copies and native DNA',
-                         K.MOLECULAR, state=linked_strands(annealed=True))
+                         K.MOLECULAR, state=linked_strands(bridge_umis, annealed=True))
     g.react('copy', 'Extend the linked copies with Phi29 at 30 °C for 20 min', S.EXTENSION,
             ((x, R.TEMPLATE), (phi29, R.CATALYST), (copy_buffer, R.CONDITION),
              *((component, R.STRUCTURAL) for component in components)),
@@ -257,7 +262,7 @@ def protocol_graph():
     oxidation = g.input('protect_conditions', 'TET2 buffer, oxidation supplement, diluted iron(II) sulfate and DTT (printed unit unresolved), 37 °C for one hour',
                         K.CONDITION)
     protected = g.product('protect_product', 'Selected protected DNA classes within the oxidation mixture',
-                          K.MOLECULAR, state=linked_strands(annealed=True, protected=True))
+                          K.MOLECULAR, state=linked_strands(bridge_umis, annealed=True, protected=True))
     g.react('protect', 'Oxidize and glucosylate modified cytosines in one TET2/BGT reaction',
             S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (tet2, R.CATALYST), (bgt, R.CATALYST),
                                     (oxidation, R.CONDITION)), (protected,))
@@ -268,8 +273,8 @@ def protocol_graph():
     op('denature', 'Denature the purified DNA with formamide and heat', S.THERMAL_TREATMENT,
        '4 µL formamide added to the 16 µL oxidation eluate, 85 °C for ten minutes, then ice',
        'Two separated strand classes with covalently linked native and copy intervals',
-       state=linked_strands(annealed=False, protected=True))
-    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products())
+       state=linked_strands(bridge_umis, annealed=False, protected=True))
+    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products(bridge_umis))
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
     primer_source = 'Roche KAPA KR0408 v8.17, pp. 1–2 and 5, KK2623 (07958994001)'
     primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix',

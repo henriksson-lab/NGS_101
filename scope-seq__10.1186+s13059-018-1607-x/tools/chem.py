@@ -328,14 +328,18 @@ def protocol_graph():
                 source=source)
         primer = g.input('region_primer'+str(j), 'Separate Table S2 SMRTpcr primer',
                          K.OLIGO, state=oligo_scene(SMRT), source=source)
+        copied = Scene()
+        identifier_window = [part for part in templ.state.strands['cdna'].segs if part.feature]
+        copied.strand('regional PCR identifier window', identifier_window,
+                      label='INFERRED — selected daughter retaining the bead barcode and UMI')
         b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,
              ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(primer,R.STRUCTURAL)),
-             geometry=PCRGeometry.unavailable(
+             state=copied, geometry=PCRGeometry.unavailable(
                  templ.state, reason='Each regional PCR starts with the washed bead-bound first-strand preparation. '
                                      'The study adds one SMRTpcr species; the full switch-derived sequence, both sites and the complete product remain open.',
                  symmetric_species=True))
         froms.append(b.x)
-    rpool=g.product('region_pcr_pool','ActualselectedregiontwoPCRproductpool',K.MOLECULAR);g.react('region_pool','SourcepooltwoPCRproductsofSAMEregion',S.POOL,tuple((x,R.TEMPLATE)for x in froms),(rpool,));b.x=rpool;b.clean('region_spri','SourceSPRI.6:1')
+    rpool=g.product('region_pcr_pool','ActualselectedregiontwoPCRproductpool',K.MOLECULAR,state=froms[0].state);g.react('region_pool','SourcepooltwoPCRproductsofSAMEregion',S.POOL,tuple((x,R.TEMPLATE)for x in froms),(rpool,));b.x=rpool;b.clean('region_spri','SourceSPRI.6:1')
     b.split('tag_aliquot','Source.6ngcDNAselectedpertagmentation',[('selected','Source.6ngselectedcDNA',None),('rest','UntransferredamplifiedregionalcDNAstock',Disposition.UNRESOLVED)])
     guide = 'Illumina Nextera XT Reference Guide 15031942 v03, pp. 5–8 and 23'
     stock = g.input('xt_stock', 'FC-131-1024 Amplicon Tagment Mix (ATM)',
@@ -347,11 +351,14 @@ def protocol_graph():
     g.react('xt_components', 'Identify the enzyme and adapters within the supplied mixture',
             S.GENERIC, ((stock, R.TEMPLATE),), (transposase, adapters),
             changes_molecule=False, source=guide)
+    regional_identifiers = b.x.state.strands['regional PCR identifier window'].segs
     fragment = Scene()
     fragment.strand('tagged cDNA', (
         Segment('cDNA fragment with representative Nextera tag', '[cDNA / tag]',
                 placeholder=True, inferred=True),
     ))
+    fragment.strand('regional PCR identifier window', regional_identifiers,
+                    label='INFERRED — identifier window in the retained cellular library class')
     b.op('tagment', 'INFERRED — tagment the selected regional cDNA aliquot', S.TAGMENTATION,
          ((transposase, R.CATALYST), (adapters, R.STRUCTURAL),
           b.cond('xt_buffer', 'Reference Nextera XT tagmentation buffer')),
@@ -361,17 +368,21 @@ def protocol_graph():
          state=fragment)
     p5 = b.stock('index_p5', 'Source universal P5 replaces the i5 primer', K.OLIGO,
                  R.STRUCTURAL, state=oligo_scene(UNIVERSAL, mod3='terminal2PSbonds'))
+    i7_view = Scene()
+    i7_view.strand('regional i7 primer', (
+        role('Region-specific i7 member; physical primer order unassigned',
+             molecular_feature=feature('scope.rna.index1', 'sample_index', 'unknown')),
+    ))
     i7 = b.stock('region_i7', 'One region-specific i7 primer; selected index unassigned',
-                 K.OLIGO, R.STRUCTURAL)
+                 K.OLIGO, R.STRUCTURAL, state=i7_view)
     polymerase = b.stock('index_stock', 'Reference Nextera PCR Master Mix',
                          K.CATALYST, R.CATALYST, source=guide)
     regional_product = Scene()
-    regional_product.strand('selected cellular library class', bead_identifiers(),
+    regional_product.strand('selected cellular library class',
+                            b.x.state.strands['regional PCR identifier window'].segs,
                             label='Representative cellular library bead identifier window')
-    regional_product.strand('regional index', [
-        role('Region-specific i7; member and physical landing unassigned',
-             molecular_feature=feature('scope.rna.index1', 'sample_index', 'unknown')),
-    ], label='Separate view of the regional index feature')
+    regional_product.strand('regional index', i7_view.strands['regional i7 primer'].segs,
+                            label='Separate library index view; strand and position unassigned')
     b.op('regional_index_pcr', 'Amplify the selected cDNA end with universal P5 and region i7',
          S.PCR, (p5, i7, polymerase), state=regional_product, geometry=PCRGeometry.unavailable(
              b.x.state, reason='The source prints the universal P5 primer. The occupied '

@@ -1,5 +1,7 @@
 # QuantM-tRNAseq — source-qualified partial preparation
 
+The representative amplified library carries both the sample-index region supplied by the reverse PCR oligo and the copied NN at the CircLigase junction. The two degenerate bases support the authors’ junction-bias analysis. The sample-index member and index-acquisition settings remain open.
+
 Pinkard et al., *Quantitative tRNA-sequencing uncovers metazoan tissue-specific tRNA regulation*, [defining paper](https://doi.org/10.1038/s41467-020-17879-x).
 
 Three published originals were inspected: main PMC7428014 (59/189/193; actualFig1 PDFp4), SI1, and actual SupplementaryData1 MOESM5 library oligo rows. No source information is declared absent.

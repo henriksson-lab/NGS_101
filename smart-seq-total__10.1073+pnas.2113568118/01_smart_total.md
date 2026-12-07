@@ -1,5 +1,7 @@
 # Smart-seq-total
 
+The v2 direct-index reaction carries distinct i5 and i7 well-index roles, alongside the retained RNA-derived UMI on the modeled IndexAmp interval. The study describes within-plate and eight-plate pooling. The index-primer orders, well assignments and exact strand junctions remain open.
+
 Defining original: https://doi.org/10.1073/pnas.2113568118
 
 Isakova et al.(2021), *Single-cell quantification of a broad RNA spectrum reveals unique noncoding patterns associated with cell types and states*.

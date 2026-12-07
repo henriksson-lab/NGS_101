@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,complement_segments,revcomp,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from adapter_ligation import AdapterLigationGeometry
@@ -89,12 +89,16 @@ def graph_for_route(route='core'):
         condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',kind,state=x.state)
         waste=g.product(key+'_reject','Physically removed workup fractions;exact composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(y,waste));g.discard(waste,'Actual source physical separation;no perfect recovery or chemical-class purity predicted.');return y
-    def pcr(key,x,f,r,poly,label,reason):
-        amplified = Scene.duplex(
-            [Segment('Unassigned amplicon interior', 'X' * 24, placeholder=True)],
-            label='Selected double-stranded PCR product class',
-        )
-        amplified.note('top', 'Schematic interior only. Primer-derived ends and other reaction classes remain open.')
+    def pcr(key, x, f, r, poly, label, reason, *, index):
+        body = Segment('Unassigned amplicon interior', 'X' * 24, placeholder=True)
+        opposite, = complement_segments([body])
+        amplified = Scene()
+        amplified.strand('indexed daughter', (index, body),
+                         label='Representative chamber-indexed PCR product')
+        amplified.anneal('opposite interior', (opposite,), to='indexed daughter',
+                         pair=(opposite.name, body.name), label='Paired insert region')
+        amplified.note('indexed daughter', 'The chamber identifier is carried by this copy. '
+                       'Exact index member, position and complementary span remain open.')
         return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (poly, R.CATALYST)),
                   geometry=PCRGeometry.unavailable(
                       x.state or unknown('Recovered precursor of ' + key), reason=reason),
@@ -209,7 +213,8 @@ def graph_for_route(route='core'):
         r=inp('core_index','SourceNEBNext sequencing index primer;actualchambermember/width unassigned',K.OLIGO,state=index_inventory('Chamber sequencing index'))
         poly=inp('core_poly','SourceKAPASYBRmastermix;12cycles98/65/72')
         x=pcr('core_pcr',x,f,r,poly,'Source12cycle indexed PCR',
-              'The selected CoRE precursor enters index PCR. Native primer ends and contacts remain open.')
+              'The selected CoRE precursor enters index PCR. Native primer ends and contacts remain open.',
+              index=r.state.strands['index'].segs[0])
     else:
         als2=inp('library_als','SourceSIlibraryALS400mMKOH/10mMDTT/1%Tween20,roomtemperature3minthenice',K.CONDITION)
         x=separate('mda_denature',x,'Denature source MDA amplicon aliquot for second-strand processing',((als2,R.CONDITION),))
@@ -238,13 +243,15 @@ def graph_for_route(route='core'):
         b=inp('barcode_adapter','Sourcechamber barcodeadapterPCRprimer;member/widthunassigned',K.OLIGO,state=index_inventory('Chamber barcodeadapter index'))
         kapa=inp('tag_poly','SourceKAPASYBRfast mastermix')
         x=pcr('tag_pcr1',x,a,b,kapa,'First source7cyclePCR adds adapter/index sequences',
-              'The actual substrate is tagged DNA after Klenow fill. Exact installed arms and first primer contacts remain open.')
+              'The actual substrate is tagged DNA after Klenow fill. Exact installed arms and first primer contacts remain open.',
+              index=b.state.strands['index'].segs[0])
         p1=inp('illumina1','SourceIlluminaprimer1;fullsourcepolymerunreviewed',K.OLIGO)
         p2=inp('illumina2','SourceIlluminaprimer2;fullsourcepolymerunreviewed',K.OLIGO)
         second_kapa=inp('tag_poly2','KAPA SYBR FAST master mix for the second PCR, same formulation as PCR1')
         x=pcr('tag_pcr2',x,p1,p2,second_kapa,'Second source7cyclePCR;no unprinted interveningcleanup added',
               'The first PCR product supplies the second template. Exact PCR1-derived arms and '
-              'the Illumina primer contacts remain open.')
+              'the Illumina primer contacts remain open.',
+              index=x.state.strands['indexed daughter'].segs[0])
         verification_source = 'Published SISSOR SI Appendix §I.4, post-PCR PAGE verification'
         verify_gel = inp('tag_verification_gel', 'PAGE for transposon-library verification',
                          K.CONDITION)

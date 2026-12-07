@@ -1,5 +1,6 @@
 """Smart-seq-total v1/v2: artificial RNA tails and typed degradable TSO chemistry."""
 from dataclasses import dataclass,replace
+from copy import deepcopy
 from pathlib import Path
 import re,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -393,8 +394,15 @@ def full_v2_graph():
         if index:
             # The paper dispenses the three primer stocks separately; the inventory
             # groups the allocations across wells without implying a shared cocktail.
-            i5=g.product(k+'_i5','Source i5 indexing primer; selected order unresolved',K.OLIGO)
-            i7=g.product(k+'_i7','Source i7 indexing primer; selected order unresolved',K.OLIGO)
+            indexes = tuple(
+                Segment(side + ' well index', '[unassigned ' + side + ' member]', placeholder=True,
+                        feature=feature('smart_total_v2_' + side, 'sample_index', 'unknown'))
+                for side in ('i5', 'i7')
+            )
+            i5 = g.product(k + '_i5', 'Source i5 indexing primer; selected order unresolved',
+                           K.OLIGO, state=Construct([indexes[0]]))
+            i7 = g.product(k + '_i7', 'Source i7 indexing primer; selected order unresolved',
+                           K.OLIGO, state=Construct([indexes[1]]))
             primer_components=(f,i5,i7)
         else:
             reverse=g.product(k+'_rv','Source reverse primer component',K.OLIGO,
@@ -458,7 +466,11 @@ def full_v2_graph():
                 strand='top', statement='The IndexAmp 3′ tract pairs on the selected retained '
                                         'cDNA duplex. The i5 and i7 indexing sites and complete '
                                         'indexed products remain unassigned.')
-            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry, state=copy_view)
+            reaction_view = deepcopy(copy_view)
+            for index in indexes:
+                reaction_view.strand(index.name, (index,),
+                                     label='Separate indexed library region; exact junction unassigned')
+            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry, state=reaction_view)
             g.annotate(DetailView(k, 'INFERRED — Post-extension reference for the indexing reaction',
                                   'The IndexAmp daughter is an intermediate of the same PCR. '
                                   'The two well-index primer products remain unassembled.', state=copy_view))
@@ -554,6 +566,10 @@ def full_v2_graph():
         after_dash = Scene()
         after_dash.strand('copy', survivor.strands['copy'].segs,
                           label='INFERRED — uncleaved founding-copy strand')
+        for name, strand in p.state.strands.items():
+            if name != 'copy':
+                survivor.strand(name, strand.segs, label='Retained well-index role; strand connection unassigned')
+                after_dash.strand(name, strand.segs, label='Well-index role of the uncleaved library class')
         after_dash.strand('cleaved', [Segment('DASH cut product classes',
                                               '[possible separate cleavage fragments]', placeholder=True)],
                           label='Separate cleaved library material')

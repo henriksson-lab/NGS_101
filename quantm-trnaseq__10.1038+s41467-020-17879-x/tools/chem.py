@@ -76,12 +76,14 @@ def rt_parts():
     )
 
 
-def indexed_pcr_contact(retained_rt_parts=None):
+def indexed_pcr_contact(retained_rt_parts=None, index=None):
     """Conditional indexed-primer site following the all-DNA arc of the circle."""
     forward = SOURCE_ORDERS['pcr_f']
     if retained_rt_parts is None:
         retained_rt_parts = rt_parts()
     nn, left, _, binding = retained_rt_parts
+    if index is None:
+        index = next(part for part in oligo_scene('pcr_r').strands['oligo'].segs if part.feature)
     left_prefix = nn.top + left.top[:-len(FORWARD_CONTACT)]
     copied_left = revcomp(left_prefix)
     if not (forward + copied_left[:-2]).endswith(TRUSEQ_SMALL_RNA_RA5):
@@ -101,8 +103,7 @@ def indexed_pcr_contact(retained_rt_parts=None):
     ), label='INFERRED — conditional forward product across the closure junction')
     view.anneal('indexed primer', (
         Segment('Indexed primer fixed 5′ leader', indexed_prefix),
-        role('sample index',
-             molecular_feature=feature('quantm.sample','sample_index','unknown')),
+        index,
         Segment('Indexed primer free tail', indexed_body[:-len(INDEXED_CONTACT)]),
         Segment('Indexed primer 3′ contact', INDEXED_CONTACT),
     ), to='conditional first copy', pair=('Indexed primer 3′ contact', 'Copied indexed-primer target'),
@@ -266,20 +267,28 @@ def protocol_graph():
     retained_rt_parts = b.x.chemical_state.linear.segments[:4]
     contact = PCRStrandContact('circle', pf.id, pf.chemical_state, len(forward_contact))
     geometry = StrandPCRGeometry(b.x.chemical_state, (contact,), pcr_contact_scope)
+    native_index = next(part for part in pr.state.strands['oligo'].segs if part.feature)
+    first_copy_view = indexed_pcr_contact(retained_rt_parts, native_index)
+    junction_nn = next(part for part in first_copy_view.strands['conditional first copy'].segs
+                       if part.name == 'Copied junction NN')
     copied_indexed_primer = tuple(
         replace(segment, inferred=True)
         for segment in complement_segments(pr.state.strands['oligo'].segs)
     )
     library_view = Scene.duplex([
-        Segment('unassigned copied DNA interval', 'X' * 20, placeholder=True, inferred=True),
+        Segment('unassigned copied RT-oligo interval', 'X' * 6, placeholder=True, inferred=True),
+        junction_nn,
+        Segment('unassigned copied tRNA and adapter interval', 'X' * 20, placeholder=True, inferred=True),
         *copied_indexed_primer,
     ], label='INFERRED — duplex carrying the incorporated indexed-primer interval',
        unpaired=tuple(segment.name + "'" for segment in copied_indexed_primer
                       if segment.is_role_token()))
+    library_view.note('top', 'The copied NN is the CircLigase junction-bias probe. '
+                      'The ordered PCR sample index is a separate interval.')
     b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=geometry,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
     g.annotate(DetailView('pcr', 'INFERRED — indexed primer on the conditional first copy',
                           'A selected DNA copy crosses the closure junction and reaches the opposite RT-derived arm.',
-                          state=indexed_pcr_contact(retained_rt_parts)))
+                          state=first_copy_view))
     gel = g.input('agarose_gel', '2% agarose gel with ethidium bromide', K.SELECTION)
     slices = g.product('agarose_product', 'Excised 100–250 bp amplified-library region',
                        K.MOLECULAR, state=b.x.state)

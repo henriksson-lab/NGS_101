@@ -298,10 +298,16 @@ def source_pcr(g,ident,label,template,*,product_id=None):
     left_library = ident == "l_pcr"
     primer_names = ("2.5 µL Vazyme i5", "2.5 µL Vazyme i7") if left_library else (
         "R-library first primer role", "R-library second primer role")
+    intervals = (
+        tuple(role(f'{index} sample index member; order unassigned',
+                   molecular_feature=feature(f'depace.left.{index}', 'sample_index', 'unknown'))
+              for index in ('i5', 'i7'))
+        if left_library else (role('exact study primer unassigned'),) * 2
+    )
     forward, reverse = (
         g.input(ident + "_" + direction, name + "; exact ordered member unassigned",
-                K.OLIGO, state=molecule(name, (role("exact study primer unassigned"),)))
-        for direction, name in zip(("forward", "reverse"), primer_names)
+                K.OLIGO, state=molecule(name, (interval,)))
+        for direction, name, interval in zip(("forward", "reverse"), primer_names, intervals)
     )
     setting_source = 'Published DEPACE-seq Methods, PMC13443447 lines 104 and 106'
     mix_label = ('25 µL VAHTS HiFi Amplification Mix (ND607)' if left_library else
@@ -317,6 +323,10 @@ def source_pcr(g,ident,label,template,*,product_id=None):
                       K.CONDITION, source=setting_source)
     g.declare_reviewed_scope((program.id,), setting_source)
     amp_state = downstream_state('Source amplicon library with unassigned primer sites')
+    if left_library:
+        for index, interval in zip(('i5', 'i7'), intervals):
+            amp_state.strand(f'L-library {index} region', (interval,),
+                             label='Index role in the selected daughter; position unassigned')
     amp_state.strand('possible original PCR template',
                      template.state.strands['s0'].segs,
                      label='Pre-PCR recipient interval carried into reaction; recovery unassigned')

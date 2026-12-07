@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView
 from pcr import PCRGeometry, PrimerExtension
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -128,9 +128,15 @@ def build_library(b):
         ),
         state=cdna, product="Single-stranded first cDNA with adapter-derived PCR regions",
     )
+    index_interval = region("sample index", molecular_feature=feature(
+        "pa_m6a.study_index", "sample_index", "unknown"))
+    indexed_stock = b.stock(
+        "pcr_indexed", "Kit-family indexed PCR primer, selected member unassigned", K.OLIGO,
+        state=Construct([region("Unassigned indexed primer arm"), index_interval]),
+    )
     library = Construct([
         region("Indexed primer outer arm"),
-        region("sample index", molecular_feature=feature("sample_index", "sample_index", "unknown")),
+        index_interval,
         *cdna.strands["cDNA"].segs,
         region("Common primer outer arm"),
     ], name="INFERRED — indexed daughter in the first-cDNA polarity")
@@ -138,7 +144,7 @@ def build_library(b):
         "library_pcr", "TruSeq Small RNA family: amplify and index the first-strand cDNA",
         S.PCR, (
             b.stock("pcr_common", "Kit-family common PCR primer", K.OLIGO),
-            b.stock("pcr_indexed", "Kit-family indexed PCR primer, selected member unassigned", K.OLIGO),
+            indexed_stock,
             b.cat("pcr_polymerase", "Kit-family PCR enzyme mixture"),
         ),
         geometry=PCRGeometry.unavailable(
@@ -200,6 +206,10 @@ def build_library(b):
             ((b.x, R.TEMPLATE),), (endpoint,), changes_molecule=False)
     g.sequence(endpoint, SequencingPlan(
         library=library, acquired_roles=("Read 1",),
+        deposited_reads=(DepositedReadLayout(
+            "SRR1168293", (("Read 1", 50),),
+            "https://www.ncbi.nlm.nih.gov/sra/SRR1168293",
+        ),),
         limitation="For the human anti-m6A replicate GSM1326565, NCBI SRR1168293 reports "
                    "a single 50-base archived read on an Illumina Genome Analyzer. Run "
                    "statistics leave the acquisition mask, loaded primers, kit revision and "

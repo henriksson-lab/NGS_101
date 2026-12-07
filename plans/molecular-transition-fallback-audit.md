@@ -6655,3 +6655,11 @@ polarity, phosphorylation or a local junction. Keep these properties
 through the next documented workup or reaction. Where only some bases are
 known, draw the occupied interval or physical end with the actual retained
 substrate and leave the rest as paired or unpaired unknown sequence.
+
+### Checkpoint 12340 trace identifier roles from reagent to physical library
+
+Prioritize defined barcode and UMI intervals that become ambiguous
+during copied-strand assembly, independent branch allocation or pooling.
+Trace each assignment from the source-qualified stock through its actual
+daughter or retained original. Keep exact identifier roles and unresolved
+members distinct, and align publication notes with the modeled state.

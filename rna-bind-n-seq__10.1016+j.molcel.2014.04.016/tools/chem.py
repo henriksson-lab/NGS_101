@@ -2,7 +2,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, Disposition, Terminal, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
@@ -232,6 +232,7 @@ def protein_graph(protein_present=True):
               state=indexed_pcr_primer())
     pcr_mix=g.input('pcr_mix','Phusion High-Fidelity DNA Polymerase',K.CATALYST)
     geometry, indexed_contact, indexed_duplex = indexed_pcr_view(cdna, f, r)
+    indexed_duplex.note('top', 'The RPI interval here belongs to the selected recovery condition.')
     amp = g.product('pcr_product', 'Indexed PCR products before purification',
                     K.MOLECULAR, state=indexed_duplex)
     amplification_source = 'Published Supplemental Methods §1.3, pp. 4–5'
@@ -265,6 +266,7 @@ def protein_graph(protein_present=True):
     input_program = g.input('input_pcr_program', cycle_count, K.CONDITION, source=input_scope)
     g.declare_reviewed_scope((input_forward.id, input_polymerase.id, input_program.id), input_scope)
     input_geometry, input_contact, input_duplex = indexed_pcr_view(input_rt, input_forward, input_index)
+    input_duplex.note('top', 'The RPI interval here belongs to the independently amplified input comparator.')
     input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR,
                           state=input_duplex)
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
@@ -284,8 +286,15 @@ def protein_graph(protein_present=True):
     g.discard(input_waste, 'Outside the recovered input library.')
     other = g.input('other_concentration_libraries', 'Other prepared libraries from this same protein concentration series',
                     K.LIBRARY)
+    population = Scene()
+    population.strand('other condition libraries', [role('Other concentration libraries and their indexes')],
+                      label='Further library contributions; members unassigned')
+    pooled_state = MolecularState(
+        'Selected, input-control and other concentration libraries in one lane',
+        tuple(lib.state.rows()) + tuple(input_library.state.rows()) + tuple(population.rows()),
+    )
     lane = g.product('hiseq_lane_pool', 'Source HiSeq 2000 lane pool with selection and input libraries',
-                     K.LIBRARY, state=lib.state)
+                     K.LIBRARY, state=pooled_state)
     g.react('pool_lane', 'Pool the selected protein-concentration libraries and the input comparator',
             S.POOL, ((lib, R.TEMPLATE), (input_library, R.TEMPLATE), (other, R.TEMPLATE)),
             (lane,), changes_molecule=False, source=input_scope)

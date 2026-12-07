@@ -305,10 +305,18 @@ def graph_for_control(control):
                     'The historical version and study well assignment remain open.')
     index_mix = g.input('pcr_index_mix', 'One E6440S premixed dual-index primer pair',
                         MaterialKind.MOLECULAR, source=index_source)
+    index_views = []
+    for side in ('i5', 'i7'):
+        view = Scene()
+        identifier = feature('etam.' + side, 'sample_index', 'unknown',
+                             note='E6440S dual-index pair; study well unassigned')
+        view.strand(side, [role(side + ' index interval', molecular_feature=identifier)],
+                    label='E6440S ' + side + ' primer; full order unassigned')
+        index_views.append(view)
     forward = g.product('pcr_forward', 'E6440S i5 primer; study order unassigned',
-                        MaterialKind.OLIGO)
+                        MaterialKind.OLIGO, state=index_views[0])
     reverse = g.product('pcr_reverse', 'E6440S i7 primer; study order unassigned',
-                        MaterialKind.OLIGO)
+                        MaterialKind.OLIGO, state=index_views[1])
     g.react('pcr_index_components', 'Identify the two primers in the same index pair',
             StepKind.GENERIC, ((index_mix, InputRole.TEMPLATE),), (forward, reverse),
             changes_molecule=False, source=index_source)
@@ -336,6 +344,9 @@ def graph_for_control(control):
                      if segment.feature and segment.feature.id == umi_id)
     product.junction('top', body[umi_index - 1].name, body[umi_index].name,
                      'Copied cDNA–adapter boundary')
+    for side, primer in (('i5', forward), ('i7', reverse)):
+        product.strand(side, primer.state.strands[side].segs,
+                       label='Source ' + side + ' library identifier; exact member and position open')
     pcr_preparation = deepcopy(product)
     parent = cleaned.state.strands['cDNA']
     pcr_preparation.strand(

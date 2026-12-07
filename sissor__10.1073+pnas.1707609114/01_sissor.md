@@ -1,5 +1,7 @@
 # SISSOR
 
+The selected CoRE index primer and transposon barcode-adapter primer each provide a chamber-library index. The schematic carries this role through the second transposon PCR, size selection and pooling. Exact index members and the acquired index structure remain unassigned.
+
 Chu et al., *Ultraaccurate genome sequencing and haplotyping of single human cells*, PNAS (2017), [defining published article](https://doi.org/10.1073/pnas.1707609114).
 
 ## Sources and selected scope
