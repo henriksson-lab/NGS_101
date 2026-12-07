@@ -291,10 +291,12 @@ def protocol_graph():
         first_copy.statement, state=first_copy.rows()))
     qpcr_mix = g.input("qpcr_mix", "KAPA SYBR FAST qPCR Master Mix", MaterialKind.CATALYST,
                        source=SOURCE + " Step 3.1")
+    qpcr_water = g.input("qpcr_water", "Nuclease-free water in the analytical master mix",
+                         MaterialKind.CONDITION, source=SOURCE + " Step 3.1a")
     qpcr_product = g.product("qpcr_product", "Amplified analytical aliquot", MaterialKind.MOLECULAR)
-    g.react("qpcr_amplify", "Amplify the separate aliquot to measure Cq", StepKind.PCR,
+    g.react("qpcr_amplify", "Amplify the separate aliquot for 25 cycles and measure Cq", StepKind.PCR,
             ((qc, InputRole.TEMPLATE), (af, InputRole.STRUCTURAL), (ar, InputRole.STRUCTURAL),
-             (qpcr_mix, InputRole.CATALYST)), (qpcr_product,), source=SOURCE + " Step 3.1",
+             (qpcr_mix, InputRole.CATALYST), (qpcr_water, InputRole.CONDITION)), (qpcr_product,), source=SOURCE + " Step 3.1",
             geometry=PCRGeometry.unavailable(
                 qc.state, reason="The guide gives the same PN-2000089 primer mix for this assay. "
                                  "The released strand and native first-copy geometry remain conditional."))
@@ -419,7 +421,7 @@ def protocol_graph():
         limitation="Rev F permits pools based on tissue-covered spots and required per-spot read depth. "
                    "Samples with the same index require separate flow-cell lanes."))
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",
-        "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse","wta_polymerase","wta",
+        "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_water","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse","wta_polymerase","wta",
         "cdna_cleanup_beads","cdna_cleanup","fragmentation","fragment","endprep","end_prep","frag_size_select_beads","frag_size_select",
         "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_forward","visium_reverse","visium_polymerase",
         "index_heat","index_denature","index_i5_short","index_i7_first","index_i5_second","index_i7_complete","visium_pcr",

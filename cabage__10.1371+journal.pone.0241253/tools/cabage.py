@@ -119,14 +119,15 @@ def protocol_graph():
         'stock revision, occupied end and native junction remain unassembled.',
         tailed.state, adapter_stock.state)
     g.react('ligation', 'Ligate adapters for 10 min at room temperature', S.LIGATION,
-            ((tailed, R.TEMPLATE), (adapter_stock, R.STRUCTURAL),
+            ((tailed, R.TEMPLATE), (debris, R.TEMPLATE), (protein_remnant, R.TEMPLATE),
+             (adapter_stock, R.STRUCTURAL),
              (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
             (ligated,), geometry=geometry)
     beads = g.input('beads', '0.3× AMPure XP, two 200 µL Short Fragment Buffer washes; Elution Buffer', K.SELECTION)
     library = g.product('library', 'Native CaBagE eluate16.6uL; possible residual off-targets', K.LIBRARY, state=adapted_view, inferred=True)
     waste = g.product('cleanup_waste', 'Unretained background products, free adapters and reaction reagents', K.WASTE)
     g.react('cleanup', 'Bead recovery, SFB washes and elution', S.CLEANUP,
-            ((ligated,R.TEMPLATE),(debris,R.TEMPLATE),(protein_remnant,R.TEMPLATE),(beads,R.SELECTION)), (library,waste))
+            ((ligated,R.TEMPLATE),(beads,R.SELECTION)), (library,waste))
     g.discard(waste, 'Removed only at the bead cleanup; no pre-cleanup physical separation is declared')
     retained = g.product('retained_library', 'Source15.8uL library retained for loading', K.LIBRARY, state=adapted_view, inferred=True)
     remainder = g.product('eluate_remainder', 'Untransferred0.8uL eluate; subtraction-derived amount',
@@ -172,7 +173,7 @@ def selftest():
     c = Check()
     g = protocol_graph()
     c('Protected target does not disappear during digestion', g.materials['surviving_target'].chemical_state, PROTECTED)
-    c('Digestion products reach cleanup before discard', g._consumers['digestion_products'], ['cleanup'])
+    c('Digestion products remain with the ligation reaction', g._consumers['digestion_products'], ['ligation'])
     c('No dephosphorylation imported from nCATS', any(s.kind is S.DEPHOSPHORYLATION for s in g.steps.values()), False)
     c('Adapter geometry remains unresolved', g.steps['ligation'].geometry.availability, 'unavailable')
     c('Graph publication contract for represented branch', g.publication_problems(), [])
@@ -186,7 +187,8 @@ def selftest():
         c.skip('S1 Table source transcription', 'External published workbook text unavailable')
     c('dATP is a molecular contribution distinct from Taq',any(p.material=='datp' and p.role is R.STRUCTURAL for p in g.steps['a_tail'].inputs),True)
     c('preassembled RNP is used without duplicate guide addition',[p.material for p in g.steps['cas9_cut'].inputs],['repaired_dna','rnp'])
-    c('protein material is not silently deleted by heating',g._consumers['protein_remnant'],['cleanup'])
+    c('Released protein remains with the ligation reaction', g._consumers['protein_remnant'], ['ligation'])
+    c('Complete ligation reaction reaches cleanup', g._consumers['ligated'], ['cleanup'])
     c('untransferred eluate survives loading',g.terminals['eluate_remainder'].disposition,Disposition.UNRESOLVED)
     c('sequencing uses the selected loading preparation',tuple(g.sequencing),('loaded_library',))
     c.report()

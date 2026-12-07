@@ -141,7 +141,7 @@ def protocol_graph():
  g.discard(large,'Physically discarded first beads carrying unwanted large fragments.')
  selected=recover(g,'rt_second_bind',short,'§6.7–6.17 add53µl1X beads+40µl isopropanol; retain boundcDNA; discard supernatant/washes')
  primer_source = SOURCE + " §7.1, NEBNext LV UDI Primer Pair"
- pair = g.input('lv_udi_primer_pair', 'Supplied LV UDI Primer Pair for the selected well',
+ pair = g.input('lv_udi_primer_pair', '5 µL of the supplied LV UDI Primer Pair for the selected well',
                 M.MOLECULAR, source=primer_source)
  f = g.product('forward', 'Forward contribution of the supplied LV UDI primer pair', M.OLIGO)
  r = g.product('reverse', 'Reverse contribution of the supplied LV UDI primer pair', M.OLIGO)
@@ -149,8 +149,9 @@ def protocol_graph():
          K.GENERIC, ((pair, I.TEMPLATE),), (f, r), changes_molecule=False,
          source=primer_source)
  g.declare_reviewed_scope((pair.id, 'index_primer_components'), primer_source)
- pol=g.input('polymerase','UltraIIQ5:source9–22cycles/62Canneal',M.CATALYST)
- amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'INFERRED read-through intervals — UDI amplification §7',f,r,pol)
+ pol = g.input('polymerase', '25 µL NEBNext Ultra II Q5 PCR Master Mix',
+               M.CATALYST, source=SOURCE + ' §7.1')
+ amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'INFERRED read-through intervals — amplify size-selected cDNA with LV UDI primers (9–22 cycles by input, §7)',f,r,pol)
  b=g.input('post_first_beads','selected§8A 60µl1.2X beads',M.SELECTION)
  sup=g.product('post_supernatant','retained short-library supernatant',M.MOLECULAR,state=amp.state)
  large2=g.product('post_large','discarded large-fragment first beads',M.WASTE)

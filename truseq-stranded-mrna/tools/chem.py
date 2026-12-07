@@ -219,20 +219,27 @@ def protocol_graph():
           changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Any material outside the specified transfer has an unassigned fate."))
-    ppc_stock = reagent("ppc_stock", "One PCR Primer Cocktail (PPC)", MaterialKind.MOLECULAR)
+    ppc_stock = reagent("ppc_stock", "5 µL of PCR Primer Cocktail (PPC)", MaterialKind.MOLECULAR)
     ppc = product("ppc", "Forward binding role within PPC", kind=MaterialKind.OLIGO)
     ppc_reverse = product("ppc_reverse", "Opposite binding role within the same PPC",
                           kind=MaterialKind.OLIGO)
     react("describe_ppc", "Represent the two priming roles in the supplied cocktail",
           StepKind.GENERIC, ((ppc_stock, InputRole.TEMPLATE),), (ppc, ppc_reverse),
           changes_molecule=False)
-    pmm = reagent("pmm", "PMM PCR Master Mix: polymerase does not incorporate past dUTP; 98 °C 30 s, cycles of 98 °C 10 s / 60 °C 30 s / 72 °C 30 s, 72 °C 5 min", MaterialKind.CATALYST)
+    pmm = reagent("pmm", "25 µL PCR Master Mix (PMM); its polymerase does not incorporate past dUTP", MaterialKind.CATALYST)
+    pcr_program = reagent(
+        "pcr_program",
+        f"mRNA PCR program, 100 °C preheat lid, 98 °C for 30 s, then {PCR_CYCLES} cycles "
+        "of 98 °C for 10 s / 60 °C for 30 s / 72 °C for 30 s, 72 °C for 5 min and 4 °C hold",
+        MaterialKind.CONDITION,
+    )
     amplified = product("amplified", "PCR-enriched library", drawing=FINAL_LIBRARY)
     carryover = product("pcr_carryover", "Possible original forked DNA and blocked extension products",
                         drawing=state("Separate PCR populations",
                                       "dUTP-bearing precursor and products that fail to copy past dUTP"))
     react("pcr", f"INFERRED — selectively enrich the CD reference in {PCR_CYCLES} PCR cycles", StepKind.PCR,
-          ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)),
+          ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL),
+           (pmm, InputRole.CATALYST), (pcr_program, InputRole.CONDITION)),
           (amplified, carryover),
           geometry=PCRGeometry.unavailable(pcr_input.state,
               reason="The input is the recovered adapter-bearing TruSeq CD reference. Its indices were introduced during ligation. The ordered PPC strands and first contacts on the historical precursor remain unresolved."))

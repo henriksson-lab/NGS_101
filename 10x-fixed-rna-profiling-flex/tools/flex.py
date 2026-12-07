@@ -336,7 +336,7 @@ def protocol_graph():
         (mixed,oil),changes_molecule=False)
     g.discard(oil,"pink Recovery Agent/Partitioning Oil aspirated from tube bottom (§3.1e)")
     preamp_source = "CG000674 Rev C §3.2, Pre-Amplification PCR"
-    preamp_pool = g.input("preamp_primer_pool", "One Pre-Amp Primers C stock PN-2000953",
+    preamp_pool = g.input("preamp_primer_pool", "10 µL Pre-Amp Primers C stock PN-2000953 per reaction",
                           MaterialKind.MOLECULAR, source=preamp_source)
     pre_f = g.product("preamp_forward_role", "First binding role in the Pre-Amp Primers C pool",
                       MaterialKind.OLIGO, inferred=True)
@@ -345,10 +345,10 @@ def protocol_graph():
     g.react("describe_preamp_primer_pool", "Record the two primer roles in one stock",
             StepKind.GENERIC, ((preamp_pool, InputRole.TEMPLATE),), (pre_f, pre_r),
             changes_molecule=False, source=preamp_source)
-    pre_pol=g.input("preamp_polymerase","Amp Mix PN-2000047",MaterialKind.CATALYST)
+    pre_pol=g.input("preamp_polymerase","25 µL Amp Mix PN-2000047",MaterialKind.CATALYST,source=preamp_source)
     preamp=g.product("preamplified","eight-cycle preamplified reporter mixture",MaterialKind.MOLECULAR,
         state=reporter_mixture(barcoded, protein_barcoded, amplified=True))
-    g.react("preamp_pcr","Pre-amplify recovered reporters8cycles (§3.2)",StepKind.PCR,
+    g.react("preamp_pcr","Add 35 µL pre-amplification mix to the recovered aqueous phase and cycle eight times (§3.2)",StepKind.PCR,
         ((mixed,InputRole.TEMPLATE),(pre_f,InputRole.STRUCTURAL),(pre_r,InputRole.STRUCTURAL),
          (pre_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(mixed.state,
             reason="One Pre-Amp PrimersC pool PN-2000953 is named. The graph records two binding roles of that pool, not two separately established oligo species; physical sequences/sites and product ends remain unassigned."))

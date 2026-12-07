@@ -219,15 +219,17 @@ def workflow() -> Workflow:
     wf.pcr("PCR-amplify deliberately to create UMI families", FAMILY_PCR,
            duplex_rows(AMP, label="Duplicate family for consensus correction"),
            note="A separate proxy qPCR guides production cycling. Amplicons are bead-purified.")
-    wf.react("INFERRED — end-prepare amplicons for ONT ligation", _end_prepared_amplicon_view().rows(),
+    wf.react("INFERRED — end-prepare amplicons for ONT ligation",
+             graph.materials["ont_end_prepared_families"].state.rows(),
              name="Representative dA-tailed amplicon",
              note="The matching ONT kit-family guidance lists the Ultra II End Repair/dA-Tailing module.")
     wf.ligate_adapter("INFERRED amplicon view — attach the ONT motor adapter",
-                      _ont_ligation_geometry(_end_prepared_amplicon_view(), _ont_stock_view()),
-                      _ont_library_view().rows(),
+                      graph.steps["ont_ligation"].geometry,
+                      graph.materials["ont_adapted_families"].state.rows(),
                       name="ONT-adapted CELLO-seq library",
                       note="Table S5 supplies the oligos. Primer assignment, the splint junction and ONT adapter geometry remain inferred or open.")
-    wf.react("INFERRED — recover the ligated library by bead cleanup", _ont_library_view().rows(),
+    wf.react("INFERRED — recover the ligated library by bead cleanup",
+             graph.materials["library"].state.rows(),
              name="Purified ONT-adapted duplex",
              note="Both kit guides specify post-ligation AMPure cleanup. The study’s wash buffer and size preference remain unassigned.")
     return wf

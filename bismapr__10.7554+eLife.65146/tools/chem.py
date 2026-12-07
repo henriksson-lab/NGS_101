@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, complement_segments, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_HAIRPIN_MODEL
@@ -105,7 +105,7 @@ def operation(g,ident,label,kind,x,state,reagent,*,reagent_kind=K.CONDITION,reag
 def ligate(g,ident,label,x,adapter_label):
     adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
-    enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
+    enzyme=g.input(ident+'_enzyme','Enzymatics T4 DNA ligase',K.CATALYST)
     insert, _ = x.state.strands["top"].segs
     ligated = Scene.duplex([insert], label="Representative duplex interior after adapter ligation")
     ligated.note("top", "Historical adapter arms and sealed junctions lie outside this view.")
@@ -279,7 +279,20 @@ def protocol_graph():
     current=operation(g,'a_tail','Source Klenow exonuclease-minus A-tailing',S.TAILING,current,tailed,'source Klenow exonuclease-minus catalyst; A-tailing nucleotide stock assignment remains unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'preligation','Source MinElute purification before ligation',current,current.state)
     current=ligate(g,'adapter_ligation','Source NEBE7600 Illumina adapters/T4DNA ligation',current,'source NEBE7600 adapter; historical hairpin/ends unassembled')
-    current=cleanup(g,'size_select','SourceAMPure fragments greater150bp',current,current.state)
+    size_source = 'Published BisMapR Methods, Library preparation and sequencing'
+    size_beads = g.input('size_select_condition', 'AMPure XP beads', K.SELECTION,
+                         source=size_source)
+    size_selected = g.product(
+        'size_select', 'Recovered ligated fragments selected for size >150 bp',
+        K.MOLECULAR, state=current.state, source=size_source,
+    )
+    size_waste = g.product('size_select_waste', 'Separated size-selection discard',
+                           K.WASTE, source=size_source)
+    g.react('size_select_step', 'Select ligated fragments greater than 150 bp',
+            S.CLEANUP, ((current, R.TEMPLATE), (size_beads, R.SELECTION)),
+            (size_selected, size_waste), changes_molecule=False, source=size_source)
+    g.discard(size_waste, 'The paper reports a size selection. Exact partition and recovery are unassigned.')
+    current = size_selected
     current = amplify(g, current)
     current = cleanup(g, 'library', 'Source MinElute post-PCR purification', current, current.state,
                       kind=K.LIBRARY)

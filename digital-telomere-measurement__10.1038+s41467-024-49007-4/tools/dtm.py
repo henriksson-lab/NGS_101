@@ -308,13 +308,16 @@ def protocol_graph() -> ProtocolGraph:
     ], label="Named adapter stock; native strands and ends unassigned")
     motor = g.input("motor_adapter", "5 µL ONT AMII (R9) sequencing adapter mix",
         MaterialKind.ADAPTER, state=motor_stock, source=METHODS)
-    motor_ligase = g.input("motor_ligase", "10 µL Quick T4 DNA ligase + 20 µL 5× Quick ligase buffer + 5 µL water",
+    motor_ligase = g.input("motor_ligase", "10 µL Quick T4 DNA ligase",
         MaterialKind.CATALYST, source=METHODS)
+    motor_conditions = g.input("motor_conditions", "20 µL 5× Quick ligase buffer and 5 µL water",
+        MaterialKind.CONDITION, source=METHODS)
     ligated = g.product("motor_ligated", "INFERRED — ONT adapter-ligated captured chromosome ends", MaterialKind.LIBRARY,
         state=_product_state("ONT adapter-ligated DNA", gap_filled=True, motor=True,
                              barcode=post_capture.state.unplaced_segments[0]), inferred=True, source=METHODS)
     g.react("ligate_motor", "INFERRED — ligate ONT adapter; assembly unresolved (complete post-capture eluate, RT 1 h)", StepKind.LIGATION,
-        ((post_capture, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (motor_ligase, InputRole.CATALYST)),
+        ((post_capture, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
+         (motor_ligase, InputRole.CATALYST), (motor_conditions, InputRole.CONDITION)),
         (ligated,), source=METHODS, geometry=AdapterLigationGeometry.unavailable(
             "The complete post-capture eluate receives the AMII stock in the selected R9 workflow. "
             "The compatible contact in the reference derives from the seqTether extension. "
@@ -344,7 +347,7 @@ def protocol_graph() -> ProtocolGraph:
     g.declare_reviewed_scope(("capture", "tether"), TABLE)
     g.declare_reviewed_scope((
         "low_te", "genomic_dna", "capture_ligase", "pol_iv", "capture_cleanup_beads",
-        "motor_adapter", "motor_ligase", "motor_cleanup_beads",
+        "motor_adapter", "motor_ligase", "motor_conditions", "motor_cleanup_beads",
         "duplex_capture", "anneal_capture", "ligate_capture", "gap_fill",
         "capture_cleanup", "capture_cleanup_buffer", "capture_cleanup_elute",
         "ligate_motor", "motor_cleanup", "motor_cleanup_buffer", "motor_cleanup_elute", "motor_cleanup_eluate",

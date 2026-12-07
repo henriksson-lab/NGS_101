@@ -44,7 +44,14 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ g.react(key,label,K.PCR,inputs,(product,residual),
+         source='NEB E8015 manual v2.0_7/26 §§1.8–1.9; LV UDI manual v2.0_6/26, kit overview and Set 2A table',
+         geometry=PCRGeometry.unavailable(
+             template.state,
+             reason='The deaminated original strands go directly into PCR. The LV UDI index windows '
+                    'identify barcodes, while complete primer orders and their first contacts on '
+                    'the converted adapter-bearing strands remain unverified.',
+             symmetric_species=symmetric))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 

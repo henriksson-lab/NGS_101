@@ -180,19 +180,33 @@ def protocol_graph():
                 ((ligated,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),
                 (ligated_clean,lig_waste))
     graph.discard(lig_waste,"bead supernatant removed")
-    i5=graph.input("i5_primer","SureSelect XT HS2 Index Primer Pair, P5 member (8-nt i5)",MaterialKind.OLIGO,
-                   source=src("Tables 61–68 (index bases only)"))
-    i7=graph.input("i7_primer","SureSelect XT HS2 Index Primer Pair, P7 member (8-nt i7)",MaterialKind.OLIGO,
-                   source=src("Tables 61–68 (index bases only)"))
+    precapture_source=src("Chapter 3 Steps 5–6 and Tables 61–68")
+    index_pair=graph.input("index_primer_pair","Assigned SureSelect XT HS2 Index Primer Pair",
+                           MaterialKind.MOLECULAR,source=precapture_source)
+    i5=graph.product("i5_primer","Supplied P5 member (8-nt i5)",MaterialKind.OLIGO)
+    i7=graph.product("i7_primer","Supplied P7 member (8-nt i7)",MaterialKind.OLIGO)
+    graph.react("index_primer_components","Identify the two members of the assigned Index Primer Pair",
+                StepKind.GENERIC,((index_pair,InputRole.TEMPLATE),),(i5,i7),
+                changes_molecule=False,source=precapture_source)
     polymerase=graph.input("pcr_polymerase","Herculase II Fusion DNA Polymerase",MaterialKind.CATALYST,
                            source=src("Chapter 3 Step 5 and Chapter 4 Step 5"))
-    precapture=graph.product("precapture","indexed pre-capture HS2 library",
-                             MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    graph.react("precapture_pcr","Index the library by PCR (98 °C 2 min; 8–14 cycles by input amount and quality; 72 °C 5 min), then AMPure (50 µL)",StepKind.PCR,
+    indexed_mixture=graph.product("indexed_mixture","PCR mixture containing indexed pre-capture HS2 library",
+                                  MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    graph.react("precapture_pcr","Index the library by PCR (98 °C 2 min; 8–14 cycles by input amount and quality; 72 °C 5 min)",StepKind.PCR,
                 ((ligated_clean,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (precapture,),geometry=PCRGeometry.unavailable(
-                    ligated_clean.state,reason="Index sequences are published, but the hidden adapter oligos prevent an exact precursor geometry."))
+                (indexed_mixture,),source=precapture_source,geometry=PCRGeometry.unavailable(
+                    ligated_clean.state,reason="Published index bases identify the barcode windows. The complete adapter and kit primer orders are needed to verify the contacts."))
+    precapture=graph.product("precapture","Purified indexed pre-capture HS2 library",
+                             MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    precapture_waste=graph.product("precapture_cleanup_waste","Removed pre-capture PCR cleanup fractions",
+                                   MaterialKind.WASTE)
+    graph.react("precapture_cleanup","Purify the indexed pre-capture library with AMPure XP",
+                StepKind.CLEANUP,((indexed_mixture,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),
+                (precapture,precapture_waste),changes_molecule=False,source=precapture_source)
+    graph.discard(precapture_waste,"The removed supernatant and washes do not proceed to pooling.")
+    graph.declare_reviewed_scope(("index_primer_pair","index_primer_components",
+                                  "precapture_cleanup","precapture_cleanup_waste"),precapture_source)
     others=graph.input("other_indexed_libraries","other uniquely dual-indexed HS2 libraries",
                        MaterialKind.MOLECULAR,source=src("Chapter 4 Step 1, Table 30"))
     pool=graph.product("capture_pool","pre-capture pool of 8 or 16 indexed libraries (4 µg total, dried to 4 µL)",

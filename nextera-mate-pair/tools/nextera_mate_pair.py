@@ -249,16 +249,32 @@ def protocol_graph():
     graph.react("ligate_adapter","Ligate the TruSeq index adapter",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(adapted,),geometry=adapter_geometry)
-    forward=graph.input("pcr_forward","PCR Primer Cocktail (P5-end primer; sequence not printed in the guide)",MaterialKind.OLIGO)
-    reverse=graph.input("pcr_reverse","PCR Primer Cocktail (P7-end primer; sequence not printed in the guide)",MaterialKind.OLIGO)
+    pcr_source = "Illumina Mate Pair 15035209 v02, Amplify Libraries and Clean Up Libraries, pp. 32–34"
+    primer_stock=graph.input("pcr_primer_stock","PCR Primer Cocktail",MaterialKind.MOLECULAR,
+                             source=pcr_source)
+    forward=graph.product("pcr_forward","P5-end primer function of the cocktail",MaterialKind.OLIGO)
+    reverse=graph.product("pcr_reverse","P7-end primer function of the cocktail",MaterialKind.OLIGO)
+    graph.react("pcr_primer_components","Identify two primer functions of the supplied cocktail",
+                StepKind.GENERIC,((primer_stock,InputRole.TEMPLATE),),(forward,reverse),
+                changes_molecule=False,source=pcr_source)
     pcr_polymerase=graph.input("pcr_polymerase","Enhanced PCR Mix, on bead; 10 or 15 cycles (98/60/72 °C)",
                                MaterialKind.CATALYST)
-    amplified=graph.product("amplified","amplified mate-pair library in PCR supernatant",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    pcr_tube=graph.product("pcr_tube","amplified mate-pair library and capture beads in the PCR tube",
+                          MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     graph.react("library_pcr","Amplify the captured mate-pair library",StepKind.PCR,
                 ((adapted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.unavailable(
+                (pcr_tube,),source=pcr_source,geometry=PCRGeometry.unavailable(
                     adapted.state,reason="The vendor specifies PCR Primer Cocktail. The two forked strands identify the actual pre-PCR substrate; the exact cocktail strands remain unassigned."))
+    amplified=graph.product("amplified","amplified mate-pair library in transferred PCR supernatant",
+                           MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    retained=graph.product("pcr_bead_remainder","capture beads and untransferred PCR mixture",
+                           MaterialKind.MOLECULAR)
+    graph.react("transfer_pcr_supernatant","Magnetically separate the capture beads and transfer PCR supernatant",
+                StepKind.CLEANUP,((pcr_tube,InputRole.TEMPLATE),),(amplified,retained),
+                changes_molecule=False,source=pcr_source)
+    graph.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,
+                                 "This fraction stays in the PCR tube. Its molecular recovery is unassigned."))
     cleanup_beads=graph.input("cleanup_beads","AMPure XP beads on the 45 µl PCR supernatant",MaterialKind.SELECTION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     short_library=graph.product("short_library","short library fragments (< 300 bp) and PCR reagents",MaterialKind.WASTE)
@@ -266,6 +282,8 @@ def protocol_graph():
                 ((amplified,InputRole.TEMPLATE),(cleanup_beads,InputRole.SELECTION)),
                 (library,short_library),changes_molecule=False)
     graph.discard(short_library,"bead supernatant is discarded (guide: removes library fragments < 300 bp)")
+    graph.declare_reviewed_scope(("pcr_primer_stock","pcr_primer_components","transfer_pcr_supernatant"),
+                                 pcr_source)
     graph.annotate(Highlight("capture","Incomplete enrichment and single-junction products",
         "The data-processing technical note states that non-junction fragments lack the biotinylated adapter and should be removed at enrichment, but incomplete enrichment leaves them as forward-reverse pairs with a < 1,000 bp insert peak. Shearing inside the junction adapter yields a fragment carrying only one original end; single-junction products (one adapter copy) also occur. The drawn duplicated junction is the common product."))
     graph.annotate(Highlight("remove_short","Gel-plus branch not drawn",

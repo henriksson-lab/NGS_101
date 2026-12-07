@@ -97,7 +97,7 @@ def protocol_graph():
                      state=forward, source=authority + "; predecessor appendix with same catalog number")
     pr = graph.input("preamp_reverse", "cDNA Primers PN-2000089 reverse (catalog-linked)", MaterialKind.OLIGO,
                      state=reverse, source=authority + "; predecessor appendix with same catalog number")
-    pol = graph.input("preamp_polymerase", "Amp Mix PN-2000047/2000103 (not Library Amp Mix)", MaterialKind.CATALYST)
+    pol = graph.input("preamp_polymerase", "50 µL Amp Mix PN-2000047/2000103 for cDNA amplification (§2.2)", MaterialKind.CATALYST)
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
     graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 12–17 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
@@ -192,7 +192,7 @@ def protocol_graph():
     graph.react("index_stock_components", "Identify the two primer contributions from one selected well",
                 StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),),
                 (index_f, index_r), changes_molecule=False)
-    index_pol = graph.input("index_polymerase", "Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103", MaterialKind.CATALYST)
+    index_pol = graph.input("index_polymerase", "50 µL Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103 (§5.5)", MaterialKind.CATALYST)
     final = final_library()
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §5.5)", StepKind.PCR,

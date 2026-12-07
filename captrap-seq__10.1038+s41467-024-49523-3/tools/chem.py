@@ -501,18 +501,29 @@ def protocol_graph():
                      "101-791-800 v02, Fig. 2, same-kit comparator")
     pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",
                             MaterialKind.CATALYST, source=pacbio_source)
+    cdna_interior = Scene.duplex(
+        list(pacbio_input.state), label="Retained LA-PCR duplex interval",
+    )
+    cdna_interior.note("top", "Internal view. Physical ends and any attached hairpins lie outside the drawing.")
     prepared = g.product("pacbio_prepared", "Representative end-prepared cDNA for SMRTbell ligation",
-                         MaterialKind.MOLECULAR, inferred=True, source=pacbio_source)
+                         MaterialKind.MOLECULAR, state=cdna_interior,
+                         inferred=True, source=pacbio_source)
     g.react("prepare_pacbio_ends", "INFERRED — prepare cDNA ends in the named PacBio kit",
             StepKind.END_REPAIR,
             ((pacbio_input, InputRole.TEMPLATE),(pacbio_repair, InputRole.CATALYST)),
             (prepared,), source=pacbio_source)
+    hairpin_view = Scene()
+    hairpin_view.strand("hairpin stock", [
+        Segment("SMRTbell adapter", "[hairpin sequence and ligating end unresolved]",
+                placeholder=True, inferred=True),
+    ])
     hairpins = g.input("pacbio_hairpins", "SMRTbell hairpin adapters; ordered stocks unassigned",
-                       MaterialKind.ADAPTER, source=pacbio_source)
+                       MaterialKind.ADAPTER, state=hairpin_view, source=pacbio_source)
     pacbio_ligase = g.input("pacbio_ligase", "Express Template Prep 2.0 ligation reagents",
                             MaterialKind.CATALYST, source=pacbio_source)
     smrtbell = g.product("pacbio_library", "CapTrap cDNA in the closed SMRTbell library class",
-                         MaterialKind.LIBRARY, inferred=True, source=pacbio_source)
+                         MaterialKind.LIBRARY, state=cdna_interior,
+                         inferred=True, source=pacbio_source)
     g.react("ligate_pacbio", "INFERRED — ligate SMRTbell hairpins to form the closed library",
             StepKind.LIGATION,
             ((prepared, InputRole.TEMPLATE),(hairpins, InputRole.STRUCTURAL),
@@ -520,7 +531,8 @@ def protocol_graph():
             (smrtbell,), source=pacbio_source,
             geometry=AdapterLigationGeometry.unavailable(
                 "The comparator supports hairpin ligation in the named kit family. "
-                "The actual CAPTRAP adapter strands, end state and sealed nicks remain open."))
+                "The actual CapTrap adapter strands, end state and sealed nicks remain open.",
+                prepared.state, hairpins.state))
     pacbio_instrument = g.input("pacbio_instrument", "Sequel I or Sequel II",
                                 MaterialKind.CONDITION, source=source)
     loaded_pacbio = g.product("loaded_pacbio_library", "SMRTbell cDNA loaded for PacBio acquisition",

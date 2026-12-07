@@ -178,8 +178,9 @@ def protocol_graph():
  clean2=recover(g,'ligation_cleanup',treated,'§4.7 0.9X87µl beads; washes and native product recovery')
  f=g.input('forward','E7335 universal PCR primer',M.OLIGO,state=UNIVERSAL,source=OLIGOS)
  r=g.input('reverse','E7335 Index 1 PCR primer',M.OLIGO,state=REVERSE,source=OLIGOS)
- pol=g.input('polymerase','UltraIIQ5; input-dependent6–13cycles',M.CATALYST)
- amplified=pcr(g,'pcr',clean2,FINAL_LIBRARY,'Copy/amplify actual USER-treated native material §4.8',f,r,pol)
+ pol = g.input('polymerase', '25 µL NEBNext Ultra II Q5 Master Mix', M.CATALYST,
+               source='NEB E7760/E7765 manual v7.0_4/25, §4.8.1A')
+ amplified=pcr(g,'pcr',clean2,FINAL_LIBRARY,'Amplify the recovered USER-treated DNA with separate tube primers (6–13 cycles by RNA input, §4.8A)',f,r,pol)
  bound=recover(g,'pcr_cleanup',amplified,'Bind DNA to 0.9× beads and remove the unbound liquid (§4.9.1–4)')
  washed=recover(g,'pcr_bead_wash',bound,'Wash retained DNA beads twice with ethanol and air-dry (§4.9.5–7)')
  eluent=g.input('pcr_elution_buffer','23 µL of 0.1× TE',M.CONDITION)

@@ -5435,3 +5435,10 @@ Use the retained strand to calculate a conditional contact when the source
 identifies a plausible primer family. Record separately added reagents and
 co-present primer roles according to the recipe, with independent allocations
 for matched branches.
+
+### Checkpoint 9760 retain known material at unresolved adapter contacts
+
+Continue checking the remaining PCR stock and template fallbacks. For ligation
+fallbacks, carry the source-qualified substrate into the contact view and
+through the workup, with explicit boundaries where donor ends and sealed
+junctions remain open. Record current guide comparators with their own scope.
