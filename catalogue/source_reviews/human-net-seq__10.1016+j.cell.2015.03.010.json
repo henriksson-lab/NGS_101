@@ -228,28 +228,28 @@
       "id": "churchman2011_moesm285",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM285_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending. Title identifies a yeast RNAPII pausing results figure. Rendered original remains unread because legacy PowerPoint export produced no PDF.",
-      "inspection_scope": "Published Churchman-Weissman 2011 Springer MOESM285, slide title and publication footer text."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Yeast pausing analysis. The figure does not specify the human NET-seq library preparation.",
+      "inspection_scope": "Churchman–Weissman 2011 Springer MOESM285, title and visually inspected figure extracted from the original PowerPoint Pictures stream. GPM1 wild-type repeat tracks, pause spacing histogram and pause-centred sequence logo."
     },
     {
       "id": "churchman2011_moesm286",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM286_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending. Title identifies yeast Dst1/backtracking results. Rendered original remains unread because legacy PowerPoint export produced no PDF.",
-      "inspection_scope": "Published Churchman-Weissman 2011 Springer MOESM286, slide title and publication footer text."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Yeast pausing analysis. The figure does not specify the human NET-seq library preparation.",
+      "inspection_scope": "Churchman–Weissman 2011 Springer MOESM286, title and visually inspected figure extracted from the original PowerPoint Pictures stream. Polymerase backtracking and Dst1 illustration, GPM1 wild-type and dst1Δ tracks, correlation and pause-centred sequence logo."
     },
     {
       "id": "churchman2011_moesm287",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM287_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending. Title identifies nucleosome-associated pausing results. Rendered original remains unread because legacy PowerPoint export produced no PDF.",
-      "inspection_scope": "Published Churchman-Weissman 2011 Springer MOESM287, slide title and publication footer text."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Yeast pausing analysis. The figure does not specify the human NET-seq library preparation.",
+      "inspection_scope": "Churchman–Weissman 2011 Springer MOESM287, title and visually inspected figure extracted from the original PowerPoint Pictures stream. Pause-density profiles around nucleosomes +1 through +4."
     },
     {
       "id": "ingolia_moesm443",

@@ -54,17 +54,28 @@
       "id": "selby2006",
       "role": "predecessor",
       "locator": "https://doi.org/10.1073/pnas.0607993103",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Source cites photolyase preparation/activity. Original not followed within cap; library adapters and NGS readout not inherited."
+      "reason": "The precedent supplies a defined-oligonucleotide photoreactivation assay. The XR-seq source sets local illumination and workup conditions on lesion-selected molecules and names its own photolyases. The assay evidence supplies no XR-seq reagent stock identity, sequencing adapters or PCR geometry.",
+      "source_version": "Published PNAS PMC1621107, DOI verified.",
+      "inspection_scope": "Published PMC1621107 Materials and Methods, Assays, especially Photoreactivation of oligonucleotide with a single cyclobutane thymine dimer (lines 146–151), compared with the defining XR-seq Methods line 184.",
+      "pass_1": {
+        "reviewer": "Checkpoint 11020 independent bounded source check",
+        "date": "2026-12-07",
+        "locations": "Published PMC1621107 Materials and Methods, Assays, especially Photoreactivation of oligonucleotide with a single cyclobutane thymine dimer (lines 146–151), compared with the defining XR-seq Methods line 184.",
+        "finding": "The precedent supplies a defined-oligonucleotide photoreactivation assay. The XR-seq source sets local illumination and workup conditions on lesion-selected molecules and names its own photolyases. The assay evidence supplies no XR-seq reagent stock identity, sequencing adapters or PCR geometry."
+      },
+      "pass_2": null
     },
     {
       "id": "selby2012",
       "role": "predecessor",
       "locator": "https://doi.org/10.1021/bi201536w",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Source cites photolyase preparation. Protein/source identity beyond source wording remains to be inspected; no unrelated enzyme recipe borrowed."
+      "reason": "The discoverable subsection characterizes Drosophila photolyases. It does not settle the identity or preparation of the catalyst described with E. coli in XR-seq. PMC returned a browser challenge, and publisher and Europe PMC routes did not open.",
+      "source_version": "Biochemistry 2012 DOI and PMC3302575 association verified.",
+      "inspection_scope": "PubMed identity and the discoverable Results subsection Analysis of Drosophila Photolyase/CRY Family Chromophores, compared to the defining XR-seq Methods line 184. Relevant full Materials and Methods still inaccessible."
     }
   ],
   "linked_information": {

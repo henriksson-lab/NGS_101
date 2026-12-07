@@ -189,11 +189,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM6_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM6_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The workbook provides annotated genomic calls and comparative antibody measurements. The motif column reports downstream site context, outside the sequencing library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published MOESM6 workbook, sole sheet header and representative rows. Inspected genomic coordinates, per-antibody replicate RML, annotation/motif, adjusted p-value and overlap columns.",
+        "finding": "The workbook provides annotated genomic calls and comparative antibody measurements. The motif column reports downstream site context, outside the sequencing library preparation."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement, cached MD5 matches MANIFEST.tsv"
     },
     {
       "id": "deferred_original_10",

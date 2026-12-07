@@ -105,11 +105,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM21_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM21_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Publisher supplementary PowerPoint MOESM21, article DOI 10.1038/nature14020",
+      "reason": "The slide reports RNAI NAD modification and decapping validation. The figure is separate from sequencing library production and provides no order or reaction specification for the selected route.",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published PowerPoint title in text twin, embedded figure panels a–c visually inspected from the original OLE PowerPoint object.",
+        "finding": "The slide reports RNAI NAD modification and decapping validation. The figure is separate from sequencing library production and provides no order or reaction specification for the selected route."
+      },
       "pass_2": null
     },
     {

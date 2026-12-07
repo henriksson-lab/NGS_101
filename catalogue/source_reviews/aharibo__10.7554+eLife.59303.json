@@ -22,38 +22,53 @@
     {
       "id": "source_2",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig1-data1.xlsx",
+      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig1-data1-v2.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-fig1-data1.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Workbook sheet headers and field schemas in four comparison tabs, lines 1–2, 2320–2321, 4926–4927 and 5348–5349 of the text twin. Matching PMC Cloud and eLife v2 manifest MD5 b5026ffe107c0a4a4b2eabe0e6d784d8.",
+        "finding": "Protein accessions and abundance or significance values are Figure 1 proteomic results, outside the sequencing library preparation."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig1-data1-v2.xlsx"
+      "source_version": "eLife publication v2 source-data workbook, PMC copy byte-identical by manifest hash",
+      "reason": "Protein accessions and abundance or significance values are Figure 1 proteomic results, outside the sequencing library preparation."
     },
     {
       "id": "source_3",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig1-data2.xlsx",
+      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig1-data2-v2.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-fig1-data2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Workbook sheet headers and field schemas for Biological Process, Cellular Component and Cellular Function, lines 1–2, 122–123 and 157–158 of the text twin. Matching PMC Cloud and eLife v2 manifest MD5 cf175aa6ab68fb7ba839756f909b6136.",
+        "finding": "Gene Ontology terms, gene sets and enrichment statistics are downstream results, outside the sequencing library preparation."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig1-data2-v2.xlsx"
+      "source_version": "eLife publication v2 source-data workbook, PMC copy byte-identical by manifest hash",
+      "reason": "Gene Ontology terms, gene sets and enrichment statistics are downstream results, outside the sequencing library preparation."
     },
     {
       "id": "source_4",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig2-data1.xlsx",
+      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig2-data1-v2.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-fig2-data1.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Single pSILAC sheet, header and light/heavy abundance fields, lines 1–2 of the text twin. Matching PMC Cloud and eLife v2 manifest MD5 93df36b4ad24120fabc3e4ddc29daddb.",
+        "finding": "Protein accessions, mass and pulse-label intensities report Figure 2 proteomic results, outside the sequencing library preparation."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig2-data1-v2.xlsx"
+      "source_version": "eLife publication v2 source-data workbook, PMC copy byte-identical by manifest hash",
+      "reason": "Protein accessions, mass and pulse-label intensities report Figure 2 proteomic results, outside the sequencing library preparation."
     },
     {
       "id": "source_7",

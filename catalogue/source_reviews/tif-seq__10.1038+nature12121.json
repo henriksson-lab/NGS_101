@@ -157,12 +157,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM97_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM97_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original PowerPoint embedded Figure 4 raster, panels a–d, compared with the Figure 4 caption",
+        "finding": "Figure 4 plots alternative transcript isoforms and coding consequences at SUC2 and GAL10 with a ribosome-footprinting comparison. It is a biological result outside the native junction-library preparation."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Published Figure 4 (MOESM97)",
+      "reason": "Figure 4 plots alternative transcript isoforms and coding consequences at SUC2 and GAL10 with a ribosome-footprinting comparison. It is a biological result outside the native junction-library preparation.",
+      "inspection_scope": "Original PowerPoint embedded Figure 4 raster, panels a–d, compared with the Figure 4 caption"
     },
     {
       "id": "source_13",
@@ -341,15 +347,21 @@
     },
     {
       "id": "source_23",
-      "role": "supplement",
+      "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_PMC3705217.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3705217.1/PMC3705217.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "PDF cover and Methods pp. 5–6 (separate RT/PCR fractions, NotI treatment, circularization, junction capture and sequencing)",
+        "finding": "The associated manuscript describes pooling distinct barcoded aliquots after PCR before introducing the combined downstream NotI procedure. The selected graph follows the published SI workflow, where the digests precede pooling. The manuscript PDF is explicitly marked and does not resolve final article equivalence."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. article PDF (PMC Cloud)"
+      "source_version": "Associated author manuscript, NIHMS460779 / PMC3705217, accessible PDF",
+      "reason": "The associated manuscript describes pooling distinct barcoded aliquots after PCR before introducing the combined downstream NotI procedure. The selected graph follows the published SI workflow, where the digests precede pooling. The manuscript PDF is explicitly marked and does not resolve final article equivalence.",
+      "inspection_scope": "PDF cover and Methods pp. 5–6 (separate RT/PCR fractions, NotI treatment, circularization, junction capture and sequencing)"
     },
     {
       "id": "source_24",

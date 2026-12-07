@@ -98,11 +98,11 @@
       "id": "neb_e7760_2017",
       "role": "vendor",
       "locator": "https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "NEB E7760 guide v1.0, April 2017, as documented in the previous source comparison",
-      "inspection_scope": "Prior reported April 2017 v1.0 sections 4.3–4.8 and FAQ. Checkpoint 9020 rechecked ENCODE exact attachment access and local vendor manifest.",
-      "reason": " The exact ENCODE attachment did not open on this retry. Locally cached E7760/E7765 v7.0 (April 2025) was excluded as historical substitute."
+      "inspection_scope": "Prior reported April 2017 v1.0 sections 4.3–4.8 and FAQ. Checkpoint 9020 rechecked ENCODE exact attachment access and local vendor manifest. Checked ENCODE landing/attachment and the version line of the current cached manual at checkpoint 11020; historical text not reopened.",
+      "reason": "The exact ENCODE document landing page and attachment again failed to open on checkpoint 11020; direct document retrieval failed DNS in the execution environment. The locally cached NEB cover prints Version 7.0_4/25, so it does not establish the historical edition."
     }
   ],
   "linked_information": {

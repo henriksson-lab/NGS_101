@@ -5915,3 +5915,12 @@ material where a view drops out of the selected route. Preserve the
 same modeled molecule through aliquoting and submission where the
 source supports that handoff. Keep the outstanding source and geometry
 requirements in the ledger.
+
+### Checkpoint 11020 inspect available originals against specific blockers
+
+Use the open-source inventory to find disabled entries with accessible
+originals. Start with papers and attachments that can establish a reagent,
+junction or reaction. Record the disposition of inspected analysis files
+without treating them as proof that chemistry details were absent. If the
+defining paper cites separate sources for different components, track each
+dependency and keep the study-specific assembly open until supported.

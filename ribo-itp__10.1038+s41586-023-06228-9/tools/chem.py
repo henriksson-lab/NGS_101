@@ -146,9 +146,11 @@ def graph_for_mode(mode='single_cell_mnase'):
                      'carryover remains possible', K.MOLECULAR)
     other = g.product('itp_other', 'Retained channel and reservoir material outside the '
                       'collected fraction; exact composition and fate open', K.MOLECULAR)
+    collection_source = (channel_source + '; Supplementary Figure 1 (MOESM1), '
+                         'Fig. 2b source lanes illustrating the marker-flanked collection')
     g.react('itp', 'Refill the well and collect until the longer marker begins to enter',
             S.SELECTION, ((washed, R.TEMPLATE), (collection, R.SELECTION)), (kept, other),
-            source=channel_source)
+            source=collection_source)
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Outside the collected eluate; later fate unassigned.'))
     library_source = 'Published Methods, library preparation; online Ribo-ITP v1 §4.10'
@@ -407,7 +409,10 @@ def render_page():
     return "\n".join((
         head('Ribo-ITP'), '<main class="wrap"><h1>Ribo-ITP</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Selected single-cell MNase library. The published oligo inventory supports the visible library intervals. Full native junction occupancy and individual indexes remain open.'),
+        info('Selected single-cell MNase library. Supplementary Table 7 in the main article '
+             'links to the MOESM9 workbook titled Supplementary Table 5. The model uses '
+             'the fluorescent DNA marker rows from that linked workbook. Full native '
+             'junction occupancy and individual indexes remain open.'),
         workflow_panel(workflow),
         '<h2>Analytical profile used for pooling</h2>',
         workflow_panel(workflow_from_protocol_graph(

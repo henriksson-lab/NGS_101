@@ -315,14 +315,20 @@
     {
       "id": "source_23",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_3.xlsx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_3.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_3.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "Checkpoint 11020 independent bounded source check",
+        "date": "2026-12-07",
+        "locations": "NIHMS1688158 Supplementary_Table_3.xlsx, workbook sheet index and lines 1–2, 32553–32554, 65105–65106, 97657–97658, 130209–130210 and 162761–162762 in the text extraction.",
+        "finding": "Six RBFOX2-STAMP comparison sheets summarize differential expression across induction conditions using fold-change and statistical columns. These are analysis results and supply no library-preparation step."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "PMC8148648.1 associated NIHMS1688158 workbook; manifest digest and workbook sheet identity verified.",
+      "reason": "Six RBFOX2-STAMP comparison sheets summarize differential expression across induction conditions using fold-change and statistical columns. These are analysis results and supply no library-preparation step.",
+      "inspection_scope": "NIHMS1688158 Supplementary_Table_3.xlsx, workbook sheet index and lines 1–2, 32553–32554, 65105–65106, 97657–97658, 130209–130210 and 162761–162762 in the text extraction."
     },
     {
       "id": "source_24",
@@ -351,14 +357,20 @@
     {
       "id": "source_26",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_6.xlsx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_6.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_6.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "Checkpoint 11020 independent bounded source check",
+        "date": "2026-12-07",
+        "locations": "NIHMS1688158 Supplementary_Table_6.xlsx, sole sheet Table_S5, text extraction lines 1–2.",
+        "finding": "The workbook ranks genes by cluster and reports fold changes and significance. It supplies no library-preparation step."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "PMC8148648.1 associated NIHMS1688158 workbook; manifest digest and workbook sheet identity verified.",
+      "reason": "The workbook ranks genes by cluster and reports fold changes and significance. It supplies no library-preparation step.",
+      "inspection_scope": "NIHMS1688158 Supplementary_Table_6.xlsx, sole sheet Table_S5, text extraction lines 1–2."
     },
     {
       "id": "source_27",
@@ -387,14 +399,20 @@
     {
       "id": "source_29",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_9.xlsx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_9.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_9.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "Checkpoint 11020 independent bounded source check",
+        "date": "2026-12-07",
+        "locations": "NIHMS1688158 Supplementary_Table_9.xlsx, sole sheet Table_S8, text extraction lines 1–2.",
+        "finding": "The workbook ranks genes by gene-expression cluster and reports fold changes and significance. It supplies no library-preparation step."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "PMC8148648.1 associated NIHMS1688158 workbook; manifest digest and workbook sheet identity verified.",
+      "reason": "The workbook ranks genes by gene-expression cluster and reports fold changes and significance. It supplies no library-preparation step.",
+      "inspection_scope": "NIHMS1688158 Supplementary_Table_9.xlsx, sole sheet Table_S8, text extraction lines 1–2."
     },
     {
       "id": "source_30",

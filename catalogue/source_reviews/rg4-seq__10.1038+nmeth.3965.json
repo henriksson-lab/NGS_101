@@ -271,11 +271,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_utr_plots.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_utr_plots.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Supplementary_Software/script_utr_plots.txt, lines 1–123; compared extracted bytes with the ZIP member",
+        "finding": "The script imports previously recovered hits and transcript coordinates, maps them into UTR and CDS bins, and plots density. Its inputs are downstream of library preparation and supply no procedural handoff."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "The script imports previously recovered hits and transcript coordinates, maps them into UTR and CDS bins, and plots density. Its inputs are downstream of library preparation and supply no procedural handoff.",
+      "source_version": "Published MOESM361 Supplementary Software",
+      "inspection_scope": "Supplementary_Software/script_utr_plots.txt, lines 1–123; compared extracted bytes with the ZIP member"
     },
     {
       "id": "protocol_exchange_2016",

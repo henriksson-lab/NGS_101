@@ -59,11 +59,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM10_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM10_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The sheets contain modification assay results and tissue-specific calls by locus. These are downstream measurements outside the sequencing library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Supplementary Figure 5 source-data workbook, tabs 5a–e; row and column headings in each, including lines 1–2, 10–11, 2795–2796, 2799–2800 and 5396–5397 of the text twin.",
+        "finding": "The sheets contain modification assay results and tissue-specific calls by locus. These are downstream measurements outside the sequencing library preparation."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement, cached MD5 matches MANIFEST.tsv"
     },
     {
       "id": "deferred_original_3",
@@ -85,22 +91,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM12_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM12_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The workbook records cell phenotypes, CMC read-through measurements, the CLAP/BID-seq comparison and mRNA levels. These are assay outcomes outside the selected sequencing library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Supplementary Figure 7 source-data workbook, tabs 7a–e, 7g, 7i and 7j; headers and labeled measurement groups.",
+        "finding": "The workbook records cell phenotypes, CMC read-through measurements, the CLAP/BID-seq comparison and mRNA levels. These are assay outcomes outside the selected sequencing library preparation."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement, cached MD5 matches MANIFEST.tsv"
     },
     {
       "id": "deferred_original_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM13_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM13_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The rows enumerate NDUFS2 protein peptide-mapping material by protease. The displayed amino acid sequences are outside the sequencing library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Supplementary Figure 8c source-data workbook, entire five-line text twin.",
+        "finding": "The rows enumerate NDUFS2 protein peptide-mapping material by protease. The displayed amino acid sequences are outside the sequencing library preparation."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement, cached MD5 matches MANIFEST.tsv"
     },
     {
       "id": "deferred_original_6",

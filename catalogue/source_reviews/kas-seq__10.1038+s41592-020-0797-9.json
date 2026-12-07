@@ -51,18 +51,18 @@
       "id": "published_vor",
       "role": "other",
       "locator": "https://doi.org/10.1038/s41592-020-0797-9",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher identity/abstract and correction relation located; complete corrected VOR Methods not inspected in this pass. No complete equivalence of accepted manuscript and corrected VOR asserted."
+      "reason": "Publisher article identity and abstract indexed. Direct publisher HTML did not expose corrected Methods, and the ResearchGate record supplies preview access. The PMC PDF identifies itself as the accepted manuscript. Complete corrected VOR Methods remain uninspected."
     },
     {
       "id": "protocol_exchange_v1",
       "role": "linked_material",
       "locator": "https://doi.org/10.21203/rs.2.24141/v1",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "accepted_manuscript",
-      "reason": "Reference43 specifies version1; detailed original not retrieved/inspected within cap. Do not substitute a current export or count source bundles as equivalent. The cited DOI did not open in the 4600 web retrieval; exact version remains unread."
+      "reason": "Reference 43 cites version 1. DOI resolver and explicit Research Square /article/rs-24141/v1 and /v1.pdf did not expose the original in this pass. ResearchGate confirms DOI identity and requires requesting its file. The 2022 Nature Protocols article is a later source and does not establish version 1 equivalence."
     },
     {
       "id": "keth_seq_synthesis",

@@ -3,42 +3,6 @@
   "status": "in_progress",
   "source_checklist": [
     {
-      "id": "source_0",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_PMC7297374.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/PMC7297374.1.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; article PDF (PMC Cloud); same source URL already saved as journal.pone.0234696_PMC7297374.pdf",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_1",
-      "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_PMC7297374.xml",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/PMC7297374.1.xml",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; full-text JATS XML (PMC Cloud); same source URL already saved as journal.pone.0234696_PMC7297374.xml",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_5",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s004.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s004.xlsx",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
       "id": "source_6",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s005.pdf",
@@ -73,18 +37,6 @@
       },
       "pass_2": null,
       "inspection_scope": "Published PLOS S3 Fig, pone.0234696.s007 PDF p. 1 labels and defining JATS Supporting Information caption."
-    },
-    {
-      "id": "source_8",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s008.pdf",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s008.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s008.pdf",
-      "pass_1": null,
-      "pass_2": null
     },
     {
       "id": "source_9",
@@ -130,7 +82,8 @@
         "locations": "Poly(A)-seq library generation and sequencing, text lines 145–155",
         "finding": "The study substitutes GnomeGen-adapter priming upstream of the named ScriptSeq v2 terminal-tagging reaction, then purifies and amplifies the cDNA for 18 cycles."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Poly(A)-seq library generation and sequencing, text lines 145–155 Checkpoint 11020 reconciled manifest alias source_0: identical original URL and matching MD5 against the actual cached file."
     },
     {
       "id": "source_12",
@@ -147,7 +100,8 @@
         "locations": "Published PMC7297374 JATS Methods lines 77–83 and 97–103; NextSeq and later HiSeq X Ten/NovaSeq preparations",
         "finding": "The NextSeq Methods report input absorbance and agarose integrity assays plus final library quantitation. The later platform section begins with prepared HeLa total RNA and gives its own fragmentation and finishing stocks. It does not delegate the earlier aliquot handling."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Published PMC7297374 JATS Methods lines 77–83 and 97–103; NextSeq and later HiSeq X Ten/NovaSeq preparations Checkpoint 11020 reconciled manifest alias source_1: identical original URL and matching MD5 against the actual cached file."
     },
     {
       "id": "source_13",
@@ -223,7 +177,8 @@
         "locations": "Published PLOS S4 workbook, S4-A and S4-B",
         "finding": "Platform-specific HeLa sample labels and processed spike-in counts confirm the observations described in the Results, with no physical primer or historical-kit declaration."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Published PLOS S4 workbook, S4-A and S4-B Checkpoint 11020 reconciled manifest alias source_5: identical original URL and matching MD5 against the actual cached file."
     },
     {
       "id": "source_17",
@@ -265,7 +220,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s008.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
+      "source_version": "Published PLOS S4 Figure, PMC7297374.1 supplementary PDF s008.",
       "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open.",
       "pass_1": {
         "reviewer": "bounded-source-review-7140",
@@ -273,7 +228,8 @@
         "locations": "Published S4 Fig (s008), native HeLa plotting labels and main Supporting information caption",
         "finding": "Plots computational poly(A)-tail profiles for synthetic spike-in readout on NovaSeq. The displayed panel and caption describe a post-acquisition analysis and do not assign a physical sample preparation. Panel D labels the A120 series while the parent caption ends by repeating the A40 designation."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Published S4 Fig (s008), native HeLa plotting labels and main Supporting information caption Checkpoint 11020 reconciled manifest alias source_8: identical original URL and matching MD5 against the actual cached file."
     },
     {
       "id": "source_20",

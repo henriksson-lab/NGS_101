@@ -6,8 +6,10 @@
       "id": "abstract",
       "role": "defining",
       "locator": "https://pubmed.ncbi.nlm.nih.gov/12449380/",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Indexed BioTechniques November 2002 abstract, PMID 12449380.",
+      "inspection_scope": "PubMed bibliographic identity and Abstract. The abstract describes the overall cloning approach. The selected comparator and exact construct maps require the original methods and linked sources."
     },
     {
       "id": "article",
@@ -25,6 +27,23 @@
       "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Identity checked against reference 6 and PMID 8953733; defer pTD-tac backbone sections. Source predates the study GFP derivative."
+    },
+    {
+      "id": "gfp_component_predecessor",
+      "role": "predecessor",
+      "locator": "https://febs.onlinelibrary.wiley.com/doi/10.1046/j.1432-1327.2000.01170.x",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Construction of the gfp expression plasmids and Results, Figure 1. Supports the GFP+ allele lineage and its relation to the GFPuv coding template. The illustrated expression vectors differ from MEGAWHOP pTGFP+; their surrounding sequence is outside the inherited component.",
+      "source_version": "Published Eur. J. Biochem. 267:1565\u20131570, March 2000, publisher HTML."
+    },
+    {
+      "id": "gfpuv_coding_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nbt0396-315",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Scholz et al. reference 3 identifies the GFPuv coding template. Follow only if establishing the complete inherited GFP+ coding sequence."
     }
   ],
   "bounded_checks": [
@@ -59,7 +78,7 @@
   "missing_claims": [],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Reference 6 identified for the pTD-tac backbone. Full empirical GFP reporter, non-fluorescent derivative and recovered maps remain component questions."
+    "notes": "References 6 and 8 identify separate pTD-tac backbone and GFP component originals. The study-specific reporter assemblies and recovered products remain open."
   },
-  "conclusion": "Publisher original establishes the non-mutagenic GFP comparator and flanking primer orders. A complete construct remains blocked by unverified empirical maps, backbone review and recovered-clone scope."
+  "conclusion": "The defining paper establishes the GFP comparator and flanking primer orders. Scholz et al. establishes GFP+ allele lineage. The empirical GFP reporter, non-fluorescent derivative and recovered maps remain open; the pTD-tac backbone source still requires methods review."
 }

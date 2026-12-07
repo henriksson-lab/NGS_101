@@ -82,7 +82,9 @@ FINAL_CAPTION = ("Standard-Illumina option (TruSeq-P7 primer in the final PCR): 
                  "(bases 1–8), the 35-nt primer-derived spacer and the 5-nt UMI (bases 44–48).")
 SEQUENCING_INTRO = ("Drawn for the standard-primer alternative. The original NextSeq 500 runs used "
                     "Adapter-P7 and custom Read 2 / i7 primers, whose site is discussed in the "
-                    "discrepancy notice above.")
+                    "discrepancy notice above. The Reporting Summary confirms the printed primer orders. "
+                    "Its first-five-base Read 2 UMI extraction describes the reported analysis. "
+                    "The standard-primer alternative places its UMI at bases 44–48.")
 Y_ADAPTER = ThreePrimeOverhangAdapter("snapTotal-seq Y-adapter ligating stem",
                                       "GCTCTTCCGATCT", "GATCGGAAGAGC")
 
@@ -379,7 +381,7 @@ def protocol_graph():
                    for p in SEQ_PRIMERS}))
     graph.annotate(SourceDiscrepancy(
         "library", "Custom Read 2 / Index i7 primers versus the cell-barcode primer",
-        (SourceClaim("Methods (sequencing paragraph) and Supplementary Data 12, custom primers",
+        (SourceClaim("Methods, Supplementary Data 12 and Reporting Summary p. 1 Data collection",
                      f"Read 2 5′-{CUSTOM_READ2}-3′; Index i7 5′-{CUSTOM_I7}-3′ (its reverse complement)"),
          SourceClaim("Methods (DSC paragraph) and Supplementary Data 12 step 1, cell barcode primer",
                      f"…NNNNNNNN-{_SPACER}-3′: the 8 nt before GAT27 are AGGAGAGT, "

@@ -22,13 +22,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM1_ESM.docx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM1_ESM.docx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original DOCX figures and captions for Fig. 2a/b and Extended Data Fig. 1c/e/g, including the seven embedded gel images",
+        "finding": "Fig. 2b labels the early, marker-flanked and late fractions in the K562 digest demonstration. The other gels concern marker mobility and synthetic-RNA recovery controls. The data support the selection boundary, without identifying native library junctions or D-Plex oligos."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM1_ESM.docx Captions and data identify gel and synthetic calibration samples for little-RNA recovery. Full graphical inspection and applicability to the native sequencing preparation remain open.",
-      "inspection_scope": "Published MOESM1 original DOCX, Fig. 2A and Extended Data Fig. 1C/1E/1G gel-source captions."
+      "source_version": "Published Supplementary Figure 1 (MOESM1), publisher file via PMC Cloud duplicate",
+      "reason": "Fig. 2b labels the early, marker-flanked and late fractions in the K562 digest demonstration. The other gels concern marker mobility and synthetic-RNA recovery controls. The data support the selection boundary, without identifying native library junctions or D-Plex oligos.",
+      "inspection_scope": "Original DOCX figures and captions for Fig. 2a/b and Extended Data Fig. 1c/e/g, including the seven embedded gel images"
     },
     {
       "id": "source_3",
@@ -52,12 +57,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM3_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM3_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original workbook RibosomeProfiling and RNA sheets, headers and sample-statistic fields",
+        "finding": "Both sheets report sample-level totals through clipping, alignment and UMI deduplication. No sequencing mask or molecular workflow is assigned by these processing totals."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM3_ESM.xlsx"
+      "source_version": "Published Supplementary Table 1 (MOESM3), publisher file via PMC Cloud duplicate",
+      "reason": "Both sheets report sample-level totals through clipping, alignment and UMI deduplication. No sequencing mask or molecular workflow is assigned by these processing totals.",
+      "inspection_scope": "Original workbook RibosomeProfiling and RNA sheets, headers and sample-statistic fields"
     },
     {
       "id": "source_5",
@@ -100,12 +111,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM9_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM9_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original workbook Description sheet and Sheet1 header and five marker rows; cross-reference in the main article's Supplementary Information",
+        "finding": "The main article assigns the oligo workbook to Supplementary Table 7. The workbook header labels it Supplementary Table 5. The linked MOESM9 file, its marker row identities and both complete modified fluorescent DNA sequences support the selected ITP marker inventory."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM9_ESM.xlsx"
+      "source_version": "Published Supplementary Table 7 (MOESM9), publisher file via PMC Cloud duplicate",
+      "reason": "The main article assigns the oligo workbook to Supplementary Table 7. The workbook header labels it Supplementary Table 5. The linked MOESM9 file, its marker row identities and both complete modified fluorescent DNA sequences support the selected ITP marker inventory.",
+      "inspection_scope": "Original workbook Description sheet and Sheet1 header and five marker rows; cross-reference in the main article's Supplementary Information"
     },
     {
       "id": "source_11",

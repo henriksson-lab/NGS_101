@@ -63,10 +63,18 @@
       "id": "software",
       "role": "linked_material",
       "locator": "https://github.com/BoCao2019/Nick-seq",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "article",
-      "reason": "Published data-availability URL and script names read; repository revision/code not retrieved in cap. Computational NT/TdT integration not a molecular product reaction."
+      "reason": "The README reports adapter and first-three-base Read 1 trimming, mate-specific analysis and coverage calculation after sequencing. The inspected NT script reads precomputed R1 coverage tables and reports genomic positions with control comparisons. This repository informs computational interpretation only.",
+      "source_version": "Public master branch view, exact publication commit unassigned",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "README, Description of the Nick-seq data processing pipeline Step 1; NT_positive_strand.R, header and input/output sections",
+        "finding": "The README reports adapter and first-three-base Read 1 trimming, mate-specific analysis and coverage calculation after sequencing. The inspected NT script reads precomputed R1 coverage tables and reports genomic positions with control comparisons. This repository informs computational interpretation only."
+      },
+      "pass_2": null
     },
     {
       "id": "tables2_6",
@@ -74,7 +82,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "OriginalZIP contains separately namedTable2–6 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted.",
+      "reason": "Published ZIP members 2 and 3 inspected and tracked individually. The earlier Table 5 inspection covers the untreated control tab. Remaining Table 4 and 6 scopes and unchecked Table 5 tabs remain open; the archive is not marked fully read.",
       "inspection_scope": "Original ZIP member names checked against Supporting Information DOCX Table 2–6 captions. These are identified as genomic or plasmid site result tables; full sheets remain unread."
     },
     {
@@ -84,6 +92,40 @@
       "availability": "available",
       "relevance": "not_relevant",
       "reason": "Fetched superseded preprint of published2020article; no preprint chemistry adopted. No claim of independent full chemistry re-review of excluded version."
+    },
+    {
+      "id": "published_table_2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files_Cao_et_al_Supplementary_Table_2_2020_4-16.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7337925.1/gkaa473_supplemental_files.zip#Cao et al Supplementary Table 2 2020 4-16.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table 2 title and coverage, strand and coordinate columns in sheet 52222-noNT match(exact&star)",
+        "finding": "The selected laboratory E. coli Table 2 reports measured nick-site coordinate and coverage results after analysis. The genomic sequence context is not ordered reagent sequence."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement verified against manifest",
+      "reason": "The selected laboratory E. coli Table 2 reports measured nick-site coordinate and coverage results after analysis. The genomic sequence context is not ordered reagent sequence."
+    },
+    {
+      "id": "published_table_3",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files_Cao_et_al_Supplementary_Table_3_2020_4-16.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7337925.1/gkaa473_supplemental_files.zip#Cao et al Supplementary Table 3 2020 4-16.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table 3 title and coverage, strand and coordinate columns in sheet 52222-NT",
+        "finding": "The selected laboratory E. coli Table 3 reports mapped nick-site coordinate and coverage results from a separate validation. It does not specify the library adapter and primer inventories."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement verified against manifest",
+      "reason": "The selected laboratory E. coli Table 3 reports mapped nick-site coordinate and coverage results from a separate validation. It does not specify the library adapter and primer inventories."
     }
   ],
   "linked_information": {

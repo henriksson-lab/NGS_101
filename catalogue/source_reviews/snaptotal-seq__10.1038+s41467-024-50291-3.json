@@ -46,7 +46,7 @@
       "locator": "Original publisher MOESM1-17 supplements in local bundle",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisher supplements are cached through PMC Cloud with duplicate publisher-route manifest identities. MOESM1 and MOESM15 are tracked separately as inspected; other documents remain outside this bounded pass."
+      "reason": "Publisher supplements have PMC Cloud originals. MOESM1–3, MOESM15 and MOESM16 are tracked individually. The remaining files are deferred in this source pass."
     },
     {
       "id": "predecessor",
@@ -91,6 +91,57 @@
       },
       "availability": "read",
       "source_version": "Published Springer supplement, validated PMC Cloud original"
+    },
+    {
+      "id": "publisher_reporting_summary",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM16_ESM.pdf",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM16_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Rendered Reporting Summary dated 11 March 2024, p. 1 Software and code, Data collection and Data analysis fields",
+        "finding": "The sequencing-primer orders in the graphical Data collection field match the four Methods orders for the NextSeq 500 run. The separate analysis field describes extracting the first five Read 2 bases for UMI processing. The documented standard-primer alternative explicitly locates its UMI at bases 44–48. Physical landing of the custom i7 primer remains open."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement verified against manifest",
+      "reason": "The sequencing-primer orders in the graphical Data collection field match the four Methods orders for the NextSeq 500 run. The separate analysis field describes extracting the first five Read 2 bases for UMI processing. The documented standard-primer alternative explicitly locates its UMI at bases 44–48. Physical landing of the custom i7 primer remains open."
+    },
+    {
+      "id": "publisher_peer_review",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM2_ESM.pdf",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM2_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Peer Review File, authors’ response to Reviewer 2, library compatibility and DSC primer questions, extracted lines 302–329",
+        "finding": "Authors confirm standard TruSeq compatibility by changing the primer in the final PCR, and refer to the revised Methods for the DSC primer order. The response corroborates the alternative branch and adds no occupied custom-primer geometry."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement verified against manifest",
+      "reason": "Authors confirm standard TruSeq compatibility by changing the primer in the final PCR, and refer to the revised Methods for the DSC primer order. The response corroborates the alternative branch and adds no occupied custom-primer geometry."
+    },
+    {
+      "id": "publisher_supplement_inventory",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM3_ESM.pdf",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM3_ESM.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Description of Additional Supplementary Files, description entries 1–12",
+        "finding": "Source index distinguishes snapTotal-seq library oligos in Data 12 from qRT-PCR primer sequences in Data 10 and knockdown sgRNAs in Data 11."
+      },
+      "pass_2": null,
+      "source_version": "Published supplement verified against manifest",
+      "reason": "Source index distinguishes snapTotal-seq library oligos in Data 12 from qRT-PCR primer sequences in Data 10 and knockdown sgRNAs in Data 11."
     }
   ],
   "linked_information": {

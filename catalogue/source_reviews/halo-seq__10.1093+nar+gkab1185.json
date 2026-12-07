@@ -97,13 +97,19 @@
     {
       "id": "source_8",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files.zip.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files.zip",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8887463.1/gkab1185_supplemental_files.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11020_source_reader",
+        "date": "2026-12-07",
+        "locations": "Archive directory, hash and all six members compared byte-for-byte to the cached member originals.",
+        "finding": "This row identifies the ZIP container. The legends, supplementary figures and Tables S1–S4 are reviewed as individual originals in this checklist. The ZIP contributes no separate document."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "This row identifies the ZIP container. The legends, supplementary figures and Tables S1–S4 are reviewed as individual originals in this checklist. The ZIP contributes no separate document.",
+      "source_version": "Published PMC8887463.1 supplement archive"
     },
     {
       "id": "source_9",

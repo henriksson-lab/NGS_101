@@ -111,7 +111,25 @@
       "locator": "https://doi.org/10.1038/s41586-022-05613-0",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "2023 FIND-seq predecessor cited in source note; article/supplements not independently inspected in this pass."
+      "reason": "The publisher version remains inaccessible through the article link. See defining_2023_manuscript for the parallel institutional copy and the reviewed benign library scope."
+    },
+    {
+      "id": "defining_2023_manuscript",
+      "role": "predecessor",
+      "locator": "https://escholarship.org/content/qt1g5914gs/qt1g5914gs.pdf",
+      "original": "https://doi.org/10.1038/s41586-022-05613-0",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Institutional author manuscript identifying the 2023 Nature publication and DOI on its first page.",
+      "inspection_scope": "Institution-hosted author manuscript, printed pp. 13–14, Whole-transcriptome processing by FIND-seq and scFIND-seq, restricted to the astrocyte study library routes; compare the 2024 defining source Step 102.",
+      "reason": "The predecessor describes a Nextera XT v2-indexed bulk branch with NovaSeq S2 and an independent Smart-seq3 branch with Nextera XT 10-bp dual indexing and two NextSeq runs. The 2024 protocol specifies the kit again but does not establish that it reused the predecessor's sequencing settings or exact kit revision. These settings remain historical only; the delegated Illumina manual revision is unassigned.",
+      "pass_1": {
+        "reviewer": "Checkpoint 11020 independent bounded source check",
+        "date": "2026-12-07",
+        "locations": "Institution-hosted author manuscript, printed pp. 13–14, Whole-transcriptome processing by FIND-seq and scFIND-seq, restricted to the astrocyte study library routes; compare the 2024 defining source Step 102.",
+        "finding": "The predecessor describes a Nextera XT v2-indexed bulk branch with NovaSeq S2 and an independent Smart-seq3 branch with Nextera XT 10-bp dual indexing and two NextSeq runs. The 2024 protocol specifies the kit again but does not establish that it reused the predecessor's sequencing settings or exact kit revision. These settings remain historical only; the delegated Illumina manual revision is unassigned."
+      },
+      "pass_2": null
     },
     {
       "id": "smartseq2",
@@ -130,6 +148,24 @@
       "relevance": "relevant",
       "reason": "Inherited Smart-seq3 chemistry needs source-specific linked audit.",
       "discovered_from": "original"
+    },
+    {
+      "id": "nextera_xt_guide_v07",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nextera-xt-dna-library-prep/illumina_15031942_07_nextera-xt-product-documentation.pdf",
+      "original": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina document 15031942 v07, April 2023",
+      "inspection_scope": "Cover lines 1–8, assay overview lines 98–169, Tagment Genomic DNA and Amplify Libraries headers and overview lines 917–919 and 1024–1030, library cleanup lines 1174–1175, revision history lines 1718–1738.",
+      "reason": "Version 07 is a published reference for the named kit family and identifies tagmentation followed by indexing PCR and cleanup. Step 102 of the defining source delegates to the manufacturer but does not state the study-used guide revision or index stocks. The April 2023 edition postdates publication of the historical January 2023 comparison, so it is not assigned to that predecessor.",
+      "pass_1": {
+        "reviewer": "Checkpoint 11020 independent bounded source check",
+        "date": "2026-12-07",
+        "locations": "Cover lines 1–8, assay overview lines 98–169, Tagment Genomic DNA and Amplify Libraries headers and overview lines 917–919 and 1024–1030, library cleanup lines 1174–1175, revision history lines 1718–1738.",
+        "finding": "Version 07 is a published reference for the named kit family and identifies tagmentation followed by indexing PCR and cleanup. Step 102 of the defining source delegates to the manufacturer but does not state the study-used guide revision or index stocks. The April 2023 edition postdates publication of the historical January 2023 comparison, so it is not assigned to that predecessor."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
