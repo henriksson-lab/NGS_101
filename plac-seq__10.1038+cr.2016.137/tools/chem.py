@@ -290,11 +290,19 @@ def _local_graph(d, final, primers):
                 (amplified,), geometry=PCRGeometry.unavailable(
                     washed_contacts.state, reason="Data S1 lines 57–61 delegates library construction to Rao 2014 and specifies qPCR cycle selection; exact primer sites on this pre-PCR substrate remain unresolved in Rao step 60, which refers to Illumina 2007 (1003492 Rev. A). The available 11251892 Rev. A is a distinct guide."))
     cleanup_source = "Fang Data S1 lines 57–61; delegated Rao I.a.1 steps 61–70."
+    dilute_condition = graph.input("post_pcr_dilution_condition", "Adjust total library volume to 250 µL",
+                                   MaterialKind.CONDITION, source=cleanup_source)
+    diluted = graph.product("diluted_pcr_library", "Diluted PCR mixture with T1 beads",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("dilute_pcr_library", "Adjust the PCR mixture volume before separating the T1 beads",
+                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (dilute_condition, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=cleanup_source)
     supernatant = graph.product("amplicon_solution", "Amplified contacts transferred from the T1 beads",
-                                MaterialKind.MOLECULAR, state=amplified.state)
+                                MaterialKind.MOLECULAR, state=diluted.state)
     spent_t1 = graph.product("spent_t1", "T1 beads separated after amplification", MaterialKind.WASTE)
     graph.react("remove_t1", "Separate T1 beads and collect the PCR solution", StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE),), (supernatant, spent_t1), source=cleanup_source)
+                ((diluted, InputRole.TEMPLATE),), (supernatant, spent_t1),
+                changes_molecule=False, source=cleanup_source)
     graph.discard(spent_t1, "The delegated procedure discards the T1 beads after transferring the solution.")
     spri = graph.input("library_spri_supplies", "AMPure XP beads for library PCR cleanup",
                        MaterialKind.SELECTION, source=cleanup_source)
@@ -327,7 +335,7 @@ def _local_graph(d, final, primers):
     graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "include", "Read 2": "include"}, limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "library_pcr"))
-    graph.declare_reviewed_scope(("remove_t1", "library_spri_supplies", "bind_library_spri", second_spri.id, "rebind_library_spri", wash.id, "purify_library", "library_library"), cleanup_source)
+    graph.declare_reviewed_scope((dilute_condition.id, "dilute_pcr_library", "remove_t1", "library_spri_supplies", "bind_library_spri", second_spri.id, "rebind_library_spri", wash.id, "purify_library", "library_library"), cleanup_source)
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

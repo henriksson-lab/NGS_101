@@ -99,7 +99,8 @@ def protocol_graph():
                'Any companion strand and its contacting end remain unresolved.')
     a = g.input('first_adapter', '5′-biotinylated first adapter', K.ADAPTER, state=donor)
     lig = g.input('first_ligase', 'Source first-adapter ligation reagents', K.CATALYST)
-    y = g.product('first_ligated', 'First-adapter-captured DNA and ligation companions', K.MOLECULAR)
+    y = g.product('first_ligated', 'First-adapter-bearing DNA and ligation companions',
+                  K.MOLECULAR, state=first_tagged_fragment('Labeled genomic DNA before shearing'))
     g.react('first_ligation', 'Ligate the first adapter in the plug before sonication', S.LIGATION,
             ((x, R.TEMPLATE), (a, R.STRUCTURAL), (lig, R.CATALYST)), (y,),
             geometry=AdapterLigationGeometry.unavailable(
@@ -108,7 +109,7 @@ def protocol_graph():
     extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
                          'reagents and conditions unassigned', K.CONDITION)
     x = g.product('extract_product', 'Recovered DNA preparation before sonication',
-                  K.MOLECULAR, state=first_tagged_fragment('Labeled genomic DNA before shearing'))
+                  K.MOLECULAR, state=y.state)
     nonretained = g.product('plug_nonretained', 'Material outside the recovered DNA preparation; '
                             'composition and physical form unassigned', K.MOLECULAR)
     g.react('extract', 'Extract DNA from the agarose plugs before shearing', S.EXTRACTION,

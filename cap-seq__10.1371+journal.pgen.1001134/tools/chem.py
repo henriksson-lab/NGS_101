@@ -150,12 +150,22 @@ def protocol_graph():
                    state=Scene.duplex(list(insert), label="Blunt phosphorylated duplex", mod5="p"))
  g.react("repair_ends", "Phosphorylate and repair fragment ends", K.END_REPAIR,
          ((fragments, I.TEMPLATE), (repair, I.CATALYST)), (blunt,))
- klenow = g.input("klenow", "Klenow fragment (3′–5′ exo−) with dATP", M.CATALYST)
+ repair_workup = g.input("repair_workup", "Cited MAP heat inactivation and ethanol precipitation", M.CONDITION)
+ recovered_blunt = g.product("recovered_blunt", "End-repaired duplex recovered by ethanol precipitation",
+                              M.MOLECULAR, state=blunt.state)
+ repair_waste = g.product("repair_waste", "Removed end-repair workup fraction", M.WASTE)
+ g.react("recover_blunt", "Stop the end-repair enzymes and recover the DNA", K.CLEANUP,
+         ((blunt, I.TEMPLATE), (repair_workup, I.CONDITION)), (recovered_blunt, repair_waste), source=source)
+ g.discard(repair_waste, "Separated during the cited MAP precipitation.")
+ klenow = g.input("klenow", "Klenow fragment (3′–5′ exo−)", M.CATALYST)
+ datp = g.input("tail_datp", "dATP supplied in the cited MAP tailing reaction", M.MOLECULAR)
+ tail_buffer = g.input("tail_buffer", "NEB Buffer 2 for the cited MAP tailing reaction", M.CONDITION)
  duplex = EndPreparedDuplex(insert, overhang_inferred=True)
  tailed = g.product("tailed", "Duplex with opposed 3′ dA overhangs", M.MOLECULAR,
                     state=dA_tailed_scene(duplex), chemical_state=duplex)
  g.react("a_tail", "INFERRED — representative 3′ dA-tailed duplex before ligation", K.TAILING,
-         ((blunt, I.TEMPLATE), (klenow, I.CATALYST)), (tailed,))
+         ((recovered_blunt, I.TEMPLATE), (klenow, I.CATALYST), (datp, I.STRUCTURAL),
+          (tail_buffer, I.CONDITION)), (tailed,))
  tail_workup = g.input("tail_workup", "Heat inactivation and ethanol precipitation from the cited MAP method",
                        M.CONDITION)
  clean_tail = g.product("clean_tail", "Recovered dA-tailed duplex", M.MOLECULAR,
@@ -364,7 +374,8 @@ def protocol_graph():
                 "its own reference preparation. The CAP run and read-filter evidence are "
                 "kept separately from those predecessor settings."))
  g.declare_reviewed_scope((
-     "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
+     "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "repair_workup", "recover_blunt", "klenow",
+     "tail_datp", "tail_buffer", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
      "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "pcr_premix", "pcr_premix_components",

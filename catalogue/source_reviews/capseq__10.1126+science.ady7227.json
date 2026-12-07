@@ -8,7 +8,27 @@
       "locator": "https://doi.org/10.1126/science.ady7227",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Published Science full article and supplement were inaccessible to the source fetcher; only author preprint is local.",
+      "reason": "Publisher landing page identifies the version of record and lists attachments. Full article requires sign-in. Methods and tables are tracked as separate originals.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "science_tables",
+      "role": "supplement",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.ady7227/suppl_file/science.ady7227_tables_s1_to_s26.zip",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Publisher lists a separate ZIP for Tables S1–S26. The link was inaccessible via the web reader. Table S25 is cited for indexing primers by GSM8830586.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "science_methods",
+      "role": "supplement",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.ady7227/suppl_file/science.ady7227_sm.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Publisher lists a Methods PDF. Its link redirected to the Science Cookie Absent page on this access route.",
       "pass_1": null,
       "pass_2": null
     },

@@ -115,20 +115,19 @@ def protocol_graph():
                          "final Science preparation remain unvalidated.",
                          version="September 2025 GEO sample record", title="CapSeq human white-blood-cell sample", url=GEO)
     fs_mix = graph.input("fs_mix", "NEBNext Ultra II FS E7805S enzyme mix", K.CATALYST, source=GEO)
-    fs_buffer = graph.input("fs_buffer", "NEBNext FS reaction buffer and source thermal program",
+    fs_buffer = graph.input("fs_buffer", "NEBNext Ultra II FS Reaction Buffer",
                             K.CONDITION, source=GEO)
-    fragments = graph.product("fragments", "Fragmented amplified cDNA", K.MOLECULAR)
-    graph.react("fragment", "Fragment amplified cDNA using the sample-specific FS program",
-                S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fs_mix, R.CATALYST),
-                                  (fs_buffer, R.CONDITION)), (fragments,))
+    fs_program = graph.input("fs_program", "Sample-specific 37 °C fragmentation and 65 °C end preparation",
+                             K.CONDITION, source=GEO)
     region = Construct([role("amplified cDNA insert; exact sequence and barcodes unassigned")])
     prepared = dA_tailed_scene(repair_and_dA_tail(region, inferred=True),
                                label="Inferred end-repaired, dA-tailed representative")
     tailed = graph.product("tailed", "End-repaired and dA-tailed cDNA", K.MOLECULAR,
                            state=prepared, source=GUIDE, inferred=True)
-    graph.react("end_prepare", "INFERRED — the same FS mix repairs ends and adds 3′ dA",
-                S.END_REPAIR, ((fragments, R.TEMPLATE), (fs_mix, R.CATALYST),
-                               (fs_buffer, R.CONDITION)), (tailed,))
+    graph.react("fragment_and_prepare", "INFERRED end geometry — fragment, repair ends and add 3′ dA",
+                S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fs_mix, R.CATALYST),
+                                  (fs_buffer, R.CONDITION), (fs_program, R.CONDITION)), (tailed,),
+                source=GEO)
     selected = physical_recovery(graph, tailed, "before_ligation", "0.6×–0.8× SPRIselect")
     duplex = adapter_duplex()
     donor = annealed_adapter_stock(graph, duplex)

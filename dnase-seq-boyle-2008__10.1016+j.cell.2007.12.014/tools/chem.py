@@ -222,8 +222,11 @@ def protocol_graph():
                   'Individual overhang lengths and bases remain open.')
     cut = g.product('cut', 'DNase-digested genomic DNA; fragments still together',
                     K.MOLECULAR, state=cut_view, inferred=True)
+    magnesium = g.input('dnase_magnesium', 'Magnesium in the DNase I digestion',
+                        K.CONDITION, source='Boyle et al. 2008 published Supplemental Figure S11')
+    g.declare_reviewed_scope((magnesium.id,), 'Boyle et al. 2008 published Supplemental Figure S11')
     g.react('dnase_digest', 'INFERRED regional offset — digest intact nuclei with DNase I',
-            S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,),
+            S.DIGESTION, ((nuclei, R.TEMPLATE), (dnase, R.CATALYST), (magnesium, R.CONDITION)), (cut,),
             source='Boyle 2008 published Figure 5C and Supplemental Figure S11')
     split_source = 'Boyle et al., published Cell (2008), Experimental Procedures pp. 319–320, DNase I sample scope'
     solexa_input = g.product('solexa_dnase_input', 'Digested CD4+ DNA allocated to the Solexa library',

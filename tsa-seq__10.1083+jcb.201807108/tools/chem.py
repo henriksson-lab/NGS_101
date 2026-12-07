@@ -148,6 +148,8 @@ def protocol_graph():
  guide = "KAPA Hyper Prep KR0961 v2.15, workflow and §§2–4"
  for key,template,is_carrier in (('input',inp,False),('pulldown',recovered,True)):
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
+  erat_buffer=g.input(key+'_erat_buffer','End Repair & A-Tailing Buffer in the KAPA reference',
+                       MaterialKind.CONDITION, inferred=True, source=guide)
   core = Construct([Segment(key + ' genomic duplex interval', 'XXXX', placeholder=True,
                             note='Schematic span; original biotin may remain')], name=key + ' genomic duplex')
   da = EndPreparedDuplex(core, five_prime_phosphate=True, three_prime_overhang='A',
@@ -158,14 +160,18 @@ def protocol_graph():
                      MaterialKind.MOLECULAR, state=tail_state, inferred=True, source=guide)
   g.react(key + '_end_repair', 'INFERRED — end repair and A-tailing in one kit reaction',
           StepKind.END_REPAIR,
-          ((template, InputRole.TEMPLATE), (erat, InputRole.CATALYST)), (tailed,), source=guide)
-  g.declare_reviewed_scope((erat.id, key + '_end_repair'), guide)
+          ((template, InputRole.TEMPLATE), (erat, InputRole.CATALYST), (erat_buffer, InputRole.CONDITION)),
+          (tailed,), source=guide)
+  g.declare_reviewed_scope((erat.id, erat_buffer.id, key + '_end_repair'), guide)
   stock=Scene()
   stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
                                             molecular_feature=SAMPLE_INDEX)])
   adapters=g.input(key+'_adapters','source6nt-indexed adapters; native strands/member/count/position unassigned',
                    MaterialKind.ADAPTER,state=stock)
   ligase=g.input(key+'_ligase','KAPA HyperPrep ligation enzymes',MaterialKind.CATALYST)
+  ligation_buffer=g.input(key+'_ligation_buffer','KAPA reference Ligation Buffer',
+                           MaterialKind.CONDITION, inferred=True, source=guide)
+  g.declare_reviewed_scope((ligation_buffer.id,), guide)
   interior, _ = tailed.state.strands['top'].segs
   adapted_view = Scene.duplex([interior], label='Selected ligated DNA duplex interior')
   adapted_view.note('top', 'The indexed adapters lie outside this view. Their orientations '
@@ -183,7 +189,8 @@ def protocol_graph():
       statement='The named kit guide specifies an adapter 3′ dTMP overhang for dA-tailed '
                 'duplexes. Actual adapter strands and the sealed junction remain open.')
   g.react(key+'_ligate','INFERRED — ligate indexed adapters with compatible dT ends',StepKind.LIGATION,
-          ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+          ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),
+           (ligation_buffer,InputRole.CONDITION)),
           (adapted,),geometry=end_reference,source=guide)
   cleanup_beads = g.input(key+'_ligation_beads','Guide post-ligation SPRI cleanup',
                           MaterialKind.SELECTION, inferred=True, source=guide)

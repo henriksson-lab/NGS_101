@@ -236,10 +236,13 @@ def protocol_graph():
                             selected, cut_end)
     selected = cleanup(g, 'slice_precipitate', 'Recover the isolated size fraction by ethanol precipitation',
                        slice_aqueous, cut_end)
-    repair = g.input('repair', 'Klenow exo-minus in NEB buffer 2; 15 min at 25 °C then 15 min at 37 °C', K.CATALYST)
+    repair = g.input('repair', 'Klenow exo-minus', K.CATALYST)
+    repair_buffer = g.input('repair_buffer', 'NEB Buffer 2 for fill-in and dA extension', K.CONDITION)
     repair_nt=g.input('repair_nucleotides','0.4 mM dATP, 0.04 mM dGTP, and 0.04 mM 5-methyl-dCTP',K.MOLECULAR)
     ended = g.product('ended', 'filled and 3-prime-A-extended DNA', K.MOLECULAR, state=tailed_end)
-    g.react('end_processing', 'Fill in and add terminal 3-prime A', S.END_REPAIR, ((selected, R.TEMPLATE), (repair, R.CATALYST),(repair_nt,R.STRUCTURAL)), (ended,))
+    g.react('end_processing', 'Fill in and add terminal 3-prime A (15 min at 25 °C, 15 min at 37 °C)',
+            S.END_REPAIR, ((selected, R.TEMPLATE), (repair, R.CATALYST), (repair_nt, R.STRUCTURAL),
+                           (repair_buffer, R.CONDITION)), (ended,))
     g.annotate(SourceDiscrepancy(
         "end_processing", "Methylation of fill-in cytosines",
         (SourceClaim("Meissner et al., published Methods, MspI RRBS library construction",
@@ -477,7 +480,7 @@ def protocol_graph():
         'fragment window. The mapped genomic strand does not identify a physical run primer.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'}))
-    g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
+    g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','repair_buffer','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
     g.declare_reviewed_scope(
         ('end_extract_condition', 'end_extract_dna', 'end_extract_waste', 'end_extract'),
         'Published RRBS library preparation; associated manuscript PMC2896277 Methods line 116')

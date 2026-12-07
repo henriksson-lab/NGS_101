@@ -119,10 +119,10 @@ GENOMIC_ADAPTER_P = 'GATCGGAAGAGC' + P7_RC[3:]
 KIT_SOURCE = ('Illumina Preparing Samples for ChIP Sequencing of DNA, '
               'document 11257047 Rev. A (2007), pp. 5–13.')
 KIT_SCOPE = (
-    'repair_enzyme', 'repair_nucleotides', 'kit_end_repair',
+    'repair_enzyme', 'repair_nucleotides', 'repair_buffer', 'kit_end_repair',
     'repair_cleanup_condition', 'repair_cleanup',
-    'tail_enzyme', 'tail_datp', 'kit_a_tail', 'tail_cleanup_condition', 'tail_cleanup',
-    'kit_adapter_mix', 'kit_ligase', 'kit_ligation',
+    'tail_enzyme', 'tail_datp', 'kit_tail_buffer', 'kit_a_tail', 'tail_cleanup_condition', 'tail_cleanup',
+    'kit_adapter_mix', 'kit_ligase', 'kit_ligation_buffer', 'kit_ligation',
     'ligation_cleanup_condition', 'ligation_cleanup', 'gel_selection_condition', 'gel_selection', 'gel_recovery_condition', 'gel_recovery',
     'kit_pcr_primer_1', 'kit_pcr_primer_2', 'kit_pcr_enzyme', 'kit_pcr_nucleotides', 'kit_pcr_buffer',
     'kit_pcr', 'pcr_cleanup_condition', 'pcr_cleanup',
@@ -162,7 +162,9 @@ def genomic_adapter_view(*, joined_insert=None):
 def historical_kit(g, recovered):
 
     repair_enzyme = g.input('repair_enzyme', 'End repair T4 DNA polymerase, Klenow and T4 PNK', K.CATALYST)
-    repair_nt = g.input('repair_nucleotides', 'Kit dNTP mix and ATP in ligase buffer', K.MOLECULAR)
+    repair_nt = g.input('repair_nucleotides', 'Kit dNTP mix', K.MOLECULAR)
+    repair_buffer = g.input('repair_buffer', 'Reference T4 DNA Ligase Buffer with 10 mM ATP',
+                            K.CONDITION, source=KIT_SOURCE)
     body = Construct((Segment('genomic fragment', 'XXXX', placeholder=True),))
     repair_view = Scene.duplex(list(body), label='Representative blunt repaired duplex')
     repair_view.strands['top'].mod5 = 'p'
@@ -170,16 +172,17 @@ def historical_kit(g, recovered):
     blunt = g.product('blunt_library_input', 'blunt phosphorylated DNA fragments',
                       K.MOLECULAR,state=repair_view)
     g.react('kit_end_repair', 'Fill or trim overhangs and phosphorylate the blunt ends', S.END_REPAIR,
-            ((recovered, R.TEMPLATE), (repair_enzyme, R.CATALYST), (repair_nt, R.STRUCTURAL)),
+            ((recovered, R.TEMPLATE), (repair_enzyme, R.CATALYST), (repair_nt, R.STRUCTURAL), (repair_buffer, R.CONDITION)),
             (blunt,), source=KIT_SOURCE)
     ready = cleanup(g, 'repair_cleanup', 'QIAquick after end repair', blunt, blunt.state)
 
     tail_enzyme = g.input('tail_enzyme', 'Klenow exo-minus fragment', K.CATALYST)
     datp = g.input('tail_datp', 'Kit dATP', K.MOLECULAR)
+    tail_buffer = g.input('kit_tail_buffer', 'Reference Klenow Buffer', K.CONDITION, source=KIT_SOURCE)
     tailed = g.product('tailed_library_input', 'A-tailed genomic fragments', K.MOLECULAR,
                        state=dA_tailed_scene(EndPreparedDuplex(body)))
     g.react('kit_a_tail', 'Add terminal 3′ dA', S.TAILING,
-            ((ready, R.TEMPLATE), (tail_enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
+            ((ready, R.TEMPLATE), (tail_enzyme, R.CATALYST), (datp, R.STRUCTURAL), (tail_buffer, R.CONDITION)),
             (tailed,), source=KIT_SOURCE)
     ready = cleanup(g, 'tail_cleanup', 'MinElute after A-tailing', tailed, tailed.state)
 
@@ -190,11 +193,13 @@ def historical_kit(g, recovered):
                   'the same part and its published pair forms a 3′ dT overhang.')
     adapters = g.input('kit_adapter_mix', 'Illumina Adapter Oligo Mix 1000521', K.ADAPTER,
                        state=adapter_state, source=LEGACY_OLIGOS)
-    ligase = g.input('kit_ligase', 'Illumina DNA Ligase with the kit ligation buffer', K.CATALYST)
+    ligase = g.input('kit_ligase', 'Illumina DNA Ligase', K.CATALYST)
+    ligation_buffer = g.input('kit_ligation_buffer', 'Reference Illumina DNA Ligase Buffer',
+                              K.CONDITION, source=KIT_SOURCE)
     ligated = g.product('adapter_ligated', 'representative adapter-modified fragment', K.MOLECULAR,
                         state=genomic_adapter_view(joined_insert=ready.state.strands['top'].segs[0]), inferred=True)
     g.react('kit_ligation', 'Ligate the 3′ dT-overhang adapters to 3′ dA-tailed DNA', S.LIGATION,
-            ((ready, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
+            ((ready, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
             (ligated,), geometry=geometry, source=KIT_SOURCE)
     ready = cleanup(g, 'ligation_cleanup', 'MinElute after ligation', ligated, ligated.state)
     gel = g.input('gel_selection_condition', 'Rev. A preparative agarose size selection',

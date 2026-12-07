@@ -47,6 +47,12 @@ def protocol_graph():
     graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
                                  "Column components outside the recovered cDNA remain unassigned."))
     graph.declare_reviewed_scope((rt.id,heat.id,"stop_rt",column.id,te.id,"exchange_map_rt"),exchange_source)
+    water = graph.input("cdna_dilution_water", "Nuclease-free water", MaterialKind.CONDITION)
+    diluted = graph.product("diluted_cdna", "Buffer-exchanged cDNA diluted to 68 µL",
+                            MaterialKind.MOLECULAR, state=first.state)
+    graph.react("dilute_cdna", "Dilute the cDNA before adding the second-strand reagents",
+                StepKind.GENERIC, ((first, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False)
     enzymes = graph.input("second_strand_mix", "NEBNext Second Strand Synthesis Enzyme Mix", MaterialKind.CATALYST)
     buffer = graph.input("second_strand_buffer", "Second Strand Synthesis Reaction Buffer", MaterialKind.CONDITION)
     duplex_state = Scene.duplex(
@@ -56,7 +62,7 @@ def protocol_graph():
     duplex = graph.product("duplex_cdna", "Second-strand synthesis products", MaterialKind.MOLECULAR,
                            state=duplex_state)
     graph.react("second_strand", "Convert buffer-exchanged cDNA to double-stranded DNA", StepKind.EXTENSION,
-                ((first, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST), (buffer, InputRole.CONDITION)),
+                ((diluted, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST), (buffer, InputRole.CONDITION)),
                 (duplex,))
     beads = graph.input("spri", "SPRI cleanup that favors longer dsDNA products", MaterialKind.CONDITION)
     recovered = graph.product(
@@ -169,7 +175,7 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
         limitation="Total cytoplasmic RNA on MiSeq. Exact sequencing-primer landing remains open."))
     graph.declare_reviewed_scope(
-        ("buffer_exchanged_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex",
+        ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
          "tagment_cooling", "cool_tagmentation", "cooled_tagged_dna", "nt_buffer",
          "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",
@@ -207,8 +213,9 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
-    check("Second-strand synthesis consumes buffer-exchanged MaP cDNA",
-          graph.steps["second_strand"].inputs[0].material, "buffer_exchanged_cdna")
+    check("Second-strand synthesis consumes diluted buffer-exchanged MaP cDNA",
+          (graph.steps["dilute_cdna"].inputs[0].material, graph.steps["second_strand"].inputs[0].material),
+          ("buffer_exchanged_cdna", "diluted_cdna"))
     check("The SPRI handoff consumes the second-strand reaction products",
           graph.steps["recover_duplex"].inputs[0].material, "duplex_cdna")
     check("Recovered library proceeds to acquisition",

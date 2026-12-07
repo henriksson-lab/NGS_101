@@ -200,8 +200,12 @@ def add_cdna_preparation(graph, template):
                        mod5='Phos', unpaired=tuple(part.name for part in primer_parts[:-1]))
     primed = graph.product('rt_primed_rna', 'Selected primer–linker hybrid',
                            K.MOLECULAR, state=hybrid_view, inferred=True)
+    rt_source = PUBLISHED_METHODS + ' (Online Methods: Library construction, RT and PAGE)'
+    bound_primer = graph.product('bound_rt_primer', 'Primer contribution in the annealed hybrid',
+                                 K.OLIGO, state=primer.state, source=rt_source)
     graph.react('prime_rt', 'INFERRED — pair the RT primer with the RNA linker',
-                S.HYBRIDIZATION, ((template, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed,))
+                S.HYBRIDIZATION, ((template, R.TEMPLATE), (primer, R.STRUCTURAL)),
+                (primed, bound_primer), source=rt_source)
     linker_copy = Segment('Copy of the remaining linker bases',
                           revcomp(linker_leader.top.replace('U', 'T')), inferred=True)
     insert_copy = role('RNA-derived cDNA; stop position unassigned')
@@ -214,7 +218,8 @@ def add_cdna_preparation(graph, template):
                          state=cdna_view, inferred=True)
     graph.react('reverse_transcribe', 'Reverse transcribe linker-bearing RNA',
                 S.REVERSE_TRANSCRIPTION,
-                ((primed, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+                ((primed, R.TEMPLATE), (bound_primer, R.STRUCTURAL), (rt, R.CATALYST)),
+                (cdna,), source=rt_source)
     gel = graph.input('denaturing_gel', '6% denaturing urea PAGE', K.SELECTION)
     selected = graph.product('selected_cdna', 'Gel-recovered cDNA', K.MOLECULAR, state=cdna_view)
     excluded = graph.product('excluded_rt_material', 'Excluded gel material including excess primer',
@@ -240,7 +245,7 @@ def add_cdna_preparation(graph, template):
                 S.CLEANUP, ((circle, R.TEMPLATE), (reagent, R.SELECTION)), (recovered, waste))
     graph.discard(waste, 'Precipitation workup fractions; recovery remains unquantified.')
     graph.declare_reviewed_scope(
-        ('rt_primer', 'prime_rt', 'superscript_iii', 'reverse_transcribe',
+        ('rt_primer', 'prime_rt', 'bound_rt_primer', 'superscript_iii', 'reverse_transcribe',
          'denaturing_gel', 'select_cdna', 'circligase_ii', 'circularize_cdna',
          'circle_cleanup', 'recover_circle'),
         PUBLISHED_METHODS + ' (Library construction); ' + ICLIP + ' (iCLIP analyses)',

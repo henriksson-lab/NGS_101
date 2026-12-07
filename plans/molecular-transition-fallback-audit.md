@@ -5701,3 +5701,11 @@ Check whether a mix denotes a supplied stock or optional premixing of
 separate components. Trace the component roles into one reaction. For
 wash and purification steps, check that retained DNA carries its prior
 molecular state and that the graph accounts for separated fractions.
+
+### Checkpoint 10480 revisit source-blocked private graphs
+
+Prioritize disabled entries with an identifiable source or model gap.
+Verify publisher attachment identities and documented sample scope before
+changing a private graph. Fix supported reaction boundaries where the
+available original establishes them and retain the publication blocker
+until the relevant source and visible molecular route can be verified.
