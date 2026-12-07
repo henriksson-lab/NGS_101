@@ -295,27 +295,37 @@ def protocol_graph():
     final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material',
                   '1.6× SPRI cleanup, ethanol washes and EB elution',state=library.state,kind=K.LIBRARY)
     qa = g.product('barcode_library_qa', 'Analytical aliquot for Bioanalyzer High Sensitivity DNA',
-                   K.QC)
+                   K.QC, state=final.state, inferred=True)
     loading = g.product('barcode_loading', 'Barcode library contribution for sequencing',
                         K.LIBRARY, state=final.state, inferred=True)
     g.react('barcode_library_allocate', 'Allocate an analytical aliquot and retain the barcode library',
             S.SPLIT, ((final, R.TEMPLATE),), (qa, loading))
     qa_source = "McGinnis et al. 2019, Supplementary Information, step 38"
+    dilution = g.input('barcode_qa_dilution', 'Analytical 1:5 dilution, diluent unassigned',
+                       K.CONDITION, source=qa_source)
+    diluted = g.product('diluted_barcode_library_qa', 'Diluted analytical aliquot',
+                        K.QC, state=qa.state, inferred=True)
+    g.react('dilute_barcode_library_qa', 'Dilute the analytical aliquot 1:5',
+            S.GENERIC, ((qa, R.TEMPLATE), (dilution, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=qa_source)
     chip = g.input('barcode_bioanalyzer_chip', 'Bioanalyzer High Sensitivity DNA chip',
                    K.CONDITION, source=qa_source)
     measurement = g.product('barcode_library_measurement', 'Measured barcode library concentration', K.QC)
-    g.react('barcode_library_measure', 'Measure an analytical library aliquot at 1:5 dilution',
-            S.GENERIC, ((qa, R.TEMPLATE), (chip, R.CONDITION)), (measurement,),
+    g.react('barcode_library_measure', 'Measure the diluted analytical aliquot',
+            S.GENERIC, ((diluted, R.TEMPLATE), (chip, R.CONDITION)), (measurement,),
             changes_molecule=False, source=qa_source)
     g.mark_terminal(Terminal(measurement.id, Disposition.QC, 'Analytical material stays separate.'))
-    g.declare_reviewed_scope(('barcode_bioanalyzer_chip', 'barcode_library_measure'), qa_source)
+    g.declare_reviewed_scope((dilution.id, 'dilute_barcode_library_qa', diluted.id,
+                              chip.id, 'barcode_library_measure'), qa_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published analysis uses the first 16 bases of Read 1 for the cell barcode '
                    'and the first eight bases of Read 2 for the sample tag. The paper puts the '
                    'UMI deduplication window at Read 2 bases 17–26. The paper-linked '
                    'deMULTIplex code available today takes its configurable UMI from Read 1. '
-                   'The study code revision, run register, index acquisition and occupied '
+                   'SI step 39 permits barcode sequencing independently or alongside the '
+                   'endogenous library. The selected pooling route, study code revision, '
+                   'run register, index acquisition and occupied '
                    'sequencing-primer sites remain open.',
     ))
     g.declare_reviewed_scope(REVIEWED + ('barcode_library_allocate', 'barcode_library_qa',

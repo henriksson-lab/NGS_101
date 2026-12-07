@@ -271,7 +271,14 @@ def protocol_graph():
     loading=g.product('loading','Actual NextSeq500 loading contribution; runendnumber/cyclesunassigned',K.LIBRARY,state=stock.state)
     rest=g.product('library_stock','Untransferredpreparedlibrary stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source sequencing allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Prepared library remainder'))
-    g.sequence(loading, SequencingPlan(
+    sequencer = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=SOURCE)
+    loaded = g.product('loaded_pkis_library', 'PKIS library allocated to the reported run',
+                       K.LIBRARY, state=loading.state)
+    g.react('load_pkis_library', 'Assign the production allocation to the NextSeq 500 run',
+            S.GENERIC, ((loading,R.TEMPLATE),(sequencer,R.CONDITION)), (loaded,),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope((sequencer.id, 'load_pkis_library', loaded.id), SOURCE)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Use the shared anchor to locate the UMI, antibody barcode and well barcode, '
                                'then count distinct UMIs per antibody and well'},
@@ -305,7 +312,7 @@ def render_page():
     def inventory(x):
         sc=Scene();sc.strand('oligo',x.segments,label=x.name);return sc.rows()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_id_seq.html">Research notes</a></p>',
-        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loading')),render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
+        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loaded_pkis_library')),render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
         panel(inventory(well_primer()),caption='Source well-primer FLD0151 inventory; source-field orientation preserved'),'</main>'])
 
 def selftest():

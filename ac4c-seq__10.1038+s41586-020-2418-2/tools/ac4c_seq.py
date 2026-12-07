@@ -250,11 +250,12 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         g.annotate(DetailView('library_pcr', 'INFERRED — later protocol 2P primer contact',
                               contact.statement + ' The 2020 library orders and occupancy remain open.',
                               state=contact.rows()))
+    matched_run = control == 'reduced' and not spike_reference
     archive = (
         'GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate '
         'on NextSeq 500. The sample title and characteristics identify HeLa, while the treatment '
         'field also carries a different cell-line protocol. This metadata supports the platform only. '
-        if control == 'reduced' and not spike_reference else ''
+        if matched_run else ''
     )
     comparisons = (
         "Published Supplementary Table 2, comparisons sheet, human experiment 1, associates "
@@ -264,13 +265,19 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         "identities remain unassigned. "
         if control in {"reduced", "mock"} and not spike_reference else ""
     )
+    sequencing_source = 'Associated manuscript PMC8130014, ac4C-seq library Methods line 228'
+    if matched_run:
+        instrument = 'Illumina NextSeq 500 for the matched HeLa reduction replicate'
+        sequencing_source += '; GEO GSM4034818 and SRA SRX6714147 accession metadata'
+    else:
+        instrument = 'Illumina NextSeq 500 or NovaSeq 6000, replicate assignment open'
+    platform = g.input('sequencing_platform', instrument, K.CONDITION, source=sequencing_source)
     submission = g.product('submission', 'Amplified cDNA submitted for paired Illumina acquisition',
                            K.LIBRARY, state=library.state, inferred=library.inferred)
     g.react('submit_library', 'Submit the analytical library for paired Illumina sequencing',
-            S.GENERIC, ((library,R.TEMPLATE),), (submission,), changes_molecule=False,
-            source='Associated manuscript PMC8130014, ac4C-seq sequencing Methods')
-    g.declare_reviewed_scope(('submit_library', submission.id),
-                             'Associated manuscript PMC8130014, ac4C-seq sequencing Methods')
+            S.GENERIC, ((library, R.TEMPLATE), (platform, R.CONDITION)), (submission,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((platform.id, 'submit_library', submission.id), sequencing_source)
     g.sequence(submission, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Map the pair in strand-specific mode for transcript assignment',

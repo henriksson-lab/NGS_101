@@ -80,7 +80,7 @@ SOURCE_OLIGO_EXCEPTIONS = {
                   "The local test compares the full order, including V, with the published supplement p. 8."
 }
 TRANSCRIBED=(COMPENSATION,ARC_MARKER,REPORTER_BEFORE_POLYA + "A" * 28)
-ENDPOINTS=('library_for_sequencing','arc_mixture')
+ENDPOINTS=('loaded_library','arc_mixture')
 
 
 def example_cell_primer(*, anchor="V"):
@@ -396,7 +396,14 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
                 changes_molecule=False, source=SOURCE)
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from the production library.'))
         g.declare_reviewed_scope((instrument.id, key+'_measure'), SOURCE)
-    g.sequence(library,SequencingPlan(
+    instrument = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=SOURCE)
+    loaded = g.product('loaded_library', 'Indexed production library assigned to the reported run',
+                       K.LIBRARY, state=library.state)
+    g.react('load_library', 'Load the indexed production library for sequencing', S.GENERIC,
+            ((library, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope((instrument.id, 'load_library', loaded.id), SOURCE)
+    g.sequence(loaded,SequencingPlan(
         acquired_roles=('Read 1','Read 2','Index 1'),
         read_lengths={'Read 1':63,'Read 2':14,'Index 1':6},
         read_uses={'Read 1': 'Read the transcript or antibody reporter sequence',

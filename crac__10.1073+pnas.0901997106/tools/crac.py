@@ -267,7 +267,11 @@ def protocol_graph():
             S.GENERIC, ((final, R.TEMPLATE), (solexa, R.CONDITION)), (loaded,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((solexa.id, 'submit_solexa_library', loaded.id), acquisition_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Map single-end cDNA reads with Novoalign, including substitutions and deletions.'},
+        limitation='Direct Solexa single-end readout; actual run cycles and full library and '
+                   'run-primer geometry remain unreviewed.'))
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
         'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','nickel_wash_solution','nickel_wash','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','rnp_electrophoresis_conditions','rnp_electrophoresis','nitrocellulose','rnp_transfer','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)

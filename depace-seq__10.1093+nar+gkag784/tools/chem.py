@@ -145,7 +145,14 @@ def protocol_graph():
                      state=selected_left.state)
     g.react('l_qubit_allocation', 'Allocate L library material for the Qubit measurement',
             S.SPLIT, ((selected_left, R.TEMPLATE),), (qc, left))
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Qubit concentration measurement.'))
+    qubit = g.input('l_qubit_3', 'Qubit 3.0 fluorometer (Thermo Fisher Scientific)',
+                    K.CONDITION, source=l_source)
+    concentration = g.product('l_concentration', 'Measured L library concentration', K.QC)
+    g.react('l_measure_concentration', 'Determine L library concentration', S.GENERIC,
+            ((qc, R.TEMPLATE), (qubit, R.CONDITION)), (concentration,),
+            changes_molecule=False, source=l_source)
+    g.mark_terminal(Terminal(concentration.id, Disposition.QC,
+                             'Analytical material outside the retained L library.'))
     washed=cleanup(g,'r_pellet_wash','Residual pellet1xBufferI wash after L release',pellet,pellet.state)
     formamide=g.input('formamide','95%formamide10mMEDTA90C3min; magnetic separation',K.CONDITION)
     right=g.product('r_eluted','R-source formamide-eluted DNA',K.MOLECULAR,state=downstream_state('source R-eluate DNA; tagged-end/adduct partition unassembled'))
@@ -176,8 +183,27 @@ def protocol_graph():
     g.declare_reviewed_scope(('dna','shear_reagent','shear','label_reagent','label_conditions','label','end_repair_kit','end_repair','capture_reagent','capture_blocker','capture','rhp5','r_extension_enzymes','r_extension_dntps','r_activation_extension'),SOURCE)
     g.declare_reviewed_scope((
         'l_size_selected_condition', 'l_size_selected_step', 'l_qubit_allocation',
-        'l_library', 'r_library',
+        'l_library', 'r_library', 'l_qubit_3', 'l_measure_concentration',
     ), 'Published Methods, L-library, R-library and Sequencing.')
+    g.declare_reviewed_scope(
+        ('label_clean_product_condition', 'label_clean_product_step'),
+        'Published DEPACE-seq Fragmentation of genomic DNA and PAB-treatment, PMC13443447 line 94.')
+    g.declare_reviewed_scope(
+        ('p5_ligase', 'p5', 'p5_cleanup_condition', 'p5_cleanup_step'),
+        'Published DEPACE-seq P5-ligation Methods, PMC13443447 line 96; catalyst stock unassigned.')
+    g.declare_reviewed_scope(
+        ('cleave_reagent', 'cleave', 'cleave_clean_product_condition', 'cleave_clean_product_step'),
+        'Published DEPACE-seq Endonuclease IV treatment, PMC13443447 line 98.')
+    g.declare_reviewed_scope(
+        ('alkali', 'l_release', 'l_heat_condition', 'l_denature',
+         'l_ligation_cleanup_condition', 'l_ligation_cleanup_step',
+         'l_pcr_forward', 'l_pcr_reverse', 'l_pcr_supplies', 'l_pcr_inventory', 'l_pcr'),
+        l_source)
+    g.declare_reviewed_scope(
+        ('r_pellet_wash_condition', 'r_pellet_wash_step', 'formamide', 'r_release',
+         'r_ligation_cleanup_condition', 'r_ligation_cleanup_step',
+         'r_pcr_forward', 'r_pcr_reverse', 'r_pcr_supplies', 'r_pcr_inventory', 'r_pcr'),
+        'Published DEPACE-seq R-library Methods, PMC13443447 line 106; R-PCR program only.')
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work. The exact study revision of the inspected ND607 kit manual is unassigned.'))
     return g
 

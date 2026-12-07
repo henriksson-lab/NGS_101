@@ -5543,3 +5543,12 @@ Use private graph diagnostics to prioritize disabled entries. Check the visible
 reaction sequence requirement separately, including for legacy graphs that
 report no graph blockers. Improve source-supported steps locally and retain
 disabled status while a required source or publication check is open.
+
+### Checkpoint 10040 distinguish visible sequences from a complete library route
+
+For disabled graphs with few automated publication diagnostics, check
+the actual rendered reaction and audit the evidence from the source
+material through sequencing. A published replicate count or processed
+read description can be recorded independently of unassigned stock,
+primer, index or run identities. Keep unresolved originals listed with
+their exact retrieval targets.

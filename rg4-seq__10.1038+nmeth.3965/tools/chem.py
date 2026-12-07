@@ -404,7 +404,8 @@ def graph_for_condition(condition='K+'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((sequencer.id, "submit_pool"), run_source)
     g.sequence(submitted,SequencingPlan(library=submitted.state,acquired_roles=("Read 1",),read_lengths={"Read 1":150},
-               read_uses={"Read 1": "Map inserts and compare RT stop signals between folding conditions"},
+               read_uses={"Read 1": "Trim sequencing adapters and low-quality tails with Trim Galore, "
+                                    "then map inserts and compare RT stops between folding conditions."},
                limitation="NextSeq 500, single-end 150 bases. The published negative-strand "
                           "and positive-strand RTS scoring scripts compare KPDS and Li signals from aligned inputs. "
                           "Those labels do not establish the index assignments or the acquired index layout."))
@@ -423,11 +424,12 @@ def graph_for_condition(condition='K+'):
     ), SOURCE)
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)
-    g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals, condition/replicate inventory and index assignments",
+    g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals and per-library run and index assignments",
                                   "The supplement's RTSscoring_minus_4reps_inds_seq script names four "
-                                  "Li and four K+PDS analysis columns. These are grouped analysis "
-                                  "inputs, with original Online Methods, complete run assignments "
-                                  "and physical indices still open."))
+                                  "Li and four K+PDS analysis columns. Supplementary Figure 3 and the "
+                                  "cited Protocol Exchange Anticipated Results report four biological "
+                                  "replicates per condition. Individual run assignments, physical "
+                                  "indices and remaining delegated kit originals are open."))
     return g
 
 
