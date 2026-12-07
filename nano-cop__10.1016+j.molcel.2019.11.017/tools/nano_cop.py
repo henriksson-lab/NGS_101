@@ -430,6 +430,7 @@ def render_page():
     from chemdraw import panel
     from page import head, info
     from protocol_views import assemble_page, WorkflowSection
+    from seqprimers import read_spec, read_spec_table
 
     g = protocol_graph()
     def state_panel(identifier, caption):
@@ -448,11 +449,14 @@ def render_page():
              'ONT_oligoC_C10. STAR Methods calls it ONT_oligoB_C10. The model uses '
              'the printed sequence and shows an INFERRED local ligation register. '
              'Sample-specific kit assignments and motor-adapter ends remain open.'),
-        WorkflowSection('Poly(I) native-RNA library preparation'),
         '<h2>Sequencing readout</h2>',
-        '<p>FLO-MIN106 records variable-length native RNA from 3′ to 5′ during '
-        'the reported 48-hour run. The companion cDNA supports the RNA library. '
-        'The exact native read-start chemistry remains open.</p>',
+        read_spec_table((
+            read_spec('Sequencing output', 'variable',
+                      'Native RNA read from the RNA 3′ end toward its 5′ end', 'include'),
+        ), 'FLO-MIN106 records native RNA during the reported 48-hour run. '
+           'The supportive cDNA remains a separate strand. Exact native read-start chemistry is open.'),
+        '<h2>Library preparation</h2>',
+        WorkflowSection('Poly(I) native-RNA library preparation'),
         '<details><summary>Selected ligation and hybrid states</summary>',
         state_panel('adapter_rna', 'INFERRED — RNA 3′ end joined to oligo A in a selected C10 complex.'),
         state_panel('supported_rna', 'SuperScript III copies RNA into a supportive cDNA strand. '

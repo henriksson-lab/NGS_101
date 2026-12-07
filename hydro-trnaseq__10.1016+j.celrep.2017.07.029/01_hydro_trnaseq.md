@@ -144,3 +144,8 @@ of retained products, and target-study reagent variants remain open.
 The [GSM2521598 extraction record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2521598)
 also refers to Garzia et al. (2016). That delegated preparation is a
 separate source-review target and remains unread in this pass.
+
+The selected PCR and retained library now share the same representative
+copy derived from the checked Hafner-family primer contacts. This is a
+local inferred strand, with native stock identity, sample-wide product
+composition and sequencing acquisition still unassigned.

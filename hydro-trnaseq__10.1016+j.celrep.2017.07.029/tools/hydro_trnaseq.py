@@ -142,6 +142,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import assemble_page,WorkflowSection
 from page import head,info
+from seqprimers import read_spec, read_spec_table
 RA5=il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')
 REVERSE=il.P7[:21]  # Whole historical source primer verified, not modern full P7.
 COMMON3=revcomp(REVERSE)
@@ -296,19 +297,16 @@ def inherited_library_trace(g,source_rna,replicate):
         reverse_copy.statement + ' This is conditional on the cited reagent family and full copying '
         'through the terminal primer interval.',
         state=reverse_copy.rows()))
-    copied_barcode = [
-        part for part in reverse_copy.product('Inherited local reverse PCR copy')
-        if part.feature is not None
-    ]
+    copied_region = reverse_copy.product('INFERRED — inherited local reverse PCR copy')
     pcr_view = Scene()
-    pcr_view.strand('PCR DNA', [role('PCR DNA of unassigned complete geometry')])
-    if copied_barcode:
-        pcr_view.strand('inline barcode interval', copied_barcode,
-                        label='Representative copied interval within the PCR DNA')
+    pcr_view.strand('PCR DNA', tuple(copied_region), label=copied_region.name)
+    pcr_view.note('PCR DNA', 'The region follows the compared historical reagent family. '
+                             'Selected stock, complete PCR products and read geometry remain open.')
     amplified=g.product(
         'library_amplified','PCR-produced source DNA with unassigned full amplicons and side products',
         K.MOLECULAR, state=pcr_view,
-        chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
+        chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA',
+                        'conditional_copy':copied_region})
     g.react('library_pcr', 'Continue amplification in the same inherited PCR mixture',
             S.PCR, ((copied, R.TEMPLATE), *continuation), (amplified,),
             geometry=StrandPCRGeometry(
@@ -361,7 +359,8 @@ def inherited_library_trace(g,source_rna,replicate):
     loaded=g.product('library_loaded','Selected actual sequencing-library DNA contribution; loading amount unassigned',K.LIBRARY,state=library.state,chemical_state=library.chemical_state)
     remaining=g.product('library_remaining','Untransferred source DNA library stock, if any; amount/future use unassigned',K.LIBRARY,state=library.state)
     g.react('library_loading','Source DNA sequencing contribution and stock remainder',S.SPLIT,((library,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual loading quantities unassigned.'))
-    g.sequence(loaded,SequencingPlan(limitation=READ_LIMIT,acquisition='unspecified'))
+    g.sequence(loaded,SequencingPlan(library=loaded.chemical_state['conditional_copy'],
+                                    limitation=READ_LIMIT, acquisition='unspecified'))
     g.declare_reviewed_scope(LIBRARY_SCOPE,LIBRARY_SOURCE)
     g.declare_reviewed_scope(('three_adapter',), GEO_ADAPTER_SOURCE)
 
@@ -369,13 +368,26 @@ LIBRARY_SCOPE=('ligase3','ligase3_buffer','ligate_three','recover_three_conditio
 
 def render_page():
     g=protocol_graph().require_publishable()
-    return assemble_page(g,(head(PAGE_TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+PAGE_TITLE+'</h1>',info(PAGE_SOURCE),'<p>'+PAGE_SUMMARY+'</p>',
-      info('INFERRED — the deposited 3′ adapter bases are known. Terminal modifications and remaining historical primer applicability are inferred. Exact fragment sequence and read setup remain open.'),
-      '<h2>Adapter and component references</h2><p>The submitter record lists the replicate 1 single-lane 3′ adapter as '+COMMON3+' with no listed inline prefix. Activation and terminal blocking follow the inferred historical reference.</p>',
-      '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
-      '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
-      info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. The reference final gel separates insert-bearing DNA from adapter-only DNA and the selected band is recovered. The predecessor first digests marker-derived products with PmeI. Target-study marker use, PmeI digestion, band boundaries, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',
-      WorkflowSection('RNA preparation and DNA library construction'),AnnotationSlot.AFTER_WORKFLOW,
-      '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
+    plan = g.sequencing['library_loaded']
+    return assemble_page(g, (
+        head(PAGE_TITLE), '<div class="wrap" data-protocol-complete="true"><h1>' + PAGE_TITLE + '</h1>',
+        info(PAGE_SOURCE), '<p>' + PAGE_SUMMARY + '</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table([read_spec("Sequencing output", None, "cDNA copies of hydrolysed tRNA fragments", "include")],
+                        plan.limitation),
+        info('The deposited 3′ adapter sequence is known. The conditional PCR copy uses the cited '
+             'historical primer references. Native primer placement and exact fragment sequence remain open.'),
+        WorkflowSection('RNA preparation and DNA library construction'),
+        '<details><summary>Adapter orders and source limits</summary>',
+        f'<p>The submitter lists <code>{COMMON3}</code> for the replicate 1 3′ adapter without '
+        'an inline prefix. Activation and terminal blocking follow a conditional historical reference.</p>',
+        f'<p>Historical RNA 5′ adapter <code>{RA5}</code><br>Historical PCR forward '
+        f'<code>{FORWARD}</code><br>Historical PCR reverse <code>{REVERSE}</code></p>',
+        info(PAGE_LIMITS),
+        '<p>The historical final gel separates insert-bearing DNA from adapter-only DNA. Marker use, '
+        'PmeI digestion, band boundaries, control schedule and the study pool remain unassigned.</p>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<p><a href="' + NOTE_FILE + '">Research notes</a></p></div>',
+    ))
 
 if __name__=='__main__':selftest()

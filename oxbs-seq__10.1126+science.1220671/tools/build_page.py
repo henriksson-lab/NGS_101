@@ -33,12 +33,14 @@ def render() -> str:
         f'<h1>{spec.TITLE}</h1>', info(spec.SOURCE), info(spec.SUMMARY),
         f'<p class="research-notes"><a href="{spec.NOTES}">Research notes</a></p>',
         f'<div class="caveat">{spec.CAVEAT}</div>', AnnotationSlot.INTRO,
-        '<h2>Library preparation</h2>', WorkflowSection('2013 oxBS and matched BS'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(spec.READ_SPECS),
         info(spec.SEQUENCING_ENDING),
         '<p>Both branches report 5mC as C. Original 5hmC reports C in ordinary BS '
         'and T in oxBS. Compare the matched libraries to estimate 5hmC.</p>',
+        '<p>The 2013 reference shows inferred TruSeq dT and insert dA junction bases. '
+        'The complete historical strand orders remain open.</p>',
+        WorkflowSection('2013 oxBS and matched BS library preparation'),
         '<details><summary>Supporting endpoints and interpretation</summary>',
         *endpoints, AnnotationSlot.AFTER_WORKFLOW, '</details>', '</div>',
     ))

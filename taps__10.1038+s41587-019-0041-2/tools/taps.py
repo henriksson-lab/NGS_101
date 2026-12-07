@@ -304,6 +304,9 @@ def protocol_graph() -> ProtocolGraph:
                 PCRPrimer("E7335 Set 1 primer", reverse_state.top(), len(il.TRUSEQ_READ2), inferred=True),
                 statement=NEB_LIMIT), relations=(MolecularRelation.PCR_PRODUCT,))
     final_beads = g.input("final_cleanup", "1X AMPure XP", MaterialKind.SELECTION)
+    if "".join(part.top for part in amplified.state if not part.placeholder) != "".join(
+            part.top for part in FINAL_LIBRARY if not part.placeholder):
+        raise ValueError("The TAPS readout must retain the fixed primer and junction bases after PCR")
     final = g.product("taps_library", "amplified TAPS sequencing library", MaterialKind.LIBRARY,
                       state=FINAL_LIBRARY)
     pcr_waste = g.product("pcr_waste", "primers, nucleotides and polymerase", MaterialKind.WASTE)
@@ -338,7 +341,7 @@ def protocol_graph() -> ProtocolGraph:
             (flowcell,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, "load_nextseq", flowcell.id), acquisition_source)
     g.sequence(flowcell, SequencingPlan(
-        FINAL_LIBRARY, tuple(SEQ_PRIMERS), ("Read 1", "Read 2"),
+        flowcell.state, tuple(SEQ_PRIMERS), ("Read 1", "Read 2"),
         read_lengths=READ_LENGTHS, read_uses=READ_USES,
         unassigned_roles=("Index 1 (i7)",)))
     g.annotate(SourceDiscrepancy(

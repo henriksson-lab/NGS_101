@@ -15,6 +15,8 @@ import pip_seq as P
 import seqprimers as sp
 from chemdraw import annotation_rows, oligo, panel, strand_row, protocol_graph_panels
 from page import head, info, table
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
 
 OUT = HERE.parent / "pip-seq.html"
 
@@ -63,22 +65,30 @@ def sequencing(graph) -> str:
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return f'''<h2>Sequencing</h2>
-{info('Read 1 reports the bead barcode cassette and 12-nt UMI; Index 1 reports the sample index; Read 2 reports cDNA. Exact barcode-cycle parsing is intentionally left to the research note while the prototype blocks remain unassigned.')}
-{sp.diagram(lib, plan.primers)}
-{table(("Read", "Primer", "Primer site", "First bases"), rows)}
-{sp.read_content_table(lib, plan.primers, plan.read_lengths,
-    read_uses=plan.read_uses, acquired_roles=plan.acquired_roles)}'''
+    return f'''{sp.diagram(lib, plan.primers)}
+{table(("Read", "Primer", "Primer site", "First bases"), rows)}'''
 
 
 def main() -> None:
     graph = P.protocol_graph()
+    plan = graph.sequencing["loaded_pool"]
     page = "\n".join([head("PIP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>PIP-seq &mdash; particle-templated single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-023-01685-z">Clark et al., <i>Nature Biotechnology</i> (2023)</a>.'),
         '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders. The selected regional PCR precursor shows the custom P5 contact on the copied bead end. The opposing N7xx contact remains open. The separate two-ended view uses a vendor N701 example.</div>',
-        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long", annotations=True),
-        sequencing(graph), '</div>'])
+        '<p><a href="01_pip-seq.html">Research notes</a></p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Sequencing readout</h2>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles),
+        info('The reported prototype pool used NextSeq 2000 with 15% PhiX. Read 1 supplies '
+             'the bead barcode and 12-base UMI. Index 1 supplies the sample index and Read 2 '
+             'supplies cDNA. Exact acquisition cycles and physical barcode-cycle boundaries '
+             'remain unassigned.'),
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<details><summary>Oligo orders and supporting primer views</summary>',
+        oligos(), render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        sequencing(graph), '</details></div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

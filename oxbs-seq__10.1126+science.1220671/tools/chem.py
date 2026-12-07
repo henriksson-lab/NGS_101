@@ -64,8 +64,19 @@ def _add_q38_control(scene):
     return scene
 
 
-def _state(name, *, controls=False, digestion=False, show_q38=False):
-    sc = molecule(name, (role(name),))
+REFERENCE_DA = Segment('Reference insert terminal dA', 'A', inferred=True)
+REFERENCE_DT = Segment('Reference adapter terminal dT', 'T', inferred=True)
+
+
+def _adapted_region(insert):
+    return (role('TruSeq adapter body unassigned', inferred=True), REFERENCE_DT,
+            role(insert), REFERENCE_DA,
+            role('Opposite TruSeq adapter and index architecture unassigned', inferred=True))
+
+
+def _state(name, *, controls=False, digestion=False, show_q38=False, adapter_ends=False):
+    parts = _adapted_region(name) if adapter_ends else (role(name),)
+    sc = molecule(name, parts)
     if controls:
         sc.strand('sequencing_controls', [role('separate sequencing-control DNA molecules')],
                   label='spiked sequencing controls; strand-specific chemistry unassigned')
@@ -77,9 +88,7 @@ def _state(name, *, controls=False, digestion=False, show_q38=False):
 
 
 def _library(name, signal):
-    return Construct([role('native TruSeq end: selected historical strands unassigned', inferred=True),
-                      role(signal),
-                      role('opposite native TruSeq end: index architecture unassigned', inferred=True)], name=name)
+    return Construct(_adapted_region(signal), name=name)
 
 
 OX_LIBRARY = _library('2013 oxBS reference library', 'original C→T; 5mC→C; 5hmC→T after PCR')
@@ -115,7 +124,7 @@ def protocol_graph():
             StepKind.END_REPAIR, ((mixed, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
             (repaired,), source=guide)
     adenylation = g.input('truseq_a_tail_mix', 'TruSeq 3′ adenylation mix', MaterialKind.CATALYST, source=guide)
-    tail = Segment('3′ dA', 'A', inferred=True)
+    tail = REFERENCE_DA
     tailed_scene = Scene()
     tailed_scene.strand('top strand', [body, tail], label='INFERRED — representative dA-tailed duplex')
     tailed_scene.anneal('opposite strand', [body, tail], to='top strand', pair=(body.name, body.name))
@@ -138,7 +147,7 @@ def protocol_graph():
                   inferred=True, source=guide)
     ligase = g.input('truseq_ligase', 'TruSeq adapter ligation mix', MaterialKind.CATALYST, source=guide)
     adapted = g.product('adapted_dna', 'Adapted DNA before the Step 9 bead cleanup', MaterialKind.MOLECULAR,
-                        state=_state('TruSeq-adapted genomic DNA; exact sealed junctions open', controls=True))
+                        state=_state('TruSeq-adapted genomic DNA', controls=True, adapter_ends=True))
     g.react('native_library_prep', 'INFERRED — ligate adapters before the Step 9 cleanup',
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
@@ -160,7 +169,7 @@ def protocol_graph():
     g.react('reserve_bs_aliquot', 'Set aside part of the purified DNA for matched BS',
             StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (ox, bs), source=DETAIL)
     digestion = g.input('digestion_control', 'digestion-control DNA, 0.5% by weight (Step 10)', MaterialKind.BIOLOGICAL)
-    oxmix_scene = _state('native adapted genomic DNA', controls=True)
+    oxmix_scene = _state('native adapted genomic DNA', controls=True, adapter_ends=True)
     oxmix_scene.strand('digestion_control', [role('separate digestion-control DNA')])
     oxmix = g.product('ox_control_mix', 'oxBS aliquot plus digestion control', MaterialKind.MOLECULAR, state=oxmix_scene)
     g.react('spike_digestion_control', 'Add digestion control to oxBS aliquot (Step 10)', StepKind.GENERIC,
@@ -173,14 +182,16 @@ def protocol_graph():
     g.discard(p6w, 'buffer components retained by column; DNA eluate recovered')
     naoh = g.input('naoh', 'NaOH denaturation: 37°C 30 min, then ice 5 min', MaterialKind.CONDITION)
     ss = g.product('denatured_dna', 'denatured genomic library strands', MaterialKind.MOLECULAR,
-                   state=_state('population of separate native library strands: C, 5mC, 5hmC', controls=True, digestion=True))
+                   state=_state('population of separate native library strands: C, 5mC, 5hmC',
+                                controls=True, digestion=True, adapter_ends=True))
     opposite = g.product('denatured_opposite', 'opposite denatured genomic library strands', MaterialKind.MOLECULAR,
                          state=_state('opposite native library strand population'))
     g.react('denature', 'Alkaline-denature adapted DNA (Steps 14–16)', StepKind.STRAND_SEPARATION,
             ((exchanged, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (ss, opposite))
     oxidant = g.input('perruthenate', 'potassium perruthenate; on ice 60 min', MaterialKind.CONDITION)
     oxidized = g.product('oxidized_dna', 'oxidized library strands', MaterialKind.MOLECULAR,
-                         state=_state('native library strands: C and 5mC retained; 5hmC→5fC', controls=True, digestion=True))
+                         state=_state('native library strands: C and 5mC retained; 5hmC→5fC',
+                                      controls=True, digestion=True, adapter_ends=True))
     g.react('oxidize', 'Oxidize 5hmC to 5fC (Steps 17–18)', StepKind.CHEMICAL_CONVERSION,
             ((ss, InputRole.TEMPLATE), (opposite, InputRole.TEMPLATE), (oxidant, InputRole.CONDITION)), (oxidized,))
     recovered = g.product('oxidized_eluate', 'postoxidation P-6 eluate', MaterialKind.MOLECULAR, state=oxidized.state)
@@ -208,7 +219,7 @@ def protocol_graph():
         incubated = g.product(branch + '_bisulfite_incubated', branch + ' bisulfite reaction mixture',
                               MaterialKind.MOLECULAR,
                               state=_state('Native strands and sulfonated products before column workup',
-                                           controls=True, digestion=branch == 'oxbs'))
+                                           controls=True, digestion=branch == 'oxbs', adapter_ends=True))
         g.react(branch + '_bisulfite', 'Incubate the ' + branch + ' aliquot with bisulfite (Steps 20–21)',
                 StepKind.CHEMICAL_CONVERSION,
                 ((precursor, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)), (incubated,))
@@ -224,7 +235,7 @@ def protocol_graph():
             branch + '_epitect_desulfonated', 'Membrane-bound DNA after desulfonation',
             MaterialKind.MOLECULAR,
             state=_state('Native single-strand library: ' + signal, controls=True,
-                         digestion=branch == 'oxbs'))
+                         digestion=branch == 'oxbs', adapter_ends=True))
         g.react(branch + '_epitect_desulfonate', 'Desulfonate the membrane-bound DNA',
                 StepKind.CHEMICAL_CONVERSION, ((bound, InputRole.TEMPLATE), (bd, InputRole.CONDITION)),
                 (desulfonated,), source=epitect)
@@ -302,7 +313,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(size.id, Disposition.QC, 'Step 35 specifies TapeStation or Bioanalyzer.'))
         g.declare_reviewed_scope((branch + '_allocate_library_qc', stock.id), qc_source)
         g.sequence(stock, SequencingPlan(
-            library=final, acquisition='unspecified',
+            library=stock.state, acquisition='unspecified',
             limitation='2013 step 35 permits Illumina MiSeq or HiSeq for both branches. It does not specify the acquired roles, run cycles, or native primer sites.'))
     g.declare_reviewed_scope(('epitect_column', 'epitect_desulfonation', 'epitect_elution'), epitect)
     g.annotate(Highlight('native_library_prep', 'Implementation boundary',

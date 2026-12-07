@@ -31,13 +31,12 @@ def oligos() -> str:
 
 
 def construction(graph) -> str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
+    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph, cls="long", collapse_precursors=True)
 
 
 def sequencing(plan) -> str:
     lib = plan.library
-    return sp.section(lib, plan.primers, heading="Sequencing",
-        intro=plan.limitation,
+    return sp.section(lib, plan.primers, heading="Sequencing primers", show_read_content=False,
         required_roles=plan.required_roles, read_lengths=plan.read_lengths,
         read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
         acquisition_unspecified=plan.acquisition_unspecified,
@@ -46,11 +45,21 @@ def sequencing(plan) -> str:
 
 def render() -> str:
     graph = H.protocol_graph()
+    plan = graph.sequencing["submitted_library"]
     return "\n".join([
         head("HyDrop-ATAC library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>HyDrop-ATAC &mdash; droplet single-cell chromatin accessibility</h1>',
         info('Defining source: <a href="https://doi.org/10.7554/eLife.73971">De Rop et al., <i>eLife</i> (2022)</a>.'),
-        oligos(), construction(graph), sequencing(graph.sequencing["submitted_library"]), '</div>'
+        '<h2>Sequencing readout</h2>', info(plan.limitation),
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                              plan.read_uses, plan.acquired_roles,
+                              unplaced_reads=plan.unplaced_reads,
+                              acquisition_unspecified=plan.acquisition_unspecified,
+                              unassigned_roles=plan.unassigned_roles,
+                              read_length_basis=plan.read_length_basis),
+        construction(graph),
+        '<details><summary>Oligo orders and sequencing-primer placement</summary>',
+        oligos(), sequencing(plan), '</details>', '</div>'
     ])
 
 

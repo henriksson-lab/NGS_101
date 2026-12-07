@@ -107,7 +107,16 @@ def second_cdna_scene(template_state=None):
 FINAL_LIBRARY=Construct([role("native PCR/Read1 end"),*identity_parts(),role("native transcript insert"),role("native opposite PCR/index end; width unassigned",molecular_feature=INDEX)],name="HDST source-limited library")
 SEQ_PRIMERS=();FINAL_CAPTION="Physical15/14/15barcodes+UMI5; native outer ends/index scheme unassigned."
 SEQUENCING_ENDING="Represented MOB run R1=125/R2=175; independent breast cancer cohort R1=150/R2=150. Index acquisition unassigned. The published computational R1 mask conflicts with physical synthesis lengths."
-READ_SPECS=(sp.read_spec("Read 1","125MOB;150breast","reported barcode positions1–15,31–45,61–76; UMI77–82; unresolved versus synthesis","extract"),sp.read_spec("Read 2","175MOB;150breast","transcript","include"),sp.read_spec("Index 1 (i7)",None,"native index member/extent/acquisition unassigned","undetermined"),sp.read_spec("Index 2 (i5)",None,"native index scheme/acquisition unassigned","undetermined"))
+READ_SPECS = (
+    sp.read_spec("Read 1", "125 (mouse olfactory bulb), 150 (breast tumor)",
+                 "Published preprocessing mask: barcode cycles 1–15, 31–45 and 61–76; "
+                 "UMI cycles 77–82. This mask conflicts with the synthesis lengths.", "extract"),
+    sp.read_spec("Read 2", "175 (mouse olfactory bulb), 150 (breast tumor)",
+                 "Transcript sequence", "include"),
+    sp.read_spec("Index 1 (i7)", None, "Index member, extent and acquisition unassigned",
+                 "undetermined"),
+    sp.read_spec("Index 2 (i5)", None, "Index scheme and acquisition unassigned", "undetermined"),
+)
 def oligos():return ("Precursor as source-written: "+PRECURSOR_WRITTEN,"Ligated bridge1+2: "+B12,"Ligated bridge3+4: "+B34)
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);inp,out,op,clean=tools(g)

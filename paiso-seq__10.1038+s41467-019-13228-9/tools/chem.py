@@ -9,7 +9,10 @@ import seqprimers as sp
 TITLE="PAIso-seq — poly(A)-inclusive full-length isoform sequencing"
 NOTES="01_paiso-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-019-13228-9">Liu et al., <i>Nature Communications</i> (2019)</a>; detailed protocol <a href="https://doi.org/10.1038/s41596-022-00704-8">Nat. Protocols (2022)</a>.'
-SUMMARY="A dU-interrupted oligo templates end extension across the complete RNA poly(A) tail, USER releases the copied product, template switching captures the 5-prime end, and PacBio CCS reads the entire isoform plus native tail."
+SUMMARY = ("PacBio Sequel polymerase reads yield repeated subreads for circular consensus. "
+           "The consensus reports the transcript isoform, copied poly(A) tail and a 16-base "
+           "inline sample barcode. The study generally retained consensus reads with at "
+           "least ten passes. The deposited CCS reads represent the insert.")
 CAVEAT=('The 2019 paper (Methods, “PAIso-seq library construction”) names a PacBio '
         'SMRTbell Template Prep Kit without its version. The later <a href="https://doi.org/10.1038/s41596-022-00704-8">'
         '2022 author protocol</a> specifies kit 1.0-SPv3 (Materials and step 29), '

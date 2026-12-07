@@ -51,14 +51,13 @@ def sequencing(graph) -> str:
         plan.library, plan.primers, heading="Sequencing",
         intro=("Read 1 and Read 2 cover accessible genomic DNA. Index 1 carries the "
                "sample index and Index 2 carries the 10x cell barcode. " + plan.limitation),
-        required_roles=plan.required_roles, read_lengths=plan.read_lengths,
-        read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
-        acquisition_unspecified=plan.acquisition_unspecified,
-        unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
+        required_roles=plan.required_roles, show_read_content=False,
+        read_length_basis=plan.read_length_basis)
 
 
 def main() -> None:
     graph = C.protocol_graph()
+    plan, = graph.sequencing.values()
     page = "\n".join([head("10x Chromium Single Cell ATAC chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>10x Chromium Single Cell ATAC v1</h1>',
         info('Authoritative source: 10x Genomics <a href="https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry">CG000168 Rev A user guide</a>.'),
@@ -66,8 +65,14 @@ def main() -> None:
              'mechanism releasing Tn5 inside GEMs are not stated in CG000168. Same-adaptor '
              '(s5/s5, s7/s7) tagmentation products are drawn as candidate classes with an '
              'unassigned physical fate.'),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        oligos(), construction(), sequencing(graph), '</div>'])
+        '<p><a href="01_10x-scatac.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
+        info(plan.limitation),
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<details><summary>Oligo orders, supporting reactions and primer sites</summary>',
+        oligos(), construction(), sequencing(graph), '</details></div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

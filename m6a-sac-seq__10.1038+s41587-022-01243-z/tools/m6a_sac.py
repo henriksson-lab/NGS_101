@@ -329,7 +329,10 @@ iodine iodine_environment cyclize cyclize_product iodine_quencher quench_conditi
 def protocol_graph():return graph_for_control('FTO-')
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graphs=tuple(graph_for_control(c)for c in ('input','FTO-','FTO+'))
+    plan, = graphs[1].sequencing.values()
     pieces = [
         head('m6A-SAC-seq — RNA chemistry to library preparation'),
         '<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1>',
@@ -343,10 +346,16 @@ def render_page():
         'The diagram shows six fresh rounds after the initial hour. It also retains '
         'the printed quench formula Na2S2SO3 without assigning a replacement. '
         'The later protocol’s qPCR volumes sum to 36.25 µL versus a printed 25 µL.</p>',
+        '<p><a href="01_m6a_sac.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'RNA-derived sequence used for modification calling', 'include'),
+            read_spec('Read 2', plan.read_lengths['Read 2'],
+                      'Acquired paired mate; role in modification calling unassigned', 'undetermined'),
+        ), plan.limitation),
+        '<h2>Library preparation</h2>',
         WorkflowSection('FTO− library preparation').render(graphs[1]),
-        '<h2>Sequencing readout</h2><p>HiSeq X Ten paired 150-base reads. '
-        'The reported analysis processes Read 1 for modification calls. '
-        'Exact index cycles and primer contacts remain open.</p>',
         '<details><summary>Adapter orders and conditional primer details</summary>',
         '<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p>',
         '<p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',
@@ -383,7 +392,7 @@ def render_page():
     for g in (graphs[0], graphs[2]):
         pieces.extend(('<details><summary>'+g.name+' control workflow</summary>',
                        WorkflowSection(g.name).render(g), '</details>'))
-    pieces.append('<p><a href="01_m6a_sac.html">Research notes</a></p></main>')
+    pieces.append('</main>')
     return assemble_page(graphs[1], pieces)
 
 def selftest():

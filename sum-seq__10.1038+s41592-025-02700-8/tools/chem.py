@@ -10,7 +10,9 @@ from protocol_graph import (Terminal, Disposition, Highlight, InputRole, Materia
 TITLE="SUM-seq — sample-indexed, overloaded single-cell RNA and ATAC"
 NOTES="01_sum-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41592-025-02700-8">Llorens-Rico et al., <i>Nature Methods</i> (2025)</a>.'
-SUMMARY="ATAC fragments and RNA are separately sample-indexed in fixed nuclei, then a second 10x droplet barcode resolves overloaded nuclei; the sample-index–droplet-index pair identifies each cell across both modalities."
+SUMMARY=("Index 2 reads the 16-base droplet barcode in both modalities. The RNA "
+         "library reads the UMI and sample index in Read 2. The ATAC library uses "
+         "both mates for genomic DNA and reads the sample index in Index 1.")
 CAVEAT="The final libraries are assembled from the Supplementary Table 1 oligos. <inf>Inferred:</inf> the 10x scATAC gel-bead oligo (P5 remainder and 16-nt droplet barcode in front of Nextera Read 1) is not printed in the article or Table 1, and the optional [library_index] length is unprinted (8-nt placeholder). Final-PCR sites are computed on representative preamplified templates. The mixed first preamplification remains unresolved."
 ATAC_INDEX_1="CATACGGCAGAAGACGAACACCTCCAACTAGTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
 RNA_INDEX_1="CAGACGTGTGCTCTTCCGATCTNNNNNNNNNNAGTGATTAGCATTTTTTTTTTTTTTTTTTTTTTTTTTTTTTVN"

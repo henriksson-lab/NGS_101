@@ -44,33 +44,32 @@ def oligos() -> str:
 
 
 
-def sequencing(graph) -> str:
-    plan = graph.sequencing['submitted_library']
+def primer_placement(plan) -> str:
     lib = plan.library
     rows = []
     for primer, hit in Q.primer_landings(lib):
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return f'''<h2>Sequencing</h2>
-{info('This panel shows the retained Quartz-Seq2 v3.2 daughter. The run acquires 63 bases for Read 2, which the paper typically trims to 62 bases during processing. The separate v3.1 recipe specifies 22 bases for Read 1, 6 for Index 1 and 64–118 for Read 2.')}
-{sp.diagram(lib, plan.primers)}
+    return f'''{sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 <h3>Read 1 barcode layout</h3>
 {table(("Cycles", "Content"), Q.read1_layout(lib), scroll=False)}
-{sp.read_content_table(lib, plan.primers, plan.read_lengths,
-    read_uses=plan.read_uses, acquired_roles=plan.acquired_roles)}
+
 '''
 
 
 def main() -> None:
     graph = Q.protocol_graph()
-    construction = "<h2>Library construction</h2>\n" + protocol_graph_panels(graph)
+    plan = graph.sequencing["submitted_library"]
+    construction = "<h2>Library construction</h2>\n" + protocol_graph_panels(graph, collapse_precursors=True)
     first_copy, second_copy = Q.selective_pcr_copies()
+    construction += '<details><summary>Supporting PCR copy views</summary>'
     construction += panel(first_copy.rows(),
                           caption="P5-gMac first binds the internal gM–AC site on the selected ligated strand.")
     construction += panel(second_copy.rows(),
                           caption="TPC2 binds the rYshapeP7 arm copied by the P5-gMac extension.")
+    construction += "\n</details>"
     page = "\n".join([head("Quartz-Seq2 library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>Quartz-Seq2 &mdash; barcoded 3-prime single-cell RNA sequencing</h1>',
@@ -83,7 +82,11 @@ def main() -> None:
              'also specifies 15 nt for v3.2. This model uses 15 nt. The conflicting '
              '“14 mer” line appears to be a table heading error; no correction notice '
              'was found in the inspected sources.'),
-        info('RNase H and TdT act in the same source tailing mixture. Native second-strand and adapter-ligated precursors enter the two PCR stages; residual original polymers remain explicitly bounded.'), oligos(), construction, sequencing(graph), '</div>'])
+        info('RNase H and TdT act in the same source tailing mixture. Native second-strand and adapter-ligated precursors enter the two PCR stages; residual original polymers remain explicitly bounded.'), '<h2>Sequencing readout</h2>', info(plan.limitation),
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                              plan.read_uses, plan.acquired_roles),
+        construction, '<details><summary>Oligo orders and sequencing-primer placement</summary>',
+        oligos(), primer_placement(plan), '</details>', '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

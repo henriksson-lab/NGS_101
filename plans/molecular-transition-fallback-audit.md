@@ -7118,3 +7118,13 @@ what the slot measures in each selected modality. Keep cell barcodes,
 sample indexes, UMIs and technical cycles separate. Link to each readout
 when one page has several production libraries. Refresh the ranked
 first-view inventory and record specific source blockers in the audit ledger.
+
+### Checkpoint 13100 reuse library regions in the modality readouts
+
+The G&T-seq review exposed a role-only endpoint that omitted the mosaic-end
+interval already retained on both branches. Compare each final-library
+panel and sequencing plan with the terminal graph state. Preserve shared
+fixed regions, and keep source-specific acquisition claims independent
+for each library. Continue from the refreshed first-view queue, excluding
+pages already recorded in the restart ledgers and retaining open chemistry
+questions in their source reviews.

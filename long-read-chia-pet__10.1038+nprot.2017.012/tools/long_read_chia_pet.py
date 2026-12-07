@@ -21,9 +21,9 @@ TITLE = "Long-read ChIA-PET — bridge-linked chromatin contacts"
 NOTES = "01_long-read-chia-pet.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/nprot.2017.012">'
           'Li et al., <i>Nature Protocols</i> (2017)</a>.')
-SUMMARY = ("Protein-associated chromatin fragments are repaired and dA-tailed, joined in "
-           "proximity through a double-ended biotin bridge, then tagmented; streptavidin "
-           "retains only fragments that still contain the contact junction.")
+SUMMARY = ("The two Nextera-facing reads enter opposite contact tags. The source describes "
+           "paired 150- or 250-base runs. The biotin bridge marks linker-bearing inserts "
+           "enriched after tagmentation.")
 CAVEAT = ("Original Methods (PMC5537732, workflow overview) place crosslink reversal and DNA release before Tn5 tagmentation; the graph now includes that transition. "
           "The bridge-linker bases and modification are published. INFERRED — one S5/S7-bearing precursor illustrates the 72 °C fill-in and common indexed-primer sites for the named Nextera kit. The historical PPC strands, index members and index widths remain unassigned.")
 
@@ -449,7 +449,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(analyzer.id,Disposition.QC,"Final library size assessment."))
     graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Final library concentration assessment."))
     graph.sequence(retained, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=retained.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="Source biological reads2×150 or2×250 are alternatives. Exact acquired index cycles/member/width remain unassigned; canonical priming sites are a conditional reference."))
     graph.declare_reviewed_scope((

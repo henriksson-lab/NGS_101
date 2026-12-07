@@ -123,4 +123,9 @@ or other reactions stay unresolved.
 
 ### Final library QC for the 2013 reference workflow
 
+The separately labelled 2013 TruSeq reference now carries the same
+inferred adapter-terminal dT and insert-terminal dA through oxidation,
+bisulfite workup and the two genomic PCR outcomes. Complete historical
+adapter orders and the positions of native PCR contacts remain open.
+
 Booth et al., Nature Protocols 2013, step 35, describes concentration measurement by qPCR or Qubit, size measurement by TapeStation or Bioanalyzer, and subsequent MiSeq or HiSeq sequencing. Both reference routes now allocate analytical material separately from the retained sequencing stock. This source applies to the 2013 whole-genome reference and leaves the 2012 oxRRBS instrument geometry outside this step. [Nature Protocols, step 35](https://pmc.ncbi.nlm.nih.gov/articles/PMC3919000/)

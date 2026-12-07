@@ -14,7 +14,7 @@ import seqprimers as sp
 import illumina as il
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, iupac_complement,
                       oligo, panel, protocol_graph_panels, revcomp, strand_row)
-from page import head, info, table
+from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -595,26 +595,20 @@ def readout() -> str:
           Segment("cell barcode", "N" * DESIGN.barcode_nt, "cbc", placeholder=True),
           Segment("poly(T)", "T" * READ1_T_NT)]
     r2 = [Segment("transcript", "XXXXXXXX...", placeholder=True)]
-    reads = [
-        ("Read 1", f"{READ1_CYCLES} nt: {DESIGN.umi_nt}-nt UMI + "
-         f"{DESIGN.barcode_nt}-nt cell barcode + three T"),
-        ("Index", f"{INDEX1_CYCLES} cycles: indexed library identity"),
-        ("Read 2", f"{READ2_CYCLES} nt: transcript sequence from the random-primed end"),
-    ]
     return f"""<h2>Read layout</h2>
-{sp.unavailable_diagram(FINAL_LIBRARY, "PCR primer positions are source-backed; exact sequencing-primer placement is not yet declared")}
-{panel([strand_row(Construct(r1), prefix="Read 1  ", suffix=""),
-        strand_row(Construct(r2), prefix="Read 2  ", suffix="")],
-       cls="small", caption="Paired-end sequencing keeps cell identity in Read 1 and "
-                            "transcript sequence in Read 2.")}
-{table(("Read", "Published layout"), reads)}
 {sp.read_spec_table([
     sp.read_spec("Read 1", READ1_CYCLES,
                  f"{DESIGN.umi_nt}-nt UMI, {DESIGN.barcode_nt}-nt cell barcode, then three T", "extract"),
     sp.read_spec("Index 1 (i7)", INDEX1_CYCLES, "indexed library identity", "demultiplex"),
     sp.read_spec("Read 2", READ2_CYCLES,
                  "transcript sequence from the random-primed end", "include"),
-], "Read roles, cycle counts and contents are source-declared; sequencing-primer placement remains unverified.")}"""
+], "Read roles, cycle counts and contents are source-declared; sequencing-primer placement remains unverified.")}
+<details><summary>Read structure and sequencing-primer limits</summary>
+{sp.unavailable_diagram(FINAL_LIBRARY, "PCR primer positions are source-backed; exact sequencing-primer placement is not yet declared")}
+{panel([strand_row(Construct(r1), prefix="Read 1  ", suffix=""),
+        strand_row(Construct(r2), prefix="Read 2  ", suffix="")],
+       cls="small", caption="Paired-end sequencing keeps cell identity in Read 1 and transcript sequence in Read 2.")}
+</details>"""
 
 
 def render_page() -> str:
@@ -642,7 +636,8 @@ def render_page() -> str:
                       '<div class="wrap" data-protocol-complete="true">',
                       f"<h1>{PROTOCOL} &mdash; barcoded 3' RNA-seq by T7 linear amplification</h1>",
                       info(source), caveat,
-                      render_annotations(graph, AnnotationSlot.INTRO), family_oligos(PROTOCOL, DESIGN), pcr_oligos,
+                      render_annotations(graph, AnnotationSlot.INTRO), readout(),
                       "<h2>Library construction</h2>", render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
                       protocol_graph_panels(graph),
-                      readout(), "</div>"))
+                      "<details><summary>Oligo orders</summary>",
+                      family_oligos(PROTOCOL, DESIGN), pcr_oligos, "</details></div>"))
