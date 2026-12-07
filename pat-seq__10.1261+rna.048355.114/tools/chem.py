@@ -461,7 +461,8 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_pool', loaded.id), sequencing_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
-        read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
+        read_uses={'Read 1': 'Read in RNA-sense orientation from the fragment 5′ end toward the native poly(A) tail. '
+                             'Estimate the tail from observed non-templated A bases, then align the clipped insert.'},
         limitation='The main Methods report HiSeq 1500 single-end 100-base acquisition. '
                    'All 13 GSE53461 runs report single-end HiSeq 1500 with 101 mean '
                    'deposited bases per spot. The supplemental '
@@ -511,24 +512,42 @@ PAGE_FILE = 'pat-seq.html'
 
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head, info, table
+    from protocol_views import sequencing_limitation
 
     graph = protocol_graph()
+    endpoint = 'sequencing_input'
+    plan = graph.sequencing[endpoint]
     return ''.join((
         head('PAT-seq — yeast library preparation'),
         '<main class="wrap"><h1>PAT-seq — yeast library preparation</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Read', 'Reported cycles', 'Read direction and use'), (
+            ('Read 1', str(plan.read_lengths['Read 1']), plan.read_uses['Read 1']),
+        )),
+        info('Use the end of the aligned insert to locate the adenylation site. The tail estimate depends on how much of the tail the read reaches.'),
+        sequencing_limitation(plan),
         info('Private schematic of the detailed yeast route. The PCR contacts shown below follow '
              'from the printed oligos if the indicated copy reaches the contact. The actual '
              'first-strand endpoint, mixed rT chemistry and selected ScriptSeq index remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
-        '<h2>Agarose assessment for approximate pooling</h2>',
+        info('The main Methods report one minute of RNase T1 digestion on ice. The detailed '
+             'supplement reports two minutes. The full workflow uses the supplement’s timing.'),
+        '<h2>Tag the native poly(A) end</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'extend_product')),
+        '<h2>Copy the retained RNA into the sequencing library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rt_product', stop_steps={'capture_wash'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product', stop_steps={'page_precipitation'})),
+        '<details><summary>Full yeast library preparation and pooling</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<details><summary>Independent agarose and facility quantification</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'agarose_spent', stop_steps={'agarose'})),
-        '<h2>Separate facility quantification</h2>',
+            graph, 'agarose_spent', stop_steps={'agarose'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'facility_quantification_sample', stop_steps={'quantify'})),
+            graph, 'facility_quantification_sample', stop_steps={'quantify'}), reference=True),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Conditional endpoint and sequencing-primer references</summary>',
         panel(graph.materials['pcr_product'].state.rows(), caption=(
             'INFERRED — a representative fully copied amplicon with both primer-derived ends. '
             'The product is conditional on the two contacts shown above. The selected index '
@@ -552,7 +571,7 @@ def render_page():
                   'member, primer loaded for this study, and acquired index cycles remain open.',
             required_roles=('Index 1 (i7)',), show_read_content=False,
         ),
-        '</main>',
+        '</details></main>',
     ))
 
 

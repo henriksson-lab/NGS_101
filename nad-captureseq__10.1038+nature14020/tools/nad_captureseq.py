@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
-                            ProtocolGraph, SourceItem, StepKind, Terminal)
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_views import render_annotations
 
 TITLE = "NAD captureSeq — selected 2015 AdaptorA route"
@@ -247,9 +247,20 @@ def protocol_graph():
             StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (interval, InputRole.SELECTION)),
             (retained, excluded), source=gel_source, changes_molecule=False)
     g.declare_reviewed_scope(("b1_amplification", interval.id, "b1_gel_select"), gel_source)
-    g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
-                             "The published B1 cDNA was selected for its own Solexa library. "
-                             "Adapter assembly and acquisition settings remain open."))
+    library = g.product("b1_solexa_library", "B1 Solexa library with unassigned molecular geometry",
+                        MaterialKind.LIBRARY, source=gel_source)
+    g.react("b1_library_preparation", "Carry the selected B1 cDNA into its reported library",
+            StepKind.MAGIC, ((retained, InputRole.TEMPLATE),), (library,), source=gel_source,
+            reason="Extended Data Figure 2 identifies the cDNA input and sequencing library. "
+                   "The intervening library assembly and molecular contacts remain open.")
+    g.declare_reviewed_scope(("b1_library_preparation", library.id), gel_source)
+    g.sequence(library, SequencingPlan(
+        acquisition="unspecified",
+        limitation="Extended Data Figure 2 describes strand-specific sequence counts for B1 "
+                   "and the independently prepared A1 control. The forward and reverse "
+                   "counts are analytical strand groups. Exact acquired read roles and index "
+                   "cycles remain open.",
+    ))
     g.annotate(DetailView(
         'b1_gel_retained', 'B1 and the minus-ADPRC A1 control use separate libraries',
         'Published Extended Data Figure 2b applies the same size window to A1 and B1. '
@@ -275,13 +286,19 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<h2>Sequencing readout</h2>',
+        info(graph.sequencing['b1_solexa_library'].limitation),
+        '<h2>Selected B1 cDNA preparation</h2>',
         info("Private view. The inferred molecular interfaces combine the published Figure 1 "
              "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
               "The conditional cDNA recovery and tailing use the later procedural reference. "
              "The B1 gel-selected drawing retains the conditional barcode-bearing duplex. "
              "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "b1_gel_retained")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        workflow_panel(workflow_from_protocol_graph(graph, "b1_solexa_library",
+                                                    stop_steps={"recover_cdna"})),
+        '<details><summary>Full selected preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "b1_solexa_library")), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',
     ))
 
@@ -296,8 +313,10 @@ def selftest():
     check("First cDNA uses the ligation product and named primer",
           tuple(port.material for port in graph.steps["reverse_transcribe"].inputs[:2]),
           ("ligated", "rt_primer"))
-    check("Publication remains blocked at the missing sequencing terminal",
-          "no terminal output is designated for sequencing" in graph.publication_problems(), True)
+    check("Published library receives the B1 gel-selected cDNA",
+          graph.steps["b1_library_preparation"].inputs[0].material, "b1_gel_retained")
+    check("Unresolved 2015 Methods still block publication",
+          graph.publication_problems(), ["authoritative source item 'defining_methods' is not accounted for"])
     source = Source(sources_root() / Path(__file__).resolve().parents[1].name /
                     "nature14020_41586_2015_BFnature14020_MOESM24_ESM.pdf.txt",
                     OLIGO_TABLE)

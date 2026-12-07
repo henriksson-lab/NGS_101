@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from protocol_model import role
 from pcr import PCRGeometry
 from illumina import TRIM_SEEN_IN_READ1
-from protocol_graph import DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
 TRUSEQ_LT_GUIDE = (
     'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012, '
@@ -127,9 +127,15 @@ def preparation_graph(branch='b'):
     if branch not in ('a','b'):raise ValueError('Select eTIPa or eTIPb, not a synthetic combined-IP split')
     g=ProtocolGraph('eTIP'+branch+'-seq selectedCGNday2 preparation',authority=AUTHORITY,representation='published_instance')
     x=g.input('cgn','Actual sourceprepared day2CGN culture100mm dish; upstreamanimal/culture outside graph',K.BIOLOGICAL,primary=True);b=Builder(g,x)
-    g.add_source_item(SourceItem('fraction_identity','PublishedmainResults/Fig1 andSI6p1–2: P1mostlycovalentGsegments; P2containsnoncovalentTANDresealedG; incomplete preservation/ligationclasses.','No perfectspeciespurity/singlecomplex-onlyproduct orfullcrosslinkatommap. eTIPa/b are separateactualpreparations, notinventedaliquots ofoneIP.'))
-    g.add_source_item(SourceItem('modification','Main174/actualPDFp11 topGTTGGATCCGATA[Bio-dT]CGC andbottomGGCCGCGATATCGGATCCAACT.','PhysicalBio-dT retainedasT; computed17bpcore/3T/5GGCC. Wholemodifiedfixturesverify narrowparserexception; orderedterminalphosphates unassigned, sourcePNKintendedclass explicit.'))
-    g.add_source_item(SourceItem('filtering','Main188–190unique-mapping/adaptor-startreadfilter andResultsinter-complexchimerainference.','Computationalreadselectiondoesnotphysicallypurifypreparedmolecules; genomicdistanceisnotphysicalchimeraDNAlength orUMI.'))
+    g.add_source_item(SourceItem('fraction_identity', 'P1 and P2 physical fractions',
+                                 'Published Results, Fig. 1 and Supplementary Fig. S1.'))
+    g.add_source_item(SourceItem('modification', 'Internal biotin-dT in the joining adaptor',
+                                 'Published Methods, eTIPb adaptor orders, p. 11.'))
+    g.add_source_item(SourceItem(
+        'native_library_geometry', 'Native sequencing adapters and occupied primers',
+        'Published sequencing Methods and the conditional TruSeq reference support '
+        'the library class. The exact ordered study adapters, occupied PCR and '
+        'run primers, and physical index acquisition remain open.'))
     b.op('etoposide','Source0.5mMetoposide15minserumfreemedium',ports=(b.inp('etoposide_reagent','Actual0.5mMetoposide',K.MOLECULAR,R.STRUCTURAL),b.inp('etoposide_conditions','Actual15minsourceprogramme')),product='Sourceetoposide-trappedtopoIIbeta/DNAmixedcomplexclasses; occupancy/unreactedmaterialunassembled')
     b.op('lysis','Source1percentsarkosyl/23Gneedle/CsClfinal.5M',ports=(b.inp('lysis_conditions','Actualsarkosyl/CsCl sourceconditions'),))
     b.op('sonicate','Sourcemicroprobesonication/dilute3volTEST100',ports=(b.inp('sonication_conditions','ActualTEST100Tris7.5/EDTA100mMNaCl/Triton/PIC; no inventedsonicationdose'),))
@@ -307,10 +313,12 @@ def preparation_graph(branch='b'):
             ),)
             limitation += (' The two deposited mates have 101 bases in the sampled subset. The '
                            'recurrent Read 1 read-through supports the inferred TruSeq-compatible '
-                           'interval in the amplified library. Aligning or removing reads with '
-                           'the internal adapter at their 5′ end is a computational operation.')
+                           'interval in the amplified library. Align the two mates separately. '
+                           'Exclude reads starting at the joining adaptor and retain uniquely '
+                           'mapped pairs for analysis.')
         g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                       read_lengths={'Read 1': 100, 'Read 2': 100},
+                                      read_uses={'Read 1': 'include', 'Read 2': 'include'},
                                       deposited_reads=deposit, limitation=limitation))
     if branch=='a':
         p1=g.product('p1','ActualTEST500-retainedbeadP1; mostlycovalentG, notpure',K.MOLECULAR);p2=g.product('p2','ActualTEST500releasedP2 includingTandresealedG, notpure',K.MOLECULAR)
@@ -434,47 +442,49 @@ def preparation_graph(branch='b'):
          'lysis', 'lysis_conditions', 'sonicate', 'sonication_conditions',
          'select_supernatant', 'ip_beads', 'ip', 'ip_wash', 'ip_wash_conditions'),
         'Published PMC7596052 JATS lines 162 and 166, prepared rat neurons and immunocapture')
+    if branch == 'a':
+        g.cover_source_item(SourceCoverage('fraction_identity', 'modelled', 'salt_fractionate'))
+        g.cover_source_item(SourceCoverage('modification', 'not applicable',
+                                           reason='The joining adaptor belongs to eTIPb.'))
+    else:
+        g.cover_source_item(SourceCoverage('fraction_identity', 'not applicable',
+                                           reason='P1/P2 separation belongs to eTIPa.'))
+        g.cover_source_item(SourceCoverage('modification', 'modelled', 'adaptor_anneal'))
     return g
 
 PAGE_FILE = 'etip-seq.html'
 
 
 def render_page():
-    import html
+    import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import assemble_page, deposited_read_layouts
-    from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['b_library']
     title = 'eTIPb-seq endogenous rat chromatin DNA'
-    parts = [
-        head(title),
-        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('This preview follows the selected endogenous rat cerebellar granule neuron preparation. The paper reports HiSeq 2000 paired-end 100-base reads. Matching DDBJ reads support the inferred Read 1 read-through interval. Exact adapter orders and primer assignments remain open.'),
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-    ]
-
-    for endpoint, plan in graph.sequencing.items():
-        parts.extend((
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
-            deposited_read_layouts(plan),
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ),
-        ))
-    parts.extend((
-        AnnotationSlot.AFTER_WORKFLOW,
-        AnnotationSlot.SEQUENCING,
-        '<p><a href="01_etip-seq.html">Research notes and remaining sources</a></p></main>',
-    ))
-    return assemble_page(graph, parts)
+    return assemble_page(graph, (
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_etip-seq.html">Research notes</a></p>',
+        info('Private preview of the selected endogenous rat cerebellar granule neuron preparation.'),
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the selected adaptor-joined chromatin fragment',
+                          plan.read_uses[role]) for role in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(plan),
+        '<h2>Join internal adaptors and finish the sequencing library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'second_ligation_product',
+                                                    stop_steps={'first_ligation'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'b_pcr_product',
+                                                    stop_steps={'b_library_tail'})),
+        '<details><summary>Full eTIPb preparation and separate quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'b_library')), '</details>',
+        AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING, '</main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():

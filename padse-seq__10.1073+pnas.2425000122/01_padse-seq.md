@@ -40,3 +40,8 @@ TP molecular ID and copies the BP-derived FP142s interval. FP142s can
 then pair on that daughter strand. The inferred two-primer duplex
 retains the molecular ID in the 5 ng provider input view. The exact
 native reporter junctions and Sangon library additions remain open.
+
+
+### Second author-linked archive project
+
+The [PRJNA1185922 NCBI run summary](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1185922) returned 18 paired NovaSeq 6000 records with 300 mean deposited bases per spot. The archive summary supplies no verified mapping to the selected fixed-cell reporter route. The provider handoff remains separate from the unresolved molecular library preparation. No archived reads were sampled.

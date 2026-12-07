@@ -280,7 +280,14 @@ def protocol_graph():
             S.GENERIC, ((lib, R.TEMPLATE), (read1_stock, R.STRUCTURAL)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((read1_stock.id, 'submit_library', submitted.id), run_source)
-    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. The compatible contact on the retained P5-derived daughter is conditional. Native occupancy, barcode membership and the distal arm remain unverified.'))
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 130},
+        read_uses={'Read 1': 'extract', 'Read 2': 'include'},
+        limitation='Main Methods and published detailed protocol specify NextSeq 500, '
+                   'Read 1 of 20 bases and Read 2 of 130 bases. The detailed protocol names '
+                   'the custom Read 1 primer. The compatible contact on the selected human '
+                   'cDNA daughter is conditional. Index acquisition, native occupancy and '
+                   'the distal arm remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.add_source_item(SourceItem(
@@ -325,12 +332,24 @@ def source_checks(c,g):
 def render_page():
     from model_completeness import markup
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_dart_targeted.html">Research notes</a></p>',
-        info('PRIVATE MODEL-SCOPE HOLD — required fullsourcepool/intermediate/finalstrandassembly remains unimplemented. '+SOURCE),info(LIMIT),detail(),markup(graph),workflow_panel(workflow_from_protocol_graph(graph,'loading_selected')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),'</div>'])
+        '<h2>Sequencing readout for the human cDNA library</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], 'Conditional 12-base cell barcode and 8-base UMI window', plan.read_uses['Read 1']),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Human cDNA insert', plan.read_uses['Read 2']),
+        ), plan.limitation),
+        info(SOURCE), info(LIMIT), markup(graph),
+        '<h2>Library preparation from the retained cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph,'loading_selected',stop_steps={'cdna_cleanup'})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Full human library route and supporting views</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph,'loading_selected')), detail(),
+        '</details></div>'])
 
 def selftest():
     from checks import Check

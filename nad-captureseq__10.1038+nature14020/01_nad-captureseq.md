@@ -79,3 +79,8 @@ The 2015 oligo table supplies the AnchorA and AnchorB orders. The later Winz et 
 ## Source follow-up
 
 The selected B1 laboratory JM109 preparation uses Fwd-BC3 and Rev-BC4 in Supplementary Table 1. The graph derives conditional successive copies from their complete printed orders. The first copies from the AnchorA-derived region, and the second copies from the newly exposed complement of RTprimerA. The original C3 spacer remains on the template, and each inline barcode is preserved as the corresponding primer’s feature. The complete native library and read configuration remain open.
+
+
+### Selected B1 library handoff
+
+The [defining publisher page](https://www.nature.com/articles/nature14020) identifies the B1 cDNA input and its library in Extended Data Figure 2. It also names A1 as an independent control and reports strand-specific counts. The preview now declares a sequencing endpoint for the reported B1 library, with the intervening assembly and acquired read roles still open. The publisher page lists GeneProf submissions gpXP_001108, gpXP_001123, and gpXP_001153. No raw read sampling was attempted while the full original procedure remains unread.

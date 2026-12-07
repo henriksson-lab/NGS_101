@@ -81,3 +81,11 @@ The small ligation assay aliquot and the production PCR input each carry
 the selected eluted dual-adapter strand. The PCR view follows the first
 A-primed copy into P1 extension. Both the Bioanalyzer aliquot and the
 library retained for pooling carry the selected amplified duplex.
+
+The real-time PCR estimate is a separate analytical result. The paper
+specifies that the retained libraries were sequenced from the RC-Ai end
+on the complementary strand and that the barcode was trimmed before
+alignment. The 2014 OT2 200 kit guide identifies one compatible period
+workflow for OneTouch 2. The exact study template kit and native read
+configuration remain open.
+[Thermo Fisher OT2 200, MAN0007220 Rev. A.0](https://manualzz.com/doc/4140558/life-technologies-ot2-200-kit-ion-pgm-template-user-guide)

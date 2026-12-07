@@ -42,3 +42,8 @@ unknown genomic region. This is the selected ligation precursor. The
 historical adapter mix, full PCR contacts, and fate of every nick
 translation product remain open.
 [Published SSB-Seq Sections 3.3 and 3.5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4139894/)
+
+Section 3.5 sends the gel-recovered product directly to cluster
+generation on the Genome Analyzer. Section 3.7 gives 36 bases as
+the length of the aligned reads. The detailed loading allocation,
+programmed instrument cycles and mate or index structure remain open.

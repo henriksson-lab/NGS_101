@@ -160,7 +160,6 @@ def protocol_graph():
     op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(cycling,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The selected input is the gel-recovered adapted DNA. The printed primers establish the selected product ends, but the historical adapter strands and the occupied sites on this input remain unresolved.'),state=amplified)
     recover_gel_band('post_pcr_gel', '2.5% agarose gel', 'the 220–500 bp region',
                      'QIAGEN gel extraction kit')
-    split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
     run_source = 'Published PMC4139894 §3.5, Preparation of DNA Libraries for Sequencing'
     sequencer = g.input('genome_analyzer', 'Illumina Genome Analyzer', K.CONDITION,
                         source=run_source)
@@ -195,7 +194,7 @@ def protocol_graph():
          'pre_pcr_gel_matrix', 'pre_pcr_gel_excise', 'pre_pcr_gel_extraction', 'pre_pcr_gel',
          'pcr_stock', 'pcr_components', 'pcr_program', 'pcr', 'post_pcr_gel_matrix',
          'post_pcr_gel_excise', 'post_pcr_gel_extraction', 'post_pcr_gel',
-         'load_aliquot', sequencer.id, 'load', lib.id),
+         sequencer.id, 'load', lib.id),
         run_source,
     )
     g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts, index structure and any UMI remain unassigned. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
@@ -222,7 +221,8 @@ PAGE_FILE = 'ssb-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'SSB-seq library preparation'
@@ -232,8 +232,16 @@ def render_page():
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_ssb-seq.html">Research notes</a></p>',
         info('This preview starts with the recovered anti-DIG-enriched human DNA. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', None,
+                      'Align 36-base processed reads to hg19 and remove redundant reads.',
+                      'include'),
+        ), 'The source used an Illumina Genome Analyzer. The aligned length does not '
+           'establish programmed cycles, mate structure, or acquired indexes.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow),
-        sequencing_limitation(graph.sequencing['library']),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

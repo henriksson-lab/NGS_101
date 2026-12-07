@@ -74,3 +74,11 @@ assigns end repair, phosphorylation and dA tailing to one preparation.
 The selected duplex keeps opposing dA termini as it enters ligation.
 This conditional reference leaves the original study revision and
 covalent adapter junction unresolved.
+## Native K-12 sequencing records
+
+The SRA experiment list for SAMN02604091 assigns native K-12 3-hour RIMS-seq
+to SRX10301008 and SRX10301015 on NovaSeq 6000. The sample also has independent
+control libraries. The methods and experiment summaries support paired reads
+for the selected treatment. The precise cycle mask, sample-index cycles and
+occupied primers remain open. No reads were sampled.
+[NCBI SRA sample experiment list](https://www.ncbi.nlm.nih.gov/sra?term=SAMN02604091)

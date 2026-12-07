@@ -7347,3 +7347,23 @@ The [construct follow-up](../catalogue/curation_rounds/2026-12-08-first-reading-
 removes the two sequencing tables supplied directly by construct-page
 builders. All 33 construct outputs now pass the no-sequencing check using
 the assembled pages and those two rebuilt endpoints.
+
+### Checkpoint 13480 distinguish documented handoffs from opaque preparation
+
+Check source-inventory and graph-shape findings together with the named
+source obligations. A documented sequencing submission can be represented
+even when the preceding assembly remains unresolved. Keep its missing
+reagents and product geometry open and avoid fabricating an unspecified
+stock to stand in for the preparation. Use explicit operation types for
+reported chemistry supported by the original.
+
+Compare dated analysis code with the published readout where the original
+repository is linked. A revision available when reads were deposited
+can establish an early implementation of a filter. The exact executed
+revision still requires a sample-specific record.
+
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13480.tsv)
+records twenty rebuilt previews. There are no publication restorations
+in this round. The bulk NOMe-seq CI failure was a stale computed fact in
+the research note. Rebuild the notes of touched protocols when editing
+model constants or rendered read assignments.

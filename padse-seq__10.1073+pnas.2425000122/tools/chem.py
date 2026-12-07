@@ -166,7 +166,8 @@ def protocol_graph():
         state=reciprocal,
     ))
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
-    b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
+    b.op('provider_library', 'Provider prepares the selected reporter library', S.MAGIC,
+         product='Provider sequencing library with unassigned adapters, indexes and platform')
     provider_source = ('Published PMC12012555 SI Appendix pp. 3–4, PCR of SDA products '
                        'on DNA origami substrates and on fixed cells for NGS')
     provider = g.input('sangon_sequencing', 'Sangon Biotech sequencing service',
@@ -203,7 +204,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         limitation='The fixed-cell NGS Methods refer to the origami NGS subsection for '
                    'the provider handoff. Platform, run settings, adapter and read landing '
-                   'remain open. Barcode and molecular ID counts are computational.'))
+                   'remain open for this sample. Linked project PRJNA1185922 lists 18 '
+                   'paired NovaSeq 6000 runs with 300 mean deposited bases per spot. The run '
+                   'summary does not assign a specific run to the selected fixed-cell route.'))
     g.add_source_item(SourceItem('unassembled','Knownsource5azidewholeprobes/TPN30/proteinlabelsretained; fullAbDNAbackbone/nick/SDAproducts/providerlibraryunassembled.','Localcomputedpairingsareconditionalcandidateviews, notwholechemicalvalidation orsourceabsence.'));return g
 
 PAGE_FILE = 'padse-seq.html'
@@ -212,16 +215,24 @@ TITLE = 'PADSE-seq fixed-cell DNA reporter workflow'
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_padse-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Reporter barcodes identify the measured protein pair. The template supplies '
+        'the molecular ID. The outsourced library’s read assignments and cycle counts remain open.</p>',
+        info(plan.limitation),
+        '<h2>Recovered reporter to provider library</h2>',
         info('Private preview of the published human fixed-cell HER2 case. '
              'Source probes, the reporter template, and RPcel and FP142s are shown in their '
              'preparative steps. INFERRED — the reporter shows compatible intervals on one complete-copy path. '
              'The PCR product is transferred to Sangon for library preparation. '
              'Its complete geometry and the outsourced adapter, index and read layout remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'collect_supernatant'})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Full fixed-cell reporter preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '</main>',
     ))
 

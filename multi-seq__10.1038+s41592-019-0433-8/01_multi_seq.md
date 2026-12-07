@@ -133,3 +133,8 @@ Read 2 bases 17–26. The currently accessible study-linked
 extracts its configurable UMI from Read 1 and the sample tag from Read 2.
 The study code revision and run register remain unverified. The private model
 leaves the UMI cycle assignment open.
+
+
+### April 2019 source-code comparison
+
+The paper-linked [April 11, 2019 deMULTIplex revision](https://github.com/chris-mcginnis-ucsf/MULTI-seq/blob/42b8ec9cca91eb51cc8535871bddeb6bf79be5c1/R/MULTIseq.Align.Suite.R#L227-L232) already places the v2 UMI at Read 1 bases 17–26, while the published barcode preprocessing text assigns those positions to Read 2. Both identify Read 1 bases 1–16 as the cell barcode and Read 2 bases 1–8 as the sample tag. The historical code is contemporaneous with the GEO release. The exact program and mask for the selected library remain open, and no archived reads were sampled.

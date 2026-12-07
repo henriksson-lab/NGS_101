@@ -17,7 +17,11 @@ CIRCLIGASE_GUIDE = (
     "manual_CircLigase-II-ssDNA-Ligase.pdf"
 )
 XF2_V1 = "https://www.protocols.io/view/flash-zv9f696.pdf"
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DepositedReadLayout,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (
+    AnnotationSlot, DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+    ProtocolGraph, SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy,
+    SourceItem, StepKind as S, Terminal,
+)
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -77,14 +81,17 @@ def circle_precursor_parts():
         for segment in reversed(source[:5])
     )
     return (Segment('First s-oligo DNA arm', LEFT, inferred=True),
-            role('nonnucleotide iSp18 spacer'),
+            role('IDT internal Spacer 18 (hexaethylene glycol)'),
             Segment('Self-priming s-oligo DNA arm', RIGHT, inferred=True),
             *copied_tags, role('Variable copied target interval'))
 
 def protocol_graph():
     b=B('FLASH selectedXF2 dual-affinity/RNAhairpin/selfprimedcDNAcircle preparation',AUTHORITY,'SourcepreparedinducedQKI3xFlag-HBHcells; constructengineering/upstreamcultureunassembled',K.BIOLOGICAL);g=b.g
     g.add_source_item(SourceItem('tag_meaning','Main172 genericNNXXXXXXNNNNN describes7randomribonucleotides. Main150 prints processing pattern NNB1B2NT1T2T3T4T5T6NN with fiveNdedup/twoRYbioreplicate/sixcondition roles; TableS1 raw RNA order is NN+[fixed6]+N+[YY/RR]+NN.','Both literal source orderings retained, not silently normalized into one coordinate map. TableS1literalYY/RR retainedasbioreplicatefeature, notuniformrandom7ntUMI. Roleassignment source-qualified; actualprocessingcoordinates/readorientation/wholeprimerlandingunassembled; no inferredreadmask.'))
-    g.add_source_item(SourceItem('spacer','Main86calls8-atomhexaethyleneglycol; main172/176C18; TableS1orders/iSp18/.','PreserveliteralnonnucleotideiSp18and13bppairedDNAstemwith5/6ntDNAflanks; not18basesandnotperfect18/19bpstem. Preciseatomnomenclatureunassembled.'))
+    g.add_source_item(SourceItem(
+        'spacer', 'IDT internal Spacer 18 in the study s-oligo',
+        'Methods name IDT as the supplier. Supplementary Table S1 prints /iSp18/, '
+        'which the IDT catalogue identifies as an internal hexaethylene glycol spacer.'))
     g.add_source_item(SourceItem('source_programmes','Main96literal0.15mJ/cm2UVC; main126PCRlistedcomponents20+1+1+9+8ul.','LiteralUVvalueandlisted39ultotalretainedwithoutrepair; actualUVcalibration/volumeconventionunassigned. 410a/bareqPCRprequantificationprimers, notproductionP5/P3wholebodies.'))
     b.op('uv','SourcePBSwash/0.15mJcm2UVCicewatercrosslink',inputs=(b.cond('uv_conditions','ActualsourceUVprogramme'),),product='SourceUVcrosslinkedcell/RNPclasses; crosslinksites/yieldunassembled')
     b.clean('cell_pellet','Actual500g/PBSwash/re-pellet/snapfreeze/thaw')
@@ -247,12 +254,25 @@ def protocol_graph():
          'read_qpcr'),
         'Published PMC7026646 Methods line 126 and Supplementary Table S1, '
         'separate analytical qPCR and the Ct-guided production cycling decision')
+    g.cover_source_item(SourceCoverage('spacer', 'modelled', 's_oligo'))
+    g.annotate(SourceDiscrepancy(
+        's_oligo', 'Spacer description in the Methods and supplier order',
+        (SourceClaim('Published FLASH Methods, oligonucleotide design',
+                     'The prose describes the spacer as eight atoms.'),
+         SourceClaim('IDT internal Spacer 18 catalogue and FLASH Supplementary Table S1',
+                     'The ordered /iSp18/ code identifies an 18-atom hexaethylene glycol spacer.')),
+        'Follow the supplier code for the nonnucleotide connector in the s-oligo.',
+        'The Methods name IDT and the study table prints the same order code as the catalogue.',
+        'The origin of the eight-atom wording remains unresolved.',
+    ))
     return g
 
 def render_page():
-    from protocol_views import deposited_read_layouts
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_flash.html">Research notes</a></p>',
@@ -261,6 +281,17 @@ def render_page():
              'The hairpin ligation step shows the source s-oligo with its nonnucleotide linker. '
              'The analytical qPCR primers and production PCR stocks follow separate aliquots. '
              'The circle shows one inferred topology. Native inserts, production primer orders and final read layout remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, None, plan.read_uses[role], "include")
+             for role in plan.acquired_roles),
+            plan.limitation,
+        ),
+        deposited_read_layouts(plan),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<details><summary>XF2 v1 and kit comparisons</summary>',
         info(f'The cited <a href="{XF2_V1}">XF2 v1 recipe</a> gives separate protocol settings. '
              'For example, step 19 lists 10 µL Q5 mix and 19 µL water, while the article lists '
              '20 µL mix and 8 µL water. The schematic follows the article formulation. '
@@ -271,9 +302,8 @@ def render_page():
              'that can also use one fixed i5 primer and acquire a single index read. '
              'The article specifies a universal P5 and barcoded P3. The exact study stocks '
              'and how its index read was configured remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        deposited_read_layouts(graph.sequencing['library']),
         f'<p><a href="{CIRCLIGASE_GUIDE}">Lucigen CircLigase II manual</a></p>',
+        '</details>',
         '</main>',
     ))
 

@@ -428,10 +428,11 @@ def protocol_graph():
                   K.MOLECULAR, state=conditional_flowcell_contact(extended=True), inferred=True)
     g.react('tail_extension', 'INFERRED — show the sequencing primer after poly(A)-directed extension',
             S.EXTENSION, ((transferred, R.TEMPLATE), (polymerase, R.CATALYST),
-                          (dtp, R.STRUCTURAL), (biotin_dutp, R.STRUCTURAL),
+                          (dtp, R.NUCLEOTIDES), (biotin_dutp, R.NUCLEOTIDES),
                           (flow_in, R.CONDITION)), (x,), source=run_source)
     g.declare_reviewed_scope(
         ('transfer_flowcell', 'tail_extension_reagent', 'tail_extension_nucleotides',
+         dtp.id, biotin_dutp.id,
          'tail_extension_components', 'tail_extension_flow_in', 'tail_extension'),
         'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
     tail_measurement_source = ('Published PAL-seq Figure 1a, original MOESM6 artwork, and '
@@ -522,29 +523,32 @@ PAGE_FILE = 'pal-seq.html'
 
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head, info, table
+    from protocol_views import sequencing_limitation
 
+    graph = protocol_graph()
     return ''.join((
         head('PAL-seq — library preparation and tail profiling'),
         '<main class="wrap"><h1>PAL-seq — library preparation and tail profiling</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Measurement', 'Reported output'), (
+            ('Read 1, 36 cycles', 'Read the RNA-derived insert after extension through the tail.'),
+            ('Fluorescence on the same cluster', 'Measure biotin incorporated during tail copying. Subtract background, normalize by cluster sequencing fluorescence and calibrate with tail-length standards.'),
+        )),
+        sequencing_limitation(graph.sequencing['library']),
         info('Private schematic based on the published PAL-seq Methods. The RT views show '
              'an inferred contact and a representative poly(A) window. The flow-cell view shows '
              'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '
              'flow-cell primer layouts remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
-        '<h2>Sequencing and tail-length measurement</h2>',
-        info('The Genome Analyzer II records 36 cycles of insert sequence. Three additional '
-             'cleavage cycles remove residual sequencing fluorophores before washing, blocking '
-             'and background imaging. The lab protocol counts one after the final base addition '
-             'and two further cycles. Streptavidin binding and fluorescence imaging on that '
-             'same flow cell measure the incorporated biotin associated with the tail copy. '
-             'After acquisition, analysis subtracts background and normalizes by the cluster’s '
-             'sequencing fluorescence. Length standards calibrate the resulting signal to a '
-             'tail length. The 36 sequencing cycles read the insert.'),
+        '<h2>Copy the tail and read the insert</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'transfer_flowcell'})),
+        '<details><summary>Full library and flow-cell preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Conditional first-strand adapter copy</summary>',
         panel(conditional_full_first_strand().rows(),
               caption='INFERRED — copy of the complete printed mixed 5′ adapter if first-strand synthesis reaches its end.'),
-        '</main>',
+        '</details></main>',
     ))
 
 

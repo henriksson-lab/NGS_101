@@ -85,8 +85,9 @@ def finish(g, x, label, limitation):
         },
         limitation=limitation + ' After barcode removal, the analysis retained reads with '
                    'both internal chimera-control tags and a poly(A) tail. The analysis '
-                   'discarded pairs with unlike A/B tags and required both trimmed transcript '
-                   'ends to map. The internal tag coordinates and the instrument index '
+                   'kept like-tag A–A and B–B classes, discarded unlike-tag pairs and required '
+                   'both trimmed transcript ends to map to the same chromosome. '
+                   'The internal tag coordinates and the instrument index '
                    'geometry remain unassigned.'))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; exact A/B inline-control acquisition spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
@@ -150,19 +151,28 @@ def cap_ligation(graph, template, adapter):
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head, info, table
+    from protocol_views import sequencing_limitation
 
     title = "TIF-seq — private original preparation preview"
     graph = protocol_graph()
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Output', 'Reported use'), (
+            ('HiSeq 2000, two 105-base mates', 'After trimming, map the 5′ and 3′ ends together to identify one transcript isoform.'),
+            ('Internal A/B tags', 'Keep candidate joins with matching tags and discard mixed-tag joins. These tags control for intermolecular joining.'),
+        )),
+        sequencing_limitation(graph.sequencing['library']),
         info("The original mixed DNA/RNA capping oligo is shown at its sealed junction. "
              "INFERRED — the tube-specific examples show the Table 2 amplicon and its selected NotI-cut class. Downstream historical kit and full library geometry remain unresolved."),
         render_annotations(graph, AnnotationSlot.INTRO),
+        "<h2>Bring the two transcript ends into the same library fragment</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "bound", stop_steps={"pool"})),
+        "<details><summary>Full RNA and library preparation</summary>",
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        "<h2>Reported acquisition and processing</h2>",
-        info(graph.sequencing["library"].limitation),
+        "</details>",
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
@@ -551,12 +561,17 @@ def protocol_graph():
                  'XXXXXXXX', placeholder=True)],
         label='Selected library enrichment product',
     )
+    pcr_source = 'Associated PMC3705217 TIF-Seq method, lines 286–290'
+    forward = g.input('final_pcr_f', 'Inferred forward library primer for the forked adapter',
+                      K.OLIGO, inferred=True, source=pcr_source)
+    reverse = g.input('final_pcr_r', 'Inferred reverse library primer for the forked adapter',
+                      K.OLIGO, inferred=True, source=pcr_source)
     x = op(g, 'final_pcr', x, 'Source 20-cycle Phusion library enrichment', S.PCR,
-           reagent='Historical Phusion and Illumina library primers', state=pcr_duplex,
+           reagent='Historical Phusion polymerase', structural=(forward, reverse), state=pcr_duplex,
            pcr_limit='The retained bead-selected adaptor-ligated DNA is the PCR template. '
                      'The exact kit primer orders and paired sites on that recovered stock remain open.')
-    pcr_source = 'Associated PMC3705217 TIF-Seq method, lines 286–290'
-    g.declare_reviewed_scope(('final_pcr_reagent', 'final_pcr'), pcr_source)
+    g.declare_reviewed_scope((forward.id, reverse.id, 'final_pcr_reagent', 'final_pcr'),
+                             pcr_source + '; documented enrichment supports primer roles only.')
     gel = g.input('library_egel', '2% E-Gel SizeSelect cassette', K.SELECTION)
     selected = g.product('selected_library_band', 'Source approximately 300 bp library fraction',
                          K.MOLECULAR, state=x.state)

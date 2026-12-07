@@ -263,13 +263,13 @@ def protocol_graph():
                              'Published BL-Hi-C Supplementary Methods §§10–11')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': 'Read one end of the genomic proximity library.',
-                   'Read 2': 'Read the opposite end of the genomic proximity library.'},
+        read_uses={'Read 1': 'Trim the linker, align genomic sequence and form paired tags before deduplication.',
+                   'Read 2': 'Trim the linker, align genomic sequence and form paired tags before deduplication.'},
         limitation='Published Supplementary Methods §11 describes HiSeq X Ten paired-end '
                    'acquisition at 2 × 150 bases. '
                    'The deposited five-million-cell HaeIII/two-step replicate BL01 '
                    '(GSM2465022) names HiSeq 2500 in its instrument field. '
-                   'BL01 is linked to SRA experiment SRX2510774. The BL01 run mask '
+                   'BL01 is linked through BioSample SAMN06250182 to SRA experiment SRX2510774. The BL01 run mask '
                    'remains open. The supplementary oligo inventory prints the index window '
                    'in the Index Primer 1.0 molecular order; §11 gives genomic read '
                    'lengths for the HiSeq X Ten recipe and leaves index cycles open.'))
@@ -311,7 +311,8 @@ def protocol_graph():
         'native_s2_library_geometry', 'Native S2 library joins and acquisition sites',
         'The selected HaeIII/two-step S2 workflow and local contacts follow the original. '
         'Exact occupied junctions, complete final-library end assembly and acquisition '
-        'primers remain open. The separately described S1 and overhang-enzyme routes '
+        'primers remain open. The selected run mask could not be verified using BL01 '
+        'public experiment metadata. The separately described S1 and overhang-enzyme routes '
         'do not define this preparation.'))
     return g
 
@@ -319,12 +320,28 @@ PAGE_FILE = 'bl-hi-c.html'
 
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head('BL-Hi-C'), '<main class="wrap"><h1>BL-Hi-C</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        info('Private schematic. ' + 'This depicts the HaeIII and two-step S2 bridge route. Inferred pairing is local to the labeled junction. The source fixation amounts conflict, and terminal sequencing adapters and primer contacts remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        info('Private preview of the HaeIII and two-step S2 bridge route in K562.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
+             for role in plan.acquired_roles), plan.limitation),
+        info(plan.read_uses['Read 1']),
+        '<h2>Join the biotinylated bridge</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ligated', stop_steps={'haeiii'})),
+        '<h2>Attach and copy the sequencing adapters</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product',
+                                                    stop_steps={'second_a'})),
+        info('The fixation and quench amounts conflict in the source. The drawings show '
+             'local pairing. Native sealed products and sequencing-primer placement remain open.'),
+        '<details><summary>Full preparation and separate library quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '</main>',
     ))
 

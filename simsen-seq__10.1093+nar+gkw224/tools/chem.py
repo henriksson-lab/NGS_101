@@ -73,7 +73,23 @@ def render_page():
     from model_completeness import markup
 
     graph = protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+markup(graph)+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+tp2_readout()+'</main>'
+    plan = graph.sequencing[ENDPOINT]
+    return "\n".join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info(LIMIT), markup(graph),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'Read the 12-base molecular barcode and target-derived sequence.',
+                         'extract_then_include'),
+        ), plan.limitation),
+        '<h2>Library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)),
+        '<details><summary>Conditional TP_2 primer contacts</summary>',
+        tp2_readout(),
+        '</details></main>',
+    ))
 
 
 from chemdraw import revcomp

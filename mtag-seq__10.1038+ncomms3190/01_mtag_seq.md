@@ -61,3 +61,11 @@ the published NGS Methods.
 ### Separate DNA stocks at the BGI handoff
 
 The published mTAG-seq Methods identify purified enriched DNA and a separate sheared, non-enriched total-input aliquot submitted to BGI for library preparation and sequencing. The graph carries both stocks through the physical handoff, with the control kept separate from the directly modeled enrichment. The commercial order and native contacts remain open. [Published mTAG-seq Methods](https://www.nature.com/articles/ncomms3190)
+
+The article’s accession paragraph assigns GSE36305 to the mTAG-chip
+microarray data. The sequencing Methods describe processed browser density
+tracks. A matching raw sequencing run remains unverified. The private
+sequencing view follows the reported paired 90-base readout, with the physical
+index acquisition and primer assignment open.
+[Published mTAG-seq Methods and accession paragraph](https://www.nature.com/articles/ncomms3190) ·
+[GEO GSE36305](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE36305)

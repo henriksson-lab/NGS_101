@@ -95,20 +95,26 @@ PAGE_FILE = 'nano-c.html'
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['native_rna_library']
     title = 'Nano-C — private direct RNA library schematic'
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_nano-c.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),
+        ), plan.limitation),
+        '<h2>Library preparation</h2>',
         info('The first adapter contact uses the vendor RNA002 poly(A) reference. '
              'Native tail lengths, exact kit revision and the RMX junction remain open.'),
         info('Nano-C Methods use 24 µL of beads and give 40 µL as the kit baseline. '
              'The checked RNA002 revR guide gives 16 µL; the study’s exact guide revision remains open. '
              'The diagram follows the study’s 24 µL allocation.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info(graph.sequencing['native_rna_library'].limitation),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 
@@ -314,7 +320,8 @@ def protocol_graph():
     g.declare_reviewed_scope((flowcell.id, device.id, duration.id, 'load', lib.id), flowcell_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'},
+        read_uses={'Read 1': 'Find viewpoint-containing reads and align the RNA-derived '
+                            'contact sequences to the mouse genome.'},
         limitation='The published Methods specify 48–72 hours of MinION R9 direct RNA acquisition. ENA '
                    'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. '
                    'For example, the LC8 run ERR5758138 provides a submitted LC8.tar.gz '

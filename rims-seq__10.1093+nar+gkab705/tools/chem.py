@@ -86,16 +86,19 @@ def pcr(g,key,x,label,primers):
      'Exact historical primer pairing and the sample-specific index remain unresolved.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
- source = 'Published RIMS-seq library preparation, PMC8565308 Methods line 120'
- instrument = g.input('illumina_instrument', 'Illumina paired-end sequencing instrument',
+ source = ('Published RIMS-seq Methods and NCBI SRA SAMN02604091, '
+           'SRX10301008 and SRX10301015, native K-12 3-hour libraries')
+ instrument = g.input('illumina_instrument', 'Illumina NovaSeq 6000',
                       K.CONDITION, source=source)
  lib = g.product('library', 'Post-cleanup library from the retained production stock',
                  K.LIBRARY, state=x.state)
  g.react('library_identity', 'Present the retained library for paired-end Illumina sequencing',
          S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
          changes_molecule=False, source=source)
- g.declare_reviewed_scope((instrument.id, 'library_identity'), source)
- g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation))
+ g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), source)
+ g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                                limitation=limitation))
  g.add_source_item(SourceItem('pending',
                               'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
                               'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
@@ -117,8 +120,9 @@ def protocol_graph():
                       inferred=True, source=end_source)
  end_buffer = g.input('end_prep_buffer', 'Ultra II End Prep Reaction Buffer', K.CONDITION,
                       inferred=True, source=end_source)
- fragment = Construct([Segment('Genomic fragment', 'N' * 12,
-                               placeholder=True, inferred=True)])
+ fragment = Construct([Segment('Unassigned genomic flank', 'XXXX', placeholder=True),
+                       *motif,
+                       Segment('Unassigned genomic flank beyond the motif', 'XXXX', placeholder=True)])
  ends = dA_tailed_scene(repair_and_dA_tail(fragment, inferred=True),
                         label='INFERRED — end-repaired, dA-tailed duplex')
  prepared = g.product('historical_preligation_product', 'Prepared genomic DNA ends',
@@ -183,30 +187,50 @@ def protocol_graph():
      state=e7337a_opened_contact()))
  x=cleanup(g,'post_pcr',x,'Source0.9xNEBNextSamplePurificationBeadsE7137AA,elute25ul0.1xTE; no perfect removal of every original uracil-bearing molecule',state=x.state)
  x=assay(g,'tapestation',x,'Separate source TapeStationHighSensitivityDNA1000 analytical allocation; amount unassigned')
- return finish(g,x,'Source Illumina paired-end sequencing, actual instrument/runlength/indexcycles and complete molecular primer geometry unassembled. SourceSI attributes R1C→T versus R2G→A imbalance to limitedm5C deamination and U-intolerant amplification; this readout explanation does not prove quantitative perfect U-gating, conversion, strand origin or physical destruction of all U-containing originals. Bisulfite control uses methylatedadapter/Q5U and separate lambdaDNAspike; not inherited here. OptionalXP12validation control and8oxoG-LCMS oligo test are separate experiments, not automatic sample components. Variant/motif filtering and assembly are computational.')
+ g.declare_reviewed_scope(
+     ('genomic_dna', 'sonication_stock', 'sonication', 'loop_adapter', 'ligation_reagents',
+      'ligation_enhancer', 'adapter_ligation', 'user_stock', 'user',
+      'limited_deamination_stock', 'limited_deamination', 'neutralization_stock', 'neutralization',
+      'zymo_condition', 'zymo', 'library_pcr_p0', 'library_pcr_p1', 'library_pcr_enzyme',
+      'library_pcr', 'post_pcr_condition', 'post_pcr'),
+     'Published PMC8565308 Methods, native RIMS-seq preparation. The E7645 version 6.1 '
+     'reference supports the named functional classes. Native ordered oligos remain open.')
+ return finish(g, x, 'The native K-12 3-hour experiments SRX10301008 and SRX10301015 list '
+               'NovaSeq 6000. The archive summaries leave the precise cycle mask and index '
+               'reads open. The analysis compares C-to-T calls in Read 1 against Read 2; '
+               'the reverse complement of a Read 1 C-to-T event is G-to-A.')
 
 PAGE_FILE = 'rims-seq.html'
 
 
 def render_page():
+    import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
-    title = 'RIMS-seq — private source preview'
-    parts = ['<!doctype html><html lang="en">', head(title),
-             '<main class="wrap">', f'<h1>{title}</h1>', info('Selected native laboratory K-12 preparation. The historical vendor primer comparison is conditional. The exact study primers and index remain open.')]
-    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
-        parts.append(render_annotations(graph, slot))
-    for endpoint, plan in graph.sequencing.items():
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
-        parts.append(sequencing_limitation(plan))
-    for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
-        parts.append(render_annotations(graph, slot))
-    parts.append('</main></html>')
-    return '\n'.join(parts)
+    plan = graph.sequencing['library']
+    title = 'RIMS-seq — native K-12 methylation readout'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_rims-seq.html">Research notes</a></p>',
+        info('Private preview of the selected nonpathogenic E. coli K-12 MG1655 library.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', None, 'Genomic sequence with the foreground C-to-T signal',
+                          plan.read_uses['Read 1']),
+             sp.read_spec('Read 2', None, 'Opposite genomic end used for the C-to-T background',
+                          plan.read_uses['Read 2'])), plan.limitation),
+        '<h2>Prepare the selected DNA for sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'adapter_ligation_product',
+                                                    stop_steps={'sonication'})),
+        '<details><summary>Full selected preparation and separate TapeStation assay</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
+    ))
 
 
 def selftest():

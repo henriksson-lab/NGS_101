@@ -7,12 +7,14 @@ from page import head,info
 PAGE_FILE='chem.html'
 
 def operations(g):
-    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION):
+    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION,condition=None):
         inputs=[(x,R.TEMPLATE)]
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
+        if condition:
+            inputs.append((g.input(key+'_condition',condition,K.CONDITION),R.CONDITION))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
-        g.react(key,label,kind,inputs,(y,));return y
+        g.react(key,label,kind,inputs,(y,),changes_molecule=kind is not S.GENERIC);return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
         y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
@@ -23,11 +25,11 @@ def operations(g):
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g,branch):
     # Independently reviewed fixed source inputs/operations, not graph enumeration.
-    g.declare_reviewed_scope(('glycan','dbco_reagent','dbco','hplc_selection','hplc','azide_oligo','complement','anneal','click','quench_reagent','quench','bind','binding_wash_selection','binding_wash','allocate','index_forward','index_reverse','pcr1','pool','purify1_selection','purify1','quantify_split','quantify','pcr2_reagent','pcr2','library_selection','library','library_kept'),SOURCE)
+    g.declare_reviewed_scope(('glycan','dbco_reagent','dbco_condition','dbco','hplc_selection','hplc','azide_oligo','complement','anneal','click_condition','click','quench_reagent','quench_condition','quench','bind','binding_wash_selection','binding_wash','allocate','index_forward','index_reverse','pcr1','pool','purify1_selection','purify1','quantify_split','quantify','pcr2_reagent','pcr2','library_selection','library','library_kept'),SOURCE)
     if branch=='bacteria':
         g.declare_reviewed_scope(('bacteria','cell_pellet_selection','cell_pellet','resuspend'),SOURCE)
     else:
-        g.declare_reviewed_scope(('binding_protein','beads','capture','boil'),SOURCE)
+        g.declare_reviewed_scope(('binding_protein','beads','capture','boil','boil_condition'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 
@@ -35,9 +37,12 @@ from dataclasses import dataclass,replace
 from protocol_graph import Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer
 
-def join(g,key,inputs,label):
+def join(g,key,inputs,label,kind=S.GENERIC,condition=None):
     y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR)
-    g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
+    ports=[(x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)]
+    if condition:
+        ports.append((g.input(key+'_condition',condition,K.CONDITION),R.CONDITION))
+    g.react(key,label,kind,ports,(y,));return y
 
 def render_page():
     graph = protocol_graph()
@@ -45,9 +50,15 @@ def render_page():
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info(LIMIT), '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The analysis matches DNA reporter codes and assigns counts by the corresponding '
+        'sample-index pair. The service submission gives no selected read roles or cycles.</p>',
+        '<h2>Library preparation from the released lectin reporters</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT, stop_steps={'boil'})),
+        '<details><summary>Full lectin preparation and representative Code1 contacts</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)),
         panel(contact.rows(), caption="INFERRED — the two local priming regions on Code1"),
-        '</main></body></html>',
+        '</details></main></body></html>',
     ))
 
 TITLE='NGGM — associated-manuscript direct glycan–DNA preparation'
@@ -93,13 +104,14 @@ def branch_graph(branch='lectin'):
     if branch not in {'lectin','antibody','bacteria'}:raise ValueError('Source branch required')
     g=ProtocolGraph(TITLE+' ('+branch+')',authority=SOURCE,representation='published_instance');op,clean=operations(g)
     gly=g.input('glycan','Source defined AEAB-glycan mixture;source structures/code dictionary not instantiated',K.MOLECULAR,primary=True)
-    gly=op('dbco',gly,'Defined library:AEABglycan1eq+DBCO-PEG4-NHS2eq,phosphatepH8.5,RT2h','DBCO-PEG4-NHS;coupling ensemble/yield uncomputed',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
+    gly=op('dbco',gly,'Couple the glycan to the linking reagent','DBCO-PEG4-NHS;coupling ensemble/yield uncomputed',kind=S.CHEMICAL_CONVERSION,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,condition='Source phosphate reaction conditions')
     gly=clean('hplc',gly,'Source reversed-phase HPLC glycan-PEG4-DBCO purification/quantification')
     a=g.input('azide_oligo','Source5′azideDNA,18nt primer/20nt code/18nt primer;whole sequence unreviewed',K.OLIGO)
     b=g.input('complement','Source unmodified complementary oligo;whole sequence unreviewed',K.OLIGO)
-    dna=join(g,'anneal',(a,b),'Equal molar strands95°C5min,cool0.1°C/s to10°C;source azide dsDNA')
-    x=join(g,'click',(gly,dna),'Defined library:1µL0.1mMdsDNA+1µL0.5mMglycan-PEG4-DBCO,RT3h')
-    x=op('quench',x,'Add2µL0.1Mazidoethanol;quench remaining click-reactive reagent,store−20°C','Azidoethanol;unreacted compounds/reaction products remain',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
+    dna=join(g,'anneal',(a,b),'Equal molar strands95°C5min,cool0.1°C/s to10°C;source azide dsDNA',S.HYBRIDIZATION)
+    x=join(g,'click',(gly,dna),'Join the glycan to its DNA reporter',S.CHEMICAL_CONVERSION,
+           condition='Source room-temperature coupling period')
+    x=op('quench',x,'Quench remaining click-reactive reagent','Azidoethanol;unreacted compounds/reaction products remain',kind=S.QUENCHING,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,condition='Source azidoethanol quench')
     if branch=='bacteria':
         cells=g.input('bacteria','Source400µL cultureOD~1',K.BIOLOGICAL)
         cells=clean('cell_pellet',cells,'Source3000g1min;retain bacteria pellet')
@@ -109,13 +121,14 @@ def branch_graph(branch='lectin'):
         fraction='Source1µL cell suspension forPCR'
     else:
         protein=g.input('binding_protein','Source biotin lectin1µg' if branch=='lectin' else 'Source blood-type antibody1µL',K.MOLECULAR)
-        x=join(g,'bind',(x,protein),'Incubate glycanDNA1.25fmol each+bindingprotein in10µLTSM/BSA/Triton/salmonDNA2.5h')
+        x=join(g,'bind',(x,protein),'Incubate glycanDNA1.25fmol each+bindingprotein in10µLTSM/BSA/Triton/salmonDNA2.5h',S.BINDING)
         if branch=='antibody':
             beads=g.input('beads','Source SA magneticbeads preincubated with biotin antimouseIgM2h;not direct antibody biotin inference',K.MOLECULAR)
         else:beads=g.input('beads','Source1µL1mg/mL SA magneticbeads',K.MOLECULAR)
-        x=join(g,'capture',(x,beads),'Source30min bead capture after solution-phase ligand binding')
+        x=join(g,'capture',(x,beads),'Bind the lectin complexes to beads before separation',S.BINDING)
         x=clean('binding_wash',x,'Magnetic separation/three10µLTSM washes;keep beads')
-        x=op('boil',x,'Resuspend beads10µLwater;95°C10min;beads/reaction material retained until supernatant sampling')
+        x=op('boil',x,'Heat the suspension before sampling the supernatant',
+             kind=S.THERMAL_TREATMENT,condition='Source suspension heating conditions')
         fraction='Source1µL supernatant forPCR;residual beads/liquid independent'
     chosen=g.product('pcr_aliquot',fraction,K.MOLECULAR,
                      state=lectin_code_reference() if branch == 'lectin' else None);rest=g.product('remainder','Remaining source suspension or beads/liquid;laterfate unassigned',K.MOLECULAR)
@@ -151,14 +164,30 @@ def branch_graph(branch='lectin'):
         g.react("pool", "Mix comparable amounts of separate first-round PCR products",
                 S.POOL, ((amplified, R.TEMPLATE), (peers, R.TEMPLATE)), (x,),
                 changes_molecule=False)
+        g.declare_reviewed_scope(("other_pcr1_products", "pcr1_mix"),
+                                 SOURCE + "; Sample Preparation for NGS Sequencing")
     else:
         x=join(g,'pcr1',(chosen,f,r),'Source20–30cyclePCR;two sample-index sequences,newDNAcopies distinct from conjugate template')
         x=op('pool',x,'Mix comparable amounts of different first-roundPCR products;membership unassigned')
     x=clean('purify1',x,'PureLinkQuickPCR purification')
     analytical=g.product('quantification_aliquot','Source analytical quantification aliquot;amount unassigned',K.MOLECULAR);production=g.product('quantified_production','ProductionDNA retained separately from analytical aliquot',K.MOLECULAR,state=x.state)
     g.react('quantify_split','Separate source quantification aliquot;amount unreviewed',S.SPLIT,((x,R.TEMPLATE),),(analytical,production))
-    qc=g.product('quantification_qc','Analytically assayed DNA fraction;method unreviewed',K.QC);g.react('quantify','Source analytical quantification',S.GENERIC,((analytical,R.TEMPLATE),),(qc,));g.terminals[qc.id]=Terminal(qc.id,Disposition.QC,'Assayed fraction not automatically amplified as production library.');x=production
-    x=op('pcr2',x,'Source printed10µg mixture,10cyclePCR addingNGSadapters;literal quantity retained','Source adapter primers/polymerase mixture;exact oligo/end geometry unassembled')
+    qc=g.product('quantification_qc','Analytically assayed DNA fraction;method unreviewed',K.QC);g.react('quantify','Source analytical quantification',S.GENERIC,((analytical,R.TEMPLATE),),(qc,),changes_molecule=False);g.terminals[qc.id]=Terminal(qc.id,Disposition.QC,'Assayed fraction not automatically amplified as production library.');x=production
+    if branch == 'lectin':
+        forward = g.input('pcr2_forward', 'Forward contribution to adapter PCR, order unassigned', K.OLIGO)
+        reverse = g.input('pcr2_reverse', 'Reverse contribution to adapter PCR, order unassigned', K.OLIGO)
+        mix = g.input('pcr2_reagent', 'Source adapter PCR mixture, formulation unassigned', K.CATALYST)
+        adapted = g.product('pcr2_product', 'Adapter-amplified DNA with unassigned library ends', K.MOLECULAR)
+        g.react('pcr2', 'Add sequencing adapters by the reported second PCR', S.PCR,
+                ((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(mix,R.CATALYST)),
+                (adapted,), geometry=PCRGeometry.unavailable(x.state, reason=
+                    'The manuscript reports a second PCR for adapter addition. The actual primer orders, '
+                    'first-round template ends, occupied contacts and adapted product geometry remain open.'))
+        g.declare_reviewed_scope(('pcr2_forward', 'pcr2_reverse'),
+                                 SOURCE + '; Sample Preparation for NGS Sequencing, directional primer roles inferred')
+        x = adapted
+    else:
+        x=op('pcr2',x,'Source printed10µg mixture,10cyclePCR addingNGSadapters;literal quantity retained','Source adapter primers/polymerase mixture;exact oligo/end geometry unassembled')
     x=clean('library',x,'Source secondPCR product purification beforeAdmeraHealth submission')
     if branch == 'lectin':
         provider = g.input('lectin_sequencing_provider', 'Admera Health sequencing service',

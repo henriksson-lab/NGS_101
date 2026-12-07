@@ -138,8 +138,13 @@ def protocol_graph():
                                MaterialKind.QC, state=recovered.state, chemical_state=recovered.chemical_state)
     graph.react("sample_ligation_qc", "Take a small fraction of the recovered material for ligation-efficiency qPCR",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, ligation_qc), source=SOURCE)
-    graph.mark_terminal(Terminal(ligation_qc.id, Disposition.QC,
-                                 "Analytical ligation assay. The remainder feeds library PCR."))
+    estimate = graph.product("ligation_qpcr_result", "Ligation assessment by real-time PCR",
+                             MaterialKind.QC)
+    graph.react("read_ligation_qpcr", "Record the separate ligation-efficiency estimate",
+                StepKind.GENERIC, ((ligation_qc, InputRole.TEMPLATE),), (estimate,),
+                source=SOURCE, changes_molecule=False)
+    graph.mark_terminal(Terminal(estimate.id, Disposition.QC,
+                                 "Analytical readout. Exact assay reagents and results are unassigned."))
     primer_sequence = Construct([Segment("Adapter A PCR primer", A)], name="Adapter A PCR primer")
     primer = graph.input("primer_a", primer_sequence.name, MaterialKind.OLIGO,
                          state=primer_sequence, source=SOURCE)
@@ -218,7 +223,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("p1_adapter", "p1_splint", "t7_ligase", "ligate_p1", "second_capture_beads",
          "capture_and_wash", "release_buffer", "recover_ligated_dna", vacuum.id, "dry_eluate",
-         "sample_ligation_qc"),
+         "sample_ligation_qc", "read_ligation_qpcr"),
         "Published PMC4645595, Library Construction, line 1268, Table 1 and Figure 3. "
         "Native occupied splint contact and recovery distributions remain open.",
     )
@@ -308,29 +313,49 @@ def protocol_graph():
                                    (chip, InputRole.STRUCTURAL), (device, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((chip.id, device.id, "load", loaded.id), run_source)
-    graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",),
-                   limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
-                              "physical sequencing primer and acquired length remain open."))
+    graph.sequence(loaded, SequencingPlan(
+        acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Sort reads by the 5′ sample barcode, trim it, then align "
+                            "the human DNA insert."},
+        limitation="Ion PGM reads the complementary strand 5′ to 3′, beginning at the "
+                   "RC-Ai-ligated end. Aligned internal 5′ starts mark candidate lesions. "
+                   "The physical sequencing primer and acquired length remain open."))
     graph.add_source_item(SourceItem(
         "native_ligation_occupancy", "Native RC-Ai and P1 ligation occupancy",
         "Published Methods and Table 1 identify donor orders and report the two ligations. "
         "Native RC-Ai junction geometry and the occupied P1 splint contact remain open."))
     graph.add_source_item(SourceItem(
         "ion_acquisition", "Actual Ion particle template and acquisition geometry",
-        "The paper names OneTouch 2 and the Ion 318 chip. The later comparator MAN0007220 "
-        "Rev. B.0 does not establish the study template-kit revision, loaded strand, "
-        "physical read primer or acquired native length."))
+        "The paper names OneTouch 2 and the Ion 318 chip. MAN0007220 Rev. A.0 is a "
+        "2014 reference for OT2 200 kit 4480974. Rev. B.0 is a later comparator. "
+        "The study kit, loaded strand, physical read primer and acquired length remain open."))
     return graph
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing["loaded"]
     return "\n".join([
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. The human insert is symbolic."),
-        info("The paper identifies the OneTouch 2 system and the Ion 318 chip. The November 2015 OT2 200 guide is a separate comparator. The study template kit, particle-bound strand and sequencing primer remain open."),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec("Read 1", None, plan.read_uses["Read 1"],
+                                   "extract_then_include"),), plan.limitation),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
+        '<details><summary>Ligation assessment</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "ligation_qpcr_result",
+                                                    stop_steps={"sample_ligation_qc"}),
+                       reference=True),
+        '</details>',
+        '<details><summary>Particle preparation reference</summary>',
+        info("The paper identifies the OneTouch 2 system and the Ion 318 chip. "
+             "The November 2015 OT2 200 guide is a comparator. The study template kit "
+             "and exact particle-bound strand remain open."),
+        '</details>',
         "</main>",
     ])
 

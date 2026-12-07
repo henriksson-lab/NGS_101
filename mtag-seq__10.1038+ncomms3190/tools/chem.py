@@ -13,7 +13,7 @@ from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGra
                             SourceCoverage, SourceItem, SequencingPlan, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
-from protocol_views import render_annotations, sequencing_limitation
+from protocol_views import render_annotations
 
 INDEX_PE_SHORT = 'GATCGGAAGAGCACACGTCT'
 INDEX_FOOT = TRUSEQ_READ2[:13]
@@ -246,12 +246,17 @@ def protocol_graph():
         'Published mTAG-seq Methods and Supplementary Methods p. S19, DNA end repair and workup',
     )
     g.declare_reviewed_scope(
+        ('tag_enzyme', 'tag_donor', 'tag_stock', 'tag', 'click_addition', 'click_components',
+         'click_stock', 'click', 'click_clean_condition', 'click_clean'),
+        'Published mTAG-seq Methods and Supplementary Methods p. S19, high-throughput click route',
+    )
+    g.declare_reviewed_scope(
         ('beads', 'capture', 'dtt_reductant', 'dtt_stock', 'dtt', 'magnet', 'collect'),
         'Published mTAG-seq Methods and Supplementary Methods p. S19, selection and release',
     )
     g.declare_reviewed_scope(
         ('atail_stock', 'atail', 'adapter', 'ligase', 'ligate', 'beta_me_reductant',
-         'beta_me_stock', 'beta_me', 'forward', 'reverse', 'index_primer', 'pcr'),
+         'beta_me_stock', 'beta_me', 'forward', 'reverse', 'index_primer', 'polymerase', 'pcr'),
         'Published mTAG-seq Methods; PE-400-1001 kit-family reference from Illumina 2009 '
         'catalogue pp. 71–72 and Cummings et al. Adapter and Primer Sequences',
     )
@@ -263,23 +268,42 @@ def protocol_graph():
             S.GENERIC, ((y, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'library_handoff', library.id), acquisition_source)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                read_lengths={'Read 1': 90, 'Read 2': 90}, limitation='Publishedmain904actualIlluminaHiSeqpairedend90bp. NativeCpGtagging/captureisnotdirectbaseconversionorabsoluteCpGmethylationyield; mappedread-density/PCRdedupcomputational. Exactprimer/index/readgeometryunassembled.'))
-    g.add_source_item(SourceItem('pending','HistoricalIlluminaMultiplexingSamplePreparationOligonucleotidekit','PE-400-1001 family identified. Study index, exact historical lot and full genomic product distribution remain open. Input-control and microarray/amine branches are outside the selected graph.'))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 90, 'Read 2': 90},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        limitation='The published Methods specify paired 90-base HiSeq reads. '
+                   'Align the fragments to hg19 and deduplicate matching genomic placements '
+                   'before calculating enrichment density. The study index, acquisition '
+                   'mask and native read-primer contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical Illumina multiplexing stocks and acquisition contacts',
+        'The PE-400-1001 family supports conditional contacts. Study index, exact historical '
+        'lot and genomic library products remain open. The accession GSE36305 describes '
+        'mTAG-chip. A matched mTAG-seq run has yet to be verified.'))
     return g
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
-    title = 'mTAG-seq'
+    plan = graph.sequencing['sequencing_library']
     return "\n".join((
-        head(title), '<main class="wrap"><h1>mTAG-seq</h1>',
+        head('mTAG-seq'), '<main class="wrap"><h1>mTAG-seq</h1>',
         '<p><a href="01_mtag_seq.html">Research notes</a></p>',
-        info('Private preview. INFERRED — the displayed local end and primer contacts use the '
-             'identified historical kit family. Insert sequence and actual study index remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')),
-        sequencing_limitation(graph.sequencing['sequencing_library']),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</main></body></html>',
+        info('Private preview of the enriched human brain DNA library. Inferred local adapter '
+             'and primer contacts use the historical kit reference.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of an enriched genomic DNA fragment', plan.read_uses[role])
+             for role in plan.acquired_roles), plan.limitation),
+        '<h2>Adapt the enriched genomic fragment and add the sample index</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'amp', stop_steps={'ngs_transfer'})),
+        '<details><summary>Full selected enrichment and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
     ))
 
 

@@ -30,7 +30,7 @@ This private graph follows the source operations but retains unresolved molecula
 
 ## Readout
 
-🟢 IMR90 used HiSeq2000 single-end {{= nome.READ1_CYCLES }}. The two glioblastoma samples instead had separate paired-end runs of different source lengths. Those are not merged into a paired-end IMR90 plan. Run-primer landing sites, index members/orientation and complete final-library strands remain unassembled.
+🟢 The Methods report {{= nome.REPORTED_READ1_BASES }}-base single-end HiSeq 2000 reads for IMR90. The matching archive runs report mean spot lengths of 95 or 105 bases, so the programmed cycles remain open. The glioblastoma samples had separate paired-end runs. Run-primer landing sites, sample indexes, and complete final-library strands remain unassembled.
 
 Context filtering, genotype-strand checks, duplicate collapsing, trimming nonconverted read ends and genomic alignment are computational interpretation. They do not physically remove bases or genomic molecules from the preparation. The source's same-molecule interpretation does not make the bulk preparation a physically single-cell protocol.
 

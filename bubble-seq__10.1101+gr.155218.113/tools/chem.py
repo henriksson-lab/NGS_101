@@ -26,21 +26,31 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
-    g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT),
-                  f'<p><a href="{ACQUISITION_SOURCE}">First B1 acquisition in GEO</a> · '
-                  '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949927">'
-                  'Second B1 technical acquisition in GEO</a></p>',
-                  info(g.sequencing['b1_other_lane'].limitation), '</main>'])
-    return '\n'.join(parts)
+    import seqprimers as sp
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        f'<p><a href="{NOTES}">Research notes</a></p>', info(SOURCE),
+        info('Private preview of the genomic B1 library. ' + CAVEAT),
+        '<h2>Sequencing readout</h2>',
+        '<h3>First B1 technical acquisition</h3>',
+        sp.read_spec_table((sp.read_spec('Read 1', None, 'Cloned genomic-origin DNA', 'include'),),
+                           graph.sequencing['b1_lane_library'].limitation),
+        '<h3>Second B1 technical acquisition</h3>',
+        sp.read_spec_table((sp.read_spec('Read 1', None, 'Cloned genomic-origin DNA', 'include'),),
+                           graph.sequencing['b1_other_lane'].limitation),
+        info('Map the B1 reads to hg18 with BWA and combine the two lanes during analysis.'),
+        '<h2>Recover origin fragments for the genomic library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'trapped', stop_steps={'isolate_ri'})),
+        '<details><summary>Full selected B1 preparation and library handoff</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'b1_lane_library')), '</details>',
+        f'<p><a href="{ACQUISITION_SOURCE}">First B1 acquisition in GEO</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949927">'
+        'Second B1 technical acquisition in GEO</a></p>',
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check
@@ -75,11 +85,6 @@ ACQUISITION_SOURCE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9499
 CAVEAT = ('Selected genomic replication-bubble route. INFERRED — the EcoRI cloning junction '
           'is a local reference from the cited pGem7 preparation. Study-specific cloning details '
           'and genomic sequencing-library chemistry remain open.')
-READOUT = ('The paper describes sequencing pooled cloned genomic-origin DNA on a Genome Analyzer II. '
-           'GEO sample GSM949926 links to single-end Genome Analyzer IIx run SRR504313, '
-           'which reports a mean deposited length of 63 bases. The exact instrument '
-           'cycle mask, index acquisition and adapter chemistry remain unresolved.')
-PREVIEWS=(("Source-qualified operation graph","b1_lane_library"),)
 
 @dataclass(frozen=True)
 class BubblePopulation:
@@ -93,6 +98,14 @@ class BubblePopulation:
                       else 'EcoRI-bounded replication-bubble fragments; exact topology unassigned')
             sc.strand('bubble',[role(region)],label='replication-intermediate DNA class')
             sc.strand('other',[role('nonbubble genomic DNA and other original material; selected fraction not perfectly pure')],label='other physical material')
+            if self.stage == 'genomic':
+                sc.strand('native cut-site reference', [Segment('EcoRI recognition site', ECORI.site)],
+                          label='Local EcoRI site reference; genomic coordinate unassigned')
+            else:
+                end = Segment('EcoRI 5′ overhang', ECORI.overhang, inferred=True)
+                sc.strand('native cut-end reference', (end, role('genomic fragment')),
+                          label='INFERRED — local EcoRI cut-end reference')
+                sc.overhang('native cut-end reference', end.name, polarity='5-prime', owner='substrate')
         elif self.stage == 'cloned':
             sc = Scene.duplex([
                 Segment('pGem7-reference flank', 'N', placeholder=True),
@@ -198,6 +211,9 @@ def protocol_graph():
     kit=g.input('ngs_reagents','Origin-library construction kit and version remain unassigned',K.CONDITION)
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
+    g.declare_reviewed_scope((kit.id, 'ngs_boundary'),
+        'GEO GSM949926 extraction protocol delegates the genomic library preparation to '
+        'Illumina instructions. This scope covers the handoff only. The instructions remain open.')
     lane_source = 'Published Genome Research article, sequencing of GM06990 origin libraries'
     lane = g.input('technical_lane', 'Parallel lanes for two samples of the cloned B1 genomic library',
                    K.CONDITION, source=lane_source)
@@ -212,7 +228,8 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Map cloned origin DNA to hg18 with BWA.'},
         limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313, '
-                   'with a reported mean length of 63 deposited bases. Native adapter '
+                   'with a reported mean length of 63 deposited bases. GEO lists CASAVA 1.7 '
+                   'base calling for the library. Native adapter '
                    'and primer positions, exact instrument cycles and index acquisition remain open.'))
 
     g.sequence(second_lane, SequencingPlan(

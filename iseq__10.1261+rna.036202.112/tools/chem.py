@@ -115,9 +115,10 @@ def protocol_graph():
     decapped = operation('decap', 'Remove cap-like 5′ modifications', K.CHEMICAL_CONVERSION,
                          i_uncapped, tap, state=i_uncapped.state)
     pnk = reagent('pnk', 'PNK', M.CATALYST, R.CATALYST)
-    insert = role('I-RNA insert, including terminal inosine species')
+    insert = role('I-RNA insert upstream of the cleavage site')
+    terminal_i = role('Selected 3′ terminal inosine')
     i_input = operation('repair', 'Repair the I-RNA termini with PNK', K.END_REPAIR,
-                        decapped, pnk, state=strand('Repaired I-RNA population', insert))
+                        decapped, pnk, state=strand('Selected repaired I-RNA', insert, terminal_i))
     i_input = aliquot('i_aliquot', 'Use 200 ng of repaired I-RNA', i_input)
 
     ra3 = Segment('TruSeq RA3', RA3)
@@ -163,7 +164,9 @@ def protocol_graph():
     i_copy = operation('i_copy', 'Reverse-transcribe the adapter-ligated RNA', K.REVERSE_TRANSCRIPTION,
                        primed, (primed, R.SELF_PRIMER), rt_enzyme, source=SMALL_RNA,
                        state=strand('Representative cDNA',
-                                    Segment('TruSeq RTP', RTP), role('Copied I-RNA'),
+                                    Segment('TruSeq RTP', RTP),
+                                    Segment('DNA opposite terminal inosine', 'C', inferred=True),
+                                    role('Copied I-RNA upstream of the cleavage site'),
                                     Segment('RA5-derived cDNA', revcomp(TRUSEQ_SMALL_RNA_RA5))))
     rp1 = Construct([Segment('RP1', RP1)], name='TruSeq RP1')
     rpi = strand('TruSeq RPI family', Segment('P7', P7),
@@ -276,7 +279,8 @@ def protocol_graph():
         g.react(prefix + '_allocate_lanes', 'Allocate this prepared library to its two reported lanes',
                 K.SPLIT, ((output, R.TEMPLATE),), allocations,
                 source=AUTHORITY, changes_molecule=False)
-        mate_use = ('Align as a pair, require complete 65-base alignments, then extract the pair’s 3′ nucleotide.'
+        mate_use = ('Align as a pair and recover the I-RNA fragment’s 3′ nucleotide. '
+                    'A G call opposite reference A marks a candidate inosine.'
                     if prefix == 'i' else
                     'Align as a pair. Fully aligned pairs support background and coverage comparisons.')
         for lane, allocation in enumerate(allocations, 1):
@@ -303,7 +307,10 @@ def protocol_graph():
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), AUTHORITY)
     g.add_source_item(SourceItem(
         'supplemental_protocol', 'Detailed iSeq Supplemental Protocol',
-        'The published Methods p. 266 delegate mouse RNA extraction and fraction preparation details to this source.'))
+        'The published Methods p. 266 delegate mouse RNA extraction and fraction preparation details. '
+        'The issue PDF identifies the supplemental record at '
+        'https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1. '
+        'The detailed file remains unread.'))
     g.add_source_item(SourceItem(
         'i_size_history', 'I-RNA size-selection history',
         'Published Results p. 259 and Methods p. 266 give different I-RNA size-selection descriptions.'))
@@ -323,7 +330,7 @@ def amplify(operation, reagent, key, template, source, label, forward, reverse,
 
 
 def render_page():
-    from page import head, info
+    from page import head, info, table
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
@@ -331,16 +338,24 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<div class="wrap"><h1>iSeq</h1>',
         '<p><a href="01_iseq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Library', 'Acquisition', 'Reported use'), (
+            ('I-RNA', '2 × 65 bases', 'Find the released fragment’s 3′ nucleotide. A G call opposite genomic A is a candidate inosine.'),
+            ('B-RNA', '2 × 65 bases', 'Use the independently retained fraction for coverage and background comparisons.'),
+        )),
+        info('Each library used two Genome Analyzer IIx lanes. Loaded primer contacts and index cycles remain open.'),
         info('Private preview. The detailed Supplemental Protocol remains unread. The commercial '
-             'library reactions follow the named kit documentation. Both libraries were sequenced '
-             'on two Genome Analyzer IIx lanes each, with paired 65-nt reads.'),
+             'library reactions follow the named kit documentation.'),
         render_annotations(g, AnnotationSlot.INTRO),
         '<h2>I-RNA — RNase T1 release</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing', stop_steps={'i_precipitate'})),
+        '<details><summary>Full I-RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing')),
+        '</details>',
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>B-RNA — bead-retained material</h2>',
+        '<details><summary>B-RNA — bead-retained material</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'b_sequencing')),
-        '</div>',
+        '</details></div>',
     ))
 
 

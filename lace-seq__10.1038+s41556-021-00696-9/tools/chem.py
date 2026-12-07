@@ -19,11 +19,14 @@ PUBLISHED_METHODS = ("Su et al., Nature Cell Biology 23, 664–675 (2021), Metho
                      "doi:10.1038/s41556-021-00696-9")
 T7_RT_PREFIX = "GATCACTAATACGACTCACTATAGGG"
 T7_RT_BODY = T7_RT_PREFIX + TRUSEQ_READ1
+LINKER_CONTACT = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT"
+DDX4_SAMPLE = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4094532"
 
 
 def cdna_scene(label):
     sc = Scene()
     sc.strand("cdna", [Segment("T7-RT primer-derived DNA", T7_RT_BODY),
+                       Segment("Copied randomized linker bases", "NNNN", placeholder=True),
                        role("mouse RNA-derived cDNA")], label=label, mod5="Biotin")
     return sc
 
@@ -31,8 +34,35 @@ def cdna_scene(label):
 def protocol_graph():
     graph = ProtocolGraph("LACE-seq: low-input cDNA and transcript handoffs", authority=SOURCE,
                           representation="published_instance")
-    original = graph.input("ip_template", "First-strand preparation on the original Protein A/G beads",
-                           MaterialKind.MOLECULAR, state=cdna_scene("Original IP bead preparation"), primary=True)
+    on_bead_rt = PUBLISHED_METHODS + ", Reverse transcription on beads and Figure 1a"
+    rna_region = Segment("RNA from a selected crosslink-proximal stop to the linker", "X" * 24,
+                         placeholder=True)
+    variable = Segment("Four randomized linker bases", "NNNN", placeholder=True)
+    linker = Segment("Printed linker interval complementary to the T7-RT primer", LINKER_CONTACT)
+    priming_site = Segment("Linker-binding segment of the T7-RT primer", TRUSEQ_READ1)
+    t7_tail = Segment("Upstream T7-RT primer handle", T7_RT_PREFIX)
+    bound_rna = Scene()
+    bound_rna.strand("ligated RNA", (rna_region, variable, linker), mod3="ddC",
+                     label="Linker-bearing RNA on the original Protein A/G beads")
+    rna = graph.input("linked_ip_rna", "Purified linker-ligated RNA on the immunoprecipitation beads",
+                      MaterialKind.MOLECULAR, state=bound_rna, primary=True, source=on_bead_rt)
+    primer_view = Scene()
+    primer_view.strand("T7-RT primer", (t7_tail, priming_site), mod5="Biotin")
+    primer = graph.input("on_bead_t7_rt_primer", "Printed 5′-biotin T7-RT primer",
+                         MaterialKind.OLIGO, state=primer_view, source=on_bead_rt)
+    enzyme = graph.input("on_bead_superscript", "Source SuperScript II reaction mixture",
+                         MaterialKind.CATALYST, source=on_bead_rt)
+    copy = deepcopy(bound_rna)
+    copy.anneal("cdna", (t7_tail, priming_site, *complement_segments((rna_region, variable))),
+                to="ligated RNA", pair=(priming_site.name, linker.name), mod5="Biotin",
+                label="INFERRED — selected cDNA stopped near the crosslink")
+    original = graph.product("ip_template", "First-strand preparation on the original Protein A/G beads",
+                             MaterialKind.MOLECULAR, state=copy, inferred=True)
+    graph.react("copy_ip_rna", "INFERRED — copy from the attached linker to a crosslink-proximal stop",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((rna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)), (original,), source=on_bead_rt)
+    graph.declare_reviewed_scope((rna.id, primer.id, enzyme.id, "copy_ip_rna"), on_bead_rt)
     exo = graph.input("exonuclease_i", "Exonuclease I for the post-RT mixture",
                       MaterialKind.CATALYST, source=PUBLISHED_METHODS)
     exo_state = deepcopy(original.state)
@@ -109,6 +139,7 @@ def protocol_graph():
         raise ValueError("The complete pre-PCR copy must end with the copied P7 handle")
     coding_region = [Segment("Reconstructed T7 region", T7_RT_PREFIX, inferred=True),
                      Segment("Copied source handle", TRUSEQ_READ1, inferred=True),
+                     Segment("Copied randomized linker bases", "NNNN", placeholder=True, inferred=True),
                      role("Mouse cDNA and distal copy region"),
                      Segment("Copied distal P7 interval", distal_p7, inferred=True)]
     selected_duplex = Scene.duplex(
@@ -162,13 +193,14 @@ def protocol_graph():
     template_region = Construct(ivt_template.state.strands["top"].segs)
     handle = next(part for part in template_region if part.name == "Copied source handle")
     transcript_region = [Segment("Copied source handle", handle.top.replace("T", "U"), inferred=True),
+                         Segment("Copied randomized linker bases", "NNNN", placeholder=True, inferred=True),
                          role("Copy of mouse cDNA insert and downstream region"),
                          Segment("Copied distal P7 interval", distal_p7.replace("T", "U"), inferred=True)]
     transcript = Scene()
     transcript.strand("rna", transcript_region, label="Selected RNA interval; endpoints unassigned")
     ivt_scene = deepcopy(ivt_template.state)
-    ivt_scene.strand("rna", transcript_region, at=template_region.span(handle.name)[0],
-                     label="Released RNA interval aligned to the copied DNA")
+    ivt_scene.strand("rna", transcript_region,
+                     label="Independent released RNA from the selected DNA template")
     ivt = graph.product("ivt_mixture", "T7 transcript products with residual DNA template",
                         MaterialKind.MOLECULAR, state=ivt_scene, inferred=True)
     graph.react("transcribe", "INFERRED — T7 copies a selected promoter-complete pre-PCR DNA product",
@@ -319,6 +351,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((platform.id, "submit_library", acquired.id), acquisition_source)
     graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Trim the adapter and 3′ poly(A), map the insert, and use the cDNA stop "
+                             "to identify the RNA interval just downstream of the crosslink."},
         limitation="The defining article reports single-end HiSeq 2500 at Novogene. "
                    "Protocol Exchange v1 also permits NextSeq 500. The selected index member, "
                    "acquired cycle count and sequencing-primer landing remain open.",
@@ -346,8 +380,9 @@ def protocol_graph():
         "steps 46–50 give the primer classes. Native full-copy occupancy remains open."))
     graph.add_source_item(SourceItem(
         "selected_sample_index", "Selected P5 index member",
-        "Published Methods give a five-base P5 index window. Supplementary Table 10 "
-        "is an assay-specific oligo list. The run assignment for this library remains open."))
+        "Published Methods give a five-base P5 index window. The GSM4094532 sample label "
+        "contains AACCC, a candidate sample index. Physical primer assignment and index-read "
+        "orientation remain open."))
     graph.add_source_item(SourceItem(
         "sequencing_acquisition", "Sequencing primer landing and acquired Read 1 cycles",
         "Published Methods identify single-end HiSeq 2500. GEO GSE137925 includes the "
@@ -357,24 +392,32 @@ def protocol_graph():
 
 
 def render_page():
-    from protocol_views import assemble_page
+    from page import table
+    from protocol_views import assemble_page, sequencing_limitation
 
     graph = protocol_graph()
+    plan = graph.sequencing["library_on_instrument"]
     return assemble_page(graph, [
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
+        "<h2>Sequencing readout</h2>",
+        table(("Read", "Reported use"), (("Read 1", plan.read_uses["Read 1"]),)),
+        sequencing_limitation(plan),
+        info(f'The <a href="{DDX4_SAMPLE}">Ddx4 single-oocyte deposit GSM4094532</a> includes '
+             'AACCC in its label. This supports a candidate five-base sample index. The '
+             'physical primer assignment and acquisition orientation remain open.'),
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
+        "<h2>Capture the crosslink-proximal cDNA boundary</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "tailed_cdna")),
+        "<details><summary>Full cDNA and sequencing library preparation</summary>",
         workflow_panel(workflow_from_protocol_graph(graph, "library_on_instrument")),
-        info(graph.sequencing["library_on_instrument"].limitation),
-        info("The published data workflow trims the adapter and the 3′ poly(A) tract "
-             "before mapping. GEO identifies Ddx4 single-oocyte replicate 1 as "
-             '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4094532">'
-             "GSM4094532 (SRX6895031)</a>."),
-        "<h2>Separate RNA and DNA concentration assays</h2>",
+        "</details>",
+        "<details><summary>Separate RNA and DNA concentration assays</summary>",
         workflow_panel(workflow_from_protocol_graph(
-            graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"})),
+            graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"}), reference=True),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "library_dna_measured", stop_steps={"sample_final_qc"})),
+            graph, "library_dna_measured", stop_steps={"sample_final_qc"}), reference=True),
+        "</details>",
         AnnotationSlot.AFTER_WORKFLOW,
         "</main>",
     ])
@@ -386,6 +429,10 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
+    check("Printed linker interval is complementary to the T7-RT primer's 3′ arm",
+          revcomp(LINKER_CONTACT), TRUSEQ_READ1)
+    check("Tailing receives a first strand retaining the four copied linker bases",
+          graph.materials["tailing_input"].state.strands["cdna"].segs[1].top, "NNNN")
     check("Streptavidin receives the transferred Protein A/G supernatant",
           graph.steps["capture_cdna"].inputs[0].material, "moved_supernatant")
     check("The capture supernatant is discarded", graph.terminals["capture_supernatant"].disposition,
@@ -394,12 +441,10 @@ def selftest():
           graph.steps["wash"].inputs[0].material, "captured_cdna")
     ivt = graph.materials["ivt_mixture"].state
     rna = ivt.strands["rna"]
-    coding = ivt.strands["top"]
+    coding = next(part for part in ivt.strands["top"].segs if part.name == "Copied source handle")
     copied_handle = rna.segs[0].top
-    offset = rna.col - coding.col
-    coding_interval = coding.text()[offset:offset + len(copied_handle)]
-    check("Displayed RNA handle aligns to its copied DNA interval",
-          (copied_handle, rna.partner), (coding_interval.replace("T", "U"), None))
+    check("Released RNA carries the coding handle as an independent strand",
+          (copied_handle, rna.partner), (coding.top.replace("T", "U"), None))
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     source = Source(sources_root() / HERE.parent.name / "source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
                     "https://doi.org/10.21203/rs.3.pex-1499/v1")

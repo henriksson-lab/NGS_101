@@ -9,7 +9,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from page import head,info
+from page import head,info,table
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -23,13 +23,21 @@ def cleanup(g,key,x,label,procedure,state=None,*,kind=K.MOLECULAR):
 
 def render_page():
     g=protocol_graph()
+    plan = g.sequencing['barcode_loading']
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),detail(),
-        info('The published barcode processing section places the UMI at Read 2 bases 17–26. '
-             'The linked deMULTIplex v1.0.2 documentation illustrates a configurable Read 1 '
-             'UMI and Read 2 tag. The original study run assignment remains open.'),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+        '<h2>Sequencing readout</h2>',
+        table(('Read', 'Use in the published Methods'),
+              [(read, plan.read_uses[read]) for read in plan.acquired_roles]),
+        info(f'The <a href="{DEMULTIPLEX_APRIL}">April 2019 deMULTIplex revision</a> already '
+             'extracts the v2 UMI at bases 17–26 of Read 1. The published Methods assign those '
+             'positions to Read 2. The exact study script and run assignment remain open.'),
+        '<h2>Sample-tag library from the separated barcode fraction</h2>',
+        info('Private incomplete source model. '+LIMIT),
+        workflow_panel(workflow_from_protocol_graph(g, 'barcode_loading', stop_steps={'size_partition'})),
+        '<details><summary>Full barcode and separate endogenous-library preparation</summary>',
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
+        detail(), '</details></main>'])
 
 def selftest():
     from checks import Check
@@ -48,6 +56,8 @@ import illumina as il
 TITLE='MULTI-seq — published supplemental protocol variant'
 NOTE='01_multi_seq.html'
 MAIN_PDF='https://gartnerlab.ucsf.edu/sites/pharm.ucsf.edu/files/2019-mcginnis-multiseq.pdf'
+DEMULTIPLEX_APRIL = ('https://github.com/chris-mcginnis-ucsf/MULTI-seq/blob/'
+                    '42b8ec9cca91eb51cc8535871bddeb6bf79be5c1/R/MULTIseq.Align.Suite.R#L227-L232')
 TENX_V2_PROCEDURE = (
     "10x Chromium Single Cell 3′ v2 CG00052 Rev. D, steps 1 and 2.1, "
     "historical kit-family reference; exact study revision unresolved"
@@ -375,8 +385,8 @@ def protocol_graph():
             'Read 2': 'Assign the sample tag from the first eight bases and collapse '
                       'duplicate UMIs using bases 17–26 in the published analysis.',
         },
-        limitation='The paper-linked '
-                   'deMULTIplex code available today takes its configurable UMI from Read 1. '
+        limitation='The April 11 2019 revision of the paper-linked deMULTIplex code uses '
+                   'Read 1 bases 17–26 for the v2 UMI. The printed Methods name Read 2. '
                    'SI step 39 permits barcode sequencing independently or alongside the '
                    'endogenous library. The selected pooling route, study code revision, '
                    'run register, index acquisition and occupied '
@@ -394,8 +404,8 @@ def protocol_graph():
         'revision, actual library oligos and complete native ligation/PCR contacts remain open.'))
     g.add_source_item(SourceItem(
         'barcode_read_register', 'Barcode sequencing allocation and original UMI read register',
-        'Published Barcode library pre-processing and the linked deMULTIplex code place the UMI '
-        'on different reads. The linked README records versioned API changes. The study revision, '
+        'Published Barcode library pre-processing and the April 11 2019 code each identify a '
+        'different mate for the v2 UMI. The exact study revision, '
         'pooling choice and actual index and read mask remain open.'))
     return g
 

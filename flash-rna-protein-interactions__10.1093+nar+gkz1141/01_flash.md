@@ -12,7 +12,7 @@ Three published originals inspected: PMC7026646 main76–126/150/170–176 and a
 
 🟢 Add1µlRNaseH37°C20min then54µlwater to75µl. Source174 describesRNAhybrid digestion leaving an intended first-DNA5′phosphate class; sourceRNA UMIs/indexes are copied intoDNA before the originalRNA segment is removed. Complete digestion/end distributions/off-products remain unassembled. Zymo150µlbindingbuffer/300µlethanol/elute6.5µl. Select6µlcDNAplus1µl10×CircLigaseIIbuffer/.5µl50mMMn/2µl5Mbetaine/.5µlCircLigaseII,60°C~16h,10µltotal. Select the qPCR-guided path:1µlcircleanalyticalaliquot and9µlproductionPCR; actualqPCR cycle decision remains unassigned. ProductionPCR lists20µl2×NEBNextQ5/1µl10µMP5/1µl10µMbarcodedP3/9µlcDNA/8µlwater. Do not silently repair its listed total. Source1.5×AMPure twice removes primers; Tris8/.1%Tweenelution, QubitDNAHS/BioanalyzerHS andpaired-endsequencing. Exact platform/cycles are unassigned in selectedsource scope. No gel purification or linearization is invented.
 
-🟢 An exact s-oligo example is `/5Phos/rNrNrCrArCrUrUrGrNrYrYrNrNAGATCGGAAGAGCGTCGT/iSp18/ACGTGTGCTCTTCCGATCT/3Phos/`. The input has13RNA residues, a nonnucleotideiSp18 spacer andDNA priming arms. Only the13bp stem nexttoRNA is source-compatible as a perfect localpair; the remaining5+6DNA residues around the spacer are not forcibly repaired into an18bp duplex. iSp18 is not18bases. Main86 calls an8-atom hexaethyleneglycol spacer, while main172/176 callsC18spacer; precise atom-count nomenclature is unassembled rather than silently normalized.
+🟢 An exact s-oligo example is `/5Phos/rNrNrCrArCrUrUrGrNrYrYrNrNAGATCGGAAGAGCGTCGT/iSp18/ACGTGTGCTCTTCCGATCT/3Phos/`. The input has13RNA residues, a nonnucleotideiSp18 spacer andDNA priming arms. Only the13bp stem nexttoRNA is source-compatible as a perfect localpair; the remaining5+6DNA residues around the spacer are not forcibly repaired into an18bp duplex. iSp18 is not18bases. The Methods call this an eight-atom spacer and elsewhere use C18; the order code and supplier identification below establish the modeled connector.
 
 🟢 Main172's generaldesign describes7randompositions flanking a6ntRNAindex. For the selectedXF1–8 pipeline, main150 instead distinguishes5N random-tag positions used forPCRdeduplication, twoRY-space semirandom positions that distinguish biologicalreplicates, and a6ntregular tag forpurificationcondition. The model preserves these scoped meanings rather than labelling all seven positions as one uniform UMI. ActualRNA/cDNA/read orientation and fullread cycles remain unassembled. TableS1s-oligosA/B carryYY/RR classes literally. Known410a/b are qPCR primers; they are not silently substituted for productionP5/P3 whose wholeorders are unassembled.
 
@@ -46,4 +46,13 @@ SRX4519265 and [SRR7657635](https://www.ncbi.nlm.nih.gov/sra/SRR7657635)
 give 75 archived bases for each mate with zero length standard deviation.
 The published Methods describe removing 13 bases at the 3′ end of the first
 mate downstream. Native sequencing primer geometry and cycle mask remain open.
+
+## Internal Spacer 18
+
+The published Methods identify Integrated DNA Technologies as the supplier.
+Supplementary Table S1 prints the supplier's internal Spacer 18 code, which
+identifies an 18-atom hexaethylene glycol spacer separating the nucleotide
+tracts. The schematic follows the order code and records the article's
+eight-atom description as a discrepancy.
+[IDT internal Spacer 18 catalogue](https://www.idtdna.com/site/Catalog/Modifications/Product/1393)
 This records one exact experiment within the selected XF2 branch. No reads were sampled.
