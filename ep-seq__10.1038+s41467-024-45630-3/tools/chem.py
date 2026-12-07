@@ -124,7 +124,15 @@ def protocol_graph():
         g.discard(gel_remainder, 'Gel material outside the collected fraction; exact fragment recovery unassigned.')
         part=cleanup(g,k+'_gel','Recover amplicons using the source gel DNA purification kit',selected_band)
         part=qc(g,k+'_quant','Source DNA concentration measurement; method and volume unassigned',part)
-        part=cleanup(g,k+'_dna_clean','Second purification with DNA Clean and Concentrator-5',part)
+        clean_reference = ('Zymo DNA Clean & Concentrator-5 manufacturer guide v1.2.1, p. 6, '
+                           'PCR products. Study kit revision and elution volume remain unassigned.')
+        for suffix, label in (
+            ('_dna_bind', 'INFERRED — bind the retained amplicons on the DNA cleanup column'),
+            ('_dna_wash', 'INFERRED — wash retained column DNA twice'),
+            ('_dna_clean', 'INFERRED — elute purified amplicons for indexing'),
+        ):
+            part = cleanup(g, k + suffix, label, part)
+            g.declare_reviewed_scope((k + suffix, k + suffix + '_condition'), clean_reference)
         part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),),
                     state=indexed_reference(part.state))
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))
@@ -160,7 +168,7 @@ def protocol_graph():
         g.declare_reviewed_scope(
             tuple(prefix + suffix for suffix in (
                 '_agarose', '_gel_select', '_gel', '_gel_condition', '_quant',
-                '_dna_clean', '_dna_clean_condition', '_index', '_pool_input')),
+                '_index', '_pool_input')),
             'Published PMC10902396 Methods line 206, gel recovery, concentration assessment, '
             'second purification and indexing before pooling; precise indexing stock remains open.')
     g.declare_reviewed_scope((lib.id,), run_source)

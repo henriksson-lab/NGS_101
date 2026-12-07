@@ -19,7 +19,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -149,11 +149,11 @@ def graph_for_target(target='5fC'):
         recovered.append(cleanup(g, k+'_precipitate', aqueous, 'Recover IP DNA by ethanol precipitation'))
     combined=g.product('combined','Combined fourIPrecoveries,unquantifiednativecytosines and molecularcarryover',K.MOLECULAR);g.react('combine','SourcecombinefourIPpreparations',S.POOL,tuple((x,R.TEMPLATE) for x in recovered),(combined,))
     control=g.product('bs_input','Sourcehalf pooledIPfortraditionalBS',K.MOLECULAR);cab=g.product('cab_input','Sourceotherhalf pooledIPforCAB',K.MOLECULAR);g.react('divide','SourceFigS1Adividetwohalves',S.SPLIT,((combined,R.TEMPLATE),),(control,cab))
-    if target=='5fC':cab=op(g,'protect',cab,'Source10mMO-ethylhydroxylamine/100mMMESpH5/37C4h',S.CHEMICAL_CONVERSION,reagent='SourceO-ethylhydroxylamine',product='Selected5fCprotectionadductclasses plus unprotectedDNA/othernativebases/reactioncompanions;noquantitativeyield claim')
+    if target=='5fC':cab=op(g,'protect',cab,'Source10mMO-ethylhydroxylamine/100mMMESpH5/37C4h',S.CHEMICAL_CONVERSION,reagent='SourceO-ethylhydroxylamine',product='Selected5fCprotectionadductclasses plus unprotectedDNA/othernativebases/reactioncompanions;noquantitativeyield claim',state=scene('Protected 5fC adduct class and other DNA; recovery unassigned'))
     else:
-        cab=op(g,'activate',cab,'Source20mMNHS/2mMEDC/75mMMESpH5/37C0.5h',S.CHEMICAL_CONVERSION,reagent='SourceEDC/NHS',product='Selectedactivated5caCclasses plus unreactedDNA/EDC/NHS/reactioncompanions')
+        cab=op(g,'activate',cab,'Source20mMNHS/2mMEDC/75mMMESpH5/37C0.5h',S.CHEMICAL_CONVERSION,reagent='SourceEDC/NHS',product='Selectedactivated5caCclasses plus unreactedDNA/EDC/NHS/reactioncompanions',state=scene('Activated 5caC and other DNA retained across buffer exchange'))
         cab=cleanup(g,'exchange',cab,'Sourcebufferexchange100mMphosphatepH7.5/150mMNaCl; exchangedfractionsphysical')
-        cab=op(g,'protect',cab,'Source10mM(4-aminomethyl)benzylazide37C1h',S.CHEMICAL_CONVERSION,reagent='Source(4-aminomethyl)benzylazide',product='Selected5caCprotectionconjugateclasses plus unprotectedDNA/nativeotherbases and reagents; no click-biotin capture invented')
+        cab=op(g,'protect',cab,'Source10mM(4-aminomethyl)benzylazide37C1h',S.CHEMICAL_CONVERSION,reagent='Source(4-aminomethyl)benzylazide',product='Selected5caCprotectionconjugateclasses plus unprotectedDNA/nativeotherbases and reagents; no click-biotin capture invented',state=scene('Protected 5caC conjugate class and other DNA; recovery unassigned'))
     cab=cleanup(g,'protect_cleanup',cab,'SourceZymoDNAClean&Concentrationcleanup')
     control=op(g,'traditional_bs',control,'SourceMethylCode traditionalbisulfite treatment',S.CHEMICAL_CONVERSION,reagent='SourceMethylCodekit; historicalinternals/cyclecountunreviewed',product='SelectedunprotectedC/fC/caC→U DNAclasses plus retained/unconvertednativebases/degradationremnants; exactkitfatesunassembled')
     cab=op(g,'cab_bs',cab,'SourceMethylCodeCABbisulfite;'+('sourceprogramruntwicefor5fC' if target=='5fC' else 'source5caCprogram'),S.CHEMICAL_CONVERSION,reagent='SourceMethylCodekit; no numericalconversion/yieldprediction',product='ProtectedtargetC-retaining classes plus unprotected/deaminatedU-DNA/degradationremnants; chemicaladductnotrawreportedTcall')

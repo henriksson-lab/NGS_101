@@ -92,15 +92,18 @@ def protocol_graph():
                                             (capture_reagent, InputRole.SELECTION)),
                 (retained, flowthrough))
     graph.discard(flowthrough, "Outside the selected sequencing fractions.")
-    wash_reagent = graph.input("salt_washes", "300 mM then two 400 mM NaCl washes", MaterialKind.CONDITION)
-    washed = graph.product("washed_beads", "Washed capture beads", MaterialKind.MOLECULAR,
-                           state=state("DNA retained after washes"))
-    waste = graph.product("wash_fraction", "Early wash fractions", MaterialKind.WASTE)
-    graph.react("wash", "Wash away material before collecting the sequencing eluates",
-                StepKind.CLEANUP, ((retained, InputRole.TEMPLATE), (wash_reagent, InputRole.CONDITION)),
-                (washed, waste))
-    graph.discard(waste, "The selected method sequences the three later eluates.")
-    retained = washed
+    for wash, salt in enumerate((300, 400, 400), start=1):
+        reagent = graph.input(f"wash_{wash}_salt", f"Binding buffer with {salt} mM NaCl",
+                              MaterialKind.CONDITION)
+        washed = graph.product(f"wash_{wash}_beads", f"Capture beads retained after wash {wash}",
+                               MaterialKind.MOLECULAR, state=retained.state)
+        waste = graph.product(f"wash_{wash}_liquid", f"Separated wash {wash} supernatant",
+                              MaterialKind.WASTE)
+        graph.react(f"wash_{wash}", f"Separate the {salt} mM NaCl wash from the capture beads",
+                    StepKind.CLEANUP, ((retained, InputRole.TEMPLATE), (reagent, InputRole.CONDITION)),
+                    (washed, waste), changes_molecule=False)
+        graph.discard(waste, "Early wash excluded from the three sequencing eluates.")
+        retained = washed
     for name, salt in FRACTIONS:
         label = name.upper()
         eluent = graph.input(name + "_salt", f"{salt} mM NaCl elution", MaterialKind.CONDITION)
@@ -113,7 +116,7 @@ def protocol_graph():
                     (eluate, beads))
         retained = beads
         column = graph.input(name + "_column", "QIAquick purification", MaterialKind.SELECTION)
-        purified = graph.product(name + "_purified", f"Purified {label} eluate",
+        purified = graph.product(name + "_purified", f"100 µL QIAquick eluate from the {label} liquid fraction",
                                  MaterialKind.MOLECULAR, state=eluate.state)
         removed = graph.product(name + "_removed", f"Removed {label} column fraction", MaterialKind.WASTE)
         graph.react(name + "_purify", f"Purify the {label} eluate separately", StepKind.CLEANUP,
@@ -267,7 +270,8 @@ def protocol_graph():
                                      "Unallocated balance stays outside the library aliquot."))
     graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED, "Any final bead-retained material."))
     graph.declare_reviewed_scope(
-        ('capture_reagent', 'capture', 'salt_washes', 'wash'),
+        ('capture_reagent', 'capture', *(key for wash in range(1, 4)
+                                         for key in (f'wash_{wash}_salt', f'wash_{wash}'))),
         SOURCE + ', Figure 1 and §3.2, capture and standard wash series')
     for name, _ in FRACTIONS:
         graph.declare_reviewed_scope(

@@ -336,7 +336,17 @@ def graph_for_cleanup(short_fragments=None):
                              initial_qc_source)
     x = retained
     x=digest(g,'digest1',x)
-    x=cleanup(g,'clean1',x,'Source1.8xAMPure;42ulwater elution thenconcentrate20ul')
+    x = cleanup(g, 'clean1', x, 'Recover the first digested library with 1.8× AMPure and elute in 42 µL water')
+    depletion_source = 'Published PMC6280763 Methods lines 189–195, first carrier depletion'
+    concentrator = g.input('first_carrier_concentrator', 'Centrifugal concentrator',
+                           K.CONDITION, source=depletion_source)
+    concentrated = g.product('first_carrier_concentrated', 'Recovered library concentrated to 20 µL',
+                             K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+    g.react('concentrate_clean1', 'Concentrate the first depleted eluate before allocation',
+            S.GENERIC, ((x, R.TEMPLATE), (concentrator, R.CONDITION)), (concentrated,),
+            changes_molecule=False, source=depletion_source)
+    g.declare_reviewed_scope((concentrator.id, 'concentrate_clean1'), depletion_source)
+    x = concentrated
     # Separate diagnostic reactions; never place all three primers in one tube.
     prod=g.product('pcr_input','Source18ul production DNA allocated to100ul amplification',K.MOLECULAR,state=x.state)
     sample=g.product('qpcr_input','Source analytical DNA allocation;1ul per qPCR, whole-library and carrier-selective assays; technical replicates/scaling unassigned',K.QC)
@@ -398,7 +408,18 @@ def graph_for_cleanup(short_fragments=None):
     g.mark_terminal(Terminal(qc_spent.id,Disposition.QC,'Separate sizing aliquot.'))
     x=production
     if short_fragments is True:
-        x=cleanup(g,'optional_size',x,'SourcepositiveQC branch:adjust30ul/add0.8xAMPure;42ulelution thenconcentrate12ul', measurement)
+        x = cleanup(g, 'optional_size', x,
+                    'Adjust to 30 µL, select with 0.8× AMPure, and elute in 42 µL water', measurement)
+        sizing_source = 'Published PMC6280763 Methods line 197, optional size selection'
+        concentrator = g.input('optional_size_concentrator', 'Centrifugal concentrator',
+                               K.CONDITION, source=sizing_source)
+        concentrated = g.product('optional_size_concentrated', 'Selected DNA concentrated to 12 µL',
+                                 K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+        g.react('concentrate_optional_size', 'Concentrate the recovered eluate before repeat sizing',
+                S.GENERIC, ((x, R.TEMPLATE), (concentrator, R.CONDITION)), (concentrated,),
+                changes_molecule=False, source=sizing_source)
+        g.declare_reviewed_scope((concentrator.id, 'concentrate_optional_size'), sizing_source)
+        x = concentrated
         x=diagnostic(g,'repeat_bioanalyzer',x,'Source repeatBioanalyzer analytical aliquot after optional size selection')
     elif short_fragments is None:
         x=opaque(g,'optional_size',x,'Source conditional0.8xAMPure/repeatBioanalyzer if<300bp DNA present; actual QC outcome and intervening fractions unassigned', measurement)

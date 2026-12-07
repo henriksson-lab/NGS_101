@@ -270,19 +270,24 @@ def protocol_graph():
             ((pooled,R.TEMPLATE),),parts,changes_molecule=False)
     libraries=[]
     for name,start,ab in zip(names,parts,('5ulAbcam1791','1ulMillipore07-473','2ulActiveMotif39133','5ulMillipore07-449')):
-        b.x=start;b.op(name+'_ab','Source '+ab+' overnight4C',S.BINDING,(b.stock(name+'_abstock','Actual antibody '+ab,K.MOLECULAR,R.STRUCTURAL),b.cond(name+'_abcond','Rotate overnight4C')))
-        bound=g.product(name+'_bound','Actual ProteinG retained fraction, occupancy/carryover unassigned',K.MOLECULAR);flow=g.product(name+'_flow','Actual nonretained fraction',K.WASTE)
+        b.x = start
+        b.op(name+'_ab', 'Source '+ab+' overnight4C', S.BINDING,
+             (b.stock(name+'_abstock','Actual antibody '+ab,K.MOLECULAR,R.STRUCTURAL),
+              b.cond(name+'_abcond','Rotate overnight4C')), state=start.state)
+        bound=g.product(name+'_bound','Actual ProteinG retained fraction, occupancy/carryover unassigned',K.MOLECULAR,state=b.x.state);flow=g.product(name+'_flow','Actual nonretained fraction',K.WASTE)
         g.react(name+'_capture','25ulProteinG Dynabeads2–4h4C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock(name+'_beads','Actual25ulProteinG',K.SELECTION,R.SELECTION)),(bound,flow));g.discard(flow,'Source magnetic nonretained fraction');b.x=bound
-        b.clean(name+'_wash', 'Wash twice with 200 µL RIPA buffer')
-        b.clean(name+'_high_salt_wash', 'Wash with 200 µL RIPA buffer containing 360 mM NaCl')
-        b.clean(name+'_licl_wash', 'Wash with 200 µL buffer containing 250 mM LiCl')
-        b.clean(name+'_te_wash', 'Wash with 200 µL TE buffer before elution')
+        b.clean(name+'_wash', 'Wash twice with 200 µL RIPA buffer', state=b.x.state)
+        b.clean(name+'_high_salt_wash', 'Wash with 200 µL RIPA buffer containing 360 mM NaCl', state=b.x.state)
+        b.clean(name+'_licl_wash', 'Wash with 200 µL buffer containing 250 mM LiCl', state=b.x.state)
+        b.clean(name+'_te_wash', 'Wash with 200 µL TE buffer before elution', state=b.x.state)
         b.op(name+'_elute', 'Treat the washed beads with Proteinase K at 62 °C for 1 h',
              S.DEPROTEINIZATION,
              (b.stock(name+'_pk', '0.25 mg/mL Proteinase K'),
               b.cond(name+'_elution', '10 mM Tris pH 8, 1 mM EDTA, 0.1% SDS, 300 mM NaCl')),
-             product='DNA released into elution buffer with residual bead material')
-        eluate = g.product(name+'_eluate', 'Recovered ChIP DNA eluate', K.MOLECULAR)
+             product='DNA released into elution buffer with residual bead material',
+             state=b.x.state)
+        eluate = g.product(name+'_eluate', 'Recovered ChIP DNA eluate',
+                           K.MOLECULAR, state=b.x.state)
         bead_residue = g.product(name+'_bead_residue', 'Residual Protein G bead fraction', K.MOLECULAR)
         g.react(name+'_recover_eluate', 'Recover the DNA eluate for SPRI cleanup',
                 S.CLEANUP, ((b.x, R.TEMPLATE),), (eluate, bead_residue),
@@ -290,7 +295,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(bead_residue.id, Disposition.UNRESOLVED,
                                  'Later fate of the residual bead fraction is unresolved.'))
         b.x = eluate
-        b.clean(name+'_dna','1xSPRI >100bp')
+        b.clean(name+'_dna','1xSPRI >100bp', state=eluate.state)
         transcript = t7_transcript_reference()
         transcript.strand('other material', [Segment('Residual IVT material',
                           '[DNA templates and reaction companions]', placeholder=True)])

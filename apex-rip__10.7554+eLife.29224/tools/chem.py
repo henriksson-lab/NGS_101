@@ -231,14 +231,21 @@ def protocol_graph():
     g.react('capture', 'Capture biotinylated complexes on streptavidin beads', S.AFFINITY_CAPTURE,
             ((rest, R.TEMPLATE), (bead, R.SELECTION)), (captured, flowthrough), source=capture_source)
     g.discard(flowthrough, 'Flow-through outside the retained bead fraction.')
-    bound = clean(g, 'wash_capture', captured,
-                  'Wash captured beads with the eight reported buffers, ending in TE',
-                  retained='Washed bead-bound complexes with possible carryover',
-                  source=capture_source)
+    wash_buffers = ('RIPA with Trolox and ascorbate', 'RIPA without radical quenchers',
+                    'high-salt buffer', 'urea buffer', 'RIPA', '1:1 RIPA:NLB', 'NLB', 'TE')
+    bound = captured
+    for number, buffer in enumerate(wash_buffers, start=1):
+        key = 'wash_capture' if number == len(wash_buffers) else f'wash_capture_{number}'
+        bound = clean(g, key, bound, f'Wash with {buffer} ({number} of {len(wash_buffers)})',
+                      retained='Retained bead-bound complexes with possible carryover',
+                      source=capture_source)
+        g.declare_reviewed_scope((key, f'{key}_condition'), capture_source)
     current=op(g,'proteolyze',bound,'ProteinaseK200µg42°C1h/55°C1h in sarcosidebuffer',S.DEPROTEINIZATION,reagent='source ProteinaseK',catalyst=True,product='Released RNA-containing mixture with possible crosslinked peptide remnants/protein fragments/beads; no direct transfer of proteinbiotin to RNA asserted')
-    current=clean(g,'rna_clean1',current,'Source RNACleanXP purification')
+    current=clean(g,'rna_clean1',current,'Clean released RNA with RNAClean XP; elute in water',
+                  retained='85 µL RNA eluate for DNase treatment', source=capture_source)
     current=op(g,'dnase',current,'RQ1RNase-freeDNaseI5U37°C30min',S.DIGESTION,reagent='source DNaseI',catalyst=True,product='RNApreparation with DNA-digestion fragments retained until cleanup')
-    current=clean(g,'rna_clean2',current,'Source RNACleanXP cleanup after DNase')
+    current=clean(g,'rna_clean2',current,'Clean the DNase-treated RNA with RNAClean XP; elute in water',
+                  retained='30 µL RNA eluate for library workup and QC', source=capture_source)
     sizing_source = 'Published eLife v1, Methods Part III, Ribo-Zero and RNA library preparation'
     qa = g.product('rna_qa', 'Analytical RNA contribution; amount unassigned', K.QC)
     stock = g.product('rna_qa_stock', 'RNA stock after analytical allocation', K.MOLECULAR)
@@ -358,7 +365,7 @@ def protocol_graph():
         read_lengths={'Read 1':50,'Read 2':50},
         limitation='Study HiSeq 2500 rapid paired-end 50 with index acquisition. The kit has a six-base sample index. '
                    'The number of index cycles and the run-primer contacts remain open.'))
-    g.declare_reviewed_scope(('cells','bp_stock','bp_conditions','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','wash_capture_condition','wash_capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','rapid_run_lanes','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','bp_stock','bp_conditions','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','rapid_run_lanes','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('post_qa_library', 'pool_aliquot', 'loaded_pool'),
                              'Published Methods Part III; indexed RNA libraries feed analytical QA, '
                              'equimolar pooling and PE50 followed by index acquisition.')

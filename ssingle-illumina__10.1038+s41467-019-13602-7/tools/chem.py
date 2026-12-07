@@ -434,7 +434,16 @@ def protocol_graph():
                           'The P7T12 dT tract pairs to dA copied from the preceding linear-amplification oligo’s deoxy-T block. '
                           'The VN register and whole-library geometry remain open.',
                           p7t12_contact(first.state.strands['candidate first copy'].segs, p7_tail)))
-    library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)
+    recovered_regions = Scene()
+    for name in ('retained first daughter', 'candidate second copy'):
+        strand = amplified.state.strands[name]
+        recovered_regions.strand(name, strand.segs,
+                                 label='INFERRED — regional copy in the recovered library eluate')
+    recovered_regions.note('retained first daughter',
+                           'The PCR products supply the retained library. Recovery of original, '
+                           'incomplete and other DNA classes remains unassigned.')
+    library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',
+                    amplified,recovered_regions,kind=K.LIBRARY)
     aliquot = g.product('library_qa_aliquot', 'Analytical fraction of the final library eluate',
                         K.MOLECULAR, state=library.state)
     stock = g.product('library_stock', 'Library stock retained after analytical allocation',

@@ -6638,3 +6638,12 @@ Check the source used by the selected experimental route and separate its
 local exceptions from vendor defaults. Fix source-qualified geometry or
 physical handoffs where the original establishes them. Record the concrete
 access, applicability or sample-assignment limit for partial results.
+
+### Checkpoint 12300 verify cleanup and neutralization interfaces
+
+Prioritize compound placeholder steps and unresolved transitions where the
+paper gives a definite wash, neutralization, separation or transfer.
+Identify whether the step changes the retained molecule, changes its
+mixture, or allocates a different physical fraction. Carry known geometry
+through compatible operations and leave the unsupported conversion or
+composition as a specific remaining limit.

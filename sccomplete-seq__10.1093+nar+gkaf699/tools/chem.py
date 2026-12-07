@@ -109,36 +109,73 @@ def small_library_product():
     ], label='INFERRED — representative amplicon bounded by the Table S2 primers')
 
 def deplete_ribosomal_cdna(builder, branch):
-    """Follow the Bio-Rad kit workflow across the study's parallel reactions."""
+    # Keep each parallel reaction separate through the kit's serial depletion rounds.
     graph = builder.g
-    builder.aliquot(
+    source = ('Published PMC12276002 JATS line 83; Bio-Rad SEQuoia 10000132295 Ver B '
+              'pp. 2–4, first and second depletion, amplification and postamplification cleanup')
+    allocated = builder.aliquot(
         branch + "_deplete_input", "Select 50 ng for two parallel SEQuoia reactions",
         "Selected indexed cDNA library", "Untransferred indexed cDNA library",
     )
-    for cycle in (1, 2):
-        prefix = f"{branch}_deplete_round{cycle}"
-        probes = builder.stock(prefix + "_probes", "SEQuoia biotinylated rRNA-cDNA probe mix", K.OLIGO)
-        mix = builder.cat(prefix + "_hyb_mix", "SEQuoia Amplification Mix used for hybridization")
-        hybrids = builder.op(
-            prefix + "_hybridize", f"Hybridize depletion probes, round {cycle}",
-            S.HYBRIDIZATION, (probes, mix),
-            product="Indexed library with probe-bound rRNA-derived cDNA in the reaction",
-            state=builder.x.state,
-        )
-        beads = builder.stock(prefix + "_beads", "Streptavidin-coated Purification Beads",
-                              K.SELECTION, R.SELECTION)
-        flowthrough = graph.product(prefix + "_supernatant", "Supernatant retained from the bead capture",
-                                    K.MOLECULAR, state=hybrids.state)
-        captured = graph.product(prefix + "_bead_fraction", "Beads with probe-bound cDNA", K.WASTE)
-        graph.react(prefix + "_capture", f"Capture biotin–cDNA hybrids, round {cycle}",
-                    S.AFFINITY_CAPTURE, ((hybrids, R.TEMPLATE), beads), (flowthrough, captured))
-        graph.discard(captured, "Separated bead-bound fraction in the Bio-Rad kit procedure.")
-        builder.x = flowthrough
-
-    builder.pcr(branch + "_deplete_pcr",
-                "Amplify the retained supernatants with the SEQuoia reagent set",
-                None, None, product="Amplified library from the retained supernatants")
-    builder.clean(branch + "_deplete_cleanup", "Recover amplified depleted library after SPRISelect cleanup")
+    inputs = tuple(graph.product(
+        branch + f'_deplete_reaction_{number}', f'SEQuoia reaction {number} input; amount unassigned',
+        K.MOLECULAR, state=allocated.state) for number in (1, 2))
+    parallel = branch + '_deplete_parallel'
+    graph.react(parallel, 'Allocate distinct input aliquots to the two depletion reactions',
+                S.SPLIT, ((allocated, R.TEMPLATE),), inputs, changes_molecule=False, source=source)
+    graph.declare_reviewed_scope((branch + '_deplete_input', parallel), source)
+    outputs = []
+    for number, material in enumerate(inputs, 1):
+        builder.x = material
+        key = branch + ('_deplete' if number == 1 else '_deplete_parallel2')
+        for cycle in (1, 2):
+            prefix = f"{key}_round{cycle}"
+            probes = builder.stock(prefix + "_probes", "SEQuoia biotinylated rRNA-cDNA probes", K.OLIGO)
+            mix = builder.stock(prefix + "_hyb_mix", "SEQuoia Amplification Mix for hybridization")
+            hybrids = builder.op(
+                prefix + "_hybridize", f"Hybridize depletion probes, round {cycle}",
+                S.HYBRIDIZATION, (probes, mix),
+                product="Indexed library with probe-bound rRNA-derived cDNA in the reaction",
+                state=builder.x.state, source=source)
+            beads = builder.stock(prefix + "_beads", "Streptavidin-coated Purification Beads",
+                                  K.SELECTION, R.SELECTION)
+            flowthrough = graph.product(prefix + "_supernatant", "Supernatant retained from the bead capture",
+                                        K.MOLECULAR, state=hybrids.state)
+            captured = graph.product(prefix + "_bead_fraction", "Beads with probe-bound cDNA", K.WASTE)
+            graph.react(prefix + "_capture", f"Capture biotin–cDNA hybrids, round {cycle}",
+                        S.AFFINITY_CAPTURE, ((hybrids, R.TEMPLATE), beads), (flowthrough, captured),
+                        source=source)
+            graph.discard(captured, "Separated bead-bound fraction in the Bio-Rad kit procedure.")
+            graph.declare_reviewed_scope((probes[0].id, mix[0].id, beads[0].id,
+                                          prefix + "_hybridize", prefix + "_capture"), source)
+            builder.x = flowthrough
+        kit_mix = builder.cat(key + '_mix', 'Catalytic contribution of the SEQuoia Amplification Mix')
+        primer_stock = graph.input(key + '_primer_stock', 'SEQuoia Primers stock', K.MOLECULAR)
+        primer_pair = tuple(graph.product(key + suffix, label, K.OLIGO) for suffix, label in (
+            ('_f', 'Forward contribution of the SEQuoia Primers stock'),
+            ('_r', 'Reverse contribution of the SEQuoia Primers stock')))
+        primer_inventory = key + '_primer_inventory'
+        graph.react(primer_inventory, 'Identify the two co-present primer contributions',
+                    S.GENERIC, ((primer_stock, R.TEMPLATE),), primer_pair,
+                    changes_molecule=False, source=source)
+        builder.op(key + '_pcr', 'Amplify this reaction’s retained second-depletion supernatant',
+                   S.PCR, (kit_mix, *((primer, R.STRUCTURAL) for primer in primer_pair)), source=source,
+                   geometry=PCRGeometry.unavailable(builder.x.state,
+                       reason='The SEQuoia manual gives the primer stock but leaves the study contacts open.'),
+                   state=builder.x.state)
+        builder.clean(key + '_cleanup', 'Recover this amplified depleted aliquot after SPRISelect cleanup')
+        graph.declare_reviewed_scope(
+            (kit_mix[0].id, primer_stock.id, primer_inventory, key + '_pcr',
+             key + '_cleanup_condition', key + '_cleanup'), source)
+        outputs.append(builder.x)
+    cohort = graph.product(branch + '_depleted_stock', 'Recovered depleted library contributions; combination point open',
+                           K.MOLECULAR, state=outputs[0].state)
+    collection = branch + '_depletion_outputs'
+    graph.react(collection, 'Track both recovered depletion reactions for this library fraction',
+                S.GENERIC, tuple((stock, R.TEMPLATE) for stock in outputs), (cohort,),
+                changes_molecule=False, source=source)
+    graph.declare_reviewed_scope((collection,), source)
+    builder.x = cohort
 
 
 def protocol_graph():

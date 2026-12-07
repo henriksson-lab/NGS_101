@@ -414,8 +414,15 @@ def protocol_graph():
     b.op('xt_tagment', 'Tagment the selected native cDNA using the named Nextera XT mix',
          S.TAGMENTATION, (*loaded, b.cond('xt_buffer','Source Tagment DNA buffer')),
          product='Tagmented cDNA and co-present reagent mixture', state=tag_view)
-    b.op('xt_stop', 'Stop the Nextera XT reaction with the reported neutralization buffer',
-         S.QUENCHING, (b.cond('xt_nt','Source NT buffer'),), state=b.x.state)
+    xt_source = 'Published-associated STAR Methods, PMC13509204 JATS line 284, RNA library generation'
+    nt = g.input('xt_nt', '5 µL Nextera XT neutralization buffer, 5 min at room temperature',
+                 K.CONDITION, source=xt_source)
+    stopped = g.product('xt_stop_product', 'Neutralized tagmentation mixture retained for indexing',
+                        K.MOLECULAR, state=b.x.state, inferred=True)
+    g.react('xt_stop', 'Stop tagmentation and retain the whole mixture for indexing',
+            S.QUENCHING, ((b.x, R.TEMPLATE), (nt, R.CONDITION)), (stopped,),
+            changes_molecule=False, source=xt_source)
+    b.x = stopped
     xt_primers = mix(b, 'xt_pcr_mix', 'One published 25 µL XT PCR mixture', [
         ('enzyme', K.CATALYST, R.CATALYST, 'DNA polymerase carried in 15 µL PCR master mix'),
         ('nt', K.MOLECULAR, R.STRUCTURAL, 'Nucleotides carried in the same PCR master mix'),
@@ -426,7 +433,6 @@ def protocol_graph():
         "n50x": indexed_primer_scene("N50X", "rna"),
         "n70x": indexed_primer_scene("N70X", "rna"),
     })
-    xt_source = 'Published-associated STAR Methods, PMC13509204 JATS line 284, RNA library generation'
     xt_program = g.input(
         'xt_index_program', '95 °C for 30 s, then 12 cycles with 95 °C for 10 s, '
         '55 °C for 30 s and 72 °C for 30 s. The source also gives a 5 min 72 °C hold.',

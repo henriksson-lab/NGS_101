@@ -226,13 +226,23 @@ def protocol_graph():
     b.op('end_process','SourcefurtherprocessedRNA5P/3OHclass, exactenzymesunassembled',inputs=(b.stock('end_stock','Actualsourceendprocessingmolecularreagentstock; identity/orderinginternalchemistryunassembled, noinventedPNK'),),state=source_rna_end(),product='Sourceend-processedRNAmixture withintended5P/3OHclass; fullsubstrates/residualendsunassembled')
     b.op('pk_digest', 'Digest RNA-associated proteins with proteinase K',
          S.DEPROTEINIZATION, (b.cat('pk', 'Source proteinase K; dose and conditions unassigned'),),
-         product='RNA, protein digestion products and other material before extraction')
+         product='RNA, protein digestion products and other material before extraction',
+         state=b.x.state)
+    wash_condition = g.input('post_pk_wash_buffer', 'Reported wash; exact stock and schedule unassigned',
+                             K.CONDITION, source=AUTHORITY)
+    washed = g.product('washed_rna_preparation', 'Washed RNA preparation before extraction',
+                       K.MOLECULAR, state=b.x.state)
+    wash_fractions = g.product('post_pk_washes', 'Separated wash material', K.WASTE)
+    g.react('post_pk_wash', 'Wash the RNA after proteinase K treatment', S.CLEANUP,
+            ((b.x, R.TEMPLATE), (wash_condition, R.CONDITION)), (washed, wash_fractions),
+            changes_molecule=False, source=AUTHORITY)
+    g.discard(wash_fractions, 'Separated wash material; RNA losses and remaining peptides unassigned.')
     kept = g.product('released_rna', 'RNA recovered with TRIzol; residual peptide and end '
-                     'distributions unassigned', K.MOLECULAR, state=source_rna_end())
-    residue = g.product('workup_other', 'Nonretained wash and extraction fractions', K.MOLECULAR)
-    g.react('pk_rna_workup', 'Wash and extract RNA with TRIzol after protein digestion',
-            S.CLEANUP, ((b.x, R.TEMPLATE),
-                        b.stock('trizol', 'Source TRIzol workup; exact wash schedule unassigned',
+                     'distributions unassigned', K.MOLECULAR, state=washed.state)
+    residue = g.product('workup_other', 'Nonretained TRIzol extraction fractions', K.MOLECULAR)
+    g.react('pk_rna_workup', 'Extract the washed RNA with TRIzol',
+            S.CLEANUP, ((washed, R.TEMPLATE),
+                        b.stock('trizol', 'Source TRIzol extraction; recovery conditions unassigned',
                                 K.SELECTION, R.SELECTION)), (kept, residue))
     g.mark_terminal(Terminal(residue.id, Disposition.UNRESOLVED, 'Other workup fractions'))
     b.x = kept
@@ -244,7 +254,7 @@ def protocol_graph():
         ('four_su', 'label_conditions', 'label_4su', 'rna_extract_stock', 'extract_rna',
          'oligodt_beads', 'polya_capture', 'mrna_recovery_stock', 'mrna_recover',
          'anti_m6a', 'ip_conditions', 'm6a_ip', 'uv_365', 'uv', 't1', 'rnase_t1',
-         'end_stock', 'end_process', 'pk', 'pk_digest', 'trizol', 'pk_rna_workup'),
+         'end_stock', 'end_process', 'pk', 'pk_digest', wash_condition.id, 'post_pk_wash', 'trizol', 'pk_rna_workup'),
         'Published PA-m6A-seq pp. 1587–1588, Scheme 1 and human HeLa method, corroborated '
         'by PMC4396828 lines 141–150. The source supplies order, intended RNA ends and kit family.',
     )

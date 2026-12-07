@@ -309,6 +309,10 @@ def preparation_graph(branch='b'):
                 'Published PMC7596052 JATS lines 168–170, separate P1 and P2 recovery, '
                 'Covaris shearing and ten-cycle TruSeq LT PCR. Exact stock orders remain open.')
     else:
+        wash_source = 'Published PMC7596052 JATS line 174 and Figure 3A, eTIPb pre-blunting wash'
+        b.cleanup('test200_wash', 'Wash the immunocaptured bead fraction with TEST-200',
+                  state=b.x.state)
+        g.declare_reviewed_scope(('test200_wash', 'test200_wash_conditions'), wash_source)
         insert = Construct([Segment('Topo II-associated DNA interior', 'X' * 24, placeholder=True)])
         blunt = Scene.duplex(list(insert), label='Representative blunt on-bead DNA fragment')
         b.op('blunt','SourceT4DNApolymerasebluntingofshearedends',ports=(b.cat('blunt_t4pol','ActualT4DNApolymerase'),b.inp('blunt_conditions','Sourcebluntingconditions/dosesunassembled')),kind=S.END_REPAIR,state=blunt)

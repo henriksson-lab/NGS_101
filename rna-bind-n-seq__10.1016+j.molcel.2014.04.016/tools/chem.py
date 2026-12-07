@@ -39,7 +39,7 @@ def join(g,key,inputs,label,kind=S.BINDING,state=None):
     g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),reason='Actual main reports RNA-to-DNA copying/amplification; complete primer, enzyme/nucleotide inventory and molecule geometry remain in unread SI.' if kind is S.MAGIC else '');return y
 
 def split(g,key,x,labels):
-    out=[g.product(key+'_'+str(i+1),label,K.MOLECULAR) for i,label in enumerate(labels)]
+    out=[g.product(key+'_'+str(i+1),label,K.MOLECULAR,state=x.state) for i,label in enumerate(labels)]
     g.react(key,'Physical source allocation;amounts explicit only where inspected',S.SPLIT,((x,R.TEMPLATE),),tuple(out));return out
 
 def render_page():
@@ -180,8 +180,8 @@ def protein_graph(protein_present=True):
     if protein_present:
         p=g.input('protein','SourceCELF1 purified afterGST-SBPexpression/GSTcleavage;SBPcaptureassociationnoncovalent',K.MOLECULAR)
         p=op('equilibrate',p,'Sourceproteinconditionequilibrated30minRT;concentrationunassigned',extra=((buffer,R.STRUCTURAL),))
-        x=join(g,'bind',(selected,p,inhibitor),'SourceRNA1µM+40USuperasin,1hRT;sourceCELF1route,notRBFOX37°Ccondition')
-    else:x=op('bind',selected,'Sourcezeroproteincontrolcondition;RNA1µM/1hRT plusbuffer/inhibitor,notfictionalproteininput',extra=((inhibitor,R.STRUCTURAL),(buffer,R.STRUCTURAL)))
+        x=join(g,'bind',(selected,p,inhibitor),'SourceRNA1µM+40USuperasin,1hRT;sourceCELF1route,notRBFOX37°Ccondition', state=selected.state)
+    else:x=op('bind',selected,'Sourcezeroproteincontrolcondition;RNA1µM/1hRT plusbuffer/inhibitor,notfictionalproteininput',extra=((inhibitor,R.STRUCTURAL),(buffer,R.STRUCTURAL)), state=selected.state)
     bead_stock = g.input('streptavidin', 'Streptavidin magnetic bead stock', K.MOLECULAR)
     washed_beads = clean('prepare_beads', bead_stock, 'Wash the streptavidin beads three times')
     bead_buffer = g.input('bead_binding_buffer', 'Binding buffer for bead equilibration', K.CONDITION)
@@ -190,20 +190,20 @@ def protein_graph(protein_present=True):
     g.react('equilibrate_beads', 'Equilibrate the cleaned beads in binding buffer for capture',
             S.GENERIC, ((washed_beads, R.TEMPLATE), (bead_buffer, R.CONDITION)), (beads,),
             changes_molecule=False, source=SOURCE)
-    x=join(g,'capture',(x,beads),'Source1hSBPprotein/RNAcapture or zero-proteinbackgroundcondition')
+    x=join(g,'capture',(x,beads),'Source1hSBPprotein/RNAcapture or zero-proteinbackgroundcondition', state=x.state)
     bound = g.product('collected_capture_beads', 'Collected streptavidin beads with retained material',
-                      K.MOLECULAR)
+                      K.MOLECULAR, state=x.state)
     unbound = g.product('capture_unbound', 'Capture liquid containing unbound RNA', K.WASTE)
     g.react('remove_unbound', 'Collect the beads and remove the unbound RNA fraction',
             S.CLEANUP, ((x, R.TEMPLATE),), (bound, unbound), source=SOURCE)
     g.discard(unbound, 'Source removes the unbound fraction before washing the retained beads.')
-    x = clean('wash', bound, 'Wash the collected beads once with 1 mL of wash buffer')
+    x = clean('wash', bound, 'Wash the collected beads once with 1 mL of wash buffer', state=bound.state)
     hc=g.input('heat_condition','Source70C10min elution conditions',K.CONDITION)
-    x=op('heat',x,'Source70°C10min100µL10mMTrispH7/1mMEDTA/1%SDSelution;beads/denaturedprotein/reagentsremainuntilcollection','Actual100ulTris/EDTA/SDS elution contribution',kind=S.THERMAL_TREATMENT,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,extra=((hc,R.CONDITION),))
-    y=g.product('eluate','Sourcecollectedelutedmaterial containingRNA andpossibleprotein/remnants;notyetextracted',K.MOLECULAR);rest=g.product('bead_remainder','Residualbeads/liquid/unreleasedmaterial;sourcecollectionseparatesfromeluate',K.MOLECULAR)
+    x=op('heat',x,'Source70°C10min100µL10mMTrispH7/1mMEDTA/1%SDSelution;beads/denaturedprotein/reagentsremainuntilcollection','Actual100ulTris/EDTA/SDS elution contribution',kind=S.THERMAL_TREATMENT,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,extra=((hc,R.CONDITION),), state=x.state)
+    y=g.product('eluate','Sourcecollectedelutedmaterial containingRNA andpossibleprotein/remnants;notyetextracted',K.MOLECULAR,state=x.state);rest=g.product('bead_remainder','Residualbeads/liquid/unreleasedmaterial;sourcecollectionseparatesfromeluate',K.MOLECULAR)
     g.react('collect','Source physically collectelutedmaterial',S.CLEANUP,((x,R.TEMPLATE),),(y,rest));g.terminals[rest.id]=Terminal(rest.id,Disposition.UNRESOLVED,'Residualfractionnotautomaticallydestroyedorsequenced.')
-    x=clean('rna_extract',y,'Phenol/chloroform extraction of the collected eluate')
-    x=clean('rna_precipitate',x,'Ethanol precipitation of extracted RNA')
+    x=clean('rna_extract',y,'Recover aqueous RNA by phenol/chloroform extraction',state=y.state)
+    x=clean('rna_precipitate',x,'Retain ethanol-precipitated RNA for RT allocation',state=x.state)
     x, remainder = split(g,'rt_allocation',x,('Half of recovered RNA for RT','Remaining half of recovered RNA'))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Follow-up of the remaining half is open.'))
     rtprimer=g.input('rt_primer','Published RBNS RT primer',K.OLIGO,

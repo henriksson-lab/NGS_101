@@ -195,7 +195,23 @@ def protocol_graph():
         used=g.product(which+'_used75','Source75uLsupernatanttransferred',K.MOLECULAR,state=sup.state)
         left=g.product(which+'_leftover','Untransferredsupernatantvolumeunassembled',K.MOLECULAR,state=sup.state)
         g.react(which+'_take75','Transfer75uLselectedsupernatant;noassumedquantitativerecovery',S.SPLIT,((sup,R.TEMPLATE),),(used,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Sourceuntransferredsupernatantnotassignedtolibraryordisposal.'))
-        y=clean(which+'_size12',used,'Add28uLSPRI forsource1.2xfinal;80%ethanolwash/elute20uLEB;removebeads')
+        selection = g.input(which+'_size12_selection', '28 µL SPRI added to reach reported 1.2×',
+                            K.SELECTION)
+        bound = g.product(which+'_size12_bound', 'Second-cut DNA retained on SPRI beads',
+                          K.MOLECULAR, state=used.state)
+        unbound = g.product(which+'_size12_unbound', 'Second-cut excluded liquid', K.WASTE)
+        g.react(which+'_size12_bind', 'Retain the bead-bound fraction of the second cut',
+                S.CLEANUP, ((used, R.TEMPLATE), (selection, R.SELECTION)), (bound, unbound),
+                changes_molecule=False)
+        g.discard(unbound, 'Excluded before Buffer EB recovery; exact composition unassigned.')
+        eluent = g.input(which+'_size12_eluent', 'Buffer EB for reported 20 µL recovery', K.CONDITION)
+        y = g.product(which+'_size12_kept', '20 µL reporter library eluate',
+                      K.MOLECULAR, state=bound.state)
+        residue = g.product(which+'_size12_removed', 'Residual second-cut bead fraction', K.WASTE)
+        g.react(which+'_size12', 'Recover reporter DNA after the reported SPRI workup',
+                S.CLEANUP, ((bound, R.TEMPLATE), (eluent, R.CONDITION)), (y, residue),
+                changes_molecule=False)
+        g.discard(residue, 'Excluded from the recovered reporter library; carryover unassigned.')
         qa=g.product(which+'_qc_material','Source TapeStation/Bioanalyzer analytical allocation; amount and assay internals unassembled',K.QC,state=y.state)
         production=g.product(which+'_production','Remaining source reporter DNA library; whole molecules, stock/loading amounts unassembled',K.LIBRARY,state=y.state)
         g.react(which+'_qc_allocation','Separate source analytical aliquot from retained production library',S.SPLIT,((y,R.TEMPLATE),),(qa,production))
@@ -230,7 +246,8 @@ def protocol_graph():
         g.declare_reviewed_scope(
             tuple(f'{which}_{step}' for step in (
                 'primer_mix', 'primer_components', 'master_mix', 'master_components', 'index_pcr',
-                'spri06', 'size06', 'take75', 'size12', 'size12_selection', 'qc_allocation',
+                'spri06', 'size06', 'take75', 'size12_bind', 'size12', 'size12_selection',
+                'size12_eluent', 'qc_allocation',
             )),
             'Published Supplementary Protocol v1.0, steps 10–11 and Appendix IV, reporter '
             'PCR, physical SPRI workflow and separate analytical assessment.',
@@ -271,7 +288,7 @@ def selftest():
         c(which.upper() + " P7 annealing core matches the actual reporter precursor",
           geometry.forward_hit.covers, ("source handle",))
         c(which.upper() + " P5 site remains region-level", geometry.reverse_hit, None)
-    c('Secondselection usestransferredsupernatant',g.steps['adt_size12'].inputs[0].material,'adt_used75')
+    c('Secondselection usestransferredsupernatant',g.steps['adt_size12_bind'].inputs[0].material,'adt_used75')
     c('TransferredSPRIremainder accounted',g.terminals['adt_leftover'].disposition,Disposition.UNRESOLVED)
     c('Antibody-DNA is a molecular conjugate, not plain oligo',g.materials['adt_oligo'].kind,K.MOLECULAR)
     c('Preamp primer components share one actual stock',tuple(g.producer_of(k).id for k in ('pre_adt','pre_hto')),('preamp_primer_components','preamp_primer_components'))

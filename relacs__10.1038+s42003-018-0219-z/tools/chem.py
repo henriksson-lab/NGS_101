@@ -318,7 +318,18 @@ def protocol_graph():
        state=closed, source=de_crosslink_source)
     g.declare_reviewed_scope(('rnasea', 'proteolysis', 'de_crosslink_conditions', 'de_crosslink'),
                              de_crosslink_source)
-    clean('chip_dna', 'Recover de-crosslinked DNA in the reported 20 µL MinElute fraction', state=x.state)
+    purification_source = 'Published PMC6281648 Methods, ChIP, JATS line 185'
+    minelute = g.input('chip_dna_column', 'Qiagen MinElute column, 28006', K.SELECTION,
+                       source=purification_source)
+    chip_dna = g.product('chip_dna_kept', '20 µL recovered de-crosslinked DNA eluate',
+                         K.MOLECULAR, state=x.state)
+    chip_dna_waste = g.product('chip_dna_waste', 'Excluded MinElute workup fractions', K.WASTE)
+    g.react('chip_dna', 'Purify and recover crosslink-reversed DNA by MinElute',
+            S.CLEANUP, ((x, R.TEMPLATE), (minelute, R.SELECTION)), (chip_dna, chip_dna_waste),
+            changes_molecule=False, source=purification_source)
+    g.discard(chip_dna_waste, 'Excluded column fractions; composition and carryover unassigned.')
+    g.declare_reviewed_scope(('chip_dna_column', 'chip_dna'), purification_source)
+    x = chip_dna
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')
     pc=components('pcr_master','One 25 µL NEBNext Ultra II Q5 Master Mix stock',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
@@ -475,7 +486,7 @@ def protocol_graph():
         ('ic1_stock', 'chip_dilute', 'chip_aliquot', 'h3k27ac', 'antibody', 'protein_a_beads',
          'chip_capture', 'chip_wash_1_conditions', 'chip_wash_1', 'chip_wash_2_conditions',
          'chip_wash_2', 'chip_wash_3_conditions', 'chip_wash_3', 'chip_wash_4_conditions',
-         'chip_wash_4', 'chip_elute', 'chip_dna_conditions', 'chip_dna'),
+         'chip_wash_4', 'chip_elute'),
         'Published RELACS, PMC6281648 Methods lines 181–185, H3K27ac ChIP, four washes and '
         'manual eluate recovery; exact iDeal elution supplies remain open.')
     g.declare_reviewed_scope(

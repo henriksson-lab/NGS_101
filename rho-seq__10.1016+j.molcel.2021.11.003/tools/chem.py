@@ -174,7 +174,28 @@ def protocol_graph():
                     K.MOLECULAR,state=rt_product)
         g.react(key('exosap'),'Digest excess RT primer with ExoSAP-IT',S.DIGESTION,
                 ((cdna,R.TEMPLATE),(excess,R.TEMPLATE),(exosap,R.CATALYST)),(x,))
-        op('hydrolyze_rna','SourceNaOH100mM70C10min',S.CHEMICAL_CONVERSION,'SourceNaOH','SourceRNAhydrolyzed/cDNAmixture',state=first_copy);op('neutralize2','Sourceaceticacidneutralization',S.QUENCHING,'Sourceaceticacid','SourceneutralizedcDNAmixture',state=first_copy);clean('silane6','SourceMyOneSILANE/RLTafterRT/primer-removal/RNAhydrolysisgroup;exactintermediatesubstepgroupingunassembled',state=first_copy)
+        op('stop_exosap', 'Heat-inactivate ExoSAP-IT after primer digestion',
+           S.THERMAL_TREATMENT, 'Source 80 °C for 1 minute',
+           'Primer-digested mixture after the thermal stop', state=x.state)
+        hydrolysis_products = Scene()
+        hydrolysis_products.strand('RNA hydrolysate', [
+            Segment('RNA fragments and soluble reaction products', '[reaction products]',
+                    placeholder=True)])
+        hydrolyzed = MolecularState(
+            'First-strand cDNA and products of RNA hydrolysis',
+            tuple(first_copy.rows()) + tuple(hydrolysis_products.rows()))
+        op('hydrolyze_rna', 'Hydrolyze RNA with NaOH', S.CHEMICAL_CONVERSION,
+           'Source 100 mM NaOH at 70 °C for 10 minutes',
+           'First-strand DNA and RNA hydrolysis products', state=hydrolyzed)
+        op('neutralize2', 'Neutralize the hydrolysis mixture with acetic acid',
+           S.QUENCHING, 'Source acetic acid', 'Neutralized cDNA mixture',
+           state=x.state)
+        clean('silane6', 'Recover cDNA with MyOne SILANE beads in RLT after neutralization',
+              state=first_copy)
+        g.declare_reviewed_scope(
+            (key('stop_exosap'), key('stop_exosap_stock'), key('silane6'), key('silane6_buffer')),
+            'Associated PMC8792297 JATS Methods line 288, RT primer digestion, RNA hydrolysis and cleanup')
+
         a=g.input(key('dna_adapter'),'Source40pmolDNAadapter',K.ADAPTER,state=adapter('dna'),chemical_state={'polymer':'DNA','five_prime':'P','three_prime':'ddC'});b=g.input(key('dna_heat'),'Source75C2min',K.CONDITION);templ=g.product(key('dna_template'),'cDNAcomponentofheatedmixture',K.MOLECULAR,state=x.state);aret=g.product(key('retained_dna_adapter'),'Co-retained40pmolDNAadaptercomponent;notnewaddition',K.ADAPTER,state=adapter('dna'));g.react(key('dna_prepare'),'SourceDNAadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
         lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna'),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('dna'),statement='AssociatedMS288DNA3endligationandkey8865P/terminalddCadapter;fullcDNAsealedproductunassembled.'));x=y;clean('silane7','SourceMyOneSILANE/RLTbetweenlibraryoperations',state=y.state)
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)

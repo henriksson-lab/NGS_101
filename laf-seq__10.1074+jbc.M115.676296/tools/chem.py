@@ -247,15 +247,24 @@ def protocol_graph():
                        "study's particle-bound strand remain open.")
     recovery_solution = graph.input("ion_recovery_solution", "Reference OneTouch recovery and wash solutions",
                                     MaterialKind.CONDITION, inferred=True, source=particle_guide)
-    particles = graph.product("templated_particles", "Recovered particle suspension for enrichment",
-                              MaterialKind.LIBRARY, state=amplified_emulsion.state, inferred=True)
-    recovery_waste = graph.product("ion_recovery_waste", "Removed emulsion and recovery fractions",
+    recovered_tubes = []
+    for number in (1, 2):
+        recovered_tubes.append(graph.product(
+            f"ion_recovery_tube_{number}", f"Resuspended particle pellet in reference recovery tube {number}",
+            MaterialKind.LIBRARY, state=amplified_emulsion.state, inferred=True,
+        ))
+    recovery_waste = graph.product("ion_recovery_waste", "Removed emulsion and recovery supernatants",
                                    MaterialKind.WASTE, inferred=True)
-    graph.react("recover_ion_particles", "INFERRED — break the emulsion and recover particles",
+    graph.react("recover_ion_particles", "INFERRED — pellet particles in both reference recovery tubes",
                 StepKind.EXTRACTION, ((amplified_emulsion, InputRole.TEMPLATE),
                                       (recovery_solution, InputRole.CONDITION)),
-                (particles, recovery_waste), changes_molecule=False, source=particle_guide)
-    graph.discard(recovery_waste, "Physical separation in the reference workup.")
+                (*recovered_tubes, recovery_waste), changes_molecule=False, source=particle_guide)
+    graph.discard(recovery_waste, "Reference supernatant withdrawal leaves each pellet for resuspension.")
+    particles = graph.product("templated_particles", "Combined particle suspensions in well 1",
+                              MaterialKind.LIBRARY, state=amplified_emulsion.state, inferred=True)
+    graph.react("pool_ion_particles", "INFERRED — combine the two suspensions in the enrichment strip",
+                StepKind.POOL, tuple((tube, InputRole.TEMPLATE) for tube in recovered_tubes),
+                (particles,), changes_molecule=False, source=particle_guide)
     enrichment = graph.input("ion_particle_enrichment", "Reference OneTouch ES particle enrichment",
                              MaterialKind.SELECTION, inferred=True, source=particle_guide)
     selected_particles = graph.product("enriched_particles", "Reference template-positive particle fraction",
@@ -270,7 +279,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("one_touch", "ion_reaction_oil", "emulsify_ion_templates",
          "ion_amplification_mix", "prepare_ion_templates", "ion_recovery_solution",
-         "recover_ion_particles", "ion_particle_enrichment", "enrich_ion_particles"),
+         "recover_ion_particles", "pool_ion_particles", "ion_particle_enrichment", "enrich_ion_particles"),
         "Ion PGM Template OT2 200 User Guide MAN0007220 Rev. B.0, chapters 3–4. "
         "Manufacturer reference only; study-specific occupied strand remains unresolved.",
     )

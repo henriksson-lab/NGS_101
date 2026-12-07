@@ -176,7 +176,15 @@ def protocol_graph():
     current=cleanup(g,'supernatant','Source16000g5min4C and magnetic separation; transfer supernatant',released,released.state)
     current=operation(g,'proteolyze','SDS/proteinaseK70C10min; detailed2.5µl20mg/ml(50µg) versus short5µg discrepancy',S.DEPROTEINIZATION,current,current.state,'source ProteinaseK withSDS; peptide products retained',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'organic','Source phenol/chloroform/isoamyl extraction and phase-lock aqueous transfer',current,unassembled('recovered MapR DNA; RNA/protein-product carryover unquantified'))
-    current=cleanup(g,'ethanol','Source ammoniumacetate/linearacrylamide/ethanol−80C1h; pellet/75%ethanolwash/redissolve',current,current.state)
+    current = operation(g, 'ethanol_precipitate', 'Mix upper aqueous phase with the precipitation stock',
+                        S.GENERIC, current, current.state,
+                        'Ammonium acetate, linear acrylamide and cold ethanol')
+    current = cleanup(g, 'ethanol_pellet', 'Centrifuge and remove the precipitation supernatant',
+                      current, current.state)
+    current = cleanup(g, 'ethanol', 'Wash the DNA pellet in 75% ethanol and remove the wash',
+                      current, current.state)
+    current = operation(g, 'redissolve_pellet', 'Dissolve the retained dried pellet in 20 µL buffer',
+                        S.GENERIC, current, current.state, 'Tris–EDTA resuspension buffer')
     insert = Segment("repaired MapR DNA fragment", "N" * 24, placeholder=True)
     body = Construct([insert], name='Representative MapR DNA interval')
     repaired = blunt_duplex_scene(body, label='INFERRED — representative blunt duplex')
@@ -235,7 +243,9 @@ def protocol_graph():
         'steps, JATS lines 172–206. Scope is the use of prepared reagent in host cells.')
     g.declare_reviewed_scope(
         ('supernatant_condition', 'supernatant_step', 'proteolyze_stock', 'proteolyze',
-         'organic_condition', 'organic_step', 'ethanol_condition', 'ethanol_step'),
+         'organic_condition', 'organic_step', 'ethanol_precipitate_stock', 'ethanol_precipitate',
+         'ethanol_pellet_condition', 'ethanol_pellet_step', 'ethanol_condition', 'ethanol_step',
+         'redissolve_pellet_stock', 'redissolve_pellet'),
         'PMC6870988 detailed MapR release and recovery steps, JATS lines 220–239. '
         'This record covers the physical transfers and workups; the unresolved Proteinase K wording stays qualified.')
     g.declare_reviewed_scope(('end_repair_stock', 'end_repair'),

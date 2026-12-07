@@ -236,7 +236,9 @@ def protocol_graph():
     current = operation(g, 'desulfonate', 'Desulfonate the column-bound nucleic acids',
                         S.CHEMICAL_CONVERSION, current, current.state,
                         'Zymo M-Desulphonation Buffer applied to the spin column')
-    current = cleanup(g, 'desulfonation_wash', 'Wash the column before elution',
+    current = cleanup(g, 'desulfonation_wash', 'Use the first post-desulfonation column wash',
+                      current, current.state)
+    current = cleanup(g, 'desulfonation_repeat_wash', 'Use the second post-desulfonation column wash',
                       current, current.state)
     current = cleanup(g, 'desulfonation', 'Recover the desulfonated nucleic acids by column elution in 20 µL M-Elution buffer',
                       current, current.state)
@@ -244,6 +246,7 @@ def protocol_graph():
         'bind_conversion_column_condition', 'bind_conversion_column_step',
         'desulfonation_prewash_condition', 'desulfonation_prewash_step', 'desulfonate_stock',
         'desulfonate', 'desulfonation_wash_condition', 'desulfonation_wash_step',
+        'desulfonation_repeat_wash_condition', 'desulfonation_repeat_wash_step',
         'desulfonation_condition', 'desulfonation_step',
     ), column_source)
     second_strand_source = 'BisMapR Library preparation; NEB E7550 Second Strand Module and E7760 directional kit'

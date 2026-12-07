@@ -256,9 +256,31 @@ def protocol_graph():
     cells=g.input('cells','SourceU87/3T3singlecellsforliveimage/microwellRNAcapture; actualmixproportionsunassigned',K.BIOLOGICAL,primary=True);b.x=cells
     b.op('live_stain','SourcegreenU87/orange3T3separatestainstocks37C15min; exactdyechemicalattachmentunassembled',S.MAGIC,(b.stock('green_dye','SourceC3100MPphysicalcellstain',K.MOLECULAR,R.STRUCTURAL),b.stock('orange_dye','SourceC34851physicalcellstain',K.MOLECULAR,R.STRUCTURAL)),product='Sourceseparatelystained/dissociatedcellsinTBS; notoneuniversaldual-dyelabeledcell')
     b.clean('microwells','Source1700cells/ulload3minsettle/TBSflushuntrappedcells; retainmicrowellcells')
-    b.op('bead_load','Sourceliveimagebefore500beads/ulbeadload/TBSflush',S.MAGIC,((production,R.STRUCTURAL),),product='Sourcecell/beadmicrowells; occupancy/cross-talkunassigned, no perfect1:1assumption')
-    b.op('lysis_capture','SourceTCL99percent/mercaptoethanol1percent thenoil seal;50C20min25C90minRNAcapture',S.MAGIC,(b.cond('lysis_stock','SourceTCL/mercaptoethanol/perfluorinatedoilcompartments'),),product='Copresentcaptured/freeRNA/beads/lysateinoil-isolatedmicrowells; exacthistoricalcapturebodyunassembled')
-    b.clean('unseal_wash','Sourcewashbuffer/.02UulSUPERaseINunseals/removesuncapturedRNA')
+    b.op('bead_load', 'Introduce the prepared beads into the imaged cell-loaded device',
+         S.GENERIC, ((production, R.STRUCTURAL),),
+         product='Cell-loaded device with introduced bead stock; occupancy unassigned')
+    b.clean('bead_load_flush', 'Flush the cell-and-bead device with TBS')
+    b.op('introduce_lysis_buffer', 'Introduce the aqueous lysis buffer', S.GENERIC,
+         (b.cond('lysis_stock', 'Buffer TCL and 2-mercaptoethanol'),),
+         product='Microwells with cells, beads and the introduced lysis buffer')
+    b.op('seal_microwells', 'Introduce perfluorinated oil to isolate the microwells', S.GENERIC,
+         (b.cond('sealing_oil', 'Source perfluorinated oil'),),
+         product='Oil-isolated microwells containing the lysed-cell preparation and beads')
+    b.op('warm_lysate', 'Incubate the sealed device at 50 °C to promote lysis',
+         S.THERMAL_TREATMENT, (b.cond('lysis_hold', '50 °C for 20 min'),),
+         product='Oil-isolated microwells with lysate and capture beads')
+    lysate = g.product('capture_lysate', 'Lysate compartment containing released RNA',
+                       K.MOLECULAR)
+    loaded_beads = g.product('capture_beads', 'Capture beads already loaded in those compartments',
+                             K.MOLECULAR)
+    g.react('identify_capture_components', 'Identify the co-present lysate and beads',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (lysate, loaded_beads), changes_molecule=False)
+    b.x = lysate
+    b.op('lysis_capture', 'Capture released RNA on the beads in the sealed device',
+         S.BINDING, ((loaded_beads, R.STRUCTURAL), b.cond('capture_hold', '25 °C for 90 min')),
+         product='Co-present captured and free RNA in the oil-isolated microwells; '
+                 'complete occupied capture geometry unassigned')
+    b.clean('unseal_wash', 'Flush with RNase-inhibitor wash buffer to unseal and remove uncaptured RNA')
     t=g.product('retained_rna','Co-retainedRNAtemplatecomponent',K.MOLECULAR);primer=g.product('retained_bead_primer','Samephysicallyretainedbead-boundpolyTprimercomponent; fullcommercialsequenceunassembled',K.OLIGO);g.react('capture_components','RepresentcopresentRNAandbeadprimer, nofreshcaptureprimer/intramolecularSELFclaim',S.GENERIC,((b.x,R.TEMPLATE),),(t,primer),changes_molecule=False);b.x=t
     tso=g.input('tso','Source2.5uMTSO; wholeorderingunassembled, noDropseqinheritance',K.OLIGO)
     b.op('rt','SourceMaximaHMinus10Uul/dNTP1mM/SUPERaseIN1Uul/Tween.1percent25C30min42C90min',S.REVERSE_TRANSCRIPTION,((primer,R.STRUCTURAL),(tso,R.STRUCTURAL),b.stock('maxima','SourceMaximaHMinusEP0752'),b.stock('rt_nt','Source1mMdNTPmolecularsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('rt_conditions','Source1xMaximaRTbuffer/SUPERaseIN/Tween')),state=bead_cdna())
@@ -378,7 +400,10 @@ def protocol_graph():
         'the physical post-PCR transfers and distinguishes the selected lookup window.')
     g.declare_reviewed_scope(
         ('cells', 'green_dye', 'orange_dye', 'live_stain', 'microwells_condition',
-         'microwells', 'bead_aliquot', 'bead_load', 'lysis_stock', 'lysis_capture',
+         'microwells', 'bead_aliquot', 'bead_load', 'bead_load_flush_condition',
+         'bead_load_flush', 'lysis_stock', 'introduce_lysis_buffer', 'sealing_oil',
+         'seal_microwells', 'lysis_hold', 'warm_lysate', 'identify_capture_components',
+         'capture_hold', 'lysis_capture',
          'unseal_wash_condition', 'unseal_wash', 'maxima', 'rt_nt', 'rt_conditions',
          'tso', 'rt', 'protect_wash_condition', 'protect_wash', 'exoi_enzyme', 'exoi',
          'exoi_wash_condition', 'exoi_wash', 'exoi_alkaline_rinse_condition',

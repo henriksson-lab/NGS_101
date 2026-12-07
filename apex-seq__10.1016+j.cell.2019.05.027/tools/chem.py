@@ -71,8 +71,13 @@ def protocol_graph():
     washed=clean(g,'cell_wash',quenched,'Source threeTrolox/ascorbateDPBS washes and harvest/pellet300g4min')
     rna=clean(g,'rna_extract',washed,'Source RNeasyPlusMini extraction with gDNAeliminator/RWTsubstitution; exact kit internals opaque','Source RNA preparation with direct RNA label and possible residual background; exact recovered polymers unassembled')
     beads = g.input('streptavidin', 'Pierce streptavidin magnetic bead stock', K.MOLECULAR)
-    prepared = clean(g, 'bead_prewash', beads, 'Wash beads three times in B&W buffer, twice in '
-                     'Solution A and once in Solution B', 'Prewashed streptavidin beads', kind=K.SELECTION)
+    prepared = beads
+    for number, buffer in enumerate(('B&W', 'B&W', 'B&W', 'Solution A', 'Solution A', 'Solution B'), 1):
+        key = 'bead_prewash' if number == 6 else f'bead_prewash_{number}'
+        prepared = clean(g, key, prepared, f'Wash magnetic bead stock with {buffer} ({number} of 6)',
+                         'Retained streptavidin beads', kind=K.SELECTION if number == 6 else K.MOLECULAR)
+        g.declare_reviewed_scope((key, f'{key}_condition'),
+                                 'Published PMC6786773 STAR Methods, RNA enrichment, JATS line 245')
     salt = g.input('capture_salt', 'Resuspend beads in 0.1 M NaCl and rotate with RNA '
                    'for 2 h at 4 °C', K.CONDITION)
     bound = g.product('bound', 'Bead-associated RNA before post-capture washing', K.MOLECULAR)
@@ -82,8 +87,13 @@ def protocol_graph():
             ((rna, R.TEMPLATE), (prepared, R.SELECTION), (salt, R.CONDITION)),
             (bound, flow))
     g.discard(flow, 'Capture supernatant removed on the magnet')
-    washed_beads = clean(g, 'capture_wash', bound, 'Wash captured RNA three times in B&W buffer',
-                         'Retained RNA-bearing magnetic beads')
+    washed_beads = bound
+    for number in range(1, 4):
+        key = 'capture_wash' if number == 3 else f'capture_wash_{number}'
+        washed_beads = clean(g, key, washed_beads, f'Wash captured beads with B&W ({number} of 3)',
+                             'Retained RNA-bearing magnetic beads')
+        g.declare_reviewed_scope((key, f'{key}_condition'),
+                                 'Published PMC6786773 STAR Methods, RNA enrichment, JATS line 245')
     suspended = op(g, 'resuspend_capture', washed_beads, 'Resuspend the washed beads in water',
                    S.GENERIC, reagent='54 µL water', changes_molecule=False)
     digested=op(g,'proteinase',suspended,'ProteinaseK/sarcosine42°C1h then55°C1h',S.DEPROTEINIZATION,reagent='source ProteinaseK20mg/ml10µl plus digestionbuffer/Ribolock',catalyst=True,product='RNA-containing preparation with directRNA adducts, digested bead-associated proteins and other remnants; no automatic physical disposal or RNA-adduct reversal')
@@ -300,7 +310,7 @@ def protocol_graph():
             'Read 2': 'Trim barcode and primer sequence, then align jointly to GRCh38 with STAR.',
         },
         limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. This preview follows the poly(A)-selected library. The mitochondrial total-RNA arm omits poly(A) selection. Exact library, index and primer geometry remain open.'))
-    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','bead_prewash_condition','bead_prewash','capture_salt','capture','capture_wash_condition','capture_wash','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture_salt','capture','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
     g.declare_reviewed_scope((instrument.id,), qc_source)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a',
                              'adenylation_mix',
