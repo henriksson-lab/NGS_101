@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import role
 
@@ -401,7 +401,8 @@ def protocol_graph() -> ProtocolGraph:
          SourceClaim("GSE84474_Cut-and-Run_total_DNA_protocol.rtf, complete body", "The file labeled total DNA instead instructs centrifugation and recovery of the supernatant before extraction and negative AMPure selection.")),
         "This page selects the article's soluble yeast branch; the deposited total-DNA file is not used to define whole-reaction extraction.",
         "Original article Appendix 2 and deposited GEO protocol, independently read.",
-        "The filename/body difference remains unresolved; no typographical error is assumed."))
+        "The filename/body difference remains unresolved; no typographical error is assumed.",
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
     graph.declare_reviewed_scope((
         "nuclei","cona_beads","primary_antibody","secondary_antibody","pa_mnase",
         "target_chromatin","calcium","targeted_cleavage","stop_buffer","rnase_a",

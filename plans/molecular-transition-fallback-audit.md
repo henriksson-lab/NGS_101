@@ -6974,3 +6974,23 @@ the result. Start a new ledger for this pass. Prior chemistry work and
 its source records remain inputs to the review. Continue through the
 public catalogue, then revisit disabled routes whose remaining gaps can
 be repaired under the same standard.
+
+### Checkpoint 12900 compare the default views after the shared disclosure change
+
+The first published batch includes user-reported examples and early
+candidates from the rendered-page inventory. Review a linked family
+together when its pages share a builder. Record whether each public
+readout and the molecular steps that explain it remain visible.
+
+A production workflow can use a separate prepared contributor field.
+When its connection remains clear on the main path, a page can place
+the separately rendered preparation recipes in a closed disclosure
+using `protocol_graph_panels(..., collapse_precursors=True)`. Keep
+assay-critical precursor chemistry visible when it supplies sequences
+or a reaction needed to understand the main path. Keep published
+source discrepancies visible and scoped to their preparation.
+
+Refresh the inventory from the newly assembled site before selecting
+the next 20. Prioritize visible detached sections, long introductions
+before the first sequence-bearing reaction, and acquisition summaries
+whose claimed read structure still lacks evidence.

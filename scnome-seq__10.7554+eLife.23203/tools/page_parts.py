@@ -13,7 +13,7 @@ import nomecool as N
 from chemdraw import (Construct, Scene, Segment, annotation_rows, complement_segments,
                       oligo, panel, protocol_graph_panels, strand_row)
 import illumina as il
-from page import head, info, table
+from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations
 import seqprimers as sp
@@ -107,37 +107,34 @@ def sequencing(protocol: str, graph) -> str:
             required_roles=plan.required_roles,
             read_lengths=plan.read_lengths, read_uses=plan.read_uses,
             show_read_content=True)
-            + info('The two acquired mates are aligned individually to hg38 with '
-                   'Bismark in non-directional mode after quality trimming. The analysis retains '
-                   'reads longer than 20 bases and removes duplicates after alignment.')
-            + info('There is no molecular cell barcode or UMI; the final sample index identifies the well.')
-            + '</div>')
-    rows = ([("Read 1", "100", "bisulfite insert; first 6 bases clipped"), ("Index 1", "6", "cell/sample index"), ("Read 2", "100", "bisulfite insert; non-directional")]
-            if protocol == N.SCNOME else
-            [("Read 1", "150", "primer-1 N9, then bisulfite insert"), ("Index 1", "indexed", "cell/sample index"), ("Read 2", "150", "primer-2 N9, then bisulfite insert")])
+            + '<details><summary>Read processing</summary>'
+            + '<p>The two mates are aligned separately to hg38 with Bismark in non-directional '
+              'mode. After quality trimming, reads longer than 20 bases are retained and '
+              'duplicates are removed after alignment.</p></details>')
     specs = [
         sp.read_spec("Read 1", 150, "primer-1 N9, then bisulfite insert", "include"),
         sp.read_spec("Index 1 (i7)", None, "cell/sample index", "demultiplex"),
         sp.read_spec("Read 2", 150, "primer-2 N9, then bisulfite insert", "include"),
     ]
     return ('<h2>Read layout</h2>' + sp.diagram(lib, N.SEQ_PRIMERS)
-            + table(("Read", "Cycles", "Content"), rows)
-            + sp.read_spec_table(specs, "The scCOOL-seq run layout is source-declared.")
-            + info('There is no molecular cell barcode or UMI; the final sample index identifies the well.')
-            + '</div>')
+            + sp.read_spec_table(specs, "The sample index identifies the well."))
 
 
 def render_page(protocol: str, out: Path, *, graph_factory=None) -> None:
     graph = graph_factory() if graph_factory else N.protocol_graph(protocol)
     lib_steps = nome_library_steps() if protocol == N.SCNOME else cool_priming() + '<h3>(5) Indexed PCR on the beads</h3>' + final_panel(N.SCCOOL)
-    html = "\n".join([head(f"{protocol} library chemistry"), preamble(protocol),
-                       oligos(protocol), render_annotations(graph, AnnotationSlot.INTRO),
-                       '<h2>Reaction workflow</h2>',
-                       render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-                       protocol_graph_panels(graph, cls="long"),
-                       render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-                       '<h2>Molecular details</h2>', mark_and_convert(), lib_steps,
-                       render_annotations(graph, AnnotationSlot.SEQUENCING), sequencing(protocol, graph)])
+    html = "\n".join([
+        head(f"{protocol} library chemistry"), preamble(protocol),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Library preparation</h2>',
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        protocol_graph_panels(graph, cls="long"),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        render_annotations(graph, AnnotationSlot.SEQUENCING),
+        sequencing(protocol, graph),
+        '<details><summary>Oligo orders and molecular reference diagrams</summary>',
+        oligos(protocol), mark_and_convert(), lib_steps, '</details></div>',
+    ])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     out.write_text(html, encoding="utf-8")

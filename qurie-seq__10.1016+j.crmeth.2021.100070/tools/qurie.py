@@ -450,29 +450,44 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry
-    g=protocol_graph()
-    return assemble_page(g,(head('QuRIE-seq — intracellular protein and RNA'),'<div class="wrap" data-protocol-complete="true"><h1>QuRIE-seq</h1>',
-        '<p class="research-notes"><a href="01_qurie_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.crmeth.2021.100070">Published QuRIE-seq STARMethods and TableS3</a>'),
-        '<h2>Barcode intracellular protein and RNA together</h2>',
-        '<p>The selected BJAB preparation fixes and permeabilizes cells for DNA-tagged antibody staining. Cells, loaded beads and RTsupplies are co-encapsulated before DTT reduction and UV primer release. The released primers pair with RNA poly(A) and antibody-tag DNA poly(dA). The paired views show local repeat windows of unassigned total length. Primer extension makes both RNA-derived cDNA and antibody-tag DNA copies. A 0.6× size split retains long RNA-derived material on beads and short protein reporters in supernatant.</p>',
-        info('INFERRED — the PE2-N6 random tract is a printed five-N reference whose effective manufactured length is unresolved. Source-qualified preparation with unassembled molecular states: exact antibody-tag/bead/promoter strands, occupancy, complete library products and read-primer geometry remain unknown in this model. No whole inDrop recipe or literal cell/bead array is borrowed. The workflow includes source antibody conjugation before staining.'),
-        '<h2>Two physically separate amplification branches</h2>',
-        '<p>RNA material undergoes second-strand synthesis, T7IVT at37C, fragmentation and random-primer RT. Protein material undergoes source T7IVT at50C and sequence-specific RT;10uL of the20uL post-IVT eluate is stored as backup. Both branches retain0.5uL qPCR analytical versus9.5uL PCR-template allocations, then separate final QC and library-stock remainders before joint sequencing.</p>',
-        '<h2>Source sequence and condition discrepancies</h2>',
+    from protocol_views import assemble_page, WorkflowSection, OligoSection, OligoEntry
+    from protocol_views import PlanLimitationSection
+
+    graph = protocol_graph()
+    return assemble_page(graph, [
+        head('QuRIE-seq — intracellular protein and RNA'),
+        '<div class="wrap" data-protocol-complete="true"><h1>QuRIE-seq</h1>',
+        '<p>The selected BJAB preparation captures endogenous RNA and DNA-tagged '
+        'antibody reporters in the same droplet. Size selection separates the '
+        'branches for amplification before they rejoin for sequencing.</p>',
+        info('<a href="https://doi.org/10.1016/j.crmeth.2021.100070">'
+             'Published STAR Methods and Supplementary Table S3</a>. '
+             'Local repeat contacts are inferred. Full reporter, bead and library '
+             'strand sequences and native occupancy remain unassigned.'),
         AnnotationSlot.BEFORE_WORKFLOW,
-        '<p>The protein-IVT Methods call the nucleotide supply “dNTP” but explicitly list ATP,CTP,GTP,UTP. The model preserves those listed ribonucleotide identities and the literal wording difference, without a deoxynucleotide substitution. The source RNAIVT37C/proteinIVT50C conditions stay separate. Source RT “10nM eachdNTP” wording is retained; no silent dose correction is made.</p>',
-        OligoSection('Known source primer orders',(
-            OligoEntry('PE1 index pattern',tuple(pe1())),OligoEntry('PE2',(Segment('PE2',PE2),)),
-            OligoEntry('PE2-N6 exactly as printed',tuple(random_primer())),
-            OligoEntry('CustomRead1',(Segment('CustomRead1',CUSTOM_READ1),)),
-            OligoEntry('CustomIndex',(Segment('CustomIndex',CUSTOM_INDEX),)),
-            OligoEntry('CustomRead2',(Segment('CustomRead2',CUSTOM_READ2),))),
-            note_html='Printed TableS3 orders, not proof of full product or run-primer landing. The PE1 six-base sample index is unassigned; printed PE2-N6 has fiveNs despite its name/length.'),
-        '<h2>Sequencing and validation limits</h2>',
-        '<p>The source jointly sequences RNA/protein libraries on NextSeq500. Exact run lengths, acquired index masks and cell/UMI feature positions remain unassembled; known custom primer bodies alone do not establish them. Full source-stock and material-fate declarations follow, with unresolved molecular claims visible. No efficiency, purity, specificity or gene/protein measurement is established by the diagrams.</p>',
-        '<p>Inventory views show co-present components of a single supply. Formulation, occupancy and reaction allocations are limited to the details stated in the workflow.</p>',
-        WorkflowSection('Full BJAB preparation and molecular limits'),'</div>'))
+        '<p>The protein-IVT Methods call the supply dNTPs but list ATP, CTP, GTP '
+        'and UTP. The model uses the listed ribonucleotides. The printed 10 nM '
+        'per dNTP in the RT description remains unresolved.</p>',
+        WorkflowSection('RNA and protein library preparation'),
+        '<h2>Sequencing readout</h2>',
+        PlanLimitationSection('loading_aliquot'),
+        '<details><summary>Full primer orders and branch procedure</summary>',
+        OligoSection('Printed primer orders', (
+            OligoEntry('PE1 index pattern', tuple(pe1())),
+            OligoEntry('PE2', (Segment('PE2', PE2),)),
+            OligoEntry('PE2-N6 exactly as printed', tuple(random_primer())),
+            OligoEntry('Custom Read 1', (Segment('CustomRead1', CUSTOM_READ1),)),
+            OligoEntry('Custom index', (Segment('CustomIndex', CUSTOM_INDEX),)),
+            OligoEntry('Custom Read 2', (Segment('CustomRead2', CUSTOM_READ2),)),
+        ), note_html='Table S3 prints these primer orders. The six-base PE1 sample '
+                     'index member and occupied contacts remain unassigned.'),
+        '<p>The two branches use separate IVT conditions (RNA 37 °C and protein '
+        '50 °C). The protein branch retains half of the 20 µL post-IVT eluate as '
+        'backup. Both branches allocate 0.5 µL for qPCR and 9.5 µL for PCR.</p>',
+        '</details>',
+        '<p><a href="01_qurie_seq.html">Research notes</a></p></div>',
+    ])
+
 
 def selftest():
     from checks import Check

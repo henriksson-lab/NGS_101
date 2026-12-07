@@ -463,7 +463,6 @@ def render_page() -> str:
     from protocol_views import render_annotations
 
     g = protocol_graph()
-    final = final_library()
     contact = contact_product()
     rows = duplex_rows(contact, label="one contact")
     left_label = len("one contact") + 1 + len("5'- ")
@@ -485,10 +484,10 @@ def render_page() -> str:
                     intro="The published P5L and random-primer handles form the Read 1 site. "
                           "The inferred fixed Adaptase stub supplies the compatible Read 2 site. "
                           "Read 2 faces the variable synthetic tail before the genomic insert.",
-                    required_roles=plan.required_roles, read_lengths=plan.read_lengths,
-                    read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
-                    unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis,
-                    acquisition_unspecified=plan.acquisition_unspecified)
+                    required_roles=plan.required_roles, show_read_content=False)
+    readout = sp.read_content_table(
+        plan.library, plan.primers, plan.read_lengths, plan.read_uses, plan.acquired_roles,
+        unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
     return "\n".join((
         head(TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{html.escape(TITLE)}</h1>',
@@ -505,31 +504,44 @@ def render_page() -> str:
              "list (MOESM1 lines 202–204) names D5023, deep-well format. The graph "
              "uses their shared EZ-96 DNA Methylation-Direct kit family; the catalogue "
              "number used for each preparation is unresolved."),
-        info("The article single-cell Methods describe 9ul PBS per sorting well; the detailed protocol specifies 10ul Zymo lysis buffer with proteinase K and fragmented lambda DNA. This graph follows the detailed single-cell well preparation, without asserting that these descriptions are equivalent. Enzyme digestion precedes physical SPRI recovery; four-plex reactions are pooled with beads before washing/elution. The source specifies 17 index-PCR cycles and two final 0.8x SPRI purifications."),
+        info("SOURCE DISCREPANCY — The article's single-cell Methods describe 9 µL PBS per "
+             "sorting well. The detailed protocol specifies 10 µL Zymo lysis buffer with "
+             "proteinase K and fragmented lambda DNA. The graph follows the detailed protocol."),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(g, cls="long"),
+        '<h2>Sequencing readout</h2>', readout,
+        '<p>Read 1 starts at the P5 side. Read 2 starts at the inferred P7 stub and faces '
+        'the variable synthetic tail before the genomic insert. The inline four-plex '
+        'tag is separate from the dual PCR indexes.</p>',
+        '<p>' + html.escape(plan.limitation) + '</p>',
+        '<details><summary>Reaction settings and analytical aliquot</summary>',
+        '<p>The source specifies 17 index-PCR cycles and two final 0.8× SPRI purifications.</p>',
         info("A separate analytical aliquot represents qPCR and TapeStation quantification "
              "of the size-selected pool. The main Methods report those assays, and the "
              "single-cell protocol also permits fluorometry on a cleaned eluate. Production "
              "sequencing uses the independently retained pool."),
-        '<h2>Published oligos</h2>', '<ul>' + oligo_html + '</ul>',
+        '</details>',
+        '<details><summary>Published oligos</summary>', '<ul>' + oligo_html + '</ul>',
         '<p>The source prints four P5L random-primer members, eight P5L PCR members and '
         'twelve P7L PCR members. The displayed three are representative published members, '
         'not a recorded assignment. The first random N uses the source’s synthesis notation.</p>',
+        '</details>',
+        '<details><summary>Supporting molecular diagrams</summary>',
         '<h2>Proximity-ligation product</h2>',
         panel(contact_rows, cls="small", caption="DpnII filled contact junction; ** marks the ligation."),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Final sequencing molecule</h2>',
-        panel(duplex_rows(final, label="library"), cls="small",
+        panel(duplex_rows(plan.library, label="library"), cls="small",
               caption="INFERRED — fixed P7 stub separated from the variable synthetic tail; "
                       "D501, D701 and AD002 are published illustrative members."),
         r1,
-        '<p>' + html.escape(plan.limitation) + '</p>',
-        '<p>The dual-index PCR stock and inline four-plex tag are separate library components.</p>',
+        '</details>',
+        '<details><summary>Source review and reagent version</summary>',
         '<p>Source boundary: two independent readers checked the article, every listed supplement, '
         'the 2021 Swift-to-IDT product mapping and the 2022 IDT Adaptase successor guide. '
         'The version-matched 2019 Swift manual remains unavailable; the successor guide describes '
         'a related stub and synthetic tail but does not establish the exact 2019 reagent sequence. '
         'The <a href="01_scmethyl-hic.html">source checklist</a> records each link and its status.</p>',
+        '</details>',
         '</div>'))
 
 

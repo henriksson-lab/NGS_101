@@ -318,8 +318,8 @@ def selftest():
 
 PAGE_FILE = 'chem_seq.html'
 def render_page():
-    from page import head, info
-    from protocol_views import PrimerBindingSection, WorkflowSection, assemble_page
+    from page import head, info, table
+    from protocol_views import PrimerBindingSection, WorkflowSection, assemble_page, render_annotations
 
     graph = protocol_graph().require_publishable()
     adapter = graph.materials["ngs_finishing_inventory"].state
@@ -335,7 +335,15 @@ def render_page():
              'Anders et al. author manuscript</a>. <inf>Inferred</inf> library geometry follows '
              'the cited Solexa preparation and the legacy Illumina orders below. The exact study '
              'stocks and final published Methods remain open.'),
-        "<h2>Solexa oligos</h2>",
+        render_annotations(graph, AnnotationSlot.INTRO),
+        WorkflowSection("Capture, DNA recovery and library preparation"),
+        '<h2>Sequencing readout</h2>',
+        table(("Read", "Deposited length", "Content"),
+              (("Read 1", "40 bases on average", "Captured chromatin DNA"),)),
+        '<p>The matched 20-minute sample was sequenced single-end on HiSeq 2000. '
+        'The inferred Solexa primer enters the genomic insert. Exact loaded primer and '
+        'index acquisition remain unassigned.</p>',
+        '<details><summary>Conditional primer sites and Solexa oligo orders</summary>',
         f'<p>The <a href="{OLIGO_URL}">Illumina legacy genomic DNA reference</a> supplies these '
         "orders. Their use in the selected Chem-seq sample is inferred.</p>",
         oligo("Adapter strand with 3′ dT", adapter.strands["long"].segs),
@@ -343,12 +351,10 @@ def render_page():
         oligo(forward.name, forward.segments),
         oligo(reverse.name, reverse.segments),
         oligo(read1.name, read1.segments),
-        WorkflowSection("Capture, DNA recovery and library preparation"),
         AnnotationSlot.AFTER_WORKFLOW,
-        PrimerBindingSection("loaded_library", "Sequencing", "Inferred Read 1 primer landing",
-                             intro_html="<p>The matched 20-minute sample used linker-mediated PCR "
-                                        "for 18 cycles and a 150–300 bp gel band. Its HiSeq 2000 "
-                                        "deposit contains one read per fragment, averaging 40 bases.</p>"),
+        PrimerBindingSection("loaded_library", "Primer placement", "Inferred Read 1 primer landing",
+                             show_read_content=False),
+        '</details>',
         '<p><a href="01_chem-seq.html">Source notes and remaining questions</a></p></div>',
     ])
 

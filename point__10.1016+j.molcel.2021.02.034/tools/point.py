@@ -470,11 +470,36 @@ def render_page():
     from page import head,info
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
-    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. Companion diagrams check primer contacts in sequence on an E7335 reference. The vendor-reference PCR cleanup is a separate handoff before loading. The guide keeps the End Prep Reaction Buffer with the end-preparation inputs, dilutes the separately supplied adapter before ligation, and adds USER directly to the ligation reaction. The study bead choice, adapter set, exact dilution, index and native pairing remain open.'),'<p>The first chromatin pellet is collected after modified NUN2 treatment and washed once in PBS before chromatin digestion. The subsequent RNA cleanup uses a fresh DNase treatment. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>',info(READOUT_DESCRIPTION),'<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),
-        '<h2>Isolated RNA size check</h2>',
+    return assemble_page(g, (
+        head('POINT-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1>',
+        '<p>Pol-II affinity capture enriches nascent RNA. The selected POINT-seq '
+        'branch fragments that RNA and produces a directional DNA library.</p>',
+        '<p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a>'
+        ' · <a href="01_point.html">Research note</a></p>',
+        info('The workflow starts with the nuclear/chromatin pellet. The standard NEBNext adapter '
+             'interval is inferred. The native adapter set, index and primer sites remain open.'),
+        '<h2>Source preparation and library handoff</h2>',
+        WorkflowSection('POINT-seq source-selected preparation'),
+        '<h2>Sequencing readout</h2>', info(READOUT_DESCRIPTION),
+        '<details><summary>Isolated RNA size check</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'rna_qa_result', stop_steps={'rna_qa_allocate'})),
-        AnnotationSlot.AFTER_WORKFLOW, '</main>'))
+        '</details>',
+        '<details><summary>Inferred adapter and primer references</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<details><summary>Method boundary and other POINT branches</summary>',
+        '<p>Initial crude-nuclear isolation follows the cited mNET-seq protocol. The April 2017 '
+        'E7760S manual supports library preparation and PCR. The vendor-reference PCR cleanup '
+        'is a separate handoff before loading. The guide adds USER directly to the ligation. '
+        'Study bead choice and exact adapter dilution remain open.</p>',
+        '<p>The first chromatin pellet is collected after modified NUN2 treatment and washed '
+        'in PBS before digestion. RNA cleanup uses a fresh DNase treatment. Small-RNA loss '
+        'is reported during library preparation.</p>',
+        '<p>The defining article also reports template-switch POINT-5 and direct-cDNA '
+        'POINT-nano. Their source-local RNA prefixes remain separately modeled.</p>',
+        '</details>', '</main>'))
 
 def selftest():
     from checks import Check,Source,have

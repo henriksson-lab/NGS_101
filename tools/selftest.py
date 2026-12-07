@@ -342,8 +342,17 @@ check.raises("an explicit path layout cannot hide a contributing branch reaction
              lambda: protocol_graph_panels(branch_graph, paths=(("library", ()),)))
 check.raises("an explicit path layout cannot omit the primary output",
              lambda: protocol_graph_panels(branch_graph, paths=(("a", ()), ("b", ()))))
-from presentation_audit import Presentation
+from presentation_audit import Presentation, measure
 from chemdraw import workflow_from_protocol_graph
+
+_collapsed_branch = protocol_graph_panels(branch_graph, collapse_precursors=True)
+_collapsed_metrics = measure(_collapsed_branch)
+check("precursor disclosure preserves both the visible production path and the secondary preparation",
+      (_collapsed_metrics["visible_steps"], _collapsed_metrics["hidden_steps"],
+       _collapsed_metrics["visible_sequence_gate"],
+       _collapsed_branch.index("Pool preparations") <
+       _collapsed_branch.index("<summary>Supporting preparation workflows</summary>")),
+      (2, 1, True, True))
 
 decision_graph = ProtocolGraph("Analytical result feeding production", authority="test source")
 sample = decision_graph.input("sample", "Prepared DNA", MaterialKind.MOLECULAR, primary=True,

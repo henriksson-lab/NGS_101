@@ -885,7 +885,8 @@ def _workflow_start(graph: ProtocolGraph, terminal: str, stop_steps) -> str:
 def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                           annotations: bool = False,
                           paths: tuple[tuple[str, tuple[str, ...]], ...] | None = None,
-                          private_preview: bool = False) -> str:
+                          private_preview: bool = False,
+                          collapse_precursors: bool = False) -> str:
     """Render sequencing lineages, produced precursors, and every other terminal.
 
     Linear SVGs stay readable while the graph may branch and join.  A non-spine input
@@ -902,6 +903,9 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
     ``paths`` optionally supplies ordered (endpoint, stop-step IDs) views. Every
     graph reaction must appear on at least one displayed spine. This changes only
     presentation: paths use the same graph states and cannot omit a branch reaction.
+
+    ``collapse_precursors`` puts separately drawn precursors after the main
+    spine in a closed disclosure. Their use still appears on the main spine.
 
     ``private_preview`` permits local rendering while graph requirements remain
     open. Publication metadata is emitted only after publication validation.
@@ -1029,6 +1033,7 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                 current = spine
             return [entry for group in reversed(groups) for entry in group]
 
+        precursor_panels = []
         for precursor, prior in precursor_endpoints(material_id):
             precursor_material = graph.materials[precursor]
             precursor_workflow = workflow_from_protocol_graph(graph, precursor,
@@ -1039,13 +1044,18 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                            f"“{branch.label}”")
             else:
                 heading = f"{precursor_material.label} — precursor"
-            panels.append(f"<h4>{html.escape(heading)}</h4>")
-            panels.append(workflow_panel(
+            precursor_panels.append(f"<h4>{html.escape(heading)}</h4>")
+            precursor_panels.append(workflow_panel(
                 precursor_workflow, cls=cls,
                 caption=f"{precursor_material.label} preparation",
                 reference=precursor not in production_materials))
+        if not collapse_precursors:
+            panels.extend(precursor_panels)
         panels.append(workflow_panel(workflow_from_protocol_graph(graph, material_id), cls=cls,
                                      caption=f"{material.label} provenance"))
+        if collapse_precursors and precursor_panels:
+            panels.extend(("<details><summary>Supporting preparation workflows</summary>",
+                           *precursor_panels, "</details>"))
     other_terminals = [terminal for terminal in graph.terminals.values()
                        if terminal.material not in main_outputs]
     if other_terminals:

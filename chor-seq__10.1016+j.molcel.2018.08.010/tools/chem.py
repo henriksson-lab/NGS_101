@@ -350,39 +350,36 @@ def selftest():
         t=p.read_text();c('Publishedpoolbeforeclicksequence','indexed DNA from all time points in the same time course were then mixed together. Then, Click-IT' in t,True);c('PublishedpostPCRsupernatant','the supernatant was cleaned-up with Agencourt AMPure XP beads' in t,True)
     c('Selected source scope satisfies publication requirements',g.publication_problems(),[]);c.report()
 def render_page():
-    from page import head, info
-    from protocol_views import assemble_page, PlanLimitationSection, WorkflowSection
+    from page import head, info, table
+    from protocol_views import assemble_page, WorkflowSection
 
     graph = protocol_graph()
     return assemble_page(graph, [
         head("ChOR-seq — chromatin occupancy after DNA replication"),
         '<main class="wrap" data-protocol-complete="true"><h1>ChOR-seq</h1>',
-        '<p>ChOR-seq measures histone marks on newly replicated DNA. This schematic '
-        'follows the published EdU-based qChOR H3K4me3 time course, with the nascent '
-        'T0 sample traced explicitly and the other indexed time points entering as '
-        'separate contributions to the pool.</p>',
-        info('Source: <a href="https://doi.org/10.1016/j.molcel.2018.08.010">Reverón-Gómez et al. '
-             '(2018)</a>, Methods and Supplementary Figures S1 and S2. '
-             'The authors also report a direct biotin-dUTP capture route with a different '
-             'order of library preparation and capture.'),
-        '<p>The Drosophila S2 reference joins the HeLa chromatin before histone capture. '
-        'Each sample is indexed before pooling and before the EdU click reaction. The '
-        'washed streptavidin beads supply the PCR templates, and final cleanup uses '
-        'the PCR supernatant recovered after magnetic separation. The PCR view shows '
-        'original captured DNA and representative copies before that separation.</p>',
-        info('<strong>INFERRED — regional adapter-end view.</strong> The representative dA:dT '
-             'pair is compatible with the source-stated A-tailing and ligation. '
-             'Exact Pentabase stock geometry, index sequences and PCR primer sites remain open. '
-              'The amplified copy shows inferred outer P5/P7 intervals based on the historical KAPA kit and '
-             'the authors’ detailed ChOR workflow. The index position and the primer bodies remain open.' ),
-        WorkflowSection("EdU-based qChOR preparation"),
+        '<p>The EdU-based qChOR time course measures H3K4me3 on newly replicated '
+        'DNA. The diagram follows the nascent T0 sample. Independently indexed '
+        'time points contribute to the same pool before click capture.</p>',
+        info('<a href="https://doi.org/10.1016/j.molcel.2018.08.010">'
+             'Reverón-Gómez et al. (2018)</a>. Inferred dA:dT contact and KAPA '
+             'P5/P7 intervals are shown locally. Exact adapter stock, index '
+             'sequences and primer sites remain open.'),
+        AnnotationSlot.BEFORE_WORKFLOW,
+        WorkflowSection("EdU-based qChOR library preparation"),
+        '<h2>Sequencing readout</h2>',
+        table(("Read", "Published length", "Content"), ((
+            "Read 1", "50 bases (HiSeq 4000) or 75 bases (NextSeq 500)",
+            "Captured H3K4me3-associated DNA; Drosophila reads normalize the library",
+        ),)),
+        '<p>The source leaves the selected sample’s instrument, loaded primer '
+        'and index acquisition unassigned.</p>',
+        '<details><summary>Additional ligation diagrams and analysis</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Sequencing</h2>',
-        '<p>The authors report 50-base single-end reads on HiSeq 4000 or 75-base '
-        'single-end reads on NextSeq 500. Drosophila reads provide the normalization reference. '
-        'After alignment, PCR duplicates are removed computationally and uniquely mapped '
-        'H3K4me3 reads are extended to 250 bp in the analysis.</p>',
-        PlanLimitationSection('library'),
+        '<p>After alignment, duplicates are removed computationally and '
+        'uniquely mapped H3K4me3 reads are extended to 250 bp for analysis. '
+        'The direct biotin-dUTP capture route uses a different order of '
+        'library preparation and capture.</p>',
+        '</details>',
         '<p><a href="01_chor-seq.html">Research notes and source scope</a></p></main>',
     ])
 

@@ -4,7 +4,7 @@ from protocol_model import role
 from illumina import P5, P7
 from nextera import ME, S5, S7
 from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 import seqprimers as sp
 
@@ -320,6 +320,11 @@ def protocol_graph():
                                         read_lengths={'Read 1': 76}, read_uses={'Read 1': 'include'},
                                         limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
-    g.annotate(Highlight('index_pcr','Other source variants remain separate','Advanced plate uses14PCRcycles, altered gp32/incubation and second-strand conditions; C1 is a separate IFC method. Neither is merged into this standard13cycle recipe. The printed C1 gDNA-digestion130°C wording is outside this selected variant and remains a deferred original-PDF check.'))
+    g.annotate(Highlight(
+        'index_pcr', 'Reported C1 temperature',
+        'The separate C1 method prints 130 °C for genomic DNA digestion. '
+        'That wording remains unverified. The standard plate method shown here reports 30 °C.',
+        slot=AnnotationSlot.INTRO,
+    ))
     g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)
     return g.require_publishable()
