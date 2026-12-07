@@ -42,7 +42,7 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.1836/MediaObjects/41589_2015_BFnchembio1836_MOESM158_ESM.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
+      "reason": "The six worksheets report result tables. Their headers and tab scope were checked for library-method relevance.",
       "pass_1": {
         "reviewer": "protocol_curator",
         "date": "2026-12-04",
@@ -87,6 +87,16 @@
         "locations": "Publisher-formatted Online Methods author copy, printed DOI 10.1038/nchembio.1836, Library construction, indexed text lines 2086–2114",
         "finding": "The local library construction uses gel-selected cDNA, circularization, a cut oligo and BamHI before PCR. Both primer orders are printed. The modeled reference pairs P5 to the opened strand and P7 to its next copy. The original does not assign individual occupied sites in the recovered population."
       }
+    },
+    {
+      "id": "konig_2010_cited_ref_46",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/",
+      "source_version": "2010 article, archived manuscript PMC3000544",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_online_methods_author_copy",
+      "inspection_scope": "Methods, iCLIP experiment, archived text lines 369–386, and published supplementary methods. Cited reference 46 supports gel recovery and circle opening before PCR. Its own RT barcode and Illumina GA2 instrument describe König’s preparation. CeU-seq gives local orders and acquisition separately."
     }
   ],
   "linked_information": {
@@ -111,11 +121,11 @@
     }
   ],
   "open_questions": [
-    "Defining article full Methods; preparative capture/workup, RT stop geometry, adapters/PCR/index/read layout; remaining SI tables/figures and workbook.",
-    "Which iCLIP source/version and which local modifications apply to the CeU-seq production linker, RT and cut oligos, PCR primers and read/index structure?"
+    "Which native PCR sites were occupied in the gel-selected opened cDNA and first copied molecules?",
+    "Which primer and index contacts were used for the loaded single-end library, given the reported 50-base acquisition and archived 51-base spot?"
   ],
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
-  "conclusion": "Private partial model of selected probe chemistry and author-deposited cDNA opening. Exact production oligos and complete full-text/source-version review remain open; no missing-information claim.",
+  "conclusion": "The publisher-formatted Online Methods and directly cited König et al. iCLIP original support the selected human library route and its local oligo orders. Native occupied PCR and sequencing contacts remain open.",
   "bounded_checks": [
     {
       "round": "post-7280",
@@ -211,7 +221,7 @@
       ]
     }
   ],
-  "blocking_condition": "Defining Methods inaccessible. The deposited wild-type sample confirms the modified iCLIP workflow and reported acquisition, while the exact iCLIP revision, local oligos and read geometry remain unresolved.",
+  "blocking_condition": "The local ordered PCR and iCLIP-derived oligos are available from the published Library construction section. Actual occupied precursor contacts and loaded sequencing/index geometry remain unresolved.",
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_scope",

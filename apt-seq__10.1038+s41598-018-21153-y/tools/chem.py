@@ -108,7 +108,7 @@ def captured_aptamer_reference():
                              'occupancy or distribution of registers in droplets.')
     return scene
 
-REVIEWED_INPUT_STEPS=('aptamers','fold_reagent','fold','cells','stain','five_washes_selection','five_washes','dilute','bead_primer','encapsulate','capture','tso','maxima','copy_supplies','copy','aptamer_primer','smart','pcr_supplies','pcr_inventory','preamplify','nextera_reagent','nextera_enzyme','nextera')
+REVIEWED_INPUT_STEPS=('aptamers','fold_reagent','fold','cells','stain','five_washes_selection','five_washes','dilute_reagent','dilute','bead_primer','encapsulate','capture','tso','maxima','copy_supplies','copy','aptamer_primer','smart','pcr_supplies','pcr_inventory','preamplify','nextera_reagent','nextera_enzyme','nextera')
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
@@ -118,7 +118,9 @@ def protocol_graph():
     stained=g.product('stained','Cells with affinity-bound aptamers plus unbound aptamers and buffer',K.MOLECULAR,state=AptamerPopulation(True).scene())
     g.react('stain','31.25nM each aptamer;30min onice',S.BINDING,((cells,R.TEMPLATE),(folded,R.STRUCTURAL)),(stained,),changes_molecule=False)
     x=clean('five_washes',stained,'Five cold binding-buffer centrifugation/resuspension washes;retain cell pellet')
-    x=op('dilute',x,'Dilute inicePBS/0.1%BSA tosource cell concentration',changes_molecule=False)
+    x = op('dilute', x, 'Dilute washed cells to the source single-cell concentration',
+           'Ice-cold PBS containing 0.1% BSA', reagent_kind=K.MOLECULAR,
+           reagent_role=R.STRUCTURAL, changes_molecule=False)
     bead=g.input('bead_primer', 'Drop-seq reference bead primer', K.OLIGO,
                  source=DROPSEQ_REFERENCE, state=bead_reference(), inferred=True)
     drops=g.product('droplets','Source cell/bead/lysis droplets;DNA aptamers andcellRNA coexist',K.MOLECULAR)

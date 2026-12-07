@@ -8,7 +8,7 @@ from chemdraw import Scene,Construct,Segment,complement_segments,feature,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from circular import CircularizationGeometry
 from page import head,info
 PAGE_FILE='chem.html'
@@ -130,7 +130,7 @@ def variant_graph(variant):
     def clean(key,x,label,*,kind=K.MOLECULAR):
         sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical source separation only;no perfect recovery or specificity assumed.');return y
-    def pcr(key,x,primers,label,symmetric=False,enzyme=None,*,state=None):
+    def pcr(key,x,primers,label,symmetric=False,enzyme=None,*,state=None,geometry=None):
         recipe = ()
         if enzyme is None:
             enzyme=inp(key+'_polymerase','Source Phusion HF for 18-cycle lcPCR')
@@ -140,8 +140,8 @@ def variant_graph(variant):
                 recipe = ((buffer, R.CONDITION), (water, R.CONDITION))
                 g.declare_reviewed_scope((buffer.id, water.id), SOURCE +
                     ', Main Methods: prepare the distinct main and two-tube barcode-pairing reactions')
-        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),)+recipe,PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric), state=state)
-    def ligate(key,x,adapter,label,geometry=None):
+        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),)+recipe,geometry or PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric), state=state)
+    def ligate(key,x,adapter,label,geometry=None,*,state=None):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
         scenes = (x.state, adapter.state) if key == 'barcode_ligation' else (unknown_scene(),)
         limitation = (
@@ -152,7 +152,7 @@ def variant_graph(variant):
             'Complete ligation-ready adapter chemistry and the sealed product remain unassigned.'
         )
         return op(key, x, label, S.LIGATION, ((adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
-                  geometry or AdapterLigationGeometry.unavailable(limitation, *scenes))
+                  geometry or AdapterLigationGeometry.unavailable(limitation, *scenes), state=state)
     ol2=inp('oligo2','Physical dU-containing Oligo2 selected variant',K.OLIGO,PRIMER2)
     if variant.startswith('rna'):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
@@ -160,7 +160,8 @@ def variant_graph(variant):
         enzyme=inp('rt_reagents','Source-cited full-length RT procedure[36];exact predecessor version/reagents not inspected')
         x=op('rna_front',rna,'Source modified full-length RT/TSO procedure;products enter library quantification',S.REVERSE_TRANSCRIPTION,((rt,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)))
     else:
-        dna=g.input('dna','Source genomic DNA',K.MOLECULAR,primary=True)
+        sample = 'Source plant genomic DNA representative' if variant == 'dna_two_tube' else 'Source genomic DNA'
+        dna=g.input('dna',sample,K.MOLECULAR,primary=True)
         shear=inp('gtube','Source g-TUBE about10kb',K.CONDITION);x=op('input_shear',dna,'Fragment genomic DNA',S.FRAGMENTATION,((shear,R.CONDITION),))
         repair=inp('input_end_repair','NEBNext End Repair Module')
         x=op('input_repair',x,'End repair',S.END_REPAIR,((repair,R.CATALYST),),state=genomic_end_state())
@@ -302,8 +303,19 @@ def variant_graph(variant):
         statement='The S13 oligos form a 12-base core with a terminal 3′ dT compatible with the sample dA tail. '
                   'The complete sealed products remain unresolved.',
     )
+    adapted_end = None
+    if variant == 'dna_two_tube':
+        adapted_end = Scene()
+        adapter_arm = Segment('Oligo 4 5′-phosphorylated arm', OL4.sequence, inferred=True)
+        recipient = main.state.strands['top'].segs
+        adapted_end.strand('Oligo 4-bearing strand', (*recipient, adapter_arm),
+                           label='INFERRED — selected sealed Oligo 4 strand')
+        adapted_end.junction('Oligo 4-bearing strand', recipient[-1].name, adapter_arm.name,
+                            'Ligation of the fragment 3′ dA to the Oligo 4 5′ phosphate')
+        adapted_end.strand('other species', [Segment('Other ligation states', '[unassembled]',
+                                                    placeholder=True)])
     main = ligate('main_ligation', main, adapter34, 'Ligate Oligo 3 and Oligo 4 at room temperature for 15 min',
-                  geometry=geometry)
+                  geometry=geometry, state=adapted_end)
     main = clean('main_ligation_wash', main, 'Magnet-retain bead DNA and wash')
     five=inp('oligo5','Source mainPCRindex primer;index6 not assigned',K.OLIGO,state=index_primer())
     six=inp('oligo6','Source Oligo6 with terminalPS bond',K.OLIGO,state=OL6)
@@ -314,8 +326,18 @@ def variant_graph(variant):
         [Segment('Amplified DNA interval with unassigned termini', 'XXXXXXXX', placeholder=True)],
         label='Selected main library duplex',
     )
+    primer_geometry = None
+    if adapted_end is not None:
+        primer_geometry = StrandPCRGeometry(
+            main.state, (PCRStrandContact('Oligo 4-bearing strand', five.id, five.state,
+                                          len(OL4.sequence)),),
+            'INFERRED — the Oligo 5 terminal arm pairs to Oligo 4 on the bead-washed '
+            'selected ligation product. The reciprocal native site remains unassigned.')
+        founder, = primer_geometry.bindings()
+        indexed_duplex.strand('selected first extension', founder.product().segments,
+                              label='INFERRED — Oligo 5-founded regional copy')
     main = pcr('main_pcr', main, primers, 'Source 18-cycle main library PCR',
-               state=indexed_duplex)
+               state=indexed_duplex, geometry=primer_geometry)
     main=clean('main_release',main,'Retain PCR supernatant;discard beads')
     main=clean('main_size',main,'Source0.7×AMPure OR500–900bpgel recovery;selection alternative not merged')
     def library_allocations(key, stock, size_method):
@@ -442,7 +464,7 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>', info(LIMIT),
              '<p><a href="01_stapleton.html">Research notes</a></p>']
     for variant, label in (
-        ('dna_two_tube', 'Genomic DNA, two-tube barcode pairing'),
+        ('dna_two_tube', 'Plant genomic DNA, two-tube barcode pairing'),
         ('rna_two_tube', 'RNA-derived cDNA, two-tube barcode pairing'),
         ('dna_single_tube', 'Genomic DNA, single-tube barcode pairing'),
     ):

@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/apt-seq__10.1038+s41598-018-21153-y/s41598-018-21153-y_PMC5811598.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published article Methods85–99 and Results/Fig1: aptamer folding/staining, five washes, source Drop-seq capture, Maxima DNA/RNA copying classes, 13cycle joint PCR, aptamer-specific Nextera overhangs and MiSeqv3 paired-end acquisition."
+      "inspection_scope": "Published article Methods85–99 and Results/Fig1: aptamer folding/staining, five washes, source Drop-seq capture, Maxima DNA/RNA copying classes, 13cycle joint PCR, aptamer-specific Nextera overhangs and MiSeqv3 paired-end acquisition. Publisher-formatted PDF p. 5 Single cell experiment confirms the separate resuspension medium after the wash. Its Data availability gives an author-request route; no public read file was sampled in this review."
     },
     {
       "id": "published_si",

@@ -2,6 +2,7 @@
 
 Residue markers are qualitative source states, not an atom map or yield model.
 """
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -147,9 +148,9 @@ def adapted_cdna_view():
 
 
 
-def vendor_index_contact():
+def vendor_index_contact(retained):
     """Reference contact for an E7335-family index primer, with no kit assignment."""
-    scene = adapted_cdna_view()
+    scene = deepcopy(retained)
     adapter = scene.strands['cDNA'].segs[-1]
     footprint = Segment('candidate index-primer 3′ contact',
                         TRUSEQ_READ2[-len(adapter.top):], inferred=True)
@@ -160,15 +161,15 @@ def vendor_index_contact():
                  label='Conditional NEB E7335-family contact')
     return scene
 
-def vendor_universal_contact():
+def vendor_universal_contact(retained):
     """Reference contact after copying the RT-derived end of the ligated cDNA."""
-    template = Construct(adapted_cdna_view().strands["cDNA"].segs,
+    template = Construct(retained.strands["cDNA"].segs,
                          name="Representative adapter-ligated first strand")
     index_contact = Construct([
         Segment("Index primer 5′ region", "[5′ primer region]",
                 placeholder=True, inferred=True),
         Segment("Conditional library index", "N" * 6, placeholder=True, inferred=True,
-                feature=feature("m6aorl.reference_index", "sample_index", "fixed")),
+                feature=feature("m6aorl.reference_index", "sample_index", "unknown")),
         Segment("NEB-family index 3′ tract", TRUSEQ_READ2[-len(DNA_ADAPTER_BODY):],
                 inferred=True),
     ])
@@ -375,11 +376,15 @@ def protocol_graph():
                  K.OLIGO, source=pcr_reagent_source)
     pr = g.input('neb_index', '1 µL NEB index primer, sequence and index unassigned',
                  K.OLIGO, source=pcr_reagent_source)
-    fragment_barcode = next(
-        part for part in x.state.strands['cDNA'].segs if part.feature is not None)
+    retained_parts = x.state.strands['cDNA'].segs
+    copied_parts = [
+        replace(part, top='XXXXXXXX', inferred=True) if part.is_role_token()
+        else replace(part, inferred=True)
+        for part in retained_parts
+    ]
     amplified = Scene.duplex(
-        [Segment('Unassigned amplified cDNA and outer arm', 'XXXXXXXX', placeholder=True),
-         replace(fragment_barcode, inferred=True),
+        [Segment('Unassigned amplified outer arm', 'XXXXXXXX', placeholder=True),
+         *copied_parts,
          Segment('Unassigned distal amplification arm', 'XXXXXXXX', placeholder=True)],
         label='INFERRED — tracked barcode-bearing preparative PCR subclass',
     )
@@ -492,9 +497,11 @@ def render_page():
     from protocol_views import render_annotations
 
     graph = protocol_graph()
+    precursor = graph.materials[graph.steps['pcr'].inputs[0].material].state
+    universal_contact = vendor_universal_contact(precursor)
     conditional_product = Scene()
     conditional_product.strand('conditional amplicon strand',
-                               vendor_universal_contact().product().segments)
+                               universal_contact.product().segments)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>m6A-ORL-seq</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>',
@@ -513,11 +520,11 @@ def render_page():
         panel(rt_binding_scene().rows(),
               caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),
         '<h2>Conditional preparative PCR contacts</h2>',
-        panel(vendor_index_contact().rows(),
+        panel(vendor_index_contact(precursor).rows(),
               caption='INFERRED — the documented NEB E7335-family index primer tail can '
                       'pair to the published cDNA adapter body. The study primer set, '
                       'index choice and exact occupied substrate remain open.'),
-        panel(vendor_universal_contact().rows(),
+        panel(universal_contact.rows(),
               caption='INFERRED — the documented NEB universal primer pairs to the '
                       'RT-primer region after index-initiated copying. This is a '
                       'vendor-family reference with no study index assignment.'),

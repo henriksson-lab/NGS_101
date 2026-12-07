@@ -35,6 +35,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "ENA project run report: ERR1195479 and ERR1195480 are single-end Genome Analyzer IIx, and ERR1195481 is single-end HiSeq 2000. Individual IP assignments are not identified by the report. No reads sampled."
+    },
+    {
+      "id": "krude_2000_reference_27",
+      "role": "predecessor",
+      "locator": "https://www.jbc.org/article/S0021925819807408/pdf",
+      "original": "https://doi.org/10.1074/jbc.275.18.13699",
+      "source_version": "Published JBC 275, 13699–13707 (2000)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Experimental Procedures p. 13700, Preparation of Nuclei and Cell Extracts and in vitro DNA Replication. Ini-seq directly cites this assay and replaces the source nuclei with EJ30 and the tracer with DIG-dUTP. Krude 2000 also delegates the detailed nuclei preparation to its reference 34, Krude 1999, which ini-seq cites separately as reference 29."
     }
   ],
   "linked_information": {

@@ -240,8 +240,13 @@ def protocol_graph():
             changes_molecule=False, source=pcr_stock_source)
     g.declare_reviewed_scope(('directional_pcr_stock', 'directional_pcr_inventory'), pcr_stock_source)
     amplification_source = SOURCE + ' Library preparation and high-throughput sequencing, line 100.'
-    core = Segment('Copied cDNA interval', 'X' * 24, placeholder=True)
-    amplified_duplex = Scene.duplex([core], label='Selected library duplex interval')
+    retained_window = cdna.state.strands['cdna'].segs
+    amplified_duplex = Scene.duplex(
+        list(retained_window), label='INFERRED — library copy of the retained first-strand interval')
+    amplified_duplex.note(
+        'top', 'The copied interval retains the reference primer-derived sequence. '
+               'The native directional kit and complete primer-bounded ends remain unassigned.',
+    )
     amplified_view = MolecularState(
         'Amplicon duplex and possible original RNA and cDNA',
         tuple(amplified_duplex.rows()) + tuple(cdna.state.rows()),

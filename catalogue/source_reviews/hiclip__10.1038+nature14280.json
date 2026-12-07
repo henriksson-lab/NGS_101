@@ -222,7 +222,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Publisher-record landing/redirect and full-methods search. Detailed final Methods were not recovered; the cached original remains the NIH author manuscript.",
-      "reason": "Publisher PDF link redirected to an HTML landing with no accessible detailed Methods in this pass."
+      "reason": "Publisher PDF route did not deliver the full Methods. The King’s College London publication record and MDC eprint 21801 confirm DOI and pagination and link back to the publisher, with no full-text attachment in either institutional record."
     },
     {
       "id": "kudla_2011",

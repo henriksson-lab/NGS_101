@@ -38,17 +38,23 @@ def hairpin_ligation_reference(insert, substrate):
     return stock, shape, closed
 
 
-def opened_adapter_reference():
+def opened_adapter_reference(retained_end=None):
     """Conditional one-end USER product for the compatible 2016 E7337A adaptor."""
-    from chemdraw import Scene, Segment
+    from chemdraw import Scene, Segment, complement_segments
     from illumina import NEBNEXT_HAIRPIN_MODEL as hairpin, NEBNEXT_USER_OPENED as opened
 
     stem = hairpin.stem_len
     overhang = hairpin.overhang_3_len
+    if retained_end is None:
+        insert = Segment('cDNA duplex window', 'X', placeholder=True)
+        terminal = Segment('insert terminal dA', 'A', inferred=True)
+    else:
+        insert, terminal = retained_end.strands['top'].segs
+    complementary_insert, = complement_segments((insert,))
     view = Scene()
     view.strand('left arm', (
-        Segment('cDNA duplex window', 'X', placeholder=True),
-        Segment('insert terminal dA', 'A', inferred=True),
+        insert,
+        terminal,
         Segment('adaptor left stem', opened.left_arm[:stem], inferred=True),
         Segment('opened Read 2 arm', opened.left_arm[stem:], inferred=True),
     ), label='INFERRED — cDNA and opened adaptor left arm', mod3=opened.left_new_end)
@@ -56,13 +62,13 @@ def opened_adapter_reference():
         Segment('opened Read 1 arm', opened.right_arm[:-stem - overhang], inferred=True),
         Segment('adaptor right stem', hairpin.right_stem, inferred=True),
         Segment('adaptor terminal dT', hairpin.overhang_3, inferred=True),
-        Segment('cDNA duplex complement', 'x', placeholder=True),
+        complementary_insert,
     ), to='left arm', pair=('adaptor right stem', 'adaptor left stem'),
                 unpaired=('opened Read 1 arm',),
                 label='INFERRED — opened adaptor right arm and cDNA',
                 mod5=opened.right_new_end)
-    view.junction('left arm', 'insert terminal dA', 'adaptor left stem', 'Sealed insert–adaptor bond')
-    view.junction('right arm', 'adaptor terminal dT', 'cDNA duplex complement', 'Sealed adaptor–insert bond')
+    view.junction('left arm', terminal.name, 'adaptor left stem', 'Sealed insert–adaptor bond')
+    view.junction('right arm', 'adaptor terminal dT', complementary_insert.name, 'Sealed adaptor–insert bond')
     return view
 
 def universal_primer_reference(opened_reference=None):
@@ -343,7 +349,7 @@ def full_mrna_graph():
     user = g.input('user', '1.5 µL USER enzyme from the mRNA preparation', K.CATALYST,
                    source=user_source)
     ds=op('user_before_noti','INFERRED — USER at 37 °C for 15 min; opened adaptor shown for the E7337A reference',
-          ds,((user,R.CATALYST),),S.DIGESTION,state=opened_adapter_reference())
+          ds,((user,R.CATALYST),),S.DIGESTION,state=opened_adapter_reference(end_view))
     g.annotate(DetailView(
         'user_before_noti', 'INFERRED — opened adaptor and study-specific USER addition',
         'The study supplement adds 1.5 µL USER to the ligation mixture. The later E7530 '

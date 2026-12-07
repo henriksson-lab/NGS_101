@@ -260,9 +260,16 @@ def protocol_graph():
     sh = graph.input("sh", "Biotinylated SH depletion probe", K.OLIGO,
                      state=molecule("SH depletion probe", (Segment("Variable SH bases", SH[:2], placeholder=True),
                                                            Segment("Fixed SH bases", SH[2:]))))
+    sh_buffer = graph.input("sh_buffer", "Published SH hybridization buffer", K.MOLECULAR)
+    sh_mixture = graph.product("sh_mixture", "SH probe and extension DNA after annealing",
+                               K.MOLECULAR, state=copies)
+    graph.react("sh_hybridize", "Denature with SH and cool before bead capture", S.BINDING,
+                ((eluate, R.TEMPLATE), (sh, R.STRUCTURAL), (sh_buffer, R.STRUCTURAL)),
+                (sh_mixture,), changes_molecule=False,
+                source="Published uCAPS-seq Supporting Information, p. S10.")
     sh_beads = graph.input("sh_beads", "Streptavidin 6FF for removal of SH complexes", K.SELECTION)
     after_sh = cleanup("sh_depletion", "Remove SH-bound full-length copies and collect the supernatant",
-                       eluate, state=copies, extra=((sh, R.STRUCTURAL), (sh_beads, R.SELECTION)))
+                       sh_mixture, state=copies, extra=((sh_beads, R.SELECTION),))
     ready = cleanup("extension_precip", "Recover extension DNA from the SH supernatant", after_sh,
                     state=after_sh.state)
     ad2 = graph.input("ad2", "Annealed Adaptor 2", K.ADAPTER, state=ad2_view())
@@ -371,7 +378,7 @@ def protocol_graph():
         "ad1_cleanup", "denature", "udgx", "capture_adduct", "stop", "remove_free_udgx",
         "udgx_phenol", "udgx_phenol_chloroform", "udgx_precipitation",
         "streptavidin", "retain_complex", "o3p", "kapa", "extend", "unused_o3p", "exoi", "digest_primer",
-        "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
+        "extension_wash", "alkali", "release", "sh", "sh_buffer", "sh_hybridize", "sh_beads", "sh_depletion",
         "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
         "qc_pcr_reagents", "qc_forward", "qc_reverse", "amplify_ligation_qc", "qc_native_gel", "inspect_ligation_qc",
         "pcr_primer_stock", "pcr_primer_inventory", "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept", "allocate_concentration_sample",

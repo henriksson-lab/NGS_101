@@ -14,7 +14,8 @@
         "date": "2026-12-05",
         "locations": "Results, Modified SAGE protocol and Fig. 1 caption",
         "finding": "The Y-linker design requires a founding extension from the Heel side before a linker primer can bind. Baird Fig. 1 cites this selective principle and prints its own DNA library reagents. The Coyne SAGE linkers, cDNA and enzyme recipe are outside the selected RAD route."
-      }
+      },
+      "inspection_scope": "Verified exact original in ASM published Results, Modified SAGE protocol and Fig. 1. Its Heel-side first copy creates the opposing Y-arm priming site. Baird Figure 1 uses the selection principle; the stickleback library orders and inputs come from Baird Methods."
     },
     {
       "id": "illumina_dec2008_genomic_reference",
@@ -67,10 +68,6 @@
   },
   "missing_claims": [],
   "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1128/AEM.70.9.5298-5304.2004",
-      "scope": "Source-cited Coyne2004 divergent-Y component,original unreviewed"
-    },
     {
       "locator": "Historical Illumina2006Solexa and source Phusion product guidelines,main141",
       "scope": "Source-cited kit/protocol identity and acquired primer/run geometry,not assigned a fabricated revision"

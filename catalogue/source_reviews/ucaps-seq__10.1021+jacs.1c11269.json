@@ -43,7 +43,7 @@
       "source_version": "Published ACS SI ja1c11269_si_001.pdf, Figshare item 18517776",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Endogenous DNA Library Preparation pp. S10–S11, production versus analytical PCR, and Table S1 pp. S27–S28 for local adapter names.",
+      "inspection_scope": "Endogenous DNA Library Preparation pp. S10–S11, production versus analytical PCR, and Table S1 pp. S27–S28 for local adapter names. Page S10 separates SH-containing annealing from bead capture and follows with collection of the unbound supernatant.",
       "pass_1": null,
       "pass_2": null
     }

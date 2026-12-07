@@ -160,8 +160,16 @@ def original_preparation_graph():
                 source=ORIGINAL_SOURCE + '; Bioinformatics Analyses and ' + ADAPTER_SOURCE)
     kit = graph.input('original_truseq_kit', 'Reported Illumina TruSeq Small RNA Sample Prep kit',
                       K.CONDITION, source=ORIGINAL_SOURCE)
+    observed_band = Scene.duplex([
+        Segment('5′ adapter-derived span reported for the cDNA band', 'N' * 55, placeholder=True),
+        Segment('Approximate BT-474 insert span', 'N' * 35, placeholder=True, inferred=True),
+        Segment('3′ adapter-derived span reported for the cDNA band', 'N' * 63, placeholder=True),
+    ], label='Figure 5B — representative ~153 bp amplified cDNA size')
+    observed_band.footer('The size observation leaves primer sequences and occupied sites unassigned.',
+                         'top')
     amplified = graph.product('original_amplified', 'Amplified cDNA from the 2015 kit preparation',
-                              K.LIBRARY)
+                              K.LIBRARY, state=observed_band, inferred=True,
+                              source=ORIGINAL_SOURCE + '; Figure 5B legend')
     graph.react('original_library_preparation', 'Prepare the reported TruSeq Small RNA library',
                 S.MAGIC, ((adapted, R.TEMPLATE), (kit, R.CONDITION)), (amplified,),
                 source=ORIGINAL_SOURCE,
@@ -170,7 +178,7 @@ def original_preparation_graph():
     hiseq = graph.input('original_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
                         source=ORIGINAL_SOURCE)
     sequenced = graph.product('original_sequencing_library', 'Reported BT-474 library at acquisition',
-                              K.LIBRARY)
+                              K.LIBRARY, state=amplified.state, inferred=True)
     graph.react('original_submit_library', 'Submit amplified cDNA to the reported sequencer',
                 S.GENERIC, ((amplified, R.TEMPLATE), (hiseq, R.CONDITION)), (sequenced,),
                 changes_molecule=False, source=ORIGINAL_SOURCE)

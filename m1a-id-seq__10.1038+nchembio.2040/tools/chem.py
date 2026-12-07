@@ -54,6 +54,7 @@ def molecular_window(center, *, stage='input'):
 
 def render_page():
     from page import head, info
+    from protocol_views import sequencing_limitation
     comparison = comparison_graph()
     native = protocol_graph()
     demethylated = library_graph('demethylated', 'GSM1906565')
@@ -71,9 +72,11 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(comparison, 'native_hybrid')),
         workflow_panel(workflow_from_protocol_graph(comparison, 'hybrid')),
         '<h2>Deposited native IP-RNA library</h2>',
-        workflow_panel(workflow_from_protocol_graph(native, 'native_sequencing_library')),
+        workflow_panel(workflow_from_protocol_graph(native, 'native_submission')),
+        sequencing_limitation(native.sequencing['native_submission']),
         '<h2>Deposited demethylated IP-RNA library</h2>',
-        workflow_panel(workflow_from_protocol_graph(demethylated, 'demethylated_sequencing_library')),
+        workflow_panel(workflow_from_protocol_graph(demethylated, 'demethylated_submission')),
+        sequencing_limitation(demethylated.sequencing['demethylated_submission']),
         '<p><a href="01_m1a_id_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -163,10 +166,12 @@ def library_graph(name, accession):
     g.react(submission_step, 'Submit the reported library for paired acquisition',
             S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=source)
+    accession_scope = 'Sample metadata describes paired reads on HiSeq 2500. '
+    if accession == 'GSM1906563':
+        accession_scope += 'The native IP example links to SRX1331382 and paired run SRR2636907. '
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='Sample metadata describes paired reads on HiSeq 2500. '
-                   'Read-cycle allocation, indexing and occupied primer sites remain unknown.'))
+        limitation=accession_scope + 'Read-cycle allocation, indexing and occupied primer sites remain unknown.'))
     g.declare_reviewed_scope((precursor.id, modules.id, name + '_assemble_library',
                               library.id, instrument.id, submission_step, submitted.id), source)
     g.add_source_item(SourceItem('blocked_main', 'Defining main Methods and full library order',

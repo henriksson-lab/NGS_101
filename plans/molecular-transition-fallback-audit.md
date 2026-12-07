@@ -6363,3 +6363,13 @@ and record its provenance before opening the relevant sections.
 Record a thesis or successor protocol under its own identity, with
 the evidence that limits transfer to the study. If the original
 remains inaccessible, keep the exact locator and the open requirement.
+
+### Checkpoint 11760 check evidence that resolves the remaining native interval
+
+Follow the exact procedural dependencies before chasing another model
+comparison. Where those originals are all reviewed and a native sequence
+or junction still lacks evidence, identify a matching public run and
+check its acquisition and trimming metadata. A bounded read check can
+support a sequenced interval when the run identity and orientation
+agree. Keep the physical stock and full junction unassigned unless the
+evidence supports them.

@@ -372,6 +372,24 @@
         "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
         "finding": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details."
       }
+    },
+    {
+      "id": "zymo_2015_2016_catalogue",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/literature/pdf/2015-2016-zymo-catalog.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2015–2016 Zymo Research catalogue",
+      "inspection_scope": "RNA Clean-up available formats and product table establish contemporary Zymo-Spin IC and the kit variants supplied with and without DNase. Study product code and cDNA cleanup instructions remain open."
+    },
+    {
+      "id": "zymo_rcc5_revision_3_1_3",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/protocols/_r1013_r1014_r1015_r1016_rna_clean_concentrator-5.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Rev. 3.1.3, 12 December 2023",
+      "inspection_scope": "Product Contents p. 1 and cDNA Clean-Up following RT p. 8. Later kit-family reference distinguishes cDNA workup from the standard RNA procedure. Applicability of the revised instructions to the 2016 study is unverified."
     }
   ],
   "linked_information": {

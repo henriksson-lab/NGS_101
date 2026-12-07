@@ -1,4 +1,5 @@
 """Private Methyl-MAPS preview of human DNA mate-pair recovery before PCR."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -28,11 +29,13 @@ P1_ADAPTOR = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
 P2_ADAPTOR = 'AGAGAATGAGGAACCCGGGGCAGTT'
 
 
-def solid_reference_contacts():
+def solid_reference_contacts(interior=None):
+    if interior is None:
+        interior = (Segment('Mate tags and internal adaptor', 'X' * 24, placeholder=True,
+                            inferred=True, note='Regional view with symbolic width.'),)
     template = Construct([
         Segment('P1 adapter region', P1_ADAPTOR, inferred=True),
-        Segment('Mate tags and internal adaptor', 'X' * 24, placeholder=True,
-                inferred=True, note='Regional view. The center does not specify complete sequence or length.'),
+        *interior,
         Segment('P2 adapter region', P2_ADAPTOR, inferred=True),
     ])
     return PCRGeometry.exact(
@@ -110,7 +113,12 @@ def protocol_graph():
                                    MaterialKind.CONDITION)
     bound_template = graph.product(
         "bead_pcr_input", "Polymerase-treated on-bead template for the L-PCR primers", MaterialKind.MOLECULAR,
-        state=molecule("Bead template", (role("polymerase-treated mate-pair DNA retained on beads"),)),
+        state=deepcopy(washed.state),
+    )
+    bound_template.state.note(
+        "top", "Nick translation acts on the retained linker-bearing molecule. "
+        "Its internal adaptor and genomic tag intervals remain in the depicted class. "
+        "The terminal extent of gap filling remains unresolved.",
     )
     graph.react("pol_i_treatment", "Nick-translate bead-bound mate-pair DNA with DNA polymerase I", StepKind.EXTENSION,
                 ((washed, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
@@ -123,11 +131,14 @@ def protocol_graph():
     graph.react("allocate_pcr", "Allocate the test and production PCR templates",
                 StepKind.SPLIT, ((bound_template, InputRole.TEMPLATE),),
                 (test_input, production_input))
-    reference = solid_reference_contacts()
+    interior = production_input.state.strands['top'].segs
+    reference = solid_reference_contacts(interior)
     amplified = Scene.duplex(dna_window(reference.template, reference.forward_hit.start,
                                          reference.reverse_hit.end, prefix='',
                                          whole_placeholders=True),
-                             label='INFERRED — guide primer-bounded mate-pair product')
+                             label='INFERRED — guide-bounded product retaining the bead-template interior')
+    amplified.note('top', 'The copied internal adaptor sequence remains unassigned. '
+                          'The physical biotin mark stays on the precursor.')
     test_product = graph.product("test_pcr_product", "Test mate-pair PCR product",
                                  MaterialKind.QC, state=amplified, inferred=True, source=SOLID_GUIDE)
     production_product = graph.product("production_pcr_product", "Production mate-pair PCR product",

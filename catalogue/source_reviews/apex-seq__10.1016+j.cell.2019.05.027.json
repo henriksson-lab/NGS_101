@@ -318,6 +318,19 @@
       ],
       "verification": "all 6 checks passed; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "checkpoint-11740",
+      "reviewer": "checkpoint_11740_source_a",
+      "date": "2026-12-07",
+      "scope": "Original and linked-document identity, chemistry source scope, and model handoff",
+      "locations": "Published Cell STAR Methods e4\u2013e5 and Critical Commercial Assays row; existing Illumina 15031047 Rev. E reference",
+      "findings": "The final author-hosted publisher equivalent and vendor guide support the conditional selected library finishing. The original source conflict with RNA v2 endures. Continued the depicted junction and library aliquot without assigning a kit or stock.",
+      "verification": "Private graph self-test and build, chemistry validator and pairing lint passed.",
+      "documents": 2,
+      "deferred": [
+        "Resolve selected production TruSeq family and exact primer/index contacts."
+      ]
     }
   ],
   "conditional_stranded_finishing_review": {

@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/subassembly-hiatt__10.1038+nmeth.1416/nmeth.1416_PMC2848820.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Accepted author manuscript,TDM (manifestauthor manuscriptTrue);Introduction/native-fragment tag explanation and Methods overview only,orientation;publishedSI owns modeled recipe,no whole-version equivalence asserted."
+      "inspection_scope": "Accepted author manuscript,TDM (manifestauthor manuscriptTrue);Introduction/native-fragment tag explanation and Methods overview only,orientation;publishedSI owns modeled recipe,no whole-version equivalence asserted. USPTO-hosted PDF title page independently identifies the same NIH public-access manuscript class and DOI. It is an alternate route to the manuscript; the publisher supplement remains the source for the selected preparation."
     },
     {
       "id": "published_article",
@@ -40,7 +40,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Actualstandardfetchmanual row:PMCPreparing-to-downloadgate. PublisherSI available;exactdocument equivalence not established;not automatically an additional chemistry download requirement.",
-      "reason": "Actualstandardfetchmanual row:PMCPreparing-to-downloadgate. PublisherSI available;exactdocument equivalence not established;not automatically an additional chemistry download requirement."
+      "reason": "PMC links the NIHMS attachment and reports its size, but direct access still failed. Publisher SI is already reviewed for the selected route. Document equivalence remains unverified."
     }
   ],
   "bounded_checks": [

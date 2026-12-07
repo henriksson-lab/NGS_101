@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
 import seqprimers as sp
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
 CAP_AUTHORITY = ('NEB M2080 Product Information, '
@@ -231,13 +231,61 @@ def graph_for_version(version=2,collection=False):
                 S.CLEANUP, ((endpoint, R.TEMPLATE), (beads, R.SELECTION)), (recovered, discarded),
                 changes_molecule=False, source=cleanup_source)
         g.discard(discarded, 'Excluded by AMPure workup; exact class-specific recovery remains open.')
-        endpoint = recovered
         g.declare_reviewed_scope((beads.id, 'v1_cleanup'), cleanup_source)
-    g.mark_terminal(Terminal(endpoint.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
+        assay = g.product('v1_picogreen_aliquot', 'Analytical material for PicoGreen measurement',
+                          K.QC, state=recovered.state)
+        retained = g.product('v1_measured_stock', 'Separate retained v1 cDNA', K.MOLECULAR,
+                             state=recovered.state)
+        g.react('v1_split_for_measurement', 'Allocate cDNA for separate fluorescence measurement',
+                S.SPLIT, ((recovered, R.TEMPLATE),), (assay, retained),
+                changes_molecule=False, source=cleanup_source)
+        dye = g.input('v1_picogreen', 'Quant-iT PicoGreen Q33120', K.MOLECULAR)
+        reader = g.input('v1_reader', 'SpectraMax i3x fluorescence reader', K.CONDITION)
+        result = g.product('v1_concentration', 'Measured per-well cDNA concentration', K.CONDITION)
+        measured = g.product('v1_assayed_dna', 'Measured analytical aliquot', K.QC)
+        g.react('v1_measure_cdna', 'Measure the analytical aliquot in the fluorescence assay',
+                S.GENERIC, ((assay, R.TEMPLATE), (dye, R.STRUCTURAL), (reader, R.CONDITION)),
+                (result, measured), changes_molecule=False, source=cleanup_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the indexed library.'))
+        diluent = g.input('v1_dilution', 'Dilution to 0.2 ng/µL', K.CONDITION)
+        diluted = g.product('v1_diluted', 'Normalized v1 cDNA for indexing', K.MOLECULAR,
+                            state=retained.state)
+        g.react('v1_normalize', 'Dilute the retained cDNA to the reported concentration', S.GENERIC,
+                ((retained, R.TEMPLATE), (result, R.CONDITION), (diluent, R.CONDITION)),
+                (diluted,), changes_molecule=False, source=cleanup_source)
+        aliquot = g.product('v1_index_input', '1.5 µL v1 cDNA selected for indexing', K.MOLECULAR,
+                            state=diluted.state)
+        reserve = g.product('v1_untransferred_cdna', 'Remaining normalized cDNA', K.MOLECULAR)
+        g.react('v1_index_allocate', 'Allocate the selected 1.5 µL cDNA input', S.SPLIT,
+                ((diluted, R.TEMPLATE),), (aliquot, reserve), changes_molecule=False, source=cleanup_source)
+        g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, 'Later fate unassigned.'))
+        i5 = g.input('v1_i5', '0.4 µL of 5 µM i5 indexing primer; order unassigned', K.OLIGO)
+        i7 = g.input('v1_i7', '0.4 µL of 5 µM i7 indexing primer; order unassigned', K.OLIGO)
+        master = g.input('v1_index_master', 'Polymerase in the reported 2× KAPA master mix', K.CATALYST)
+        program = g.input('v1_index_program', 'Source 5 µL indexing PCR with eight cycles', K.CONDITION)
+        indexed_state = Scene()
+        indexed_state.strand('v1 indexed library class', [
+            Segment('Copied cDNA with unassigned index and terminal arms', '[indexed v1 cDNA]', placeholder=True),
+        ])
+        endpoint = g.product('v1_indexed', 'v1 indexed cDNA; final molecular structure unresolved',
+                             K.MOLECULAR, state=indexed_state)
+        g.react('v1_index', 'Directly index the selected v1 cDNA', S.PCR,
+                ((aliquot, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL),
+                 (master, R.CATALYST), (program, R.CONDITION)), (endpoint,),
+                geometry=PCRGeometry.unavailable(
+                    aliquot.state, reason='The defining v1 Methods specify direct PCR indexing, '
+                                         'with no selected i5/i7 orders or occupied contact on this copy.'),
+                source=cleanup_source)
+        g.declare_reviewed_scope((dye.id, reader.id, 'v1_split_for_measurement', 'v1_measure_cdna',
+                                  diluent.id, 'v1_normalize', 'v1_index_allocate',
+                                  i5.id, i7.id, master.id, program.id, 'v1_index'), cleanup_source)
+    remaining = ('Downstream v1 workup and sequencing geometry remain unassembled.' if version == 1
+                 else 'Remaining TSO/AP processing, PCR/indexing, DASH and sequencing remain unassembled.')
+    g.mark_terminal(Terminal(endpoint.id, Disposition.UNRESOLVED, remaining))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_digestion_buffer','udg_temperature','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
     if version == 1:
-        source_gap = 'Downstream v1 quantification, indexing, cleanup and native read geometry'
+        source_gap = 'Native v1 indexing contacts, ensuing workup and acquired read geometry'
     else:
         source_gap = 'v2 whole-well RNA end occupancy and loaded custom Read 1 primer identity'
     g.add_source_item(SourceItem('unreviewed_remaining_preparation', source_gap,
@@ -608,8 +656,8 @@ def render_page():
       '<h2>Per-well cDNA fluorescence measurement</h2>',
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
       AnnotationSlot.AFTER_WORKFLOW,
-      '<h2>Smart-seq-total v1 through amplified cDNA recovery</h2>',
-      workflow_panel(workflow_from_protocol_graph(v1, 'v1_clean_cdna')),
+      '<h2>Smart-seq-total v1 through direct indexing</h2>',
+      workflow_panel(workflow_from_protocol_graph(v1, 'v1_indexed')),
       render_annotations(v1, AnnotationSlot.AFTER_WORKFLOW),
       '</div>'))
 

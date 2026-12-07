@@ -213,6 +213,19 @@
       "deferred": [
         "Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open."
       ]
+    },
+    {
+      "round": "checkpoint-11740",
+      "reviewer": "checkpoint_11740_source_a",
+      "date": "2026-12-07",
+      "scope": "Original and linked-document identity, chemistry source scope, and model handoff",
+      "locations": "Publisher article record, author and Peking University publication listings and cached original SI Figures 4–5",
+      "findings": "Author and institutional records corroborate paper identity but yield no equivalent full Methods here. The selected GEO identities and published SI support separate visible analytical and archive library paths. The selected native library record was previously matched to SRR2636907. No raw reads were used.",
+      "verification": "Private graph self-test and build, chemistry validator and pairing lint passed.",
+      "documents": 1,
+      "deferred": [
+        "Defining Methods and historical NEB library preparation module identity."
+      ]
     }
   ]
 }

@@ -243,16 +243,16 @@ def protocol_graph():
     er = g.product('enrich_reverse', 'Published Table S8 enrich reverse primer', K.OLIGO,
                  state=Construct([Segment('Enrich reverse', P5[:25])]))
     enriched_template = Construct([
-        *index_primer().segments[:-1],
-        *indexing_precursor().segments,
-        Segment('Copied reverse-primer tail', revcomp(P7), inferred=True),
+        *x.state.strands['forward_daughter'].segs,
+        *complement_segments(x.state.strands['reverse_daughter'].segs[:1]),
     ], name='Conditional duplex copied through both indexing tails')
     enrichment_reference = PCRGeometry.exact(
         enriched_template,
         PCRPrimer('Enrich reverse on the P5 side', er.state.top(), len(er.state)),
         PCRPrimer('Enrich forward on the P7 side', ef.state.top(), len(ef.state)),
         statement='Both contacts require complementary copies of the corresponding '
-                  'indexing-primer tails. This duplex is a reference for that product class.',
+                  'two separately extended indexing tails. Figure S3 supplies the '
+                  'relative inline-index, sequencing-primer and bridge positions.',
     )
     g.annotate(DetailView(
         x.id, 'INFERRED — enrichment contacts after copying the indexing tails',
@@ -284,7 +284,7 @@ def protocol_graph():
     x=clean('gfx',x,'GFX column purification; retained DNA eluate', state=x.state)
     egel = g.input('egel_selection', '2% size-selection E-gel with a 50 bp ladder', K.SELECTION)
     selected = g.product('egel_kept', 'Recovered 199 bp indexed library fraction for qPCR and pooling',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=x.state, inferred=True)
     excluded = g.product('egel_removed', 'Fractions outside the selected 199 bp product',
                          K.WASTE)
     g.react('egel', 'Select and recover the reported 199 bp product', S.SELECTION,

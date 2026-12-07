@@ -225,10 +225,16 @@ def protocol_graph():
             source=finishing)
     pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
                       K.CATALYST, inferred=True, source=finishing)
-    recovered_interval = recovered.state.segments[-1]
-    amplified_view = Scene.duplex([recovered_interval],
-                                   label='INFERRED — interior of the amplified cDNA')
-    amplified_view.note('top', 'Adapter arms and their occupied primer sites lie outside this view.')
+    _, ligated_dt, recovered_interval = recovered.state.segments
+    amplified_view = Scene.duplex(
+        [ligated_dt, recovered_interval],
+        label='INFERRED — representative daughter with the retained ligation boundary',
+    )
+    amplified_view.junction('top', ligated_dt.name, recovered_interval.name,
+                            text='Copied adapter-to-insert boundary')
+    amplified_view.note('top', 'The known terminal T from the conditional donor is retained '
+                               'next to the copied cDNA. Full adapter arms and occupied PCR '
+                               'sites remain open.')
     amplified = g.product('truseq_amplified', 'Reference amplified adapter-bearing cDNA',
                           K.MOLECULAR, state=amplified_view, inferred=True)
     g.react('truseq_pcr', 'INFERRED — enrich recovered adapter-bearing cDNA',
@@ -253,7 +259,8 @@ def protocol_graph():
         'Both Illumina manuals document oligo(dT) selection and dA addition to blunt cDNA before ligation.',
         'The exact kit used, its reagents and finished molecular structure remain unresolved.'))
     qc_source = 'Published Cell STAR Methods, APEX-seq library preparation'
-    qa = g.product('miseq_qa', 'Separate library aliquot for MiSeq QC', K.LIBRARY)
+    qa = g.product('miseq_qa', 'Separate library aliquot for MiSeq QC', K.LIBRARY,
+                   state=library.state)
     retained = g.product('library_after_qa', 'Library stock outside the MiSeq aliquot',
                          K.LIBRARY, state=library.state)
     g.react('miseq_allocate', 'Allocate a separate library aliquot to MiSeq sequencing',

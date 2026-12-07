@@ -1,15 +1,15 @@
 """Private DREAM preview from sequential digestion to adapter-ready ends."""
-from copy import deepcopy
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Row, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_model import Drawing
 from restriction import Digest, RestrictionEnzyme
 
 PAGE_FILE = "dream.html"
@@ -20,7 +20,7 @@ XMAI = Digest(RestrictionEnzyme("XmaI", "CCCGGG", 1, 5), "N", "N")
 XMAI_FILL = XMAI.fill_in()
 
 
-def end_classes(*, after_xmai=False, tailed=False, joined=False, filled=False):
+def end_classes(*, after_xmai=False, tailed=False, joined=False):
     """Show one right-hand end from each selected product class."""
     scene = Scene()
     for cut in (SMAI, XMAI):
@@ -35,13 +35,13 @@ def end_classes(*, after_xmai=False, tailed=False, joined=False, filled=False):
                   Segment("opposite paired restriction end", revcomp(paired.top))]
         if cut is XMAI:
             top.insert(0, Segment("XmaI cohesive end", cut.enzyme.overhang))
-            if tailed or filled:
+            if tailed:
                 bottom.append(Segment("new fill-in bases", XMAI_FILL.right_new_bottom))
         if tailed:
             bottom.append(Segment("fragment 3′ dA", "A", inferred=joined))
         if joined:
             top.insert(0, Segment("Reference adapter terminal dT", "T", inferred=True))
-        label = f"Copied {name} signature" if filled else f"Representative {name} end"
+        label = f"Representative {name} end"
         scene.strand(name, top, label=label)
         scene.anneal(name + " opposite", bottom, to=name,
                      pair=("opposite paired restriction end", paired.name),
@@ -146,11 +146,17 @@ def protocol_graph():
         polymerase = graph.input(prefix + "_iproof", "iProof polymerase for this slice",
                                  MaterialKind.CATALYST, source=SOURCE)
         graph.declare_reviewed_scope((forward.id, reverse.id, polymerase.id), SOURCE)
-        copy = deepcopy(fraction.state)
+        copied_rows = []
         for cut in (SMAI, XMAI):
-            copy.note(cut.enzyme.name, "Copied regional view of the selected gel eluate. "
-                      "Only the restriction-derived signature is used for classification; "
-                      "the exact outer adapter and copied primer geometry remain unresolved.")
+            name = cut.enzyme.name
+            interval = [part for part in fraction.state.strands[name].segs
+                        if part.name != "Reference adapter terminal dT"]
+            signature = Scene.duplex(interval, label=f"INFERRED — copied {name} signature interval")
+            signature.note("top", "Local base sequence copied from the selected gel eluate. "
+                           "The outer adapter and primer-derived ends remain unassigned.")
+            copied_rows.extend(signature.rows())
+        carryover_label = Row(chunks=[("Possible original adapter-bearing templates", None, False)])
+        copy = Drawing(tuple(copied_rows + [carryover_label] + fraction.state.rows()))
         amplified = graph.product(prefix + "_amplified", "Amplified library from the selected slice",
                                   MaterialKind.MOLECULAR, state=copy, inferred=True)
         graph.react(prefix + "_pcr", "Amplify this gel eluate independently for 18 cycles",

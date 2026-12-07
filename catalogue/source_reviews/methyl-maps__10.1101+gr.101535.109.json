@@ -203,6 +203,19 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No guide body was accessible on the checked routes.",
       "verification": "Four scoped checks and private build pass; solid_protocol remains uncovered."
+    },
+    {
+      "round": "checkpoint-11740",
+      "reviewer": "checkpoint_11740_source_a",
+      "date": "2026-12-07",
+      "scope": "Original and linked-document identity, chemistry source scope, and model handoff",
+      "locations": "Edwards et al. Paired-end library preparation; Applied Biosystems SOLiD System 2 Mate-Paired Library Preparation Quick Reference Card PN 4415134 Rev. A, pp. 4–6",
+      "findings": "The browser-accessible manufacturer copy has the same part and revision as the prior reviewed card. The card explicitly refers readers to the separate System 2 User Guide. The later Methyl-MAPS GEO sample links this card, but does not prove that the original 2010 library used its exact revision. Retained the published selected template context without upgrading any oligo assignments.",
+      "verification": "Private graph self-test and build, chemistry validator and pairing lint passed.",
+      "documents": 2,
+      "deferred": [
+        "Applicable SOLiD System 2 detailed User Guide and exact original study adaptor/primer orders."
+      ]
     }
   ],
   "pending_linked_targets": [
