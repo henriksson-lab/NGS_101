@@ -51,12 +51,13 @@ def protocol_graph():
     phix = graph.input("phix", "Separate PhiX sequencing control library",
                        MaterialKind.LIBRARY, source=sequencing)
     loaded = graph.product("loaded_rna", "Sprox-seq RNA library and PhiX loading mix",
-                           MaterialKind.LIBRARY)
+                           MaterialKind.LIBRARY, state=rna_library.state, inferred=rna_library.inferred)
     graph.react("load_rna", "Load the RNA library with its sequencing control",
                 StepKind.POOL, ((rna_library, InputRole.TEMPLATE),
                                 (phix, InputRole.TEMPLATE),
                                 (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=sequencing)
+    graph.declare_reviewed_scope((instrument.id, phix.id, "load_rna", loaded.id), sequencing)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=tuple(READ_CYCLES), read_lengths=READ_CYCLES,
         limitation="Published RNA run cycles. Exact index members and occupied sites remain open."))

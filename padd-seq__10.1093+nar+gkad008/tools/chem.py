@@ -284,12 +284,20 @@ def protocol_graph():
             changes_molecule=False, source=quant_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'No study-specific loading calculation is stated.'))
     lib = g.product('library', 'Physically size-selected PADD library', K.LIBRARY, state=retained.state)
+    run_source = 'Published PADD-seq Methods line 99 and Supplementary Protocol Step 56'
+    instrument = g.input('novaseq', 'Illumina NovaSeq', K.CONDITION, source=run_source)
     g.react('load', 'Submit the reserved stock for sequencing',
-            S.GENERIC, ((retained,R.TEMPLATE),), (lib,),
-            changes_molecule=False, source=quant_source)
-    g.declare_reviewed_scope(('allocate_qubit', assay.id, 'measure_library_concentration',
-                              'load', lib.id), quant_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='SourceSI PE150IlluminaNovaSeq,~20Mrawpairedreads. Damageinference2ntupstreamofmappedreads is computational; no read-endlanding/wholelibrary claim. Input/ChIPcomparatorsphotorepairnotimported intoPADD.'))
+            S.GENERIC, ((retained, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope(('allocate_qubit', assay.id, 'measure_library_concentration'),
+                             quant_source)
+    g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_length_basis='recommended',
+        limitation='The published Methods report paired NovaSeq acquisition. PE150 is the '
+                   'supplementary protocol setting. Damage inference 2 nt upstream of aligned '
+                   'reads is computational. Exact sequencing-primer placement remains open.'))
     g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
 def selftest():

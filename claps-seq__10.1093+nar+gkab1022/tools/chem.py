@@ -347,7 +347,13 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published Methods specify Illumina HiSeq X or NovaSeq and paired-end '
+        read_uses={
+            'Read 1': 'Align jointly to hg19 with BWA MEM and deduplicate.',
+            'Read 2': 'Align jointly to hg19 with BWA MEM and deduplicate.',
+        },
+        limitation='The Methods filter mapped reads for a reference guanine one nucleotide '
+                   'upstream of the strand-oriented read end. The report specifies Illumina '
+                   'HiSeq X or NovaSeq and paired-end '
                    'alignment. All ten HeLa GSE181312 records report paired NovaSeq 6000 and 300 mean '
                    'deposited bases per spot. Per-mate lengths, sequencing primer sites and the role of the '
                    'degenerate adapter positions remain open.',

@@ -148,7 +148,8 @@ def protocol_graph():
  g.react('loading', 'Submit the gel-purified PCR library pool for acquisition', S.GENERIC,
          ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,), changes_molecule=False,
          source=acquisition_source)
- g.declare_reviewed_scope((sequencer.id, 'loading'), acquisition_source)
+ g.declare_reviewed_scope(
+     ('pcr_gel', 'pcr_precip', 'pooling', sequencer.id, 'loading', lib.id), acquisition_source)
  g.sequence(lib, SequencingPlan(
      limitation='The published library preparation names Illumina HiSeq 2500. Mate layout, cycles, '
                 'index acquisition and exact loaded primers remain open. After acquisition, '
@@ -156,7 +157,7 @@ def protocol_graph():
                 'before mapping. The strand-specific read end is called on uniquely mapped reads. '
                 'The reported RT stops 1 nt downstream of D are the measured readout. ' + NOTICE))
  g.add_source_item(SourceItem('pending', 'Whole adapter/RT/PCR ends, junctions, purification and read layout',
-                              'Selected published main Methods; remaining procedural sources are open.'))
+                              'Selected published main Methods and dataset identity GEO GSE175549 / BioProject PRJNA732699. Remaining procedural sources and the selected run layout are open.'))
  return g
 
 PAGE_FILE = 'd-seq.html'

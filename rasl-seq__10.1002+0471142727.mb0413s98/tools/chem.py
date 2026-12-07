@@ -116,10 +116,27 @@ def protocol_graph():
         state=ligated_probe_reference(show_primers=True)))
     gel=g.product('gel_sample','Sourceanalyticalgelallocationforselectedcheckedwell;volumeunassigned',K.QC);production=g.product('production','SourcePCRproductionmaterialafteranalyticalallocation',K.MOLECULAR);g.react('gel','Sourcegelcheckforselectedsubsetofwells,notallwells',S.SPLIT,((x,R.TEMPLATE),),(production,gel));term(gel,'Analyticalmaterialnotreturned',Disposition.QC);x=production
     other=g.input('other_wells','ActualotherPCRwellproductsfromsource1to4plates;samplecomposition/amountunassembled',K.MOLECULAR);pooled=g.product('pooled','ActualsourcepooledPCRproducts;selectedwellplusotherwells',K.MOLECULAR);g.react('pool','SourcePCRsamplepool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled;wash('column','SourceNucleoSpinExtractIIpurificationawayfromfreeprimers')
-    q=g.product('qubit','SourceQubitanalyticalallocation;volumeunassigned',K.QC);prod=g.product('postqc','SourceproductionpoolafterQubit',K.MOLECULAR);g.react('qubit_split','SourceQubitallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));term(q,'Actualanalyticalallocation',Disposition.QC)
-    lib = g.product('library', 'Historical RASL-seq pool', K.LIBRARY)
-    g.react('identity', 'Retain the production library after analytical sampling', S.GENERIC,
-            ((prod, R.TEMPLATE),), (lib,), changes_molecule=False)
+    qc_source = 'Associated PMC3325489 protocol, pooling and quantification, line 189'
+    q = g.product('qubit', 'Analytical material from the purified pool', K.QC)
+    prod = g.product('postqc', 'Production pool retained for sequencing', K.LIBRARY,
+                     state=x.state)
+    g.react('qubit_split', 'Allocate a separate Qubit aliquot', S.SPLIT,
+            ((x, R.TEMPLATE),), (prod, q), changes_molecule=False, source=qc_source)
+    fluorometer = g.input('qubit_fluorometer', 'Qubit fluorometer', K.CONDITION,
+                          source=qc_source)
+    measured = g.product('qubit_assayed', 'Measured analytical aliquot', K.QC)
+    estimate = g.product('lane_loading_estimate', 'Sequencer-specific lane loading estimate',
+                         K.CONDITION)
+    g.react('qubit_measure', 'Quantify the purified pool and estimate lane loading',
+            S.GENERIC, ((q, R.TEMPLATE), (fluorometer, R.CONDITION)), (measured, estimate),
+            changes_molecule=False, source=qc_source)
+    term(measured, 'Measured analytical aliquot remains separate.', Disposition.QC)
+    lib = g.product('library', 'Historical RASL-seq pool at lane submission', K.LIBRARY,
+                    state=prod.state)
+    g.react('identity', 'Submit the retained library using the lane loading estimate', S.GENERIC,
+            ((prod, R.TEMPLATE), (estimate, R.CONDITION)), (lib,),
+            changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope(('qubit_split', fluorometer.id, 'qubit_measure', 'identity'), qc_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1 (i7)'),
         read_lengths={'Read 1': 40},
@@ -184,7 +201,7 @@ def selftest():
     c('SamebulkprimersenterPCR',[(i.material,i.role)for i in g.steps['pcr'].inputs if i.role==R.STRUCTURAL],[('pcr_p5',R.STRUCTURAL),('pcr_barcode',R.STRUCTURAL)])
     c('NoRToperationinvented',any(s.kind==S.REVERSE_TRANSCRIPTION for s in g.steps.values()),False)
     c('PoolincludesotherphysicalDNA',len([i for i in g.steps['pool'].inputs if i.role==R.TEMPLATE]),2)
-    c('Qubitmaterialnotreturned',g.terminals['qubit'].disposition,Disposition.QC)
+    c('Qubitmaterialnotreturned',g.terminals['qubit_assayed'].disposition,Disposition.QC)
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/'rasl-seq__10.1002+0471142727.mb0413s98'/'0471142727.mb0413s98_PMC3325489.xml.txt','https://pmc-oa-opendata.s3.amazonaws.com/PMC3325489.1/PMC3325489.1.xml via tools/get_sources.py; materials85')

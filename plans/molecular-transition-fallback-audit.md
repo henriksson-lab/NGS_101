@@ -5596,3 +5596,11 @@ Trace the selected preparation to the reported instrument or facility.
 Document the source-reported use of acquired reads separately from
 the physical state. Keep conditional kit comparators and unresolved
 flow-cell preparation visible as evidence limits.
+
+### Checkpoint 10180 preserve source boundaries in acquisition and analysis
+
+Use the reported post-amplification workup and the source's acquisition
+evidence for the represented library. Record the computational read
+selection independently of any physical sequence or lesion assignment.
+A study-level deposit identifies a retrieval target while per-run
+geometry still requires evidence for the matched sample.

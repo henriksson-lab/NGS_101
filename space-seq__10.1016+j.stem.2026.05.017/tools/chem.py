@@ -159,7 +159,17 @@ def protocol_graph():
     qc=g.product('qc','SourceQubit/BioAnalyzeranalyticalallocations;volumesunassigned',K.QC);prod=g.product('production','Sourceproductionlibraryafteranalyticalallocations',K.MOLECULAR);g.react('qc_split','Actualsourceanalyticalallocations',S.SPLIT,((x,R.TEMPLATE),),(prod,qc));terminal(qc,'Actualanalyticalmaterialnotreturned',Disposition.QC);x=prod
     phix=g.input('phix','SourcePhiXControlv3DNAsequencing-libraryspike10percent;normalizationvolumeunassigned',K.MOLECULAR);lib=g.product('library','SourceDARLINlibraryplusPhiX;wholeDNA/readlandinggeometryunassembled',K.LIBRARY);g.react('sequence_mix','SourcephysicalPhiXspike',S.GENERIC,((x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False)
     read_lengths = {'Read 1': 50, 'Index 1 (i7)': 8, 'Read 2': 350}
-    g.sequence(lib, SequencingPlan(
+    sequencing_source = 'Associated PMC13401910 Methods, spatial DARLIN-array libraries, line 254'
+    instrument = g.input('darlin_platform', 'Illumina MiSeq v2 (500-cycle kit) or NextSeq 1000/2000 P1 (600-cycle kit)',
+                         K.CONDITION, source=sequencing_source)
+    submitted = g.product('submitted_library', 'DARLIN library and PhiX at sequencing submission',
+                          K.LIBRARY, state=lib.state)
+    g.react('submit_library', 'Submit the prepared DARLIN library for sequencing',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((phix.id, 'sequence_mix', instrument.id, 'submit_library', submitted.id),
+                             sequencing_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=tuple(read_lengths),
         read_lengths=read_lengths,
         limitation='Associated manuscript Methods, spatial DARLIN branch. Exact read footprints '

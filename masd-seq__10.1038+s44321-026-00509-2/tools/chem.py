@@ -226,7 +226,13 @@ def protocol_graph():
         g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the sequenced library.'))
     x = retained
     library=g.product('library','Source sequencing preparation with selected amplified duplex',K.LIBRARY,state=x.state)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
+    run_source = 'Published PMC13658776 Methods line 300, cfDNA sequencing'
+    instrument = g.input('novaseq_x_plus', 'Illumina NovaSeq X Plus',
+                         K.CONDITION, source=run_source)
+    g.react('loading', 'Submit the retained cfDNA library to the NovaSeq X Plus',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'loading', library.id), run_source)
     g.sequence(library,SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

@@ -235,7 +235,16 @@ def protocol_graph():
             clean('rna_tag_clean','SourceQIAquickPCRpurification/elute30ul0.1xelutionbuffer')
         pcr(modality+'_index','Cycle the preheated indexing mixture: 98 °C for 30 s; 8–10 cycles of 98 °C 10 s, 63 °C 30 s and 72 °C 1 min; final 72 °C 1 min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')
-        lib=g.product(modality+'_library','Source'+modality+'librarypreparation',K.LIBRARY,state=x.state);g.react(modality+'_load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+        run_source = 'Study GSE268554 and NCBI RunInfo for the paired HeLa ' + modality.upper() + ' libraries'
+        instrument = g.input(modality + '_novaseq6000', 'Illumina NovaSeq 6000',
+                             K.CONDITION, source=run_source)
+        lib = g.product(modality + '_library', 'HeLa ' + modality.upper() + ' library at sequencing submission',
+                        K.LIBRARY, state=x.state)
+        load = modality + '_load'
+        g.react(load, 'Submit the HeLa library for sequencing',
+                S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, load, lib.id), run_source)
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             limitation='GSE268554 reports paired NovaSeq 6000 for the selected HeLa DNA and RNA '

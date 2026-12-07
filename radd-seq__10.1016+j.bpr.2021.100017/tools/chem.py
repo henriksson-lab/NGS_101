@@ -316,8 +316,11 @@ def protocol_graph():
             S.GENERIC, ((acquisition_stock,R.TEMPLATE),(platform,R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
-    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
-                                      limitation=READOUT))
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        read_uses={'Read 1': 'Align to hg38 with Bowtie 2, filter by mapping quality and '
+                               'remove duplicates before calculating genomic coverage.'},
+        limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

@@ -155,7 +155,17 @@ def graph_for_letters(letters=5):
     lib = g.product('library', 'Diluted converted NovaSeq S4 library with PhiX control', K.LIBRARY)
     g.react('phix', 'Combine the diluted converted library with 8% PhiX', S.POOL,
             ((x,R.TEMPLATE),(phix,R.TEMPLATE)),(lib,))
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
+    sequencing_source = 'Published PMC10567558 Methods, Sequencing, line 203'
+    instrument = g.input('novaseq_s4', 'Illumina NovaSeq, S4 Standard workflow',
+                         K.CONDITION, source=sequencing_source)
+    submitted = g.product('submitted_library', 'Library and PhiX at sequencing submission',
+                           K.LIBRARY, state=lib.state)
+    g.react('submit_library', 'Submit the library and PhiX to the NovaSeq S4',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope(('loading_condition', 'dilute', phix.id, 'phix',
+                              instrument.id, 'submit_library', submitted.id), sequencing_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
         read_lengths={'Index 1': 8, 'Index 2': 8}, limitation='Source111/8/8/111 or151/8/8/151 run alternatives; selected run unassigned. R1 P7-primed original; R2 P5-primed newly synthesized copy. Whole primer/cycle geometry unassembled. ComputationalNmask/filtering is not physical DNA loss; chemicalU vs reportedT distinct.'))
     g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
     return g
@@ -175,7 +185,7 @@ def render_page():
             'two NovaSeq run configurations. Exact linkage, index members and assignment of a '
             'specific run configuration remain open.'
         ),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         "</main>",
     ))
 

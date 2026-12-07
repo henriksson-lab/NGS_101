@@ -26,7 +26,7 @@ def render_page():
      '<h2>Prepare the synthetic spike-in mixture</h2>',
      workflow_panel(workflow_from_protocol_graph(graph, 'spike_aliquot')),
      '<h2>Prepare the ChIP sequencing library</h2>',
-     workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+     workflow_panel(workflow_from_protocol_graph(graph, 'submitted')),
      '</main>',
  ))
 
@@ -168,7 +168,15 @@ def protocol_graph():
          S.MAGIC,((recovered,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),
          reason='The spike is a dependency of the reported library. Its addition stage and processing '
                 'relative to the inherited molecular steps remain unassigned.')
- g.sequence(library,SequencingPlan(
+ run_source = 'Published eLife.15316 v2, Illumina HiSeq library preparation and sequencing'
+ instrument = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
+ submitted = g.product('submitted', 'Selected time-ChIP library at sequencing submission',
+                       K.LIBRARY, state=library.state)
+ g.react('submit_library', 'Submit the time-ChIP library to the HiSeq 2500',
+         S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+         changes_molecule=False, source=run_source)
+ g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+ g.sequence(submitted,SequencingPlan(
          acquired_roles=('Read 1', 'Read 2'),
          read_lengths={'Read 1': 50, 'Read 2': 50},
          limitation='HiSeq 2500, four barcoded samples per lane. Index cycles, sequencing '

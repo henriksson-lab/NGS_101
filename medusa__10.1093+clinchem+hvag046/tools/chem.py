@@ -44,11 +44,23 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=repaired.state)
     graph.react("deplete", "Hydrolyze residual nucleotide carryover before tailing", StepKind.DIGESTION,
                 ((repaired, InputRole.TEMPLATE), (apyrase, InputRole.CATALYST)), (depleted,))
-    tailing = graph.input("tailing_mix", "Source restricted dA-tailing reagents", MaterialKind.CATALYST)
+    heat = graph.input("apyrase_heat", "Source apyrase heat-inactivation program", MaterialKind.CONDITION)
+    inactivated = graph.product("inactivated", "Apyrase-treated preparation after heat inactivation",
+                                 MaterialKind.MOLECULAR, state=depleted.state)
+    graph.react("inactivate_apyrase", "Heat-inactivate apyrase before supplying dATP",
+                StepKind.THERMAL_TREATMENT,
+                ((depleted, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (inactivated,),
+                changes_molecule=False)
+    tailing = graph.input("tailing_mix", "Klenow exo-minus and Taq polymerase", MaterialKind.CATALYST)
+    datp = graph.input("tailing_datp", "Fresh dATP", MaterialKind.MOLECULAR)
     tailed = graph.product("tailed", "Adapter-ready representative duplex and reaction companions",
                            MaterialKind.MOLECULAR, state=ends(tailed=True))
     graph.react("tail", "INFERRED — add opposing 3′ dA tails after nucleotide depletion",
-                StepKind.TAILING, ((depleted, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
+                StepKind.TAILING, ((inactivated, InputRole.TEMPLATE), (tailing, InputRole.CATALYST),
+                 (datp, InputRole.STRUCTURAL)), (tailed,))
+    graph.declare_reviewed_scope((apyrase.id, "deplete", heat.id, "inactivate_apyrase",
+                                  tailing.id, datp.id, "tail"),
+                                 SOURCE + ", Methods, MEDUSA protocol steps 2 and 3")
     graph.mark_terminal(Terminal(tailed.id, Disposition.UNRESOLVED, "Input to the subsequent library preparation."))
     graph.add_source_item(SourceItem(
         "supplement", "Exact source supplement and CODEC library component assignment",
@@ -71,7 +83,7 @@ def selftest():
     graph = protocol_graph()
     check = Check()
     check("Apyrase acts on the repaired preparation", graph.steps["deplete"].inputs[0].material, "repaired")
-    check("Tailing takes the apyrase-treated preparation", graph.steps["tail"].inputs[0].material, "depleted")
+    check("Tailing follows apyrase inactivation", graph.steps["tail"].inputs[0].material, "inactivated")
     check("The source library handoff remains unresolved", graph.terminals["tailed"].disposition,
           Disposition.UNRESOLVED)
     check.report()
