@@ -11,7 +11,7 @@ from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             StepKind, Terminal)
 
 
@@ -414,6 +414,24 @@ def protocol_graph():
             "cores identify each paired stock. These cores assign barcode identity, while the "
             "overhang sequences, lengths, strand polarity and exact sealed junctions remain unresolved.",
             array_input.state, assembly_components.state))
+    neighboring_ends = Scene()
+    for mix, end_name, place_first in (("A", "B′", False), ("B", "B", True)):
+        incoming = array_input.state.strands[mix].segs
+        core = next(part for part in incoming if part.name == "full-length cDNA")
+        overhang = role(f"{end_name} contact; width and polarity unassigned", 4, "r3")
+        parts = [overhang, *incoming] if place_first else [*incoming, overhang]
+        neighboring_ends.strand(mix, parts, label=f"INFERRED — neighboring mix {mix} cDNA interior")
+        partner = array_input.state.strands[f"{mix} opposite strand"].segs
+        neighboring_ends.anneal(f"{mix} opposite strand", partner, to=mix,
+                                 pair=(partner[0].name, core.name))
+        neighboring_ends.mark(mix, overhang.name, f"Conditional assembly interface {end_name}")
+    graph.annotate(DetailView(
+        "assemble_array", "INFERRED — neighboring cDNA ends at the B/B′ interface",
+        "The technical overview pairs B and B′ after primer digestion. This reference follows "
+        "two neighboring PCR products from the actual pool and identifies their compatible contact. "
+        "The native overhang sequence and orientation, and the sealed junction, remain unassigned.",
+        state=neighboring_ends,
+    ))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "repaired Kinnex arrays",
                              MaterialKind.MOLECULAR, state=closed.state,

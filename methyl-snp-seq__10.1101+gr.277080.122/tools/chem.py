@@ -1,4 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -235,6 +236,18 @@ def graph_for_scope(targeted=False):
                  'cohesive', ready, hp.state,
                  statement='The selected fold places the source 3′ dT at the ligating end. '
                            'The phosphorylated, dA-tailed genomic end forms a local A:T contact.'))
+    contact = deepcopy(x.state)
+    hairpin_tip = hp.state.strands['3′ arm'].segs[-1]
+    contact.anneal('hairpin terminal contact', [hairpin_tip], to='top',
+                   pair=(hairpin_tip.name, 'top 3-prime dA'),
+                   label='INFERRED — terminal dT from the ordered hairpin')
+    contact.ligation_end('hairpin terminal contact', hairpin_tip.name,
+                         kind='cohesive', polarity='3-prime', owner='adapter')
+    g.annotate(DetailView(
+        'ligate_hairpin', 'INFERRED — source hairpin tip on the retained DNA end',
+        'The source hairpin folds to expose its terminal dT opposite the prepared genomic '
+        '3′ dA. This local pairing does not examine occupancy at the opposite end.',
+        state=contact))
     x=clean(g,'ligation_cleanup',y,
             'Recover the hairpin-ligation fraction by 0.9× SPRI and elute in 40 µL LowTE')
     exo_companions = Scene()

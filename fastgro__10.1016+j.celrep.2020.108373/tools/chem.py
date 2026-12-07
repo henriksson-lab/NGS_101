@@ -180,7 +180,11 @@ def protocol_graph():
          state=duplex, source=cdna_source)
     b.clean('kit_cdna_cleanup', 'INFERRED — recover the duplex cDNA eluate with SPRI beads')
     finish_source = 'NEBNext Ultra II Directional RNA E7760/E7765 v7.0_4/25, §§4.5–4.9, downstream kit-family comparator; kit named in published Key Resources'
-    tailed, joined = nebnext_join_views()
+    insert = Construct(b.x.state.strands['first cDNA strand'].segs,
+                       name='First-strand cDNA recovered by SPRI')
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
+                            label='INFERRED end-prepared cDNA')
+    tailed.note('bottom', 'The second-strand lineage bears dU. Individual positions remain open.')
     b.op('kit_end_prep', 'INFERRED — end-prepare and dA-tail the recovered cDNA',
          S.END_REPAIR,
          inputs=(b.stock('kit_end_mix', 'Ultra II End Prep Enzyme Mix', K.CATALYST, R.CATALYST),
@@ -196,7 +200,8 @@ def protocol_graph():
          inputs=((adapter, R.STRUCTURAL),
                  b.stock('kit_ligation_mix', 'Ultra II Ligation Master Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_ligation_enhancer', 'NEBNext Ligation Enhancer')),
-         product='Reference duplex showing a representative kit-family hairpin junction', state=joined,
+         product='Reference duplex showing a representative kit-family hairpin junction',
+         state=nebnext_join_view(retained_substrate),
          geometry=AdapterLigationGeometry.unavailable(
              'E7760S identifies the study library kit. The current family manual supplies '
              'adapter oligos separately. Its illustrated dA:dT contact is a comparator; '
@@ -326,14 +331,11 @@ def declare_page_scope(g):
         'loading','load_library','library',
     ), AUTHORITY)
 
-def nebnext_join_views():
+def nebnext_join_view(substrate):
     """Regional comparison for the oligo kits listed in the paper."""
-    insert = Segment('enriched RNA first/second-strand cDNA interior', 'X' * 24,
-                     placeholder=True)
-    ready = EndPreparedDuplex(Construct([insert]), overhang_inferred=True)
-    substrate = dA_tailed_scene(ready, label='INFERRED end-prepared cDNA')
+    insert, tail = substrate.strands['top'].segs
     hairpin = NEBNEXT_HAIRPIN_MODEL
-    if not bases_pair(ready.three_prime_overhang, hairpin.overhang_3):
+    if not bases_pair(tail.top, hairpin.overhang_3):
         raise ValueError('NEBNext hairpin and cDNA termini must pair')
     # Only the stems and their ligating termini are displayed in this local
     # product. The adapter loops and the later PCR-borne sample index are distal.
@@ -341,12 +343,12 @@ def nebnext_join_views():
         Segment('left hairpin stem', hairpin.right_stem, inferred=True),
         Segment('left adapter ligating dT', hairpin.overhang_3, inferred=True),
         insert,
-        Segment('right substrate 3′ dA', ready.three_prime_overhang, inferred=True),
+        tail,
         Segment('right hairpin stem', hairpin.left_stem, inferred=True),
     ])
-    joined = ligation_product_scene(regional_product, insert.name, 'right substrate 3′ dA',
+    joined = ligation_product_scene(regional_product, insert.name, tail.name,
                                     label='INFERRED NEBNext junction region; loops omitted')
-    return substrate, joined
+    return joined
 
 
 def molecular_class(kind):

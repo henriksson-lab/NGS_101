@@ -4,6 +4,7 @@ import sys
 H=Path(__file__).resolve().parent
 sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from dataclasses import replace
+from copy import deepcopy
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,DetailView
@@ -76,9 +77,38 @@ def tso_scene():
 def captured_scene():
  sc=bead_scene();sc.strand("RNA",[role("independent tissue poly(A)RNA; physical U")],label="hybridized native RNA; not covalently joined to DNA")
  return sc
-def decoding_scene(stage):
- sc=bead_scene();sc.strand("decoder strand",[role("source5′phosphorylated decoding primer with "+stage)],label="independent primer/probe strand, not joined to bead DNA")
+def decoding_scene(bead, primer_stock):
+ sc=Scene()
+ source_bead=bead.strands["native bead DNA"]
+ for name, anchor, stock_key in (("TruSeq", "native TruSeq handle", "decoder0"),
+                                  ("UP", "source bead linker", "decoder5")):
+  bead_key=name+" bead"
+  primer_key=name+" decoder"
+  primer=primer_stock.strands[stock_key]
+  sc.strand(bead_key,source_bead.segs,mod5=source_bead.mod5,
+            label=f"Sequence2 bead during the {name} full-member cycle")
+  sc.anneal(primer_key,primer.segs,to=bead_key,pair=(primer.segs[0].name,anchor),
+            mod5=primer.mod5,label=f"Printed {name} decoder; exact handle pairing")
+  sc.ligation_end(primer_key,primer.segs[0].name,kind="splinted",polarity="5-prime",
+                  owner="substrate",text="Printed decoder 5′ phosphate")
  return sc
+
+
+def ligated_decoder_scene(annealed):
+ sc=Scene()
+ for name, anchor in (("TruSeq","native TruSeq handle"),("UP","source bead linker")):
+  bead_key=name+" bead"
+  primer_key=name+" decoder"
+  bead=annealed.strands[bead_key]
+  primer=annealed.strands[primer_key].segs[0]
+  joined_probe=role("Reported probe attachment; occupied sequence unresolved")
+  sc.strand(bead_key,bead.segs,mod5=bead.mod5,label=bead.label)
+  sc.anneal(primer_key,(joined_probe,primer),to=bead_key,pair=(primer.name,anchor),
+            unpaired=(joined_probe.name,),label=f"Probe-bearing {name} decoder")
+  sc.junction(primer_key,joined_probe.name,primer.name,"Reported SOLiD probe attachment")
+ return sc
+
+
 def preamp_parts():return [*tag_parts(),role("transcript cDNA"),role("native SMART-primer-derived opposite end; printedTSOfootprint unresolved",inferred=True)]
 def preamp_scene():
  sc=Scene();add_duplex(sc,"expected preamp",preamp_parts(),"expected two-primer bounded preamplified DNA")
@@ -119,7 +149,7 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);graph=g;inp,out,op,clean=tools(g)
  bead=g.input("bead","Sequence2native bead puck; independently synthesized variant",MaterialKind.BIOLOGICAL,state=bead_scene(),primary=True)
  decoder=inp("decoder","10source5′phosphorylated SOLiDdecoding primers",MaterialKind.OLIGO,decoder_scene())
- dec=op("decoder_hybridize","Hybridize decodingprimer4×SSC;20min",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decoder,InputRole.STRUCTURAL)),decoding_scene("annealed constant handle"))
+ dec=op("decoder_hybridize","Hybridize decodingprimer4×SSC;20min",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decoder,InputRole.STRUCTURAL)),decoding_scene(bead.state,decoder.state))
  dec=clean("decode_primer_wash","Wash the flow cell with SOLiD buffer F after primer hybridization",dec,dec.state)
  g.declare_reviewed_scope(("decode_primer_wash_selection","decode_primer_wash"),
                           "Published Supplementary Materials, Puck sequencing")
@@ -127,16 +157,17 @@ def protocol_graph():
  probe_view.strand("SOLiD probe stock",[role("Fluorescent probe orders and terminal chemistry unassigned")])
  probe=inp("solid_probes","SOLiDSR75 sequencing probes; exact probe species unassigned",MaterialKind.OLIGO,probe_view);lig=inp("decoding_ligase","T4DNAligase;2ligations/primer for10primers")
  geo=AdapterLigationGeometry.unavailable(
-     "The annealed decoding strand receives the probe. The bead DNA supplies the template; "
-     "the probe orders, docking register and occupied bond remain open.",dec.state,probe.state)
- ligation_mixture = decoding_scene("ligated SOLiD probe")
+     "Two distinct full-length decoder cycles show the source-known paired acceptor and 5′ phosphate. "
+     "The SOLiD probe orders, their docking register and the exact chemical bond remain open.",dec.state,probe.state)
+ retained_puck = ligated_decoder_scene(dec.state)
+ ligation_mixture = deepcopy(retained_puck)
  ligation_mixture.strand("Flow-cell solution", [role("Possible unbound probes and ligation reagents")])
  dec=op("decode_ligate","Ligate SOLiD probe onto annealed decoder strand; image",StepKind.LIGATION,
         ((dec,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),
         ligation_mixture,geometry=geo)
  puck_source = "Associated NIHMS1036108 Slide-seq Supplementary Materials, Puck sequencing"
  retained_decoder = out("decode_on_puck", "Probe-bearing decoding strands retained on the puck",
-                        decoding_scene("ligated SOLiD probe"))
+                        retained_puck)
  returned_mix = out("decode_returned_mix", "Ligation mixture returned to its original reservoir")
  g.react("return_ligation_mix", "Return the ligation solution to the reservoir",
          StepKind.SPLIT, ((dec,InputRole.TEMPLATE),), (retained_decoder,returned_mix),
@@ -148,7 +179,10 @@ def protocol_graph():
  g.declare_reviewed_scope(("return_ligation_mix","decode_post_ligation_wash_selection",
                            "decode_post_ligation_wash"),puck_source)
  buffer=inp("cleave_buffers","SOLiD buffers C and B for fluorophore cleavage",MaterialKind.CONDITION)
- dec=op("decode_cleave","Cleave fluorophore; repeat probe ligation for optical decoding",StepKind.CHEMICAL_CONVERSION,((dec,InputRole.TEMPLATE),(buffer,InputRole.CONDITION)),decoding_scene("probe cleavage products; exact residue state unassigned"))
+ cleaved_view=deepcopy(dec.state)
+ for name in ("TruSeq","UP"):
+  cleaved_view.note(name+" decoder","Fluorophore cleaved; the exact remaining probe residue is unresolved.")
+ dec=op("decode_cleave","Cleave fluorophore; repeat probe ligation for optical decoding",StepKind.CHEMICAL_CONVERSION,((dec,InputRole.TEMPLATE),(buffer,InputRole.CONDITION)),cleaved_view)
  dec=clean("decode_strip","80%formamide strip10min and instrument-buffer flow; repeat primers",dec,bead_scene())
  rna=inp("tissue_rna","independent tissue RNA;6×SSC15min capture",MaterialKind.MOLECULAR)
  captured=op("capture_rna","Hybridize RNA to decoded native bead poly(dT)",StepKind.HYBRIDIZATION,((dec,InputRole.TEMPLATE),(rna,InputRole.STRUCTURAL)),captured_scene())

@@ -116,7 +116,7 @@ def rta_core_scene():
     return sc
 
 
-def native_rta_contact(*, copied=False, motor=False, paired=True, retained=None):
+def native_rta_contact(*, copied=False, motor=False, paired=True, retained=None, motor_stock=None):
     """Show the nick-adjacent RTA register for one productive padded tRNA."""
     rta = rta_scene()
     rta_a = rta.strands["RTA A"].segs
@@ -139,11 +139,12 @@ def native_rta_contact(*, copied=False, motor=False, paired=True, retained=None)
                 inferred=True, note="DNA sugar"),
     ]
     sc = Scene()
-    motor_arm = role("RMX motor-bearing continuation", inferred=True)
     covalent_strand = ([*upstream, *tail, *rta_a] if retained is None
                        else list(retained.strands["padded RNA"].segs))
     if motor:
-        covalent_strand.append(motor_arm)
+        stock = motor_stock if motor_stock is not None else rmx_stock_scene()
+        motor_parts = stock.strands["RNA002 RMX"].segs
+        covalent_strand.extend(motor_parts)
     sc.strand("padded RNA", covalent_strand, mod3="" if motor else "OH",
               label="inferred covalent continuation from padded tRNA into RTA A")
     complement = complement_segments(upstream) if copied else []
@@ -167,9 +168,9 @@ def native_rta_contact(*, copied=False, motor=False, paired=True, retained=None)
     else:
         sc.arrow("RTA B", "Extend toward the tRNA 5′ end")
     if motor:
-        sc.junction("padded RNA", rta_a[-1].name, motor_arm.name,
+        sc.junction("padded RNA", rta_a[-1].name, motor_parts[0].name,
                     "INFERRED — RTA A 3′ end to RMX donor 5′ end")
-        sc.strand("RMX opposing arm", [role("opposing RMX arm; register unassigned", inferred=True)],
+        sc.strand("RMX opposing arm", stock.strands["RMX opposing arm"].segs,
                   label="Separate arm from Figure 1b")
         sc.note("padded RNA", "RMX pairing and motor structure remain open.")
     elif copied:
@@ -322,7 +323,8 @@ def protocol_graph():
         inp('rmx_buffer', 'Actual QuickLigation buffer')),
        kind=S.LIGATION, product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
        geometry=rmx_ligation_geometry(x.state, rmx.state), source=rmx_source,
-       state=native_rta_contact(copied=True, motor=True, paired=False, retained=x.state))
+       state=native_rta_contact(copied=True, motor=True, paired=False, retained=x.state,
+                                motor_stock=rmx.state))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min',
           recovered_state=x.state)
     loading_source = 'Published Nano-tRNAseq Methods, PMC10791586 line 206'

@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, complement_segments
+from chemdraw import Scene, Segment
 from pcr import PCRGeometry
 SOURCE = ('Kudla et al. 2011 doi:10.1073/pnas.1017386108, published PMC3116431 '
           'Figure 1, Results 1129–1151 and Methods 1218–1220. Cited CRAC main article checked.')
@@ -31,19 +31,23 @@ class SelectedJoin:
 
 def paired_arm_reference():
     """Possible arm topology supported by the source's snR55–18S example."""
-    guide = Segment("guide pairing interval", "XXXXXX", placeholder=True, inferred=True)
-    target, = complement_segments([guide])
-    target = replace(target, name="target pairing interval")
-    first_flank = Segment("guide-side 3′ flank", "XXX", placeholder=True, inferred=True)
-    second_flank = Segment("target-side 5′ flank", "XX", placeholder=True, inferred=True)
+    target_first = Segment('RDN18 1266–1270', 'UGGUG')
+    target_wobble = Segment('RDN18 1271', 'G')
+    target_last = Segment('RDN18 1272–1277', 'UGCAUG')
+    guide_first = Segment('snR55 80–85', 'CAUGCA')
+    guide_wobble = Segment('snR55 86', 'U')
+    guide_last = Segment('snR55 87–91', 'CACCA')
     scene = Scene()
-    scene.strand("guide arm", [guide, first_flank], label="Representative guide-side RNA")
-    scene.anneal("target arm", [second_flank, target], to="guide arm",
-                 pair=(target.name, guide.name), unpaired=(second_flank.name,),
-                 label="Representative target-side RNA")
-    scene.note("guide arm", "The unpaired flanks illustrate how a loop can span the internal join. "
-               "The placeholder widths and strand termini are schematic.")
+    scene.strand('18S target', [target_first, target_wobble, target_last],
+                 label='RDN18 target, printed Figure 2A')
+    scene.anneal('snR55 guide', [guide_first, guide_wobble, guide_last], to='18S target',
+                 pair=(guide_first.name, target_last.name), unpaired=(guide_wobble.name,),
+                 label='snR55 guide, printed Figure 2A')
+    scene.mark('snR55 guide', guide_wobble.name, 'Published G–U wobble')
+    scene.note('18S target', 'Figure 2A shows this native interaction and examples with different '
+               'chimera flanks. The ligated termini and recovered register remain open.')
     return scene
+
 
 
 def protocol_graph():

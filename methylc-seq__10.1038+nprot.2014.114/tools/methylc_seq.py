@@ -1,5 +1,6 @@
 """Conventional ligation-first MethylC-seq / WGBS model."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
@@ -73,9 +74,10 @@ SEQUENCING_INTRO = ("Standard TruSeq Read 1, Index 1 and Read 2 primers bind to 
                     "unconverted reference sequence.")
 
 
-def da_tailed_scene() -> Scene:
+def da_tailed_scene(core=None) -> Scene:
     """The paired genomic interval is unknown, with an opposing 3′ dA on each strand."""
-    core = Segment("genomic duplex", "X" * 36, placeholder=True)
+    if core is None:
+        core = Segment("genomic duplex", "X" * 36, placeholder=True)
     tail = Segment("3′ dA", "A")
     scene = Scene()
     scene.strand("top", [core, tail], label="dA-tailed genomic DNA", mod5="phosphate")
@@ -97,13 +99,15 @@ def nextflex_ligation_geometry(substrate=None):
     )
 
 
-def ligated_nextflex_scene() -> Scene:
+def ligated_nextflex_scene(tailed=None) -> Scene:
     """Show the two local ligation junctions without assigning the commercial arms."""
     prefix = Segment("5′ adapter arm", "[5′ arm]", placeholder=True)
     suffix = Segment("3′ indexed adapter arm", "[3′ arm]", placeholder=True, feature=SAMPLE_INDEX)
     donor_end = Segment("adapter-derived dT", "T", inferred=True)
-    core = Segment("unconverted genomic insert", "X" * 36, placeholder=True)
-    tail = Segment("insert-derived dA", "A")
+    if tailed is None:
+        tailed = da_tailed_scene()
+    core, retained_da = tailed.strands["top"].segs
+    tail = replace(retained_da, name="insert-derived dA")
     parts = [prefix, donor_end, core, tail, suffix]
     scene = Scene()
     scene.strand("top", parts, label="Adapter-ligated DNA, local junctions")
@@ -183,7 +187,8 @@ def protocol_graph() -> ProtocolGraph:
     tailing_enzyme = add_input("a_tailing_enzyme", "dA-tailing enzyme mix",
                                MaterialKind.CATALYST)
     tailed = Material("da_tailed_dna", "dA-tailed genomic fragments",
-                      MaterialKind.MOLECULAR, state=da_tailed_scene(), source=source)
+                      MaterialKind.MOLECULAR,
+                      state=da_tailed_scene(repaired_clean.state.strands["top"].segs[0]), source=source)
     graph.add_step(Step(
         "da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
         (Input(repaired_clean.id, InputRole.TEMPLATE),
@@ -191,11 +196,16 @@ def protocol_graph() -> ProtocolGraph:
         (tailed.id,), source=source), (tailed,))
     tailed_clean = recover_preligation("da_tail_cleanup", tailed, "dA-tailing", "23–25")
 
+    adapter_stock = Scene()
+    adapter_stock.strand("NEXTflex 511912 stock",
+                 [Segment("methylated adapter stock", "[protected NEXTflex adaptor]",
+                          placeholder=True)],
+                 label="Reported fully methylated donor; native end order unassigned")
     adapters = add_input("nextflex_adapters", "protected NEXTflex Bisulfite-Seq adapters",
-                         MaterialKind.ADAPTER)
+                         MaterialKind.ADAPTER, state=adapter_stock)
     ligase = add_input("dna_ligase", "DNA ligase", MaterialKind.CATALYST)
     ligated = Material("ligated_dna", "NEXTflex-adapter-ligated genomic DNA",
-                       MaterialKind.MOLECULAR, state=ligated_nextflex_scene(), source=source)
+                       MaterialKind.MOLECULAR, state=ligated_nextflex_scene(tailed_clean.state), source=source)
     graph.add_step(Step(
         "adapter_ligation", "INFERRED — ligate protected NEXTflex adapters before conversion",
         StepKind.LIGATION,
@@ -240,7 +250,7 @@ def protocol_graph() -> ProtocolGraph:
                 (measured, result), changes_molecule=False)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material outside the library."))
     conversion_input = graph.product("conversion_input", "Selected adapter-ligated DNA for conversion",
-                                     MaterialKind.MOLECULAR, state=ligated.state)
+                                     MaterialKind.MOLECULAR, state=stock.state)
     stock_remainder = graph.product("preconversion_stock_remainder", "Untransferred adapter-ligated stock, if present",
                                     MaterialKind.MOLECULAR)
     graph.react("allocate_bisulfite", "Select up to 450 ng or 20 µL for conversion, whichever is less",
@@ -257,12 +267,15 @@ def protocol_graph() -> ProtocolGraph:
     bisulfite = add_input("bisulfite_reagent", "bisulfite conversion reagent",
                           MaterialKind.CONDITION)
     converted_template = Scene()
+    retained_strand = conversion_input.state.strands["top"].segs
+    protected_left, donor_t, genomic_insert, retained_da, protected_indexed = retained_strand
     converted_template.strand("representative converted strand", [
-        Segment("protected left adapter", "[adapter]", placeholder=True),
-        Segment("C→U-converted genomic strand", "X" * 36, placeholder=True),
-        Segment("protected indexed adapter end", "[adapter]", placeholder=True,
-                feature=SAMPLE_INDEX),
-    ], label="bisulfite-converted adapter-ligated strand")
+        replace(protected_left, name="Protected left adapter"),
+        donor_t,
+        replace(genomic_insert, name="C→U-converted genomic strand"),
+        retained_da,
+        replace(protected_indexed, name="Protected indexed adapter end"),
+    ], label="Bisulfite-converted adapter-ligated single strand")
     conversion_scope = source + ", Procedure step 35"
     converted = Material("converted_template", "Bisulfite-converted ligated DNA before elution",
                          MaterialKind.MOLECULAR, state=converted_template, source=conversion_scope)

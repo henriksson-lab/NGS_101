@@ -168,7 +168,12 @@ def indexed_tag_reference():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cells=g.input('cells','Source prepared single-cell suspension; independent sample label per pool',K.BIOLOGICAL,primary=True)
-    anchor=g.input('anchor','Published SI5prime-lipid anchor sequence',K.OLIGO,state=Construct([Segment('anchor',ANCHOR_SI)]))
+    lmo_source = 'Published Supplementary Information, MULTI-seq protocol, Anchor LMO and Co-Anchor LMO orders'
+    si_anchor_view = Scene()
+    si_anchor_view.strand('anchor', [Segment('Published SI anchor', ANCHOR_SI)],
+                         mod5='lipid', label='Ordered SI lipid anchor')
+    anchor = g.input('anchor', 'Published SI 5′-lipid anchor sequence', K.OLIGO,
+                     state=si_anchor_view, source=lmo_source)
     barcode=g.input('barcode','Published SI sample-tag DNA with8base tag and A30',K.OLIGO,state=Construct([Segment('handle',HANDLE),
         Segment('sample tag','N'*8,'idx',placeholder=True,feature=feature('multi.biological_sample','sample_index','unknown')),
         Segment('polyA','A'*30)]))
@@ -180,7 +185,10 @@ def protocol_graph():
                     state=preassembled)
     cold=g.input('cold','Published SI5min on ice; no BSA or serum during initial labeling',K.CONDITION)
     g.react('label','Associate anchor/barcode with cell membranes',S.BINDING,((cells,R.TEMPLATE),(assembly,R.STRUCTURAL),(cold,R.CONDITION)),(bound,),changes_molecule=False)
-    co=g.input('co','Published SI3prime-lipid co-anchor',K.OLIGO,state=Construct([Segment('co-anchor',CO)]))
+    si_co_view = Scene()
+    si_co_view.strand('co-anchor', [Segment('Published SI co-anchor', CO)],
+                      mod3='lipid', label='Ordered SI lipid co-anchor')
+    co = g.input('co', 'Published SI 3′-lipid co-anchor', K.OLIGO, state=si_co_view, source=lmo_source)
     stabilized=g.product('stabilized','Co-anchor-associated membrane sample tags plus free oligos',K.MOLECULAR,state=MembraneComplex().scene(),chemical_state=MembraneComplex())
     g.react('co_anchor','Add co-anchor;5min further on ice',S.HYBRIDIZATION,((bound,R.TEMPLATE),(co,R.STRUCTURAL),(cold,R.CONDITION)),(stabilized,))
     bsa=g.input('bsa','1ml ice-cold1%BSA inPBS per SI protocol',K.CONDITION)

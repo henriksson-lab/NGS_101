@@ -219,6 +219,20 @@ def add_library_boundary(graph, arm, recovered):
         adapter_view.strand(name, [adapter_region], mod5='App' if name == 'rl3' else '')
         adapter = graph.input(arm + '_' + name, 'Guide ' + name.upper() + ' adapter',
                               K.ADAPTER, state=adapter_view, inferred=True, source=guide)
+        if name == 'rl3':
+            heat = graph.input(arm + '_rl3_heat', 'Guide 70 °C heating and immediate chilling',
+                               K.CONDITION, inferred=True, source=guide)
+            heated = graph.product(arm + '_heated_rl3_rna', 'RNA in the co-heated RL3 preparation',
+                                   K.MOLECULAR, state=current.state, inferred=True)
+            carried = graph.product(arm + '_heated_rl3_adapter', 'Same RL3 donor after co-heating',
+                                    K.ADAPTER, state=adapter.state, inferred=True, source=guide)
+            operation = arm + '_heat_rl3_rna'
+            graph.react(operation, 'INFERRED — heat RL3 with the RNA before adding ligation reagents',
+                        S.THERMAL_TREATMENT,
+                        ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (heat, R.CONDITION)),
+                        (heated, carried), source=guide)
+            inventory.extend((adapter.id, heat.id, operation))
+            current, adapter = heated, carried
         if name == 'rl5':
             heat = graph.input(arm + '_rl5_heat', 'Separate RL5 heat and immediate cooling',
                                K.CONDITION, source=guide)

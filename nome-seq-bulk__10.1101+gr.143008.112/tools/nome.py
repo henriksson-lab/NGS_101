@@ -188,8 +188,6 @@ def protocol_graph():
             ((allocated, R.TEMPLATE), (fragmenter, R.CONDITION)), (fragments,))
     end_repair_reference = 'Epicentre End-It DNA End-Repair Kit EPILIT153 Rev. A, p. 1, conditional comparison'
     repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; exact historical stock unassigned', K.CATALYST)
-    insert = Construct([Segment('Genomic duplex interval', 'XXX...XXX', placeholder=True,
-                                inferred=True)])
     repaired_view = reference_scene('marked', repaired=True, precursor=fragments.state)
     repaired = g.product('repaired', 'End-repaired DNA with reference blunt geometry',
                          K.MOLECULAR, state=repaired_view, inferred=True)
@@ -211,12 +209,16 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 'The repaired duplex is a kit reference. The study ligating end and both native adapter strands remain open.',
                 repaired.state, adapters.state), source=ligation_source)
+    flank_5, context, flank_3 = repaired.state.strands['marked'].segs
+    marked_template = Construct((replace(flank_5, name='Unassigned 5′ genomic flank'),
+                                 context, replace(flank_3, name='Unassigned 3′ genomic flank')),
+                                name='Selected marked genomic interval')
     g.annotate(DetailView(
         'ligate', 'INFERRED — reference dA-tail route',
         LISTER_TAIL_REFERENCE + '. Whether the selected NOMe-seq preparation used this tailing '
         'step and a compatible adapter end remains open.',
-        dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
-                        label='INFERRED — legacy MethylC-seq comparison')))
+        dA_tailed_scene(EndPreparedDuplex(marked_template, overhang_inferred=True),
+                        label='INFERRED — same marked interval with legacy MethylC-seq ends')))
     bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent named for NOMe-seq',
                        K.CONDITION, source=ligation_source)
     g.add_source_item(SourceItem(

@@ -1,12 +1,13 @@
 """NEBNext Ultra II DNA library prep with the E7600 USER-cleavable adaptor."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import reported_adapter_end
@@ -167,21 +168,41 @@ def protocol_graph():
                         MaterialKind.ADAPTER,state=hairpin_oligo())
     enhancer=graph.input("ligation_enhancer","NEBNext Ligation Enhancer",MaterialKind.CONDITION)
     ligase=graph.input("dna_ligase","NEBNext Ultra II Ligation Master Mix",MaterialKind.CATALYST)
+    *retained_insert, retained_a = tailed.state.strands["top"].segs
+    printed_donor = adaptor.state.top()
+    retained_dumbbell = replace(PRE_USER, insert=Construct(retained_insert, name=INSERT.name),
+                                left_adapter=printed_donor, right_adapter=printed_donor,
+                                insert_overhang=retained_a.top, adapter_overhang=printed_donor[-1])
     closed=graph.product("closed_dumbbell","hairpin-ligated closed intermediate",
-                         MaterialKind.MOLECULAR,state=PRE_USER)
+                         MaterialKind.MOLECULAR,state=retained_dumbbell)
     graph.react("hairpin_ligation","Ligate one hairpin adaptor to each dA-tailed end (20 °C 15 min)",
                 StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),
                  (enhancer,InputRole.CONDITION),(ligase,InputRole.CATALYST)),(closed,),
                 geometry=reported_adapter_end(
                     "E7600 hairpin adaptor", kind="cohesive", polarity="3-prime",
-                    terminal_sequence=HAIRPIN.overhang_3, body_sequence=HAIRPIN.sequence[:-1],
+                    terminal_sequence=printed_donor[-1], body_sequence=printed_donor[:-1],
                     substrate_scenes=(tailed.state,),
                     statement="E7600 v6.0_6/24 p.3 prints the full hairpin oligo with a terminal phosphorothioate-protected 3-prime T; the source-known fold and dA-tailed substrate determine the cohesive junction."))
+    donor_stem = adaptor.state.segments[0]
+    donor_dt = adaptor.state.segments[-1]
+    sealed_window = Scene()
+    sealed_window.strand("insert–adapter strand", [*retained_insert, retained_a, donor_stem],
+                         label="Sealed 3′ dA to 5′ E7600 stem")
+    sealed_window.anneal("opposite strand",
+                         [adaptor.state.segments[-2], donor_dt, *complement_segments(retained_insert)],
+                         to="insert–adapter strand", pair=(donor_dt.name, retained_a.name),
+                         label="Opposing adapter dT paired to insert dA")
+    sealed_window.junction("insert–adapter strand", retained_a.name, donor_stem.name,
+                           "Insert 3′ dA to adapter 5′ stem")
+    graph.annotate(DetailView("hairpin_ligation", "Local E7600 seal",
+                               "The retained dA pairs with the printed donor dT. The ligated "
+                               "strand continues into the printed 5′ stem; the distal dU loop "
+                               "is outside this local product window.", state=sealed_window))
     user=graph.input("user_enzyme","USER Enzyme (UDG plus Endo VIII), 3 µl added to the ligation mixture",
                      MaterialKind.CATALYST)
     opened=graph.product("opened_adaptor","USER-opened adaptor library molecules in the cleavage mixture",
-                         MaterialKind.MOLECULAR,state=OPENED_LIBRARY)
+                         MaterialKind.MOLECULAR,state=replace(OPENED_LIBRARY, closed=closed.state))
     graph.react("user_open","Remove dU and cleave both hairpin loops (37 °C 15 min)",StepKind.DIGESTION,
                 ((closed,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,),
                 source="NEB E7103/E7645 v7.0_9/22, §§2.5–2.6 and 3B",

@@ -1,4 +1,5 @@
 """Vendor-revision-owned native molecular declaration."""
+from dataclasses import replace
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
@@ -51,12 +52,12 @@ UMI=feature('fs_pcrfree_umi','umi','random',note='Source kit contains UMI; nativ
 FS_PROGRAMS={350:(10,37,30,65),450:(8,37,30,65)}
 SIZE_SELECT_BEADS_UL={350:65,450:58}
 
-def forked_state():
- core=Segment('genomic insert','X'*36,placeholder=True,note='schematic drawing width; source target350bp is not a fixed molecule length')
- left_t=Segment('left adapter ligating dT','T',inferred=True)
- right_t=Segment('right adapter ligating dT','T',inferred=True)
- top_a=Segment('retained insert 3′ dA','A')
- bottom_a=Segment('opposed insert 3′ dA','A')
+def forked_state(substrate, adapter):
+ core, top_a = substrate.strands['top'].segs
+ _, bottom_a = substrate.strands['bottom'].segs
+ donor_dt = adapter.strands['adapter'].segs[-1]
+ left_t = replace(donor_dt, name='left adapter ligating dT')
+ right_t = replace(donor_dt, name='right adapter ligating dT')
  sc=Scene()
  left_arm=role('left fork; i5 context/position unassigned',molecular_feature=I5)
  right_arm=role('right fork; i7 context/position unassigned',molecular_feature=I7)
@@ -116,7 +117,7 @@ def protocol_graph():
  adapter = g.input('adapter', 'Full-length UDI-UMI adapter; distal strands and index arrangement unassigned',
                    M.ADAPTER, state=adaptor_end())
  ligase=g.input('ligase','UltraII LigationMasterMix/enhancer;20C15min',M.CATALYST)
- ligated=g.product('ligated','native sealed forked PCR-free DNA',M.MOLECULAR,state=forked_state())
+ ligated=g.product('ligated','native sealed forked PCR-free DNA',M.MOLECULAR,state=forked_state(tailed.state, adapter.state))
  other=g.product('other_ligation','other/nonlibrary ligation products',M.MOLECULAR)
  g.react('ligate','INFERRED local contact — ligate full-length UDI–UMI adapters',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
      'cohesive', tailed.state, adapter.state, statement=

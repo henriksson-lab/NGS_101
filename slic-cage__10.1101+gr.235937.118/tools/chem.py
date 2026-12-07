@@ -16,6 +16,23 @@ from adapter_ligation import AdapterLigationGeometry
 SOURCE='Published PMC6280763 Methods 169–201; Supplemental Material Tables S1/2/5/6 and Fig. S20; Murata 2014 §§2.3 and 3.21, Fig. 1.'
 FWD=il.P5[:20]
 REV=il.P7[:21]
+MURATA_3_LINKER_DOWN = 'CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGA'
+MURATA_3_LINKER_UP = 'NNNAGAUCGGAAGAGCGGUUCAGCAGGAAUGCCGAGACCGAUCUCGUAUGCCGUCUUCUGCUUG'
+
+
+def murata_three_prime_donor():
+    prefix = Segment('Unpaired Murata linker overhang', MURATA_3_LINKER_UP[:6], inferred=True)
+    paired = Segment('Printed upper paired tract', MURATA_3_LINKER_UP[6:], inferred=True)
+    lower = Segment('Printed lower tract', MURATA_3_LINKER_DOWN)
+    donor = Scene()
+    donor.strand('upper', [prefix, paired], label='Murata 3′ linker upper strand')
+    donor.anneal('lower', [lower], to='upper', pair=(lower.name, paired.name),
+                 label='Murata 3′ linker lower strand')
+    donor.note('upper', 'Murata §2.3 writes U on the upper strand. The paired interval is computed '
+               'from the printed strands. The overhang register on study cDNA remains unassigned.')
+    return donor
+
+
 CARRIER_F='GCGGCAGCGTTCGCTATAAC'
 SITES=('TAGGGATAACAGGGTAAT','TAACTATAACGGTCCTAAGGTAGCGAA')
 
@@ -57,12 +74,11 @@ def primer_template(carrier_only=False):
 
 def murata_linker_reference():
     """Selected linker targets on the nAnT-iCAGE reference duplex."""
-    downstream_linker = 'CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGA'
     template = Construct([
         Segment('Murata second-strand oligo', il.TRUSEQ_P5_FULL, inferred=True),
         Segment('Unmodeled cDNA and linker junctions', 'X' * 24, placeholder=True),
         Segment('Copied Murata 3′ linker downstream strand',
-                revcomp(downstream_linker), inferred=True),
+                revcomp(MURATA_3_LINKER_DOWN), inferred=True),
     ], name='Murata source duplex reference')
     return PCRGeometry.exact(
         template, PCRPrimer('adapter_f1', FWD), PCRPrimer('adapter_r1', REV),
@@ -215,6 +231,12 @@ def graph_for_cleanup(short_fragments=None):
                     'the complete ligation-ready pairing and junction bases remain open.',
                     x.state, linker.state),
                 source=linker_source)
+        if side == '3':
+            g.annotate(DetailView(
+                key, 'INFERRED — paired tracts in the Murata 3′ linker reference',
+                'The two orders are printed in Murata §2.3, p. 73. The donor duplex '
+                'does not establish the study insert contact or native covalent junction.',
+                state=murata_three_prime_donor()))
         x = cleanup(g, key + '_cleanup', ligated, cleanup_label)
         if side == '5':
             x = cleanup(g, key + '_second_cleanup', x,

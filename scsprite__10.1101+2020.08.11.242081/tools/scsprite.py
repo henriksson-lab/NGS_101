@@ -339,11 +339,18 @@ def protocol_graph():
      "[Y-even stock; physical strands and ends unassigned]", placeholder=True)])
  terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER,state=terminal_tag_view,source=spatial_source)
- six_tag_view = Scene()
- six_tag_view.strand("six-tag DNA", [Segment("six-tag DNA",
-     "[six-tag DNA; exact Y-even junction unresolved]", placeholder=True)])
+ six_tag_view = deepcopy(odd_even_product)
+ even_outgoing = internal_tagged.state.strands["even bottom"]
+ six_tag_view.strand(
+     "Even terminal window", even_outgoing.segs,
+     label="Retained distal Even sequence within the terminal-tagged population")
+ six_tag_view.note("Even terminal window", "This is a second local view of the same Even tag. "
+                   "The Y-even connector and the resulting chemical ends remain unresolved.")
+ six_tag_view.strand("Y-even contribution", [Segment("Y-even tag",
+     "[Y-even strand and junction unresolved]", placeholder=True)],
+     label="Terminal tag class in completed molecules")
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
-                          MaterialKind.MOLECULAR,state=six_tag_view)
+                          MaterialKind.MOLECULAR,state=six_tag_view,inferred=True)
  graph.react("terminal_tag_ligation","Add Y-even in the final on-bead split-pool ligation (60 min)",
              StepKind.LIGATION,
              ((internal_tagged,InputRole.TEMPLATE),(terminal_tag,InputRole.STRUCTURAL),
@@ -451,9 +458,9 @@ def protocol_graph():
      list(FINAL_LIBRARY), label=FINAL_LIBRARY.name,
      unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()),
  )
- original = purified.state.strands["six-tag DNA"]
+ original = purified.state.strands["joined"]
  pcr_companions.strand("original six-tag DNA", original.segs,
-                       label="Original six-tag DNA carried into the real-time PCR")
+                       label="Retained Odd–Even junction from original six-tag DNA")
  pcr_products = (*paired_library.rows(), *pcr_companions.rows())
  amplified=graph.product("amplified","Amplified six-tag DNA and possible off-size PCR products",
                          MaterialKind.LIBRARY,state=pcr_products)

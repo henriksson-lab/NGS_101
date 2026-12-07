@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from adapter_ligation import AdapterLigationGeometry
 from dataclasses import replace
+from copy import deepcopy
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -473,7 +474,10 @@ def protocol_graph():
                      MaterialKind.CATALYST, source=ligation_source, inferred=True)
     enhancer = g.input("dna_ligation_enhancer", "E7370 guide-reference ligation enhancer",
                        MaterialKind.CONDITION, source=ligation_source, inferred=True)
-    ligated_state = Scene.duplex(insert.segments, label="Retained DNA interval; adapter junctions unassigned")
+    *retained_insert, retained_tail = prepared.state.strands["top"].segs
+    ligated_state = Scene.duplex(retained_insert, label="Retained DNA interval; adapter junctions unassigned")
+    ligated_state.note("top", "The paired interior is carried from the prepared fragment. "
+                       "The ordered oligo stock and native seals are unresolved.")
     ligated = g.product("dna_ligated", "Conditionally adapter-ligated DNA fragments",
                         MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
     g.react("dna_adapter_ligation", "INFERRED — ligate adapters to prepared DNA fragments",
@@ -484,6 +488,22 @@ def protocol_graph():
                 "The guide supplies the end-prepared duplex reference and specifies a separate adapter. "
                 "Study-specific adapter ends, pairing and sealed product remain unassigned.",
                 prepared.state, adapter.state))
+    conditional_end = deepcopy(prepared.state)
+    hairpin_dt = Segment("Reference NEBNext adapter 3′ dT", "T", inferred=True)
+    hairpin_body = role("Reference NEBNext hairpin body; historical kit identity unassigned")
+    conditional_end.anneal("reference hairpin", (hairpin_body, hairpin_dt), to="top",
+                           pair=(hairpin_dt.name, retained_tail.name), unpaired=(hairpin_body.name,),
+                           label="Conditional NEBNext hairpin contact")
+    conditional_end.ligation_end("reference hairpin", hairpin_dt.name, kind="cohesive",
+                                 polarity="3-prime", owner="adapter")
+    g.annotate(DetailView(
+        "dna_adapter_ligation", "INFERRED — conditional NEBNext hairpin contact",
+        "E7370 v9.1_1/23 sections 1–2 describes dA end prep, a separate adapter and optional "
+        "USER treatment for NEBNext adapters. The NEB E7335 oligo guide, p. 3, prints a "
+        "hairpin with a 3′ dT that pairs with this modeled recipient. The original study "
+        "adapter, junction and any USER workup remain unresolved.",
+        state=conditional_end,
+    ))
     g.declare_reviewed_scope((adapter.id, ligase.id, enhancer.id, "dna_adapter_ligation"), ligation_source)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
     g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,

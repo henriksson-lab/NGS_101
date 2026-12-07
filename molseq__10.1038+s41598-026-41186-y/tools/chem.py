@@ -193,15 +193,28 @@ def protocol_graph():
           state=chain_scene(('L2','L4'), uncaged=False))
     x = uncage_letter(('L2','L4'), 'spatial_barcoding', 'spatial_barcoding_product')
     tag=g.input('smart3_tag','Source finalSmartSeq3sequence '+SMART3,K.OLIGO,state=literal_scene(SMART3))
+    ordered_tag = tag.state.strands['oligo'].segs[0]
+    barcoded_chain = x.state.strands['chain']
+    tag_product = Scene()
+    tag_product.strand('chain', [
+        replace(ordered_tag, name='SmartSeq3 region', inferred=True),
+        role('unassigned tag junction', inferred=True),
+        *barcoded_chain.segs,
+    ], label='INFERRED — source-ordered SmartSeq3–barcode–cDNA region')
+    tag_product.note('chain', 'Supplementary Figure 1 places SmartSeq3 before the barcode. '
+                     'Exact attachment and terminal chemistry remain unresolved.')
+    for left, right in zip(barcoded_chain.segs, barcoded_chain.segs[1:3]):
+        tag_product.junction('chain', left.name, right.name, 'retained letter ligation junction')
     op('final_tag', 'Ligate the SmartSeq3 tag to barcoded cDNA', S.LIGATION,
        ((tag, R.STRUCTURAL),
         inp('final_tag_preparation', 'Final ligation supplies; historical stock and splint unresolved',
             K.MOLECULAR, R.STRUCTURAL)),
        geometry=AdapterLigationGeometry.unavailable(
-           'The paper identifies the tag and barcoded cDNA. Their ligation-ready ends and sealed junction remain unresolved.',
+           'The representative barcoded cDNA carries its previously exposed 5′ phosphate. '
+           'The SmartSeq3 strand ends, splint and exact sealed junction remain unresolved.',
            x.state, tag.state),
        product='SmartSeq3-tagged barcoded cDNA preparation; exact attachment unresolved',
-       state=chain_scene(('L2', 'L4'), show_outer_end=False))
+       state=tag_product, source='Published Methods, PMC13136315 line 168; Supplementary Figure 1 and Table 1')
     solution = g.product('extracted_solution',
                          'Aspirated DNA-containing solution after extraction',
                          K.MOLECULAR, state=x.state)
@@ -282,17 +295,15 @@ def separated_cap_scene(name):
     return scene
 
 
-def chain_scene(names=(),*,uncaged=True,show_outer_end=True):
+def chain_scene(names=(),*,uncaged=True):
     prior=HANDLE
     for name in names:
         local_interface(LETTERS[name],prior,checked_splint(LETTERS[name],prior))
         prior=LETTERS[name]
     sc=Scene();parts=[Segment(name,LETTERS[name],inferred=True,feature=letter(name).identifier_feature)for name in reversed(names)]
     parts += [Segment('prior RT capture handle',HANDLE,inferred=True),role('continuing cDNA; omitted',inferred=True)]
-    outer_end = ('P' if uncaged else 'T20/iSpPC/ cap (not drawn)') if show_outer_end else ''
+    outer_end = 'P' if uncaged else 'T20/iSpPC/ cap (not drawn)'
     sc.strand('chain', parts, label='INFERRED — retained local DNA chain', mod5=outer_end)
-    if not show_outer_end:
-        sc.note('chain', 'Barcode window of tagged cDNA. The SmartSeq3 attachment and outside ends are omitted.')
     for left, right in zip(parts, parts[1:len(names)+1]):
         sc.junction('chain', left.name, right.name, 'letter ligation junction')
     if names and not uncaged:sc.note('chain','The retained DNA body remains attached to its source T20/iSpPC cap.')

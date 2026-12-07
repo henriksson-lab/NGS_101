@@ -6233,3 +6233,11 @@ feed a reported library. Treat repeated aliquots of one reaction
 as a shared chemistry question when choosing candidates. Prioritize
 originals that can clarify the donor, the selected acceptor or a
 local seal. Keep separate routes and conditional kit references explicit.
+
+### Checkpoint 11480 distinguish splint annealing from sealing
+
+Where two printed oligos establish a paired window, compute that
+window independently of any covalent join. Carry the annealed
+recipient into the reaction that uses it. Continue examining
+published and disabled routes whose donor or end chemistry can
+be resolved from their own originals.

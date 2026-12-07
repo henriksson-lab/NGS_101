@@ -471,11 +471,23 @@ def protocol_graph():
                      source=gex_source)
     ligation_buffer = g.input("gex_ligation_buffer", "Guide Ligation Buffer PN-2000092",
                               MaterialKind.CONDITION, source=gex_source)
-    adapted_view = Scene.duplex(
-        [*selected.chemical_state.insert, Segment("unresolved junction", "XXXX", placeholder=True),
-         Segment("Read 2-side tract", il.INDEX1_PRIMER, "r2", inferred=True)],
-        label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference",
-    )
+    recipient = selected.state.strands["top"]
+    insert = selected.chemical_state.insert.segments[0]
+    retained_dA = recipient.segs[-1]
+    read2_side = Segment("Read 2-side tract", il.INDEX1_PRIMER, "r2", inferred=True)
+    adapted_view = Scene()
+    adapted_view.strand("retained GEX strand", [
+        role("opposite GEX adapter arm", inferred=True), *recipient.segs,
+        role("unresolved junction", inferred=True), read2_side,
+    ], label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference")
+    genomic_complement = selected.state.strands["bottom"].segs[:-1]
+    adapted_view.anneal("retained GEX duplex interval", genomic_complement,
+                        to="retained GEX strand", pair=(insert.name + "'", insert.name))
+    read2_complement = Segment("Read 2-side tract complement", revcomp(read2_side.top), "r2", inferred=True)
+    adapted_view.anneal("reference Read 2-side complement", [read2_complement],
+                        to="retained GEX strand", pair=(read2_complement.name, read2_side.name))
+    adapted_view.note("retained GEX strand", f"The end-prep-derived {retained_dA.top} carries into "
+                      "this representative orientation. Its sealed bond and full adapter arm are unresolved.")
     adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
                         state=adapted_view, inferred=True, source=gex_source)
     g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,

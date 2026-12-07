@@ -1,5 +1,6 @@
 """Construct model for 10x GEM-X Single Cell 3' Gene Expression v4 (CG000731)."""
 from __future__ import annotations
+from copy import deepcopy
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
@@ -9,7 +10,7 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_handoff import export_material
 
@@ -211,11 +212,13 @@ def protocol_graph():
                 changes_molecule=False, source=ligation_source)
     graph.declare_reviewed_scope(("adapter_supply", "ligation_enzyme_supply", "prepare_ligation_mix",
                                   "ligation_mix_inventory"), ligation_source)
+    *retained_insert, retained_tail = sized.state.strands["top"].segs
+    read2_arm = inferred("Read 2-side tract", il.INDEX1_PRIMER, "r2")
     # Rev A p. 16 places the Read 2 tract before sample-index PCR.
     joined = Scene.duplex(
-        [*insert, Segment("unresolved junction", "X", placeholder=True,
+        [*retained_insert, Segment("unresolved junction", "X", placeholder=True,
                           note="Schematic gap; length and chemistry unassigned"),
-         inferred("Read 2-side tract", il.INDEX1_PRIMER, "r2")],
+         read2_arm],
         label="INFERRED — barcode-bearing pre-index duplex (Rev A p. 16)",
     )
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
@@ -227,6 +230,23 @@ def protocol_graph():
                     "The p. 16 diagram places the Read 2 tract before sample-index PCR. "
                     "The stock strands and sealed junction remain open.", sized.state, adapter.state),
                 source=ligation_source)
+    local_contact = deepcopy(sized.state)
+    candidate_dt = inferred("Conditional complementary dT", "T")
+    donor_region = role("Unresolved adapter region", inferred=True)
+    local_contact.anneal("conditional adapter", (donor_region, candidate_dt), to="top",
+                         pair=(candidate_dt.name, retained_tail.name),
+                         unpaired=(donor_region.name,),
+                         label="INFERRED compatible adapter end")
+    local_contact.ligation_end("conditional adapter", candidate_dt.name, kind="cohesive",
+                                polarity="3-prime", owner="adapter")
+    graph.annotate(DetailView(
+        "ligate", "INFERRED — compatible contact on the retained dA end",
+        "The selected template has opposed 3′ dA ends. The compatible donor example "
+        "pairs one of them but leaves the commercial PN-2001109 termini open. "
+        "Rev A places the carried Read 2 interval in the product; its connection "
+        "to this candidate adapter end is unresolved.",
+        state=local_contact,
+    ))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")

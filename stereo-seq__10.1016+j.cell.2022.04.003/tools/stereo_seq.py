@@ -290,6 +290,25 @@ def protocol_graph():
         "hybridized_capture", "Decoded DNB with a local capture-oligo association",
         MaterialKind.MOLECULAR, state=hybridized_view,
     )
+    capture_parts = capture.state.strands["short capture oligo"].segs
+    local_handle = capture_parts[0]
+    published_cid_and_tail = _oligo1_segments()[-3:]
+    after_cid = "".join(part.top for part in published_cid_and_tail[1:])
+    paired_window = Segment("copied capture handle region",
+                            revcomp(after_cid[:len(local_handle)]), inferred=True)
+    cid_copy, = complement_segments(published_cid_and_tail[:1])
+    capture_reference = Scene()
+    capture_reference.strand("local complementary DNB repeat", (paired_window, cid_copy),
+                             label="INFERRED — local copied DNB interval")
+    capture_reference.anneal("associated capture primer", capture_parts,
+                             to="local complementary DNB repeat",
+                             pair=(local_handle.name, paired_window.name), mod5="p",
+                             label="Source-printed capture oligo over the conditional copy")
+    cid_start = capture_reference.strands["local complementary DNB repeat"].span(cid_copy.name)[0]
+    donor_end = capture_reference.strands["associated capture primer"].span(local_handle.name)[1]
+    if donor_end != cid_start:
+        raise ValueError("The reference capture oligo must seat its phosphate beside the CID")
+    capture_reference.mark("associated capture primer", local_handle.name, "Known 5′ phosphate on the donor")
     seated_capture = g.product(
         "seated_capture_oligo", "The 5′-phosphorylated capture oligo already in the hybrid",
         MaterialKind.ADAPTER, state=capture_view, source=SOURCE,
@@ -314,6 +333,11 @@ def protocol_graph():
                 "supplies its 5′ phosphate from the prior hybridization, with no second oligo addition. "
                 "The exposed surface strand and occupied nick "
                 "register remain open.", hybridized.state, seated_capture.state))
+    g.annotate(DetailView("extend_surface", "INFERRED — local capture-oligo contact",
+                          "The capture 5′ handle matches the oligo1 interval immediately after the CID. "
+                          "The complementary repeat can seat the incoming oligo adjacent to the CID. "
+                          "The actual DNB accepting strand, 3′ hydroxyl and seal remain unresolved.",
+                          state=capture_reference))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
     pepsin = g.input("pepsin", "0.1% pepsin in 0.01 M HCl, 37 °C 12 min", MaterialKind.CONDITION)
     probe_parts = surface.state.strands["selected capture probe"].segs

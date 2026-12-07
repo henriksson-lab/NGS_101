@@ -50,7 +50,7 @@ def finishing_scene(stage, body=None):
  if stage == "tailed":
   top = (*body, Segment("top 3′ dA", "A", inferred=True))
   bottom = (*other, Segment("bottom 3′ dA", "A", inferred=True))
- elif stage in {"ligated", "amplified"}:
+ elif stage == "amplified":
   top = (role("unassigned adapter arm A", inferred=True), *body,
          role("unassigned adapter arm B", inferred=True))
   bottom = complement_segments(top)
@@ -64,8 +64,6 @@ def finishing_scene(stage, body=None):
               label="opposing strand", mod5=end_mark)
  if stage != "amplified":
   scene.mark("top", core.name, "Internal biotin-bearing contact region")
- if stage == "ligated":
-  scene.note("top", "Adapter end classes are schematic. Strand pairing at those ends is unassigned.")
  if stage == "amplified":
   scene.note("top", "Selected product carries the internal filled contact junction. "
              "The occupied primer sites and complete library ends remain open.")
@@ -187,7 +185,26 @@ def protocol_graph():
               K.ADAPTER, state=stock, source=ligation_source)
  ligation = g.input("adapter_ligation_supplies", "HiCoP adapter joining supplies",
                     K.MOLECULAR)
- ligated_scene = finishing_scene("ligated", b.x.state.strands["top"].segs[:-1])
+ tailing_view = b.x.state
+ contact_body = tailing_view.strands["top"].segs[:-1]
+ ligated_scene = Scene()
+ for strand in ("top", "bottom"):
+  inherited = tailing_view.strands[strand].segs
+  arms = tuple(role(f"{strand} adapter arm at the {end} side", inferred=True)
+               for end in ("5′", "3′"))
+  parts = (arms[0], *inherited, arms[1])
+  label = "INFERRED — adapter-bearing contact fragment retaining the end-prep dA"
+  if strand == "top":
+   ligated_scene.strand(strand, parts, label=label)
+  else:
+   ligated_scene.anneal(strand, parts, to="top",
+                        pair=(inherited[1].name, contact_body[1].name),
+                        unpaired=tuple(part.name for part in parts if part.is_role_token())
+                                 + (inherited[-1].name,),
+                        label=label)
+ ligated_scene.mark("top", contact_body[1].name, "Retained biotin-bearing contact region")
+ ligated_scene.note("top", "The end-prep dA nucleotides remain within the adapter-bearing example. "
+                    "The native donor arms and sealed bonds are unresolved.")
  ligated = g.product("adapter_ligation_product", "adapter-bearing PCR precursor",
                      K.MOLECULAR, state=ligated_scene)
  g.react("adapter_ligation", "Add adapters to the prepared DNA fragments", S.LIGATION,
@@ -199,7 +216,7 @@ def protocol_graph():
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
  cycle_program=g.input('hicop_pcr_cycles','13–19 amplification cycles; sample-specific count open',
                        K.CONDITION,source=ligation_source)
- b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=finishing_scene('amplified', b.x.state.strands['top'].segs[1:-1]),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
+ b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=finishing_scene('amplified', contact_body),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
                        'The selected Illumina primer and adaptor bodies remain unresolved. '
                        'Rao step 60 is a distinct preparation rather than an assignment of these sites.'),
       source='Published HiCoP Methods, HiCoP procedure line 143')
