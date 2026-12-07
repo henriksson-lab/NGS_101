@@ -286,8 +286,9 @@ def protocol_graph():
         first, duplex = paired_copy(group, retained_template=adapted.chemical_state)
         founder = first.product()
         founding_mixture = strand_scene(founder)
-        founding_mixture.strand('parental cDNA', list(first.template),
-                                label='Original adapter-bearing strand in the same PCR')
+        parent = adapted.state.strands['cdna']
+        founding_mixture.strand('parental cDNA', parent.segs, mod3=parent.mod3,
+                                label='Original C3-blocked strand in the same PCR')
         initial = g.product(key('first_pcr_copy'), 'INFERRED — selected founding cDNA copy and parent',
                             K.MOLECULAR, state=founding_mixture, chemical_state=founder,
                             inferred=True)
@@ -301,8 +302,14 @@ def protocol_graph():
         react(key('first_copy'), 'INFERRED — extend the reverse primer on the ligated first strand',
               S.EXTENSION, ((adapted, R.TEMPLATE), *pcr_reagents),
               (initial, *(port for port, _ in carried)), geometry=first)
+        amplification_mix = Scene.duplex(
+            duplex.segments, label='Selected amplified duplex',
+            unpaired=tuple(part.name + "'" for part in duplex if part.is_role_token()),
+        )
+        amplification_mix.strand('possible original cDNA', parent.segs, mod3=parent.mod3,
+                                 label='Possible original C3-blocked strand separate from PCR products')
         amplified = g.product(key('amplified'), 'Selected amplified duplex with UMI and sample index',
-                              K.MOLECULAR, state=duplex)
+                              K.MOLECULAR, state=amplification_mix)
         carried_forward = carried[0][0]
         react(key('pcr'), 'Continue amplification in the same preparation with printed primers',
               S.PCR, ((initial, R.TEMPLATE), *carried), (amplified,),

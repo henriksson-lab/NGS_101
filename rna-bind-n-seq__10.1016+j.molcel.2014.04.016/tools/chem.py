@@ -230,8 +230,14 @@ def protein_graph(protein_present=True):
                'supports consecutive RP1 and RPI contacts. Actual cDNA occupancy, products '
                'and sample index assignment remain open.',
     )
+    amplification_source = 'Published Supplemental Methods §1.3, pp. 4–5'
+    cycle_count = 'Published 8–10-cycle Phusion program; exact sample count unassigned'
+    capture_program = g.input('capture_pcr_program', cycle_count,
+                              K.CONDITION, source=amplification_source)
+    g.declare_reviewed_scope((capture_program.id,), amplification_source)
     g.react('pcr','Amplify cDNA with RP1 and one RPI primer for 8–10 cycles',S.PCR,
-            ((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(amp,),geometry=geometry)
+            ((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_mix,R.CATALYST),
+             (capture_program,R.CONDITION)),(amp,),geometry=geometry, source=amplification_source)
     for primer_name, contact in zip(('RP1', 'RPI'), contacts, strict=True):
         g.annotate(DetailView('pcr', 'INFERRED — conditional ' + primer_name + ' contact',
                               contact.statement, state=contact))
@@ -253,12 +259,13 @@ def protein_graph(protein_present=True):
                             K.OLIGO, state=f.state, source=input_scope)
     input_polymerase = g.input('input_polymerase', 'Phusion contribution for the input RNA library',
                                 K.CATALYST, source=input_scope)
-    g.declare_reviewed_scope((input_forward.id, input_polymerase.id), input_scope)
+    input_program = g.input('input_pcr_program', cycle_count, K.CONDITION, source=input_scope)
+    g.declare_reviewed_scope((input_forward.id, input_polymerase.id, input_program.id), input_scope)
     input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR,
                           state=indexed_duplex)
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
             ((input_rt, R.TEMPLATE), (input_forward, R.STRUCTURAL), (input_index, R.STRUCTURAL),
-             (input_polymerase, R.CATALYST)), (input_amp,), geometry=PCRGeometry.unavailable(
+             (input_polymerase, R.CATALYST), (input_program, R.CONDITION)), (input_amp,), geometry=PCRGeometry.unavailable(
                 input_rt.state, reason='The conditional primer family contacts are shared. '
                                       'The native input cDNA and its index member remain unassigned.'),
             source=input_scope)

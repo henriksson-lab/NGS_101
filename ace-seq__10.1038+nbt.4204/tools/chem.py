@@ -174,9 +174,22 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                          MaterialKind.CATALYST, source=SWIFT_MANUAL)
     ligation_buffer = graph.input('ligation_buffer', 'Swift guide Buffer B1 in the ligation mix',
                                   MaterialKind.CONDITION, source=SWIFT_MANUAL)
-    precursor = extension_duplex()
+    original = recovered_extension.state.strands['original ACE-treated strand']
+    copy = recovered_extension.state.strands['new Adapter 1 extension strand']
+    precursor = Scene()
+    precursor.strand('original ACE-treated strand', original.segs,
+                     label='Retained original with truncated Adapter 1')
+    precursor.junction('original ACE-treated strand', original.segs[-2].name,
+                       original.segs[-1].name, 'Retained tail-to-adapter attachment')
+    adapter_two_region = role('Truncated Adapter 2 region; ligating register unresolved', inferred=True)
+    precursor.anneal('new Adapter 1 extension strand', (*copy.segs, adapter_two_region),
+                      to='original ACE-treated strand',
+                      pair=(copy.segs[-1].name, original.segs[0].name),
+                      unpaired=(copy.segs[0].name, adapter_two_region.name),
+                      label='INFERRED — retained complementary copy with Adapter 2')
     precursor.note('new Adapter 1 extension strand',
-                   'Truncated Adapter 2 is attached to the copied strand. The occupied end is unassigned.')
+                   'Swift v2.0 places Adapter 2 on this copied strand. Exact terminal pairing '
+                   'and the native seal remain unresolved.')
     ligated = graph.product('ligated_dna', 'Copied strand with truncated adapter 2',
                             MaterialKind.MOLECULAR, state=precursor)
     graph.react('bottom_strand_ligation', 'Guide reference — add ligation mix to the recovered extension eluate',

@@ -263,14 +263,21 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
     landing = sp.locate(loaded.state, PE1_REFERENCE)
-    if landing is None or landing.free5 or not landing.reads.startswith(BARCODE):
-        raise ValueError('The PE1 reference must enter the selected inline barcode')
+    barcode_junction = nicked_adapter_junction('barcode').strands['continuous'].segs
+    remnant = ''.join(seg.top for seg in barcode_junction if seg.name in {
+        'genomic cohesive end', 'adjacent ApeKI site base',
+    })
+    if remnant not in {'CAGC', 'CTGC'}:
+        raise ValueError('The selected barcode junction must retain the source CWGC remnant')
+    if landing is None or landing.free5 or not landing.reads.startswith(BARCODE + remnant):
+        raise ValueError('The PE1 reference must enter the inline barcode and then the ApeKI remnant')
     g.sequence(loaded, SequencingPlan(
         library=loaded.state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
         read_lengths={'Read 1': 86}, read_uses={'Read 1': 'extract_then_include'},
         limitation='The source reports 86-base single-end GAII reads and names PE1. The period '
                    'reference places that primer immediately upstream of the example inline '
-                   'barcode in the heterotypic amplicon. The loaded primer stock and native '
+                   f'barcode ({BARCODE}) and then its selected ApeKI remnant ({remnant}) in the '
+                   'heterotypic amplicon. The loaded primer stock and native '
                    'flow-cell occupancy remain open. The 64-base analysis boundary is downstream.',
     ))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')

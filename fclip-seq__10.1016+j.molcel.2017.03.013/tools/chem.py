@@ -198,6 +198,10 @@ def protocol_graph():
         "in the indexed descendant. The legacy primer's upstream segment and the study read remain unassigned.",
     )
     pcr_mixture = deepcopy(duplex)
+    retained_parent = cdna.state.strands["cDNA"]
+    pcr_mixture.strand("Possible unamplified cDNA", retained_parent.segs,
+                       mod5=retained_parent.mod5, mod3=retained_parent.mod3,
+                       label="Possible original first strand, separate from the indexed daughter")
     pcr_mixture.strand("Possible reaction companions", [
         role("Residual original RNA and other reaction components"),
     ], label="Recovery before gel selection is unresolved")

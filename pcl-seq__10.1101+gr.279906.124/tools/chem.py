@@ -152,7 +152,7 @@ def walkthrough(graph):
     add('2 · First reverse transcription; keep the PC-capped handle',graph.materials['rt_product'].state,
         'INFERRED — primer-derived cDNA prefix; RNA occupancy unassembled',
         'Maxima H Minus25 U/µl,100 µM dNTPs and1%RNase inhibitor,42°C90 min. The retained primer is not supplied again after washing. No TSO is present at this first RT. The focused cDNA view does not assert RNA removal, complete extension or a specific transcript sequence.')
-    add('3 · Block pre-existing uncaged background ends',cdna_class(),
+    add('3 · Block pre-existing uncaged background ends',graph.materials['block_product'].state,
         'INFERRED — intended capped class retained; background junction unassembled',
         'Hybridize10 µM Linker plus10 µM Block15 min at room temperature, wash withSSC/T4 buffer, then T4 DNA ligase20 U/µl at37°C30 min. The Block lacks the amplification/biotin arms. Wash65%formamide to remove noncovalent partners. This does not imply zero uncaged background or perfect blocking.')
     add('4 · Illuminate the selected ROI, then remove cleaved caps',graph.materials['pc_wash_kept'].state,
@@ -263,6 +263,17 @@ def protocol_graph():
                 'reference. The native uncapped fraction, its reactive termini and the sealed '
                 'junction remain unresolved before ROI illumination.',
                 x.state, block_contact)
+            state = cdna_class()
+            recipient = x.state.strands['cdna']
+            state.strand('blocked background class', [
+                block_window, role('Block–cDNA junction unresolved', inferred=True), *recipient.segs,
+            ], label='INFERRED — Block-bearing product on a previously uncapped cDNA')
+            state.note('blocked background class',
+                       'The retained Block arm is shown with the earlier cDNA '
+                       'handle. The native seal and occupancy remain unassigned.')
+        if key in {'uncage', 'adapter_ligate'}:
+            blocked = x.state.strands['blocked background class']
+            state.strand('blocked background class', blocked.segs, label=blocked.label)
         if kind==S.GENERIC:kw['changes_molecule']=False
         reference=Construct(list(state.strands['cdna'].segs)) if key=='second_rt_ts' else None
         out=g.product(key+'_product',product,K.MOLECULAR,state=state,chemical_state=reference,

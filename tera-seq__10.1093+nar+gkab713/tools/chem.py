@@ -445,7 +445,7 @@ def protocol_graph_for(mode='both'):
     motor_source = 'Published TERA-seq Methods, PMC8599856 lines 65, 69–73'
     motor_ligase = g.input('motor_adapter_reagent', 'T4 DNA ligase', K.CATALYST,
                            source=motor_source)
-    motor_buffer = g.input('motor_adapter_buffer', 'NEB Quick ligation buffer', K.CONDITION,
+    motor_buffer = g.input('motor_adapter_buffer', 'Source 1× NEB Quick ligation buffer', K.CONDITION,
                            source=motor_source)
     motor_product = g.product('motor_adapter_product',
                               'Motor-adapter-associated native RNA/cDNA and reaction companions',
@@ -548,7 +548,7 @@ def protocol_graph_for(mode='both'):
         g.declare_reviewed_scope(('rta_ligation_reagent','rta_ligation','rt_components',
                                   'rt_reagent','rt','rt_clean_beads','rt_clean','rt_elute_condition','rt_elute'),
                                  'Published TERA3/5TERA3 handoff (JATS lines 69–71), shared ligation and RT Methods (line 65), and Supplementary Table S1.')
-        g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter',
+        g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter_buffer','motor_adapter',
                                   'qubit','qubit_dna_hs',
                                   'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')

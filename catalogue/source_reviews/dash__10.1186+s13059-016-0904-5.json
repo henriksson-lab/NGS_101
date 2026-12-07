@@ -18,11 +18,18 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/dash__10.1186+s13059-016-0904-5/s13059-016-0904-5_PMC4778327.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4778327.1/PMC4778327.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-audit-11520",
+        "date": "2026-12-07",
+        "locations": "High-throughput sequencing and analysis PDF text lines 1016–1032; HeLa host library scope only.",
+        "finding": "The selected source section confirms the amplification, size selection, quantification and paired acquisition orders already represented. No exact native primer, index member or geometry is established."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "The selected source section confirms the amplification, size selection, quantification and paired acquisition orders already represented. No exact native primer, index member or geometry is established.",
+      "source_version": "PMC4778327.1 published Genome Biology PDF",
+      "inspection_scope": "High-throughput sequencing and analysis PDF text lines 1016–1032; HeLa host library scope only."
     },
     {
       "id": "source_3",
@@ -34,7 +41,7 @@
       "pass_1": {
         "reviewer": "rna_round08_reader",
         "date": "2026-10-29",
-        "locations": "Published non-manuscript JATS provenance59; Fig1 and mitochondrial-rRNA rationale; Methods191\u2013211",
+        "locations": "Published non-manuscript JATS provenance59; Fig1 and mitochondrial-rRNA rationale; Methods191–211",
         "finding": "DNA-library Cas9 cut and both products, RNA-seq-specific proteolysis/workup and full downstream library operations; full historical polymers remain unassembled."
       },
       "pass_2": null,
@@ -93,11 +100,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/dash__10.1186+s13059-016-0904-5/s13059-016-0904-5_supp_13059_2016_904_MOESM4_ESM.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4778327.1/13059_2016_904_MOESM4_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-audit-11520",
+        "date": "2026-12-07",
+        "locations": "Original supplement caption checked against the defining paper’s Additional file 4 legend.",
+        "finding": "This is a downstream patient figure outside the selected endogenous cultured-cell library. It is not procedural authority for the HeLa branch."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "This is a downstream patient figure outside the selected endogenous cultured-cell library. It is not procedural authority for the HeLa branch.",
+      "source_version": "PMC4778327.1 published Additional file 4 figure S3",
+      "inspection_scope": "Original supplement caption checked against the defining paper’s Additional file 4 legend."
     }
   ],
   "linked_information": {
@@ -132,7 +146,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining and chemistry originals first; correction attempted but unread",
-      "locations": "Published non-manuscript JATS provenance59; Fig1 and mitochondrial-rRNA rationale; Methods191\u2013211; Published Additionalfile1 guide-target table; mt-rRNA-1 full20base target",
+      "locations": "Published non-manuscript JATS provenance59; Fig1 and mitochondrial-rRNA rationale; Methods191–211; Published Additionalfile1 guide-target table; mt-rRNA-1 full20base target",
       "findings": "DNA-library Cas9 cut and both products, RNA-seq-specific proteolysis/workup and full downstream library operations; full historical polymers remain unassembled.",
       "deferred": [
         "NuGEN Ovationv2 and Nextera historical input/primer editions",
@@ -146,7 +160,7 @@
       "reviewer": "bounded-publication-pass",
       "date": "2026-10-30",
       "scope": "One published defining original only, no linked-source/absence completion.",
-      "locations": "PMC4778327 Methods191\u2013211, input preparation, guide-template/IVT and RNP/workup/PCR/pooling/acquisition.",
+      "locations": "PMC4778327 Methods191–211, input preparation, guide-template/IVT and RNP/workup/PCR/pooling/acquisition.",
       "findings": "Verified final pooled-library source inventory omission fixed literally; actual required full-input/guide/primer scope retained. Available guide-transcription facts distinguished from unreviewed linked sources.",
       "deferred": [
         "Source-local full guide producer, control/stock/QC/pooling repair and input/strand/index/read geometry.",

@@ -326,11 +326,19 @@ def seq_graph():
     g.react("kit_adapter_dilution", "INFERRED — dilute the separately supplied adapter before ligation",
             S.GENERIC, ((adapter, R.TEMPLATE), (diluent, R.CONDITION)), (diluted,),
             changes_molecule=False, source=VENDOR)
-    ligated_view = Scene.duplex((
-        Segment("Ligated adapter with USER-sensitive hairpin", "X" * 12, placeholder=True, inferred=True),
-        *end_insert.segments,
-        Segment("Opposite ligated adapter with USER-sensitive hairpin", "X" * 12, placeholder=True, inferred=True),
-    ), label="INFERRED — retained ligation product before USER; adapter ends shown regionally")
+    ligated_view = Scene()
+    incoming_top = ready.state.strands["top"].segs
+    incoming_bottom = ready.state.strands["bottom"].segs
+    left_arm = role("left USER-sensitive adapter; full structure unresolved", inferred=True)
+    right_arm = role("right USER-sensitive adapter; full structure unresolved", inferred=True)
+    ligated_view.strand("top", (left_arm, *incoming_top, right_arm),
+                        label="INFERRED — pre-USER cDNA strand and adapter regions")
+    ligated_view.anneal("bottom", incoming_bottom, to="top",
+                        pair=(incoming_bottom[-2].name, incoming_top[0].name),
+                        unpaired=(incoming_bottom[-1].name,),
+                        label="Retained dUTP-marked strand; physical dU sites unassigned")
+    ligated_view.note("top", "The end-prep-derived dA contribution is retained with the cDNA. "
+                      "Native adapter nicks and full hairpin geometry remain unresolved.")
     ligated = g.product("kit_ligated", "Conditional adapter-ligated directional cDNA",
                         K.MOLECULAR, state=ligated_view, inferred=True, source=VENDOR)
     g.react("kit_ligate", "INFERRED — ligate NEBNext adapters to end-prepared cDNA",
@@ -340,10 +348,11 @@ def seq_graph():
                 "The guide identifies the adapter family and order of operations. Native adapter "
                 "member, contact and closed junction remain unresolved.", ready.state, diluted.state))
     precursor_region = Scene()
-    retained_insert = ligated.state.strands["top"].segs[1:-1]
-    opposite_insert = ligated.state.strands["bottom"].segs[1:-1]
+    retained_insert = ligated.state.strands["top"].segs[1:-2]
+    opposite_insert = ligated.state.strands["bottom"].segs[:-1]
     precursor_region.strand("cDNA precursor", [
-        READ1_INTERVAL, *retained_insert, role("opposite adapter arm"),
+        READ1_INTERVAL, *retained_insert, ligated.state.strands["top"].segs[-2],
+        role("opposite adapter arm"),
     ], label="Representative USER-opened cDNA strand interval")
     precursor_region.anneal(
         "retained cDNA complement", opposite_insert, to="cDNA precursor",

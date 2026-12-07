@@ -6249,3 +6249,17 @@ entries where one remaining diagnostic has a concrete source lead
 or a model repair supported by the defining method. Treat broad
 diagnostics as groups of unresolved requirements. Change status only
 after the complete publication checks pass.
+
+### Checkpoint 11520 identify the next decisive source
+
+Prioritize original-linked library or sequencing methods where one
+specific document, revision or image can change the model. Record
+the remaining requirements individually when one graph diagnostic
+covers several claims. Reuse earlier access and source-review
+records when they establish the same source identity and scope.
+
+The open-sources report lists uninspected relevant checklist items.
+Also inspect the source review’s pending linked targets before
+clearing the cited-method prerequisite for public-read analysis.
+A linked supplement can remain unread after its parent article
+has been checked.

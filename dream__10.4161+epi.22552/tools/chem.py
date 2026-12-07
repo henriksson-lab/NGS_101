@@ -1,4 +1,5 @@
 """Private DREAM preview from sequential digestion to adapter-ready ends."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -8,7 +9,7 @@ from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, work
 from adapter_ligation import reported_adapter_end
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from restriction import Digest, RestrictionEnzyme
 
 PAGE_FILE = "dream.html"
@@ -145,10 +146,11 @@ def protocol_graph():
         polymerase = graph.input(prefix + "_iproof", "iProof polymerase for this slice",
                                  MaterialKind.CATALYST, source=SOURCE)
         graph.declare_reviewed_scope((forward.id, reverse.id, polymerase.id), SOURCE)
-        copy = end_classes(after_xmai=True, filled=True)
+        copy = deepcopy(fraction.state)
         for cut in (SMAI, XMAI):
-            copy.note(cut.enzyme.name, "Restriction-derived interval used for classification. "
-                      "The complete primer-derived library ends remain open.")
+            copy.note(cut.enzyme.name, "Copied regional view of the selected gel eluate. "
+                      "Only the restriction-derived signature is used for classification; "
+                      "the exact outer adapter and copied primer geometry remain unresolved.")
         amplified = graph.product(prefix + "_amplified", "Amplified library from the selected slice",
                                   MaterialKind.MOLECULAR, state=copy, inferred=True)
         graph.react(prefix + "_pcr", "Amplify this gel eluate independently for 18 cycles",
@@ -197,6 +199,13 @@ def protocol_graph():
          "size_selection_gel", "select_gel_slices", "gel_dna_extraction",
          "short_extract", "long_extract", "short_pcr", "long_pcr", "short_library_cleanup",
          "long_library_cleanup", "short_library", "long_library"), SOURCE)
+    graph.annotate(Highlight(
+        "short_load_library", "Original study deposit and sample scope",
+        "GSE39787 links the defining article, including healthy-donor white blood cell "
+        "sample GSM979024, to SRP014638 and lists both Genome Analyzer II and HiSeq 2000. "
+        "The series inventory does not tie the selected adapter stock or either size gel slice "
+        "to that sample.",
+    ))
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
         "The source allows paired-end or barcoded TruSeq adapters. Reference 41 is Quail et al. "

@@ -98,16 +98,23 @@ def adapter_reference():
     return scene
 
 
-def forked_reference():
-    long_arm, short_arm = adapter_arms()
-    tail = Segment("insert 3′ dA", "A")
-    parts = [*long_arm, INSERT, tail, *short_arm]
+def forked_reference(recipient=None, donor=None):
+    if recipient is None:
+        insert, tail = INSERT, Segment("insert 3′ dA", "A")
+    else:
+        insert, tail = recipient.strands["top"].segs
+    if donor is None:
+        long_arm, short_arm = adapter_arms()
+    else:
+        long_arm = donor.strands["dT strand"].segs
+        short_arm = donor.strands["phosphorylated strand"].segs
+    parts = [*long_arm, insert, tail, *short_arm]
     scene = Scene()
     scene.strand("top", parts, label="INFERRED adapter-ligated FAIRE DNA")
-    scene.anneal("bottom", parts, to="top", pair=(INSERT.name, INSERT.name),
+    scene.anneal("bottom", parts, to="top", pair=(insert.name, insert.name),
                  unpaired=(long_arm[0].name, short_arm[1].name), label="")
     for strand in ("top", "bottom"):
-        scene.junction(strand, long_arm[-1].name, INSERT.name)
+        scene.junction(strand, long_arm[-1].name, insert.name)
         scene.junction(strand, tail.name, short_arm[0].name)
     return scene
 
@@ -358,9 +365,7 @@ def protocol_graph():
             ((recovered,R.TEMPLATE),(tail,R.CATALYST),(d_atp,R.STRUCTURAL),(tail_buffer,R.CONDITION)),
             (tailed,),source=tail_source)
     adapter_view = adapter_reference()
-    contact = dA_tailed_scene(dA_tail_only(fragment, top_five_prime_phosphate=True,
-                                         bottom_five_prime_phosphate=True),
-                            label='Representative FAIRE duplex at adapter ligation')
+    contact = deepcopy(tailed.state)
     donor_tip = adapter_view.strands['dT strand'].segs[-1]
     contact.anneal('reference adapter tip', [donor_tip], to='top',
                    pair=(donor_tip.name, 'top 3-prime dA'),
@@ -375,7 +380,7 @@ def protocol_graph():
     ligase = g.input('ligation_condition', 'DNA-adapter ligation activity; historical enzyme and formulation unassigned',
                      K.CATALYST, source=liga_source)
     ligated = g.product('ligated', 'adapter-bearing FAIRE DNA', K.MOLECULAR,
-                        state=forked_reference(), inferred=True)
+                        state=forked_reference(tailed.state, adapter.state), inferred=True)
     g.react('ligate', 'INFERRED adapter arms — ligate T-overhang adapters to A-tailed DNA', S.LIGATION,
             ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry)

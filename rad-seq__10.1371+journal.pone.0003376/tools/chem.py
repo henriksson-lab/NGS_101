@@ -304,9 +304,15 @@ def render_page():
     barcode = next(s for s in daughter if s.feature == INDEX)
     barcode_spans = sp.feature_spans(daughter, (GENOMIC_PRIMER_REFERENCE,),
                                      {'Read 1': len(barcode.top) + RETAINED_AFTER_BARCODE})
-    if (read1 is None or not read1.reads.startswith(barcode.top)
+    recipient_strand = p1_genomic_end().strands['top']
+    read_boundary = next(seg.top for seg in recipient_strand.segs
+                         if seg.name == 'retained SbfI half site')
+    p1_overhang = next(seg.top for seg in p1_scene().strands['top'].segs
+                       if seg.name == 'source3prime cohesive end')
+    remnant = p1_overhang + read_boundary
+    if (read1 is None or not read1.reads.startswith(barcode.top + remnant)
             or len(barcode_spans) != 1 or barcode_spans[0].cycle_start != 1):
-        raise ValueError('The period genomic sequencing primer must read the inline barcode first')
+        raise ValueError('The period genomic sequencing primer must read the barcode and SbfI remnant')
     return '\n'.join([
         head('RAD-seq'), '<main class="wrap"><h1>RAD-seq</h1>',
         '<p><a href="01_rad_seq.html">Research notes</a></p>', info(SOURCE),
@@ -323,7 +329,8 @@ def render_page():
         sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
                    caption='INFERRED — period genomic primer landing on the SbfI library reference'),
         info(f'The selected reference begins with the inline barcode at read positions '
-             f'{barcode_spans[0].cycles}. The Methods specify the downstream read use below.'),
+             f'{barcode_spans[0].cycles}, followed by the SbfI remnant {remnant}. The Methods '
+             'specify the downstream read use below.'),
         info(graph.sequencing['solexa_submitted'].read_uses['Read 1']),
         info(f'<a href="{QUICK_BLUNTING_GUIDE}">NEB Quick Blunting kit reference</a>.'),
         info('Oligonucleotide sequences © 2006-2008 Illumina, Inc. All rights reserved.'),

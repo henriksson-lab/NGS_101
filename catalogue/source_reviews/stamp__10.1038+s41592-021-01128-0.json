@@ -124,12 +124,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_41592_2021_1128_MOESM8_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM8_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-audit-11520",
+        "date": "2026-12-07",
+        "locations": "Same sole Table_S6 sheet and HEK293T/NPC differential-expression headings as the separately named workbook.",
+        "finding": "Publisher and PMC filenames point to a single downstream workbook. It does not establish native library chemistry or read geometry."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Springer MOESM8 original, manifest MD5-identical to PMC8148648.1 NIHMS1688158 Table 7",
+      "reason": "Publisher and PMC filenames point to a single downstream workbook. It does not establish native library chemistry or read geometry.",
+      "inspection_scope": "Same sole Table_S6 sheet and HEK293T/NPC differential-expression headings as the separately named workbook."
     },
     {
       "id": "source_10",
@@ -326,12 +332,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_2.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-audit-11520",
+        "date": "2026-12-07",
+        "locations": "Workbook sheet inventory and all 33 header rows; coordinate interval, confidence score, T-read/total-read columns and strand.",
+        "finding": "The workbook inventories observed edit sites by condition, with coordinate and statistical columns. It does not specify native cDNA library preparation or adapter stocks."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Original NIHMS1688158 Supplementary Table 2, PMC8148648.1",
+      "reason": "The workbook inventories observed edit sites by condition, with coordinate and statistical columns. It does not specify native cDNA library preparation or adapter stocks.",
+      "inspection_scope": "Workbook sheet inventory and all 33 header rows; coordinate interval, confidence score, T-read/total-read columns and strand."
     },
     {
       "id": "source_23",
@@ -410,12 +422,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_7.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_7.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-audit-11520",
+        "date": "2026-12-07",
+        "locations": "Sole Table_S6 sheet, column headings and first rows for HEK293T and NPC gene ranks, fold changes and significance.",
+        "finding": "These are gene-ranking results downstream of sequencing. The table does not supply a library chemistry step."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Original NIHMS1688158 Table 7 workbook, internally Table_S6; publisher MOESM8 is manifest MD5-identical",
+      "reason": "These are gene-ranking results downstream of sequencing. The table does not supply a library chemistry step.",
+      "inspection_scope": "Sole Table_S6 sheet, column headings and first rows for HEK293T and NPC gene ranks, fold changes and significance."
     },
     {
       "id": "source_28",

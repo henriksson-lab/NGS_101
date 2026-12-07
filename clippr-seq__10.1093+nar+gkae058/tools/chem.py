@@ -47,7 +47,7 @@ def _finish(g,x,prefix,ng):
                K.MOLECULAR, source='Published Methods, Next generation sequencing experiment',
                chemical_state={'input_class':'reagent collection',
                                'scope':'Stock packaging and study-specific formulation unassigned.'})
- vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, pp. 18–29'
+ vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, Figure 1 and pp. 18–29'
  adapter = g.product(prefix + '_kit_adapters', 'Reference 2× helper Adaptor Mix',
                      K.ADAPTER, state=unresolved_strand(
                          "RNA/DNA helper oligos with one degenerate single-stranded end; ordered oligos unassigned"), inferred=True)
@@ -74,9 +74,16 @@ def _finish(g,x,prefix,ng):
          changes_molecule=False)
  g.react(prefix + '_index_primer_components', 'Reference forward and reverse roles of the same Index Primer Mix',
          S.GENERIC, ((index_mix, R.TEMPLATE),), (pcr_f, pcr_r), changes_molecule=False, source=vendor)
+ fragment_view = Scene()
+ rna_region = role('Selected host RNA fragment; native insert bases unassigned', inferred=True)
+ fragment_view.strand('kit-reference RNA', [rna_region], mod5='P', mod3='OH',
+                      label='INFERRED — guide-reference RNA end classes')
+ for polarity, modification in (('5-prime', '5′ phosphate'), ('3-prime', '3′ hydroxyl')):
+  fragment_view.ligation_end('kit-reference RNA', rna_region.name, kind='single-strand',
+                            polarity=polarity, owner='substrate', text=modification)
  b.op(prefix + '_fragment', 'INFERRED — fragment RNA with RNase III',
       ((rnase, R.CATALYST),), kind=S.FRAGMENTATION, source=vendor,
-      state=unresolved_strand('Selected fragmented RNA; ends unassigned'))
+      state=fragment_view)
  b.clean(prefix + '_fragment_cleanup', 'INFERRED — retain fragmented RNA after bead cleanup',
          ports=((beads[0], R.SELECTION),))
  hybrid = g.product(prefix + '_helper_hybrid', 'Reference RNA and hybridized helper-adapter preparation',
@@ -88,10 +95,13 @@ def _finish(g,x,prefix,ng):
          (hybrid, carried_adapters), source=vendor)
  b.x = hybrid
  ligated_rna = Scene()
- ligated_rna.strand('adapter-bearing RNA', [
-     role('Helper-adaptor contribution; order open', inferred=True),
-     role('Fragmented native RNA', inferred=True),
- ], label='INFERRED guide reference: ligated RNA before first-strand copying')
+ retained_rna = hybrid.state.strands['kit-reference RNA'].segs
+ five_helper = role('5′ helper-adaptor region', inferred=True)
+ three_helper = role('3′ helper-adaptor region', inferred=True)
+ ligated_rna.strand('adapter-bearing RNA', (five_helper, *retained_rna, three_helper),
+                    label='INFERRED — guide-reference dual-adapter RNA')
+ ligated_rna.note('adapter-bearing RNA', 'Collibri Figure 1 places both directional helper adaptors '
+                  'on one RNA fragment. The historical adapter sequences and seals remain unresolved.')
  ligated = g.product(prefix + '_helper_ligation_product', 'Reference adapter-ligated RNA mixture',
                      K.MOLECULAR, state=ligated_rna, inferred=True)
  carried_primer = g.product(prefix + '_rt_priming_component',
@@ -103,13 +113,15 @@ def _finish(g,x,prefix,ng):
          (ligated, carried_primer), source=vendor,
          geometry=AdapterLigationGeometry.unavailable(
              'The guide adds buffer and enzyme mix in the same vessel after helper-adaptor hybridization. '
+               'Figure 1 identifies an RNA 5′ phosphate and 3′ hydroxyl in the kit reference. '
              'The helper oligos have a degenerate single-stranded end. Study-specific contacts and sealed junctions remain open.',
              b.x.state, carried_adapters.state))
  b.x = ligated
  cdna = Scene()
  cdna.strand('cDNA', [
-     role('helper-adapter-derived sequence, unassigned', inferred=True),
+     role('RT-primer region contacting the RNA 3′ helper adaptor', inferred=True),
      role('cDNA copy of a selected RNA interval', inferred=True),
+     role('copy toward the RNA 5′ helper adaptor; extent unassigned', inferred=True),
  ], label='INFERRED first-strand cDNA class')
  b.op(prefix + '_rt', 'INFERRED — add RT mix to the retained adapter-ligated RNA mixture',
       ((carried_primer, R.STRUCTURAL), (rt, R.CATALYST), (rt_buffer, R.CONDITION)),

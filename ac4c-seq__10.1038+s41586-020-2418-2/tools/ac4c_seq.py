@@ -162,22 +162,28 @@ def graph_for_control(control='reduced', *, spike_reference=False):
                           'RAP precursor uses AffinityScript and includes probe removal. '
                           'The ac4C-seq route names TGIRT-III and its release recipe is unresolved.',
                           state=separated.rows()))
-    adapter = g.input('cdna_adapter', 'Second adapter for the cDNA 3′ end', K.ADAPTER)
+    adapter_region = Segment('second adapter', '[3′ adapter]', placeholder=True)
+    adapter_view = Scene()
+    adapter_view.strand('second adapter stock', [adapter_region],
+                        label='Second donor; ordering and activation unresolved')
+    adapter = g.input('cdna_adapter', 'Second adapter for the cDNA 3′ end', K.ADAPTER,
+                      state=adapter_view)
     ligase = g.input('cdna_ligase', 'Source T4 ligase for cDNA adapter attachment', K.CATALYST)
+    acceptor = cdna.state.strands['cDNA']
     precursor = Scene()
-    precursor.strand('single-stranded cDNA product', [
-        Segment('copied cDNA', '[cDNA]', placeholder=True),
-        Segment('second adapter', '[3′ adapter]', placeholder=True),
-    ])
-    precursor.junction('single-stranded cDNA product', 'copied cDNA', 'second adapter',
-                       'Second adapter attached at the cDNA 3′ end')
+    precursor.strand('single-stranded cDNA product', [*acceptor.segs, adapter_region])
+    precursor.junction('single-stranded cDNA product', acceptor.segs[-1].name,
+                       adapter_region.name, 'Second adapter attached at the cDNA 3′ end')
+    ligation_mix = deepcopy(precursor)
+    ligation_mix.strand('possible original cDNA', acceptor.segs, mod3=acceptor.mod3,
+                        label='Possible unligated cDNA retaining its 3′ hydroxyl')
     ligated = g.product('ligated_cdna', 'Single-stranded ligated cDNA PCR precursor',
-                        K.MOLECULAR, state=precursor, chemical_state=copied)
+                        K.MOLECULAR, state=ligation_mix, chemical_state=copied)
     g.react('cdna_ligation', 'Ligate the second adapter at the cDNA 3′ end', S.LIGATION,
             ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.unavailable(
                 'The manuscript identifies the cDNA 3′ acceptor. The exact adapter order, '
-                'activation and extent of RNA removal remain unresolved.', separated))
+                'activation and extent of RNA removal remain unresolved.', cdna.state, adapter.state))
     _, reference = later_adapter_reference()
     g.annotate(DetailView('cdna_ligation', 'INFERRED — later protocol second-adapter reference',
                           'The later protocol steps 45–47 specify the 5′-phosphorylated, '
@@ -187,7 +193,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     beads = g.input('cdna_cleanup_beads', 'SPRI beads from the cited library comparator',
                     K.SELECTION, inferred=True, source=cleanup_source)
     recovered = g.product('cleaned_cdna', 'Recovered ligated single-stranded cDNA for PCR',
-                          K.MOLECULAR, state=ligated.state, chemical_state=copied, inferred=True)
+                          K.MOLECULAR, state=precursor, chemical_state=copied, inferred=True)
     removed = g.product('cdna_cleanup_fractions', 'Physically separated post-ligation fractions',
                         K.WASTE, inferred=True)
     g.react('cleanup_cdna_ligation', 'INFERRED — recover the ligated cDNA after SPRI cleanup',

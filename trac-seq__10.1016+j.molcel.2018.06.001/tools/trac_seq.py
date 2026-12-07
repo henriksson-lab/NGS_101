@@ -1,4 +1,5 @@
 """TRAC-seq selected m7G cleavage with retained site/upstream material lineage."""
+from copy import deepcopy
 from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
@@ -178,8 +179,11 @@ def inferred_library(g, rna):
         label='INFERRED — reference amplified library using the vendor example index',
         unpaired=tuple(part.name + "'" for part in reference_strand if part.is_role_token()),
     )
+    amplification_mix = deepcopy(reference)
+    amplification_mix.strand('possible original first-strand cDNA', cDNA_view.segments,
+                             label='Possible original template in the vendor-reference PCR')
     amplified = g.product('amplified_library', 'Indexed double-stranded DNA library preparation',
-                          K.LIBRARY, state=reference, inferred=True)
+                          K.LIBRARY, state=amplification_mix, inferred=True)
     g.react('pcr', 'INFERRED — PCR with SR and index primers', S.PCR,
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,),
@@ -197,7 +201,7 @@ def inferred_library(g, rna):
     ))
     purification = g.input('library_cleanup_reagent', 'QIAquick PCR purification workup', K.SELECTION)
     cleaned = g.product('cleaned_library', 'Purified DNA library preparation',
-                        K.LIBRARY, state=amplified.state, inferred=True)
+                        K.LIBRARY, state=reference, inferred=True)
     waste = g.product('library_cleanup_waste', 'Separated library workup fractions', K.WASTE)
     g.react('library_cleanup', 'INFERRED — clean up the amplified DNA library', S.CLEANUP,
             ((amplified, R.TEMPLATE), (purification, R.SELECTION)), (cleaned, waste))

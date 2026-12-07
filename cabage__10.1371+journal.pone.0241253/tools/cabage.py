@@ -123,20 +123,43 @@ def protocol_graph():
              (adapter_stock, R.STRUCTURAL),
              (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
             (ligated,), geometry=geometry)
-    beads = g.input('beads', '0.3× AMPure XP, two 200 µL Short Fragment Buffer washes; Elution Buffer', K.SELECTION)
-    library = g.product('library', 'Native CaBagE eluate16.6uL; possible residual off-targets', K.LIBRARY, state=adapted_view, inferred=True)
-    waste = g.product('cleanup_waste', 'Unretained background products, free adapters and reaction reagents', K.WASTE)
-    g.react('cleanup', 'Bead recovery, SFB washes and elution', S.CLEANUP,
-            ((ligated,R.TEMPLATE),(beads,R.SELECTION)), (library,waste))
-    g.discard(waste, 'Removed only at the bead cleanup; no pre-cleanup physical separation is declared')
-    retained = g.product('retained_library', 'Source15.8uL library retained for loading', K.LIBRARY, state=adapted_view, inferred=True)
+    workup_source = "Wallace et al. 2021 Methods, PMC8031414 line 222, adapter ligation and cleanup"
+    beads = g.input('beads', '0.3× AMPure XP for post-ligation bead recovery',
+                    K.SELECTION, source=workup_source)
+    bead_fraction = g.product('bound_library', 'Native ligation product retained on AMPure XP beads',
+                              K.MOLECULAR, state=ligated.state, inferred=True)
+    waste = g.product('cleanup_waste', 'Separated bead-binding supernatant', K.WASTE)
+    g.react('cleanup', 'Bind and recover adapter-bearing DNA with AMPure XP', S.CLEANUP,
+            ((ligated, R.TEMPLATE), (beads, R.SELECTION)), (bead_fraction, waste),
+            source=workup_source, changes_molecule=False)
+    g.discard(waste, 'The binding supernatant is separated here; its composition is unassigned.')
+    sfb = g.input('short_fragment_buffer', 'Two 200 µL Short Fragment Buffer washes',
+                  K.CONDITION, source=workup_source)
+    washed = g.product('washed_library', 'Washed bead-bound native library',
+                       K.MOLECULAR, state=bead_fraction.state, inferred=True)
+    washes = g.product('separated_sfb_washes', 'Separated Short Fragment Buffer washes', K.WASTE)
+    g.react('wash_library', 'Wash the retained beads twice with Short Fragment Buffer', S.CLEANUP,
+            ((bead_fraction, R.TEMPLATE), (sfb, R.CONDITION)), (washed, washes),
+            source=workup_source, changes_molecule=False)
+    g.discard(washes, 'Removed during the two reported washes.')
+    eb = g.input('library_elution_buffer', '16.6 µL Elution Buffer',
+                 K.CONDITION, source=workup_source)
+    library = g.product('library', 'Native CaBagE eluate; possible residual off-targets',
+                        K.LIBRARY, state=washed.state, inferred=True)
+    spent = g.product('spent_library_beads', 'Beads outside the recovered eluate', K.WASTE)
+    g.react('elute_library', 'Recover the native library in Elution Buffer', S.CLEANUP,
+            ((washed, R.TEMPLATE), (eb, R.CONDITION)), (library, spent),
+            source=workup_source, changes_molecule=False)
+    g.discard(spent, 'Separated from the retained eluate.')
+    g.declare_reviewed_scope((sfb.id, 'wash_library', eb.id, 'elute_library'), workup_source)
+    retained = g.product('retained_library', 'Source15.8uL library retained for loading', K.LIBRARY, state=library.state, inferred=True)
     remainder = g.product('eluate_remainder', 'Untransferred0.8uL eluate; subtraction-derived amount',
                           K.LIBRARY,state=library.state)
     g.react('select_library', 'Retain15.8uL of16.6uL eluate', S.SPLIT, ((library,R.TEMPLATE),),(retained,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Source16.6uL elution/15.8uL retained; remainder fate not specified by selected scope.'))
     load_supply = g.input('load_supply', 'Actual source loading mixture:26uLSequencingBuffer,9.5uLLoadingBeads,0.5uLSequencingTether; packaging/whole molecular composition unassembled', K.MOLECULAR)
     priming = g.input('flowcell_priming', 'SourceR9.4.1 QC>800pores;800uLFlushBuffer then70uLeachSequencingBuffer/water/FlushBuffer priming; no upstream nCATS import', K.CONDITION)
-    loaded = g.product('loaded_library', 'Selected native library with source loading supplies', K.LIBRARY, state=adapted_view, inferred=True)
+    loaded = g.product('loaded_library', 'Selected native library with source loading supplies', K.LIBRARY, state=retained.state, inferred=True)
     g.react('prepare_loading', 'Mix the retained native library with the loading supplies', S.GENERIC,
             ((retained,R.TEMPLATE),(load_supply,R.STRUCTURAL),(priming,R.CONDITION)),(loaded,),changes_molecule=False)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Sequencing output',),

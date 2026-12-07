@@ -394,11 +394,13 @@ def protocol_graph():
     program=g.input('pcr_thermal_program','30 cycles of 94 °C for 30 s and 72 °C for 1 min', K.CONDITION, source=pcr_source)
     library_regions = Scene()
     for name in ('retained first daughter', 'candidate second copy'):
-        primer_region = second.state.strands[name].segs[:2]
+        strand = second.state.strands[name]
         library_regions.strand(
-            name, [*primer_region, role('Remaining library sequence and pairing open', inferred=True)],
-            label='INFERRED — regional primer-derived end of one representative library class',
+            name, strand.segs,
+            label='INFERRED — retained regional initiation product in amplified library',
         )
+        library_regions.note(name, 'The same represented primer-derived region is carried to the '
+                             'selected library. The insert and full reciprocal pairing stay unresolved.')
     library_regions.strand('other molecules', [
         role('Original templates, incomplete copies and other retained species'),
     ], label='Separate reaction populations')

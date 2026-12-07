@@ -146,8 +146,19 @@ def preparation_graph(route='in_vivo'):
     finishing = g.input("ngs_finishing_inventory", "Solexa adaptor oligo mix; native strands unassigned",
                         K.ADAPTER, state=adaptor_stock, source=end_reference)
     ligase = g.input("library_ligase", "Library ligase role", K.CATALYST)
-    ligated_view = Scene.duplex(insert.segments, label="Retained genomic duplex interior after adaptor ligation")
-    ligated_view.note("top", "The historical adaptor arms and occupied junctions remain unassigned.")
+    recipient = tailed.state.strands["top"]
+    opposite = tailed.state.strands["bottom"]
+    ligated_view = Scene()
+    ligated_view.strand("top", [
+        role("historical left Solexa arm", inferred=True), *recipient.segs,
+        role("historical right Solexa arm", inferred=True),
+    ], label="INFERRED — adapter-bearing genomic fragment")
+    ligated_view.anneal("bottom", opposite.segs, to="top",
+                        pair=(opposite.segs[0].name, recipient.segs[0].name),
+                        unpaired=(opposite.segs[-1].name,),
+                        label="Retained opposite genomic strand and dA contribution")
+    ligated_view.note("top", "The end-prep-derived dA bases are preserved in this example. "
+                      "Native adaptor bodies, paired ends and sealed junctions remain unresolved.")
     template = g.product("ligated_precursor", "Linker-ligated DNA entering library PCR",
                          K.MOLECULAR, state=ligated_view, inferred=True)
     g.react("ngs_finishing", "Ligate the Solexa adaptors to the end-prepared DNA", S.LIGATION,
