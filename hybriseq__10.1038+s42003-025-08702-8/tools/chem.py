@@ -126,24 +126,43 @@ def protocol_graph(*, gel_purification=True):
         x.state, (PCRStrandContact('reporter', 'round3_reverse', a1_primer, 15),),
         'The published A1 reverse primer pairs with the distal barcode arm on the '
         'retained, inferred A1 reporter. Forward contacts, other wells and complete products remain open.')
+    umi = next(part for part in probe_scene().strands['right'].segs if part.feature is not None)
+    barcode_parts = [
+        Segment(f'Round {round_number} cell barcode', 'N' * 7, placeholder=True,
+                feature=feature(f'hybri_bc{round_number}', 'cell_barcode', 'unknown'))
+        for round_number in (1, 2, 3)
+    ]
+    round3_view = Scene.duplex(
+        [Segment('Unassigned probe-side interval', 'X' * 6, placeholder=True),
+         umi,
+         Segment('Unassigned region before round 1 barcode', 'X' * 6, placeholder=True),
+         barcode_parts[0],
+         Segment('Unassigned span between ligated barcodes', 'X' * 6, placeholder=True),
+         barcode_parts[1],
+         Segment('Unassigned span before PCR barcode', 'X' * 6, placeholder=True),
+         barcode_parts[2],
+         Segment('Unassigned barcode-side terminal arm', 'X' * 6, placeholder=True)],
+        label='INFERRED — identifier-bearing reporter subclass after round 3 PCR')
+    round3_view.note('top', 'Barcode widths follow the source orders. The other widths are '
+                             'schematic. Actual sample values and terminal contacts remain open.')
     op('round3','INFERRED — round 3 PCR contact in the selected well preparation',S.PCR,
        ((round3_forward, R.STRUCTURAL), (round3_readymix, R.CATALYST), round3_reverse),
-       landing)
-    supern=g.product('round3_supernatant','SourcecollectedPCRreactionDNA solutionsfromallround3wells; fullpoolallocationunassembled',K.MOLECULAR);pellet=g.product('round3_cells','Source500g1mincellpelletfraction; laterfateunassigned',K.MOLECULAR);g.react('round3_collect','SourcePCRsolutioncollectionaftercellpelleting',S.SPLIT,((x,R.TEMPLATE),),(supern,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Separatedcellsnotsequencingreads.'));x=supern
+       landing, state=round3_view)
+    supern=g.product('round3_supernatant','SourcecollectedPCRreactionDNA solutionsfromallround3wells; fullpoolallocationunassembled',K.MOLECULAR,state=x.state);pellet=g.product('round3_cells','Source500g1mincellpelletfraction; laterfateunassigned',K.MOLECULAR);g.react('round3_collect','SourcePCRsolutioncollectionaftercellpelleting',S.SPLIT,((x,R.TEMPLATE),),(supern,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Separatedcellsnotsequencingreads.'));x=supern
     one_well = g.product('round3_one_solution', 'PCR solution collected from one well',
-                         K.MOLECULAR)
+                         K.MOLECULAR,state=x.state)
     other_wells = g.product('round3_peer_solutions', 'Separately collected PCR solutions from '
                             'the other wells', K.MOLECULAR)
     g.react('round3_collection_inventory', 'Identify the collected solutions by well',
             S.GENERIC, ((x, R.TEMPLATE),), (one_well, other_wells), changes_molecule=False)
-    x = g.product('round3_pooled', 'Physical pool of round 3 PCR solutions', K.MOLECULAR)
+    x = g.product('round3_pooled', 'Physical pool of round 3 PCR solutions', K.MOLECULAR,state=one_well.state)
     g.react('round3_pool', 'Pool all collected round 3 PCR solutions',
             S.POOL, ((one_well, R.TEMPLATE), (other_wells, R.TEMPLATE)), (x,),
             changes_molecule=False, source='Published single-cell library preparation Methods.')
-    clean('round3_clean', 'Column-purify the pooled solutions with Zymo DNA Clean & Concentrator')
+    clean('round3_clean', 'Column-purify the pooled solutions with Zymo DNA Clean & Concentrator', state=x.state)
     source = 'Published single-cell library preparation Methods, round 3 product QC.'
-    sample = g.product('tapestation', 'TapeStation analytical aliquot', K.QC)
-    retained = g.product('qc_kept', 'Retained pooled PCR stock', K.MOLECULAR)
+    sample = g.product('tapestation', 'TapeStation analytical aliquot', K.QC,state=x.state)
+    retained = g.product('qc_kept', 'Retained pooled PCR stock', K.MOLECULAR,state=x.state)
     g.react('qc', 'Withdraw a separate TapeStation QC aliquot', S.SPLIT,
             ((x, R.TEMPLATE),), (sample, retained), changes_molecule=False, source=source)
     instrument = inp('tapestation_d1000', 'Agilent TapeStation with D1000 assay', K.CONDITION, R.CONDITION)
@@ -160,44 +179,28 @@ def protocol_graph(*, gel_purification=True):
     x = retained
     if gel_purification:
         gel = inp('gel_choice', '3% TAE agarose gel, 200 V for 20 min', K.CONDITION, R.CONDITION)
-        separated = g.product('separated_gel', 'Round 3 DNA separated into gel bands', K.MOLECULAR)
+        separated = g.product('separated_gel', 'Round 3 DNA separated into gel bands', K.MOLECULAR,state=x.state)
         g.react('separate_round3_dna', 'Separate the retained DNA on the gel when the expected '
                 'band is predominant and represents less than 90% of the library',
                 S.GENERIC, ((x,R.TEMPLATE),gel,(band_profile,R.CONDITION)), (separated,),
                 changes_molecule=False, source=source)
         excision = inp('gel_excision', 'Excise the band at the expected size', K.SELECTION, R.SELECTION)
         selected = g.product('selected_gel_band', 'Excised band at the size specified for the left probe',
-                             K.MOLECULAR)
+                             K.MOLECULAR,state=separated.state)
         excluded = g.product('outside_gel_band', 'Gel regions outside the chosen band', K.WASTE)
         g.react('conditional_gel', 'Excise the expected 252 ± 2 bp or 232 ± 2 bp band',
                 S.SELECTION, ((separated,R.TEMPLATE),excision), (selected, excluded),
                 changes_molecule=False, source=source)
         g.discard(excluded, 'Gel regions outside the excised interval.')
         x = selected
-        clean('gel_recovery', 'Recover DNA from the excised band with Zymo D4002')
-    a=g.product('adapter_pcr_input','Source.5ngpooledround3productforadapterPCR',K.MOLECULAR);r=g.product('pcr_stock_remainder','Untransferredround3DNAstock,fateunassigned',K.MOLECULAR);g.react('adapter_pcr_aliquot','Source.5ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualstocknotallconsumed.'));x=a
+        clean('gel_recovery', 'Recover DNA from the excised band with Zymo D4002', state=x.state)
+    a=g.product('adapter_pcr_input','Source.5ngpooledround3productforadapterPCR',K.MOLECULAR,state=x.state);r=g.product('pcr_stock_remainder','Untransferredround3DNAstock,fateunassigned',K.MOLECULAR,state=x.state);g.react('adapter_pcr_aliquot','Source.5ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualstocknotallconsumed.'));x=a
     p7_forward = inp('adapter_p7_forward', 'P7 forward primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     p5_reverse = inp('adapter_p5_reverse', 'P5 reverse primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     adapter_mix = inp('adapter_pcr_readymix', '1× KAPA HiFi HotStart ReadyMix')
-    umi = next(part for part in probe_scene().strands['right'].segs if part.feature is not None)
-    barcode_parts = [
-        Segment(f'Round {round_number} cell barcode', 'N' * 7, placeholder=True,
-                feature=feature(f'hybri_bc{round_number}', 'cell_barcode', 'unknown'))
-        for round_number in (1, 2, 3)
-    ]
-    library_view = Scene.duplex(
-        [Segment('Unassigned probe-side interval', 'X' * 6, placeholder=True),
-         umi,
-         Segment('Unassigned region before round 1 barcode', 'X' * 6, placeholder=True),
-         barcode_parts[0],
-         Segment('Unassigned span between ligated barcodes', 'X' * 6, placeholder=True),
-         barcode_parts[1],
-         Segment('Unassigned span before PCR barcode', 'X' * 6, placeholder=True),
-         barcode_parts[2],
-         Segment('Unassigned barcode-side terminal arm', 'X' * 6, placeholder=True)],
-        label='INFERRED — identifier-bearing reporter subclass after adapter PCR')
-    library_view.note('top', 'Barcode widths follow the source orders. The other widths are '
-                             'schematic. Actual sample values and terminal contacts remain open.')
+    library_view = Scene.duplex(x.state.strands['top'].segs,
+                               label='INFERRED — retained reporter interval after adapter PCR')
+    library_view.note('top', 'Both appended primer-derived ends and their junctions are unassigned.')
     adapter_product = g.product('adapter_pcr_product', 'Illumina adapter PCR product',
                                 K.MOLECULAR, state=library_view, inferred=True)
     g.react('adapter_pcr', 'Illumina adapter addition PCR (10 cycles)', S.PCR,

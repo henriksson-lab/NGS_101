@@ -5748,3 +5748,11 @@ the selected product survives. Carry the digest products into the next
 workup. When the original describes simultaneous elution and enzyme
 treatment on bead-containing material, show their shared reaction and
 the later magnetic transfer.
+
+### Checkpoint 10600 trace conditional contacts and acquisition
+
+Derive primer footprints from the recovered physical precursor and the
+declared primer stock. Identify any footprint that requires a copied
+daughter. Carry verified duplex intervals into library preparation, and
+keep the instrument acquisition distinct from stitching, trimming and
+deduplication of the reads.

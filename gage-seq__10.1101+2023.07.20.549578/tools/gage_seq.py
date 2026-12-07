@@ -278,9 +278,9 @@ def protocol_graph():
     g.react("amplify_dna_pre","INFERRED local contact — pre-amplify contact DNA9cycles98/60/65°C",StepKind.PCR,((capped,InputRole.TEMPLATE),(df,InputRole.STRUCTURAL),(dr,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(dna_pre,),geometry=dna_pre_geometry)
     dna_pre=cleanup(g,"dna_pre",dna_pre,"0.75×AMPure;42µl elution")
     rna_pre=cleanup(g,"rna_pre",rna_pre,"0.8×AMPure;32µl elution")
-    for prefix,stock,final,primers,fs,rs,mass,recipe in (
-        ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1;7PCRcycles"),
-        ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT;12PCRcycles"),
+    for prefix,stock,final,primers,fs,rs,mass,tagment_stock,cycles in (
+        ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1",7),
+        ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT Amplicon Tagment Mix",12),
     ):
         assay_source = ("Published GAGE-seq Supplementary Note MOESM1 pp. 3–4, "
                         "Hi-C and scRNA-seq sequencing library construction. Qubit guides "
@@ -312,17 +312,32 @@ def protocol_graph():
         g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,"Residual stock fate is unassigned."))
         g.declare_reviewed_scope((assay.id,prefix+"_allocate_preamp_qc",
                                   prefix+"_quantify_preamp",prefix+"_allocate_fragmentation"),assay_source)
-        enzyme=g.input(prefix+"_tn5",recipe+";55°C5min;NT stop",MaterialKind.CATALYST)
-        adapter=g.input(prefix+"_tn5_adapter","source kit-loaded Tn5 adapter population; native product ends unassigned",MaterialKind.ADAPTER)
+        tag_source = "Published GAGE-seq Supplementary Methods, Hi-C and scRNA-seq library construction"
+        stock = g.input(prefix+"_tn5_stock", tagment_stock, MaterialKind.MOLECULAR)
+        enzyme = g.product(prefix+"_tn5", "Catalytic contribution of the loaded stock", MaterialKind.CATALYST)
+        adapter = g.product(prefix+"_tn5_adapter", "Adapter contribution of the same stock", MaterialKind.ADAPTER)
+        g.react(prefix+"_tn5_roles", "Identify contributions of the loaded tagmentation reagent",
+                StepKind.GENERIC, ((stock,InputRole.TEMPLATE),), (enzyme,adapter), changes_molecule=False)
+        td = g.input(prefix+"_td", "Tagment DNA Buffer", MaterialKind.CONDITION)
         tagged=g.product(prefix+"_tagged","actual pre-index tagmented "+prefix+" population",MaterialKind.MOLECULAR,state=molecule("pre-index "+prefix,(role("tagmented "+prefix+" molecule; native strand/gap assembly unassigned"),)))
         other=g.product(prefix+"_other","other tagmentation end classes",MaterialKind.MOLECULAR,inferred=True)
-        g.react("tagment_"+prefix,"Tagment "+prefix+" branch55°C5min; NT stop",StepKind.TAGMENTATION,((template,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(tagged,other))
-        g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Amplification compatibility does not establish physical removal; recovery through source cleanup remains unassigned."))
+        g.react("tagment_"+prefix,"Tagment "+prefix+" branch at 55 °C for 5 min",StepKind.TAGMENTATION,
+                ((template,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
+                 (td,InputRole.CONDITION)),(tagged,other))
+        nt = g.input(prefix+"_nt", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
+        neutral = g.product(prefix+"_neutralized", "Neutralized tagmentation mixture", MaterialKind.MOLECULAR,
+                            state=tagged.state)
+        g.react(prefix+"_neutralize", "Stop the whole tagmentation reaction with NT", StepKind.QUENCHING,
+                ((tagged,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(nt,InputRole.CONDITION)), (neutral,),
+                changes_molecule=False,source=tag_source)
+        g.declare_reviewed_scope((stock.id,prefix+"_tn5_roles",td.id,nt.id,prefix+"_neutralize"),tag_source)
         f=g.input(prefix+"_final_f","source indexed forward primer",MaterialKind.OLIGO,state=Construct([Segment("F",fs)]))
         r=g.input(prefix+"_final_r","source indexed reverse primer",MaterialKind.OLIGO,state=Construct([Segment("R",rs)]))
-        npm=g.input(prefix+"_npm","NPM;72°C5min then "+("7" if prefix=="dna" else "12")+" cycles",MaterialKind.CATALYST)
+        npm=g.input(prefix+"_npm",f"NPM; 72 °C for 5 min then {cycles} cycles",MaterialKind.CATALYST)
         amplified=g.product(prefix+"_amplified","conditional source-primer-derived "+prefix+" endpoint",MaterialKind.MOLECULAR,state=final)
-        g.react(prefix+"_index_pcr","INFERRED native assembly — index "+prefix+" branch",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual input is pre-index tagmented material. Gap filling and full native product assembly are not validated by the conditional final endpoint."))
+        g.react(prefix+"_index_pcr","INFERRED native assembly — index "+prefix+" branch",StepKind.PCR,
+                ((neutral,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST)),(amplified,),
+                geometry=PCRGeometry.unavailable(neutral.state,reason="The neutralized pre-index mixture enters the PCR programme. Gap filling and native primer contacts remain unassigned."))
         cleaned = cleanup(g, prefix+"_final", amplified, "0.7×AMPure;40µl elution")
         other_libraries = g.input(prefix+"_other_libraries",
                                   "Other indexed libraries of the same modality",

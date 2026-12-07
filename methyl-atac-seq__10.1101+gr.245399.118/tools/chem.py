@@ -6,8 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from assembly_geometry import dna_window
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -288,18 +287,15 @@ def protocol_graph():
                 S.EXTENSION, ((x, R.TEMPLATE), *pcr_reagents),
                 (descendant,),geometry=extension)
         x=descendant
-    retained_copy = x.chemical_state
-    entry_start = retained_copy.span('entry')[0]
-    entry_end = retained_copy.top().upper().index(revcomp(S7), entry_start + len(S5)) + len(S7)
-    core = Construct(dna_window(retained_copy, entry_start, entry_end, prefix="", whole_placeholders=True),
-                   name='Local paired PCR core between the protected anchors')
-    amp=g.product('amp','PCR descendants plus converted templates and reaction companions',
-                  K.LIBRARY, state=state, inferred=True)
-    geometry=PCRGeometry.exact(
-        core,PCRPrimer('i5 annealing end',S5,len(S5)),
-        PCRPrimer('i7 annealing end',S7,len(S7)),
-        statement='Local sites on the descendant copied within the same 13-cycle PCR. '
-                  'Only the annealing ends are drawn because the index lengths remain unassigned.')
+    amp = g.product('amp', 'PCR descendants plus converted templates and reaction companions',
+                    K.LIBRARY, state=x.state, inferred=True)
+    geometry = StrandPCRGeometry(
+        x.state,
+        (PCRStrandContact('i7 copy', 'i5', index_primer('i5'), len(S5)),
+         PCRStrandContact('i5 copy', 'i7', index_primer('i7'), len(S7))),
+        'The two sites are on the modeled founding copies carried into the same 13-cycle PCR. '
+        'The native template occupancies and exact study index orders remain unassigned.',
+        template_id=x.id)
     g.react('pcr','INFERRED — amplify the representative descendant within source 13-cycle PCR',
             S.PCR, ((x, R.TEMPLATE), (converted_pool, R.TEMPLATE), *pcr_reagents),
             (amp,), geometry=geometry)

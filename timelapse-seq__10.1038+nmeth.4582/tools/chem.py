@@ -119,17 +119,23 @@ def protocol_graph():
                        MaterialKind.OLIGO,inferred=True,source=conditioning_source)
     setup=graph.product('kit_oligo_setup','RNA and added SMART Pico Oligos Mix before heating',
                         MaterialKind.MOLECULAR,state=aliquot.state,inferred=True)
+    loaded_primer = graph.product('loaded_random_primer','Random primer contribution in the oligo-loaded mixture',
+                                  MaterialKind.OLIGO, state=primer.state, inferred=True, source=conditioning_source)
     graph.react('add_kit_oligos','INFERRED — add the oligo mix before either heating option',StepKind.GENERIC,
-                ((aliquot,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),(setup,),
+                ((aliquot,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),(setup,loaded_primer),
                 changes_molecule=False,source=conditioning_source)
     graph.declare_reviewed_scope(('add_kit_oligos',), conditioning_source)
     heat_choice = graph.input('kit_conditioning_heat', 'Heat the oligo-loaded RNA, then cool',
                               MaterialKind.CONDITION, source=conditioning_source, inferred=True)
     conditioned=graph.product('conditioned_kit_input','Heat-conditioned RNA and oligos; fragmentation extent unassigned',
                               MaterialKind.MOLECULAR,state=setup.state,inferred=True)
+    carried_primer = graph.product('carried_random_primer','The same random primer after heating and cooling',
+                                   MaterialKind.OLIGO, state=loaded_primer.state,
+                                   inferred=True, source=conditioning_source)
     graph.react('kit_input_conditioning','INFERRED — heat and cool the oligo-loaded RNA',
                 StepKind.THERMAL_TREATMENT,
-                ((setup,InputRole.TEMPLATE),(heat_choice,InputRole.CONDITION)),(conditioned,),
+                ((setup,InputRole.TEMPLATE),(heat_choice,InputRole.CONDITION),
+                 (loaded_primer,InputRole.STRUCTURAL)),(conditioned,carried_primer),
                 source=conditioning_source,
                 reason='Both dated-manual options heat and cool the same input mixture. The vendor '
                        'selects fragmentation by RNA integrity. The study revision, option and '
@@ -140,7 +146,7 @@ def protocol_graph():
     cdna=graph.product('cdna','INFERRED — random-primed/template-switched cDNA',MaterialKind.MOLECULAR,
         state=Construct((role('random-primer-derived end',inferred=True),role('RNA-derived cDNA; C* readout depends on RT',inferred=True),role('template-switch-derived end',inferred=True)),name='conditional kit cDNA'),inferred=True)
     graph.react('reverse_transcribe','INFERRED — dated-kit random priming and LNA template switching',StepKind.REVERSE_TRANSCRIPTION,
-        ((conditioned,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
+        ((conditioned,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
     f1=graph.input('pcr1_forward','conditional kit indexed forward primer; exact sequence unassigned',MaterialKind.OLIGO,inferred=True)
     r1=graph.input('pcr1_reverse','conditional kit indexed reverse primer; exact sequence unassigned',MaterialKind.OLIGO,inferred=True)
     pol=graph.input('pcr_polymerase','dated-kit PCR enzyme mix',MaterialKind.CATALYST,inferred=True)

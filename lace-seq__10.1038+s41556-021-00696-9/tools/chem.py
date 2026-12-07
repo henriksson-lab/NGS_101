@@ -63,9 +63,9 @@ def protocol_graph():
     graph.discard(remainder, "Outside the retained bead preparation.")
     td_t = graph.input("terminal_transferase", "Terminal transferase", MaterialKind.CATALYST)
     d_atp = graph.input("tailing_datp", "dATP for 3′ tailing", MaterialKind.MOLECULAR)
-    tailed_view = cdna_scene("Selected tailed cDNA still on streptavidin")
+    first_strand = retained.state.strands["cdna"].segs
     sc = Scene()
-    sc.strand("tailed cdna", (*tailed_view.strands["cdna"].segs,
+    sc.strand("tailed cdna", (*first_strand,
                             role("3′ poly(dA) tail; length varies")),
               label="Selected tailed cDNA still on streptavidin", mod5="Biotin")
     tailed = graph.product("tailed_cdna", "Tailed cDNA and co-present bead preparation",
@@ -83,7 +83,6 @@ def protocol_graph():
                          state=second_primer)
     primer_a = graph.input("primer_a", a_primer.name, MaterialKind.OLIGO, state=a_primer)
     polymerase = graph.input("pre_pcr_mix", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
-    first_strand = retained.state.strands["cdna"].segs
     copied = [Segment(part.name, part.top, placeholder=part.placeholder, inferred=True)
               for part in complement_segments(first_strand)]
     completion = Construct((*second_primer, *copied), name="Conditional second-strand copy")

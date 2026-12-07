@@ -1,5 +1,6 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -365,9 +366,14 @@ def protocol_graph():
             ((prepared, R.TEMPLATE), (prepared, R.SELF_PRIMER), (polymerase, R.CATALYST)),
             (output,), source=finishing_source)
     x = output
+    hydrolyzed_view = deepcopy(first_strand)
+    hydrolyzed_view.strand("RNA-derived material", [
+        Segment("Hydrolyzed RNA and possible residual template", "[RNA-derived material]", placeholder=True),
+    ],
+                          label="RNA-derived products remain in the tube until physical workup")
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
-           product="cDNA and hydrolyzed RNA remnants", state=first_strand)
+           product="cDNA and hydrolyzed RNA remnants", state=hydrolyzed_view)
     neutralized = op(g, "finishing_neutralize", x, "Neutralize the hydrolyzed RT mixture",
                      S.QUENCHING, reagent="Source HEPES pH 7",
                      product="Neutralized cDNA mixture with hydrolysis products", state=x.state)

@@ -54,10 +54,11 @@ def primer(seq):
     else:raise ValueError('Source primers only')
     s.strand('primer',segs);return s
 
-def tagging_footprint(*, first):
+def tagging_footprint(precursor, primer_stock, *, first):
     # The second window exists only on a complement of the Bridge-2 handle.
-    handle = BA1_UP[-20:] if first else revcomp(BA2_UP[:20])
-    footprint = (P5_I5 if first else P7_I7)[-20:]
+    bridge_segments = precursor.strands['bridge-tagged DNA'].segs
+    handle = bridge_segments[-1].top[-20:] if first else revcomp(bridge_segments[0].top[:20])
+    footprint = primer_stock.strands['primer'].segs[-1].top[-20:]
     scene = Scene()
     scene.strand('bridge window',[Segment('template window',handle,inferred=True)],
                  label='Bridge-1 source window' if first else 'INFERRED copied Bridge-2 window')
@@ -204,11 +205,11 @@ def protocol_graph():
             g.annotate(DetailView(b.x.id,'INFERRED — '+label,
                                   'Local 20-base 3′ footprint. The complete historical primer '
                                   'transition and product remain unassigned.',
-                                  state=tagging_footprint(first=first)))
+                                  state=tagging_footprint(b.x.state, (f if first else r).state, first=first)))
         amplicon = Scene.duplex([
-            *primer(P5_I5).strands['primer'].segs,
+            *f.state.strands['primer'].segs,
             Segment('Unassigned bridge-derived and genomic interval', 'X' * 24, placeholder=True),
-            *complement_segments(primer(P7_I7).strands['primer'].segs),
+            *complement_segments(r.state.strands['primer'].segs),
         ], label='INFERRED — representative duplex with the source primer-derived ends')
         b.op(name+'_tag','INFERRED — amplify the washed bridge-tagged DNA with P5-I5 and P7-I7',
              S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL),(enzyme,R.CATALYST)),
@@ -227,8 +228,11 @@ def protocol_graph():
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
-            limitation='The published library preparation Methods specify HiSeq paired-end sequencing. '
-                       'The index cycle mask, primer sites and inline bridge-barcode assignment remain open.',
+            read_uses={'Read 1': 'Stitch with Read 2 before trimming bridge adapters',
+                       'Read 2': 'Stitch with Read 1 before trimming bridge adapters'},
+            limitation='The Methods distinguish paired sequencing from subsequent stitching, trimming '
+                       'and random-molecular-barcode deduplication. The index cycle mask, primer '
+                       'sites and assignment of the positional barcode in the drawn bridge remain open.',
         ))
     g.add_source_item(SourceItem('unassembled','Native bridge-tagged DNA, first-cycle geometry and study settings','The reference 70 PCR subsection establishes the operation in the delegate. Its exact settings and precursor do not establish the NAIL-specific molecular geometry.'));return g
 

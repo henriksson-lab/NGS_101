@@ -463,8 +463,12 @@ def protocol_graph():
                               duplex_reference)
     input_tail_mix = g.input('input_tail_mix', 'TruSeq reference A-tailing mix',
                              K.CATALYST, inferred=True, source=end_reference)
+    input_insert = Construct(input_blunt.state.strands['top'].segs,
+                             name='Retained input-control cDNA interval')
+    input_tailed_view = dA_tailed_scene(EndPreparedDuplex(input_insert, overhang_inferred=True),
+                                       label='INFERRED — input-control cDNA dA ends')
     input_tailed = g.product('input_tailed', 'Reference dA-tailed input cDNA',
-                             K.MOLECULAR, state=prepared.state, inferred=True)
+                             K.MOLECULAR, state=input_tailed_view, inferred=True)
     g.react('input_tail', 'INFERRED — add 3′ dA to the input cDNA ends',
             S.TAILING, ((input_blunt, R.TEMPLATE), (input_tail_mix, R.CATALYST)),
             (input_tailed,), source=end_reference)

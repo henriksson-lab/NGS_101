@@ -157,6 +157,16 @@ def protocol_graph():
     g.react("remove_up1","Digest nonreactive UP1 with Exonuclease I",K.DIGESTION,((first,R.TEMPLATE),(excess_up1,R.TEMPLATE),(exo,R.CATALYST)),(clean,))
     tdt=inp("tdt","TdT");datp=inp("datp","dATP",M.CONDITION);tail=prod("tailed","poly(dA)-tailed native first strand","tail")
     g.react("tail","TdT poly(dA) tailing; native tail length unassigned",K.TAILING,((clean,R.TEMPLATE),(tdt,R.CATALYST),(datp,R.CONDITION)),(tail,))
+    poly_a = Segment("representative poly(dA) tail window", "A" * DT_LEN, inferred=True)
+    up2_contact = Scene()
+    up2_contact.strand("tailed first strand", [poly_a], label="INFERRED — sufficient poly(dA) interval")
+    up2_contact.anneal("UP2", [Segment("UP2 5′ handle", UP2_HANDLE), Segment("UP2 dT arm", "T" * DT_LEN)],
+                       to="tailed first strand", pair=("UP2 dT arm", poly_a.name),
+                       unpaired=("UP2 5′ handle",))
+    g.annotate(DetailView(tail.id, "INFERRED — UP2 contact on the first-strand poly(dA) tail",
+                          "Tang’s defining methods assign UP2 to the first-strand tail. This reference shows "
+                          "a full dT arm on a sufficient window, with the actual tail length and register unresolved.",
+                          state=up2_contact))
     pol=inp("cdna_polymerase","cDNA DNA polymerase; cited predecessor conditions not reread")
     second=prod("second","actual UP2-extended strands plus original first strands","second")
     g.react("second_strand","Extend UP2 on poly(dA)-tailed cDNA",K.EXTENSION,((tail,R.TEMPLATE),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(second,))

@@ -16,9 +16,9 @@ def operations(g):
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(y,));return y
-    def clean(key,x,label,*,kind=K.MOLECULAR):
+    def clean(key,x,label,*,kind=K.MOLECULAR,state=None):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,kind)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,kind,state=state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -151,7 +151,22 @@ def ramda_library(g, pellet, clean):
                    (('primer', 'Reference second-strand primer mix', K.OLIGO, R.STRUCTURAL),
                     ('enzyme', 'Reference second-strand synthesis enzyme', K.CATALYST, R.CATALYST)),
                    state=double_strands)
-    purified = clean('ramda_cdna_cleanup', double, 'INFERRED — purify double-stranded cDNA')
+    bound = clean('ramda_cdna_cleanup', double,
+                  'INFERRED — retain and wash double-stranded cDNA on beads', state=double.state)
+    elution_source = RAMDA_GUIDE + ', Library preparation A, steps 9–13'
+    td = g.input('ramda_td', 'Reference Nextera XT Tagment DNA Buffer in the elution cocktail',
+                 K.CONDITION, source=elution_source)
+    water = g.input('ramda_elution_water', 'Water in the same elution cocktail',
+                    K.CONDITION, source=elution_source)
+    purified = g.product('ramda_cdna_eluate', 'Cleared cDNA eluate with tagmentation buffer',
+                         K.MOLECULAR, state=bound.state, inferred=True, source=elution_source)
+    residual = g.product('ramda_eluted_beads', 'Beads left after transfer of the clear eluate',
+                         K.MOLECULAR)
+    g.react('ramda_cdna_elution', 'INFERRED — elute from beads into tagmentation buffer and transfer',
+            S.EXTRACTION, ((bound,R.TEMPLATE), (td,R.CONDITION), (water,R.CONDITION)),
+            (purified,residual), changes_molecule=False, source=elution_source)
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Residual DNA on the beads is unassigned.'))
     atm = g.input('ramda_atm', 'Reference Nextera XT tagmentation reagent', K.MOLECULAR,
                   source=RAMDA_GUIDE)
     transposase = g.product('ramda_transposase', 'Transposase in the same tagmentation reagent',
@@ -161,10 +176,13 @@ def ramda_library(g, pellet, clean):
     g.react('ramda_atm_components', 'Identify co-present transposase and adapters',
             S.GENERIC, ((atm, R.TEMPLATE),), (transposase, adapters),
             changes_molecule=False, source=RAMDA_GUIDE)
-    template_view = Scene()
-    template_view.strand('template', [
-        Segment('Tagmented cDNA', '[tagged cDNA]', placeholder=True),
-    ])
+    core = purified.state.strands['top'].segs[0]
+    end_a = role('Unassigned tagmented end A', inferred=True)
+    end_b = role('Unassigned tagmented end B', inferred=True)
+    template_view = Scene.duplex(
+        [end_a, core, end_b], on=core.name, unpaired=(end_a.name+"'", end_b.name+"'"),
+        label='INFERRED — tagged cDNA with a retained paired interior',
+    )
     tagged = g.product('ramda_tagmented', 'Tagmented cDNA preparation', K.MOLECULAR,
                        state=template_view, inferred=True, source=RAMDA_GUIDE)
     g.react('ramda_tagment', 'INFERRED — tagment cDNA using the reference Nextera XT route',
@@ -184,8 +202,14 @@ def ramda_library(g, pellet, clean):
     buffer = g.product('ramda_index_buffer', 'Buffer in the same NPM mix', K.CONDITION)
     g.react('ramda_index_inventory', 'Identify the co-present NPM components', S.GENERIC,
             ((npm,R.TEMPLATE),), (enzyme,dntps,buffer), changes_molecule=False, source=RAMDA_GUIDE)
+    daughter = Scene.duplex(
+        [role('Unassigned indexed end A', inferred=True), neutralized.state.strands['top'].segs[1],
+         role('Unassigned indexed end B', inferred=True)],
+        label='INFERRED — indexed library with a representative copied cDNA interval',
+        unpaired=("Unassigned indexed end A'", "Unassigned indexed end B'"),
+    )
     enriched = g.product('ramda_index_product', 'Reference indexed RNA-derived library',
-                         K.MOLECULAR, inferred=True, source=RAMDA_GUIDE)
+                         K.MOLECULAR, state=daughter, inferred=True, source=RAMDA_GUIDE)
     g.react('ramda_index', 'INFERRED — amplify the RNA-derived library with separate indexing primers',
             S.PCR, ((neutralized,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
                     (enzyme,R.CATALYST), (dntps,R.STRUCTURAL), (buffer,R.CONDITION)), (enriched,),

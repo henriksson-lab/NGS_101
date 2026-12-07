@@ -275,15 +275,23 @@ def protocol_graph() -> ProtocolGraph:
                        "derived here.")
     silane = graph.input("silane_beads", "silane beads; 43.5 µl Elution Solution I",
                          MaterialKind.SELECTION, source=vendor)
-    eluate = graph.product("silane_eluate", "40 µl eluate for SPRI cleanup", MaterialKind.MOLECULAR,
-                           state=barcoded.state)
-    aside = graph.product("set_aside", "3 µl eluate set aside for tag PCR", MaterialKind.MOLECULAR,
-                          state=barcoded.state)
-    silane_waste = graph.product("silane_waste", "broken-emulsion supernatant", MaterialKind.WASTE)
-    graph.react("silane_cleanup", "Silane cleanup (step 3.1o); elute 43.5 µl; keep 40 µl + 3 µl aside",
+    silane_eluate = graph.product("mixed_silane_eluate", "Eluate from 43.5 µL of Elution Solution I",
+                                  MaterialKind.MOLECULAR, state=barcoded.state)
+    silane_waste = graph.product("silane_waste", "Broken-emulsion supernatant and washes",
+                                 MaterialKind.WASTE)
+    graph.react("silane_cleanup", "Recover the mixed barcoded DNA from SILANE beads",
                 StepKind.CLEANUP, ((barcoded, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
-                (eluate, aside, silane_waste))
-    graph.discard(silane_waste, "removed from bead-bound barcoded products")
+                (silane_eluate, silane_waste))
+    graph.discard(silane_waste, "Removed from bead-bound barcoded products.")
+    eluate = graph.product("silane_eluate", "40 µL eluate for SPRI cleanup", MaterialKind.MOLECULAR,
+                           state=silane_eluate.state)
+    aside = graph.product("set_aside", "3 µL eluate set aside for tag PCR", MaterialKind.MOLECULAR,
+                          state=silane_eluate.state)
+    allocation_source = "Published Phospho-seq Methods, post-SILANE eluate and tag-library PCR"
+    graph.react("allocate_silane_eluate", "Allocate the recovered eluate to SPRI and the tag-PCR set-aside",
+                StepKind.SPLIT, ((silane_eluate, InputRole.TEMPLATE),), (eluate, aside),
+                changes_molecule=False, source=allocation_source)
+    graph.declare_reviewed_scope(("allocate_silane_eluate",), allocation_source)
     spri = graph.input("first_spri", "first SPRI cleanup (step 3.2d)", MaterialKind.SELECTION,
                        source=vendor)
     atac = graph.product("atac_branch", "bead-bound ATAC DNA", MaterialKind.MOLECULAR,

@@ -1,4 +1,5 @@
 """Published selected preparation; private partial molecular model, not a complete audit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -144,8 +145,12 @@ def protocol_graph():
     recj = g.input('recjf_exonuclease', 'RecJf, 41.7 U', K.CATALYST)
     digest_conditions = g.input('digest_conditions', '1× NEBuffer 4, 37 °C for one hour',
                                 K.CONDITION)
+    digested_view = deepcopy(x.state)
+    digested_view.strand('other DNA', [
+        Segment('Exonuclease products and possible residual unlinked DNA', '[DNA products]', placeholder=True),
+    ], label='Co-present material before bead cleanup')
     digest = g.product('unlinked_digest_product', 'Linked-enriched preparation with digestion products',
-                       K.MOLECULAR, state=x.state)
+                       K.MOLECULAR, state=digested_view)
     g.react('unlinked_digest', 'Treat unlinked DNA with T7 exonuclease and RecJf in one reaction',
             S.DIGESTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (recj, R.CATALYST),
                           (digest_conditions, R.CONDITION)), (digest,))
@@ -178,6 +183,12 @@ def protocol_graph():
     g.sequence(library,SequencingPlan(
         # The study acquires Index 2 before turnaround and the Read 2 cycles.
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
+        read_uses={
+            'Read 1': 'Overlap the target interval of Read 2',
+            'Index 1': 'Verify a starting-strand signal in the cluster',
+            'Index 2': 'Verify the other starting-strand signal before turnaround',
+            'Read 2': 'Overlap the target interval of Read 1',
+        },
         limitation=READOUT,
     ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))

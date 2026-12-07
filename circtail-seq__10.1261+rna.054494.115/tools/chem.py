@@ -92,8 +92,16 @@ def protocol_graph_for(gene='co1',replicate='a'):
     primers=[]
     for target,bases in RT.items():
         sc=Scene();sc.strand(target,[Segment('SourceRTprimer',bases)]);primers.append(g.input('rt_'+target,'Published'+target+'cDNAprimer;allgene-specificprimerssourcepoolmembershipbeyondTableS1unassigned',K.OLIGO,state=sc))
-    x=op(g,'rt',x,'EpiscriptRTwithgene-specificprimerpool;sourceconditionsbeyondnamedRTunreviewed',S.REVERSE_TRANSCRIPTION,reagent='Episcript/sourceRTbuffer;2pmoleachprimer',structural=tuple(primers),product='cDNAcopiesfromRNAcirclejunctionsandotherphysicaltemplatesplusRNA/primers/reagents',
-         state=scene('Representative circle-derived cDNA', '[gene 3′ region and tail / gene 5′ region]'))
+    precursor = scene('Representative circle-derived cDNA', '[gene 3′ region and tail / gene 5′ region]')
+    precursor.strand('parent RNA', [Segment('Source circular RNA and possible off-path templates',
+                                           '[retained RNA]', placeholder=True)],
+                     label='The parent RNA remains in the direct RT mixture')
+    precursor.note('Representative circle-derived cDNA', 'The source places each RT primer 3′ of the reverse PCR primer site. '
+                             'The occupied sites and junction bases remain unassigned.')
+    x=op(g,'rt',x,'Episcript RT with the gene-specific primer pool',S.REVERSE_TRANSCRIPTION,
+         reagent='Episcript/source RT buffer; 2 pmol each primer',structural=tuple(primers),
+         product='Circle-derived cDNA with residual RNA, primers and other reaction components',
+         state=precursor)
     x=aliquot(g,'production_input',x,'SourcecDNAproductioninput;0.25ulperstatedreaction/scalingto100ulunassigned','Remaining20ulRTpreparationafteroptimization/productionallocations;exactvolumenotassigned')
     fp=g.input('fwd','Published'+gene+'3primefwd'+replicate+'indexedprimer',K.OLIGO,state=fwd);rp=g.input('rev','Published'+gene+'5primereverseprimer',K.OLIGO,state=rev)
     aliquots=tuple(g.product('reaction_'+str(i),'One20ulaliquotofsource100ulproductionPCR',K.MOLECULAR,state=x.state) for i in range(5))
