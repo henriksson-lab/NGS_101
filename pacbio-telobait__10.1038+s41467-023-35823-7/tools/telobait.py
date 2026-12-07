@@ -114,28 +114,27 @@ def protocol_graph():
     graph=ProtocolGraph("PacBio telobait HiFi sequencing",authority=SOURCE)
     dna=graph.input("genomic_dna","genomic DNA with native telomere overhangs",
                     MaterialKind.BIOLOGICAL,state=END.scene(),primary=True)
-    restriction_enzymes=graph.input("restriction_enzymes","FastDigest RsaI and HinfI (2 µl each, 1× FastDigest buffer)",
-                                    MaterialKind.CATALYST)
-    trimmed=graph.product("trimmed_telomeres","Restriction digest containing telomere-bearing and distal DNA fragments",
-                          MaterialKind.MOLECULAR,state=END.scene())
-    graph.react("trim_genome","Digest with RsaI/HinfI during terminal telobait ligation",
-                StepKind.DIGESTION,
-                ((dna,InputRole.TEMPLATE),(restriction_enzymes,InputRole.CATALYST)),
-                (trimmed,))
+    rsa_i=graph.input("rsa_i","FastDigest RsaI (2 µL)",MaterialKind.CATALYST)
+    hinf_i=graph.input("hinf_i","FastDigest HinfI (2 µL)",MaterialKind.CATALYST)
+    digest_buffer=graph.input("digest_buffer","1× FastDigest buffer with 0.5 mM ATP",
+                              MaterialKind.CONDITION)
     bait=graph.input("telobait","F01 annealed 1:6 with R01-1..R01-6 (95 °C 10 min, slow cool); 5 µl of 10 µM",
                      MaterialKind.ADAPTER,state=TELOBAIT_REAGENT)
-    ligase=graph.input("terminal_ligase","T4 DNA ligase (2 µl, 30 U/µl) + 0.5 mM ATP, 37 °C overnight",MaterialKind.CATALYST)
-    tagged=graph.product("tagged_telomeres","Ligation mixture containing telobait-tagged and untagged DNA",
+    ligase=graph.input("terminal_ligase","T4 DNA ligase (2 µl, 30 U/µl)",MaterialKind.CATALYST)
+    tagged=graph.product("tagged_telomeres","Coincubated mixture containing telobait-tagged and untagged restriction fragments",
                          MaterialKind.MOLECULAR,state=TELOBAIT_LIGATED)
     terminal_geometry=AdapterLigationGeometry.known(
-        "cohesive", trimmed.state, bait.state,
+        "cohesive", dna.state, bait.state,
         statement=("Supplementary Data 2 and Fig. S2a: the R oligo's 3-prime C-rich phase "
                    "arm anneals to the G-rich overhang, and ligase joins the G-rich 3-prime "
-                   "end to the 5-prime phosphate of F01."))
-    graph.react("ligate_telobait","Anneal and ligate a phased telobait at the native terminus",
+                   "end to the 5-prime phosphate of F01. RsaI/HinfI digestion shortens DNA "
+                   "elsewhere in the same incubation."))
+    graph.react("ligate_telobait","Digest with RsaI/HinfI and ligate the phased telobait in one incubation (37 °C overnight)",
                 StepKind.LIGATION,
-                ((trimmed,InputRole.TEMPLATE),(bait,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(tagged,),geometry=terminal_geometry)
+                ((dna,InputRole.TEMPLATE),(bait,InputRole.STRUCTURAL),
+                 (rsa_i,InputRole.CATALYST),(hinf_i,InputRole.CATALYST),
+                 (ligase,InputRole.CATALYST),(digest_buffer,InputRole.CONDITION)),
+                (tagged,),geometry=terminal_geometry)
     streptavidin=graph.input("streptavidin","Dynabeads MyOne Streptavidin T1 (150 µl), RT 2 h, three 1× B&W washes",
                             MaterialKind.SELECTION)
     captured=graph.product("captured","streptavidin-captured telobait molecules",
@@ -221,7 +220,7 @@ def protocol_graph():
         "Methods give volumes, buffers and washes for each on-bead step; Results is a summary.",
         "Whether the Results sentence describes order or only the set of operations is not stated."))
     graph.declare_reviewed_scope((
-        "genomic_dna","restriction_enzymes","trim_genome","telobait","terminal_ligase",
+        "genomic_dna","rsa_i","hinf_i","digest_buffer","telobait","terminal_ligase",
         "ligate_telobait","fill_polymerase","gap_fill","streptavidin","capture",
         "ecori","release","ampure_pb","ampure_cleanup","overhang_mix","trim_overhang",
         "damage_mix","damage_repair","end_mix","end_prep","hairpins","smrt_ligase",

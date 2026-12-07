@@ -65,20 +65,29 @@ def protocol_graph():
     source="Defining source: https://doi.org/10.1038/s41467-018-07771-0"
     graph=ProtocolGraph("Plate_scATAC-seq",authority=source)
     nuclei=graph.input("nuclei","native nuclei",MaterialKind.BIOLOGICAL,primary=True)
-    transposome=graph.input("transposome","Nextera-loaded Tn5 transposome",MaterialKind.ADAPTER)
-    tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
+    transposome=graph.input("transposome","Illumina Nextera Tn5 reagent (FC-121-1030)",MaterialKind.MOLECULAR)
+    adapter=graph.product("transposome_adapter","Adapter contribution of the Nextera Tn5 reagent",MaterialKind.ADAPTER)
+    tn5=graph.product("tn5","Catalytic contribution of the same reagent",MaterialKind.CATALYST)
+    graph.react("transposome_roles","Identify adapter and catalyst roles of the Nextera reagent",
+                StepKind.GENERIC,((transposome,InputRole.TEMPLATE),),(adapter,tn5),changes_molecule=False)
+    buffer=graph.input("tagmentation_mix","THS-seq TD buffer and digitonin",MaterialKind.CONDITION)
     tagged=graph.product("tagmented_nuclei","intact nuclei containing tagmented chromatin",
                          MaterialKind.MOLECULAR,state=tagmented_scene())
     waste=graph.product("tagmentation_waste","candidate non-library tagmentation products",MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment native nuclei in bulk: 37°C for30min",StepKind.TAGMENTATION,
-                ((nuclei,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,waste))
+                ((nuclei,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                 (tn5,InputRole.CATALYST),(buffer,InputRole.CONDITION)),(tagged,waste))
     graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Amplification eligibility is not evidence of physical removal of candidate insertion products."))
+    stop_buffer=graph.input("tagmentation_stop_buffer","Tris–EDTA tagmentation stop buffer",MaterialKind.CONDITION)
+    stopped=graph.product("stopped_tagmentation","Stopped reaction containing tagmented nuclei",
+                          MaterialKind.MOLECULAR,state=tagged.state)
+    graph.react("stop_tagmentation","Stop bulk tagmentation before sorting",StepKind.QUENCHING,
+                ((tagged,InputRole.TEMPLATE),(stop_buffer,InputRole.CONDITION)),(stopped,),changes_molecule=False)
     sorter=graph.input("single_nucleus_sort","one-nucleus-per-well sorting rule",MaterialKind.SELECTION)
     wells=graph.product("single_nucleus_wells","single tagmented nuclei in indexed wells",MaterialKind.MOLECULAR)
     excluded=graph.product("excluded_events","empty wells and multiplet sorting events",MaterialKind.WASTE)
     graph.react("sort","Sort one tagmented nucleus into each pre-indexed well",StepKind.SELECTION,
-                ((tagged,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
+                ((stopped,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
     graph.discard(excluded,"empty and multiplet events are excluded from single-cell libraries")
     release=graph.input("release_mix","SDS, proteinase K and Tween-20 release conditions",MaterialKind.CONDITION)
     released=graph.product("released_fragments","Tn5-released tagmented fragments",MaterialKind.MOLECULAR)
@@ -198,7 +207,8 @@ def protocol_graph():
         read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((
-        "nuclei","transposome","tn5","tagment","single_nucleus_sort","sort",
+        "nuclei","transposome","transposome_roles","tn5","tagmentation_mix","tagment",
+        "tagmentation_stop_buffer","stop_tagmentation","single_nucleus_sort","sort",
         "release_mix","release","gap_fill_polymerase","gap_fill","s5_index_primer",
         "n7_index_primer","indexed_pcr","library","other_indexed_wells","pool_plate",
         "pool_column","clean_pool","size_cutoffs","size_select_pool","sequencing_pool"),source)

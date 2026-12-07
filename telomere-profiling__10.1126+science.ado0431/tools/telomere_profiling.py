@@ -274,12 +274,15 @@ def protocol_graph() -> ProtocolGraph:
             ((gdna, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (digested,), source=PUBLISHED)
     ligase = g.input("hifi_taq_ligase", "1 µL HiFi Taq DNA Ligase (NEB M0647S) per 50 µL with 4 µg DNA",
                      MaterialKind.CATALYST, source=PUBLISHED)
+    ligation_buffer = g.input("tagging_ligation_buffer", "5 µL of 10× HiFi Taq DNA Ligase Reaction Buffer per 50 µL",
+                              MaterialKind.CONDITION, source=PUBLISHED)
     contact = _telotag_contact(duplex.state, digested.state)
     tagged = g.product("telotagged", "biotin-TeloTag ligated to the native chromosome terminus",
                        MaterialKind.MOLECULAR, state=_tagged_chromosome_scene(contact), source=PUBLISHED)
     g.react("ligate_telotag", "Ligate duplex TeloTag (4 µL 0.3 µM; 65 °C 5 min, then 15 × [65 °C 1 min, 45 °C 3 min])",
             StepKind.LIGATION,
-            ((digested, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+            ((digested, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST),
+             (ligation_buffer, InputRole.CONDITION)),
             (tagged,), source=PUBLISHED,
             geometry=AdapterLigationGeometry.known(
                 "splinted", contact,

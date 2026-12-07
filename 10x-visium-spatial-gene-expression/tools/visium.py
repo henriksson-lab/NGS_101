@@ -338,8 +338,16 @@ def protocol_graph():
             ((sized,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),
             geometry=AdapterLigationGeometry.known("cohesive",adapter.state,sized.state,statement="RevF Appendix p71 prints the3′T adapter and ligated product. Fragment-class fates remain unresolved."))
     ligclean=_cleanup(g,"ligation_cleanup",adapted,"Step4.4 post-ligation SPRIselect cleanup")
-    forward=g.input("visium_forward","Dual Index TT i5 primer pattern",MaterialKind.OLIGO,state=index_primer("i5"),source=SOURCE+" Appendix p71")
-    reverse=g.input("visium_reverse","Dual Index TT i7 primer pattern",MaterialKind.OLIGO,state=index_primer("i7"),source=SOURCE+" Appendix p71")
+    index_source = SOURCE + " §4.5 and Appendix p71"
+    index_well = g.input("visium_index_well", "One PN-1000215 Dual Index TT Set A well",
+                         MaterialKind.MOLECULAR, source=index_source)
+    forward = g.product("visium_forward", "i5 primer component from the selected well",
+                        MaterialKind.OLIGO, state=index_primer("i5"))
+    reverse = g.product("visium_reverse", "i7 primer component from the same well",
+                        MaterialKind.OLIGO, state=index_primer("i7"))
+    g.react("inventory_visium_index", "Identify the paired primer contributions of one TT Set A well",
+            StepKind.GENERIC, ((index_well, InputRole.TEMPLATE),), (forward, reverse),
+            changes_molecule=False, source=index_source)
     pol=g.input("visium_polymerase","Step4.5 Amp Mix; cycles input-dependent per guide table",MaterialKind.CATALYST)
     indexed=_index_amplification(g,ligclean,forward,reverse,pol)
     library=_cleanup(g,"index_size_select",indexed,"Recover the indexed library from the second bead cut (§4.6)",final=True,double=True)
@@ -423,7 +431,7 @@ def protocol_graph():
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",
         "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_water","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse","wta_polymerase","wta",
         "cdna_cleanup_beads","cdna_cleanup","fragmentation","fragment","endprep","end_prep","frag_size_select_beads","frag_size_select",
-        "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_forward","visium_reverse","visium_polymerase",
+        "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_index_well","inventory_visium_index","visium_forward","visium_reverse","visium_polymerase",
         "index_heat","index_denature","index_i5_short","index_i7_first","index_i5_second","index_i7_complete","visium_pcr",
         "index_size_select_beads","index_size_select","index_size_select_product"),SOURCE)
     g.annotate(DetailView("reverse_transcribe","Slide-primer docking","Sequence pattern is printed; slide attachment chemistry remains unassigned.",state=capture_scene()))

@@ -171,12 +171,17 @@ def _pre_pcr_scene(strand, template):
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
-    nascent=graph.input("nascent_rna","engaged polymerase with nascent RNA",
-                        MaterialKind.MOLECULAR,primary=True)
-    biotin_ntp=graph.input("biotin_ntp","biotin-labelled run-on NTPs",
+    nuclei=graph.input("run_on_nuclei","Nuclei containing engaged polymerase and nascent RNA",
+                        MaterialKind.BIOLOGICAL,primary=True)
+    nascent=graph.product("nascent_rna","Nascent RNA template in the nuclear preparation",
+                          MaterialKind.MOLECULAR)
+    polymerase=graph.product("engaged_polymerase","Engaged RNA polymerase in the same nuclear preparation",
+                             MaterialKind.CATALYST)
+    graph.react("engaged_complex_roles", "Identify template and catalyst in the nuclear preparation",
+                StepKind.GENERIC, ((nuclei,InputRole.TEMPLATE),), (nascent,polymerase),
+                changes_molecule=False)
+    biotin_ntp=graph.input("biotin_ntp","Biotin-labelled run-on NTPs",
                            MaterialKind.MOLECULAR)
-    polymerase=graph.input("engaged_polymerase","engaged RNA polymerase",
-                           MaterialKind.CATALYST)
     labelled=graph.product("labelled","biotin-labelled nascent RNA",
                            MaterialKind.MOLECULAR,state=_runon_scene())
     graph.react("run_on","Run on briefly with biotin-NTPs",StepKind.RUN_ON,
@@ -410,7 +415,7 @@ def protocol_graph():
     graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",
                                         limitation=SEQUENCING_ENDING+" "+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
-        "nascent_rna","biotin_ntp","engaged_polymerase","run_on","vra3",
+        "run_on_nuclei","engaged_complex_roles","nascent_rna","biotin_ntp","engaged_polymerase","run_on","vra3",
         "ligase3","ligate_vra3","streptavidin","capture","tap","decap_five_prime","repair_ethanol","recover_tap","repair_kinase",
         "repair_five_prime","recover_kinase","vra5","ligase5","ligate_vra5","rp1",
         "reverse_transcriptase","anneal_rp1","rp1_bound_rna","bound_rp1","reverse_transcribe","rpi","pcr_polymerase",

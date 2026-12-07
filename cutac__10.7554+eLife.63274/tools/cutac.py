@@ -133,16 +133,20 @@ def protocol_graph():
                          state=chromatin_scene('chromatin in prepared cells'), primary=True)
     primary = graph.input('primary_antibody', 'target-specific primary antibody', MaterialKind.SELECTION)
     secondary = graph.input('secondary_antibody', 'appropriate secondary antibody for Protein A recruitment', MaterialKind.SELECTION)
-    adapters = graph.input('loaded_adapter_pool', 'in-house preannealed ME-A/ME-B pool; commercial identity not assigned', MaterialKind.ADAPTER,
-                            state=adapter_pool_scene(), source='Author-linked 8yrhxv6 original loading table; in-house branch only')
-    tn5 = graph.input('pa_tn5', 'Protein A–Tn5 adapter complex', MaterialKind.CATALYST)
+    loaded = graph.input('pa_tn5_stock', 'In-house adapter-loaded Protein A–Tn5 complex',
+                         MaterialKind.MOLECULAR, state=adapter_pool_scene(),
+                         source='Author-linked 8yrhxv6 original loading table; in-house branch only')
     targeted = graph.product('targeted_cells', 'washed antibody-tethered pA–Tn5 cells', MaterialKind.MOLECULAR,
         state=chromatin_scene('antibody-targeted chromatin', 'antibodies and pA–Tn5 interact noncovalently; dimer adapter pairing unassigned'))
+    adapters = graph.product('loaded_adapter_pool', 'ME-A/ME-B contribution retained in the tethered complex',
+                             MaterialKind.ADAPTER, state=loaded.state)
+    tn5 = graph.product('pa_tn5', 'Catalytic contribution retained in the tethered complex',
+                        MaterialKind.CATALYST)
     unbound = graph.product('unbound_reagents', 'unbound antibody and pA–Tn5', MaterialKind.WASTE,
                             state=molecule('wash material', (role('unbound targeting reagents'),)))
     graph.react('target_chromatin', 'Bind antibodies and adapter-loaded pA–Tn5; wash', StepKind.AFFINITY_CAPTURE,
                 ((cells, InputRole.TEMPLATE), (primary, InputRole.SELECTION), (secondary, InputRole.SELECTION),
-                 (adapters, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (targeted, unbound))
+                 (loaded, InputRole.STRUCTURAL)), (targeted, adapters, tn5, unbound))
     graph.discard(unbound, 'The CUTAC detailed method washes away unbound antibodies and pA–Tn5 before activation.')
     magnesium = graph.input('magnesium', 'source low-salt magnesium activation option', MaterialKind.CONDITION)
     tagged = graph.product('gapped_ab', 'INFERRED — target-proximal A/B gapped product', MaterialKind.MOLECULAR,
@@ -283,5 +287,5 @@ def protocol_graph():
         acquired_roles=tuple(READ_USES), read_uses=READ_USES, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_sample_volume', 'sample_library_qc', retained.id), graph.authority)
     graph.declare_reviewed_scope(
-        ('target_chromatin', 'tagment', 'release_dna', 'gap_fill', 'pcr', 'cleanup_library', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'taps_wash', 'washed_beads', 'tagmentation_liquid', 'taps_edta_wash', 'sds_release', 'released_dna', 'pcr_mix', 'gap_filled', 'barcoded_i5', 'barcoded_i7', 'library', 'spri_cleanup', 'sequencing_library', 'pcr_cleanup_wash'), graph.authority)
+        ('target_chromatin', 'tagment', 'release_dna', 'gap_fill', 'pcr', 'cleanup_library', 'cells', 'primary_antibody', 'secondary_antibody', 'pa_tn5_stock', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'taps_wash', 'washed_beads', 'tagmentation_liquid', 'taps_edta_wash', 'sds_release', 'released_dna', 'pcr_mix', 'gap_filled', 'barcoded_i5', 'barcoded_i7', 'library', 'spri_cleanup', 'sequencing_library', 'pcr_cleanup_wash'), graph.authority)
     return graph.require_publishable()

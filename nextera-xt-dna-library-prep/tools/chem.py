@@ -84,14 +84,18 @@ def daughter_state(single=False):
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  dna=g.input('dna','1ng standard genomicDNA; no amplicon-route bead substitution',M.BIOLOGICAL,state=Scene.duplex((Segment('genomicDNA','X'*36,placeholder=True),)),primary=True)
- atm=g.input('atm','ATM tagmentation reagents plus TD;55C5min then10C',M.CATALYST)
- loaded=g.input('loaded_adapters','native ATM-loaded partial adapters',M.ADAPTER)
+ atm_stock=g.input('atm_stock','ATM (Amplicon Tagment Mix)',M.MOLECULAR)
+ atm=g.product('atm','Tagmentation activity of ATM',M.CATALYST)
+ loaded=g.product('loaded_adapters','Native partial adapter contribution of the same ATM stock',M.ADAPTER)
+ g.react('atm_roles','Identify adapter and catalyst roles of ATM',K.GENERIC,
+         ((atm_stock,I.TEMPLATE),),(loaded,atm),changes_molecule=False)
+ td=g.input('td','TD (Tagment DNA Buffer)',M.CONDITION)
  # The XT troubleshooting note's first figure identifies the product's universal
  # overhang. It does not specify the preloaded adapter inventory or gap geometry.
  tagged=g.product('tagged','Tagmented DNA with universal overhangs and companion species',
                   M.MOLECULAR,state=partial_state())
- g.react('tagment','Source solution tagmentation',K.TAGMENTATION,
-         ((dna,I.TEMPLATE),(loaded,I.STRUCTURAL),(atm,I.CATALYST)),(tagged,))
+ g.react('tagment','Solution tagmentation at 55 °C for 5 min, then hold at 10 °C',K.TAGMENTATION,
+         ((dna,I.TEMPLATE),(loaded,I.STRUCTURAL),(atm,I.CATALYST),(td,I.CONDITION)),(tagged,))
  nt=g.input('nt','5µl NT immediately; room temperature5min',M.CONDITION)
  neutral=g.product('neutralized','NT-treated actual partial native strands',M.MOLECULAR,state=tagged.state)
  g.react('neutralize','Neutralize the complete tagged reaction with NT',K.QUENCHING,
@@ -139,4 +143,4 @@ def protocol_graph():
  g.declare_reviewed_scope(('allocate_qc','bioanalyzer_chip','assay_qc','normalization_volume'),
                           'Illumina 15031942 v07 pp. 16 and 20, Check Library Quality and Normalize Libraries')
  return g.require_publishable()
-REVIEWED=('dna','atm','loaded_adapters','tagment','nt','neutralize','p5','p7','npm','initial_extension','index_pcr','pcr_cleanup_selection','pcr_cleanup','aliquot','normalization_bind_selection','normalization_bind','wash1_selection','wash1','wash2_selection','wash2','naoh','alkaline_elution','lns','transfer_lns','library')
+REVIEWED=('dna','atm_stock','atm_roles','td','atm','loaded_adapters','tagment','nt','neutralize','p5','p7','npm','initial_extension','index_pcr','pcr_cleanup_selection','pcr_cleanup','aliquot','normalization_bind_selection','normalization_bind','wash1_selection','wash1','wash2_selection','wash2','naoh','alkaline_elution','lns','transfer_lns','library')

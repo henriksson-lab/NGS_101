@@ -282,24 +282,31 @@ def protocol_graph() -> ProtocolGraph:
     g.react("anneal_capture", "INFERRED — capture telomere arm annealed in one representative register",
         StepKind.HYBRIDIZATION, ((capture_input, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL)), (hybrid,),
         source=METHODS, changes_molecule=False)
-    ligase = g.input("capture_ligase", "4000 U T4 DNA ligase; rCutSmart + ATP, 100 µL", MaterialKind.CATALYST, source=METHODS)
+    ligase = g.input("capture_ligase", "4000 U T4 DNA ligase", MaterialKind.CATALYST, source=METHODS)
+    capture_conditions = g.input("capture_ligation_conditions", "rCutSmart buffer, ATP and water in the 100 µL ligation",
+        MaterialKind.CONDITION, source=METHODS)
     tagged = g.product("tagged", "capture-oligo-ligated chromosome ends; connectivity unresolved",
         MaterialKind.MOLECULAR, state=_product_state("post-ligation DNA"), inferred=True, source=METHODS)
     # The duplex has already entered hybrid. Do not consume the same aliquot again.
     # NICK_SEALING classifies source-stated ligation within this preassembled
     # complex only; it does not establish a particular sealed nick or substrate bond.
     g.react("ligate_capture", "INFERRED — unresolved product connectivity after capture ligation (37 °C overnight; 65 °C 10 min)",
-        StepKind.NICK_SEALING, ((hybrid, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (tagged,),
+        StepKind.NICK_SEALING, ((hybrid, InputRole.TEMPLATE), (ligase, InputRole.CATALYST),
+                            (capture_conditions, InputRole.CONDITION)), (tagged,),
         source=METHODS, geometry=AdapterLigationGeometry.unavailable(
             "The capture 3′ hydroxyl faces the C-rich 5′ terminus across the representative gap. "
             "The native 5′ modification and the bond made by the prior ligase remain unresolved.",
             hybrid.state))
-    polymerase = g.input("pol_iv", "4 U Sulfolobus DNA polymerase IV; ThermoPol, dNTPs, ATP in same tube", MaterialKind.CATALYST, source=METHODS)
+    polymerase = g.input("pol_iv", "4 U Sulfolobus DNA polymerase IV", MaterialKind.CATALYST, source=METHODS)
+    gap_nucleotides = g.input("gap_nucleotides", "dNTPs added for gap filling", MaterialKind.MOLECULAR, source=METHODS)
+    gap_conditions = g.input("gap_fill_conditions", "ThermoPol buffer, fresh ATP and water added to the same tube",
+        MaterialKind.CONDITION, source=METHODS)
     filled = g.product("gap_filled", "INFERRED — potential-gap-filled capture/telomere assembly",
         MaterialKind.MOLECULAR, state=_product_state("post-Pol-IV DNA", gap_filled=True,
                                              barcode=tagged.state.unplaced_segments[0]), inferred=True, source=METHODS)
     g.react("gap_fill", "INFERRED — fill potential gaps; tract unresolved (56 °C 2 min; 72 °C 15 min, 500 RPM)", StepKind.EXTENSION,
-        ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,), source=METHODS)
+        ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+         (gap_nucleotides, InputRole.STRUCTURAL), (gap_conditions, InputRole.CONDITION)), (filled,), source=METHODS)
     post_capture = _cleanup(g, filled, "capture_cleanup", "1.6×", "post-capture library, 60 µL ONT EB")
     motor_stock = Scene()
     motor_stock.strand("sequencing adapter stock", [
@@ -346,7 +353,8 @@ def protocol_graph() -> ProtocolGraph:
     # Explicit curator-written scope; newly generated nodes do not enrol themselves.
     g.declare_reviewed_scope(("capture", "tether"), TABLE)
     g.declare_reviewed_scope((
-        "low_te", "genomic_dna", "capture_ligase", "pol_iv", "capture_cleanup_beads",
+        "low_te", "genomic_dna", "capture_ligase", "capture_ligation_conditions",
+        "pol_iv", "gap_nucleotides", "gap_fill_conditions", "capture_cleanup_beads",
         "motor_adapter", "motor_ligase", "motor_conditions", "motor_cleanup_beads",
         "duplex_capture", "anneal_capture", "ligate_capture", "gap_fill",
         "capture_cleanup", "capture_cleanup_buffer", "capture_cleanup_elute",

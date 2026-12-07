@@ -5694,3 +5694,10 @@ When a kit stock acts within one published reaction, check whether repeat
 graph edges imply a fresh enzyme addition. Represent the combined operation
 with its distinct incoming charges and retain independent sample and
 control populations through the downstream molecular states.
+
+### Checkpoint 10460 distinguish reagent charges from physical recovery
+
+Check whether a mix denotes a supplied stock or optional premixing of
+separate components. Trace the component roles into one reaction. For
+wash and purification steps, check that retained DNA carries its prior
+molecular state and that the graph accounts for separated fractions.

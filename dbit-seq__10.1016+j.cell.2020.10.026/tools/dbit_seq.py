@@ -287,10 +287,23 @@ def protocol_graph():
     b=graph.input("b_oligo","2021 TableS2 5′biotin BarcodeB1",MaterialKind.ADAPTER,state=molecule("BarcodeB1",tuple(b_oligo())),source=detailed)
     splint=graph.input("ligation_splint","universal B–A linker",MaterialKind.OLIGO,
         state=molecule("splint",(Segment("linker",LIGATION_SPLINT),)),source=detailed)
+    b_preparation = detailed + "; Preparing barcode B steps 28–30 and In-tissue ligation steps 21–23"
+    b_stock_state = Scene()
+    b_stock_state.strand("linker", [
+        seg("A splint arm", revcomp(A_LINKER), "me"),
+        seg("B splint arm", revcomp(B_LINKER), "me"),
+    ], label="Universal ligation linker")
+    b_stock_state.anneal("B oligo", b_oligo(), to="linker",
+                         pair=("B linker", "B splint arm"), label="Barcode B1", mod5="biotin")
+    b_stock = graph.product("prepared_b_oligo", "Barcode B1 preannealed with its ligation linker",
+                            MaterialKind.ADAPTER, state=b_stock_state, source=b_preparation)
+    graph.react("prepare_b_oligo", "Preanneal the B oligo and its linker before delivery",
+                StepKind.BINDING, ((b, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL)),
+                (b_stock,), source=b_preparation)
     ligase=graph.input("ligase","T4 DNA ligase",MaterialKind.CATALYST)
     sealed=graph.product("sealed","covalently sealed B–A spatially barcoded cDNA",MaterialKind.MOLECULAR,state=ligation_scene())
     graph.react("ligate_ba","Seal B3′OH to A5′phosphate at the splinted nick",StepKind.LIGATION,
-        ((first,InputRole.TEMPLATE),(b,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(sealed,),geometry=ligation_geometry(first.state),source=detailed)
+        ((first,InputRole.TEMPLATE),(b_stock,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(sealed,),geometry=ligation_geometry(first.state),source=detailed)
     beads=graph.input("streptavidin","Dynabeads MyOne StreptavidinC1; twoB&W washes and Tris/Tween rinse",MaterialKind.SELECTION)
     lysis=graph.input("lysis","2mg/mL ProteinaseK,2%SDS,55°C2h; PMSF quench",MaterialKind.CONDITION)
     recovered_view = Scene()
@@ -434,5 +447,5 @@ def protocol_graph():
     read_stock = allocate_size_qc("indexed_size_qc", final, "Indexed library retained for sequencing")
     graph.sequence(read_stock,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
         limitation="Geometry-only2021 TableS2 endpoint reference; acquired reads/cycles unassigned. Published2020PE100/100 remains a separate historical narrative, not a run declaration for this later implementation. Exact2020oligo-table identity unresolved."))
-    graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","copy_tso_end","copy_b_end","preamp_on_beads","magnet","remove_dynabeads","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)
+    graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","prepare_b_oligo","prepared_b_oligo","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","copy_tso_end","copy_b_end","preamp_on_beads","magnet","remove_dynabeads","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)
     return graph.require_publishable()

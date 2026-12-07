@@ -176,12 +176,15 @@ def protocol_graph() -> ProtocolGraph:
                  state=REPRESENTATIVE_END.scene(),primary=True)
     telorettes=g.input("telorettes","six /5Phos/ phased telorettes (Supplementary Table 7), pre-mixed equally to 1 µM; 20 µL",
                        MaterialKind.OLIGO, state=TELORETTES, source=TABLE7)
-    ligase=g.input("t4_ligase","10,000 U T4 DNA ligase (NEB M0202) in 1x rCutSmart + 0.4 mM ATP, 200 µL",MaterialKind.CATALYST)
+    ligase=g.input("t4_ligase","10,000 U T4 DNA ligase (NEB M0202)",MaterialKind.CATALYST)
+    ligation_buffer=g.input("telorette_ligation_buffer","1× rCutSmart with 0.4 mM ATP in the 200 µL reaction",
+                           MaterialKind.CONDITION, source=METHODS)
     telorette_geometry = _telorette_geometry()
     tagged=g.product("telorette_ligated","telorette ligated to the native C-rich strand at the G-overhang",
                      MaterialKind.MOLECULAR,state=_ligated_telorette_end(telorette_geometry))
     g.react("ligate_telorettes","Anneal telorettes to the G-overhang and ligate to the C-strand (35 °C 16 h)",StepKind.LIGATION,
-            ((gdna,InputRole.TEMPLATE),(telorettes,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(tagged,),
+            ((gdna,InputRole.TEMPLATE),(telorettes,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),
+             (ligation_buffer,InputRole.CONDITION)),(tagged,),
             geometry=telorette_geometry)
     tagged = _heat_inactivate(g, tagged, "t4_ligase", "Heat-inactivate T4 DNA ligase before EcoRV digestion",
                               "65 °C for 10 min")
@@ -193,18 +196,22 @@ def protocol_graph() -> ProtocolGraph:
             ((tagged,InputRole.TEMPLATE),(ecorv,InputRole.CATALYST)),(cut,))
     inactivated = _heat_inactivate(g, cut, "ecorv", "Heat-inactivate EcoRV-HF before dA-tailing",
                                     "65 °C for 20 min")
-    klenow=g.input("klenow","45 U Klenow Fragment (3′→5′ exo−) (NEB E6053) in 1x NEBNext dA-tailing buffer, 250 µL as 5 × 50 µL",MaterialKind.CATALYST)
+    klenow=g.input("klenow","45 U Klenow Fragment (3′→5′ exo−) (NEB E6053)",MaterialKind.CATALYST)
+    tail_buffer=g.input("tail_buffer","1× NEBNext dA-tailing reaction buffer",
+                        MaterialKind.CONDITION, source=METHODS)
     tailed_state = _ligated_telorette_end(telorette_geometry)
     _draw_distal_end(tailed_state, tailed=True)
     tailed=g.product("distal_tailed","EcoRV-cut ends with a 3′ dA overhang (reduces concatemer ligation)",MaterialKind.MOLECULAR,state=tailed_state)
-    g.react("tail_distal","dA-tail the blunt EcoRV ends (37 °C 30 min)",StepKind.TAILING,
-            ((inactivated,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(tailed,))
+    g.react("tail_distal","dA-tail the blunt EcoRV ends in five 50 µL aliquots (37 °C 30 min)",StepKind.TAILING,
+            ((inactivated,InputRole.TEMPLATE),(klenow,InputRole.CATALYST),
+             (tail_buffer,InputRole.CONDITION)),(tailed,))
     clean1=_cleanup(g,tailed,"ampure_1x","Purify with 1x AMPure XP; elute in 190 µL water (37 °C 15 min)",
                     "1x v/v AMPure XP (Beckman Coulter A63881)","purified dA-tailed telorette-tagged DNA")
-    s1=g.input("s1_splint","S1 splint oligo (Supplementary Table 7), 100 nM, with 50 mM NaCl",MaterialKind.OLIGO,state=S1,source=TABLE7)
+    s1=g.input("s1_splint","S1 splint oligo (Supplementary Table 7), 100 nM",MaterialKind.OLIGO,state=S1,source=TABLE7)
+    salt=g.input("splint_salt","50 mM NaCl for splint annealing",MaterialKind.CONDITION, source=METHODS)
     annealed=g.product("s1_annealed","S1 annealed to the telorette core",MaterialKind.MOLECULAR,state=_s1_annealed_end(),source=TABLE7)
     g.react("anneal_s1","Anneal the S1 splint (50 °C 1 h)",StepKind.HYBRIDIZATION,
-            ((clean1,InputRole.TEMPLATE),(s1,InputRole.STRUCTURAL)),(annealed,))
+            ((clean1,InputRole.TEMPLATE),(s1,InputRole.STRUCTURAL),(salt,InputRole.CONDITION)),(annealed,))
     clean2=_cleanup(g,annealed,"ampure_05x","Purify with 0.5x AMPure XP; elute in 30 µL water (37 °C 15 min)",
                     "0.5x v/v AMPure XP","S1-annealed telorette-tagged DNA")
     motor=g.input("motor_adapter","AMII motor-loaded sequencing adapter (SQK-NBD111 kit instructions)",MaterialKind.ADAPTER,state=_amii_stock(),inferred=True,

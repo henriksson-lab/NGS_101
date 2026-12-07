@@ -128,15 +128,21 @@ def _capture_cleanup(graph, substrate, key, label, reagent, retained, reject):
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
-    cells=graph.input("cells","cells during the five-minute pulse",MaterialKind.BIOLOGICAL,
-                      primary=True)
+    culture = graph.input("cell_culture", "K562 culture before the pulse", MaterialKind.BIOLOGICAL,
+                          primary=True)
+    cells = graph.product("cells", "Cells with their endogenous transcription machinery",
+                          MaterialKind.BIOLOGICAL)
+    rnap = graph.product("rna_polymerase", "Endogenous RNA polymerases in those cells",
+                         MaterialKind.CATALYST)
+    graph.react("cellular_transcription_roles", "Identify cellular and polymerase roles of the culture",
+                StepKind.GENERIC, ((culture, InputRole.TEMPLATE),), (cells, rnap),
+                changes_molecule=False)
     pulse_state = Scene()
     pulse_state.strand("labelled", [role("cellular RNA with nucleotide incorporation during the pulse")],
                        label="Cellular RNA carrying 4sU")
     pulse_state.strand("unlabelled", [role("cellular RNA with no pulse-incorporated label")],
                        label="Cellular RNA without 4sU")
     s4u=graph.input("s4u","Culture medium with 4-thiouridine", MaterialKind.CONDITION)
-    rnap=graph.input("rna_polymerase","cellular RNA polymerases",MaterialKind.CATALYST)
     labelled=graph.product("labelled_rna","Pulsed cells containing labelled and unlabelled RNA",
                            MaterialKind.BIOLOGICAL, state=pulse_state)
     graph.react("pulse_label","Transcribe RNA during the five-minute 4sU pulse",
@@ -422,7 +428,7 @@ def protocol_graph():
                                                       "average 100 deposited bases per paired spot. "
                                                       "The archive does not resolve per-arm lengths.")))
     graph.declare_reviewed_scope((
-        "cells","s4u","rna_polymerase","pulse_label","harvest_spin","harvest","trizol","rna_spike_ins","extract_rna",
+        "cell_culture","cellular_transcription_roles","cells","s4u","rna_polymerase","pulse_label","harvest_spin","harvest","trizol","rna_spike_ins","extract_rna",
         "split_rna","fragmentation_condition",
         "fragment","biotin_reagent","biotinylate","turbo_dnase","dnase",
         "rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase",

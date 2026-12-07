@@ -130,9 +130,14 @@ def protocol_graph():
  def inp(i,l,k=M.CONDITION):return g.input(i,l,k)
  def op(i,l,k,x,reagents,state):
   y=g.product(i+'_out',l,M.MOLECULAR,state=state);g.react(i,l,k,((x,I.TEMPLATE),*reagents),(y,));return y
- def recover(i,l,x):
-  sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+' retained fraction',M.MOLECULAR,state=x.state);w=g.product(i+'_waste','physical nonretained fraction',M.WASTE)
-  g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));g.discard(w,'Physical source fraction; no complete molecular-class depletion assumed.');return y
+ def recover(step_id, label, material):
+  selection = inp(step_id+'_selection', label, M.SELECTION)
+  retained = g.product(step_id+'_out', label+' retained fraction', M.MOLECULAR, state=material.state)
+  waste = g.product(step_id+'_waste', 'physical nonretained fraction', M.WASTE)
+  g.react(step_id, label, K.CLEANUP, ((material,I.TEMPLATE),(selection,I.SELECTION)),
+          (retained,waste), changes_molecule=False)
+  g.discard(waste, 'Physical source fraction; no complete molecular-class depletion assumed.')
+  return retained
  x=g.input('chromatin','crosslinked chromatin',M.BIOLOGICAL,state=chromatin_scene(),primary=True)
  son=inp('sonication','ChIP version 2 Covaris S220 sonication');x=op('sonicate','Sonicate version 2 crosslinked chromatin',K.FRAGMENTATION,x,((son,I.CONDITION),),x.state)
  ab=inp('antibody','H3K4me1 antibody on magnetic Protein A or Protein G beads; bead identity unassigned',M.SELECTION);bound=g.product('bound','bead-bound ChIP selected chromatin',M.MOLECULAR,state=x.state);flow=g.product('flowthrough','IP supernatant',M.WASTE)

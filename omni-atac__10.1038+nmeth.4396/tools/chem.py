@@ -127,11 +127,16 @@ def protocol_graph():
     # (ref 26) for the transposase; Author Contributions (line 898) state that S.W.C.
     # produced the Tn5 used in all experiments.  2x TD buffer is the home-made
     # Tris/MgCl2/20% DMF recipe of Supplementary Protocol 1.
-    tde1 = graph.input("tde1_adapter",
-                       "S5/S7 mosaic-end adapters loaded on in-house Tn5 (loading oligos not printed; inferred from Ad1/Ad2 3' ends)",
-                       MaterialKind.ADAPTER, inferred=True)
-    tn5 = graph.input("tn5", "in-house Tn5 transposase (Picelli et al. 2014), 100 nM in home-made TD buffer with PBS",
-                      MaterialKind.CATALYST)
+    transposome = graph.input("transposome", "In-house adapter-loaded Tn5 preparation",
+                              MaterialKind.MOLECULAR)
+    tde1 = graph.product("tde1_adapter",
+                         "Inferred S5/S7 mosaic-end arms of the same preparation",
+                         MaterialKind.ADAPTER, inferred=True)
+    tn5 = graph.product("tn5", "Tn5 activity of the same preparation (100 nM in the transposition reaction)",
+                        MaterialKind.CATALYST)
+    graph.react("transposome_roles", "Identify adapter and catalyst roles of the transposome",
+                StepKind.GENERIC, ((transposome, InputRole.TEMPLATE),), (tde1, tn5),
+                changes_molecule=False)
     mix=graph.input("transposition_mix","50µl mix:25µl home-made2×TD,16.5µl PBS,0.01%digitonin,0.1%Tween20;37°C30min1000rpm",MaterialKind.CONDITION)
     tagged = graph.product("tagged", "INFERRED — heterologously tagmented accessible-DNA end reference",
                            MaterialKind.MOLECULAR, state=staggered_template())
@@ -306,7 +311,7 @@ def protocol_graph():
         limitation="The defining article specifies2×75 reads; the molecular Ad2 index length does not establish acquired index cycles."))
     graph.declare_reviewed_scope([
         "cells", "permeabilization_mix", "permeabilize", "nuclei_wash_buffer",
-        "wash_nuclei", "tde1_adapter", "tn5",
+        "wash_nuclei", "transposome", "transposome_roles", "tde1_adapter", "tn5",
         "transposition_mix", "tagment", "cleanup_beads", "cleanup", "ad1_primer", "ad2_primer",
         "polymerase", "gap_fill", "pre_amplify", "split_qpcr", "qpcr_ad1", "qpcr_ad2",
         "qpcr_polymerase", "qpcr_dye", "choose_cycles", "library",

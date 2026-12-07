@@ -104,12 +104,12 @@ def protocol_graph() -> ProtocolGraph:
                 MaterialKind.CATALYST)
     dntps=g.input("gap_fill_dntps","2.5 mM dNTP mix",MaterialKind.MOLECULAR)
     tag_buffer=g.input("tag_buffer","1× ThermoPol buffer with 1 mM ATP",MaterialKind.CONDITION)
-    filled=g.product("gap_filled","TeloTag annealed to poly(A) and extended to the recessed chromosome 5-prime end",
+    filled=g.product("gap_filled","TeloTag annealed to poly(A) and extended to the recessed chromosome 5-prime end in the ATP-containing mixture",
                      MaterialKind.MOLECULAR,state=tagged_end_scene("filled"))
     g.react("anneal_fill","INFERRED pairing extent — anneal TeloTag mix and fill in, 1 min 56 °C then 10 min 72 °C",StepKind.EXTENSION,
             ((tailed,InputRole.TEMPLATE),(tag,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),
              (dntps,InputRole.STRUCTURAL),(tag_buffer,InputRole.CONDITION)),(filled,))
-    ligase=g.input("nick_ligase","T4 DNA ligase (NEB M0202), 400 U, 1 mM ATP present",MaterialKind.CATALYST)
+    ligase=g.input("nick_ligase","T4 DNA ligase (NEB M0202), 400 U, added to the existing gap-fill mixture",MaterialKind.CATALYST)
     sealed=g.product("sealed","nick-sealed TeloTag-labelled chromosome end",MaterialKind.MOLECULAR,state=tagged_end_scene("sealed"))
     g.react("seal_nick","INFERRED pairing extent — seal the filled TeloTag–chromosome nick, 20 min 12 °C",StepKind.NICK_SEALING,
             ((filled,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(sealed,))

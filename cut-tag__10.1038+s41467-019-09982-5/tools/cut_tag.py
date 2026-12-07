@@ -160,15 +160,27 @@ def protocol_graph():
                  (secondary_buffer, InputRole.CONDITION)), (tether_sites, secondary_waste))
     graph.discard(secondary_waste, 'The source removes unbound antibodies before pA–Tn5 incubation.')
 
-    adapters = graph.input('loaded_adapter_pool', 'equimolar preannealed ME-A/ME-B adapter pool', MaterialKind.ADAPTER,
-                            state=adapter_pool_scene(), source='Picelli2014 Methods110; Kaya-Okur2019 transposome preparation')
-    tn5 = graph.input('pa_tn5', 'Protein A–Tn5 adapter complex', MaterialKind.CATALYST)
+    loading_source = "Kaya-Okur et al. 2019, Methods, Transposome preparation"
+    adapters = graph.input('loaded_adapter_pool', 'equimolar preannealed ME-A/ME-B adapter pool',
+                           MaterialKind.ADAPTER, state=adapter_pool_scene(),
+                           source='Picelli2014 Methods110; Kaya-Okur2019 transposome preparation')
+    tn5 = graph.input('pa_tn5', 'Protein A–Tn5 fusion protein',
+                      MaterialKind.MOLECULAR, source=loading_source)
+    loaded = graph.product('loaded_transposome', 'Preloaded Protein A–Tn5 transposome stock',
+                           MaterialKind.MOLECULAR, state=adapters.state, source=loading_source)
+    graph.react('load_transposome', 'Assemble the pA–Tn5 and adapter stock before its addition to cells',
+                StepKind.BINDING, ((tn5, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)),
+                (loaded,), source=loading_source)
     targeted = graph.product('targeted_cells', 'washed antibody-tethered pA–Tn5 cells', MaterialKind.MOLECULAR,
         state=chromatin_scene('antibody-targeted chromatin', 'antibodies and pA–Tn5 interact noncovalently; dimer adapter pairing unassigned'))
+    retained_adapters = graph.product('tethered_adapter_pool', 'Adapter contribution of retained pA–Tn5',
+                                      MaterialKind.ADAPTER, state=adapters.state)
+    retained_tn5 = graph.product('tethered_pa_tn5', 'Catalyst contribution of retained pA–Tn5',
+                                 MaterialKind.CATALYST)
     unbound = graph.product('unbound_reagents', 'unbound pA–Tn5 wash fraction', MaterialKind.WASTE)
     graph.react('target_chromatin', 'Recruit loaded pA–Tn5 and wash before activation', StepKind.BINDING,
-                ((tether_sites, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (targeted, unbound))
+                ((tether_sites, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL)),
+                (targeted, retained_adapters, retained_tn5, unbound))
     graph.discard(unbound, 'The published bulk method washes away unbound pA–Tn5 before activation.')
     magnesium = graph.input('magnesium', 'magnesium activation condition', MaterialKind.CONDITION)
     tagged = graph.product('gapped_ab', 'INFERRED — target-proximal A/B gapped product', MaterialKind.MOLECULAR,
@@ -177,8 +189,8 @@ def protocol_graph():
     same = graph.product('same_end_possibilities', 'INFERRED — A/A and B/B end possibilities; fates unassigned', MaterialKind.MOLECULAR,
         state=same_end_scene(), inferred=True, source='End-identity possibilities of the declared pool; not measured product frequencies or absolute amplification claims')
     graph.react('tagment', 'INFERRED — fragment-end classes after source-reported targeted tagmentation', StepKind.TAGMENTATION,
-                ((targeted, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST), (magnesium, InputRole.CONDITION)), (tagged, same))
+                ((targeted, InputRole.TEMPLATE), (retained_adapters, InputRole.STRUCTURAL),
+                 (retained_tn5, InputRole.CATALYST), (magnesium, InputRole.CONDITION)), (tagged, same))
     graph.mark_terminal(Terminal(same.id, Disposition.UNRESOLVED,
         'Same-end products are shown explicitly. Their abundance and physical fate are unassigned; absence of both distinct library ends is not proof that single-primer amplification is impossible.'))
     stop = graph.input('tagmentation_stop', 'EDTA and SDS in the published bulk stop reaction',
@@ -281,5 +293,5 @@ def protocol_graph():
     graph.declare_reviewed_scope(('qc_allocation', 'size_profile_library', analyzer.id, 'measure_tapestation', retained.id), graph.authority)
     graph.declare_reviewed_scope(
         ('activated_cona', 'capture_cells', 'primary_buffer', 'bind_primary',
-         'secondary_buffer', 'bind_secondary', 'target_chromatin', 'tagment', 'tagmentation_stop', 'extraction_proteinase_k', 'stop_tagmentation', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)
+         'secondary_buffer', 'bind_secondary', 'target_chromatin', 'tagment', 'tagmentation_stop', 'extraction_proteinase_k', 'stop_tagmentation', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'load_transposome', 'loaded_transposome', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)
     return graph.require_publishable()

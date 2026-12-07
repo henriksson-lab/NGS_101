@@ -106,17 +106,20 @@ def protocol_graph():
         "anchor", "5′-phosphorylated, 3′-AmC3 single-stranded terminal anchor", MaterialKind.ADAPTER,
         state=ANCHOR, source=SOURCE + " (Materials and Methods)")
     circligase = graph.input(
-        "circligase", "CircLigase II ssDNA ligase (Epicentre) with kit buffer and betaine; 60 °C 2 h, then 80 °C 10 min",
+        "circligase", "CircLigase II ssDNA ligase (Epicentre)",
         MaterialKind.CATALYST)
+    anchor_conditions = graph.input(
+        "anchor_ligation_conditions", "CircLigase II kit buffers with added betaine",
+        MaterialKind.CONDITION, source=SOURCE + " (Materials and Methods)")
     anchored = graph.product(
         "anchored_end", "anchor-tagged native chromosome terminus",
         MaterialKind.MOLECULAR, state=anchored_end(), inferred=True,
         source=SOURCE + " (anchor junction not explicitly sequenced)")
     graph.react(
-        "attach_anchor", "Attach the single-stranded anchor to the native terminus",
+        "attach_anchor", "Attach the single-stranded anchor (60 °C 2 h; 80 °C 10 min stop)",
         StepKind.LIGATION,
         ((chromosome, InputRole.TEMPLATE), (anchor, InputRole.STRUCTURAL),
-         (circligase, InputRole.CATALYST)), (anchored,),
+         (circligase, InputRole.CATALYST), (anchor_conditions, InputRole.CONDITION)), (anchored,),
         geometry=reported_adapter_end(
             "TeloPCR anchor", kind="single-strand", polarity="5-prime",
             terminal_sequence=ANCHOR, substrate_scenes=(chromosome.state,),
@@ -328,7 +331,7 @@ def protocol_graph():
         "Both statements are in the published FEBS Letters article (author manuscript, PMC5561429).",
         "Both are Millipore centrifugal concentrators; the article does not state the filter cut-off, so which device or whether both were used is unresolved."))
     graph.declare_reviewed_scope((
-        "chromosome_end", "anchor", "circligase", "attach_anchor",
+        "chromosome_end", "anchor", "circligase", "anchor_ligation_conditions", "attach_anchor",
         "subtelomere_primer", "anchor_primer", "pcr_polymerase", "telomere_pcr",
         "pool_pcr", "primer_removal", "remove_primers",
         "purification_column", "column_dilution_water", "dilute_retentate", "purify_pcr",

@@ -136,10 +136,17 @@ def protocol_graph():
      'The input RNA bearing the 3′ adapter, 5′ adapter and randomized splint are shown. '
      'The occupied splint register and generated RT primer connectivity remain unresolved.',
      processed.state,a5.state,splint.state))
- rt=g.input('rt','LBRTEnzymeMix/buffer/DTT:42C15min/70C10min',M.CATALYST)
+ rt_source = SOURCE + ' §5.1–3'
+ rt = g.input('rt', 'NEBNext LB RT Enzyme Mix', M.CATALYST, source=rt_source)
+ rt_buffer = g.input('rt_buffer', 'NEBNext LB RT Reaction Buffer', M.CONDITION, source=rt_source)
+ dtt = g.input('rt_dtt', '100 mM DTT stock', M.CONDITION, source=rt_source)
+ rt_program = g.input('rt_program', '42 °C for 15 minutes, then 70 °C for 10 minutes',
+                      M.CONDITION, source=rt_source)
  copied=g.product('copied','native RNA/ss-cDNA reaction',M.MOLECULAR,state=cdna_state())
  rt_debris=g.product('adapter_products_after_rt','Adapter-product fraction carried into the first bead separation',M.MOLECULAR)
- g.react('rt_copy','Reverse-transcribe from generated native RT primer §5',K.REVERSE_TRANSCRIPTION,((dual,I.TEMPLATE),(carried_debris,I.TEMPLATE),(generated,I.STRUCTURAL),(rt,I.CATALYST)),(copied,rt_debris))
+ g.react('rt_copy','Reverse-transcribe from generated native RT primer §5',K.REVERSE_TRANSCRIPTION,((dual,I.TEMPLATE),(carried_debris,I.TEMPLATE),(generated,I.STRUCTURAL),
+     (rt,I.CATALYST),(rt_buffer,I.CONDITION),(dtt,I.CONDITION),(rt_program,I.CONDITION)),
+     (copied,rt_debris),source=rt_source)
  beads1=g.input('rt_beads1','§6.2 53µl1X beads',M.SELECTION)
  short=g.product('rt_supernatant','retained cDNA-containing supernatant',M.MOLECULAR,state=copied.state)
  large=g.product('large_rt','discarded first-bind large-fragment beads',M.WASTE)
@@ -184,6 +191,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           'The amount of DNA remaining with the beads is unassigned.'))
  sequence(g,final,FINAL_LIBRARY)
+ g.declare_reviewed_scope((rt_buffer.id, dtt.id, rt_program.id), rt_source)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('rna','heat','denature','adapter3','ligase3','ligation3_buffer','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligation5_atp','ligation5_enhancer','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','post_elution_te','post_library_elution','allocate_library_qc','optional_qc_diluent','prepare_library_qc','library_qc_analyzer','measure_library_qc','library')

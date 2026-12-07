@@ -116,9 +116,17 @@ def protocol_graph():
                 StepKind.STRAND_SEPARATION,
                 ((ds_library, InputRole.TEMPLATE), (denaturant, InputRole.CONDITION)),
                 (strand, opposite))
-    splint = graph.input("circle_splint", "Dual Barcode Splint Buffer, 11.6 µL (splint oligo bases undisclosed)",
-                         MaterialKind.OLIGO, state=splint_view(), inferred=True,
-                         source=SOURCE + " (splint bases absent from checked manual)")
+    splint_source = SOURCE + " (Manual 7.0 §3.1.3, Table 10)"
+    splint_stock = graph.input("circle_splint_stock", "Dual Barcode Splint Buffer",
+                               MaterialKind.MOLECULAR, source=splint_source)
+    splint = graph.product("circle_splint", "Splint oligo contribution from the supplied buffer",
+                           MaterialKind.OLIGO, state=splint_view(), inferred=True,
+                           source=splint_source)
+    splint_buffer = graph.product("circle_splint_buffer", "Buffer contribution from the same stock",
+                                  MaterialKind.CONDITION, source=splint_source)
+    graph.react("inventory_circle_splint", "Identify the oligo and buffer contributions of the splint stock",
+                StepKind.GENERIC, ((splint_stock, InputRole.TEMPLATE),), (splint, splint_buffer),
+                changes_molecule=False, source=splint_source)
     ligase = graph.input("circle_ligase", "DNA Rapid Ligase, 0.5 µL; 37 °C for 30 min",
                          MaterialKind.CATALYST)
     circle = graph.product("ss_circle", "splint-ligated ssDNA library circle",
@@ -129,7 +137,7 @@ def protocol_graph():
     graph.react("circularize", "INFERRED UDB view — splint-ligate the library strand",
                 StepKind.CIRCULARIZATION,
                 ((strand, InputRole.TEMPLATE), (opposite, InputRole.TEMPLATE),
-                 (splint, InputRole.STRUCTURAL),
+                 (splint, InputRole.STRUCTURAL), (splint_buffer, InputRole.CONDITION),
                  (ligase, InputRole.CATALYST)), (circle, unclosed),
                 geometry=CircularizationGeometry.known(
                     "splinted single-strand ligation",
@@ -211,7 +219,8 @@ def protocol_graph():
         "indexed_library", "Only dual-barcode libraries are accepted",
         "Sections 1.1–1.2 restrict the input to PCR products carrying MGI Duplex UMI or UDB adapters, or an &ldquo;MGI Dual-barcode standard product&rdquo;, and state that the kit is not suitable for circularizing single-barcode libraries. The recommended input is 1 pmol, with 0.5 pmol as the stated minimum."))
     graph.declare_reviewed_scope((
-        "indexed_library", "denaturant", "denature", "opposite_strand", "circle_splint",
+        "indexed_library", "denaturant", "denature", "opposite_strand", "circle_splint_stock", "inventory_circle_splint",
+        "circle_splint", "circle_splint_buffer",
         "circle_ligase", "circularize", "digestion_stock", "digestion_components",
         "digestion_enzyme", "digestion_buffer", "digest_linear", "digestion_stop_buffer",
         "stop_digestion",
