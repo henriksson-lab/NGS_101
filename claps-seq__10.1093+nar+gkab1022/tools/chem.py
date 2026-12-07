@@ -273,15 +273,13 @@ def protocol_graph():
     g.declare_reviewed_scope(('qc_split', 'assess_ligation_quality'), qc_source)
     first_copy = first_pcr_copy_reference(prod.state)
     copy = first_copy.strands['Conditional first copy']
-    retained_interval = copy.segs[-1]
     amplified_state = Scene.duplex(
-        [Segment('Unassigned amplified interval on the universal side', 'X' * 24, placeholder=True),
-         retained_interval,
-         Segment('Unassigned indexed library arm', 'X' * 8, placeholder=True)],
-        label='INFERRED — amplified class from a copy reaching the Extension Primer',
+        [*copy.segs, Segment('Unassigned indexed library arm', 'X' * 8, placeholder=True)],
+        label='INFERRED — selected PCR class retaining both terminal intervals',
     )
-    amplified_state.note('top', 'The selected copy carries the complement of the Extension Primer. '
-                         'The kit member, index and complete opposing library arm remain open.')
+    amplified_state.note('top', 'The same conditional copy carries the universal-primer arm '
+                         'and the complement of the Extension Primer. The index member and '
+                         'distal endpoint of the opposite arm remain open.')
     pcr_source = 'Published CLAPS-seq Methods, PMC8643665 line 121'
     primer_stock = g.input('pcr_oligo_kit', 'One selected NEBNext multiplex oligo kit: E7335L or E7600S',
                            K.MOLECULAR, source=pcr_source)

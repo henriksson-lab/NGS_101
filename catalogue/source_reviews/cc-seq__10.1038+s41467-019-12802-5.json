@@ -151,6 +151,21 @@
       "deferred": [
         "The prep-kit guide delegates exact primers to separately sold oligo kits. Study-specific primer bodies, occupied contacts and native distal seal remain open."
       ]
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native human CC-seq P7 side founded PCR interval",
+      "locations": "Gittens et al. published Methods lines 215–225 and Supplementary Table 5; reviewed Ultra II p. 7 comparator.",
+      "findings": "The selected covalent junction puts the genomic dA just before the custom P7 core. Their contiguous bases supply the full compatible 34-base indexed-primer tract. The inferred first copy now carries that relation into library recovery.",
+      "deferred": [
+        "Historical P7 stock, opposite P5 end and primer occupancy, actual paired cycle mask and index remain open. Prior run record was yeast and does not apply to this human route.",
+        "No raw reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
+      "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
     }
   ],
   "independent_implementation_recheck": {

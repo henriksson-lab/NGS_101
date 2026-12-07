@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from page import head,info
@@ -305,9 +305,16 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Use the shared anchor to locate the UMI, antibody barcode and well barcode, '
                                'then count distinct UMIs per antibody and well'},
-        limitation='The published PKIS screen used NextSeq 500. For GSM2671839, all eight '
-                   'runs in SRX2929085 list single-end data with a mean deposited length of '
-                   '78 bases. Supplementary Note 2 reports bcl2fastq demultiplexing with '
+        deposited_reads=(DepositedReadLayout(
+            'SRR5705259', (('Forward application read', 64), ('Second deposited record, role unassigned', 14)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR5705259',
+        ),),
+        limitation='The PKIS screen used NextSeq 500. ENA labels experiment SRX2929085 '
+                   'single-end and its submission schema identifies a 64-base forward '
+                   'application read. NCBI statistics for SRR5705259 distinguish the '
+                   '64-base read and a separate 14-base record. The latter record cannot '
+                   'be assigned to a biological mate or to the plate index from these lengths. '
+                   'Supplementary Note 2 reports bcl2fastq demultiplexing with '
                    'the plate index introduced in PCR2. The anchor-based extraction of the '
                    'well barcode, antibody barcode and UMI follows on the demultiplexed '
                    'FASTQs. The well barcode stays in Read 1 and has a different role '
@@ -345,10 +352,13 @@ def production_binding_reference():
 
 def render_page():
     g=protocol_graph()
+    from protocol_views import deposited_read_layouts
     def inventory(x):
         sc=Scene();sc.strand('oligo',x.segments,label=x.name);return sc.rows()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_id_seq.html">Research notes</a></p>',
-        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loaded_pkis_library')),render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
+        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loaded_pkis_library')),render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),
+        deposited_read_layouts(g.sequencing['loaded_pkis_library']),
+        info(g.sequencing['loaded_pkis_library'].limitation), panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
         panel(inventory(well_primer()),caption='Source well-primer FLD0151 inventory; source-field orientation preserved'),'</main>'])
 
 def selftest():

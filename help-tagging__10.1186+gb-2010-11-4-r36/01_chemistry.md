@@ -58,3 +58,7 @@ complete products remain unresolved. No reads were sampled.
 ```
 {{scene: chem.opposite_pcr_contact_reference()}}
 ```
+
+### Inferred molecular continuity
+
+🟡 The post-promoter AE-derived RNA sequence is shown with physical U separately from retained original DNA. The inferred PE-founded DNA now stays visible through cleanup and the library handoff in both source channels. Exact T7 start, AS-side initiation and full library contacts remain unresolved. Historical cDNA-kit scope must be checked before raw read sampling.

@@ -291,8 +291,12 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='Butterfly capture MiSeq paired-end acquisition. Exact occupied amplicons, '
-                   'sequencing primers and separate index acquisition remain open.'))
+        limitation='Butterfly capture MiSeq paired-end acquisition. The Methods distinguish '
+                   'the capture libraries from the single-end RAD probe-precursor runs. '
+                   'They describe demultiplexing and downstream deduplication, and specifically '
+                   'describe adapter trimming for the RAD precursor reads. This does not '
+                   'establish whether an untrimmed capture-library deposit is available. '
+                   'Exact occupied amplicons, sequencing primers and separate index acquisition remain open.'))
     g.declare_reviewed_scope(
         ('target_gdna', 'target_split'),
         'Published hyRAD Methods, PMC4801390 lines 228–230, selected intact butterfly target.')

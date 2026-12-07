@@ -54,7 +54,7 @@ def finish(g, x, limitation):
     acquisition_source = "Published HAC-seq PMC7969016 Methods line 85"
     instrument = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=acquisition_source)
     lib = g.product('library', 'Recovered HAC-seq library submitted for acquisition',
-                    K.LIBRARY)
+                    K.LIBRARY, state=x.state, inferred=x.inferred)
     g.react('library_identity', 'Submit the recovered library to the NextSeq 500', S.GENERIC,
             ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,), changes_molecule=False,
             source=acquisition_source)

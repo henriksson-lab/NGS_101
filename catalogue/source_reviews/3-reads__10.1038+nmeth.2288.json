@@ -197,6 +197,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Ordinary mouse host RNA direction-specific RT and founding PCR reference",
+      "locations": "Associated PMC3560312 Methods line 131, published Supplementary Table 1 page 10, publisher DOI landing and alternate public manuscript cover.",
+      "findings": "Source-positive conditional first PCR daughters are now retained through library selection in each branch. The printed reverse RT primer supports the conditional forward-route input, but its derived reverse-primer daughter has no full reciprocal P5 contact in the known sequence. The final publisher body was unavailable and the alternate public version is the already inspected accepted manuscript.",
+      "deferred": [
+        "Final published Methods comparison, native primer stocks and reciprocal contacts remain open. No raw read sampling until defining/cited source review is complete."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the published table rows and associated Methods.",
+      "verification": "12 existing checks, private page build, pairing lint with zero problems, scoped source validation, diff check."
     }
   ],
   "source_oligo_exemption_review": {

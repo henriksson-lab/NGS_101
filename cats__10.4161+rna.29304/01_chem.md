@@ -68,3 +68,14 @@ option 1. Read 1 is declared for that primer. The split of the reported
 77 overall cycles and the exact gel size interval remain open. A search
 by article title, DOI and control name did not identify a matching
 public deposit for checking the read mask.
+
+
+### Endogenous human RNA library branch
+
+The paper prepared R10 and R5 from fragmented, poly(A)-enriched U2OS
+RNA and reports T4 PNK treatment before in vitro poly(A) tailing.
+R10 entered a MiSeq pool together with the separate synthetic control
+library. The shared acquisition does not assign the control’s insert,
+native terminal bases or exact occupied primer contacts to the human
+RNA library. The circulating RNA branch is a separate preparation.
+[Published article, biological-sample libraries](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)

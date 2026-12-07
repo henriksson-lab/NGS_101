@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
@@ -18,6 +18,7 @@ REPORTING_SUMMARY = (
 RNA_ADAPTER_BASES = il.INDEX2_PRIMER_RC[:19]
 RNA_ADAPTER = '/5rApp/' + RNA_ADAPTER_BASES + '/3Bio/'
 RT_PRIMER=il.TRUSEQ_READ1[-20:]
+DEPOSIT_RT_PRIMER = "AGACGTGTGCTCTTCCGATCT"
 CDNA_ADAPTER_BASES = il.TRIM_SEEN_IN_READ1[:22]
 CDNA_ADAPTER = '/5Phos/' + 'N' * 6 + CDNA_ADAPTER_BASES + '/3SpC3/'
 
@@ -451,11 +452,30 @@ def graph_for_control(control):
                    'The Reporting Summary assigns MiSeq to the separate amplicon deep-sequencing assay. '
                    'Exact NovaSeq cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
     if matched_sample:
+        footprint = next(n for n in range(len(RNA_ADAPTER_BASES), 0, -1)
+                         if RNA_ADAPTER_BASES.startswith(revcomp(DEPOSIT_RT_PRIMER[-n:])))
+        local_adapter = Segment("Printed RNA-linked DNA adapter contact",
+                                RNA_ADAPTER_BASES[:footprint])
+        outer_adapter = Segment("Remaining printed DNA adapter", RNA_ADAPTER_BASES[footprint:])
+        overhang = Segment("Deposit primer 5′ tail", DEPOSIT_RT_PRIMER[:-footprint], inferred=True)
+        binding = Segment("Deposit primer 3′ contact", DEPOSIT_RT_PRIMER[-footprint:], inferred=True)
+        deposit_contact = Scene()
+        deposit_contact.strand("template", (RNA_BODY, local_adapter, outer_adapter),
+                               label="Manuscript RNA and ligated DNA adapter", mod3="biotin")
+        deposit_contact.anneal("primer", (overhang, binding), to="template",
+                               pair=(binding.name, local_adapter.name),
+                               unpaired=(overhang.name,), label="GSM6463599 reported primer")
+        g.annotate(DetailView(
+            'anneal_rt_primer', 'INFERRED — local contact for the GEO RT-primer order',
+            f"The reported alternate primer has a {footprint}-base 3′ match to the printed adapter. "
+            "This is a candidate contact for the matched sample. Its native use and copied junction remain open.",
+            state=deposit_contact,
+        ))
         g.annotate(SourceDiscrepancy(
             'rt_primer', 'HeLa RT primer orders in manuscript and deposit',
             (SourceClaim('Associated manuscript PMC10625715, Methods line 211', RT_PRIMER),
              SourceClaim('Author deposit GSM6463599 / SRX17085463, Construction protocol',
-                         'AGACGTGTGCTCTTCCGATCT')),
+                         DEPOSIT_RT_PRIMER)),
             'Keep the manuscript order in the representative RNA-adapter contact.',
             'The manuscript order provides the modeled 19-base terminal match to the printed ligated adapter.',
             'The exact ordered primer in the deposited replicate and the applicability of the '

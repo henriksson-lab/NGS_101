@@ -71,3 +71,18 @@ duplex after synthesis, as unpaired intervals after denaturation, and as
 a duplex again after reannealing. The local view carries the paired
 interior into the second adapter operation. The hairpin connection,
 outer ends, and precise seals remain open.
+
+## End preparation and carried sequencing material
+
+The published five-letter Methods explicitly name end repair and A-tailing
+before adapter 1. The schematic shows a representative genomic duplex with
+opposed 3′ dA overhangs contacting the inferred hairpin's 3′ dT. Genomic
+5′ groups and the finished hairpin seal remain open.
+
+The local original and copy intervals carry through conversion as separately
+shown intervals whose pairing and converted bases remain unassigned. The
+PCR product shows the candidate primer-derived ends with both index members
+variable. This representation continues through cleanup, QC allocation and
+sequencing submission. The incoming i7 boundary and the full ligated product
+remain open. GSE208549 is the source deposit, with read-level investigation
+deferred pending review of the remaining library method dependencies.

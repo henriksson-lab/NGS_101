@@ -84,3 +84,12 @@ The published LA workup identifies the glycosylase and Endonuclease VIII contrib
 ### Paired-cycle allocation in the separate LA and LM libraries
 
 Published Sequencing and Analysis reports 100 bases per mate on NovaSeq 6000 for the barcoded WGS libraries. The plan records this length independently for the LA and LM material. LA mutation analysis groups demultiplexed reads into duplex families. LM methylation analysis aligns both mates to bisulfite-converted hg19. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
+
+## LA whole-genome PCR daughter
+
+🟡 Both Table S1 WGS primer orders support the displayed LA amplicon.
+The WGS primer 2 daughter provides a matching 3′ footprint for WGS primer 1.
+The next copy adds the P5-side arm and the study-variable index window.
+The selected duplex in the ensuing NovaSeq submission carries both
+primer-derived ends around a schematic insert. The LM precursor retains
+its separate, unresolved PCR contact.

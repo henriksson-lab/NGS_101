@@ -36,8 +36,8 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    read_use = g.sequencing['flow_cell_library'].read_uses['Read 1']
-    parts.extend([info(READOUT), info(read_use), '</main>'])
+    plan = g.sequencing['flow_cell_library']
+    parts.extend([info(READOUT), info(plan.read_uses['Read 1']), info(plan.limitation), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -310,7 +310,11 @@ def protocol_graph():
                    'Supplementary Table 5 assigns three PromethION flow cells to GM12878 and '
                    'identifies the other tabulated flow cells as MinION. The study-wide Methods '
                    'also list GridION. The graph does not assign an individual load to a run. '
-                   'Full leader adapter orders and the study kit revision remain unresolved.'))
+                   'ENA PRJNA510783 identifies GM12878 single-read runs on both '
+                   'GridION (SRR8552580) and PromethION (SRR8552577). Those records '
+                   'identify platforms separately from the table’s flow-cell classes '
+                   'and do not resolve which fragment-size preparation entered either '
+                   'specific run. Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library', flow_cell.id, acquisition.id, 'load_flow_cell', running.id), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
     g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_prep_mix_components','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)

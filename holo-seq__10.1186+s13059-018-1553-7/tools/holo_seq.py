@@ -392,9 +392,14 @@ def full_mrna_graph():
     amplified_view = Scene.duplex(retained_window, label='INFERRED — local insert–adaptor product interval')
     amplified_view.note('top', 'Only the reference-compatible proximal junction is shown. '
                                 'Historical primer orders, sample indexes and opposite ends remain unresolved.')
+    residual = Scene()
+    residual.strand('residual PCR components', [
+        Segment('Free PCR components', '[unused primers and master-mix constituents]',
+                placeholder=True),
+    ])
     amplification_mix = MolecularState(
-        'Expected copied adaptor interval and possible unconsumed post-NotI cDNA',
-        tuple(amplified_view.rows()) + tuple(retained_pcr_reference.rows()),
+        'Expected copied adaptor interval and residual PCR material',
+        tuple(amplified_view.rows()) + tuple(retained_pcr_reference.rows()) + tuple(residual.rows()),
     )
     pcr_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
     program = g.input('index_pcr_program', '98 °C for 30 s; 16 cycles of 98 °C for 10 s and 65 °C for 75 s; '
@@ -421,7 +426,8 @@ def full_mrna_graph():
     g.react('final_cleanup', 'Recover the indexed mRNA library using 0.9× AMPure XP',
             S.CLEANUP, ((held, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),
             changes_molecule=False, source=finishing_source)
-    g.discard(excluded, 'Physical cleanup rejects; the recovered size distribution is unassigned.')
+    g.discard(excluded, 'Separated cleanup fractions. Removal and carryover of original cDNA '
+               'or free PCR constituents are not quantified by the source.')
     run_source = 'Author-deposited PRJNA492821, native HCC_dual_mRNA_1–32 run metadata'
     instrument = inp('mrna_hiseq_2500', 'Illumina HiSeq 2500 for the selected HCC mRNA runs',
                      K.CONDITION)

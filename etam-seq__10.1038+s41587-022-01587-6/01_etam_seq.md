@@ -232,3 +232,14 @@ C3-blocked junction with possible unligated companions. The cleanup view
 tracks the adapter-ligated DNA supplied to PCR. Exact companion recovery,
 historical E6440S primer orders and study well assignments remain open.
 [Associated manuscript, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)
+
+### The alternate RT primer in the deposited HeLa sample
+
+🟡 The GSM6463599 construction record gives an alternate RT primer
+order. Its last 13 bases pair with the first 13 bases of the printed
+RNA-linked DNA adapter. The local view shows that contact and the
+unpaired 5′ primer tail. The manuscript primer still defines the main
+workflow. The source disagreement, actual primer in the matched sample,
+and final published library methods remain open.
+
+[HeLa sample GSM6463599](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6463599)

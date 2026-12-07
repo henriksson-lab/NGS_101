@@ -65,10 +65,10 @@ def common_adapter(overhang='CAG'):
     sc.anneal('bottom',[Segment('source common adapter body',COMMON)],to='top',pair=('source common adapter body','common adapter complementary body'),mod5='OH',label='Unmodified complementary strand')
     sc.ligation_end('top','ApeKI5prime cohesive end',kind='cohesive',polarity='5-prime',owner='adapter');return sc
 
-def nicked_adapter_junction(adapter_kind):
-    """One local ligated junction for the selected CAG adapter stock."""
+def nicked_adapter_junction(adapter_kind, overhang='CAG'):
+    """One local ligated junction for a selected source adapter member."""
     adapter_factories = {'barcode': barcode_adapter, 'common': common_adapter}
-    stock = adapter_factories[adapter_kind]()
+    stock = adapter_factories[adapter_kind](overhang)
     continuous_name, nicked_name = ('top', 'bottom') if adapter_kind == 'barcode' else ('bottom', 'top')
     continuous = stock.strands[continuous_name]
     nicked = stock.strands[nicked_name]
@@ -89,9 +89,9 @@ def nicked_adapter_junction(adapter_kind):
     return scene
 
 
-def heterotypic_copy_geometry(forward, reverse):
+def heterotypic_copy_geometry(forward, reverse, *, barcode_overhang='CAG'):
     """Regional evidence on a selected continuous copy after initial end filling."""
-    barcode_end = nicked_adapter_junction('barcode').strands['continuous'].segs[:-1]
+    barcode_end = nicked_adapter_junction('barcode', barcode_overhang).strands['continuous'].segs[:-1]
     common_end = nicked_adapter_junction('common').strands['continuous'].segs[:-1]
     template = Construct([
         *barcode_end,
@@ -300,6 +300,18 @@ def protocol_graph():
         raise ValueError('The selected barcode junction must retain the source CWGC remnant')
     if landing is None or landing.free5 or not landing.reads.startswith(BARCODE + remnant):
         raise ValueError('The PE1 reference must enter the inline barcode and then the ApeKI remnant')
+    alternative = heterotypic_copy_geometry(f.state, r.state, barcode_overhang='CTG').template
+    alternate_landing = sp.locate(alternative, PE1_REFERENCE)
+    alternate_remnant = alternate_landing.reads[len(BARCODE):len(BARCODE) + len(remnant)]
+    if alternate_landing.free5 or alternate_remnant != 'CAGC' or alternate_remnant == remnant:
+        raise ValueError('The alternate CWG adapter should preserve the second ApeKI remnant')
+    g.annotate(DetailView(
+        'cluster_reference', 'INFERRED — alternative barcode-side ApeKI end',
+        f'The second printed CWG species gives {alternate_remnant} after the same sample barcode; '
+        f'the main example gives {remnant}. The reference PE1 register is unchanged. Individual '
+        'fragment identities and native flow-cell chemistry remain open.',
+        state=alternative,
+    ))
     sequencing_process = (
         'Bentley et al. 2008, cited by Elshire et al., Fig. 1c; Elshire et al., Discussion'
     )

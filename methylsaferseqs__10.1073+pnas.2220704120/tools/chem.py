@@ -1,4 +1,5 @@
 """Published selected preparation; private partial molecular model, not a complete audit."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -306,13 +307,24 @@ def protocol_graph():
         'A WGS primer 2 copy can retain its ordered P7 and index regions while extending '
         'through the selected LA interval.',
     ).product('Selected WGS primer 2 daughter')
-    la_wgs_products = Scene()
-    la_wgs_products.strand('WGS2 daughter', list(reverse_copy),
-                           label='INFERRED — representative first WGS primer 2 copy')
+    forward_order = inventory_state('SourceWGSprimer1').strands['SourceWGSprimer1'].segs
+    forward_copy = PrimerExtension(
+        reverse_copy, Construct(forward_order), len(TRUSEQ_READ1),
+        'WGS primer 1 can bind the copied Read 1 arm and add its own P5 and index region.',
+    )
+    indexed_la = forward_copy.product('Representative dual-arm LA WGS copy')
+    la_wgs_products = Scene.duplex(
+        [replace(part, top='N' * len(part.top), bottom=None) if part.is_role_token() else part
+         for part in indexed_la],
+        label='INFERRED — representative dual-arm LA WGS amplicon')
     la_wgs_products.strand('other products', [role('Other WGS daughters, original templates and primers')],
                            label='Independent classes; exact occupancy and abundance unresolved')
     op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
        library_id='la_library',pcr_geometry=la_wgs_geometry,state=la_wgs_products)
+    g.annotate(DetailView(
+        'la_wgs_pcr', 'INFERRED — WGS primer 1 on the WGS primer 2 daughter',
+        forward_copy.statement + ' Both index members and the intervening junctions remain open.',
+        state=forward_copy.rows()))
     la=x
     g.annotate(DetailView(
         "lm_wgs_pcr", "LM-specific precursor limit",

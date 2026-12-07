@@ -196,9 +196,21 @@ def protocol_graph():
     tag_interior = remain.state.strands['central top'].segs[:-1]
     ligated_view = Scene.duplex(tag_interior, label='Selected AlfI tag duplex interior')
     ligated_view.note('top', 'Adapter arms, inverted caps and occupied junctions lie outside this view.')
+    selected_donor = duplexes[0].state.strands['long strand'].segs
+    ligated_view.strand(
+        'Conditional Adapter 1 seal',
+        [Segment('Source Adapter 1 long arm', LONG1, inferred=True),
+         Segment('Selected complementary NN member', selected_donor[-1].top, placeholder=True),
+         *remain.state.strands['central top'].segs],
+        label='INFERRED — one adapter 3′ end sealed to the tag 5′ end',
+    )
+    ligated_view.junction('Conditional Adapter 1 seal', 'Selected complementary NN member',
+                         tag_interior[0].name, 'Conditional adapter 3′ hydroxyl–tag 5′ phosphate seal')
+    ligated_view.note('Conditional Adapter 1 seal', 'One compatible NN member and one tag end are '
+                      'assumed. Neither the occupied partner backbone nor inverted cap bond is assigned.')
     ligated = g.product('ligated', 'Adapter-tag ligation mixture with a selected duplex interior',
                         K.MOLECULAR, state=ligated_view, inferred=True)
-    g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',
+    g.react('ligate','INFERRED — one AlfI adapter–tag seal during ligation at 16 °C for 1 h',
             S.LIGATION, ((remain,R.TEMPLATE), *((a,R.STRUCTURAL) for a in duplexes),
                          (ligase,R.CATALYST), (atp,R.STRUCTURAL), (buffer,R.CONDITION)),
             (ligated,), geometry=ligation_geometry(remain.state, tuple(stock.state for stock in duplexes)),

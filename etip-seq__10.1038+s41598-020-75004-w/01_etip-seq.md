@@ -87,3 +87,25 @@ The eTIPb ligation-ready view keeps the observed substrate class
 with opposing 3′ dA tails and shows the later sequencing adapter
 as a separate stock. The DNA 5′ end states, adapter ends and
 occupied bonds remain open.
+
+## Sequence evidence from the deposited rat library
+
+The study assigns DRA007479 to eTIPb. ENA identifies its run DRR155003
+as the eTIP-PES genomic library prepared from rat cerebellar granule
+cells on culture day 2. The paper describes paired 100-base reads and
+removes reads beginning with the internal ligation adapter during
+analysis. Both mates of the first 50,000 archived pairs contain
+101 bases, so the deposited span is recorded separately.
+
+🟢 An exact search for the predicted 38-base joining interval placed it
+at the start of 10,840 Read 1 records and 12,651 Read 2 records. An exact
+TruSeq-compatible Read 1 read-through sequence spanning 34 bases was
+present within 615 Read 1 records. These counts describe the checked subset.
+
+🟡 The amplified-library schematic shows the 33-base constant part of
+that read-through sequence as an inferred Read 1-side interval. The
+complete historical sequencing adapter oligos, attachment sites and
+sample indexes remain unassigned.
+
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7596052/) ·
+[ENA run DRR155003](https://www.ebi.ac.uk/ena/browser/view/DRR155003)

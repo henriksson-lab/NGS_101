@@ -162,6 +162,21 @@
       "oligo_scraper": "27hits/3files; source adapter whole-fixture checks and original precise CTCC/CAG component exemptions retained, no expanded exemption.",
       "verification": "13focusedPASS/private render/pairing0; not an absence audit.",
       "scope": "One published original within10min/three-original cap; operational subset only, no recursive chase or full-source review."
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native plant original GBS alternate barcode-side ApeKI readout",
+      "locations": "Elshire et al. Methods, Figure 1 and Discussion; supplementary Table S1; Bentley et al. main Figure 1 reference.",
+      "findings": "The alternative source CWG adapter produces the second compatible ApeKI remnant. The page derives the inferred alternate read-through of CAGC or CTGC after the same sample barcode without changing the PE1 register.",
+      "deferred": [
+        "Bentley delegated Supplementary Methods and actual flow-cell chemistry remain open. No reads were sampled before delegated source review.",
+        "No raw reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
+      "verification": "17 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
     }
   ],
   "implementation_review": {

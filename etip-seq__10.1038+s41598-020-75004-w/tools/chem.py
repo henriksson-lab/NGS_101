@@ -9,7 +9,8 @@ from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from illumina import TRIM_SEEN_IN_READ1
+from protocol_graph import DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
 TRUSEQ_LT_GUIDE = (
     'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012, '
@@ -59,10 +60,13 @@ def joined_adaptor_reference():
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
-def adapter_bearing_fragment(label, insert):
+def adapter_bearing_fragment(label, insert, *, read1_interval=False):
     """Regional library duplex with unassigned sequencing adapters."""
     scene = Scene()
     captured = tuple(insert)
+    if read1_interval:
+        captured += (Segment('Read-backed TruSeq-compatible Read 1 read-through interval',
+                             TRIM_SEEN_IN_READ1, inferred=True),)
     scene.strand('fragment', (
         Segment('left sequencing adaptor region', '[adaptor]', placeholder=True),
         *captured,
@@ -254,7 +258,8 @@ def preparation_graph(branch='b'):
                  ports=master+primers, kind=S.PCR, source=library_source,
                  product='Amplified copies of the retained joining-adaptor interval; parent biotin is not copied. '
                          'Exact copied ends remain open.',
-                 state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', copied_core),
+                 state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', copied_core,
+                                                read1_interval=True),
                  geometry=PCRGeometry.unavailable(
                      b.x.state, reason='The source describes paired-end adapter ligation before PCR. '
                                        'Exact adapter strands and primer-cocktail sites are open.'))
@@ -292,7 +297,21 @@ def preparation_graph(branch='b'):
                 ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((instrument.id, submit, lib.id), run_source)
-        g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':100,'Read 2':100},limitation='SourceHiSeq2000PE100; historicaladapter/index/wholeprimers/readlandingunassembled; UMI meaning not assigned in selected model. Mappingfilters computationalonly.'))
+        deposit = ()
+        limitation = ('The paper describes paired 100-base HiSeq 2000 reads. Exact '
+                      'stock, index acquisition and full sequencing-primer placement remain open.')
+        if branch == 'b':
+            deposit = (DepositedReadLayout(
+                'DRR155003', (('Read 1', 101), ('Read 2', 101)),
+                'https://www.ebi.ac.uk/ena/browser/view/DRR155003',
+            ),)
+            limitation += (' The two deposited mates have 101 bases in the sampled subset. The '
+                           'recurrent Read 1 read-through supports the inferred TruSeq-compatible '
+                           'interval in the amplified library. Aligning or removing reads with '
+                           'the internal adapter at their 5′ end is a computational operation.')
+        g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                      read_lengths={'Read 1': 100, 'Read 2': 100},
+                                      deposited_reads=deposit, limitation=limitation))
     if branch=='a':
         p1=g.product('p1','ActualTEST500-retainedbeadP1; mostlycovalentG, notpure',K.MOLECULAR);p2=g.product('p2','ActualTEST500releasedP2 includingTandresealedG, notpure',K.MOLECULAR)
         g.react('salt_fractionate','SourceTEST5004CphysicalP1/P2fractionation',S.CLEANUP,((b.x,R.TEMPLATE),b.inp('test500','ActualTEST500.5MNaCl')),(p1,p2))
@@ -425,7 +444,7 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
+    from protocol_views import assemble_page, deposited_read_layouts
     from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
@@ -434,7 +453,7 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
         info('Private preview. Source review and molecular verification are still open.'),
-        info('This preview follows the selected endogenous rat cerebellar granule neuron preparation. The paper reports HiSeq 2000 paired-end 100-base reads. Whole study adapter and primer assignments remain open.'),
+        info('This preview follows the selected endogenous rat cerebellar granule neuron preparation. The paper reports HiSeq 2000 paired-end 100-base reads. Matching DDBJ reads support the inferred Read 1 read-through interval. Exact adapter orders and primer assignments remain open.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
     ]
@@ -443,6 +462,7 @@ def render_page():
         parts.extend((
             '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
             workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            deposited_read_layouts(plan),
             unresolved_read_content_table(
                 plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
                 declared_only=True, read_uses=plan.read_uses,

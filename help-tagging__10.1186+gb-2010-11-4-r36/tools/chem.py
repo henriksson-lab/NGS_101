@@ -204,10 +204,18 @@ def graph_for_channel(channel='hpaii'):
     ntp = g.input('ivt_nucleotides', 'Kit ATP, CTP, GTP and UTP contributions',
                   K.MOLECULAR, source=ivt_source)
     buffer = g.input('ivt_buffer', 'Separate kit transcription buffer', K.CONDITION, source=ivt_source)
+    ivt_view = Scene()
+    ivt_view.strand('T7 RNA', (Segment('Upstream transcript start', '[start unassigned]', placeholder=True),
+                    Segment('Copied AE interval', AE1[-len(PE):].replace('T', 'U'), inferred=True),
+                    Segment('Transcribed restriction fragment', '[RNA tag]', placeholder=True)),
+                    label='INFERRED — released RNA carrying the AE interval')
+    for name in ('Selected joined AS2 backbone', 'Retained AS1'):
+        predecessor = x.state.strands[name]
+        ivt_view.strand(name, predecessor.segs, label='Retained DNA input; pairing outside this view')
     transcribed = g.product('ivt_product',
                             'AE-promoter-derived RNA with input DNA and reaction companions',
-                            K.MOLECULAR)
-    g.react('ivt', 'Transcribe the adapter-bearing DNA with MEGAshortscript T7',
+                            K.MOLECULAR, state=ivt_view)
+    g.react('ivt', 'INFERRED — T7 RNA copies the downstream AE interval',
             S.TRANSCRIPTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (ntp, R.STRUCTURAL),
                               (buffer, R.CONDITION)), (transcribed,), source=ivt_source)
     x = transcribed
@@ -221,14 +229,19 @@ def graph_for_channel(channel='hpaii'):
                  state=Construct([Segment('PE primer', PE)], name='Table S9 PE'),
                  source=pcr_source)
     cat = g.input('pcr_enzyme', 'PCR catalyst identity unassigned', K.CATALYST)
+    pcr_geometry = StrandPCRGeometry(
+        y.state, (PCRStrandContact('cDNA', pe.id, pe.state, len(PE)),),
+        'On the selected first-strand cDNA class, PE matches the copied AE interval. '
+        'AS-side RT initiation, the opposite PCR contact and the full amplicon remain open.')
+    founder, = pcr_geometry.bindings()
+    amplified = Scene()
+    amplified.strand('PE-founded DNA', founder.product().segments,
+                     label='INFERRED — selected DNA copy from the PE contact')
     z = g.product('pcr_product', 'New DNA copies and unresolved reaction companions',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=amplified)
     g.react('pcr', 'Amplify the first-strand cDNA with the Table S9 primers', S.PCR,
             ((y, R.TEMPLATE), (ps, R.STRUCTURAL), (pe, R.STRUCTURAL), (cat, R.CATALYST)),
-            (z,), geometry=StrandPCRGeometry(
-                y.state, (PCRStrandContact('cDNA', pe.id, pe.state, len(PE)),),
-                'On the selected first-strand cDNA class, PE matches the copied AE interval. '
-                'AS-side RT initiation, the opposite PCR contact and the full amplicon remain open.'),
+            (z,), geometry=pcr_geometry,
             source=pcr_source)
     g.declare_reviewed_scope((ps.id, pe.id, 'pcr'), pcr_source)
     x=cleanup(g,'qiaquick',z,'SourceQIAquickPCRcleanup')

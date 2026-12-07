@@ -3,10 +3,10 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -71,7 +71,7 @@ class B:
             'Selected bounded pass only.'))
         return graph
 
-from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
 P5TOP=TRUSEQ_READ1
 P5BOTTOM=revcomp(P5TOP[:-1])+'T'
 P7TOP=NEBNEXT_ARM_READ2+'ACT'
@@ -226,16 +226,26 @@ def protocol_graph():
             S.GENERIC, ((master_mix, R.TEMPLATE),), (enzyme, nucleotide),
             changes_molecule=False, source=pcr_source)
     g.declare_reviewed_scope((master_mix.id, 'pcr_mix_components'), pcr_source)
-    b.op('pcr', 'Amplify the retained aliquot with the Ultra II PCR reagents', S.PCR, (
-        b.stock('p5_pcr_primer', 'Universal primer at the P5 end', K.OLIGO, R.STRUCTURAL),
-        b.stock('p7_pcr_primers', 'Indexed primer pool at the P7 end', K.OLIGO, R.STRUCTURAL),
+    forward_primer = b.stock('p5_pcr_primer', 'Universal primer at the P5 end', K.OLIGO, R.STRUCTURAL)
+    p7_footprint = Construct([Segment('Reference P7 indexed-primer 3′ tract', TRUSEQ_READ2,
+                                      inferred=True)], name='Compatible P7 indexed-primer tract')
+    reverse_primer = b.stock('p7_pcr_primers', 'Indexed pool at P7; reference pairing tract only',
+                            K.OLIGO, R.STRUCTURAL, state=p7_footprint, inferred=True)
+    geometry = StrandPCRGeometry(
+        b.x.state, (PCRStrandContact('sealed strand', reverse_primer[0].id,
+                                    p7_footprint, len(p7_footprint)),),
+        'INFERRED — the standard P7 contact spans the custom adapter core and the '
+        'genomic-side dA across the selected covalent junction. The actual index stock '
+        'and opposite P5 contact remain unassigned.',
+    )
+    founder, = geometry.bindings()
+    amplified = Scene()
+    amplified.strand('P7-founded extension', founder.product().segments,
+                     label='INFERRED — one copy crossing the sheared-end junction')
+    b.op('pcr', 'INFERRED — local P7 contact in Ultra II enrichment', S.PCR, (
+        forward_primer, reverse_primer,
         (enzyme, R.CATALYST), (nucleotide, R.STRUCTURAL),
-    ), state=Scene.duplex([
-        Segment('Adapter-bearing amplified DNA; bases and ends unresolved', '[Adapter-bearing amplified DNA; bases and ends unresolved]', placeholder=True)
-    ], label='Paired amplified CC-seq DNA',
-        unpaired=("Adapter-bearing amplified DNA; bases and ends unresolved'",)), geometry=PCRGeometry.unavailable(
-        b.x.state, reason='The retained 15 μL P5-ligated stock enters the enrichment PCR. '
-        'The named P5/P7 primer roles do not resolve exact orders or founding footprints on that stock.'))
+    ), state=amplified, geometry=geometry)
     b.op('pcr_dilution', 'Dilute the amplified library with 50 μL of 10 mM Tris-HCl',
          S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)
     b.clean('pcr_clean', 'Isolate amplified DNA with AMPure XP at 84:100 beads to input '

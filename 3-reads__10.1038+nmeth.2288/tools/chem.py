@@ -367,17 +367,12 @@ def graph_for_direction(direction='reverse'):
     cycles = g.input('pcr_cycles', '12 Phusion PCR cycles in the associated Methods',
                      K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope((cycles.id,), pcr_source)
-    y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
-                  K.MOLECULAR, state=amplification_mixture)
     geometry = PCRGeometry.unavailable(
         first_strand,
         reason='The printed reverse RT primer complements the forward 3′ adapter including '
                'its terminal ddC base. The branch assignments of the actual RT products and '
                'their downstream PCR primer sites remain unresolved.',
     )
-    g.react('pcr', 'Amplify cDNA with Phusion for 12 cycles', S.PCR,
-            ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST),
-             (cycles, R.CONDITION)), (y,), geometry=geometry, source=pcr_source)
     retained_five_adapter = z.state.strands['selected ligation product'].segs[0]
     adapter_dna = retained_five_adapter.top.replace('U', 'T')
     if direction == 'reverse':
@@ -416,11 +411,34 @@ def graph_for_direction(direction='reverse'):
         reference_cdna, selected_primer, footprint,
         'The printed PCR primer pairs to the copied terminal adapter in this reference.',
     )
+    conditional_daughter = first_pcr_copy.product('One conditional PCR daughter')
+    for selected_state in (amplification_mixture, amplified_duplex):
+        selected_state.strand(
+            'conditional PCR daughter', [replace(part, inferred=True) for part in conditional_daughter],
+            label='INFERRED — one library-associated primer copy, full duplex unassigned',
+        )
+    y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
+                  K.MOLECULAR, state=amplification_mixture)
+    g.react('pcr', 'INFERRED — selected daughter within 12-cycle Phusion amplification',
+            S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST),
+                    (cycles, R.CONDITION)), (y,), geometry=geometry, source=pcr_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — printed PCR primer on a copied adapter reference',
         'This contact assumes that RT reached the 5′ adapter. The opposite PCR contact '
         'and assignment of the actual RT and PCR products remain open.',
         state=first_pcr_copy))
+    if direction == 'forward':
+        forward_contact = revcomp(landing.top)
+        if forward_contact in conditional_daughter.top():
+            raise ValueError('The forward-labelled reference now contains a full reciprocal P5 contact')
+        g.annotate(DetailView(
+            'pcr', 'INFERRED — limit of the forward-labelled primer reconstruction',
+            'The reverse PCR primer founds the shown daughter on the reference copy. '
+            'The full 3′ tract of the printed P5 forward PCR primer has no complementary '
+            'site in its known sequence. An unassigned insert is not evidence for the '
+            'missing adapter-side match. The complete historical primer pair remains open.',
+            state=conditional_daughter,
+        ))
     lib = g.product('library', 'Reported 3′READS DNA library with unassigned template sequence',
                     K.LIBRARY, state=amplified_duplex)
     g.react('identity', 'Identify the reported DNA library within the amplification mixture', S.GENERIC,
@@ -459,7 +477,10 @@ def graph_for_direction(direction='reverse'):
     g.add_source_item(SourceItem('published_methods', 'Final published Methods comparison',
                                  'https://doi.org/10.1038/nmeth.2288'))
     g.add_source_item(SourceItem('pending_rt', 'Actual branch-specific RT and PCR geometry',
-                                 'Published Supplementary Table 1; whole experimental assignments unresolved.'))
+                                 'Published Supplementary Table 1 supports one conditional founding copy '
+                                 'per route. The forward-labelled example lacks the listed P5 primer’s '
+                                 'full reciprocal contact in its known sequence. Actual RT stock, '
+                                 'opposite adapter/primer relation and full duplex remain unresolved.'))
     g.add_source_item(SourceItem('kit_manual', 'Historical Poly(A)Purist MAG preparation instructions',
                                  'PMC3560312 Methods and AM1922 manufacturer manual §§II.E–F.'))
     g.cover_source_item(SourceCoverage('kit_manual', 'modelled', 'resuspend_poly_a'))

@@ -316,8 +316,11 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},
         limitation='The published Methods specify 48–72 hours of MinION R9 direct RNA acquisition. ENA '
-                   'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. SRA '
-                   'labels their source as genomic. The model follows the Methods, which specify '
+                   'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. '
+                   'For example, the LC8 run ERR5758138 provides a submitted LC8.tar.gz '
+                   'archive and no standalone ENA FASTQ. A separate set of Illumina '
+                   'runs in the same project represents other assays. SRA labels the '
+                   'MinION library source as genomic. The Methods identify '
                    'RNA transcribed in vitro from captured DNA as the sequenced substrate. '
                    'After Guppy basecalling and quality filtering, the authors converted RNA '
                    'read strings for computational alignment. They first identified viewpoint '

@@ -101,6 +101,21 @@
         "Binding and read geometry for the exact NEBNext multiplex kit and loaded indexes."
       ],
       "verification": "Scoped self-test, private render and pairing."
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Natural HeLa genomic CLAPS selected amplification",
+      "locations": "Published CLAPS-seq PMC8643665 PCR Methods and Supplementary Table S1.",
+      "findings": "Carry both previously checked ends of the first-copy reference into the selected amplified DNA class. The universal primer arm now remains visible alongside the Extension Primer-derived terminal interval.",
+      "deferred": [
+        "No stock choice between E7335/E7600, acquired index, exact cycles or full reaction occupancy assigned. Paired deposited application reads cannot distinguish the two compatible indexing kits.",
+        "No raw reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
+      "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
     }
   ],
   "linked_information": {

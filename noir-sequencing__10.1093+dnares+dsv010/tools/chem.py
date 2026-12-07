@@ -45,7 +45,7 @@ def finish(g,x,readout):
 def render_page():
     graph = protocol_graph()
     _, indexed_copy = tk102u_copying_reference()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'<h2>Illumina preparation</h2>'+workflow_panel(workflow_from_protocol_graph(graph,'illumina_load_out'))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+panel(indexed_copy.rows(), caption=indexed_copy.statement)+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'<h2>Illumina preparation</h2>'+workflow_panel(workflow_from_protocol_graph(graph,'illumina_load_out'))+info(graph.sequencing['illumina_load_out'].limitation)+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+panel(indexed_copy.rows(), caption=indexed_copy.statement)+'</main>'
 
 
 from checks import Source,have
@@ -309,8 +309,13 @@ def protocol_graph():
             g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
                 read_uses={'Read 1': 'Group the TK102U reads by molecular barcode and apply the '
                                       'reported erroneous-tag cutoff before molecule counting.'},
-                limitation='Published MiSeq single-end acquisition. Actual read cycles, index '
-                           'acquisition and primer placement remain open.'))
+                limitation='Published MiSeq single-end acquisition. DDBJ DRA002833 links '
+                           'DRR027510, DRR027511, DRR027512 and DRR027513 to the 5, 10, '
+                           '20 and 40 ng Illumina inputs, respectively. Their mean '
+                           'deposited read lengths are about 139, 139, 140 and 141 '
+                           'bases. The 5 ng experiment metadata records a nominal '
+                           '150-base spot, distinct from the deposited mean. Technical '
+                           'index acquisition and exact primer placement remain open.'))
     dna=g.input('ds_dna','Independentsourceheteroduplexdouble-strand-labelvalidationexperiment;notallclinicalinput',K.MOLECULAR,primary=True)
     x=prepare(g,o,'ds',dna,'Ion')
     a=g.input('ds_t_pcr_a','SourceT_PCR_A',K.OLIGO,state=Construct([Segment('sourceprimer',ION_A_PRIMER)]))

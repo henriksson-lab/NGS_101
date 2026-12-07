@@ -73,3 +73,7 @@ The selected AlfI duplex interior stays visible through both PCR branches
 and through the preparative gel selection, elution and SOLiD handoff.
 The view leaves the complete primer-derived arms, occupied cap bonds
 and study index member open.
+
+### Inferred molecular continuity
+
+🟡 The selected compatible NN adaptor and tag can seal the Adapter 1 long-strand 3′ hydroxyl to the tag 5′ phosphate. The inferred copy is retained through the analytical/production split. Native cap and reciprocal seal, exact PCR branch mapping and SOLiD run mask remain open. The matched archive cannot identify cap chemistry or which PCR preparation was used.

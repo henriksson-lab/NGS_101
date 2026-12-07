@@ -264,6 +264,19 @@
       ],
       "oligo_scraper": "Reran scraper against the defining cached source bundle.",
       "verification": "Scoped build and model suite passed. Publication remains blocked."
+    },
+    {
+      "round": "2026-12-07-molecular-transition-post-12840",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "HeLa cDNA library primer source disagreement",
+      "locations": "Associated PMC10625715 Methods 211 and matched GSM6463599 construction record; prior linked method review.",
+      "findings": "Checked a 13-base 3′ contact for the GEO alternate RT primer against the printed ligated DNA adapter. Show the region and unpaired 5′ tail as a conditional geometry.",
+      "deferred": [
+        "Native ordered primer, final version-of-record procedure and exact historical indexing stock remain open. Raw reads deferred."
+      ],
+      "verification": "9 checks, private page build and pairing lint."
     }
   ],
   "lineage_candidates": [

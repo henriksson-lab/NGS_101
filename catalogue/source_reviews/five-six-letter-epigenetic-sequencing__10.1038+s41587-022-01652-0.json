@@ -104,6 +104,19 @@
         "Exact hairpin connection, physical outer ends, junction occupancy and i7 contacts."
       ],
       "verification": "Scoped self-test, canonical private preview, source review schema and pairing."
+    },
+    {
+      "round": "2026-12-07-molecular-transition-post-12840",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "NA12878 ordinary genomic end prep and carried UDI arms",
+      "locations": "PMC10567558 Methods line 193 end repair, A-tailing and printed adapter orders; previously reviewed ABclonal RK21624 section 6.",
+      "findings": "Draw the opposed 3′ dA ligation substrate. Retain regional copy views during processing and carry the candidate primer-derived ends and unassigned UDI windows into the library submitted for sequencing.",
+      "deferred": [
+        "Historical library kit materials, genomic 5′ groups, USER and final i7 geometry, and GSE208549 run identity remain open. Raw reads deferred pending applicable source review."
+      ],
+      "verification": "25 checks, private page build and pairing lint."
     }
   ],
   "independent_implementation_recheck": {

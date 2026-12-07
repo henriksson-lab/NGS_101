@@ -117,3 +117,7 @@ view and the primer already added to that tube. The ligation quality check
 keeps its allocated molecular view separately from the retained production
 stock. The source does not establish a molecular change during the quality
 check or specify the selected indexing oligos.
+
+### Inferred molecular continuity
+
+🟡 Carry both previously checked ends of the first-copy reference into the selected amplified DNA class. The universal primer arm now remains visible alongside the Extension Primer-derived terminal interval. No stock choice between E7335/E7600, acquired index, exact cycles or full reaction occupancy assigned. Paired deposited application reads cannot distinguish the two compatible indexing kits.

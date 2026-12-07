@@ -5,12 +5,13 @@ One protocol, two explicit preparation branches. No MASD constructor inheritance
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
+from endprep import EndPreparedDuplex, dA_tailed_scene
 
 TITLE='Five- and six-letter epigenetic sequencing'
 AUTHORITY='Published PMC10567558 main121/123/177–195/203; published SI Figure7 original p8/control and Tables1–3 identities; two originals. Selected80ng genomicDNA route; cfDNA/comparator preparations separate.'
@@ -21,13 +22,13 @@ UDI_GUIDE='https://abclonal-us.oss-us-east-1.aliyuncs.com/abclonal/Datasheet/NGS
 UDI_FAMILIES = {'i5': (P5, TRUSEQ_READ1), 'i7': (P7, TRUSEQ_READ2)}
 
 
-def udi_primer_segments(index):
+def udi_primer_segments(index, *, inferred=False):
     platform_arm, foot = UDI_FAMILIES[index]
     return [
-        Segment(index+' platform arm', platform_arm),
-        Segment(index+' ordered window', 'N'*8, placeholder=True,
+        Segment(index+' platform arm', platform_arm, inferred=inferred),
+        Segment(index+' ordered window', 'N'*8, placeholder=True, inferred=inferred,
                 feature=feature('five_six_letter.'+index, 'sample_index', 'unknown')),
-        Segment(index+' priming foot', foot),
+        Segment(index+' priming foot', foot, inferred=inferred),
     ]
 
 
@@ -76,7 +77,11 @@ def y_scene():
     sc.overhang('top','Y three prime T',polarity='3-prime',owner='adapter',text='Computed source adapter2 3prime T interface');return sc
 def local_geometry(adapter, substrate=None):
     sc=hairpin_scene()if adapter==1 else y_scene()
-    return AdapterLigationGeometry.known('cohesive',sc,substrate if substrate is not None else unknown_scene(),statement='Only source adapter local stem/3primeT is computed; source endprep/polymerase substrate and full sealed junction paths unassembled, not confirmed missing. Adapter1 candidate folding is inferred; no proved substrate compatibility or ligation yield.')
+    statement = ("The inferred hairpin has a 3′ dT compatible with the genomic 3′ dA. "
+                 "The inventory does not establish a full sealed product." if adapter == 1 else
+                 "The adapter has a 3′ dT. The retained local duplex leaves the receiving ends open.")
+    return AdapterLigationGeometry.known(
+        'cohesive', sc, substrate if substrate is not None else unknown_scene(), statement=statement)
 
 def graph_for_letters(letters=5):
     if letters not in(5,6):raise ValueError('Select source five- or six-letter branch')
@@ -93,17 +98,24 @@ def graph_for_letters(letters=5):
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically recovered DNA; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Source separated SPRI/workup fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically recovered DNA; recovery/carryover unassigned',K.MOLECULAR,state=x.state,inferred=x.inferred);w=g.product(key+'_waste','Source separated SPRI/workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Physical source workup; no complete purity/recovery inferred.');x=a
     def split(key,label,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
-        a=g.product(key+'_used',label,K.MOLECULAR);b=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,disp,rest));x=a
+        a=g.product(key+'_used',label,K.MOLECULAR,state=x.state,inferred=x.inferred);b=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,disp,rest));x=a
     op('sonicate','Source sonicate extractedgDNA to~250bp; cfDNA unfragmented route separate',S.FRAGMENTATION,(cond('sonicate_condition','Source mechanical sonication'),))
     spike=stock('spike_stock','Source1ul0.5ngul ground-truth spike stock for>=80ng input; selected composition/proportions of controls unassigned',K.MOLECULAR,R.SPIKE_IN,{'scope':'Source185–193 describes synthetic5hmC/pUC19/lambda controls; no all-controls-in-every-sample assertion'})
     op('spike','Source add ground-truth spike before endprep',S.GENERIC,(spike,))
-    op('endprep','Source3.5ulEndPrepbuffer+1.5ulenzymemix E7647;20C30min65C30min',S.END_REPAIR,(stock('endprep_enz','Source NEB E7647 EndPrep enzyme mix'),cond('endprep_condition','Source stated buffer/time; detailed historical chemistry/ends unassembled')))
+    genomic = Construct([Segment('Selected sheared genomic DNA', 'XXXXXXXX', placeholder=True)])
+    first_ligation_input = dA_tailed_scene(
+        EndPreparedDuplex(genomic, five_prime_phosphates=(None, None), overhang_inferred=True),
+        label='Representative end-repaired DNA with opposed 3′ dA ends')
+    op('endprep', 'INFERRED — draw the end-repaired and dA-tailed genomic substrate',
+       S.END_REPAIR, (stock('endprep_enz', 'NEB End Prep Enzyme Mix, E7647'),
+                      cond('endprep_condition', 'End repair and A-tailing reported in Methods')),
+       state=first_ligation_input, inferred=True)
     hp=stock('adapter1','Source3.75ul adapter1 hairpin stock; allC5mC and deoxyU',K.ADAPTER,R.STRUCTURAL,hairpin_fold(),hairpin_scene())
-    op('ligate1','Source3.75ul adapter1+0.5ulenhancer+15ulligationmastermix E7647,20C15min',S.LIGATION,(hp,stock('ligase1','Source first fresh E7647 ligation master mix'),cond('ligation1_condition','Source enhancer/ligation temperature')),geometry=local_geometry(1))
+    op('ligate1','Source3.75ul adapter1+0.5ulenhancer+15ulligationmastermix E7647,20C15min',S.LIGATION,(hp,stock('ligase1','Source first fresh E7647 ligation master mix'),cond('ligation1_condition','Source enhancer/ligation temperature')),geometry=local_geometry(1, x.state))
     clean('ligate1_clean','Source SPRI after first ligation; elute23.75ul')
     op('user','Source23.75ulDNA+3ul10xrCutSmart+3.25ulUSER37C30min; source deoxyU in paired stem, not generic loop-opening recipe',S.DIGESTION,(stock('user_enzyme','Source USER'),cond('user_condition','Source rCutSmart buffer')),product='Source USER-processed hairpin-linked DNA classes and cleavage fragments; exact strand separation/new end/genomic junction paths unassembled, not assumed ideal full opening')
     clean('user_clean','Source SPRI after USER; elute12ul')
@@ -134,32 +146,49 @@ def graph_for_letters(letters=5):
     adapted_interval = Scene.duplex(x.state.strands['top'].segs,
                                      label='Selected paired interior after Y-adapter ligation')
     adapted_interval.note('top', 'The newly attached outer adapter and sealed termini are outside this view.')
+    def copy_intervals(*, conversion=False):
+        view = Scene()
+        for name, description in (('top', 'Original DNA interval'), ('bottom', 'Newly copied DNA interval')):
+            view.strand(name, adapted_interval.strands[name].segs, label=description)
+        view.note('top', 'Local strand intervals. Hairpin connectivity and outer junctions are outside the view.')
+        if conversion:
+            view.note('bottom', 'Represented as separate intervals. Converted bases and pairing are unassigned.')
+        return view
+
     op('ligate2','Source2.5ul ready adapter2+0.5ulenhancer+15ulligationmix+12ulwater20C15min',S.LIGATION,(ya,stock('ligase2','Source fresh second ligation master mix'),cond('ligation2_condition','Source stated ligation programme')),geometry=local_geometry(2, x.state), state=adapted_interval, inferred=True)
     clean('ligate2_clean','Source SPRI after second ligation; five-letter elute30ul; six-letter source uses15ulDNA forDNMT5')
     if letters==6:
         split('dnmt_aliquot','Source15ulDNA into DNMT5 reaction','Untransferred second-ligation eluate; exact amount/fate unassigned')
-        op('dnmt5','Source15ulDNA+3.95water+0.75ul100mMATP+1.5ul100mMMgCl2+0.4ulSAM+6ul5xbuffer+2.4ulDNMT5,37C3h',S.CHEMICAL_CONVERSION,(stock('dnmt5_enzyme','Source DNMT5'),stock('dnmt5_sam','Source SAM methyl donor',K.MOLECULAR,R.STRUCTURAL),cond('dnmt5_condition','Source5xbuffer250mMTris8/10mMDTT and ATP/Mg')),product='Source DNMT5 methyl-copying mixture after early5hmC glucosylation; unconverted species/free reagents retained')
-        op('dnmt_bridge','Source post-DNMT5 preparation to30ul protection input; transfer/cleanup bookkeeping unassembled, no invented SPRI or perfect enzyme removal',S.MAGIC)
-    op('protect','Source30ulDNA+10ulTET2 5xsupplement+1ulUDPglucose+1ulT4BGT+1ul100mMDTT+2ulTET2+5ulfresh1:1250dilution500mMFeSO4,37C60min',S.CHEMICAL_CONVERSION,(stock('tet2','Source TET2'),stock('protect_bgt','Source fresh protection-stage T4BGT'),stock('protect_udp','Source protection-stage UDPglucose',K.MOLECULAR,R.STRUCTURAL),cond('protection_condition','Source5xsupplement10mMalphaKG/0.25MTris8/10mMATP; fresh iron dilution retained literally')),product='Source oxidized/glucosylated protected cytosine derivatives and residual substrates; no complete protection yield assumed')
+        op('dnmt5','Source15ulDNA+3.95water+0.75ul100mMATP+1.5ul100mMMgCl2+0.4ulSAM+6ul5xbuffer+2.4ulDNMT5,37C3h',S.CHEMICAL_CONVERSION,(stock('dnmt5_enzyme','Source DNMT5'),stock('dnmt5_sam','Source SAM methyl donor',K.MOLECULAR,R.STRUCTURAL),cond('dnmt5_condition','Source5xbuffer250mMTris8/10mMDTT and ATP/Mg')),product='Source DNMT5 methyl-copying mixture after early5hmC glucosylation; unconverted species/free reagents retained', state=adapted_interval, inferred=True)
+        op('dnmt_bridge','Source post-DNMT5 preparation to30ul protection input; transfer/cleanup bookkeeping unassembled, no invented SPRI or perfect enzyme removal',S.MAGIC, state=x.state, inferred=True)
+    op('protect','Source30ulDNA+10ulTET2 5xsupplement+1ulUDPglucose+1ulT4BGT+1ul100mMDTT+2ulTET2+5ulfresh1:1250dilution500mMFeSO4,37C60min',S.CHEMICAL_CONVERSION,(stock('tet2','Source TET2'),stock('protect_bgt','Source fresh protection-stage T4BGT'),stock('protect_udp','Source protection-stage UDPglucose',K.MOLECULAR,R.STRUCTURAL),cond('protection_condition','Source5xsupplement10mMalphaKG/0.25MTris8/10mMATP; fresh iron dilution retained literally')),product='Source oxidized/glucosylated protected cytosine derivatives and residual substrates; no complete protection yield assumed', state=copy_intervals(), inferred=True)
     clean('protect_clean','Source SPRI after protection; elute31ul')
-    op('deaminate','Source31ulDNA+12.75water+17.5ul4xbuffer+1.75ul100mMATP+3.5ul100mMMgCl2+2ulA3A+2.5ulUvrD,37C1.5h',S.CHEMICAL_CONVERSION,(stock('apobec','Source APOBEC-A3A'),stock('uvrd','Source UvrD helicase'),cond('deam_condition','Source4xbuffer200mMBisTris6.1/0.4percentTween stock')),product='Source C-to-U and protected original/copy strand classes with residual unprocessed DNA; chemicalU is distinct from PCR-reportedT')
+    op('deaminate','Source31ulDNA+12.75water+17.5ul4xbuffer+1.75ul100mMATP+3.5ul100mMMgCl2+2ulA3A+2.5ulUvrD,37C1.5h',S.CHEMICAL_CONVERSION,(stock('apobec','Source APOBEC-A3A'),stock('uvrd','Source UvrD helicase'),cond('deam_condition','Source4xbuffer200mMBisTris6.1/0.4percentTween stock')),product='Source C-to-U and protected original/copy strand classes with residual unprocessed DNA; chemicalU is distinct from PCR-reportedT', state=copy_intervals(conversion=True), inferred=True)
     clean('deam_clean','Source SPRI after deamination; elute20ul')
     pair=g.input('udi_pair','Source 5 µl ABclonal RK21624 Set A UDI primer pair; selected member unassigned',K.OLIGO,chemical_state={'identifier_role':'unique dual sample indexes','sequence_status':'Vendor-documented family bodies with unassigned 8-base study indexes'})
     forward=g.product('udi_forward','i5 primer component of the supplied pair',K.OLIGO,state=udi_primer_scene('i5'));reverse=g.product('udi_reverse','i7 primer component of the supplied pair',K.OLIGO,state=udi_primer_scene('i7'))
     g.react('udi_components','Represent two co-supplied primer components of ONE stock, no physical split or extra additions',S.GENERIC,((pair,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
-    op('pcr','Source20ulDNA+5ulUDIprimerpair+25ul2xKAPAHiFiU+KK2802;98C30s,6x98C10s/62C30s/65C60s,65C5min for80nggDNA',S.PCR,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),stock('pcr_kapa','Source KAPA HiFi UracilPlus master mix')),product='Source amplified original/copy-encoded products and off-products; source six-cycle80ng route, cfDNA7/8cycles separate',geometry=indexing_geometry())
+    indexed_view = Scene.duplex([
+        *udi_primer_segments('i5', inferred=True),
+        Segment('Original and copy in the sequenced fragment', 'XXXXXXXX', placeholder=True),
+        *complement_segments(udi_primer_segments('i7', inferred=True)),
+    ], label='INFERRED — possible primer-derived library arms')
+    indexed_view.note('top', 'The primer-derived arms bound an unassigned insert. '
+                      'The reference assigns neither actual study indexes nor both precursor junctions.')
+    op('pcr','INFERRED — index PCR. Source20ulDNA+5ulUDIprimerpair+25ul2xKAPAHiFiU+KK2802;98C30s,6x98C10s/62C30s/65C60s,65C5min for80nggDNA',S.PCR,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),stock('pcr_kapa','Source KAPA HiFi UracilPlus master mix')),product='Source amplified original/copy-encoded products and off-products; source six-cycle80ng route, cfDNA7/8cycles separate',geometry=indexing_geometry(), state=indexed_view, inferred=True)
     clean('pcr_clean','Source SPRI after PCR; elute15ul10mMTris8')
     split('tapestation','Production library retained','Source TapeStationD5000 QC aliquot, allocation unassigned',Disposition.QC)
-    op('dilute','Source dilute library1.2–1.8nM forNovaSeqS4; pool allocation unassigned',S.GENERIC,(cond('loading_condition','Source NovaSeqS4 loading preparation'),))
+    op('dilute','Source dilute library1.2–1.8nM forNovaSeqS4; pool allocation unassigned',S.GENERIC,(cond('loading_condition','Source NovaSeqS4 loading preparation'),),
+       state=x.state, inferred=True)
     phix = g.input('phix_stock', 'Illumina FC-110-3001 PhiX loading control', K.LIBRARY, primary=True)
-    lib = g.product('library', 'Diluted converted NovaSeq S4 library with PhiX control', K.LIBRARY)
+    lib = g.product('library', 'Diluted converted NovaSeq S4 library with PhiX control', K.LIBRARY, state=x.state, inferred=True)
     g.react('phix', 'Combine the diluted converted library with 8% PhiX', S.POOL,
             ((x,R.TEMPLATE),(phix,R.TEMPLATE)),(lib,))
     sequencing_source = 'Published PMC10567558 Methods, Sequencing, line 203'
     instrument = g.input('novaseq_s4', 'Illumina NovaSeq, S4 Standard workflow',
                          K.CONDITION, source=sequencing_source)
     submitted = g.product('submitted_library', 'Library and PhiX at sequencing submission',
-                           K.LIBRARY, state=lib.state)
+                           K.LIBRARY, state=lib.state, inferred=lib.inferred)
     g.react('submit_library', 'Submit the library and PhiX to the NovaSeq S4',
             S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=sequencing_source)

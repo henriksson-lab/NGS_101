@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Scene, Segment, complement_segments, revcomp
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 
@@ -449,8 +449,19 @@ def protocol_graph():
                              K.CATALYST, source=tail_measurement_source)
     sbs_nucleotides = g.input('insert_sbs_nucleotides', 'Sequencing nucleotides; formulation unassigned',
                               K.MOLECULAR, source=tail_measurement_source)
-    sequenced = g.product('flowcell_after_sbs', 'Flow cell after 36 cycles of insert SBS; new insert-copy bases unassembled',
-                          K.MOLECULAR, state=acquired.state)
+    template = acquired.state.strands['cluster template'].segs
+    extended_primer = acquired.state.strands['priming strand'].segs
+    insert_copy, = complement_segments(template[:1])
+    sbs_view = Scene()
+    sbs_view.strand('cluster template', template,
+                    label='INFERRED — the same representative cluster strand')
+    sbs_view.anneal('priming strand', [*extended_primer, insert_copy], to='cluster template',
+                    pair=(extended_primer[0].name, template[-1].name),
+                    label='INFERRED — the tail-extended primer after insert synthesis')
+    sbs_view.note('priming strand', 'The copied insert window is schematic. The source '
+                  'reports 36 SBS cycles and leaves actual insert bases unassigned.')
+    sequenced = g.product('flowcell_after_sbs', 'Flow cell after 36 cycles of insert SBS',
+                          K.MOLECULAR, state=sbs_view, inferred=True)
     g.react('sequence_insert', 'Acquire the insert read by sequencing by synthesis',
             S.EXTENSION, ((acquired, R.TEMPLATE), (optics, R.CONDITION),
                           (sbs_polymerase, R.CATALYST), (sbs_nucleotides, R.STRUCTURAL)),

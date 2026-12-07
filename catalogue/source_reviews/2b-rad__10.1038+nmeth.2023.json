@@ -116,6 +116,21 @@
         "Exact SOLiD cap bonds and loaded primers, full adapter order and sample-specific barcode and cycle mask."
       ],
       "verification": "Scoped harness, fresh preview, source review structure, and pairing."
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Arabidopsis AlfI SOLiD adapter seal",
+      "locations": "Wang et al. published Online Methods and Supplementary Methods SOLiD Ligation and Appendix 1.",
+      "findings": "The selected compatible NN adaptor and tag can seal the Adapter 1 long-strand 3′ hydroxyl to the tag 5′ phosphate. The inferred copy is retained through the analytical/production split.",
+      "deferred": [
+        "Native cap and reciprocal seal, exact PCR branch mapping and SOLiD run mask remain open. The matched archive cannot identify cap chemistry or which PCR preparation was used.",
+        "No raw reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
+      "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
     }
   ],
   "source_transcription_review": {

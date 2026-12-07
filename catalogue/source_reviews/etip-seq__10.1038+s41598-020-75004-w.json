@@ -63,6 +63,16 @@
         "finding": "The named vendor-product family comparator supports a single terminal 3′ dA at each eligible blunt duplex end. The later edition does not identify the study’s actual kit lot, reaction proportions, or annealed printing. Retain the distinct published eTIPa TruSeq LT route."
       },
       "pass_2": null
+    },
+    {
+      "id": "beckman_ampure_pcr_cleanup",
+      "role": "vendor",
+      "locator": "https://www.beckman.com/reagents/genomic/cleanup-and-size-selection/pcr/ampure-xp-protocol",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "AMPure XP PCR Cleanup, 96-well procedure, steps 2–9. Source documents binding, wash, elution and transfer. Study-specific bead ratio and elution volume remain unassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -152,6 +162,19 @@
         "Historical sequencing adapter stock and exact occupied terminal bonds remain open."
       ],
       "verification": "Protocol suite, preview tests, chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "2026-12-07-molecular-transition-post-12840",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Rat eTIPb joining and external adapter read-through",
+      "locations": "Published JATS 174–176/190; Beckman AMPure XP PCR cleanup; previously checked Sano 2008 and NEB dA-prep; ENA DRA007479/DRX145681/DRR155003.",
+      "findings": "First 50,000 101-base pairs show the predicted joined interval from the first base in 10,840 Read 1 and 12,651 Read 2 records. A 34-base TruSeq-compatible motif occurred in 615 Read 1 records. Draw the constant 33-base interval in the amplified reference and distinguish publication 100-base setting from deposited spans.",
+      "deferred": [
+        "Exact outer adapter orders, attachment sites, index acquisition and native PCR footprints remain open."
+      ],
+      "verification": "27 checks, private page build and pairing lint."
     }
   ],
   "linked_information": {

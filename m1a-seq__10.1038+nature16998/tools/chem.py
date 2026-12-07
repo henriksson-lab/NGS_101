@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
@@ -288,8 +288,12 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                             label='INFERRED — duplex from sequential comparator copies',
                             unpaired=tuple(part.name + "'" for part in expected_product
                                            if part.is_role_token()))
-    amplified = g.product('enriched_cdna', 'Representative PCR product with the comparator primer arms',
-                          K.MOLECULAR, state=amplicon, inferred=True)
+    amplification_mix = MolecularState(
+        'Conditional amplicon and original opened-adapter precursor before cleanup',
+        tuple(amplicon.rows()) + tuple(precursor.state.rows()),
+    )
+    amplified = g.product('enriched_cdna', 'Conditional PCR products and residual original substrates',
+                          K.MOLECULAR, state=amplification_mix, inferred=True)
     g.react('library_prep', 'INFERRED — enrich adapter-bearing cDNA with the comparator PCR primers',
             S.PCR, ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (enzyme, R.CATALYST)), (amplified,),

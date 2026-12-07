@@ -105,6 +105,21 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks; private build and pairing lint; visible sequence passes; publication graph remains blocked"
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Natural host HpaII/MspI AE-derived IVT and PE founder",
+      "locations": "Published HELP-tagging Methods Sample preparation and Illumina library preparation, Table S9, and previously reviewed AM1354 1354M Rev E IVT kit scope.",
+      "findings": "The post-promoter AE-derived RNA sequence is shown with physical U separately from retained original DNA. The inferred PE-founded DNA now stays visible through cleanup and the library handoff in both source channels.",
+      "deferred": [
+        "Exact T7 start, AS-side initiation and full library contacts remain unresolved. Historical cDNA-kit scope must be checked before raw read sampling.",
+        "No raw reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
+      "verification": "12 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
     }
   ],
   "independent_implementation_review": {
