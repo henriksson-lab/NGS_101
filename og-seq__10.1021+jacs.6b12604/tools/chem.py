@@ -154,11 +154,15 @@ def swift_library(g, template):
                      K.CONDITION, source=KIT_SOURCE)
     diluent = g.input('ligation_te', 'Low-EDTA TE in the ligation mix',
                       K.CONDITION, source=KIT_SOURCE)
+    ligation_program = g.input('ligation_program', '25 °C for 15 minutes, then hold at 4 °C',
+                               K.CONDITION, source=KIT_SOURCE)
+    g.declare_reviewed_scope((ligation_program.id,), KIT_SOURCE + '; Ligation, p. 8')
     ligated = g.product('ligate_second_product', 'DNA bearing both truncated adapter regions',
                         K.MOLECULAR, state=_extension_duplex(ligated=True, incoming=ready.state))
     g.react('ligate_second', 'Guide reference — add the ligation mix to the retained extension eluate',
             S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
-                         (buffer, R.CONDITION), (diluent, R.CONDITION)), (ligated,),
+                         (buffer, R.CONDITION), (diluent, R.CONDITION),
+                         (ligation_program, R.CONDITION)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
                 'Swift Protocol Overview places the second truncated adapter at the recovered '
                 'strand’s 5′ end. The extension daughter facilitates ligation and remains '

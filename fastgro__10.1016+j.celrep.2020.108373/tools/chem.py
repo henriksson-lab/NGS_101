@@ -198,9 +198,20 @@ def protocol_graph():
                              (role('Study oligo order and physical termini unassigned'),))
     adapter = g.input('kit_adapter', 'Adapter stock used with the named E7760S library kit',
                       K.ADAPTER, state=adapter_stock, source=adapter_source)
+    dilution_source = finish_source + '; §4.6.1–2 optional preparation of the working adaptor'
+    adaptor_buffer = g.input('kit_adapter_dilution_buffer', 'NEBNext Adaptor Dilution Buffer',
+                             K.CONDITION, inferred=True, source=dilution_source)
+    working_adapter = g.product('kit_working_adapter', 'Kit-family working adaptor for ligation',
+                                K.ADAPTER, state=adapter.state, inferred=True)
+    g.react('kit_prepare_adapter', 'INFERRED — prepare the working adaptor for ligation',
+            S.GENERIC, ((adapter,R.TEMPLATE),(adaptor_buffer,R.CONDITION)), (working_adapter,),
+            changes_molecule=False,source=dilution_source,
+            reason='The guide sets adaptor dilution by input amount. Exact study dilution and '
+                   'historical stock remain unassigned.')
+    g.declare_reviewed_scope((adaptor_buffer.id,'kit_prepare_adapter'),dilution_source)
     retained_substrate = b.x.state
     b.op('kit_ligate', 'INFERRED — ligate the directional library adapter', S.LIGATION,
-         inputs=((adapter, R.STRUCTURAL),
+         inputs=((working_adapter, R.STRUCTURAL),
                  b.stock('kit_ligation_mix', 'Ultra II Ligation Master Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_ligation_enhancer', 'NEBNext Ligation Enhancer')),
          product='Reference duplex showing a representative kit-family hairpin junction',
@@ -210,7 +221,7 @@ def protocol_graph():
              'includes a hairpin adapter with a 3′ dT in both index sets. The current '
              'manual supplies a conditional contact; the actual historical stock and '
              'occupied junctions remain open.',
-             retained_substrate, adapter.state),
+             retained_substrate, working_adapter.state),
          source=finish_source)
     contact_view = deepcopy(retained_substrate)
     tip = Segment('Comparator 3′ dT', NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True)

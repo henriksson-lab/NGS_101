@@ -398,15 +398,38 @@ def _chia_graph(spec):
     cleanup_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.3"
     cleanup_beads = graph.input("post_ligation_beads", "Guide SPRIselect cleanup",
                                 MaterialKind.SELECTION, inferred=True, source=cleanup_guide)
-    recovered_ligation = graph.product("post_ligation_eluate", "Recovered adapter-ligated DNA",
-                                       MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
-    cleanup_waste = graph.product("post_ligation_waste", "Removed SPRI fractions",
+    bound_ligation = graph.product("post_ligation_bound", "Ligated DNA retained on SPRIselect beads",
+                                   MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    cleanup_waste = graph.product("post_ligation_waste", "Removed SPRI binding supernatant",
                                   MaterialKind.WASTE)
-    graph.react("post_ligation_cleanup", "INFERRED — recover adapter-ligated DNA by SPRIselect",
+    graph.react("post_ligation_cleanup", "INFERRED — capture adapter-ligated DNA on SPRIselect",
                 StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
-                (recovered_ligation, cleanup_waste), changes_molecule=False, source=cleanup_guide)
-    graph.discard(cleanup_waste, "Guide workup physically removes the supernatant and washes.")
-    reviewed.extend(("post_ligation_beads", "post_ligation_cleanup"))
+                (bound_ligation, cleanup_waste), changes_molecule=False, source=cleanup_guide)
+    graph.discard(cleanup_waste, "The guide removes the binding supernatant.")
+    cleanup_ethanol = graph.input("post_ligation_ethanol", "Guide 80% ethanol washes",
+                                  MaterialKind.CONDITION, inferred=True, source=cleanup_guide)
+    washed_ligation = graph.product("post_ligation_washed", "Washed bead-retained ligated DNA",
+                                    MaterialKind.MOLECULAR, state=bound_ligation.state, inferred=True)
+    separated_washes = graph.product("post_ligation_washes", "Removed ethanol washes",
+                                     MaterialKind.WASTE)
+    graph.react("wash_post_ligation_beads", "INFERRED — wash the retained pellet twice",
+                StepKind.CLEANUP, ((bound_ligation, InputRole.TEMPLATE),
+                                   (cleanup_ethanol, InputRole.CONDITION)),
+                (washed_ligation, separated_washes), changes_molecule=False, source=cleanup_guide)
+    graph.discard(separated_washes, "The guide separates the ethanol washes.")
+    cleanup_eb = graph.input("post_ligation_eb", "Guide 40 µL Buffer EB",
+                             MaterialKind.CONDITION, inferred=True, source=cleanup_guide)
+    recovered_ligation = graph.product("post_ligation_eluate", "Recovered adapter-ligated DNA",
+                                       MaterialKind.MOLECULAR, state=washed_ligation.state, inferred=True)
+    spent_beads = graph.product("post_ligation_spent_beads", "Beads left after eluate transfer",
+                               MaterialKind.WASTE)
+    graph.react("elute_post_ligation_dna", "INFERRED — elute the retained ligation product into EB",
+                StepKind.CLEANUP, ((washed_ligation, InputRole.TEMPLATE),
+                                   (cleanup_eb, InputRole.CONDITION)),
+                (recovered_ligation, spent_beads), changes_molecule=False, source=cleanup_guide)
+    graph.discard(spent_beads, "The guide transfers the clarified eluate to a new tube.")
+    reviewed.extend(("post_ligation_beads", "post_ligation_cleanup", cleanup_ethanol.id,
+                     "wash_post_ligation_beads", cleanup_eb.id, "elute_post_ligation_dna"))
     amplified = _finish_pcr(graph, recovered_ligation, spec, "library", reviewed,
                             "INFERRED — Sample Index PCR; compatible final arms shown")
     size_condition = graph.input("size_condition", "post-PCR size selection around 600 bp", MaterialKind.SELECTION)

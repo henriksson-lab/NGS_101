@@ -507,10 +507,6 @@ def protocol_graph():
                      "101-791-800 v02, Fig. 2 and p. 11, same-kit comparator")
     pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",
                             MaterialKind.CATALYST, source=pacbio_source)
-    cdna_interior = Scene.duplex(
-        list(pacbio_input.state), label="Retained LA-PCR duplex interval",
-    )
-    cdna_interior.note("top", "Internal view. Physical ends and any attached hairpins lie outside the drawing.")
     tailed_cdna = dA_tailed_scene(
         EndPreparedDuplex(pacbio_input.state, five_prime_phosphate=None, overhang_inferred=True),
         label="INFERRED — same-kit amplicon reference with opposing 3′ dA ends")
@@ -530,6 +526,12 @@ def protocol_graph():
                        MaterialKind.ADAPTER, state=hairpin_view, source=pacbio_source)
     pacbio_ligase = g.input("pacbio_ligase", "Express Template Prep 2.0 ligation reagents",
                             MaterialKind.CATALYST, source=pacbio_source)
+    *retained_interval, _ = prepared.state.strands["top"].segs
+    cdna_interior = Scene.duplex(retained_interval,
+                                   label="Retained cDNA interval within the SMRTbell class")
+    cdna_interior.note("top", "The end-prepared substrate supplies the paired interior. "
+                       "The conditional terminal dA residues, hairpins and sealed nicks are unassigned "
+                       "in this library view.")
     smrtbell = g.product("pacbio_library", "CapTrap cDNA in the closed SMRTbell library class",
                          MaterialKind.LIBRARY, state=cdna_interior,
                          inferred=True, source=pacbio_source)

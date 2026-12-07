@@ -112,14 +112,18 @@ def three_prime_ligation_product(substrate, *, primed=False, five_prime=False):
         sc.ligation_end('downstream ligated fragment', downstream.segs[0].name,
                         kind='single-strand', polarity='5-prime', owner='substrate',
                         text='N+1 RNA 5′ phosphate retained from cleavage')
-    sc.strand('possible excess 3′ adapter', [
-        role('Unincorporated 3′ adaptor and any associated primer; occupancy unassigned'),
-    ], label='Separate reaction companion')
+    excess = replace(adapter, name='Free 3′ adapter family reference')
+    sc.strand('possible excess 3′ adapter', [excess], mod5='rApp', mod3='NH₂',
+              label='INFERRED — unligated adapter from the same reaction')
     if primed:
         primer = Segment('SR RT primer family reference', SR_RT_PRIMER, inferred=True)
         sc.anneal('SR RT primer', [primer], to='ligated fragment', pair=(primer.name, adapter.name))
         sc.anneal('downstream SR RT primer', [primer], to='downstream ligated fragment',
                   pair=(primer.name, adapter.name))
+        sc.anneal('excess SR RT primer', [primer], to='possible excess 3′ adapter',
+                  pair=(primer.name, excess.name), label='Conditional excess adapter blocked by RT primer')
+        sc.note('possible excess 3′ adapter', 'The kit-family guide describes this duplex as '
+                'ineligible for subsequent 5′ adapter ligation. No complete depletion is assigned.')
     return sc
 
 

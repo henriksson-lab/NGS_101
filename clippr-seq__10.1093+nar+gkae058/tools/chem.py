@@ -54,7 +54,7 @@ def _finish(g,x,prefix,ng):
  ligase = g.product(prefix + '_kit_ligase', 'Reference 10× Ligation Enzyme Mix', K.CATALYST, inferred=True)
  rt = g.product(prefix + '_kit_rt', 'Reference SuperScript IV RT mix', K.CATALYST, inferred=True)
  ligation_buffer = g.product(prefix + '_kit_ligation_buffer', 'Reference 2× Ligation Buffer',
-                             K.CONDITION, inferred=True)
+                             K.MOLECULAR, inferred=True)
  rt_buffer = g.product(prefix + '_kit_rt_buffer', 'Reference RT buffer',
                        K.CONDITION, inferred=True)
  index_mix = g.product(prefix + '_kit_index_mix', 'Reference Index Primer Mix', K.MOLECULAR, inferred=True)
@@ -97,6 +97,21 @@ def _finish(g,x,prefix,ng):
          S.HYBRIDIZATION, ((b.x, R.TEMPLATE), (adapter, R.STRUCTURAL)),
          (hybrid, carried_adapters), source=vendor)
  b.x = hybrid
+ ligation_mix_source = 'Thermo Fisher Collibri MAN0017583 Rev D.0, ligation master mix steps 4–5'
+ ligation_mix = g.product(prefix + '_ligation_master_mix', 'Prepared reference ligation master mix',
+                          K.MOLECULAR, inferred=True)
+ g.react(prefix + '_prepare_ligation_mix', 'INFERRED — prepare reference ligation master mix',
+         S.GENERIC, ((ligation_buffer,R.TEMPLATE),(ligase,R.CATALYST)),(ligation_mix,),changes_molecule=False,
+         source=ligation_mix_source)
+ carried_ligase = g.product(prefix + '_ligation_master_mix_enzyme', 'Ligase in the prepared mixture',
+                            K.CATALYST, inferred=True)
+ carried_buffer = g.product(prefix + '_ligation_master_mix_buffer', 'Buffer in the prepared mixture',
+                            K.CONDITION, inferred=True)
+ g.react(prefix + '_ligation_mix_inventory', 'Identify the buffer and ligase carried in the reference mix',
+         S.GENERIC, ((ligation_mix,R.TEMPLATE),),(carried_ligase,carried_buffer),changes_molecule=False,
+         source=ligation_mix_source)
+ g.declare_reviewed_scope((prefix + '_prepare_ligation_mix',prefix + '_ligation_mix_inventory'),
+                          ligation_mix_source)
  ligated_rna = Scene()
  retained_rna = hybrid.state.strands['kit-reference RNA'].segs
  five_helper = role('5′ helper-adaptor region', inferred=True)
@@ -112,7 +127,7 @@ def _finish(g,x,prefix,ng):
                             K.OLIGO, inferred=True)
  g.react(prefix + '_helper_ligation', 'INFERRED — add ligation mix to the existing RNA–adaptor mixture',
          S.LIGATION, ((b.x, R.TEMPLATE), (carried_adapters, R.STRUCTURAL),
-                      (ligation_buffer, R.CONDITION), (ligase, R.CATALYST)),
+                      (carried_buffer, R.CONDITION), (carried_ligase, R.CATALYST)),
          (ligated, carried_primer), source=vendor,
          geometry=AdapterLigationGeometry.unavailable(
              'The guide adds buffer and enzyme mix in the same vessel after helper-adaptor hybridization. '

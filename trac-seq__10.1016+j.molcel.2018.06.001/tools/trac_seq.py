@@ -120,13 +120,10 @@ def inferred_library(g, rna):
                                    text='Cleavage-derived RNA 5′ phosphate')
             statement = 'The inferred E7300 ligation joins the 5′ SR adapter 3′ hydroxyl to the cleavage-derived RNA 5′ phosphate.'
         else:
-            receiving = Scene()
-            receiving.strand('selected downstream RNA', template.state.strands['downstream RNA'].segs,
-                             mod5='p', mod3='OH',
-                             label='INFERRED — ligation-compatible RNA class')
-            receiving.ligation_end('selected downstream RNA', RNA_FRAGMENT.name,
+            receiving = deepcopy(template.state)
+            receiving.ligation_end('downstream RNA', RNA_FRAGMENT.name,
                                    kind='single-strand', polarity='3-prime', owner='substrate',
-                                   text='Selected RNA 3′ hydroxyl')
+                                   text='Available 3′ hydroxyl in the selected RNA class')
             statement = 'The inferred E7300 ligation joins an available RNA 3′ hydroxyl to the 3′ SR adapter 5′ rApp.'
         geometry = AdapterLigationGeometry.known(
             'single-strand', template.state, receiving, stock,

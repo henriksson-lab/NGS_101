@@ -361,7 +361,10 @@ def protocol_graph():
     adapted_view.note('marked second strand', 'The kit family places the nucleotide analogue '
                       'in this strand and one strand of the duplex adaptors. Exact ends, '
                       'pairing at the adapters and sealed junctions remain unassigned.')
-    adapted = graph.product('adapted', 'Adaptor-bearing duplex cDNA containing the marked strand',
+    adapted_view.strand('possible reaction companions',
+                         [role('Unligated adapters and other ligation products; recovery unassigned')],
+                         label='Other classes in the same ligation mixture')
+    adapted = graph.product('adapted', 'Ligation mixture showing adaptor-bearing cDNA and possible companions',
                             MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=KIT_SOURCE)
     graph.react('attach_adapter', 'INFERRED — ligate the analogue-marked duplex adaptors',
                 StepKind.LIGATION, ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -371,9 +374,9 @@ def protocol_graph():
                     'and ligating ends remain unresolved.', repaired.state, adapter.state), source=KIT_SOURCE)
     fill_polymerase = graph.input('adapter_fill_polymerase', 'Polymerase for kit-family adaptor fill-in',
                                   MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
-    filled = graph.product('filled_adapters', 'Adaptor-bearing duplex after reference fill-in',
+    filled = graph.product('filled_adapters', 'Ligation preparation after reference fill-in',
                            MaterialKind.MOLECULAR, state=adapted.state, inferred=True, source=KIT_SOURCE)
-    graph.react('fill_adapters', 'INFERRED — fill in ligated adaptor regions before strand selection',
+    graph.react('fill_adapters', 'INFERRED — fill in ligated adaptor regions in the carried preparation',
                 StepKind.EXTENSION, ((adapted, InputRole.TEMPLATE),
                                      (fill_polymerase, InputRole.CATALYST)),
                 (filled,), source=KIT_SOURCE)

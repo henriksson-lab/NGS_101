@@ -301,7 +301,7 @@ def protocol_graph():
     linear_source = 'Cao et al., Published Methods, Linear amplification, PMC6925131 line 219'
     linear_nts = g.input('linear_nts', 'Deoxynucleotides in the linear reaction', K.MOLECULAR)
     linear_buffer = g.input('linear_buffer', 'Linear reaction PCR buffer', K.CONDITION)
-    linear_heat = g.input('linear_initial_heat', 'Initial 94 °C denaturation', K.CONDITION,
+    linear_heat = g.input('linear_initial_heat', 'Initial 94 °C denaturation for 30 s', K.CONDITION,
                           source=linear_source)
     heated = g.product('linear_initial_product', 'Initial denatured linear reaction mixture',
                        K.MOLECULAR, state=dna.state)
@@ -315,11 +315,17 @@ def protocol_graph():
     g.react('linear_initial_denaturation', 'Denature the assembled linear reaction at 94 °C',
             S.THERMAL_TREATMENT, ((dna, R.TEMPLATE), *formulation, (linear_heat, R.CONDITION)),
             (heated, *(stock for stock, _ in retained)), source=linear_source)
+    extension_program = g.input(
+        'linear_extension_program',
+        'Ten cycles of 94 °C for 1 min, 55 °C for 30 s and 72 °C for 30 s',
+        K.CONDITION, source=linear_source,
+    )
     linear = g.product('linear', 'Extended products, genomic templates and residual free primer',
                        K.MOLECULAR, state=EndHistory('linear'))
     g.react('linear_copy', 'Run ten primer-extension cycles in the same linear reaction',
-            S.EXTENSION, ((heated, R.TEMPLATE), *retained), (linear,), source=linear_source)
-    g.declare_reviewed_scope((linear_heat.id, 'linear_initial_denaturation'), linear_source)
+            S.EXTENSION, ((heated, R.TEMPLATE), *retained, (extension_program, R.CONDITION)),
+            (linear,), source=linear_source)
+    g.declare_reviewed_scope((linear_heat.id, 'linear_initial_denaturation', extension_program.id), linear_source)
     dna=cleanup(g,'linear_clean','Clean the linear-copy preparation with two sample volumes of VAHTS beads; elute in 15 µl water',linear,linear.state)
     denatured=step(g,'denature_c','95C5min then ice before polyc tailing',S.THERMAL_TREATMENT,dna,'source TdTbuffer/CoCl2',K.CONDITION,R.CONDITION,dna.state)
     ctailed=step(g,'polyc','TdT/dCTP37C30min on new DNA3OH; no polyc on old ddN/3P or RNA-ended free primer',S.TAILING,denatured,'Actualfresh5UTdT forC-tailing',K.CATALYST,R.CATALYST,EndHistory('polyc'),extra=((g.input('dctp','Actual2µl10mMdCTP',K.MOLECULAR),R.STRUCTURAL),))

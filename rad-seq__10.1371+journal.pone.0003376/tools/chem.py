@@ -186,6 +186,7 @@ def protocol_graph():
         geometry=AdapterLigationGeometry.known(
             'cohesive', adapter.state,
             material.state,
+            contact_pairs=((adapter.state.overhangs[0], material.state.overhangs[0]),),
             statement='The source P1 and representative SbfI substrate carry opposing 3′ TGCA ends.' if published else
                       'Both P2 oligos pair over a 24-base stem. Its 3′ T pairs with the genomic 3′ dA.')
         g.react(key,'INFERRED — representative SbfI end and P1 junction. '+label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product

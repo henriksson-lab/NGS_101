@@ -50,13 +50,13 @@ def _clean(g,key,template,label):
     return kept
 
 
-def end_classes(substrate=None):
+def end_classes(substrate=None, adapter=None):
     sc = Scene()
     ligated = substrate is not None
     nm_parts = list(substrate.strands["nm"].segs) if ligated else [role("RNA ending in Nm", inferred=True)]
     if ligated:
-        nm_parts.append(role("3′ adapter body", inferred=True))
-    sc.strand("nm", nm_parts, mod5="phosphate",
+        nm_parts.extend(adapter.strands["3′ SR adapter"].segs)
+    sc.strand("nm", nm_parts, mod5=substrate.strands["nm"].mod5 if ligated else "phosphate",
               label="INFERRED — representative ligated class" if ligated else "Selected Nm-ended class",
               mod3="adapter end unassigned" if ligated else "OH")
     if ligated:
@@ -64,7 +64,8 @@ def end_classes(substrate=None):
                     "INFERRED bond from the retained RNA 3′ end to the adapter 5′ end")
     blocked = substrate.strands["n"] if ligated else None
     sc.strand("n", blocked.segs if blocked else [role("shortened susceptible RNA", inferred=True)],
-              label="Selected blocked end class", mod5="phosphate", mod3="phosphate")
+              label="Selected blocked end class", mod5=blocked.mod5 if blocked else "phosphate",
+              mod3=blocked.mod3 if blocked else "phosphate")
     if ligated:
         candidate = substrate.strands["nm"]
         sc.strand("unoccupied eligible RNA", candidate.segs, mod5=candidate.mod5,
@@ -252,7 +253,7 @@ def protocol_graph():
     g.react('kit_inventory', 'View co-present ligation supplies from the same kit collection', S.GENERIC,
             ((kit,R.TEMPLATE),), (adapter,ligase,remainder), changes_molecule=False)
     ligation_condition=g.input('ligation3_condition','PublishedStep19override:3prime-adapterligation overnight16C',K.CONDITION)
-    ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(kit_rna.state),inferred=True,source=SOURCE)
+    ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(kit_rna.state, adapter.state),inferred=True,source=SOURCE)
     geometry=AdapterLigationGeometry.unavailable(
         'The retained RNA contains the reported 3′ hydroxyl and 3′ phosphate classes. '
         'The historical adapter order and occupied junctions remain open.', kit_rna.state, adapter.state)

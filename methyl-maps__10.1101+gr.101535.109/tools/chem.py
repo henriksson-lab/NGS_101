@@ -50,21 +50,24 @@ def solid_reference_contacts(interior=None):
 def protocol_graph():
     graph = ProtocolGraph("Methyl-MAPS mate-pair capture", authority=SOURCE,
                           representation="published_instance")
+    tag_one = Segment("First genomic tag", "X" * 8, placeholder=True)
+    internal = Segment("Biotinylated internal adaptor region", "X" * 8, placeholder=True)
+    tag_two = Segment("Opposing genomic tag", "X" * 8, placeholder=True)
     precursor = graph.input(
         "repaired_tags", "Human RE-compartment mate pairs after EcoP15I digestion and Klenow repair",
         MaterialKind.MOLECULAR,
         state=blunt_duplex_scene(
-            Construct([Segment("Terminal genomic tag interval", "XXX...XXX", placeholder=True)]),
-            label="Local blunt repair view; biotinylated internal adaptor outside this window"),
+            Construct([tag_one, internal, tag_two]),
+            label="Local repaired duplex with retained internal biotin adaptor"),
         primary=True,
     )
     linkers = graph.input(
         "mate_pair_linkers", "Study P1ds and P2ds linkers", MaterialKind.ADAPTER)
-    ligase = graph.input("tag_ligase", "Study T4 DNA ligase", MaterialKind.CATALYST)
+    ligase = graph.input("tag_ligase", "20 U of Ambion T4 DNA ligase", MaterialKind.CATALYST)
+    ligation_atp = graph.input("tag_ligation_atp", "250 µM ATP in the source ligation",
+                               MaterialKind.CONDITION, source=SOURCE)
     linked_tags = Scene.duplex(
-        [Segment("Genomic tag", "X" * 8, placeholder=True),
-         Segment("Biotinylated internal adaptor region", "X" * 8, placeholder=True),
-         Segment("Opposing genomic tag", "X" * 8, placeholder=True)],
+        list(precursor.state.strands["top"].segs),
         label="Selected internal duplex interval of the P1ds/P2ds-linked mate pair",
     )
     linked_tags.note("top", "The linkage to the external P1ds and P2ds bodies lies outside this view.")
@@ -76,7 +79,8 @@ def protocol_graph():
         "attach_mate_pair_linkers", "Ligate P1ds and P2ds linkers before streptavidin capture",
         StepKind.LIGATION,
         ((precursor, InputRole.TEMPLATE), (linkers, InputRole.STRUCTURAL),
-         (ligase, InputRole.CATALYST)), (preparation,), source=SOURCE,
+         (ligase, InputRole.CATALYST), (ligation_atp, InputRole.CONDITION)),
+        (preparation,), source=SOURCE,
         geometry=AdapterLigationGeometry.unavailable(
             "The original Methods identify the Klenow-repaired precursor and P1ds/P2ds linkers. "
             "The study linker ends and sealed junctions remain unresolved.", precursor.state))
@@ -358,7 +362,7 @@ def protocol_graph():
                    "R2 or F2 to a numbered read direction. Exact sequencing primer contacts "
                    "and platform read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("repaired_tags", "mate_pair_linkers", "tag_ligase", "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
+        ("repaired_tags", "mate_pair_linkers", "tag_ligase", ligation_atp.id, "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",
          "production_p1", "production_p2", "production_mix", "production_mix_components", "production_pcr",
          "page_selection", "select_band", "solid_emulsion", "emulsion_pcr", "library"),

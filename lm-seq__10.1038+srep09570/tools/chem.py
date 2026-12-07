@@ -111,17 +111,24 @@ def cdna_body():
         Segment('copied transcript', 'X' * 20, placeholder=True),
     ]
 
-def representative_copies():
-    donor = PhysicalDonor()
-    precursor = Construct([
-        *cdna_body(),
-        Segment('ligated donor body', donor.body),
-        Segment('terminal ddC base', donor.terminal_base),
-    ], name='Inferred ligated cDNA')
+def ligation_reference(acceptor, donor):
+    retained = acceptor.strands['intended cDNA']
+    supplied = donor.strands['HZG885']
+    body, terminal = supplied.segs
+    return Construct((
+        *retained.segs,
+        replace(body, name='ligated donor body', inferred=True),
+        replace(terminal, name='terminal ddC base', inferred=True),
+    ), name='Inferred ligated cDNA')
+
+
+def representative_copies(precursor=None):
+    if precursor is None:
+        precursor = ligation_reference(intended_acceptor_scene(), adapter_scene())
     lc056 = Construct(list(lc056_scene().strands['LC056'].segs), name='LC056')
     index = Construct(list(index_primer_scene().strands['index primer'].segs),
                       name='Sample-index primer')
-    first = PrimerExtension(precursor, lc056, len(donor.body),
+    first = PrimerExtension(precursor, lc056, len(INDEX2_PRIMER_RC),
                             'LC056 pairs to the donor body. The terminal ddC stays on the original donor.',
                             template_mod3='ddC')
     second = PrimerExtension(first.product(), index, len(RT_TAIL),
@@ -235,11 +242,11 @@ def protocol_graph():
         state=adapter_scene(), chemical_state={'five_prime': 'P', 'three_prime': 'ddC',
            'additional_terminal_modified_base': (len(INDEX2_PRIMER_RC), 'ddC'),
            'source_ordering': '/5phos/' + INDEX2_PRIMER_RC + 'ddC'})
-    first, second = representative_copies()
+    ligated_reference = ligation_reference(x.state, donor.state)
     ligated_view = Scene()
     ligated_view.strand(
         'candidate ligated cDNA',
-        [replace(part, inferred=True) for part in first.template], mod3='ddC',
+        ligated_reference.segments, mod3=donor.state.strands['HZG885'].mod3,
     )
     ligated_view.junction('candidate ligated cDNA', 'copied transcript',
                           'ligated donor body', 'Conditional donor attachment')
@@ -257,6 +264,9 @@ def protocol_graph():
     transfer('ligation_transfer1', 'Source20ul transfer from22ul eluate')
     cleanup('ligation_clean2', 'Source36ulAMPure on20ul;15minRT/twoEtOH washes/elute22ul')
     transfer('ligation_transfer2', 'Source20ul transfer from22ul eluate')
+    recovered_strand = x.state.strands['candidate ligated cDNA']
+    first, second = representative_copies(
+        Construct(recovered_strand.segs, name='Recovered ligated cDNA before PCR'))
     f = g.input('lc056', 'Source.5ul20uMLC056', K.OLIGO,
                 state=lc056_scene(), chemical_state=first.primer)
     r = g.input('index_primer', 'Source.5ul20uM10nt sample-index primer; actualTable2choice unassigned', K.OLIGO, state=index_primer_scene())

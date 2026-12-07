@@ -312,23 +312,31 @@ def protocol_graph() -> ProtocolGraph:
     # The duplex has already entered hybrid. Do not consume the same aliquot again.
     # NICK_SEALING classifies source-stated ligation within this preassembled
     # complex only; it does not establish a particular sealed nick or substrate bond.
-    g.react("ligate_capture", "INFERRED — unresolved product connectivity after capture ligation (37 °C overnight; 65 °C 10 min)",
+    g.react("ligate_capture", "INFERRED — unresolved product connectivity after capture ligation (37 °C overnight)",
         StepKind.NICK_SEALING, ((hybrid, InputRole.TEMPLATE), (ligase, InputRole.CATALYST),
                             (capture_conditions, InputRole.CONDITION)), (tagged,),
         source=METHODS, geometry=AdapterLigationGeometry.unavailable(
             "The capture 3′ hydroxyl faces the C-rich 5′ terminus across the representative gap. "
             "The native 5′ modification and the bond made by the prior ligase remain unresolved.",
             hybrid.state))
+    heat = g.input("capture_ligase_inactivation", "65 °C for 10 minutes",
+                   MaterialKind.CONDITION, source=METHODS)
+    inactivated = g.product("capture_heat_treated", "Heat-inactivated capture ligation in the same tube",
+                             MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
+    g.react("inactivate_capture_ligase", "Heat-inactivate the capture ligation before gap filling",
+            StepKind.THERMAL_TREATMENT, ((tagged, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+            (inactivated,), changes_molecule=False, source=METHODS)
     polymerase = g.input("pol_iv", "4 U Sulfolobus DNA polymerase IV", MaterialKind.CATALYST, source=METHODS)
     gap_nucleotides = g.input("gap_nucleotides", "dNTPs added for gap filling", MaterialKind.MOLECULAR, source=METHODS)
     gap_conditions = g.input("gap_fill_conditions", "ThermoPol buffer, fresh ATP and water added to the same tube",
         MaterialKind.CONDITION, source=METHODS)
     filled = g.product("gap_filled", "INFERRED — potential-gap-filled capture/telomere assembly",
-        MaterialKind.MOLECULAR, state=_product_state("post-Pol-IV DNA", tagged.state.assembly, gap_filled=True,
-                                             barcode=tagged.state.unplaced_segments[0]), inferred=True, source=METHODS)
+        MaterialKind.MOLECULAR, state=_product_state("post-Pol-IV DNA", inactivated.state.assembly, gap_filled=True,
+                                             barcode=inactivated.state.unplaced_segments[0]), inferred=True, source=METHODS)
     g.react("gap_fill", "INFERRED — fill potential gaps; tract unresolved (56 °C 2 min; 72 °C 15 min, 500 RPM)", StepKind.EXTENSION,
-        ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+        ((inactivated, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
          (gap_nucleotides, InputRole.STRUCTURAL), (gap_conditions, InputRole.CONDITION)), (filled,), source=METHODS)
+    g.declare_reviewed_scope((heat.id, "inactivate_capture_ligase"), METHODS)
     post_capture = _cleanup(g, filled, "capture_cleanup", "1.6×", "post-capture library, 60 µL ONT EB")
     motor_stock = Scene()
     motor_stock.strand("sequencing adapter stock", [

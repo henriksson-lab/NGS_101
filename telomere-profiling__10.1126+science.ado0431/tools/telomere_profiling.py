@@ -418,12 +418,19 @@ def protocol_graph() -> ProtocolGraph:
             (eluate,residual),changes_molecule=False,source=elution_source)
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                              "The source does not assign residual recovery or later use."))
+    dilution = g.input("library_load_dilution", "Source library dilution; formulation unassigned",
+                       MaterialKind.CONDITION, source=elution_source)
+    diluted = g.product("diluted_nanopore_library", "Diluted library reserved for three loads",
+                         MaterialKind.LIBRARY, state=eluate.state)
+    g.react("dilute_library_for_loads", "Dilute the recovered library before load allocation",
+            StepKind.GENERIC, ((eluate, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+            (diluted,), changes_molecule=False, source=elution_source)
     initial = g.product("initial_library_load", "First of three diluted library portions",
-                        MaterialKind.MOLECULAR, state=eluate.state)
+                        MaterialKind.MOLECULAR, state=diluted.state)
     remaining = g.product("remaining_library_loads", "Two further portions for reload after washing",
-                          MaterialKind.MOLECULAR, state=eluate.state)
+                          MaterialKind.MOLECULAR, state=diluted.state)
     g.react("allocate_loads", "Allocate the initial library load and the two reload portions",
-            StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (initial, remaining),
+            StepKind.SPLIT, ((diluted, InputRole.TEMPLATE),), (initial, remaining),
             changes_molecule=False, source=PUBLISHED)
     g.mark_terminal(Terminal(remaining.id, Disposition.STORED,
                              "Reserved for subsequent loads after the reported flow-cell washes."))

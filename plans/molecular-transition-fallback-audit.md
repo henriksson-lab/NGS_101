@@ -6848,3 +6848,12 @@ contacts for the portion checked on that substrate. Keep regional or
 conditional references scoped to the precise material they describe.
 Verify the displayed downstream product and record the next original
 source required for any remaining native assignments.
+
+### Checkpoint 12760 verify retained ligation substrates and mixture fates
+
+Review the reported input and reagent endpoints before any ligation
+or other joining reaction. Carry the retained preparation and the
+source-supported contact through each subsequent handoff. Distinguish
+recovery of an actual fraction from which molecules are shown within
+it. Verify source-local assignments and leave unresolved native ends
+explicit in the graph and ledger.

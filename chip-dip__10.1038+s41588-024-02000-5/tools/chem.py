@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -163,11 +164,13 @@ def protocol_graph():
         b.cond('tail_quench_buffer', 'Three sample volumes of PBSt stop solution'),
     ), state=b.x.state)
     b.clean('tail_stop', 'Wash the quenched beads twice with fresh PBSt', state=b.x.state)
-    dpm_contact = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
-                                 label='Representative dA-tailed genomic duplex')
+    dpm_contact = deepcopy(b.x.state)
+    incoming_genomic = b.x.state.strands['top']
+    incoming_reporter = b.x.state.strands['antibody_id']
+    retained_insert, genomic_tail = incoming_genomic.segs
     dpm_terminal = Segment('Conditional DPM contact base', 'T', inferred=True)
     dpm_contact.anneal('DPM contact', [dpm_terminal], to='top',
-                       pair=(dpm_terminal.name, 'top 3-prime dA'),
+                       pair=(dpm_terminal.name, genomic_tail.name),
                        label='INFERRED — DPM terminal contact')
     dpm = Scene()
     dpm.strand('DPM stock reference', [
@@ -177,14 +180,17 @@ def protocol_graph():
     ], label='INFERRED — DPM identifier from the authors’ pipeline configuration')
     dpm.note('DPM stock reference', 'This example identifies a read-region motif; '
              'its full ordered strand and study assignment remain open.')
-    dpm_beads = antibody_scene()
+    dpm_beads = Scene()
+    dpm_beads.strand('antibody_id', incoming_reporter.segs,
+                     mod5=incoming_reporter.mod5, mod3=incoming_reporter.mod3,
+                     label=incoming_reporter.label)
     dpm_beads.strand('DPM-tagged DNA', (
-        insert,
+        retained_insert,
         role('DPM-derived common sticky end; exact sequence unassigned'),
     ), label='DPM-tagged genomic DNA on the same bead')
-    complement, = complement_segments((insert,))
+    complement, _ = b.x.state.strands['bottom'].segs
     dpm_beads.anneal('DPM-tagged DNA core complement', [complement], to='DPM-tagged DNA',
-                     pair=(complement.name, insert.name), label='Paired genomic core')
+                     pair=(complement.name, retained_insert.name), label='Paired genomic core')
     b.op('dpm_tag', 'Ligate the DPM tag to bead-associated genomic DNA', S.LIGATION, (
         b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL, state=dpm),
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
@@ -195,7 +201,11 @@ def protocol_graph():
         'dT is a source-limited contact reference; the ordered stock and occupied junction remain open.', b.x.state, dpm),
         state=dpm_beads)
     tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
-    reporter_contact = antibody_scene()
+    retained_reporter = b.x.state.strands['antibody_id']
+    reporter_contact = Scene()
+    reporter_contact.strand('antibody_id', retained_reporter.segs,
+                            mod5=retained_reporter.mod5, mod3=retained_reporter.mod3,
+                            label=retained_reporter.label)
     reporter_contact.anneal(
         'SPRITE Odd2Top1 reference', [Segment('Published Odd 5′ tip', 'CAAGTCA')],
         to='antibody_id', pair=('Published Odd 5′ tip', 'Odd tag-compatible sticky end'),

@@ -202,10 +202,19 @@ def protocol_graph() -> ProtocolGraph:
             ((barcoded, InputRole.TEMPLATE), (barcode_cleanup, InputRole.SELECTION)),
             (barcode_cleaned, barcode_waste), source="ONT NBE_9065_v109 revV, Native barcode ligation.")
     g.discard(barcode_waste, "Removed during individual barcode reaction cleanup.")
+    peer_state = Scene()
+    peer_state.strand("other native-barcoded sample", [
+        Segment("Companion sample molecules", "[independently tagged and native-barcoded DNA]",
+                placeholder=True),
+    ])
     peer = g.input("peer_barcoded_sample", "Separately prepared tagged yeast DNA with a different native barcode",
-                   MaterialKind.MOLECULAR, primary=True)
+                   MaterialKind.MOLECULAR, state=peer_state, primary=True)
+    pooled_state = deepcopy(barcode_cleaned.state)
+    pooled_state.strand("other native-barcoded sample",
+                        peer.state.strands["other native-barcoded sample"].segs,
+                        label="Independent sample carried through the same AMII allocation")
     barcode_pool = g.product("barcode_pool", "Pool of separately recovered native-barcoded samples",
-                             MaterialKind.MOLECULAR, state=barcoded.state)
+                             MaterialKind.MOLECULAR, state=pooled_state)
     g.react("pool_barcoded_samples", "Pool the separately cleaned barcode reactions before AMII ligation",
             StepKind.POOL, ((barcode_cleaned, InputRole.TEMPLATE),(peer, InputRole.TEMPLATE)),
             (barcode_pool,), changes_molecule=False,
