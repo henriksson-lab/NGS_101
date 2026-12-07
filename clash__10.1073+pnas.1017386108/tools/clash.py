@@ -52,19 +52,24 @@ def paired_arm_reference():
 
 def protocol_graph():
     g=ProtocolGraph('CLASH — nickel-immobilized hybrid ligation boundary',authority=SOURCE,representation='published_instance')
-    first = Segment("first RNA arm", "XXXXX", placeholder=True)
-    second = Segment("second RNA arm", "XXXXX", placeholder=True)
+    contact = paired_arm_reference()
+    rdn18 = contact.strands['18S target'].segs
+    snr55 = contact.strands['snR55 guide'].segs
+    unresolved = lambda name: Segment(name, '[RNA flank]', placeholder=True)
+    first = [unresolved('RDN18 distal flank'), *rdn18, unresolved('RDN18 joining flank')]
+    second = [unresolved('snR55 joining flank'), *snr55, unresolved('snR55 distal flank')]
     incoming = Scene()
-    incoming.strand("first arm", [first], label="RNA arm on immobilized complex")
-    incoming.strand("second arm", [second], label="Partner RNA arm; pairing register and ends unresolved")
+    incoming.strand("first arm", first, label="Representative RDN18 arm on an immobilized complex")
+    incoming.strand("second arm", second, label="Representative snR55 partner arm")
     left_linker = Segment("5′ library linker contribution", "[5′ linker]", placeholder=True)
     right_linker = Segment("3′ library linker contribution", "[3′ linker]", placeholder=True)
     joined = Scene()
-    joined.strand("hybrid RNA", [left_linker, first, second, right_linker],
-                  label="INFERRED — Selected direct chimera with both outer linkers")
-    joined.junction("hybrid RNA", first.name, second.name, "Schematic direct RNA–RNA junction")
-    joined.note("hybrid RNA", "The source describes outer linker ligation during the same "
-                "library-preparation stage. Linker bodies, linked ends and their timing remain open.")
+    joined.strand("hybrid RNA", [left_linker, *first, *second, right_linker],
+                  label="INFERRED — selected RDN18–snR55 chimera from Figure 2A")
+    joined.junction("hybrid RNA", first[-1].name, second[0].name, "Reported RNA–RNA join")
+    joined.note("hybrid RNA", "The leftmost recovered example in Figure 2A contains both printed "
+                "paired intervals in this order. Exact adjoining flank bases and outer linker "
+                "orders are unassigned.")
     extract = g.input('crosslinked_yeast_extract', 'Yeast extract with UV-crosslinked protein–RNA complexes',
                       K.MOLECULAR, primary=True, state=incoming)
     igg = g.input('igg_resin', 'IgG Sepharose affinity resin', K.SELECTION)
@@ -185,6 +190,25 @@ def protocol_graph():
          'cdna_library', 'amplify_library', 'library'), SOURCE)
     g.add_source_item(SourceItem('unreviewed_chemistry','CLASH SI Materials/Methods and CRAC deep-sequencing supplement, including ligase, RNA ends and linker variants','PMC3116431 SI link; DOI10.1073/pnas.0901997106'))
     return g
+
+PAGE_FILE = 'clash.html'
+
+
+def render_page():
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    terminal = next(iter(graph.sequencing))
+    return '\n'.join((
+        head('CLASH'), '<main class="wrap"><h1>CLASH</h1>',
+        info('Private yeast preview of the source Figure 2A selected hybrid and its sequencing '
+             'library boundary. The native linker stock and sequencing contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        panel(paired_arm_reference().rows(), caption='Reported RDN18–snR55 paired intervals'),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

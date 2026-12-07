@@ -94,10 +94,14 @@ def protocol_graph():
     f=g.input('index_forward','Source dual-index forward primer; exact historical polymer/index member unreviewed',K.OLIGO)
     r=g.input('index_reverse','Source dual-index reverse primer; exact historical polymer/index member unreviewed',K.OLIGO)
     kapa=g.input('kapa','Source KAPA library-amplification chemistry',K.CATALYST)
+    index_cycles = g.input('index_cycles', '10–12 cycles of dual-index PCR', K.CONDITION,
+                           chemical_state={'cycles': (10, 12)},
+                           source='Published PMC4778327, Methods, High-throughput sequencing')
+    g.declare_reviewed_scope((index_cycles.id,), 'Published PMC4778327, Methods, High-throughput sequencing')
     amplified = g.product('index_pcr_product', 'Indexed products and remaining input DNA',
                           K.MOLECULAR, state=LibraryPopulation((INDEXED_FORM, *recovered.state.forms)))
     g.react('index_pcr', 'Source dual-index amplification of surviving eligible DNA', S.PCR,
-            ((recovered,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(kapa,R.CATALYST)),
+            ((recovered,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(kapa,R.CATALYST),(index_cycles,R.CONDITION)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 recovered.state, reason='The incoming pool includes a two-adapter class and cut '
                 'fragments with only one original outer adapter. Actual adapter strand geometry '
@@ -164,6 +168,23 @@ def protocol_graph():
         limitation='The source explicitly names NuGEN Ovation v2 for amplification, then applies a Nextera preparation before DASH. The linked Ovation product alone is not the final DASH substrate. Historical kit revision, Nextera implementation, complete polymers and adapter ends remain unassembled; this reference imports no molecular state.')
     g.add_source_item(SourceItem('unreviewed_full_input_geometry','Exact NuGEN/Nextera input, full guide RNA transcription and historical index/primer/read geometry','Published Methods191/197/211 and directly cited originals'))
     return g
+
+PAGE_FILE = 'dash.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    terminal = next(iter(graph.sequencing))
+    return "\n".join((
+        head('DASH HeLa library after depletion'), '<main class="wrap"><h1>DASH HeLa library after depletion</h1>',
+        info('Private preview begins at recovered HeLa cDNA after depletion. The historical dual-index oligos and exact occupied adapter ends remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'ethanol_recovery'})),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

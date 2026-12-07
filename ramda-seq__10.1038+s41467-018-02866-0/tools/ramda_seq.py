@@ -50,8 +50,8 @@ def primer_pool(name,example):
 
 
 def duplex():
-    body=[role('second-strand-copied RamDA cDNA')]
-    return Scene.duplex(body,unpaired=tuple(s.name+"'" for s in body),label='double-stranded cDNA')
+    interval = Segment("RamDA cDNA", "XXXX...XXXX", placeholder=True)
+    return Scene.duplex([interval], label="Paired cDNA interval with unassigned sequence and ends")
 
 
 def second_mixture():
@@ -79,14 +79,19 @@ def protocol_graph():
     dnase=g.input('dnase','DNase I Amplification Grade; initial30°C5min, retained in subsequent RT mixture',MaterialKind.CATALYST)
     ercc=g.input('ercc','ERCC RNA spike-in,1:5000000 in gDNA digestion mix',MaterialKind.BIOLOGICAL,state=population('independent ERCC RNA molecules'))
     cleaned=g.product('cleaned','RNA reaction mixture after contaminating-DNA digestion',MaterialKind.MOLECULAR,state=population('sample RNA','independent ERCC RNA','digested genomic-DNA fragments retained in reaction mixture'))
-    g.react('digest_gdna','Digest contaminating genomic DNA and add ERCC spike-in',StepKind.DIGESTION,((denatured,InputRole.TEMPLATE),(dnase,InputRole.CATALYST),(ercc,InputRole.SPIKE_IN)),(cleaned,))
+    carried_dnase = g.product('carried_dnase', 'DNase I retained in the digested lysate',
+                              MaterialKind.CATALYST)
+    g.react('digest_gdna', 'Digest contaminating genomic DNA with ERCC spike-in present',
+            StepKind.DIGESTION,
+            ((denatured, InputRole.TEMPLATE), (dnase, InputRole.CATALYST),
+             (ercc, InputRole.SPIKE_IN)), (cleaned, carried_dnase))
     nsr=g.input('first_nsr','source408-member first-strand NSR pool',MaterialKind.OLIGO,state=primer_pool('1st_MmNSR_1',FIRST_NSR_1))
     dt=g.input('oligo_dt','oligo(dT)18',MaterialKind.OLIGO,state='T'*18)
     rt=g.input('rt','RNase-H-minus PrimeScript enzyme mix',MaterialKind.CATALYST)
     gp32=g.input('gp32','T4 gene32 single-strand-binding protein',MaterialKind.CONDITION)
     program=g.input('rt_program','25°C10min,30°C10min,37°C60min,50°C5min,94°C5min',MaterialKind.CONDITION)
     amplified=g.product('ramda_product','coupled RT-RamDA product mixture',MaterialKind.MOLECULAR,state=population('retained sample RNA templates','independent ERCC RNA templates','nicked cDNA strands; RNA-hybrid pairing unassigned','independent displaced single-strand cDNA copies','carried genomic-DNA/nuclease product populations'))
-    g.react('rt_ramda','Coupled reverse transcription, cDNA nicking and displacement',StepKind.REVERSE_TRANSCRIPTION,((cleaned,InputRole.TEMPLATE),(nsr,InputRole.STRUCTURAL),(dt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(dnase,InputRole.CATALYST),(gp32,InputRole.CONDITION),(program,InputRole.CONDITION)),(amplified,))
+    g.react('rt_ramda','Coupled reverse transcription, cDNA nicking and displacement',StepKind.REVERSE_TRANSCRIPTION,((cleaned,InputRole.TEMPLATE),(nsr,InputRole.STRUCTURAL),(dt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(carried_dnase,InputRole.CATALYST),(gp32,InputRole.CONDITION),(program,InputRole.CONDITION)),(amplified,))
     second=g.input('second_nsr','source complementary second-strand NSR pool',MaterialKind.OLIGO,state=primer_pool('2nd_MmNSR_1',SECOND_NSR_1))
     kl=g.input('klenow','Klenow Fragment3′→5′exo−; ramp4→37°C1°C/min,37°C30min',MaterialKind.CATALYST)
     second_source = "Published Hayashi et al. Methods, standard plate library preparation, JATS line 182"

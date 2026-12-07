@@ -31,13 +31,12 @@ def tagging_primer() -> list[Segment]:
     return [seg("M handle", M, "tso"), seg("dT23", "T" * 23)]
 
 
-def mrna_rt_scene() -> Scene:
+def mrna_rt_scene(primer) -> Scene:
     mrna = [seg("RNA body", "X" * 28, placeholder=True), seg("poly(A)", "A" * 24)]
     sc = Scene()
     sc.strand("mRNA", mrna, label="mRNA")
-    sc.anneal("RT primer", rt_primer(), to="mRNA", pair=("dT24", "poly(A)"),
-              label="RT primer")
-    sc.arrow("RT primer", "reverse transcriptase")
+    sc.anneal("RT primer", primer, to="mRNA", pair=("dT24", "poly(A)"),
+              label="Selected primed RNA with anchored primer")
     return sc
 
 
@@ -196,8 +195,26 @@ def protocol_graph():
         return y
     sample=g.input("sample","single-cell lysate",M.BIOLOGICAL,state=native_state("sample"),primary=True)
     primer=inp("rt_primer","source RT primer",M.OLIGO,Construct(rt_primer()))
+    primer_source = "Sasagawa et al., published PMC4054835 Methods, single-cell WTA, line 216"
+    priming_buffer = inp("priming_buffer", "PCR buffer with MgCl₂ and RNase inhibitor", M.CONDITION)
+    dntps = inp("priming_dntps", "Deoxynucleotides already in the priming buffer", M.MOLECULAR)
+    prime_program = inp("priming_program", "70 °C for 90 s, then 35 °C for 15 s, then chill",
+                        M.CONDITION)
+    primed = g.product("primed_rna", "Primed RNA before adding SuperScript III", M.MOLECULAR,
+                       state=mrna_rt_scene(primer.state.segments), inferred=True)
+    carried_primer = g.product("carried_rt_primer", "RT primer already in the prepared sample",
+                               M.OLIGO, state=primer.state)
+    carried_dntps = g.product("carried_rt_dntps", "dNTPs already in the prepared sample", M.MOLECULAR)
+    g.react("prime_rna", "Denature RNA and allow the anchored RT primer to anneal", K.HYBRIDIZATION,
+            ((sample, R.TEMPLATE), (primer, R.STRUCTURAL), (dntps, R.STRUCTURAL),
+             (priming_buffer, R.CONDITION), (prime_program, R.CONDITION)),
+            (primed, carried_primer, carried_dntps), source=primer_source)
+    g.declare_reviewed_scope(("priming_buffer", "priming_dntps", "priming_program", "prime_rna"),
+                             primer_source)
     rt=inp("rt","SuperScriptIII");first=prod("first","native ss cDNA plus independent RNA templates","rt")
-    g.react("reverse_transcription","Reverse transcription 35°C5min/45°C20min;70°C10min",K.REVERSE_TRANSCRIPTION,((sample,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(first,))
+    g.react("reverse_transcription", "Reverse transcription 35°C5min/45°C20min;70°C10min",
+            K.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (carried_primer, R.STRUCTURAL),
+                                      (carried_dntps, R.STRUCTURAL), (rt, R.CATALYST)), (first,))
     exo=inp("exoi","ExonucleaseI");current=prod("primer_digested","first-strand mixture plus digested and surviving RT primer","exo")
     g.react("digest_rt_primer","ExonucleaseI37°C30min;80°C10min",K.DIGESTION,((first,R.TEMPLATE),(exo,R.CATALYST)),(current,))
     tailing_stock = inp("tailing_stock", "2.5 µL of prepared poly(A)-tailing mix", M.MOLECULAR)

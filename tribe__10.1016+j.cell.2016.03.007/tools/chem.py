@@ -51,8 +51,16 @@ def neuronal_library_input(graph, mrna):
                             Segment('Source priming region', tail, placeholder=variable)])
         primers.append(graph.input('neuron_primer_' + key, name + ' primer', K.OLIGO, state=state))
     ssiii = graph.input('neuron_ssiii', 'SuperScript III preparation', K.CATALYST)
+    first_view = Scene()
+    for primer in primers:
+        primer_strand, = primer.state.strands.values()
+        first_view.strand(primer.id, [*primer_strand.segs,
+                          Segment('RNA-derived DNA interval', '[cDNA extent unknown]', placeholder=True)],
+                          label='Selected cDNA primed by ' + primer.label)
+    first_view.strand('RNA template class', [Segment('Source RNA', '[RNA]', placeholder=True)],
+                      label='Possible original RNA retained before workup')
     first = graph.product('neuron_first_cdna', 'Promoter-tailed first-strand cDNA and RNA companions',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=first_view)
     graph.react('neuron_rt', 'Prime neuronal mRNA with the two T7-tagged primer families',
                 S.REVERSE_TRANSCRIPTION, ((mrna, R.TEMPLATE), (ssiii, R.CATALYST),
                                           *((primer, R.STRUCTURAL) for primer in primers)),
@@ -112,6 +120,23 @@ def graph_for_branch(branch='s2_rna'):
     return g
 
 def protocol_graph():return graph_for_branch()
+PAGE_FILE = 'tribe.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = graph_for_branch('sorted_neuron')
+    return '\n'.join((
+        head('TRIBE'), '<main class="wrap"><h1>TRIBE sorted-neuron library</h1>',
+        info('Private library-only preview of the Abruzzi preparation cited for sorted '
+             'Drosophila neurons. Exact historical TruSeq finish and run remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'rna_preparation'})),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();x=EditedRNA('ACGA',frozenset({0}));first=x.copy_selected()

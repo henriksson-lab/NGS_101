@@ -153,17 +153,19 @@ def graph_for(protocol: str) -> ProtocolGraph:
     graph.discard(excluded, "Excluded during column recovery.")
     exonuclease = graph.input("exonuclease_i", "exonuclease I",
                               MaterialKind.CATALYST)
-    cleaned = graph.product("cleaned_cdna", "pooled cDNA after primer removal",
-                            MaterialKind.MOLECULAR, state=switched_state, chemical_state=switched_strand)
-    primer_waste = graph.product("unused_primer_waste",
-                                 "digested unused primer products",
-                                 MaterialKind.MOLECULAR)
+    cleaned = graph.product("cleaned_cdna", "Pooled cDNA after primer digestion",
+                            MaterialKind.MOLECULAR, state=concentrated.state, chemical_state=switched_strand)
+    digest_view = Scene()
+    digest_view.strand("primer-derived fragments",
+                       [seg("primer-derived degradation products", "[primer fragments]", placeholder=True)],
+                       label="Copresent after enzymatic digestion")
+    debris = graph.product("primer_digest_debris", "Primer-derived material carried into PCR",
+                           MaterialKind.MOLECULAR, state=digest_view)
     graph.react("remove_unused_primers", "Digest unused primers with exonuclease I",
                 StepKind.DIGESTION,
                 ((concentrated, InputRole.TEMPLATE),
-                 (exonuclease, InputRole.CATALYST)), (cleaned, primer_waste))
-    graph.mark_terminal(Terminal(primer_waste.id, Disposition.UNRESOLVED,
-                                 "The digest does not establish physical clearance."))
+                 (exonuclease, InputRole.CATALYST)), (cleaned, debris),
+                reason="PCR follows the digestion. Exact primer products and their later partition are unassigned.")
 
     preamp_primer = PCRPrimer("SINGV6", S.PCR_HANDLE)
     preamp_oligo = graph.input("preamp_primer", "SINGV6 preamplification primer",
@@ -192,7 +194,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Continue SINGV6 amplification in the same PCR mixture",
                 StepKind.PCR,
-                ((founder, InputRole.TEMPLATE),
+                ((founder, InputRole.TEMPLATE), (debris, InputRole.STRUCTURAL),
                  (preamp_oligo, InputRole.STRUCTURAL),
                  (preamp_polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.symmetric(

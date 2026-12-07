@@ -5,7 +5,7 @@ Associated AM is separately scoped; no claim it equals inaccessible final Method
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import MolecularState,Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 TITLE='DAF-seq selected published SI targeted cell-input route'
@@ -69,15 +69,36 @@ def protocol_graph():
     chosen=g.product('pcr_input','Source15–70ngDddA-treatedgDNAselectedforPCR',K.MOLECULAR,state=selected_pcr_precursor());rest=g.product('dna_remainder','UntransferredsourceDNAstock;amount/laterfateunassigned',K.MOLECULAR);g.react('pcr_aliquot','SourceDNAaliquotforselectedtargetedPCR',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'SourceDNAstocknotentirelyconsumedbyPCR.'));x=chosen
     f=input('forward','Source1.5ul10uMforwardprimer',K.OLIGO,R.STRUCTURAL,state=primer_scene(FORWARD),chemical_state={'polymer':'DNA','source_ordering':FORWARD})
     r=input('reverse','Source1.5ul10uMreverseprimer;R=A/G',K.OLIGO,R.STRUCTURAL,state=primer_scene(REVERSE),chemical_state={'polymer':'DNA','source_ordering':REVERSE,'degenerate_base_classes':{'R':'A/G'},'purpose':'priming convertedDNA, not UMI'})
-    amplicon = primer_bounded_product()
+    amplicon = MolecularState(
+        'Expected primer-bounded duplex and representative residual DNA',
+        tuple(primer_bounded_product().rows()) + tuple(x.state.rows()),
+    )
     op('pcr','INFERRED — PublishedSI50ul:25ulrepliQaHiFiToughMix95200,1.5uleach10uMprimer,15–70ngDNA;98C30s,30x98C10s53C5s68C25s,68C1min',S.PCR,(f,r,input('repliqa','SourcefreshrepliQaHiFiToughMix')),product='Source targeted '+TARGET+' ampliconpopulations plus off-target/truncated/chimericproducts and residualoriginalDNA/freeprimers; UreadasT aftercopying, not perfectchemicalconversion',state=amplicon,geometry=PCRGeometry.unavailable(x.state,reason='The actual extracted genomic DNA aliquot carries the selected target interval. Exact primer binding across variable original strands remains unresolved.'))
-    clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130',state=x.state)
+    clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130',
+          state=amplicon)
     op('service','Source standardPremiumPCRservicePlasmidsaurus; historicallibraryadapters/indexes/runconditionsunassembled',S.MAGIC)
     lib=g.product('library','Source long-readservice sequencing preparation',K.LIBRARY);g.react('loading','Source service loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.declare_reviewed_scope(('pcr_clean_condition', 'pcr_clean', 'service', 'loading', lib.id),
                              'Published DAF-seq Supplementary Information pp. 14–15, cell-input benchmark')
     g.sequence(lib,SequencingPlan(limitation='Selected publishedSIPlasmidsaurusPremiumPCRroute; no currentservicekit substitution. Other demonstrated routes include targetedONT/PacBio andsingle-cellcustomPTA; notimposedhere. C->U marking vsPCR-reportedT and computationalY/Rrecoding/deduplication are distinct; no barcode/UMI invented from deaminationpatterns.'))
     g.add_source_item(SourceItem('pending','FinalmainMethods subscriptionpreviewonly; associatedAM notclaimedfullyequivalent. PublishedSupplementaryTablesworkbook remainsunreadwithincap, historicalservicefinish/wholeproductsunassembled.','Source-positive publishedSIpreparation scope only; no fullsource/absenceaudit.'));return g
+PAGE_FILE = 'daf-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    terminal = next(iter(graph.sequencing))
+    return "\n".join((
+        head('DAF-seq human targeted library readout'), '<main class="wrap"><h1>DAF-seq human targeted library readout</h1>',
+        info('Private preview begins with treated human DNA. The expected PCR product retains the source primer-derived ends and leaves the original-template contacts unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'deaminate'})),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,complement_segments
+from chemdraw import Scene,Segment,complement_segments,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from adapter_ligation import AdapterLigationGeometry
 @dataclass(frozen=True)
 class SelectedCleavage:
@@ -181,8 +182,16 @@ def protocol_graph_for(high_mw=False):
             ((x, R.TEMPLATE), (mix, R.CATALYST), (primer1, R.STRUCTURAL),
              (primer2, R.STRUCTURAL)),
             (translated, carried_primer1, carried_primer2, carried_mix), source=finish_reference)
+    copied = Scene.duplex(
+        list(translated.state.strands['top'].segs),
+        label='INFERRED — copied P1/genomic DNA/P2 interval in the SOLiD reference',
+    )
+    copied.note('top', 'The copied region represents the reference topology. Historical arm orders '
+                'and occupancy in the study remain unassigned.')
+    copied.strand('other species', [Segment('PCR companions',
+                  '[original template, unused primers and reaction companions]', placeholder=True)])
     amplified = g.product('pcr_product', 'Amplified library and reaction companions',
-                          K.MOLECULAR, inferred=True)
+                          K.MOLECULAR, state=copied, inferred=True)
     g.react('pcr', 'INFERRED — amplify the translated library in the same reaction mix', S.PCR,
             ((translated, R.TEMPLATE), (carried_primer1, R.STRUCTURAL),
              (carried_primer2, R.STRUCTURAL), (carried_mix, R.CATALYST)), (amplified,),
@@ -212,3 +221,22 @@ def selftest():
         c('Invalid cut coordinates rejected '+str(cuts),bad,True)
     g=protocol_graph();h=protocol_graph_for(True);c('Source extra copper washed before reduction',g.steps['reduce'].inputs[0].material,'cu_wash_kept');c('No cleanup invented after RNase',g.steps['gel'].inputs[0].material,'rnase_product');c('Repair order retained',g.steps['terminator'].inputs[0].material,'klenow_product');c('HigherMW shortening distinct from ordinary adapter route',('capture_shortening' in h.steps,'adapter' in h.steps),(True,False));c('Unknown historical geometry prevents promotion',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'histone-h4s47c-chemical-mapping.html'
+
+
+def render_page():
+    parts = [
+        head('Histone H4S47C chemical mapping'),
+        '<main class="wrap"><h1>Histone H4S47C chemical mapping</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private yeast library finishing schematic. INFERRED — SOLiD guide topology shows the '
+             'copied region. The ordered historical primers, exact junctions and run assignment remain open.'),
+    ]
+    for high_mw, label in ((False, 'Shortest gel band'), (True, 'Shortened high-molecular-weight DNA')):
+        graph = protocol_graph_for(high_mw)
+        start = 'finish_shortened' if high_mw else 'adapter'
+        parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(
+            graph, 'library', stop_steps=frozenset({start})))))
+    return '\n'.join((*parts, '</main>'))

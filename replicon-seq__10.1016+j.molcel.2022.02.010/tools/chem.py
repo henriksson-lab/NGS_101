@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
@@ -100,8 +101,28 @@ def protocol_graph():
                 'The selected guide reference receives the bead-recovered DNA after the study’s A-tailing step. '
                 'AMX strands and ligating ends and the sealed junction remain open.', x.state, donor_view),
             source=LSK109)
-    x=ligated
-    clean('post_ligation_cleanup','Recover the ligated LSK109 preparation with AMPure')
+    wash_buffer = g.input('post_ligation_wash_stock', 'Kit LFB or SFB; study choice unassigned',
+                          K.MOLECULAR, source=LSK109, inferred=True)
+    beads = g.input('post_ligation_beads', 'AMPure XP beads', K.SELECTION,
+                    source=LSK109, inferred=True)
+    bound = g.product('post_ligation_washed', 'Washed bead-retained ligated DNA',
+                      K.MOLECULAR, state=ligated.state, inferred=True)
+    wash = g.product('post_ligation_waste', 'Separated supernatant and washes',
+                     K.WASTE, inferred=True)
+    g.react('post_ligation_wash', 'INFERRED LSK109 reference — retain and wash bead-bound DNA',
+            S.CLEANUP, ((ligated, R.TEMPLATE), (beads, R.SELECTION), (wash_buffer, R.STRUCTURAL)),
+            (bound, wash), source=LSK109)
+    g.discard(wash, 'The guide excludes these fractions from the final eluate.')
+    elution_buffer = g.input('post_ligation_elution_buffer', 'Kit Elution Buffer',
+                             K.MOLECULAR, source=LSK109, inferred=True)
+    x = g.product('post_ligation_cleanup_kept', 'Recovered ligated DNA eluate',
+                  K.MOLECULAR, state=bound.state, inferred=True)
+    pellet = g.product('post_ligation_cleanup_waste', 'Excluded bead pellet',
+                       K.WASTE, inferred=True)
+    g.react('post_ligation_cleanup', 'INFERRED LSK109 reference — recover ligated DNA from beads',
+            S.CLEANUP, ((bound, R.TEMPLATE), (elution_buffer, R.STRUCTURAL)),
+            (x, pellet), source=LSK109)
+    g.discard(pellet, 'The guide excludes the pellet after final eluate transfer.')
     aliquot = g.product('loading_aliquot', 'Selected ligated DNA for MinION acquisition',
                         K.MOLECULAR, state=x.state)
     remainder = g.product('untransferred_library', 'Any library material outside the loading allocation',
@@ -141,3 +162,18 @@ def selftest():
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
     c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'replicon-seq.html'
+
+
+def render_page():
+    return '\n'.join((
+        head('Replicon-seq'), '<main class="wrap"><h1>Replicon-seq</h1>',
+        '<p><a href="01_replicon-seq.html">Research notes</a></p>',
+        info('Private library preparation schematic. INFERRED — the shown wash and elution follow the '
+             'historical LSK109 guide. The study also reports LSK110 and does not assign individual runs to kits.'),
+        workflow_panel(workflow_from_protocol_graph(
+            protocol_graph(), 'library', stop_steps=frozenset({'allocate_kit_dna'}))),
+        '</main>',
+    ))

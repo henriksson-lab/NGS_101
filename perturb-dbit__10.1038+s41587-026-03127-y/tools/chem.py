@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -15,13 +16,13 @@ def opaque(g,key,label,x,ins=(),kind=S.MAGIC):
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
 def cleanup(g,key,label,x):
-    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
+    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),condition(g,key+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
 def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned'):
     y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
-    a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
+    a=g.product(key+'_analytical',label,K.QC,state=x.state);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 from chemdraw import feature
 from adapter_ligation import AdapterLigationGeometry
@@ -63,11 +64,11 @@ def end_scene(which, include_acceptor=True):
     s.ligation_end('barcode',which+'_tail',kind='splinted',polarity='3-prime',owner='adapter',text='Sourcebarcode3OH localinterface; remaining5Pacceptor/cDNA/polymercontextunassembled')
     s.ligation_end('acceptor',pair,kind='splinted',polarity='5-prime',owner='substrate',text='SourceRT5P orpreviousbarcodeA5P; nofullsealedproductclaim');return s
 
-def pcr_from_mixture(g,key,mix,label,fwd= PCR1,rev= PCR2):
+def pcr_from_mixture(g,key,mix,label,fwd= PCR1,rev= PCR2,*,state=None):
     template=g.product(key+'_template','Same-tubeDNAtemplatecomponent; wholeampliconunassembled',K.MOLECULAR);cat=g.product(key+'_enzyme','SamepreparedPCRenzymecomponent',K.CATALYST);nt=g.product(key+'_nt','SamepreparedPCRnucleotidecomponent',K.MOLECULAR)
     f=g.product(key+'_f','Samepreparedsourceforwardprimercomponent',K.OLIGO,state=oligo(fwd,key+'_f')if fwd else None);r=g.product(key+'_r','Samepreparedsourcereverseprimercomponent',K.OLIGO,state=oligo(rev,key+'_r')if rev else None);buf=g.product(key+'_buffer','SamepreparedPCRbuffer',K.CONDITION)
     g.react(key+'_components','Samephysicalmixturecomponents, notnewstocks/orphysicalfractionation',S.GENERIC,((mix,R.TEMPLATE),),(template,cat,nt,f,r,buf),changes_molecule=False)
-    y=g.product(key+'_product','SourceamplifiedDNApopulation; wholeproducts/unreactedclassesunassembled',K.MOLECULAR)
+    y=g.product(key+'_product','SourceamplifiedDNApopulation; wholeproducts/unreactedclassesunassembled',K.MOLECULAR,state=state)
     g.react(key,label,S.PCR,((template,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(unknown_scene(),reason='WholeRNA/cDNA/TSOproducts/sourceprimerlandingsunassembled, notsourceabsence.'));return y
 
 def protocol_graph():
@@ -106,9 +107,16 @@ def protocol_graph():
         part=aliquot(g,name+'_final_pcr_input','Sourceapproximately42ulprocessedsolutionfor100ulfinalPCR',part)
         mix=opaque(g,name+'_final_mix','Source100ulfinalPCRmixture:50ul2xKAPA/~42ulsolution/4ul10uMP5/4ul10uMP7',part,(add(g,name+'_final_pcr_stock','ActualpreparedP5/P7PCRstock; TableS3plain/extendedN501familyroleassignment/sampleindicesunassembled'),),S.GENERIC)
         # P5/P7 whole-family assignment stays unknown, rather than guessing plainN501 versus N501direct.
-        part=pcr_from_mixture(g,name+'_final_pcr',mix,'Sourcesevencyclesusingaforementionedprogramme, PCRattachmentnotanextraligasestep',None,None)
+        host_arm = None
+        if name == 'wta':
+            host_arm = Scene.duplex([Segment('P5-derived copied arm', P5, inferred=True)],
+                                    label='INFERRED — copied P5 region of a host transcript library')
+            host_arm.note('top', 'The shared P5 region is retained across the source primer family. '
+                          'The chosen index and full priming geometry remain open.')
+        part=pcr_from_mixture(g,name+'_final_pcr',mix,'Source seven-cycle sequencing-arm PCR',
+                              None,None,state=host_arm)
         part=cleanup(g,name+'_final_clean','Source'+('0.7xSPRI'if name=='wta'else'0.6xthen1.2xSPRI; intermediatefractionselectionunassembled'),part);part=qc(g,name+'_final_qc','SourceTapeStationlibraryQCaliquot',part)
-        lib = g.product(name + '_library', 'Source ' + name + ' PAC sequencing library', K.LIBRARY)
+        lib = g.product(name + '_library', 'Source ' + name + ' PAC sequencing library', K.LIBRARY,state=part.state)
         if name == 'wta':
             g.react('wta_load', 'Load the QC-checked host transcriptome library',
                     S.GENERIC, ((part, R.TEMPLATE),), (lib,), changes_molecule=False)
@@ -137,3 +145,20 @@ def selftest():
         for k,v in SOURCE_ORDERINGS.items():c('Originalwholeordering '+k,re.sub(r'\s+','',v)in t,True)
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'perturb-dbit.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('Perturb-DBiT host transcriptome library'),
+        '<main class="wrap"><h1>Perturb-DBiT host transcriptome library</h1>',
+        '<p><a href="01_perturb-dbit.html">Research notes</a></p>',
+        info('Private host-transcript finishing schematic. INFERRED — the depicted P5 region is shared '
+             'by the source primer family. The selected index and occupied primer sites remain open.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'wta_library', stop_steps=frozenset({'pcr_fractionate'}))),
+        '</main>',
+    ))

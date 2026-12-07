@@ -21,3 +21,8 @@ defines loading as a physical handoff of the finished library after the
 analytical aliquot. Loading allocation, index acquisition and primer landing
 remain unresolved.
 [Published PAC Methods](https://www.nature.com/articles/s41587-026-03127-y)
+
+The private finishing schematic follows only the host transcriptome
+fraction. The final PCR product and recovered library show the
+shared P5-derived region inferred from Table S3. The selected index,
+native primer sites and complete read placement remain open.

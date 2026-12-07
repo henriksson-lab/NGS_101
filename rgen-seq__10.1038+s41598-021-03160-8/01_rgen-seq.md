@@ -15,3 +15,8 @@ Three published originals inspected: definingPMC8654851 mainMethods104–110/Fig
 The main reportsR1=26/R2=151, whereas SupplementaryProtocolH saysR1=25/R2=100–300. Both locations/values are retained; the selected declaration uses the main reported26/151 run, without claiming that it is the exact SIHrun or resolving the difference. PCR-free applies to library construction; source qPCR remains an analytical QC operation.
 
 Whole guide scaffolds, genomic end distributions, occupied ligation junctions, historical kit compositions and complete sequencing products remain unassembled. Adapter-only geometry is not proof of full ligation. This is a private positive partial graph, not a full reaction or absence audit.
+
+The private sequencing schematic begins with the recovered human DNA.
+It shows the fixed distal P5 region supplied to the second ligation.
+Allocation between attached and unreacted adapter and the exact
+genomic junctions remain open.

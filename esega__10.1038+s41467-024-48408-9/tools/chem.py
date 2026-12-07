@@ -5,7 +5,7 @@ Synthetic Z/P remain chemical states: no ACGT-normalization or supported-topolog
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import MolecularState,Scene,Segment,feature,revcomp
 from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -36,20 +36,22 @@ def barcode_members(which):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('zp1','Source synthetic single-stranded ZP1 supplied stock; synthesis outside selected route',K.MOLECULAR,primary=True,chemical_state={'polymer':'DNA with synthetic Z/P','alphabet':'ACGTZP','source_ordering':ZP1})
-    def op(key,label,kind,stocks=(),product='Source reaction mixture; incompletely processed substrate and free reagents retained until physical workup'):
+    def op(key,label,kind,stocks=(),product='Source reaction mixture; incompletely processed substrate and free reagents retained until physical workup',*,state=None):
         nonlocal x
         ins=[(x,R.TEMPLATE)]
-        for sid,text,mk,role,cs,state in stocks:ins.append((g.input(sid.lower().replace("-","_"),text,mk,chemical_state=cs,state=state),role))
+        for sid, text, mk, role, cs, stock_state in stocks:
+            ins.append((g.input(sid.lower().replace("-", "_"), text, mk,
+                                chemical_state=cs, state=stock_state), role))
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Whole source-specific Z/P conversion and primer landing/product geometry unassembled; not a source absence claim.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Whole source-specific Z/P conversion and primer landing/product geometry unassembled; not a source absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Source service finish/whole molecular geometry unassembled.'
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def cond(key,text):return(key,text,K.CONDITION,R.CONDITION,None,None)
     def enz(key,text):return(key,text,K.CATALYST,R.CATALYST,None,None)
     def split(key,label,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
-        a=g.product(key+'_used',label,K.MOLECULAR);b=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR)
+        a=g.product(key+'_used',label,K.MOLECULAR,state=x.state);b=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,disp,rest));x=a
     op('denature','Source 20ul 1uM DNA+4ul formamide,85C10min then ice',S.THERMAL_TREATMENT,(cond('denature_condition','Source formamide/temperature programme'),))
     op('deaminate','Source add100ul premix containing APOBEC,37C3h',S.CHEMICAL_CONVERSION,(enz('apobec','Source APOBEC cytidine deaminase'),cond('deam_condition','Source premix formulation not assembled here')),product='Source C-to-U treated synthetic DNA plus residual C/Z/P molecules; no quantitative completion assumed')
@@ -58,7 +60,16 @@ def protocol_graph():
     split('template_aliquot','Source1ul diluted template used in50ul length-extension PCR','Untransferred diluted template; exact volume/fate unassigned')
     nts=('five_nts','Source Results five-triphosphate pool:0.2mM each A/C/G/T plus0.05mMdZTP, no dPTP; added dZTP volume in main279 generic premix unassigned',K.MOLECULAR,R.STRUCTURAL,{'nucleotides':('dATP','dCTP','dGTP','dTTP','dZTP'),'concentration_mM':(.2,.2,.2,.2,.05),'scope':'Selected Results route; not silently equated to generic four-standard premix'},None)
     ps=tuple((n,'Source5ul '+n+'-100 500nM',K.OLIGO,R.STRUCTURAL,{'polymer':'DNA'},primer_scene(n))for n in('A1','B1'))
-    op('length_pcr','Source50ul:5ul each A1/B1,1ul template,25ul2xTaKaRaTaq pH8.9,14ul water;95C1min,10x95C15s/60C10s/72C30s. Selected five-triphosphate addition bookkeeping unassigned',S.PCR,ps+(enz('length_taq','Source fresh TaKaRaTaq pH8.9'),nts),product='Source length-extended/transliterated copy populations plus original Z/P templates and off-products; intended U->T/Z->C/P->G readout is not guaranteed complete conversion')
+    length_extended = Scene.duplex((
+        Segment('A1 primer-derived interval', A1, inferred=True),
+        Segment('Copy across treated synthetic DNA', 'N' * 24, placeholder=True),
+        Segment('B1 primer-derived interval', revcomp(B1), inferred=True),
+    ), label='INFERRED — expected primer-bounded amplicon class')
+    length_mixture = MolecularState(
+        'Expected amplicon duplex with residual starting templates and off-products',
+        tuple(length_extended.rows()) + tuple(unknown_scene().rows()),
+    )
+    op('length_pcr','INFERRED — Source50ul:5ul each A1/B1,1ul template,25ul2xTaKaRaTaq pH8.9,14ul water;95C1min,10x95C15s/60C10s/72C30s. Selected five-triphosphate addition bookkeeping unassigned',S.PCR,ps+(enz('length_taq','Source fresh TaKaRaTaq pH8.9'),nts),product='Source length-extended/transliterated copy populations plus original Z/P templates and off-products; intended U->T/Z->C/P->G readout is not guaranteed complete conversion',state=length_mixture)
     split('barcode_aliquot','Source5ul from50ul length-extension product transferred to new barcoding tube','Remaining45ul length-extension mixture; fate unassigned')
     bp=tuple((n,'Source '+n+' indexed family,0.5uM; selected family member unassigned',K.OLIGO,R.STRUCTURAL,{'polymer':'DNA','source_members':barcode_members(w)},primer_scene(n))for n,w in(('A1-Bod','A'),('B1-Bod','B')))
     op('barcode_pcr','Source new TaKaRaTaq master mix;95C1min,12–20x95C15s/58C10s/72C30s, EvaGreen monitoring; second-PCR nucleotide formulation unassigned',S.PCR,bp+(enz('barcode_taq','Source fresh second-tube TaKaRaTaq master mix'),),product='Source barcoded products, residual original templates/primers and off-products before physical workup; no exact whole library asserted')
@@ -76,6 +87,23 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem('pending','Historical Amplicon-EZ finishing and exact Z/P-containing whole product/primer geometry unassembled; main279 premix vs Results five-nucleotide supplement bookkeeping unassigned.','Selected source-positive private scope; no missing-information claim or full linked-source audit.'))
     return g
+
+PAGE_FILE = 'esega.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    terminal = next(iter(graph.sequencing))
+    return "\n".join((
+        head('ESEGA synthetic DNA library readout'), '<main class="wrap"><h1>ESEGA synthetic DNA library readout</h1>',
+        info('Private preview begins with the treated synthetic specimen. Only the expected primer-derived boundaries are represented; the converted insert and exact indexed product remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'heat_stop'})),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

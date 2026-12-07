@@ -21,3 +21,10 @@ Source inspected: external `j.cell.2021.10.002_PMC9074467.xml` selectedMethods26
 Capped positive/component review only; ordinary unread references and unavailable sources do not establish source absence.
 
 🟡 Selected implementation review: source main270 does not specify whether parallelPCR products are combined before or after0.8×SPRI cleanup. The graph keeps both actual source-derived parallelPCR preparations in an opaque workup boundary; it does not invent a physical pre-cleanup pool. Subsequent mixing of indexed samples is explicit source preparation.
+
+The selected readout fragment retains one NotI-compatible end after the
+HindIII digest. The private library schematic shows the 5′ GGCC local
+contact using the source's remaining NotI end and the manufacturer's
+NotI-HF cleavage register. The study oligo workbook and full joined
+strand orders remain open.
+[NotI-HF cleavage register](https://enzymefinder.neb.com/?category=cutsLong&exact=yes&exactlen=no&type=any)

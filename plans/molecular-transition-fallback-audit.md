@@ -6278,3 +6278,11 @@ independently verifiable oligo interval on an actual reaction input
 or product. For published pages, check that the source-supported
 interval survives to the step that uses it. Keep plausible reference
 sequences conditional on the source's kit and version evidence.
+
+### Checkpoint 11580 verify missing private previews
+
+Distinguish a missing catalogue-resolved preview from a rendered
+reaction that has no qualifying sequence. Start with safe existing
+graphs that expose a usable renderer or source-backed reaction.
+Verify the actual private page through its protocol entry point and
+record its remaining source and publication requirements.

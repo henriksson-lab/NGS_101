@@ -86,15 +86,25 @@ def pool_ligation_geometry(substrate):
                   "to the Table S8 adapter's 5′ phosphate. Other fragment termini remain unassigned.")
 
 
-def ligated_state():
- sc=Scene();sc.strand("tagged RNA",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
+def ligated_state(substrate, donor):
+ sc=Scene()
+ a_rna = substrate.strands["aRNA"]
+ adapter = donor.strands["adapter"]
+ sc.strand("tagged RNA", [*a_rna.segs, *adapter.segs], mod3=adapter.mod3,
+           label="tag-retaining aRNA fragment joined to native adapter")
  sc.junction("tagged RNA","antisense RNA insert; physical U",adapter_parts()[0].name,"RNA 3′–adapter 5′ phosphodiester")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
-def rt2_parts(): return [*rt2_head(),*rc_parts(rna_parts())]
-def rt2_state():
- sc=Scene();sc.strand("second RT cDNA",rt2_parts(),label=RT2_LABEL)
- sc.strand("RNA template",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="independent original RNA–adapter template; not consumed by RT")
+def rt2_state(ligated):
+ sc=Scene()
+ parent = ligated.strands["tagged RNA"]
+ rna_end = "antisense RNA insert; physical U"
+ rna_interval = Construct(parent.segs).slice(last=rna_end)
+ sc.strand("second RT cDNA", [*rt2_head(), *rc_parts(rna_interval.segments)], label=RT2_LABEL)
+ sc.strand("RNA template", parent.segs, mod3=parent.mod3,
+           label="Retained original RNA–adapter template")
+ sc.junction("RNA template", rna_end, "ordered pool barcode",
+             "Retained RNA 3′–adapter 5′ phosphodiester")
  sc.strand("other populations",[role("possible earlier original RNA/ERCC, promoter DNA/DNA hydrolysate, primers and non-tagged RNA fragments; recovery unresolved")],label="independent molecular populations")
  return sc
 def amplified_state():
@@ -219,11 +229,11 @@ def protocol_graph():
  adapter=inp("pool_adapter","source5′phosphorylated/3′C3blocked DNA adapter",MaterialKind.ADAPTER,adapter_state())
  ligase=inp("rna_ligase","T4RNA ligase1+DMSO/ATP/PEG;22°C2h after70°C3min annealing")
  geom=pool_ligation_geometry(arna.state)
- arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(),geometry=geom)
+ arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(arna.state, adapter.state),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
  rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)
  rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")
- copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),rt2_state())
+ copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),rt2_state(arna.state))
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
  f=inp("pcr_forward","source P5/Read1 enrichment oligo",MaterialKind.OLIGO,P5_PCR)
  reverse_primer = Construct([Segment("P7/Read2 enrichment oligo", P7_PCR)])

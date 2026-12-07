@@ -309,11 +309,21 @@ def graph_for_branch(branch='bulk_kapa'):
                       source=PACBIO_METHODS)
             cat=g.input('pcr_enzyme','Source IsoSeqExpress amplification reagent, edition-specific internal details unreviewed',K.CATALYST)
             geometry = isoseq_pcr_geometry(first_copy)
-            amp=g.product('amplified','Source13–15cycle amplified dsDNA plus original cDNA/reagent remnants',
-                          K.MOLECULAR,state=geometry.template)
+            cycle_program = g.input('isoseq_pcr_program', 'Published 13–15-cycle amplification',
+                                    K.CONDITION, source=PACBIO_METHODS)
+            insert_copy = geometry.template
+            product_view = Scene.duplex(
+                insert_copy.segments, label='INFERRED — representative first-copy duplex',
+                unpaired=tuple(part.name + "'" for part in insert_copy if part.is_role_token()),
+            )
+            product_view.strand('possible original cDNA', precursor.strands['first cDNA strand'].segs,
+                                label='Possible original first strand retained in the PCR mixture')
+            amp=g.product('amplified','Source 13–15-cycle amplified dsDNA plus original cDNA and remnants',
+                          K.MOLECULAR,state=product_view, inferred=True)
+            g.declare_reviewed_scope((cycle_program.id,), PACBIO_METHODS)
             g.react('pcr','Source IsoSeq13–15cycle PCR',S.PCR,
-                    ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),
-                    (amp,),geometry=geometry, source=PACBIO_METHODS)
+                    ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),
+                     (cycle_program,R.CONDITION)), (amp,),geometry=geometry, source=PACBIO_METHODS)
             g.add_source_item(SourceItem(
                 'isoseq_guide', f'PacBio PN 101-763-800 v02, pp. 2, 4–5 and appendix 2: {ISOSEQ_GUIDE}',
                 'The published Methods specify the 21-base study reverse primer. Appendix 2 gives '
@@ -326,6 +336,27 @@ def graph_for_branch(branch='bulk_kapa'):
     return g
 
 def protocol_graph():return graph_for_branch()
+PAGE_FILE = 'stamp.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = graph_for_branch('pacbio_cdna')
+    terminal = next(iter(graph.sequencing))
+    return '\n'.join((
+        head('STAMP'), '<main class="wrap"><h1>STAMP PacBio cDNA library</h1>',
+        info('Private library-only preview. The selected Iso-Seq contacts are conditional, '
+             'and the study-specific barcoded SMRTbell adapter member remains unassigned.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'isoseq'})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();r=EditedRNA('ACCG',frozenset({1}));first=r.selected_first_dna()

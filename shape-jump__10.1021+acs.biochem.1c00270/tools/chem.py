@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 from protocol_graph import Terminal,Disposition
@@ -33,7 +34,9 @@ def first_pcr_product():
     scene.strand('other', [Segment('Other reaction species', '[templates and PCR companions]', placeholder=True)])
     return scene
 
-SOURCE='Christy et al.2021 DOI10.1021/acs.biochem.1c00270; associated accepted manuscript PMC8256721 Methods126–142 and Fig1; final-VOR applicability and gated SI unreviewed.'
+SOURCE = ('Christy et al., Biochemistry 60, 1971–1982 (2021), DOI 10.1021/acs.biochem.1c00270. '
+          'Published Methods: In Vitro RNA Transcript Synthesis and Folding, JuMP, '
+          'and Sequencing and Data Analysis.')
 @dataclass(frozen=True)
 class ProbedRNA:
     sequence:str
@@ -53,7 +56,7 @@ class ProbedRNA:
 def graph_for_control(control='tbia',target='rnase_p'):
     if control not in {'tbia','ia','none'} or target not in {'rnase_p','p546','mbox','vs','groupii'}:raise ValueError('source target/control branch required')
     g=ProtocolGraph('SHAPE-JuMP — '+target+'/'+control,authority=SOURCE,representation='published_instance')
-    x=g.input('template','Source synthetic PCR-generated DNA with5prime/3prime structure cassettes; exact sequenceTableS1 unreviewed/gated',K.MOLECULAR,primary=True)
+    x=g.input('template','Source synthetic PCR-generated DNA with5prime/3prime structure cassettes; exact sequence depends on the cited cassette design',K.MOLECULAR,primary=True)
     ntp=g.input('transcription_ntp','Actual2.5mM each NTP molecular contribution',K.MOLECULAR)
     tx_buffer=g.input('transcription_buffer','Actual40mMTris8/25mMMgCl2/2.5mMspermidine/.01percentTriton/10mMDTT buffer contribution; stock packaging unassembled',K.CONDITION)
     x=op(g,'transcribe',x,'Source T7 in-vitro transcription37°C4h',S.TRANSCRIPTION,catalyst=True,reagent='Actual source T7RNApolymerase catalyst',additional=((ntp,R.STRUCTURAL),(tx_buffer,R.CONDITION)),product='RNA transcripts plus original DNA template and transcription reagents')
@@ -111,7 +114,7 @@ def graph_for_control(control='tbia',target='rnase_p'):
                       K.LIBRARY if stage==2 else K.MOLECULAR, state=pcr_state)
         g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))
         x=clean(g,'pcr'+str(stage)+'_clean',amp,'Source1:1Ampure cleanup removes'+(' excessprimers' if stage==1 else ' shortproducts'))
-    acquisition_source = 'Associated PMC8256721 Methods, Sequencing and data analysis, line 142'
+    acquisition_source = 'Christy et al., published Sequencing and Data Analysis, p. 1979'
     device = g.input('miseq', 'Illumina MiSeq, kit length selected by RNA target', K.CONDITION,
                      source=acquisition_source)
     submitted = g.product('submitted_library', 'Recovered indexed DNA at MiSeq submission',
@@ -123,11 +126,36 @@ def graph_for_control(control='tbia',target='rnase_p'):
     g.sequence(submitted, SequencingPlan(acquisition='unspecified',
         limitation='The manuscript reports a 300-nt MiSeq kit for P546, M-Box and VS, a '
                    '500-nt kit for RNase P and a 600-nt kit for the group II intron. '
-                   'Acquired roles and cycles, primer layout and final-version applicability remain open.'))
-    g.add_source_item(SourceItem('pending','Published main, actual gatedSI and library/cassette predecessors','OriginalSupplementaryTableS1/figures, Methods126/136 refs5/52; RT-C8 refs14/15/51 unreviewed.'))
+                   'Acquired roles and cycles, primer layout and target-specific run assignments remain open.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Cited cassette and library sequences, native primer contacts and read cycles',
+        'The published Methods refer cassette design to reference 5 and library PCR '
+        'to reference 52. Published Table S1 reports structure-model RMSD values. '
+        'The exact cassette and primer sequences for the selected RNA, occupied '
+        'PCR sites and acquired read cycles remain open.',
+    ))
     return g
 
 def protocol_graph():return graph_for_control()
+
+PAGE_FILE = 'shape-jump.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    endpoint = 'submitted_library'
+    return '\n'.join((
+        head('SHAPE-JuMP'), '<main class="wrap"><h1>SHAPE-JuMP</h1>',
+        '<p><a href="01_shape_jump.html">Research notes</a></p>',
+        info(SOURCE),
+        info('Private preview of the TBIA-treated RNase P catalytic-domain RNA route. '
+             'Cassette and sequencing oligo sequences remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+        info(graph.sequencing[endpoint].limitation),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

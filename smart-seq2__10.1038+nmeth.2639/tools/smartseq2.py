@@ -99,14 +99,37 @@ def protocol_graph() -> ProtocolGraph:
                        state=initial, primary=True)
 
     priming, first_scene, switch_scene = ss2_rt(protocol)
-    rt_label = ("anchored oligo-dT30VN primer, 1 ul of 10 uM (Biomers; printed in Online "
-                "Methods), denatured with 1 ul 10 mM dNTPs at 72 degrees C for 3 min")
+    rt_label = "Anchored oligo-dT30VN primer, 1 µL of 10 µM (Biomers)"
     tso_label = ("SMART-seq2 LNA template-switch oligo rGrG+G, 1 ul of 10 uM "
                  "(Supplementary Table 4)")
     preamp_template = drawn_preamp_template(BODY, POLYA)
 
+    primer_parts = priming.strands["oligo-dT"].segs
+    primer_state = Construct(primer_parts, name="Anchored oligo-dT30VN primer")
     rt_primer = graph.input("rt_primer", rt_label, MaterialKind.OLIGO,
-                            state=priming)
+                            state=primer_state)
+    rt_source = "Picelli et al. (2013), Online Methods, Reverse transcription"
+    dntps = graph.input("rt_dntps", "1 µL of 10 mM pooled dNTP mix", MaterialKind.MOLECULAR,
+                        source=rt_source)
+    denature_conditions = graph.input("rt_denature_conditions", "72 °C for 3 min, then ice",
+                                     MaterialKind.CONDITION, source=rt_source)
+    priming_view = Scene()
+    priming_view.strand("mRNA", initial.strands["mRNA"].segs)
+    priming_view.anneal("oligo-dT", primer_parts, to="mRNA", pair=("dT", "polyA"),
+                       label="Representative chilled priming contact")
+    prepared = graph.product("prepared_rt_input", "RNA heated with anchored primer and dNTPs",
+                             MaterialKind.MOLECULAR, state=priming_view, inferred=True)
+    prepared_primer = graph.product("prepared_rt_primer", "Anchored primer already added",
+                                    MaterialKind.OLIGO, state=rt_primer.state)
+    prepared_dntps = graph.product("prepared_rt_dntps", "dNTPs already added", MaterialKind.MOLECULAR)
+    graph.react("prepare_rt_input", "Heat RNA with the anchored primer and dNTPs before adding RT",
+                StepKind.THERMAL_TREATMENT,
+                ((mrna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (dntps, InputRole.STRUCTURAL), (denature_conditions, InputRole.CONDITION)),
+                (prepared, prepared_primer, prepared_dntps), changes_molecule=False, source=rt_source,
+                reason="The representative priming contact illustrates the chilled preparation. "
+                       "The source does not assign individual occupied molecules.")
+    graph.declare_reviewed_scope(("rt_dntps", "rt_denature_conditions", "prepare_rt_input"), rt_source)
     # Online Methods "Reverse transcription" (deferred-followup-03) with Supplementary
     # Tables 3-5: SSRTII (Invitrogen 18064-014), 1 M betaine, 0.9 ul of 100 mM MgCl2
     # added (Table 3 column: 12 mM), no purification after RT.
@@ -124,8 +147,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("reverse_transcription",
                 "Reverse-transcribe from the anchored poly(dT) primer",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((mrna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-                 (reverse_transcriptase, InputRole.CATALYST),
+                ((prepared, InputRole.TEMPLATE), (prepared_primer, InputRole.STRUCTURAL),
+                 (prepared_dntps, InputRole.STRUCTURAL), (reverse_transcriptase, InputRole.CATALYST),
                  (rt_conditions, InputRole.CONDITION)), (first,))
 
     tso = graph.input("tso", tso_label, MaterialKind.OLIGO, state=switch_scene)

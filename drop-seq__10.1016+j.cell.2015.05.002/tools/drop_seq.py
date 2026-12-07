@@ -250,9 +250,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(rt_waste,"The washed bead pellet is resuspended in Exonuclease I mix.")
     graph.declare_reviewed_scope(("post_rt_wash_medium","post_rt_wash"),rt_source)
     exo=graph.input("exonuclease_i","exonuclease I (1 U/uL)",MaterialKind.CATALYST)
+    exo_view = Scene()
+    exo_view.strand("retained cDNA", pre_exo.state.segments, mod5="bead",
+                    label="Bead-bound template-switched cDNA")
+    exo_view.strand("primer digestion products",
+                    [seg("unextended bead-primer fragments", "[primer fragments]", placeholder=True)],
+                    label="Copresent before the source bead washes")
     exo_beads=graph.product("exo_treated","bead-bound template-switched cDNA after exonuclease I",
-                            MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
-                            source=TS_INFERENCE)
+                            MaterialKind.MOLECULAR,state=exo_view, chemical_state=pre_exo.state,
+                            inferred=True, source=TS_INFERENCE)
     graph.react("exo_digest","Treat washed beads with exonuclease I to remove unextended primers",
                 StepKind.DIGESTION,
                 ((pre_exo,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(exo_beads,),
@@ -261,7 +267,7 @@ def protocol_graph() -> ProtocolGraph:
     wash = graph.input("exo_wash_medium", "TE/SDS, TE/TW and water washes",
                        MaterialKind.SELECTION, source=SI)
     washed_beads = graph.product("exo_washed", "Washed beads carrying template-switched cDNA",
-                                 MaterialKind.MOLECULAR, state=exo_beads.state, inferred=True)
+                                 MaterialKind.MOLECULAR, state=exo_beads.chemical_state, inferred=True)
     exo_waste = graph.product("unextended_primer_digest", "Removed wash fractions including digestion products",
                               MaterialKind.WASTE)
     graph.react("exo_wash", "Wash exonuclease-treated beads before counting and PCR", StepKind.CLEANUP,

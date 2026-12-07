@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
@@ -9,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,state=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -70,7 +71,7 @@ def adapter_stock(g,which):
     buf=g.input(which+'_duplex_buffer','ActualsourceIDTduplexbufferallocation',K.CONDITION);g.react(which+'_anneal','Sourceadapterstockannealing95C3min/slowcool',S.HYBRIDIZATION,((xs[0],R.TEMPLATE),(xs[1],R.STRUCTURAL),(buf,R.CONDITION)),(out,));return allocated(g,out,which+'_adapter_aliquot','Actual2.5ulsourceadapterstockallocation','Actualuntransferredannealedadapterstock')
 def clean(b,key,label):b.clean(key,label,extra=(b.stock(key+'_beads','ActualsourceSPRIselectallocation '+label,K.SELECTION,R.SELECTION),))
 def qc(b,key,label):
-    g=b.g;y=g.product(key+'_analytical',label,K.MOLECULAR);r=g.product(key+'_stock','ActualsourcepreparationremainingafterQC; amountsunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((b.x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id,Disposition.QC,label));b.x=r
+    g=b.g;y=g.product(key+'_analytical',label,K.QC);r=g.product(key+'_stock','ActualsourcepreparationremainingafterQC; amountsunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((b.x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id,Disposition.QC,label));b.x=r
 def protocol_graph():
     b=B('RGEN-seq selectedSupplementaryProtocol enzymaticFSreaction',AUTHORITY,'Sourceoptionalblockingroute: selected3uggDNAin38ulTE; postcleanupmass/recoveryunassigned');g=b.g
     b.op('block','SourceoptionalCIP/TdT/ddATPblocking37C60min/75C20min',S.MAGIC,(b.stock('cip','Actual2ulQuickCIP'),b.stock('tdt','Actual4.5ulTerminalTransferase'),b.stock('ddatp','Actual.5ul10mMddATPterminatingnucleotides',K.MOLECULAR,R.STRUCTURAL),b.cond('block_buffer','Actual5ul10xCutSmart,total50ul')),reason='Sourceblocks pre-existingrandomends; fullphosphate/enddistribution/ddAaddition and residualenzymeclassesunassembled. Not claimingperfectcompleteblocking.')
@@ -89,13 +90,18 @@ def protocol_graph():
     mix=g.input('fs_mix','Actual2ulNEBNextUltraIIFSEnzymeMix',K.MOLECULAR);enz=g.product('fs_enzymes','ActualsameFS-mixfragmentation/endrepair/A-tailingcatalystcomponents; identitiesunassembled',K.CATALYST);other=g.product('fs_other','ActualsameFS-mixothercomponents; exactnucleotidecofactors/formulationunassembled',K.MOLECULAR);g.react('fs_mix_parts','Exposecopresentcomponentsofactual2ulFSmix, no freshseparateenzymes',S.GENERIC,((mix,R.TEMPLATE),),(enz,other),changes_molecule=False)
     b.op('fs','Concurrentfragmentation/endrepair/Atailing37C12min/65C30min',S.MAGIC,((enz,R.CATALYST),(other,R.STRUCTURAL),b.cond('fs_buffer','Actual7ulFSReactionBuffer/26ultemplate,total35ul')),reason='SourceconcurrentFSModuleoperation; wholefragmentends/lengths/retainedp7occupancyunassembled. Covarisalternativeroute excluded.')
     p5=adapter_stock(g,'p5');lm=g.input('ligation_master','Actual30ulNEBNextUltraIILigationMasterMixallocation',K.MOLECULAR);lig=g.product('ligation_master_enzyme','Ligasecomponentofsameactualmastermix',K.CATALYST);ls=g.product('ligation_master_supplies','Othercopresentactualmastermixbuffer/cofactor/nucleotidecomponents; exactformulationunassembled',K.MOLECULAR);g.react('ligation_master_parts','Same30ulphysicalmastermixcomponents, notextraexternaladditions',S.GENERIC,((lm,R.TEMPLATE),),(lig,ls),changes_molecule=False)
-    b.op('ligate_p5','SecondligationRT20min/total68.5ul',S.MAGIC,((p5,R.STRUCTURAL),(lig,R.CATALYST),(ls,R.STRUCTURAL),b.stock('enhancer','Actual1ulNEBNextLigationEnhancer',K.MOLECULAR,R.STRUCTURAL)),geometry=AdapterLigationGeometry.known('cohesive',adapter('p5'),statement='Sourceknownlocalprotected3T/dephosphorylated5OHadapteronly. DoNOTinvent5P orclaimfullsealedgenomicjunctions.'))
+    p5_arm = Scene()
+    p5_arm.strand('P5-bearing DNA class', (p5.state.strands['p5_index'].segs[0],),
+                  label='P5 arm in the second ligation mixture')
+    p5_arm.note('P5-bearing DNA class', 'This fixed distal sequence is present on the supplied adapter. '
+                'Its allocation between attached and unreacted DNA remains open.')
+    b.op('ligate_p5','SecondligationRT20min/total68.5ul',S.MAGIC,((p5,R.STRUCTURAL),(lig,R.CATALYST),(ls,R.STRUCTURAL),b.stock('enhancer','Actual1ulNEBNextLigationEnhancer',K.MOLECULAR,R.STRUCTURAL)),state=p5_arm,geometry=AdapterLigationGeometry.known('cohesive',p5.state,statement='Sourceknownlocalprotected3T/dephosphorylated5OHadapteronly. DoNOTinvent5P orclaimfullsealedgenomicjunctions.'))
     clean(b,'final_clean','Add31.5ulTE/70ulSPRIselect/350ul85percentEtOH/elute25ulTE');b.split('final_transfer','Retain23ulof25uleluate','Actual23ulfinishedlibrarypreparation; productive/unproductiveclassescoexist','Untransferred2ulfinaleluate')
     qc(b,'size_qc','ActualBioanalyzerDNA1000analyticalallocation; amountunassigned');qc(b,'quant_qc','ActualqPCRlibraryquantificationanalyticalallocation; PCRisQCnotlibraryamplification')
     b.split('sample_loading','Sourcecompletedlibraryallocationforsequencing; amountunassigned','Selectedlibraryloadingallocation','UntransferredfinishedRGENlibrarystock')
     # A single protocol reaction is represented. Actual experimental replicates/controls
     # and study pool composition are not invented from the three-replicate overview.
-    productive=g.product('productive_library','SourceP5/P7cluster-producinglibraryclass; fullmoleculesunassembled',K.LIBRARY);nonproductive=g.product('nonproductive_loaded','LoadednonclusteredP5/P5/otherclass; completecomposition/recoveryunassembled',K.MOLECULAR);surface=g.input('flowcell','ActualIlluminaflowcellsurface; oligoidentity/occupancyunassembled',K.SELECTION)
+    productive=g.product('productive_library','SourceP5/P7cluster-producinglibraryclass; fullmoleculesunassembled',K.LIBRARY);nonproductive=g.product('nonproductive_loaded','LoadednonclusteredP5/P5/otherclass; completecomposition/recoveryunassembled',K.WASTE);surface=g.input('flowcell','ActualIlluminaflowcellsurface; oligoidentity/occupancyunassembled',K.SELECTION)
     g.react('clustering','Sourceflowcellhybridization/clusteringboundary, notpreparationcleanup',S.MAGIC,((b.x,R.TEMPLATE),(surface,R.SELECTION)),(productive,nonproductive),reason='SourcepaperdescribesP5/P7cluster-producingversusP5/P5nonproductiveclassesandnonclusteredwashaway. No completeendcombination/sequenceproof, perfectspecificity or quantitativeyieldclaim.');g.discard(nonproductive,'Actualsourceflowcellnonclusteredwashfraction, NOTremovedbyearlierSPRIcleanup.')
     g.sequence(productive,SequencingPlan(read_lengths={'R1':26,'R2':151},limitation='Mainreported26/151 selected; publishedSIH25R1/100–300R2 retainedasseparatesourcevalues. Wholegenomicconstruct/indexassignment/primerlandingunassembled. R2mapping iscomputational.'))
     g.add_source_item(SourceItem('block_to_digest_interface','SI0retains37ulTEeluate;SIA6specifies1–4uggDNAin40ul1xCutSmart.','ActualrecoveredDNAamount/selection/bufferpreparationandfinalbufferconventionunassembled; no inferred3ulbufferaddition ornewDNA. Knownupstream37ulrecoveryanddownstream40ulrecipearenotacompletevolumetricbridge.'))
@@ -135,3 +141,20 @@ def selftest():
             for name,value in ORDERS.items():c('OriginalTableS1wholeordering '+name,rows.get(name),value)
     c('Wholegenomiclibrarynotfabricated',g.materials['productive_library'].state,None);c('Privatepartialnotpublicationready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'rgen-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('RGEN-seq library preparation'),
+        '<main class="wrap"><h1>RGEN-seq library preparation</h1>',
+        '<p><a href="01_rgen-seq.html">Research notes</a></p>',
+        info('Private human DNA library schematic beginning with the selected recovered digest. '
+             'The local adapter ends and distal P5 arm are shown. The occupied genomic junctions remain open.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'productive_library', stop_steps=frozenset({'tail_template'}))),
+        '</main>',
+    ))

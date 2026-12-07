@@ -148,9 +148,14 @@ def rt2_state(primed):
  sc.strand("other populations", companions.segs, label=companions.label)
  return sc
 
-def amplified_state():
- sc=Scene();add_duplex(sc,"expected PCR daughter",list(FINAL_LIBRARY),"expected two-primer amplified library; bounded native precursor geometry")
- sc.strand("prior templates",[role("possible original RNA/ERCC, promoter templates/hydrolysate, RNA–adapter templates, RT2cDNA, free primers and nonamplifying fragments; partition unresolved")],label="independent possible carried original/copy populations")
+def amplified_state(rt_reaction):
+ sc = Scene()
+ add_duplex(sc, "expected PCR daughter", list(FINAL_LIBRARY),
+            "Expected two-primer amplified library; native precursor geometry unassigned")
+ for key in ("second RT cDNA", "RNA template", "other populations"):
+  strand = rt_reaction.strands[key]
+  sc.strand(key, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
+            label="Possible PCR carryover: " + strand.label)
  return sc
 
 def graph_tools(g):
@@ -317,7 +322,7 @@ def protocol_graph():
          Construct([role("RPIX primer region", molecular_feature=INDEX)],
                    name="Uniquely indexed TruSeq RPIX; native extent unresolved"))
  pol = inp("pml", "Illumina PML for amplification of RTP-derived cDNA")
- library = out("library", "Native CEL-seq amplified library", amplified_state(), MaterialKind.LIBRARY)
+ library = out("library", "Native CEL-seq amplified library", amplified_state(copied.state), MaterialKind.LIBRARY)
  g.react("library_pcr", "Amplify RTP-derived single-stranded cDNA with RP1 and RPIX",
          StepKind.PCR, ((copied, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
                         (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),

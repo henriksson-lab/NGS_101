@@ -41,6 +41,33 @@
       },
       "pass_2": null,
       "source_version": "Associated accepted manuscript; final-VOR procedural applicability unverified"
+    },
+    {
+      "id": "published_acs_article",
+      "role": "defining",
+      "locator": "https://weekslab.org/wp-content/uploads/sites/4127/2021/09/2021_tc_bch.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11580_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published Biochemistry 60, 1971–1982, transcript synthesis, JuMP and sequencing sections on pp. 1978–1979",
+        "finding": "The published RNA preparation and acquisition sections confirm the selected graph route and explicitly delegate cassette and two-stage library design. Target-specific MiSeq kit sizes establish neither role-specific cycles nor primer sequences."
+      }
+    },
+    {
+      "id": "published_acs_supplement",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1021/acs.biochem.1c00270.s001",
+      "original": "https://ndownloader.figshare.com/files/28399170",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11580_source_reader",
+        "date": "2026-12-07",
+        "locations": "bi1c00270_si_001.pdf title page and Table S1, repository MD5 verified",
+        "finding": "Table S1 lists model RMSD values for different stages of RNA structure refinement. It is not the cassette or primer ordering table. The deposited copy provides access independent of the still-gated PMC author-manuscript attachment."
+      }
     }
   ],
   "linked_information": {
@@ -65,7 +92,7 @@
     },
     {
       "locator": "https://doi.org/10.1021/acs.biochem.1c00270",
-      "scope": "Final published main applicability, source cassettes/ref5 and two-stepPCR predecessor ref52, RT-C8 refs14/15/51 remain unreviewed."
+      "scope": "Published main and ACS supplement inspected for the selected route. Source cassette ref. 5, study-specific applicability of the two-step PCR ref. 52, and procedural RT-C8 references remain open."
     }
   ],
   "open_questions": [

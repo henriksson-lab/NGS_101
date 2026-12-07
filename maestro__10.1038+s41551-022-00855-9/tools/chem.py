@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
@@ -35,10 +36,18 @@ def pcr(g,key,x,cycles):
                'but its whole orders and occupied contacts cannot be assigned from the capture reagent name.'));return y
 
 def capture(g,key,x,round_number):
- probe=g.input(key+'_probes','Source biotinylated short allele-selective probe panel; complete panel/end chemistry unassembled',K.OLIGO)
+ probe_source = 'Associated PMC9089460, MAESTRO capture; Probe Sequences File, first 438-SNV row'
+ probe_state = probe_scene()
+ probe = g.input(key + '_probes', 'Biotinylated 438-SNV panel; one reported probe body shown',
+                 K.OLIGO, state=probe_state, source=probe_source)
  r=g.input(key+'_reagents','Source xGen Hybridization and Wash kit/UniversalBlockers/Cot1; '+('1ug library,0.75pmol/ul probes' if round_number==1 else 'second capture: half volumes Cot1/blockers/probes'),K.SELECTION)
- y=g.product(key+'_hybridized','Probe-library hybrids plus mismatched/unbound library,free probes/blockers and all mixture',K.MOLECULAR)
- g.react(key+'_hybridize','95C30s;65→50C decrease1C/48min;50C≥4h,total16h',S.HYBRIDIZATION,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(r,R.SELECTION)),(y,))
+ hybridization = paired_library('Representative library DNA interval; occupied probes unassigned')
+ member = probe_state.strands['first438SNVpanelprobe']
+ hybridization.strand('panel member', member.segs,
+                      label='Documented panel probe body, captured or free state unassigned')
+ y = g.product(key + '_hybridized', 'Probe-library hybrids, unbound library and free probes/blockers',
+               K.MOLECULAR, state=hybridization)
+ g.react(key+'_hybridize','95C30s;65→50C decrease1C/48min;50C≥4h,total16h',S.HYBRIDIZATION,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(r,R.SELECTION)),(y,),source=probe_source)
  kept=g.product(key+'_retained','Source capture-retained preparation; capture chemistry/geometry and recovery unassembled',K.MOLECULAR,
                 state=paired_library('Representative retained custom-adapter DNA duplex'));waste=g.product(key+'_wash','Physical unbound/wash fractions; not computationally filtered reads',K.WASTE)
  g.react(key+'_wash_step','Source hybrid capture and heated washes50C,lid55C',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(r,R.SELECTION)),(kept,waste));g.discard(waste,'Physical source capture wash fractions; no perfect mutant/wildtype partition.');return kept
@@ -115,4 +124,19 @@ def selftest():
  src=Source(sources_root()/'maestro__10.1038+s41551-022-00855-9'/'s41551-022-00855-9_supp_NIHMS1775951-supplement-Probe_Sequences_File.xlsx.txt','Probe Sequences File first438SNV row')
  if have(c,src,label='SourceProbeWorkbook'):c('Whole source probe/coordinate row verified','1\t2329646\t2329666\t2329660\tA\tG\t'+PROBE+'\t+' in src.path.read_text(),True)
  c.report()
+PAGE_FILE = 'maestro.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('MAESTRO'), '<main class="wrap"><h1>MAESTRO</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic of the human HapMap capture workflow. The printed panel member is shown '
+             'within the hybridization mixture. Its biotin position, occupied library site and recovery remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
+        '</main>',
+    ))
+
+
 if __name__=='__main__':selftest()
