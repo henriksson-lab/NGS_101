@@ -11,15 +11,15 @@ from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
-    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION):
+    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION,output_kind=K.MOLECULAR):
         inputs=[(x,R.TEMPLATE)]
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
-        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
+        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
         g.react(key,label,kind,inputs,(y,));return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,output_kind=K.MOLECULAR):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,output_kind)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -154,12 +154,12 @@ def protocol_graph():
     g.react('library_allocation','Allocate purified cDNA to GEX and TCR preparations',
             S.SPLIT,((cdna,R.TEMPLATE),),(gene,tcr,unused),changes_molecule=False)
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Actual stock balance and fate unassigned.'))
-    gene=op('gex_library',gene,'Source5primegeneexpressionlibrarypreparation','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry')
-    tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed')
+    gene=op('gex_library',gene,'Source5primegeneexpressionlibrarypreparation','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry',output_kind=K.LIBRARY)
+    tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed',output_kind=K.LIBRARY)
     indexed_feature = feature_index_pcr(g, feature_input)
     f = clean('feature_post_index', indexed_feature,
               'INFERRED — Rev A §7.2 feature library cleanup: SPRIselect capture, ethanol washes, '
-              'then transfer the Buffer EB eluate')
+              'then transfer the Buffer EB eluate', output_kind=K.LIBRARY)
     for x,label in ((gene,'Source5primeGEX'),(tcr,'SourceTCR'),(f,'CombinedsourceHTO/ADT')):
         end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
     return incomplete(g)

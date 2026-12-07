@@ -105,7 +105,19 @@ def graph_for_control(control='tbia',target='rnase_p'):
                       K.LIBRARY if stage==2 else K.MOLECULAR, state=pcr_state)
         g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))
         x=clean(g,'pcr'+str(stage)+'_clean',amp,'Source1:1Ampure cleanup removes'+(' excessprimers' if stage==1 else ' shortproducts'))
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='AssociatedAMMethods142 MiSeq:300ntkitP546/MBox/VS,500ntRNaseP,600ntgroupII. Kit sizes not silently assigned acquiredR1/R2 cycles; exact primer/run layout and final-VOR applicability unassembled.'))
+    acquisition_source = 'Associated PMC8256721 Methods, Sequencing and data analysis, line 142'
+    device = g.input('miseq', 'Illumina MiSeq, kit length selected by RNA target', K.CONDITION,
+                     source=acquisition_source)
+    submitted = g.product('submitted_library', 'Recovered indexed DNA at MiSeq submission',
+                          K.LIBRARY, state=x.state)
+    g.react('submit_library', 'Submit the recovered indexed DNA for sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((device.id, 'submit_library'), acquisition_source)
+    g.sequence(submitted, SequencingPlan(acquisition='unspecified',
+        limitation='The manuscript reports a 300-nt MiSeq kit for P546, M-Box and VS, a '
+                   '500-nt kit for RNase P and a 600-nt kit for the group II intron. '
+                   'Acquired roles and cycles, primer layout and final-version applicability remain open.'))
     g.add_source_item(SourceItem('pending','Published main, actual gatedSI and library/cassette predecessors','OriginalSupplementaryTableS1/figures, Methods126/136 refs5/52; RT-C8 refs14/15/51 unreviewed.'))
     return g
 

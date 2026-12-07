@@ -258,7 +258,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Assay chemistry and aliquot amount are unresolved.'))
     lib = library_loading(g, 'barcode', lib, '4 nM', quantification=measurement)
     g.declare_reviewed_scope((multina.id, 'barcode_qa_measure', 'barcode_loading_allocation'), multina_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':26,'Read 2':26},limitation='SourceMiSeqv2 50cyclekit and26bpPEbothprinted;no repairto25bp,exactindexacquisition/primergeometryunassembled.'))
+    miseq = g.input('barcode_miseq', 'Illumina MiSeq with v2 50-cycle reagent kit',
+                    K.CONDITION, source=multina_source)
+    barcode_acquisition = g.product('barcode_at_acquisition', 'Lectin barcode library at acquisition',
+                                    K.LIBRARY, state=lib.state, source=multina_source)
+    g.react('barcode_submit_library', 'Submit the selected lectin barcode library to MiSeq',
+            S.GENERIC, ((lib, R.TEMPLATE), (miseq, R.CONDITION)), (barcode_acquisition,),
+            changes_molecule=False, source=multina_source)
+    g.declare_reviewed_scope((miseq.id, 'barcode_submit_library', barcode_acquisition.id),
+                             multina_source)
+    g.sequence(barcode_acquisition, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 26, 'Read 2': 26},
+        limitation='The Methods report the MiSeq v2 50-cycle kit and paired 26-base reads. '
+                   'Exact index acquisition and primer geometry remain open.'))
     rna = ramda_library(g, pellet, clean)
     rna, concentration = rna_library_qc(g, rna)
     rna = library_loading(g, 'rna', rna, '10 nM', quantification=concentration)
@@ -284,7 +296,7 @@ def protocol_graph():
                    'contacts and physical index acquisition remain open.'))
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_loading','rna_at_acquisition'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
+    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_at_acquisition','rna_at_acquisition'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
 def selftest():
     from checks import Check
     from storage import sources_root

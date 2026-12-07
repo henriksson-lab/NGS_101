@@ -69,7 +69,7 @@ NOTES='01_pu-seq.html'
 SOURCE='Associated manuscript EMS61634 Methods115 Libraryproductionandsequencing/Fig1d–e; publishedSI MOESM16 identity/captions scope; DOI10.1038/nsmb.2962.'
 CAVEAT='Original Pu-seq alkali-fragmentation plus dUTP-complement/delayedUSER route. Full final-VOR applicability, Historical NEBNext Ultra adapter and primer strands remain unresolved. The E7370 manual supports the inferred ligation-ready DNA ends for the named kit family. The inferred BioPrime priming and enzyme follow the catalog-matched Invitrogen guide. Source native rNMP boundary differs from canonical readout; no perfect selection/strand erasure/copying or biological polymerase assignment guaranteed.'
 READOUT='Source100bp paired-end HiSeq2500 or150bp paired-end NextSeq500. Source mapsR1 start to downstream5′end generatedbyalkali; the embedded upstream rNMP and polymerase usage are computationally assigned, not first sequenced nucleotide identity. No read length/priming geometry fabricated beyond these source acquisition branches.'
-PREVIEWS=(('Original alkaline cleavage/dUTPcopy route','library'),)
+PREVIEWS=(('Original alkaline cleavage/dUTPcopy route','submitted_library'),)
 @dataclass(frozen=True)
 class RiboseCleavage:
     reference:str
@@ -183,7 +183,17 @@ def protocol_graph():
              (nts,R.STRUCTURAL),(buffer,R.CONDITION),(program,R.CONDITION)),(amp,),
             geometry=PCRGeometry.unavailable(x.state,reason='The USER-treated preparation enters PCR. Native primer strands and occupied registers remain open.'))
     x=cleanup(g,'library','Source finalAMPureXPpurification beforesequencing',amp,amp.state)
-    g.sequence(x, SequencingPlan(
+    acquisition_source = 'Associated EMS61634 Methods, Library production and sequencing, line 115'
+    instruments = g.input('illumina_platform', 'Illumina HiSeq 2500 or NextSeq 500', K.CONDITION,
+                          source=acquisition_source)
+    submitted = g.product('submitted_library', 'Purified Pu-seq library at sequencing submission',
+                          K.LIBRARY, state=x.state)
+    g.react('submit_library', 'Submit the purified library for paired-end sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (instruments, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope(('copy_qa_allocations', program.id, 'pcr', 'library_condition',
+                              'library_step', instruments.id, 'submit_library'), acquisition_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Mapped 5′ end locates the downstream hydrolysis product',
                    'Read 2': 'Mate for paired alignment'},

@@ -161,6 +161,11 @@ def protocol_graph():
         g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,
                 ((amplicons,R.TEMPLATE),(kit,R.CONDITION)),(lib,),
                 reason='Figure 6B/C establishes the input amplicons and sequencing endpoint. The exact preparation and whether separate adapter addition occurred remain unreviewed.')
+        g.declare_reviewed_scope(
+            ('amplify_' + branch, amplicons.id, lib.id),
+            'Associated manuscript PMC3657391, Results, 5fC base-resolution detection, '
+            'and Figure 6B–C. Targeted bisulfite amplicons were sequenced. '
+            'Primer orders and library preparation remain open.')
         native(g,lib,'SourceFig6deepampliconNGS; exactplatform/run/primer/endgeometryunreviewed.')
     g.declare_reviewed_scope((
         'dna', 'sonicate', 'sonicate_stock', 'compare_split', 'protection_programme',

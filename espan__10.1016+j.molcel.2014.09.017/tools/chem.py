@@ -62,7 +62,7 @@ NOTES='01_espan.html'
 SOURCE='Associated manuscript NIHMS667987 Results strand-marking paragraph, Methods152–156 and Fig. 1A; DOI10.1016/j.molcel.2014.09.017. DetailedSI gated; actual erratum identity/disposition unreviewed.'
 CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
 READOUT='Source HiSeq2000/2500 paired-end acquisition; exact cycles/primers/library polymers unassembled. Physical BrdU is retained through source-known selection; Watson/Crick counts and origin-relative leading/lagging bias are computational, not direct chemical strand labels or perfect target occupancy.'
-PREVIEWS=(('Original yeast serial selection','library'),)
+PREVIEWS=(('Original yeast serial selection','submitted_library'),)
 def meyer_copy_reference():
     """Check the cited predecessor’s CL9 contact on a CL78-2-marked strand."""
     marker = Segment('CL78-2 DNA body', 'AGATCGGAAG', inferred=True)
@@ -162,11 +162,21 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 'Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open.',
                 duplex.state, adapter.state))
+    g.declare_reviewed_scope(('strand_marker', 'mark_nascent_3p'),
+                             'Associated NIHMS667987 Results, strand marking and Fig. 1A; local marker order open')
     g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
                                 'Meyer et al. 2012 Fig. 1, Supplementary Fig. S2 and Table S2 give the CL9 sequence '
                                 'in the predecessor. The eSPAN Supplemental Experimental Procedures remain '
                                 'unavailable; the retained nascent ssDNA has no verified local primer order.'))
-    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    acquisition_source = 'Associated NIHMS667987 Methods, High-throughput sequencing, line 156'
+    device = g.input('hiseq', 'Illumina HiSeq 2000 or 2500', K.CONDITION, source=acquisition_source)
+    submitted = g.product('submitted_library', 'Paired-end eSPAN library at sequencing submission',
+                          K.LIBRARY, state=lib.state)
+    g.react('submit_library', 'Submit the strand-specific library for paired-end sequencing',
+            S.GENERIC, ((lib, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((device.id, 'submit_library'), acquisition_source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         limitation='Reported paired-end HiSeq 2000 or 2500. Read lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
     g.add_source_item(SourceItem('erratum','PubMed-linked MolCell2014Nov20;56(4):609 erratum, precise DOI/contentunresolved','OriginalPubMed25449133 identifieserratum; candidate2014.11.007 not proven correctionidentity.'))

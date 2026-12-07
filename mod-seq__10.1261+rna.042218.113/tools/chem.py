@@ -332,7 +332,14 @@ def graph_for_control(control='dms'):
         'a C18 spacer. The model leaves the exact first-copy endpoint and complete amplicon open.',
         state=reverse_first_copy_contact(pcr_input.chemical_state)))
     purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
+    g.declare_reviewed_scope((
+        'circligase', 'circularize', 'cdna_depletion_probe', 'cdna_depletion_anneal',
+        'depletion_beads', 'subtractive', 'depletion_recover_condition', 'depletion_recover',
+    ), depletion_source)
+    g.declare_reviewed_scope(('allocate_pcr', 'forward', 'reverse', 'phusion',
+                              'pcr_dntps', 'pcr_buffer', 'pcr'), pcr_source)
     acquisition_source = 'Talkish et al. 2014, Methods, PMC3988572 JATS line 116'
+    g.declare_reviewed_scope(('final_cleanup_condition', 'final_cleanup'), acquisition_source)
     x=g.product('sequencing_contribution','Purified library contribution to the source pool',
                 K.LIBRARY,state=purified.state)
     qc=g.product('tapestation_qc','TapeStation analytical material',K.QC,state=purified.state)

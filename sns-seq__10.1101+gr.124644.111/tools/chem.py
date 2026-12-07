@@ -48,10 +48,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -162,10 +158,18 @@ def protocol_graph():
             reason='Historical library construction and final adapter architecture remain unreviewed.')
     lib = g.product('library', 'Nascent-strand library submitted to the Solexa Genome Analyzer II',
                     K.LIBRARY)
+    instrument_source = 'Published Genome Research Methods, Nascent strand abundance assay'
+    ga = g.input('genome_analyzer', 'Illumina Solexa Genome Analyzer II', K.CONDITION,
+                 source=instrument_source)
     g.react('submit_library', 'Submit the prepared nascent-strand library for acquisition',
-            S.GENERIC, ((prepared,R.TEMPLATE),), (lib,), changes_molecule=False,
-            source='Published Genome Research Methods, Nascent strand abundance assay')
-    native(g,lib,'Original IlluminaGAII/Solexa acquisition; cycles/priminglayout unreviewed, no paired-end orstrand-specific run guessed.')
+            S.GENERIC, ((prepared, R.TEMPLATE), (ga, R.CONDITION)), (lib,),
+            changes_molecule=False, source=instrument_source)
+    g.declare_reviewed_scope(('copy_stock', 'copy_inventory', 'copy', 'copy_cleanup_condition',
+                              'copy_cleanup_step', 'allocate_ga_input', ga.id, 'submit_library'),
+                             instrument_source)
+    g.sequence(lib, SequencingPlan(acquisition='unspecified',
+        limitation='The published method aligns the Genome Analyzer II sequences to hg19 with '
+                   'Bowtie. Acquired roles, cycles and primer layout remain unreviewed.'))
     g.add_source_item(SourceItem('supplement','Publisher Supplemental Methods, Table 1 and Data Analysis attachment','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
     g.add_source_item(SourceItem('linked_isolation','Exact isolation adaptations and original DNA Prime/GAII documents','Wang describes denaturation and cites a further extraction procedure. Exact extraction adaptations and full library assembly remain open.'))
     return g

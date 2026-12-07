@@ -241,19 +241,20 @@ def protocol_graph():
                 ((qa,R.TEMPLATE),(analyzer,R.CONDITION)), (analyzed,),
                 changes_molecule=False, source=finish_source)
         g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Analytical material outside sequencing.'))
-        loaded = g.product('library_'+branch, 'Selected library contribution for acquisition',
+        sequencer = g.input('hiseq_'+branch, 'Illumina HiSeq 2500',
+                            K.CONDITION, source=finish_source)
+        loaded = g.product('library_'+branch, 'Library at HiSeq 2500 submission',
                            K.LIBRARY, state=retained.state, source=finish_source)
-        remaining = g.product('loading_remainder_'+branch, 'Untransferred library stock',
-                              K.LIBRARY, state=retained.state)
-        g.react('load_'+branch, 'Allocate the selected sequencing library stock',
-                S.SPLIT, ((retained, R.TEMPLATE),), (loaded, remaining),
+        g.react('load_'+branch, 'Submit the checked library to HiSeq 2500',
+                S.GENERIC, ((retained, R.TEMPLATE), (sequencer, R.CONDITION)), (loaded,),
                 changes_molecule=False, source=finish_source)
-        g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred source DNA stock.'))
-        g.declare_reviewed_scope(('qa_'+branch, analyzer.id, assay, 'load_'+branch, loaded.id), finish_source)
+        g.declare_reviewed_scope(('qa_'+branch, analyzer.id, assay, sequencer.id,
+                                  'load_'+branch, loaded.id), finish_source)
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
-            limitation='GSE66144 contains single-end HiSeq 2500 runs for the genome-wide '
-                       'mESC libraries, with 151 mean deposited bases per spot. '
-                       'Instrument cycle allocation and occupied primer geometry remain open.'))
+            limitation='Methods recommend single-end reads of at least 100 bases. GSE66144 '
+                       'contains single-end HiSeq 2500 runs for the genome-wide mESC libraries, '
+                       'with 151 mean deposited bases per spot. Instrument cycle allocation '
+                       'and occupied primer geometry remain open.'))
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
                                  TELP_SOURCE))
@@ -274,7 +275,8 @@ def selftest():
     c('SourceAI is physicalmolecularcontributor',g.materials['ai_stock'].kind,K.MOLECULAR)
     c('PCR consumes sameactualmixnucleotides',g.steps['pcr_output'].inputs[4].material,'nt_output')
     c('ActualBioanalyzer analyticalfractionretained',g.terminals['bioanalyzer_measured_output'].disposition,Disposition.QC)
-    c('FinalDNAstockremainder notdiscarded',g.terminals['loading_remainder_output'].disposition,Disposition.UNRESOLVED)
+    c('The retained library enters HiSeq submission after the analytical split',
+      g._consumers['checked_output'], ['load_output'])
     c('Geometrylimitsremainexplicit',bool(g.publication_problems()))
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

@@ -308,6 +308,13 @@ def protocol_graph():
             changes_molecule=False, source=adapter_source)
     g.mark_terminal(Terminal(concentration.id, Disposition.QC, 'Separate analytical result.'))
     g.mark_terminal(Terminal(size_profile.id, Disposition.QC, 'Separate analytical result.'))
+    g.declare_reviewed_scope((
+        'shear_stock', 'shear', 'concentrate_condition', 'concentrate_step',
+        'damage_repair_stock', 'damage_repair', 'repair_stock', 'repair',
+        'adapter_stock', 'adapter_buffer', 'dilute_adaptor', 'adapter_temperature',
+        'anneal_adaptor', 'ligase', 'ligate', 'exonuclease_stock', 'exonuclease',
+        'cleanup_one_condition', 'cleanup_one_step', 'library_condition', 'library_step',
+    ), adapter_source)
     g.declare_reviewed_scope(('final_qa_allocations', production.id, qubit_kit.id, chip.id,
                              'measure_qubit', 'measure_size_profile'), adapter_source)
     instrument = g.input('sequel_ii_flowcell', 'Sequel II flow cells at UC Berkeley QB3 Genomics Core',

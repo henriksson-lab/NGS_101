@@ -331,9 +331,17 @@ def graph_for_branch(branch='vivo',trim=True):
     g.declare_reviewed_scope(('library_native_gel', 'select_library_band', 'crushed_library_gel', 'crush_library_gel', 'size_condition', 'size', x.id),
                              size_source)
     if branch == 'p4p6':
+        acquisition_source = 'Published SHARC-exo Methods, In vitro SHARC-exo analysis of the P4–P6 RNA'
+        device = g.input('p4p6_miseq', 'Illumina MiSeq', K.CONDITION, source=acquisition_source)
+        submitted = g.product('p4p6_submitted', 'Recovered P4–P6 library at MiSeq submission',
+                              K.LIBRARY, state=x.state)
+        g.react('p4p6_submit', 'Submit the recovered P4–P6 library',
+                S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((device.id, 'p4p6_submit'), acquisition_source)
         run = 'SRR15987999' if trim else 'SRR15987997'
         mean = 55 if trim else 70
-        g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
+        g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
             limitation=f'Matched P4–P6 run {run} reports single-end MiSeq sequencing and a mean '
                        f'of {mean} deposited bases per spot. Exact cycle mask and primer remain open.'))
     else:

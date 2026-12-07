@@ -117,7 +117,7 @@ def render_page():
         info('Associated author manuscript. The A1/A2 placement is inferred from the printed '
              'sequences. The sealed junction, competing TO sequences, exact modifications '
              'and full PCR and sequencing geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'proton_library')),
         *(render_annotations(graph, slot) for slot in AnnotationSlot),
         '</main>',
     ))
@@ -207,9 +207,19 @@ def protocol_graph():
             ((column_recovered, R.TEMPLATE), (magjet, R.SELECTION)), (x, excluded),
             changes_molecule=False)
     g.discard(excluded, 'Physical fractions excluded by the size-selection step.')
-    g.sequence(x, SequencingPlan(
+    run_source = ('Published PMC5291818, STAR Methods, genomic library sequencing '
+                  'and read processing, and Key Resources Table.')
+    chip = g.input('ion_pi_chip', 'Ion Proton with Ion PI Chip Kit v3',
+                   K.CONDITION, source=run_source)
+    submitted = g.product('proton_library', 'Size-selected library at Ion Proton acquisition',
+                          K.LIBRARY, state=x.state, source=run_source)
+    g.react('submit_proton', 'Submit the size-selected library for Ion Proton sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (chip, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((chip.id, 'submit_proton', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'},
+        read_uses={'Read 1': 'Trim the retained human reads and align to hg19.'},
         limitation='The published analysis uses the single-end Ion Proton readout. The '
                    '80-nt filter and the 70/165-nt trimming windows apply after acquisition. '
                    'The instrument run mask and primer geometry remain open.',

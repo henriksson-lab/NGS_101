@@ -535,7 +535,8 @@ def protocol_graph():
             S.GENERIC, ((qc, R.TEMPLATE), (method, R.CONDITION)), (result,),
             changes_molecule=False, source=adt_workup_source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from library loading.'))
-    g.declare_reviewed_scope((mix.id, program.id, method.id, 'measure_adt_library'),
+    g.declare_reviewed_scope((mix.id, 'adt_amp_inventory', program.id, method.id,
+                              'measure_adt_library'),
                              adt_workup_source)
     end(g, library, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '

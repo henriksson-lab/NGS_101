@@ -5560,3 +5560,11 @@ instrument, run and read assignments only at the scope documented by the
 authoritative source. When multiple run rounds or samples are reported,
 keep programme-level facts distinct from any one pool's archived read
 layout and leave physical primer and index geometry evidence-scoped.
+
+### Checkpoint 10080 account for source-supported graph operations
+
+Prioritize concrete verifier findings such as a missing source inventory
+entry or an incomplete handoff to sequencing. Attach coverage only to
+operations and inputs documented within the inspected scope. Keep kit,
+oligo and molecular assembly questions open when the source establishes
+the operation but leaves its implementation unresolved.

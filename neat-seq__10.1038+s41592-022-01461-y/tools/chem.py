@@ -7,11 +7,11 @@ from page import head,info
 PAGE_FILE='chem.html'
 
 def operations(g):
-    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION):
+    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION,output_kind=K.MOLECULAR):
         inputs=[(x,R.TEMPLATE)]
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
-        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
+        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
         g.react(key,label,kind,inputs,(y,));return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
@@ -141,6 +141,8 @@ def protocol_graph():
     preadt=g.product('pre_adt','ADT primer component of same actual1ul mixture',K.OLIGO,state=Construct([Segment('sourceADTpreamp',PRE_ADT)]))
     prehto=g.product('pre_hto','HTO primer component of same actual1ul mixture',K.OLIGO,state=Construct([Segment('sourceHTOpreamp',PRE_HTO)]))
     g.react('preamp_primer_components','Expose both copresent source primers; no separate extra1ul additions',S.GENERIC,((pre_mix,R.STRUCTURAL),),(preadt,prehto),changes_molecule=False)
+    primer_source = 'Published NEAT-seq Supplementary Protocol v1.0, step 10'
+    g.declare_reviewed_scope(('preamp_primer_mix', 'preamp_primer_components'), primer_source)
     kit_preamp = g.input('multiome_preamp_mix', 'Rev A Multiome Pre-Amp Mix (PN 2000270/2000274)',
                          K.CATALYST)
     kit_primers = g.input('multiome_preamp_primers', 'Rev A Multiome Pre-Amp Primers (PN 2000271)',
@@ -166,7 +168,7 @@ def protocol_graph():
     g.react('library_allocations','Separate manufacturerGEX/ATACcontinuationsand22uLreporterlibraryaliquots;geometryunassembled',S.SPLIT,((pre,R.TEMPLATE),),(gene,atac,adt,hto,remain))
     g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Exact totalpreampvolume/remainderfatenotassignedfrominspectedSI.'))
     for key,x in (('gene',gene),('atac',atac)):
-        y=op(key+'_library',x,'HistoricalMultiome'+key+'libraryconstruction andsourceQC','Historicalmanufacturerrecipeunreviewed')
+        y=op(key+'_library',x,'HistoricalMultiome'+key+'libraryconstruction andsourceQC','Historicalmanufacturerrecipeunreviewed',output_kind=K.LIBRARY)
         end(g,y,'Sourceprotocolgenerates'+key+'sequencinglibrary;acceptedMSruncontextsconditional,notmergedwithpublishedSIrecipe.Exactprimergeometry/runlengthunassembled.')
     for which,x in (('adt',adt),('hto',hto)):
         primers=g.input(which+'_primer_mix','Actual3ul25uM prepared F+R primer mix for this source reporter PCR',K.MOLECULAR)

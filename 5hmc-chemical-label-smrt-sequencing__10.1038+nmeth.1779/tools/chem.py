@@ -70,6 +70,14 @@ def protocol_graph():
     g.react('magnet_collect','Sourcecollect releasedDNA supernatant',S.CLEANUP,((y,R.TEMPLATE),(stock,R.CONDITION)),(x,beadrest));g.discard(beadrest,'Actual magnetic bead separation; recovery incomplete/unspecified.')
     x=cleanup(g,'desalt',x,'SourceBioRadMicroBioSpin6 removesDTT')
     x=cleanup(g,'minelute',x,'SourceQiagenMinElutePCRpurification/EBelution')
+    g.declare_reviewed_scope(
+        ('label_gt', 'label_sugar', 'label_stock', 'label',
+         'label_clean_condition', 'label_clean', 'click_linker', 'click_stock', 'click',
+         'click_clean_condition', 'click_clean', 'beads', 'capture',
+         'dtt_reductant', 'dtt_stock', 'dtt', 'magnet', 'magnet_collect',
+         'desalt_condition', 'desalt', 'minelute_condition', 'minelute'),
+        'Associated PMC3646335 Methods, mESC labeling, affinity enrichment and DTT release. '
+        'Delegated bead wash details and manufacturer revisions remain open.')
     genomic_insert = Segment('Labeled genomic duplex', 'X' * 24, placeholder=True,
                              note='Variable genomic sequence and length; label position unassigned')
     blunt = Scene()
@@ -141,7 +149,16 @@ def protocol_graph():
                        K.LIBRARY,state=closed,inferred=True)
     g.react('bind_run_polymerase', 'INFERRED — bind polymerase to the primed template',
             S.BINDING, ((primed,R.TEMPLATE),(enzyme,R.STRUCTURAL)), (loaded,),source=loading_reference)
-    g.sequence(loaded, SequencingPlan(
+    run_source = 'Associated PMC3646335 Methods line 84, genomic SMRTbell small-insert acquisition'
+    device = g.input('pacbio_rs', 'PacBio RS, small-insert acquisition',
+                     K.CONDITION, source=run_source)
+    submitted = g.product('submitted_smrtbell', 'Genomic SMRTbell class at instrument submission',
+                          K.LIBRARY, state=loaded.state)
+    g.react('submit_smrtbell', 'Submit the genomic SMRTbell library to the PacBio RS',
+            S.GENERIC, ((loaded, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((device.id, 'submit_smrtbell', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Polymerase read',),
         read_uses={'Polymerase read': 'Map polymerase interpulse durations to the genomic reference'},
         limitation='Published small-insert PacBio RS acquisition records polymerase kinetics. '
@@ -164,7 +181,7 @@ def render_page():
              'of one selected library molecule through the conditional loading steps. '
              'Supplementary Table 3 prints hairpins for synthetic SMRTbell controls. '
              'The genomic preparation’s exact hairpins and primer docking remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_smrtbell')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_smrtbell')),
         '</main></body></html>',
     ))
 

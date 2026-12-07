@@ -196,7 +196,21 @@ def protocol_graph():
             ((retained, R.TEMPLATE), (dilution, R.CONDITION), (concentration, R.CONDITION)),
             (library,),
             changes_molecule=False, source=SEQUENCING_METHOD)
-    g.sequence(library, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
+    instrument_source = "Study deposit GEO GSE25398, platform GPL9250"
+    instrument = g.input("genome_analyzer", "Illumina Genome Analyzer II",
+                         K.CONDITION, source=instrument_source)
+    kits = g.input("sequencing_kits", "Version 4 Cluster Generation and Sequencing Kits",
+                   K.CONDITION, source=SEQUENCING_METHOD)
+    submitted = g.product("submitted_library", "Mouse cerebellum library at sequencing submission",
+                          K.LIBRARY, state=library.state)
+    g.react("submit_library", "Submit the prepared library for cluster generation and sequencing",
+            S.GENERIC, ((library, R.TEMPLATE), (kits, R.CONDITION), (instrument, R.CONDITION)),
+            (submitted,), changes_molecule=False, source=SEQUENCING_METHOD)
+    g.declare_reviewed_scope(
+        ("allocate_qc", dilution.id, "dilute_library", kits.id, "submit_library", submitted.id),
+        SEQUENCING_METHOD)
+    g.declare_reviewed_scope((instrument.id,), instrument_source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
         limitation="Online Methods reports 38-cycle single-end sequencing, "
         "6 pM loading, and version 4 Cluster Generation and Sequencing Kits. "
         "GEO GSE25398 identifies the mouse cerebellum cohort and the Illumina Genome Analyzer II platform. "
@@ -215,8 +229,8 @@ def render_page():
         '<p><a href="01_hmc_seal.html">Research notes</a></p>',
         info("Private preview. INFERRED — end preparation follows the title-matching "
              "Illumina guide 11257047 Rev. A. The study prints 111257047 Rev. A. "             "The historical study lot and exact primer geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "sequence_library")),
-        info(graph.sequencing["sequence_library"].limitation),
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        info(graph.sequencing["submitted_library"].limitation),
         info('Reference only. Legacy single-end primer 2.1 matches the candidate adapter '
              'and insert-derived dA. The study stock and native primer contact remain open.'),
         panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),
