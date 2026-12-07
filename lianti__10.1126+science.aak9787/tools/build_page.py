@@ -102,11 +102,20 @@ def render() -> str:
         '<div class="caveat"><b>Bounded primary-source scope.</b> Original main article50 and Figure1C establish Tn5 tagging, promoter-loop gap fill, IVT, self-primed RT, RNase digestion and barcoded second-strand synthesis. The original SOM has not been inspected in this capped pass. Exact oligos and UMI/index widths remain open. The inventors’ BJ example names NEBNext Ultra. Its library-prep panel infers a 3′ dT adaptor and sealed junction from the available E7370 guide. The exact historical revision and processing remain open. The dotted TruSeq reference illustrates a possible endpoint. Digested RNA is not assigned complete physical removal.</div>',
         info(f'<a href="{L.BJ_EXAMPLE_URL}">Inventors’ BJ-cell example</a>; '
              f'<a href="{L.NEB_GUIDE_URL}">NEB E7370 v9.1 guide</a> (kit-family reference).'),
-        oligos(), '<h2>Library construction</h2>',
-        protocol_graph_panels(graph, cls="long"),
-        sp.section(L.final_library(), L.SEQ_PRIMERS,
-                   acquisition_unspecified=plan.acquisition_unspecified,
-                   intro="INFERRED reference sites only — the actual kit revision, index widths, physical primers and acquired run remain open pending original SOM review."),
+        '<h2>Read layout</h2>',
+        info("The BJ example reports paired HiSeq 2500 sequencing. The compatible "
+             "reference places the molecular identifier at one LIANTI-derived end; "
+             "the experiment's primer assignments and identifier widths remain open."),
+        sp.read_content_table(L.final_library(), L.SEQ_PRIMERS,
+                              acquisition_unspecified=plan.acquisition_unspecified),
+        '<h2>From the gap-filled T7 promoter to the sequenced library</h2>',
+        info("The promoter in the opening duplex comes from the earlier Tn5 hairpin "
+             "transfer and gap fill, shown in the full preparation. The later "
+             "barcoded second-strand reaction introduces the molecular identifier."),
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("library", "gap_filled"),)),
+        '<details><summary>Oligo orders and compatible sequencing-primer placement</summary>',
+        oligos(), sp.diagram(L.final_library(), L.SEQ_PRIMERS), '</details>',
         '</div>'
     ])
 

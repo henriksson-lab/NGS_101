@@ -295,7 +295,7 @@ def protocol_graph():
                 StepKind.GENERIC, ((final, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), run_source)
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),
+    graph.sequence(loaded, SequencingPlan(library=loaded.state,primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":75},
         read_uses={"Read 1":"include","Read 2":"include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),

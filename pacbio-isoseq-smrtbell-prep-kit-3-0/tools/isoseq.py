@@ -10,9 +10,10 @@ from dumbbell import Dumbbell, dumbbell_rows
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import AnnotationSlot, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role, molecule
 from protocol_handoff import export_material
+import seqprimers as sp
 
 TITLE = "PacBio Iso-Seq v2 — SMRTbell prep kit 3.0"
 NOTES = "01_isoseq.html"
@@ -20,7 +21,9 @@ SOURCE = 'Commercial protocol: PacBio <a href="https://www.pacb.com/wp-content/u
 SPK3 = ('PacBio 102-359-000 Rev08 sections 2–4 (repair & A-tailing, adapter ligation '
         'and 1.3X cleanup, nuclease treatment and 1.3X cleanup), the monomer route '
         'named by 102-396-000 Rev10 pp. 1 and 13')
-SUMMARY = "Template-switch reverse transcription captures full-length poly(A) transcripts, cDNA is amplified with a barcoded primer, repaired and A-tailed, then hairpin adapters close both ends into a SMRTbell; a nuclease removes molecules that remain open before circular-consensus sequencing."
+SUMMARY = ("Repeated polymerase passes through the circular SMRTbell give a HiFi cDNA read. "
+           "The opening full-length cDNA comes from poly(A)-primed reverse transcription "
+           "and template switching. The sample barcode is introduced in cDNA PCR.")
 CAVEAT = "PacBio 102-396-000 Rev10 makes the Iso-Seq express 2.0 cDNA (12 PCR cycles for the SMRTbell prep kit 3.0 monomer route) and, since Rev09, sends monomer libraries to the multiplexed amplicon procedure 102-359-000 Rev08 for repair/A-tailing, adapter ligation and nuclease treatment. Earlier 102-396-000 revisions (Rev07, June 2025) contained their own SMRTbell 3.0 section; that revision currently returns 404 and was not read. The SMRTbell hairpin 3′ dT overhang is inferred from the dA-tailed cDNA and the PacBio kit insert's explicit overhang adapter description. The exact hairpin sequence and stem footprint, RT primer mix, TSO 2.0 and standard sequencing-primer bases remain unverified. PacBio does publish the complete bc01–bc12 PCR primers and opposite cDNA amplification primer; those exact sequences are shown. bc01 is the explicit representative used here, while the other eleven remain alternatives. Their initial sites on pre-PCR cDNA have not yet been reconstructed; PCR geometry uses the actual unbarcoded precursor without inventing a previously installed barcode."
 ISOSEQ_5P_PREFIX = "CTACACGACGCTCTTCCGATCT"
 ISOSEQ_5P_SUFFIX = "GCAATGAAGTCGCAGGGTTGGG"
@@ -52,13 +55,13 @@ SMRTBELL = Dumbbell(INSERT, "N" * 18, "N" * 18, name="Iso-Seq SMRTbell",
 SMRTBELL_ROWS = dumbbell_rows(SMRTBELL)
 # Keep source-owned barcode features and unknown molecular lengths through the
 # traversal; the 18-character hairpin bodies are drawing widths, never 18 nt claims.
-FINAL_LIBRARY = Construct([
+SEQUENCING_CIRCUIT = Construct([
     *list(INSERT),
     Segment("right hairpin; bases and length unresolved", SMRTBELL.right_adapter, "r1", placeholder=True, inferred=True),
     *complement_segments(list(INSERT)),
     Segment("left hairpin; bases and length unresolved", SMRTBELL.left_adapter, "r1", placeholder=True, inferred=True),
 ], name="Iso-Seq monomer polymerase circuit; schematic unknown regions")
-if FINAL_LIBRARY.top().upper() != SMRTBELL.pass_sequence.upper():
+if SEQUENCING_CIRCUIT.top().upper() != SMRTBELL.pass_sequence.upper():
     raise ValueError("local Iso-Seq traversal differs from its declared dumbbell")
 PRE_PCR = molecule("unbarcoded post-template-switch cDNA", (
     role("TSO-2.0-derived cDNA end; not yet reconstructed"),
@@ -66,13 +69,16 @@ PRE_PCR = molecule("unbarcoded post-template-switch cDNA", (
     role("RT-primer-derived cDNA end; not yet reconstructed"),
 ))
 SEQ_PRIMERS = ()
+FINAL_LIBRARY = None  # The physical endpoint is a dumbbell, not a linear duplex of the circuit.
 SEQUENCING_ENDING = "The Standard sequencing primer anneals within the hairpin adapter whose bases remain unverified. A bound polymerase repeatedly traverses forward cDNA, the opposite hairpin, reverse-complement cDNA and the starting hairpin; those passes form one circular-consensus (HiFi) read."
-SEQUENCING_UNAVAILABLE = ("PacBio 102-359-000 Rev08 section 5 anneals the Standard sequencing "
+SEQUENCING_LIMITATION = ("PacBio 102-359-000 Rev08 section 5 anneals the Standard sequencing "
                           "primer and names the SMRTbell adapter, but neither inspected procedure "
                           "prints their bases; the earlier Iso-Seq-specific 102-396-000 Rev07 "
                           "SMRTbell section remains unread (404). The Iso-Seq training guide describes "
                           "HiFi output derived by circular consensus from repeated polymerase passes.")
-FINAL_CAPTION = "The full-length cDNA is closed by two hairpins for repeated polymerase passes."
+READ_SPECS = (sp.ReadContent("Polymerase read", "variable",
+                            "Repeated passes through the forward and reverse cDNA of one SMRTbell",
+                            "Derive a single HiFi consensus from the passes"),)
 TAILED_CDNA = dA_tailed_scene(
     EndPreparedDuplex(INSERT, five_prime_phosphate=None, three_prime_overhang="A"),
     label="repaired cDNA; exact insert length and 5′ groups unassigned")
@@ -313,12 +319,17 @@ def protocol_graph():
                   bound, abc_beads, ready,
                   "Rev08 section 5 places bead cleanup after polymerase binding and before final loading dilution.")
     circuit = Construct(
-        (*closed_insert, FINAL_LIBRARY.segments[len(INSERT.segments)],
-         *complement_segments(tuple(closed_insert)), FINAL_LIBRARY.segments[-1]),
-        name=FINAL_LIBRARY.name)
+        (*closed_insert, SEQUENCING_CIRCUIT.segments[len(INSERT.segments)],
+         *complement_segments(tuple(closed_insert)), SEQUENCING_CIRCUIT.segments[-1]),
+        name=SEQUENCING_CIRCUIT.name)
     g.sequence(ready, SequencingPlan(library=circuit, acquired_roles=("Polymerase read",),
         read_uses={"Polymerase read": "Yes — derive HiFi consensus from repeated polymerase passes"},
-        limitation=SEQUENCING_UNAVAILABLE))
+        limitation=SEQUENCING_LIMITATION))
+    g.annotate(DetailView(
+        ready.id, "Final SMRTbell topology",
+        "Two hairpins close the full-length cDNA. Exact hairpin bases and sequencing primer footprint remain open.",
+        slot=AnnotationSlot.SEQUENCING,
+    ))
     g.declare_reviewed_scope(("rna", "rt_primer", "annealing_water", "anneal_rt_primer", "rt", "reverse_transcribe", "tso",
                               "template_switch", "rt_beads", "rt_cleanup", "full_clean",
                               "forward", "reverse", "polymerase", "pcr", "pcr_beads",

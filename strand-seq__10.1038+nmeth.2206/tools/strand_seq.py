@@ -21,7 +21,11 @@ def seg(name, top, tag=None, **kw):
 TITLE = "Strand-seq — parental template-strand sequencing"
 NOTES = "01_strand-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.2206">Falconer et al., <i>Nature Methods</i> (2012)</a>.'
-SUMMARY = "Cells replicate once in BrdU; after single-cell isolation, Hoechst/UV selectively nicks the BrdU-containing nascent strands so only the parental template strands amplify."
+SUMMARY = ("The walkthrough begins with replicated DNA carrying BrdU in nascent strands. "
+           "Hoechst/UV nicks those strands after adapter ligation, leaving intact parental "
+           "templates for amplification. The run reports paired 76-base reads and a seven-cycle "
+           "barcode read. The model assigns six cycles to the physical barcode and the seventh "
+           "to an adjacent fixed base, as explained under the source discrepancy.")
 CAVEAT = ("Falconer et al. Online Methods, ‘DNA template strand library construction,’ prints seven N positions in the custom PCR primer but calls the assigned index a fault-tolerant hexamer; ‘Illumina sequencing’ specifies a seven-base index read. The model uses six variable bases and one adjacent fixed base, but the printed N run does not itself resolve that assignment. The paper names Illumina PE adapters and PE&nbsp;1.0; the adapter and standard read-primer bases below come from Illumina’s obsolete paired-end oligo table.")
 
 # Falconer Online Methods. The apparent seven-N run is explicitly described as a

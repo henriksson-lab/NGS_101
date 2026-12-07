@@ -119,7 +119,7 @@ def protocol_graph():
         MaterialKind.MOLECULAR, state=anchored_end(), inferred=True,
         source=SOURCE + " (anchor junction not explicitly sequenced)")
     graph.react(
-        "attach_anchor", "Attach the single-stranded anchor (60 °C 2 h; 80 °C 10 min stop)",
+        "attach_anchor", "Attach the single-stranded anchor (60 °C, 2 h)",
         StepKind.LIGATION,
         ((chromosome, InputRole.TEMPLATE), (anchor, InputRole.STRUCTURAL),
          (circligase, InputRole.CATALYST), (anchor_conditions, InputRole.CONDITION)), (anchored,),
@@ -127,6 +127,16 @@ def protocol_graph():
             "TeloPCR anchor", kind="single-strand", polarity="5-prime",
             terminal_sequence=ANCHOR, substrate_scenes=(chromosome.state,),
             statement="The Methods give a 5′ phosphate and a 3′ AmC3 blocker; CircLigase joins the anchor 5′ end to the native telomere 3′ end."))
+    stop_source = SOURCE + " Materials and Methods, Telo-PCR (PMC5561429 JATS line 48)"
+    heat = graph.input("anchor_heat_stop", "80 °C for 10 min", MaterialKind.CONDITION,
+                       source=stop_source)
+    stopped_anchor = graph.product("stopped_anchor_ligation", "Anchor-ligated DNA after heat stop",
+                                   MaterialKind.MOLECULAR, state=anchored.state, inferred=True)
+    graph.react("stop_anchor_ligation", "Heat-stop the anchor ligation before PCR",
+                StepKind.THERMAL_TREATMENT,
+                ((anchored, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (stopped_anchor,), changes_molecule=False, source=stop_source)
+    graph.declare_reviewed_scope((heat.id, "stop_anchor_ligation"), stop_source)
     subtelomere_primer = graph.input(
         "subtelomere_primer", "chromosome-end-specific subtelomere PCR primer",
         MaterialKind.OLIGO, state=(SUBTELOMERIC_PRIMER_1, SUBTELOMERIC_PRIMER_2),
@@ -142,12 +152,12 @@ def protocol_graph():
         MaterialKind.CATALYST)
     allocation_source = "Bennett et al., Materials and Methods, PMC5561429 line 48"
     templates = [graph.product(f"anchored_pcr_aliquot_{index}", "One 2 µL ligation contribution",
-                               MaterialKind.MOLECULAR, state=anchored.state)
+                               MaterialKind.MOLECULAR, state=stopped_anchor.state)
                  for index in range(1,7)]
     reserve = graph.product("unallocated_anchor_product", "Ligation preparation outside the PCR aliquots",
-                            MaterialKind.MOLECULAR, state=anchored.state)
+                            MaterialKind.MOLECULAR, state=stopped_anchor.state)
     graph.react("allocate_telomere_pcr", "Allocate ligation material to six independent PCRs",
-                StepKind.SPLIT, ((anchored,InputRole.TEMPLATE),), (*templates,reserve),
+                StepKind.SPLIT, ((stopped_anchor, InputRole.TEMPLATE),), (*templates,reserve),
                 source=allocation_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "Untransferred amount and subsequent fate are unassigned."))

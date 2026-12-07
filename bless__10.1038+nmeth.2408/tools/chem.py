@@ -61,7 +61,10 @@ def workflow():
 TITLE = 'BLESS — Breaks Labeling, Enrichment on Streptavidin and Sequencing'
 NOTES = '01_bless.html'
 SOURCE = 'Crosetto et al., Nature Methods (2013); <a href="https://doi.org/10.1038/nmeth.2408">doi:10.1038/nmeth.2408</a>.'
-SUMMARY = 'A barcoded biotin hairpin labels repaired DSBs in fixed nuclei before fragmentation; streptavidin capture and a differently barcoded distal hairpin preserve the native-break end.'
+SUMMARY = ('The native break is identified by its proximal tag, which comes from a '
+           'biotinylated hairpin ligated to the repaired break before fragmentation. '
+           'The opening material already carries that tag. A different hairpin later '
+           'identifies the end created by fragmentation.')
 TRUSEQ_V2_GUIDE = (
     "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C (July 2012), "
     "revision history and LS/HS workflow: Repair Ends, Adenylate 3′ Ends, "
@@ -87,7 +90,8 @@ def bless_library():
     lib=Construct([Segment("P5 + Read1 arm",il.TRUSEQ_P5_FULL,"p5",inferred=True),
         Segment("proximal read tag",BLESS_PROXIMAL_READ_TAG,"cbc",feature=feature("proximal_break_end","feature_barcode","fixed")),
         role("break-to-random genomic DNA"),
-        Segment("distal read tag",BLESS_DISTAL_READ_TAG,"cbc",feature=feature("distal_fragment_end","feature_barcode","fixed")),
+        Segment("distal read tag reverse complement",revcomp(BLESS_DISTAL_READ_TAG),"cbc",
+                feature=feature("distal_fragment_end","feature_barcode","fixed")),
         Segment("ligation junction","A",inferred=True),
         Segment("Index1 + Read2 arm",il.INDEX1_PRIMER,"r2",inferred=True),
         Segment("unassigned kit i7 index", "N" * 6, "cbc", placeholder=True, inferred=True,
@@ -96,6 +100,9 @@ def bless_library():
     primers=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
     problems=sp.verify(lib,primers,required_roles=tuple(p.role for p in primers))
     if problems:raise ValueError("BLESS library: "+"; ".join(problems))
+    for primer, tag in ((primers[0], BLESS_PROXIMAL_READ_TAG), (primers[2], BLESS_DISTAL_READ_TAG)):
+        if not sp.locate(lib, primer, n=len(tag)).reads.startswith(tag):
+            raise ValueError(f"{primer.role} must enter the BLESS insert through its sequenced tag")
     return lib,primers
 
 FINAL_LIBRARY,SEQ_PRIMERS=bless_library()
@@ -366,9 +373,22 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=guide_donor, inferred=True, source=TRUSEQ_V2_GUIDE)
     ligase = graph.input("truseq_ligase", "TruSeq ligation mix",
                          MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
-    shell = Scene()
-    shell.strand("ligated material", [Segment("unresolved native precursor",
-                                             "[adapter-ligated BLESS DNA]", placeholder=True)])
+    left = role("unassigned library arm", inferred=True)
+    right = role("unassigned opposite arm", inferred=True)
+    # Keep the retained genomic duplex and both tags. The two dA/dT pairs
+    # describe the guide-compatible product class; they supply no outer footprint.
+    top = [left, Segment("top adapter junction dT", "T", inferred=True),
+           *tailed.state.strands["top"].segs, right]
+    bottom = [
+        Segment(right.name + "'", right.top, placeholder=True, inferred=True),
+        Segment("bottom adapter junction dT", "T", inferred=True),
+        *tailed.state.strands["bottom"].segs,
+        Segment(left.name + "'", left.top, placeholder=True, inferred=True),
+    ]
+    shell = Scene.duplex(
+        top, bottom=bottom, on="genomic insert", label="INFERRED — retained tagged insert and kit junctions",
+        unpaired=(left.name + "'", right.name + "'"),
+    )
     ligated = graph.product("truseq_ligated", "Adapter-ligated DNA with native adapter structure unresolved",
                             MaterialKind.MOLECULAR, state=shell, inferred=True, source=TRUSEQ_V2_GUIDE)
     graph.react("truseq_ligate", "INFERRED — ligate TruSeq adapters to the BLESS insert",
@@ -427,7 +447,7 @@ def protocol_graph():
                 (sequencing_stock, size_sample, quant_sample), source=source, changes_molecule=False)
     graph.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Published Bioanalyzer sizing."))
     graph.mark_terminal(Terminal(quant_sample.id, Disposition.QC, "Published KAPA qPCR quantification."))
-    graph.sequence(sequencing_stock, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+    graph.sequence(sequencing_stock, SequencingPlan(library=sequencing_stock.state, primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1", "Read 2"),
                                            unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="Representative paired-end HiSeq2000 N1/N2 branch from Supplementary Table1; most other BLESS libraries use GAII single-end sequencing. No index acquisition/length or read cycles are inferred from this kit shell."))

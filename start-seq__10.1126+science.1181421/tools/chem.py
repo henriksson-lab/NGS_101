@@ -20,8 +20,11 @@ SOURCE=('Defining source: <a href="https://doi.org/10.1126/science.1181421">Nech
         'Illumina 11251913 Rev. A</a> and '
         '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/">contemporary SRA kit preparation</a> '
         'support the inferred 5′ linker body for the standard branch.')
-SUMMARY=("Short nuclear RNA is size-selected and enriched for capped species by sequential polyphosphatase and exonuclease treatment. "
-         "The two source deposits use different library adapters to read the RNA 5′ or 3′ end in separate preparations.")
+SUMMARY = ("Separate Genome Analyzer II libraries report the RNA 5′ and 3′ ends. "
+           "Their analysis trims reads to 26 bases. Native acquisition cycles and "
+           "index reads remain unassigned. The opening cap-enriched RNA owes its "
+           "selection to the earlier polyphosphatase and exonuclease treatment, "
+           "shown for each preparation in the full workflow.")
 CAVEAT = (
     "The untreated 5′-read and LacZ-depleted 3′-read deposits represent independent "
     "samples. The standard branch's 5′ linker body is inferred from historical "

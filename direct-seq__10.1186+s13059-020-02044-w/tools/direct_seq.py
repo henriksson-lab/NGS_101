@@ -231,7 +231,9 @@ GUIDE_LIB = _indexed_library([
 FINAL_LIBRARIES = (
     ("Gene-expression library", RNA_LIB, (),
      "Standard 10x 3′ v3 transcript library.",
-     "Read 1 records cell barcode and UMI; Read 2 enters endogenous cDNA."),
+     "The compatible host expression readout places the cell barcode and UMI in Read 1 "
+     "and endogenous transcript sequence in Read 2. Run cycles, index acquisition and "
+     "native primer contacts remain unassigned."),
     ("Enriched guide library", GUIDE_LIB, SEQ_PRIMERS,
      "The exact programmed-guide cDNA is retained between the common 10x identifier end and the tRNA-directed Read-2 end.",
      "Read 1 records the same cell barcode and UMI. Read 2 traverses the tRNA primer site and remaining tRNA sequence before identifying the guide spacer."),
@@ -243,7 +245,11 @@ READ_USES = {"Gene-expression library": {"Read 1": "extract", "Read 2": "include
              "Enriched guide library": {"Read 1": "extract", "Read 2": "include"}}
 
 READ_SPECS={"Gene-expression library":(
-    sp.read_spec("Read 1",None,"native primer and acquired cycles unassigned; 10x v3 identifier readout not reconstructed","undetermined"),sp.read_spec("Read 2",None,"transcript sequence in the represented v3 route; native primer unassigned","include"),)}
+    sp.read_spec("Read 1", None, "Compatible 10x v3 cell barcode and UMI read; native acquisition unassigned",
+                 "undetermined"),
+    sp.read_spec("Read 2", None, "Compatible transcript-cDNA read; native acquisition unassigned",
+                 "undetermined"),
+)}
 SEQUENCING_UNAVAILABLE={"Gene-expression library":"CG000184 preparation order is shown for the expression branch. Native primer/index geometry and acquired cycles remain unassigned."}
 
 

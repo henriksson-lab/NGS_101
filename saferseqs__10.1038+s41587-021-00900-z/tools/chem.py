@@ -14,9 +14,10 @@ TITLE = "SaferSeqS — copied duplex UID with strand-specific enrichment"
 NOTES = "01_saferseqs.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-021-00900-z">'
           'Cohen et al., <i>Nature Biotechnology</i> (2021)</a>.')
-SUMMARY = ("A 3′-adapter UID is copied into both strands of each original duplex before "
-           "amplification. Separate Watson- and Crick-specific nested PCRs preserve strand "
-           "identity, allowing paired family consensuses from the same molecule.")
+SUMMARY = ("The view starts with separate Watson- and Crick-directed library aliquots. "
+           "Earlier 3′ adapter ligation adds the UID, and copying installs it on both strands "
+           "of the starting duplex. Separate nested PCRs preserve strand identity for paired "
+           "family consensus.")
 CAVEAT = ("Supplementary Table 7 publishes the adapters, PCR shells and custom sequencing "
           "primers. Target-specific GSPs and eight-base sample indices vary; the exact "
           "libraries below instantiate the published TP53_342 GSP2 (Supplementary Table 5) "
@@ -32,6 +33,12 @@ I5 = feature("saferseqs_i5", "sample_index", "unknown")
 I7 = feature("saferseqs_i7", "sample_index", "unknown")
 REPRESENTATIVE_INDEX = "ACGTACGT"
 # Supplementary Tables 5 and 7. Asterisks mark phosphorothioate linkages.
+SOURCE_OLIGO_EXCEPTIONS = {
+    key: "Supplementary Table 7 gives the primer shell with [GSP2] and Supplementary "
+         "Table 5 gives the TP53_342 tract. The local selftest checks the composite "
+         "primer against both original worksheet rows."
+    for key in ("watson_forward", "crick_forward")
+}
 TP53_342_GSP1_ORDER = "GGGCATCCTTGAGTTCC*A*A"
 GSP1_ANCHOR_ORDERS = {
     "watson": "GACTGGAGTTCAGACGT*G*T",
@@ -411,10 +418,32 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
         graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                      "First-round remainder; subsequent handling unassigned."))
         graph.declare_reviewed_scope((prefix + "_allocate_gsp1",), recovery_source)
+        # Table 7 physical primer architectures, with the Table 5 target tract.
+        if prefix == "watson":
+            gsp_graft, gsp_handle, gsp_index = il.P5, WATSON_TARGET_HANDLE, I5
+            anchor_graft, anchor_handle, anchor_index = il.P7, il.TRUSEQ_READ2, I7
+        else:
+            gsp_graft, gsp_handle, gsp_index = il.P7, CRICK_TARGET_HANDLE, I7
+            anchor_graft, anchor_handle, anchor_index = il.P5, il.TRUSEQ_READ1, I5
         forward = graph.input(prefix + "_forward", prefix.title() + " GSP2 primer (Table 7 shell + Table 5 GSP2)",
-                              MaterialKind.OLIGO, source=authority + " Supplementary Tables 5 and 7")
+                              MaterialKind.OLIGO,
+                              state=Construct((
+                                  Segment("graft", gsp_graft),
+                                  Segment("variable sample index", "N" * 8, placeholder=True,
+                                          feature=gsp_index),
+                                  Segment("target-primer handle", gsp_handle),
+                                  Segment("TP53_342 GSP2", TP53_342_GSP2,
+                                          note="Table 5: CTTGAGTTCCAAGGCCTC*A*T"),
+                              )), source=authority + " Supplementary Tables 5 and 7")
         reverse = graph.input(prefix + "_reverse", prefix.title() + " GSP2 anchor/indexing primer (Table 7)",
-                              MaterialKind.OLIGO, source=authority + " Supplementary Table 7")
+                              MaterialKind.OLIGO,
+                              state=Construct((
+                                  Segment("graft", anchor_graft),
+                                  Segment("variable sample index", "N" * 8, placeholder=True,
+                                          feature=anchor_index),
+                                  Segment("anchor", anchor_handle,
+                                          note="Table 7 marks the two terminal phosphorothioate bonds"),
+                              )), source=authority + " Supplementary Table 7")
         library = graph.product(prefix + "_library", prefix.title() + "-primer-set SaferSeqS library",
                                 MaterialKind.LIBRARY, state=library_state)
         graph.react(prefix + "_pcr", prefix.title() + " second-round PCR on 1% of round one: GSP2 + anchor/indexing primer, 17 cycles",

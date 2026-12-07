@@ -5,7 +5,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
-from protocol_build import build
+from batch_page import render
 
 OUT = HERE.parent / "start-seq.html"
-build(chem, OUT)
+if __name__ == "__main__":
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                          collapse_precursors=True,
+                          first_view=(("five_library_recovered", "five_cap_enriched"),
+                                      ("three_library", "three_cap_enriched"))),
+                   encoding="utf-8")
+    print(f"wrote {OUT}")

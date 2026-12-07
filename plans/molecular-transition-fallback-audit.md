@@ -7176,3 +7176,13 @@ preparation. Consider the same endpoint choice for repeated terminal
 handling and analytical aliquots. Verify continuity to the sequenced
 material before shortening the view. Keep the cleanup or selection steps
 that explain which represented lineage actually feeds the readout.
+
+### Checkpoint 13220 resolve composite finishing steps against their sources
+
+The spinDrop page had an unmodeled finishing edge even though its cited
+inDrop guide described separate PCR and recovery. Prioritize remaining
+unmodeled transitions and unavailable geometries in the published
+first-view queue. When the evidence establishes the constituent operations,
+represent them with their own graph inputs and outputs. Keep inherited
+reaction order, primer identity and product geometry qualified separately.
+Retain an explicit limit when the source supports only part of the path.

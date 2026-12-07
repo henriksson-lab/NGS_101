@@ -59,6 +59,14 @@ construction details remain open.
 
 🟡 Applying “Repair Ends” to the molecule recovered after XhoI fills the opposing 5′ TCGA overhangs while preserving the original tag strands. The “Adenylate 3′ Ends” section adds one 3′ dA to each strand and describes the complementary adapter 3′ dT. The ligated precursor is distinct from the representative enriched product. BLESS does not identify a kit branch, adapter index member, whether PCR enrichment was used, or index read cycles. Guide defaults are not assigned to BLESS.
 
+The guide-compatible ligation view retains the two tags around the same
+genomic duplex and shows the local dA/dT junctions. Outer adapter
+structure and native PCR footprints remain unassigned. In the illustrated
+orientation, Read 1 enters through the proximal tag and Read 2 enters
+through the distal tag. The top strand therefore carries the distal
+tag’s reverse complement. The earlier distal-tag orientation was a
+repository modeling error.
+
 ### Checkpoint 4060 source follow-up
 
 The published Illumina sequencing Methods name two library checks, Bioanalyzer High Sensitivity DNA and KAPA qPCR, followed by cBot clustering. The human sequencing graph now keeps both assay portions separate from the retained paired-end library. The kit enrichment remains conditional and no acquired index cycles are assigned. [Published BLESS Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3651036/)

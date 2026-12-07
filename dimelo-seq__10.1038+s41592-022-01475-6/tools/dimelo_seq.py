@@ -12,7 +12,9 @@ from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
 TITLE = "DiMeLo-seq — antibody-directed methylation on long DNA"
 NOTES = "01_dimelo-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/s41592-022-01475-6">Altemose et al., <i>Nature Methods</i> (2022)</a>.'
-SUMMARY = "An antibody recruits Protein A–Hia5 to a chromatin target; SAM activation deposits nearby m6A marks that are read directly on unamplified long DNA molecules."
+SUMMARY = ("The view starts with unamplified long DNA. Earlier antibody-recruited Hia5 "
+           "deposits m6A near the chromatin target. The sequencing library retains those "
+           "marks and endogenous CpG methylation on the same molecules.")
 CAVEAT = ("The selected LSK110 library shows an inferred adapter interval supported by "
           "independent LSK110 read analysis and the vendor ligation-adapter reference. The complete "
           "AMX-F oligos, motor linkage and ligation junction remain open. The recipient for "

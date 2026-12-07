@@ -24,15 +24,13 @@ def render_page(protocol, *, graph_factory=None):
         seg("BC3","N"*7,"cbc",placeholder=True),seg("s5",nx.S5,"s5")]
     if sci:r1.append(seg("Tn5 barcode","N"*6,"cbc",placeholder=True))
     r1 += [seg("ME",nx.ME,"me"),seg("genome","XXXXXXXX...",placeholder=True)]
-    return "\n".join([head(f"{protocol} library chemistry"),'<div class="wrap" data-protocol-complete="true">',
-      f'<h1>{protocol} &mdash; droplet-barcoded single-cell ATAC-seq</h1>',
-      f'<p class="research-notes"><a href="{notes}">Research notes</a></p>',
-      info('Defining source: <a href="https://doi.org/10.1038/s41587-019-0147-6">Lareau et al., <i>Nature Biotechnology</i> (2019)</a>.'),
-      '<div class="caveat"><b>Bead and primer sequence boundary.</b> The paper publishes the bead barcode/constant/s5 portion but leaves its linker cell empty. Dotted 5\' sequence marks bases unresolved from the checked originals. Bio-Rad guides identify the custom Read 1 primer as catalog 16005986 but do not print its bases; the publication-era 2018 guide and reagent insert remain unavailable.</div>',
-      '<p class="caveat">The model infers the 72 °C Tn5 gap fill and the droplet index '
-      'primer. The bead-release chemistry, 85 °C treatment and second-PCR primer orders remain open.</p>',
-      '<h2>Library preparation</h2>',protocol_graph_panels(graph,cls="long"),
-      '<h2>Sequencing readout</h2>',
+    first_view = () if sci else (("purified_library", "gap_filled_droplets"),)
+    workflow = ['<h2>Library preparation</h2>',
+                protocol_graph_panels(graph, cls="long", first_view=first_view)]
+    heading = ('<h2>Sequencing readout</h2>' if sci else
+               '<h2 id="sequencing-readout">Sequencing readout</h2>')
+    readout = [
+      heading,
       sp.read_spec_table([
           sp.read_spec("Read 1",118,
               "bead barcode" + (", Tn5 barcode" if sci else "") + ", then genomic DNA",
@@ -42,6 +40,24 @@ def render_page(protocol, *, graph_factory=None):
           "The published layout specifies 118/8/40 cycles."),
       panel([strand_row(Construct(r1),prefix="Read 1  ",suffix="")],cls="long",
             caption="Reported Read 1 from BC1 to genomic DNA."),
+    ]
+    return "\n".join([head(f"{protocol} library chemistry"),'<div class="wrap" data-protocol-complete="true">',
+      f'<h1>{protocol} &mdash; droplet-barcoded single-cell ATAC-seq</h1>',
+      f'<p class="research-notes"><a href="{notes}">Research notes</a></p>',
+      info('Defining source: <a href="https://doi.org/10.1038/s41587-019-0147-6">Lareau et al., <i>Nature Biotechnology</i> (2019)</a>.'),
+      '<div class="caveat"><b>Bead and primer sequence boundary.</b> The paper publishes the bead barcode/constant/s5 portion but leaves its linker cell empty. Dotted 5\' sequence marks bases unresolved from the checked originals. Bio-Rad guides identify the custom Read 1 primer as catalog 16005986 but do not print its bases; the publication-era 2018 guide and reagent insert remain unavailable.</div>',
+      '<p class="caveat">The model infers the 72 °C Tn5 gap fill and the droplet index '
+      'primer. The bead-release chemistry, 85 °C treatment and second-PCR primer orders remain open.</p>',
+      *(workflow + readout if sci else [
+          '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+          *readout,
+          info("The walkthrough starts after bulk Tn5 tagging and the inferred "
+               "gap fill that exposes the s5 complement. The bead oligo then installs "
+               "the inline cell barcode during the first copy. The later kit guide "
+               "identifies the ATAC Primer Mix as PN-16005990 but leaves its "
+               "components and contacts on the recovered amplicons open."),
+          *workflow,
+      ]),
       '<details><summary>Oligo orders and molecular reference diagrams</summary>',
       f'<seq>{tn5}{bead}</seq>',
       ('<h3>(1) Barcode Tn5 in wells, tagment, then pool intact cells</h3>' if sci else '<h3>(1) Tagment intact cells or nuclei in bulk</h3>'),

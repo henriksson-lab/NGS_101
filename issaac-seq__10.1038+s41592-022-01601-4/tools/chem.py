@@ -16,10 +16,12 @@ TITLE = "ISSAAC-seq — accessibility and RNA from the same cell"
 NOTES = "01_issaac-seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41592-022-01601-4">'
           'Xu et al., <i>Nature Methods</i> (2022)</a>.')
-SUMMARY = ("One S5/S7 transposome tags accessible chromatin, reverse transcription makes "
-           "RNA/DNA hybrids, and a second transposome tags those hybrids: S7/S7 in the "
-           "plate workflow drawn here, S5/S5 in the droplet workflow. Distinct primer "
-           "pairs then recover ATAC and RNA libraries from each cell.")
+SUMMARY = ("The walkthrough starts with gap-filled nuclear templates. S5/S7 tagging "
+           "marks accessible DNA, and RNA reverse transcription introduces a 10-nt UMI "
+           "before S7/S7 tagging of the RNA/DNA hybrid. The shared plate eluate was "
+           "sequenced at 75/8/8/75 for both classes. Index 1 identifies the well, Index 2 "
+           "identifies plate and modality, and RNA Read 1 contains the UMI. Supplementary "
+           "Protocol 2 recommends a different 150/8/8/150 plate layout.")
 CAVEAT = ("The exact constructs shown are the plate workflow from Supplementary Table 4. "
           "Published Supplementary Protocols 1 and 2 specify S5/S5 for the second "
           "droplet tagmentation and S7/S7 for the second plate tagmentation. The "

@@ -15,7 +15,11 @@ PAGE_FILE='act-seq.html'
 TITLE='ACT-seq — published bulk antibody-guided chromatin tagmentation'
 NOTES='01_act-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41467-019-11559-1">Carter et al. (2019)</a>, published bulk Methods and corrected Supplementary Data2; <a href="https://doi.org/10.1038/s41467-020-18309-8">2020 Author Correction</a>.'
-SUMMARY='Adapter-loaded Protein A–Tn5 binds the antibody before chromatin targeting. Magnesium activates tagmentation; DNA extraction, initial extension, indexed PCR and gel selection produce the bulk library.'
+SUMMARY=("The walkthrough starts with antibody-guided, adapter-loaded Protein A–Tn5 "
+         "retained on native chromatin after washing. The bulk HiSeq 2500 run reports "
+         "paired genomic reads. Its cycle counts, loaded sequencing primers and index "
+         "acquisition remain unassigned. The printed PCR primers identify physical "
+         "indexes in the example library.")
 CAVEAT=('INFERRED — the A/B fragment-end assembly is derived from the printed adapters and PCR primers. Tn5 dimer composition, A/A and B/B frequencies and physical fates are unassigned. '
 'This page represents bulk ACT-seq and the index pair printed in corrected Data2, not the separate iACT single-cell endpoint. '
 'The published correction replaced duplicated Supplementary Data2 with the oligo workbook. The publisher workbook contains oligos; the local PMC mirror remains a stale mapping-statistics workbook. '
@@ -164,7 +168,10 @@ def protocol_graph():
 
 def render_page():
  from batch_page import render
- return render(sys.modules[__name__])
+ return render(
+     sys.modules[__name__], compact_first_view=True, link_readout=True,
+     first_view=(("library", "targeted"),),
+ )
 
 def selftest():
  import re

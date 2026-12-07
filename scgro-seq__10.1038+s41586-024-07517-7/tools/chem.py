@@ -1,16 +1,17 @@
 """scGRO-seq source-owned clickedRNA, nativeSS RT and actual mixed PCR inputs."""
+from dataclasses import replace
+
 from chemdraw import Construct,Scene,Segment,feature,complement_segments,revcomp
 from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,SourceDiscrepancy,StepKind,Terminal,Disposition
+from protocol_graph import AnnotationSlot,DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,SourceDiscrepancy,StepKind,Terminal,Disposition
 import seqprimers as sp
 TITLE='scGRO-seq — single-cell nascentRNA byclick chemistry'
 NOTES='01_scgro-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41586-024-07517-7">Mahat etal.,Nature2024</a>; publishedMethods andSupplementaryTables7–9.'
-SUMMARY = ('Chain-terminated nascent RNA is clicked to azide DNA in single-cell wells, then pooled, '
-           'cleaned, fragmented and reverse-transcribed through the triazole. '
-           'The Cas9–gRNA complex is assembled separately and added to the cleaned pre-amplification pool. '
-           'The resulting cleavage fragments remain in the final PCR input.')
+SUMMARY = ('Read 1 carries the cell barcode and UMI along with nascent RNA sequence. '
+           'Both identifiers already occur on the opening fragments because the barcode '
+           'oligo was attached to labelled RNA in each well before pooling and fragmentation.')
 CAVEAT='SelectedpublishedTable7design3: physical5′azideT plusACAGG,N5UMI,J10cellbarcode,sourcearm andphysical3′SpC3 block. Designs1 and2 are separate alternatives (10/6 and12/4 barcode/UMI); nohairpin primer inheritance into design3. SourceRTprimer,TSO,indexprimerstrands andcompletefirst-cycle/nativeendgeometry remain unassignedwithinboundedpass. Chemicalazide/triazole/SpC3 residues belongtooriginaltemplate, notnewDNAcopies. Source2×runonbuffer concentrations are notfinal concentrations. PublishedTable9sixcycles isselectedwhileMethodstwo-step wording remainsqualified.'
 CELL=feature('scgro.cell','cell_barcode','whitelist',whitelist='sourceperwell5AzScBc set3')
 UMI=feature('scgro.umi','umi','random')
@@ -21,7 +22,9 @@ TSO_FOOTPRINT='CGGAGATGTGTATAAGAGACAG'
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
-SEQUENCING_ENDING='PublishedNovaSeqSP100:Read1=64,Read2=43,i7=8,i5=8. Reads trimR1CCCCTGTCTCTTATACACAT/R2AGATCGGAAGAGCGTCGTGT beforeR1cellbarcode/UMI extraction; exactnativeprimerboundariesunassigned.'
+SEQUENCING_ENDING=('The NovaSeq SP100 run used 64 cycles in Read 1, 43 in Read 2 and eight in each index read. '
+                   'Processing trims the adapter intervals before extracting the Read 1 cell barcode and UMI. '
+                   'The exact native primer boundaries remain unassigned.')
 READ_SPECS=tuple(sp.read_spec(r,n,'cellbarcode/UMI+nascentRNA' if r=='Read 1' else 'nascentRNA' if r=='Read 2' else 'sampledualindex','extract_then_include' if r=='Read 1' else 'include' if r=='Read 2' else 'demultiplex') for r,n in [('Read 1',64),('Read 2',43),('Index 1 (i7)',8),('Index 2 (i5)',8)])
 def azide_parts():return [Segment('physicalazideT','T'),Segment('DASHdesignACAGG','ACAGG'),Segment('N5UMI','N'*5,feature=UMI),Segment('J10cellbarcode','N'*10,feature=CELL),Segment('sourceDNAarm',ARM),role('physical3′SpC3; nonDNAblock')]
 def copied_ids():return [role('copiedcellbarcode; nativeorientation/positionbounded',length_bp=10,molecular_feature=CELL),role('copiedUMI',length_bp=5,molecular_feature=UMI)]
@@ -273,6 +276,16 @@ def protocol_graph():
         read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include',
                    'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'},
         limitation=SEQUENCING_ENDING))
+    daughter = loaded.state.strands["indexed copy"]
+    readout_view = Scene()
+    readout_view.strand("retained core", [replace(segment, inferred=True) for segment in daughter.segs],
+                        label=daughter.label)
+    graph.annotate(DetailView(
+        loaded.id, "INFERRED — retained sequence in the staged library",
+        "The indexed copy retains the core from Supplementary Fig. 3b. The terminal "
+        "primer contacts and selected dual-index primer sequences remain unassigned.",
+        state=readout_view, slot=AnnotationSlot.SEQUENCING,
+    ))
     graph.annotate(SourceDiscrepancy(
         'library_pcr', 'Final library PCR wording and program',
         (SourceClaim('Published Methods, PCR amplification and NGS',

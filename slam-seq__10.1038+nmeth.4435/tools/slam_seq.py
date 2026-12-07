@@ -16,7 +16,11 @@ def slam_path(*, labelled: bool) -> BasePath:
 TITLE='SLAM-seq — thiol-linked metabolic RNA sequencing'
 NOTES='01_slam-seq.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nmeth.4435">Herzog et al., Nature Methods (2017)</a>, published Online Methods.'
-SUMMARY='Pulse-labelled total RNA is isolated, IAA-alkylated, quenched and ethanol-precipitated before QuantSeq 3′-end library preparation.'
+SUMMARY = ("QuantSeq Read 1 reports the transcript 3′ end. Labelled U can appear as C in "
+           "sequence reads. The main series used 50-base reads and the Fig. 3 series used "
+           "100-base reads. The opening recovered RNA retains the pulse-incorporated 4sU "
+           "after IAA alkylation, shown in the full preparation. Native index acquisition "
+           "and primer positions remain open.")
 KIT_GUIDE='https://www.lexogen.com/wp-content/uploads/2017/02/015UG009V0220_QuantSeq-Illumina.pdf'
 CAVEAT=(f'<a href="{KIT_GUIDE}">Lexogen’s 2017 QuantSeq FWD guide</a> supports the library '
         'operation order and the local poly(A)/oligo(dT) window. Exact study kit revision, '

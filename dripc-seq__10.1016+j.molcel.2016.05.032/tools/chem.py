@@ -1,4 +1,5 @@
 """Source-owned 2016 DRIPc-seq pathway; the 2019 procedure is a comparator."""
+import seqprimers as sp
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment
 from pcr import PCRGeometry
@@ -16,9 +17,9 @@ SOURCE = (
     f'<a href="{GINNO}">Ginno et al. (2012)</a>, genome-wide R-loop profiling. '
     f'<a href="{BIORAD}">Bio-Rad iScript Supermix</a>, bulletin 10020178.'
 )
-SUMMARY = ("After S9.6 immunoprecipitation, DNase treatment and RNA recovery precede "
-           "reverse transcription and dUTP second-strand synthesis. UDG treatment before "
-           "PCR provides strand specificity without establishing physical disposal of the second strand.")
+SUMMARY = ("This view starts with RNA recovered from selected S9.6-captured hybrids "
+           "after DNA digestion. Reverse transcription and dUTP second-strand synthesis "
+           "prepare the cDNA. UDG acts on that second strand before first-strand library PCR.")
 CAVEAT = (
     "The 2016 manuscript reports oligo(dT) and random hexamers in its first-strand "
     "reaction. The oligo(dT) drawing shows a representative local sequence window. "
@@ -40,6 +41,11 @@ SEQUENCING_INTRO = ("The defining article reports HiSeq 2000 sequencing. Read ro
                     "The later 2019 protocol's SE100 example is not an acquisition declaration for 2016.")
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE = "Exact 2016 sequencing-primer sites and acquisition mask await the applicable originals."
+READ_SPECS = (sp.read_spec("Sequencing output", "unassigned",
+                          "Library derived from first-strand cDNA of RNA in the captured hybrids",
+                          "include"),)
+READ_SPECS_NOTE = ("The 2016 HiSeq 2000 acquisition leaves read roles, cycle counts, indexing "
+                   "and primer direction open. The later 2019 SE100 example is separate.")
 FINAL_CAPTION = "INFERRED — unknown-length 2016 library ends; strand selection retains first-strand cDNA."
 
 
@@ -280,4 +286,5 @@ SPEC = SimpleNamespace(TITLE=TITLE, NOTES=NOTES, SOURCE=SOURCE, SUMMARY=SUMMARY,
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS, READ_LENGTHS=READ_LENGTHS,
     FINAL_CAPTION=FINAL_CAPTION, SEQUENCING_INTRO=SEQUENCING_INTRO,
     SEQUENCING_ENDING=SEQUENCING_ENDING, SEQUENCING_UNAVAILABLE=SEQUENCING_UNAVAILABLE,
+    READ_SPECS=READ_SPECS, READ_SPECS_NOTE=READ_SPECS_NOTE,
     oligos=oligos, protocol_graph=protocol_graph)

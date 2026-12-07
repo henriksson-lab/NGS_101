@@ -366,7 +366,10 @@ spec = SimpleNamespace(
     TITLE="Ovation RNA-Seq V2 — Ribo-SPIA whole-transcriptome amplification",
     NOTES="01_ovation-rna-seq-v2.html", SOURCE=source,
     SUMMARY=("Random hexamers and a poly(dT) chimeric primer initiate cDNA. "
-             "Ribo-SPIA then makes linear cDNA copies before Illumina library preparation."),
+             "Ribo-SPIA then makes linear cDNA copies before Illumina library preparation. "
+             "The selected sheared-cDNA preparation was sequenced with two 50-base reads "
+             "on the Genome Analyzer IIx. Adapter and PCR primer identities remain open "
+             "for this NEB-based preparation, as do the barcode side and index acquisition."),
     CAVEAT=("The reverse-transcription view shows a local A/T contact. Full chimeric and SPIA "
             "primer orders and the study kit revision remain open. The dA/dT adapter contact "
             "is a conditional reference. Native adapter strands and barcode positions are unassigned."),

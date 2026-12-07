@@ -56,6 +56,11 @@ globals().update(vars(make_spec(DEFINITION, FINAL_LIBRARY,
         f'<b>RA3, named by Kruesi; current Illumina kit reference</b> — 5′-<inf>{RA3}</inf>-3′ (RNA 3′ adapter; vendor uses T spelling)',
         f'<b>RA5, named by Kruesi; current Illumina kit reference</b> — 5′-<inf>{RA5.replace("T", "U")}</inf>-3′ (vendor RNA spelling; model uses T for construct arithmetic)',
     ))))
+SUMMARY = ("The single-end cDNA read reports the nascent RNA start. Analysis trims "
+           "it to 30 bases before alignment; acquired cycles and index reads remain "
+           "unassigned. The opening RNA already carries RA3 and the BrU label from "
+           "the preceding run-on and first ligation, shown in the full preparation. "
+           "Cap selection and RA5 ligation remain in the open workflow.")
 ACQUIRED_ROLES=("Read 1",)
 READ_SPECS=(sp.read_spec("Read 1", "acquired cycles unassigned",
     "Deposited GRO-cap experiments declare single-end HiSeq 2000 acquisition; mapped reads are trimmed to 30 bases.",
