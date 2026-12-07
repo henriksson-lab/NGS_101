@@ -464,6 +464,19 @@
         "Exact kit revision, component ends, reaction order, and partition of unsealed material remain open."
       ],
       "verification": "Four cached source checks passed. The empty-source build and pairing lint passed with one expected source group skipped."
+    },
+    {
+      "round": "11760",
+      "reviewer": "checkpoint-11760",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Archive suitability for the unresolved physical 2019 hairpin junction on the reviewed main PAIso route.",
+      "locations": "Liu et al. 2019 JATS lines 158–160 and 223–225; ENA filereport PRJNA529588; SRR8798075 and SRR9130368.",
+      "findings": "The article describes the deposited GV oocyte datasets as CCS. The ENA report has 17 Sequel runs, no submitted file links, and labels the bulk runs with an archive-generated subreads filename. That filename does not establish access to a raw polymerase trace. A bounded HTTPS request to the reported SRR8798075 FASTQ returned HTTP 403 before any reads were available. The Methods distinguish consensus and downstream adapter trimming.",
+      "deferred": [
+        "The deposited data do not establish the physical hairpin junction. The exact historical SMRTbell kit, adapter attachment geometry and occupied sequencing primer remain unassigned."
+      ],
+      "verification": "Verified both matched bulk run records and access result. No read content was obtained or saved."
     }
   ]
 }

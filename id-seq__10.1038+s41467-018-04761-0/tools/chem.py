@@ -293,8 +293,11 @@ def protocol_graph():
                                'then count distinct UMIs per antibody and well'},
         limitation='The published PKIS screen used NextSeq 500. For GSM2671839, all eight '
                    'runs in SRX2929085 list single-end data with a mean deposited length of '
-                   '78 bases. The exact instrument cycle mask, index acquisition and native '
-                   'sequencing-primer contacts remain open.',
+                   '78 bases. Supplementary Note 2 reports bcl2fastq demultiplexing with '
+                   'the plate index introduced in PCR2. The anchor-based extraction of the '
+                   'well barcode, antibody barcode and UMI follows on the demultiplexed '
+                   'FASTQs. Exact cycle counts, index orientation and occupied primers '
+                   'remain open.',
     ))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     g.declare_reviewed_scope((

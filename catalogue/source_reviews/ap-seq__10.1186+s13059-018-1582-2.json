@@ -91,7 +91,7 @@
       "source_version": "GEO Series GSE121005 submitted study metadata",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Overall design and Platforms name paired 125-base sequencing and GPL11154 HiSeq 2000. Exact instrument and mode for each of the paper’s combined run components remain unknown. Metadata only."
+      "inspection_scope": "Overall design and Platforms name paired 125-base sequencing and GPL11154 HiSeq 2000. Exact instrument and mode for each of the paper’s combined run components remain unknown. Metadata only. The series distinguishes untreated AP-seq replicate 3 input GSM3428222 and enrichment GSM3428234. The enrichment record links SRX4894896 and repeats the paired 125-base library and run descriptions. No read contents inspected."
     }
   ],
   "linked_information": {

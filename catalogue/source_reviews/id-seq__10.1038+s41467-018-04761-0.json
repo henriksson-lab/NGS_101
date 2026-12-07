@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_supp_41467_2018_4761_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design."
+      "inspection_scope": "Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design. Supplementary Note 2, section I, and Supplementary Figure 1e describe the PCR2 sequencing sample index used by bcl2fastq. The inline well and antibody barcodes are extracted afterward from the demultiplexed reads."
     },
     {
       "id": "data3",

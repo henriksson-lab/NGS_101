@@ -18,7 +18,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/reap-seq__10.1038+nbt.3973/nbt.3973_41587_2017_BFnbt3973_MOESM5_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Discussion1–34; Fig2 caption194–203; Fig3 caption233–248; Tables6–7 3528–3678. Rendered original Table7 PDF page35 inspected. Rest of supplement not comprehensively reviewed.",
+      "inspection_scope": "Discussion1–34; Fig2 caption194–203; Fig3 caption233–248; Tables6–7 3528–3678. Rendered original Table7 PDF page35 inspected. Rest of supplement not comprehensively reviewed. Published Supplementary Table 7 gives the co-acquired PhiX control with an additional TruSeq Read 1 primer for the Read 1 and i7 stages. This control is not evidence about the native binding site of the standard i5 primer.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5800",
         "date": "2026-12-06",

@@ -41,7 +41,8 @@
         "date": "2026-10-29",
         "locations": "Published original main39/45/49/55 and Methods151/155–157",
         "finding": "RNA-leader release with separate assay/NGS branches and experiment-specific library/acquisition."
-      }
+      },
+      "inspection_scope": " Data access identifies PRJNA258088 as the sequence archive and GSE64933 as the deposited wiggle tracks. The 100-base paired recommendation is from the later detailed protocol."
     },
     {
       "id": "original_2",

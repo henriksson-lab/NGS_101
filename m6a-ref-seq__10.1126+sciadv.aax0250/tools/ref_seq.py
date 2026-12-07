@@ -317,9 +317,11 @@ def add_library_boundary(graph, arm, recovered):
         label='Selected PCR library duplex with retained RNA-derived interval',
         unpaired=(left.name + "'", right.name + "'"),
     )
+    guide_reference = nr801_library_reference(retained_insert)
+    guide_duplex = Scene.duplex(list(guide_reference), label='INFERRED — NR801/N813 guide library reference')
     pcr_mixture = MolecularState(
         'Amplified duplex and possible co-carried first-strand preparation',
-        tuple(amplified_duplex.rows()) + tuple(cdna.state.rows()),
+        tuple(amplified_duplex.rows()) + tuple(guide_duplex.rows()) + tuple(cdna.state.rows()),
     )
     library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY,
                             state=pcr_mixture)
@@ -336,6 +338,10 @@ def add_library_boundary(graph, arm, recovered):
     denatured_view = Scene()
     denatured_view.strand('selected library strand', amplified_duplex.strands['top'].segs,
                           label='Selected library strand, sequence and pairing after recovery unassigned')
+    denatured_view.strand('NR801/N813 guide strand', guide_reference.segments,
+                           label='INFERRED — guide-reference strand through denaturing selection')
+    denatured_view.note('NR801/N813 guide strand', 'This library architecture and index example come '
+                          'from the vendor guide. The study-selected kit lot and index are unassigned.')
     retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY,
                              state=denatured_view)
     rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
@@ -429,13 +435,13 @@ def nr801_rl3_reference_panel():
     return workflow_panel(workflow, caption='NR801 Version 7.1 RL3 ligation and RT-primer reference')
 
 
-def nr801_library_reference():
+def nr801_library_reference(insert=None):
     """Library reference cross-checked against the NR801 FAQ and N813 guide."""
     parts = [
         Segment('P5', P5),
         Segment('5′ small RNA adapter-derived region', TRUSEQ_SMALL_RNA_RA5),
-        Segment('variable insert', 'N' * 24, placeholder=True,
-                note='Schematic insert width'),
+        insert or Segment('variable insert', 'N' * 24, placeholder=True,
+                          note='Schematic insert width'),
         Segment('3′ adapter-derived region', revcomp(TRUSEQ_READ2)),
         Segment('N813 example index 1', N813_INDEX_1,
                 feature=feature('nr801_n813_example_index', 'sample_index', 'fixed')),
@@ -448,7 +454,8 @@ def render_page():
     from protocol_views import sequencing_limitation
 
     g = protocol_graph()
-    reference = nr801_library_reference()
+    reference = Construct(g.materials['minus_loading'].state.strands['NR801/N813 guide strand'].segs,
+                          name='NR801 reference library with N813 example index 1')
     r1 = P5[-8:] + TRUSEQ_SMALL_RNA_RA5
     primers = (
         sp.custom('Read 1', 'TruSeq Small RNA Read 1 reference', r1,

@@ -415,7 +415,9 @@ def protocol_graph():
                    "The deposited PBMC protein sample GSM2685243/SRR5758370 records a single 8-base "
                    "HiSeq 2500 archive read. Exact matches to the printed Table 1 barcode dictionary "
                    "identify this archive interval as the antibody-barcode read, which Table 7 assigns to i7. "
-                   "Other instrument reads are specified by Table 7. "
+                   "Table 7 specifies the separate PhiX control read with the TruSeq Read 1 "
+                   "primer during both Read 1 and i7. Those control molecules supply neither "
+                   "the cell barcode nor the antibody barcode. "
                    "The i5 standard orientation and upstream PCR primer polarity remain unresolved. "
                    "This route follows the Online Methods branch that needs no BluePippin cleanup."))
     g.declare_reviewed_scope((

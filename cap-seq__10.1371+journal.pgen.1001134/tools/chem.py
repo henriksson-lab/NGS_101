@@ -46,7 +46,9 @@ DEPOSITED_RUNS = (
 )
 SEQUENCING_ENDING = (
     'Human blood sample GSM535953 was deposited as five single-end Genome Analyzer runs. '
-    'The archived reads have a fixed deposited length within each run. The loaded primer, '
+    'Published Table S1 groups the same sample code, h_Blood_CXXC_M, into three replicates '
+    'sequenced across five lanes. The mapping of individual lanes to archived run accessions '
+    'remains open. Each run has a fixed deposited read length. The loaded primer, '
     'instrument cycle mask and index acquisition remain open. A mapping score of at least '
     '30 is a computational filter. A screen of the first 10,000 spots per run found '
     'an exact match to the legacy PE donor body preceded by A in 1,277 reads of SRR040506. '

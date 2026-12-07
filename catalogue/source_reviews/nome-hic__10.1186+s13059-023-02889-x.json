@@ -144,6 +144,23 @@
       "inspection_scope": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "zymo_d5006_manual_2021",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf",
+      "source_version": "Zymo instruction manual v2.1.5 revised July 28, 2021",
+      "relevance": "relevant",
+      "availability": "read",
+      "inspection_scope": "Cover imprint, Product Contents p. 1, Sample Processing pp. 7–9.",
+      "reason": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1.",
+      "pass_1": {
+        "reviewer": "checkpoint_11760_source_a",
+        "date": "2026-12-07",
+        "locations": "Cover imprint, Product Contents p. 1, Sample Processing pp. 7–9.",
+        "finding": "The official manual matches named D5006 and qualifies column binding and desulphonation. Study-specific release from streptavidin beads after CT conversion remains controlled by Additional file 1."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

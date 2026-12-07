@@ -278,7 +278,7 @@ def historical_kit(g, recovered):
 
 def protocol_graph():
     g = ProtocolGraph(TITLE, representation='published_instance', authority='Serre et al. published PMC2811030 Materials and Methods38–52; supplement branch classification')
-    dna = g.input('dna', 'purified genomic DNA after source Proteinase K/phenol/chloroform/ethanol extraction', K.MOLECULAR, state=molecule('genomic DNA', (role('genomic DNA with heterogeneous methyl-CpG pattern'),)), primary=True)
+    dna = g.input('dna', 'HCT116 genomic DNA after source Proteinase K/phenol/chloroform/ethanol extraction', K.MOLECULAR, state=molecule('genomic DNA', (role('genomic DNA with heterogeneous methyl-CpG pattern'),)), primary=True)
     sonic = g.input('sonication', 'source sonication in BW buffer to approximately 150–600 bp', K.CONDITION)
     fragmented = g.product('fragmented', 'sonicated genomic fragments and reaction components', K.MOLECULAR, state=mixture(('genomic DNA', (role('sonicated genomic DNA'),)), ('buffer components', (role('independent sonication-buffer components'),))))
     g.react('shear', 'Sonicate genomic DNA', S.FRAGMENTATION, ((dna, R.TEMPLATE), (sonic, R.CONDITION)), (fragmented,))
@@ -345,12 +345,25 @@ def protocol_graph():
     acquisition_source = 'Published MiGS Methods, library preparation and sequencing, lines 46–48'
     instrument = g.input('sequencing_ga2', 'Illumina Genome Analyzer II', K.CONDITION,
                          source=acquisition_source)
-    submitted = g.product('submitted_library', 'Source MiGS library at GAII acquisition',
-                          K.LIBRARY, state=library.state, chemical_state=library.chemical_state)
+    lane_source = 'Published MiGS Results, PMC2811030 line 180, HCT116 two-lane acquisition'
+    lanes = tuple(g.product(
+        f'hct116_lane_{i}', f'Production library contribution to HCT116 lane {i}',
+        K.LIBRARY, state=library.state, chemical_state=library.chemical_state)
+        for i in (1, 2))
+    g.react('allocate_hct116_lanes', 'Allocate the selected HCT116 library across the two reported lanes',
+            S.SPLIT, ((library, R.TEMPLATE),), lanes, changes_molecule=False, source=lane_source)
+    submitted = g.product('submitted_library', 'Selected HCT116 lane at GAII acquisition',
+                          K.LIBRARY, state=lanes[0].state, chemical_state=lanes[0].chemical_state)
+    second_lane = g.product('submitted_second_lane', 'Second HCT116 lane at GAII acquisition',
+                            K.LIBRARY, state=lanes[1].state, chemical_state=lanes[1].chemical_state)
     g.react('submit_library', 'Submit the recovered library for GAII sequencing', S.GENERIC,
-            ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            ((lanes[0], R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
+    g.react('submit_second_lane', 'Submit the second HCT116 lane for GAII sequencing', S.GENERIC,
+            ((lanes[1], R.TEMPLATE), (instrument, R.CONDITION)), (second_lane,),
+            changes_molecule=False, source=lane_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
+    g.declare_reviewed_scope(('allocate_hct116_lanes', 'submit_second_lane', second_lane.id), lane_source)
     acquired_reference = Construct(submitted.state.strands["bottom"].segs,
                                    name="Retained complementary library strand")
     read_contact = PrimerExtension(
@@ -362,11 +375,13 @@ def protocol_graph():
     )
     g.annotate(DetailView("submit_library", "INFERRED — sequencing contact on the retained MiGS library",
                           read_contact.statement, read_contact.rows()))
-    g.sequence(submitted, SequencingPlan(
+    plan = SequencingPlan(
         limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
                    'to 120 bases computationally. This describes assignment to genomic windows.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Map to hg18 with Bowtie and count one read per duplicate location and orientation.'}))
+        read_uses={'Read 1': 'Map to hg18 with Bowtie and count one read per duplicate location and orientation.'})
+    g.sequence(submitted, plan)
+    g.sequence(second_lane, plan)
     g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)

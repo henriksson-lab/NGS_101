@@ -368,17 +368,20 @@ def protocol_graph():
         'adapter_resuspension_buffer', 'resuspend_adapter_beads',
     ), 'Published Additional file 1, DNA library preparation, lines 127–130')
     spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR);g.react('spike','Sourcecontrolspikebeforeconversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
+    opposite_end = role('methylated adapter-derived end; exact sequence unassigned')
+    _, retained_da, retained_adapter = ligated.state.strands['top'].segs
     sulfonated = Scene()
     sulfonated.strand('parent', [
-        role('methylated adapter-derived end; exact sequence unassigned'),
+        opposite_end,
         role('treated contact DNA; sulfonated uracil at converted sites'),
-        role('opposite methylated adapter-derived end; exact sequence unassigned'),
+        retained_da, retained_adapter,
     ], label='Representative strand before desulfonation')
     converted = Scene()
-    converted.strand('parent',[role('methylated stubby-derived end; exact sequence unassigned'),
-                               role('converted contact DNA; U at converted cytosines, 5mC at retained sites'),
-                               role('opposite methylated stubby-derived end; exact sequence unassigned')],
-                     label='Representative strand after column desulfonation')
+    converted.strand('parent', [
+        opposite_end,
+        role('converted contact DNA; U at converted cytosines, 5mC at retained sites'),
+        retained_da, retained_adapter,
+    ], label='Representative strand after column desulfonation')
     dna=op(g,'bisulfite',mix,'Source EZ DNA Methylation-Gold D5006 conversion',
            S.CHEMICAL_CONVERSION,reagent='Historical Zymo D5006',
            product='Converted DNA and reaction companions before separation from beads',state=sulfonated)
@@ -386,7 +389,7 @@ def protocol_graph():
                 'Separate treated DNA from streptavidin beads after CT conversion',
                 state=dna.state)
     zymo_reference = ('Zymo EZ DNA Methylation-Gold D5005/D5006 manual, '
-                      'Sample Processing steps 3–9, conditional kit-family reference.')
+                      'version 2.1.5, 2021-07-28, Sample Processing steps 3–9, conditional kit-family reference.')
     column = g.input('bisulfite_spin_column', 'Reference Zymo-Spin IC column and M-Binding Buffer',
                      K.SELECTION, inferred=True, source=zymo_reference)
     bound = g.product('bisulfite_column_bound', 'Treated DNA retained by the reference spin column',
@@ -471,6 +474,7 @@ def protocol_graph():
                  note='Representative width. Primer and index positions remain unassigned.'),
          Segment('Contact-derived DNA copy', 'N' * 24, placeholder=True,
                  note='The converted-parent signal is encoded in DNA. Native interval length is unassigned.'),
+         dna.state.strands['parent'].segs[-2],
          Segment('Opposite primer-defined end', 'N' * 8, placeholder=True)],
         label='Representative amplified DNA duplex',
     )

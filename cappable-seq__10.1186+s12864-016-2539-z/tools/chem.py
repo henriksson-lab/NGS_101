@@ -46,7 +46,15 @@ def aliquot(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
 def finish(g, x):
-    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY,state=x.state)
+    indexed_strand = x.state.strands['indexed daughter']
+    retained_duplex = Scene.duplex(
+        list(indexed_strand.segs),
+        label='INFERRED — retained indexed daughter from the historical kit reference',
+        unpaired=tuple(part.name + "'" for part in indexed_strand.segs if part.is_role_token()),
+    )
+    retained_duplex.note('top', 'The selected duplex carries the earlier primer-derived regions. '
+                                 'The native kit revision and assigned index remain open.')
+    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY,state=retained_duplex)
     acquisition = 'Published PMC4782308, RNA sequencing library prep, line 178'
     platform = g.input('miseq', 'Illumina MiSeq with v3 reagent kit', K.CONDITION,
                        source=acquisition)
@@ -59,6 +67,8 @@ def finish(g, x):
         read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'include'},
         limitation='Published E. coli MG1655 MiSeq v3 single-end acquisition. '
+                   'PRJEB9717 also contains the separate mouse microbiome library; the '
+                   'E. coli platform and read length apply only to the MG1655 route. '
                    'Published E. coli processing names a Cutadapt 3′ search string whose first 21 bases '
                    'match the conditional NEBNext SR adapter shown here. Historical occupied primer sites '
                    'and index acquisition remain unassigned.',
@@ -370,7 +380,7 @@ def protocol_graph():
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, sequencing_limitation
 
     graph = protocol_graph()
     return ''.join((
@@ -381,6 +391,7 @@ def render_page():
              'supports the inferred adapter and RT-primer views. The study kit revision, '
              'PCR primer assignment and complete sequencing construct remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        sequencing_limitation(graph.sequencing['library']),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

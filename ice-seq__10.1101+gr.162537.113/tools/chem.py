@@ -334,10 +334,19 @@ def protocol_graph():
     acquisition_source = "Published ICE-seq Methods, PMC3941116 JATS line 162"
     sequencer = graph.input("genome_analyzer_ii", "Illumina Genome Analyzer II",
                             MaterialKind.CONDITION, source=acquisition_source)
+    lane_source = "Published ICE-seq Supplemental Methods, Read mapping and data processing"
+    lanes = graph.input("control_lane_allocation", "11 Genome Analyzer II lanes for CE−",
+                        MaterialKind.CONDITION, source=lane_source)
+    allocated = graph.product("ce_minus_lane_allocations", "The selected library allocated across 11 CE− lanes",
+                              MaterialKind.LIBRARY, state=sequencing_stock.state)
+    graph.react("allocate_control_lanes", "Allocate the recovered untreated library across the reported lanes",
+                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE), (lanes, InputRole.CONDITION)),
+                (allocated,), changes_molecule=False, source=lane_source)
+    graph.declare_reviewed_scope((lanes.id, "allocate_control_lanes", allocated.id), lane_source)
     sequenced = graph.product("acquisition_input", "Selected library for paired Genome Analyzer II sequencing",
                               MaterialKind.LIBRARY, state=sequencing_stock.state)
     graph.react("acquisition", "Submit the selected library for paired-end Genome Analyzer II sequencing",
-                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),
+                StepKind.GENERIC, ((allocated, InputRole.TEMPLATE),
                                    (sequencer, InputRole.CONDITION)), (sequenced,),
                 changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((sequencer.id,), acquisition_source)

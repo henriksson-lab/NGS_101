@@ -314,6 +314,16 @@ def protocol_graph():
         'The reaction consumes the 10 µL recovered RNA/cDNA preparation. Its amplified cDNA '
         'then goes to the AMPure cleanup.',
         state=amplified.state))
+    copied = Construct(amplified.state.strands['top'].segs,
+                       name='Represented SMART-tagged PCR daughter interval')
+    local_contact = PCRGeometry.single_contact(
+        copied, PCRPrimer('Shared SMART reference tract', rt.SMART_HANDLE),
+        strand='bottom',
+        statement='The reference tract pairs over the complementary copy of the printed '
+                  'random-primer handle. This daughter contact only applies after copying; '
+                  'the physical Primer II A order and initiating site remain open.')
+    g.annotate(DetailView(amplified.id, 'INFERRED — shared SMART tract on the copied daughter',
+                          local_contact.statement, state=local_contact.rows()))
     reference = primer_iia_reference()
     g.annotate(DetailView('cdna_pcr', 'INFERRED — Primer II A contacts on a copied SMART reference',
                           reference.statement, state=reference.rows()))

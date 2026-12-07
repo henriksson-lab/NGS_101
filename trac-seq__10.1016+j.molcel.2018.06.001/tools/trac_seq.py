@@ -14,7 +14,7 @@ from protocol_graph import (
     AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     Disposition, SequencingPlan, SourceItem, Terminal,
 )
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
 
 SOURCE='Lin et al.2018 DOI10.1016/j.molcel.2018.06.001; accepted manuscript PMC6086580 Results101–103, Discussion137, Methods351–353; VOR/SI applicability unverified'
 
@@ -70,8 +70,8 @@ def render_page():
              'conditional PCR primer contacts and amplified library. The study lot and index assignment remain open. '
              'The cleavage view includes a representative upstream product alongside the selected downstream fragment. '
              'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
-        info('The dataset-linked protocol specifies a single 75-base insert read on NextSeq 500.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')),
+        sequencing_limitation(graph.sequencing['trac_submission']),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -237,9 +237,10 @@ def inferred_library(g, rna):
         read_lengths={'Read 1': 75},
         read_uses={'Read 1': 'Align to mature mouse tRNAs and locate cleavage-associated '
                                'read starts downstream of candidate m7G sites.'},
-        limitation='The dataset-linked protocol specifies single-end 75 bp on NextSeq 500. '
-                   'The study index and '
-                   'sequencing primer contact remain open.'))
+        limitation='The dataset-linked protocol steps 61–62 specify single-end 75 bp on NextSeq 500 '
+                   'and identify GSM3076144 / SRR6936912 as the treated wild-type R1/E mouse ES cell '
+                   'example. That run identification does not resolve study-era index identity or '
+                   'the occupied sequencing-primer contact.'))
     g.declare_reviewed_scope((
         'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
         'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',
@@ -251,7 +252,7 @@ def inferred_library(g, rna):
 
 def protocol_graph():
     g=ProtocolGraph('TRAC-seq — reduction/aniline route with inferred library construction',authority=SOURCE,representation='published_instance')
-    isolated = g.input('small_rna', 'Isolated small RNA for the selected TRAC preparation',
+    isolated = g.input('small_rna', 'Selected small RNA from the wild-type R1/E mouse ES cell TRAC preparation',
                        K.MOLECULAR, primary=True)
     wt = g.input('alkb_wt', 'Wild-type AlkB', K.CATALYST)
     variant = g.input('alkb_d135s', 'D135S AlkB', K.CATALYST)

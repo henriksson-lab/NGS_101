@@ -61,8 +61,10 @@ SHOW_READ_CONTENT=False
 SEQUENCING_ENDING = (
     'PacBio Sequel polymerase reads yield subreads for circular consensus. Sample '
     'identity comes from a 16-nt barcode in the consensus sequence. The study '
-    'generally retained reads with at least ten passes for analysis. Exact '
-    'sequencing-primer geometry remains unresolved.'
+    'generally retained reads with at least ten passes for analysis. The deposited '
+    'GV oocyte runs SRR8798075 and SRR9130368 are described by the authors as CCS '
+    'reads. These cover a consensus insert, leaving the physical SMRTbell hairpin '
+    'junction and sequencing-primer geometry unresolved.'
 )
 POLYMERASE_HANDLING = 'Yes — derive consensus and use the inline barcode for demultiplexing'
 READ_SPECS = (sp.ReadContent('Polymerase read', 'not fixed',

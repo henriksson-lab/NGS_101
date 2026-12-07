@@ -114,7 +114,7 @@
       "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX019589",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Official experiment XML for human CXXC preparation GSM535953. Each of SRR040502–SRR040506 reports one Read index, a fixed length (72/36/36/37/54 bases), zero stdev, and Read count equal to spots. Loaded primer and run mask remain open. No raw reads downloaded."
+      "inspection_scope": "Official experiment XML for human CXXC preparation GSM535953. Each of SRR040502–SRR040506 reports one Read index, a fixed length (72/36/36/37/54 bases), zero stdev, and Read count equal to spots. Loaded primer and run mask remain open. No raw reads downloaded. The defining Table S1 (s010 worksheet row h_Blood_CXXC_M) records three replicates and five lanes for this sample code, with no established lane-to-accession crosswalk."
     },
     {
       "id": "gsm535967_map_comparator",

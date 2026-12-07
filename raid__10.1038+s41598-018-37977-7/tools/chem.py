@@ -440,9 +440,12 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
         read_uses={'Read 1': 'Read the transcript or antibody reporter sequence',
                    'Read 2': 'Read the cell barcode and molecular identifier',
                    'Index 1': 'Read the six-base sample index'},
-        limitation='Published preparation and acquisition Methods specify the purpose of each '
-                   'NextSeq 500 read. The native occupied primer sites and exact cell-barcode and '
-                   'molecular-identifier cycle spans remain open.'))
+        limitation='Published preparation and acquisition Methods specify the instrument roles. '
+                   'After bcl2fastq demultiplexing, the authors swap the acquired Read 1 and '
+                   'Read 2 names to run the CEL-seq2 transcriptome pipeline. The separate '
+                   'ARC analysis identifies its reporter within the acquired insert read '
+                   'and counts the reporter UMI by cell. The native occupied primer sites '
+                   'and exact cell-barcode and UMI cycle spans remain open.'))
     g.declare_reviewed_scope((
         'preamp_exoi','preamp_digest','preamp_cleanup_selection','preamp_cleanup',
         'index_mix','index_mix_inventory','index_reverse','index_pcr','index_exoi',

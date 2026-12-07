@@ -117,7 +117,16 @@ def swift_library(g, template):
     ready = stage('adaptase', 'Repair, tail and install the first truncated adapter at the 3′ end',
                   S.TAILING, ready, 'adaptase_mix', 'Proprietary Adaptase enzymes and reagents', K.CATALYST,
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
-    extended_state = _extension_duplex()
+    adapted_strand, = ready.state.strands.values()
+    retained_insert, retained_tail, _ = adapted_strand.segs
+    extension_template = Scene()
+    extension_template.strand('recovered genomic strand', (
+        role(retained_insert.name + '; 5′ boundary and sequence unassigned'),
+        Segment('representative paired mouse genomic interval', 'X' * 18, placeholder=True),
+        Segment(retained_tail.name + ' window', 'XXXX', placeholder=True),
+        EXTENSION_CONTACT,
+    ))
+    extended_state = _extension_duplex(incoming=extension_template)
     extension = g.input('extension_mix', 'Swift Extension Enzyme W4', K.CATALYST)
     reagent_y1 = g.input('extension_y1', 'Swift Reagent Y1; formulation and primer assignment open',
                          K.MOLECULAR, source=KIT_SOURCE)

@@ -410,10 +410,17 @@ def protocol_graph():
                               'measure_library_size', 'nextseq', 'submit_library', loaded.id), finishing_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={
+            'Read 1': 'The start of the aligned first mate supplies one boundary of the fragment coverage interval.',
+            'Read 2': 'The end of the aligned second mate supplies the other boundary of the fragment coverage interval.',
+        },
         deposited_reads=(DepositedReadLayout('SRR8903048', (('Read 1', 42), ('Read 2', 42)),
                                              'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048'),),
         limitation='The published route used paired-end NextSeq 500 sequencing. Instrument cycle '
-                   'counts, loaded primer stocks and index acquisition remain open.'))
+                   'counts, loaded primer stocks and index acquisition remain open. The STAR Methods, '
+                   'Read Alignment, derives fragment coverage from the first mate start to the '
+                   'second mate end after alignment. These boundaries are reported analysis '
+                   'coordinates; absolute molecular positions depend on the loaded primers.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
                              'mazf', 'cleave', 'clean_rna_cleanup', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
@@ -476,7 +483,6 @@ def render_page():
     duplex = graph.materials['submitted_library'].chemical_state
     roles = graph.sequencing['submitted_library'].acquired_roles
     index_reference = seqprimers.TRUSEQ['I1']
-    reference_roles = (*roles, index_reference.role)
     read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
                          for primer in (*seqprimers.standard_primers(duplex, roles), index_reference))
     read_reference = seqprimers.section(
@@ -485,7 +491,7 @@ def render_page():
               'selected PCR duplex. The index-primer row describes a compatible reference '
               'contact on the PCR R-derived arm. The run primer stocks, cycle counts and '
               'whether a separate index read was acquired remain open.',
-        required_roles=reference_roles, show_read_content=False,
+        required_roles=roles, show_read_content=False,
     )
     from protocol_views import deposited_read_layouts, sequencing_limitation
     qc_panels = ''.join(

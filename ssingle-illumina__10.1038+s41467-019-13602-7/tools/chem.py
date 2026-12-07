@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from page import head, info
 
 def mixture(*species):
@@ -377,11 +377,14 @@ def protocol_graph():
     second_view.strand('retained first daughter',first_daughter,
                        label='Retained first-copy class')
     p5_fixed = first.state.strands['candidate first copy'].segs[0]
-    copied_p5_fixed = Segment('Copied fixed P5G10 body', revcomp(p5_fixed.top), inferred=True)
+    source_g_run = p5_fixed.top[-10:]
+    copied_g_run = Segment('Copied P5G10 dG tract', revcomp(source_g_run), inferred=True)
+    copied_p5_fixed = Segment('Copied P5G10 adapter body', revcomp(p5_fixed.top[:-len(source_g_run)]),
+                              inferred=True)
     second_view.strand('candidate second copy', [
         *primer_parts('P7T12',P7T12),
         role('Copied intervening interval and unresolved HN register', inferred=True),
-        copied_p5_fixed,
+        copied_g_run, copied_p5_fixed,
     ], label='INFERRED — second-copy class reaching the fixed P5G10 body')
     second_view.note('candidate second copy', 'A copy reaching the first daughter’s 5′ end '
                      'retains the fixed P5G10 complement. The HN register remains unresolved.')
@@ -455,18 +458,25 @@ def protocol_graph():
             S.GENERIC, ((stock, R.TEMPLATE), (provider, R.CONDITION)), (loading,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((provider.id,), sequencing_source)
-    for name, role_code, run_prefix in (
-        ('retained first daughter', 'R1', 'G' * 10),
-        ('candidate second copy', 'R2', 'T' * 12),
-    ):
-        primer = sp.TRUSEQ[role_code]
-        g.annotate(DetailView(
-            'library_provider_transfer', f'INFERRED — compatible {primer.name} contact',
-            'The full canonical primer matches the complement of the reported primer-derived '
-            'region and places the analysis prefix immediately downstream. This is a local '
-            'compatibility check. The Novogene run primer and complete native duplex remain open.',
-            read_primer_reference(loading.state, name, primer, run_prefix),
-        ))
+    read1 = sp.TRUSEQ['R1']
+    second_daughter = Construct(loading.state.strands['candidate second copy'].segs,
+                               name='Retained representative second-copy strand')
+    sequencing_reference = PrimerExtension(
+        second_daughter, Construct((Segment(read1.name, read1.seq, inferred=True),)),
+        len(read1.seq),
+        'The canonical Read 1 reference contacts the actual modeled second strand and begins '
+        'by copying the C tract inherited from P5G10.',
+    )
+    g.annotate(DetailView('library_provider_transfer', 'INFERRED — Read 1 contact on the retained second copy',
+                          sequencing_reference.statement + ' Native run primer occupancy remains open.',
+                          state=sequencing_reference.rows()))
+    read2 = sp.TRUSEQ['R2']
+    g.annotate(DetailView(
+        'library_provider_transfer', f'INFERRED — compatible {read2.name} contact',
+        'This local complement of the reported primer-derived region places the analysis '
+        'prefix immediately downstream. The Novogene run primer and complete native duplex remain open.',
+        read_primer_reference(loading.state, 'candidate second copy', read2, 'T' * 12),
+    ))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

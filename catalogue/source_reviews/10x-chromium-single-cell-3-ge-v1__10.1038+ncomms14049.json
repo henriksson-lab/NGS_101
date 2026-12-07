@@ -333,13 +333,26 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of native material retention, pooling, and analytical allocations.",
-      "locations": "10x original CG00026 Rev B \u00a7\u00a73.5 and 4.11, mirrored vendor PDF.",
-      "findings": "Post-amplification Bioanalyzer testing is separate from completed-library KAPA quantification. Section 4.11 withdraws a 1 \u00b5L completed-library aliquot to prepare dilutions. Encode that aliquot quantity and retain the independent assay-standard wells and untouched sequencing aliquot.",
+      "locations": "10x original CG00026 Rev B §§3.5 and 4.11, mirrored vendor PDF.",
+      "findings": "Post-amplification Bioanalyzer testing is separate from completed-library KAPA quantification. Section 4.11 withdraws a 1 µL completed-library aliquot to prepare dilutions. Encode that aliquot quantity and retain the independent assay-standard wells and untouched sequencing aliquot.",
       "deferred": [
         "Exact recorded dilution and Bioanalyzer results for any study library."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Wrapper test and build; pairing lint and source schema"
+    },
+    {
+      "round": "11760",
+      "reviewer": "checkpoint-11760",
+      "date": "2026-12-07",
+      "scope": "Public read-through check for the unresolved commercial gel-bead arm only. Original procedural source checklist already has two recorded reading passes.",
+      "locations": "Zheng 2017 Methods, Library preparation and sequencing and Data availability; ENA filereport SRP073767; NCBI Run Browser SRR3561754 (SRX1723926, fresh 68k PBMCs donor A); 10x dataset page for the same sample.",
+      "findings": "The study has 29 runs in the ENA report. Five list an archive FASTQ, each with a single FASTQ path and 98 bases per archived read on average. The other 24 list submitted BAM files. From the first 524288 compressed bytes of the SRR3561754 ENA FASTQ, the first 2000 complete records were all 98 bases. No exact reverse-complement match to the modeled TruSeq Read 2 arm was found. No record matched 20 or more A bases followed by 10 A/C/G/T bases and the first 20 bases of that candidate arm. This tests cDNA read-through only and leaves the original bead order unresolved.",
+      "deferred": [
+        "The deposited transcript read does not directly sequence the bead primer. The original Index 1 and Read 2 cycles observe barcode and UMI roles and do not give the adjacent primer bases. The dataset page did not expose a raw FASTQ link. No change to the prior source absence decision or native molecular claims."
+      ],
+      "verification": "Bounded HTTP 206 archive access; FASTQ identifiers, separators and quality lengths checked; no individual reads or derived tables written to the checkout.",
+      "documents": 3
     }
   ]
 }

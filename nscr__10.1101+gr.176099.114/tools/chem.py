@@ -362,8 +362,11 @@ def experiment_graph(experiment):
         read_uses={read: 'Align to the mouse mm9 reference for coverage profiles and peak calling.'
                    for read in reads},
         limitation=f'The published Results identify {sequencing_mode} mode, and the Methods '
-                   'specify paired-end cycles on HiSeq 2000. '
-                   'Historical primer-binding sites and index acquisition remain open.'))
+                   'specify paired-end cycles on HiSeq 2000. The defining article deposits '
+                   'sequence data under PRJNA258088 and processed coverage tracks under '
+                   'GSE64933. The later detailed protocol recommends paired 100-base reads '
+                   'for subsequent experiments. Historical primer-binding sites and '
+                   'index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.
     g.declare_reviewed_scope(('cells','lysis_stock','lysis_buffer','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','neutralize_alkali_stock','neutralize_alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)

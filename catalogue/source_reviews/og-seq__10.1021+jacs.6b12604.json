@@ -73,6 +73,23 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Canonical request returned Preparing-to-download gate; relevant original not inspected."
+    },
+    {
+      "id": "swift_1s_plus_cache_11760",
+      "role": "vendor",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf",
+      "source_version": "Swift Accel-NGS 1S Plus manual DL-IL1SP-12/48",
+      "relevance": "relevant",
+      "availability": "read",
+      "inspection_scope": "Kit title and catalog imprint; Extension and Indexing PCR pp. 7–9; Tail trimming and Indexed Adapter Sequences pp. 10–11.",
+      "reason": "The exact named family manual was retrieved via the declared source. It supports pairing in the extension topology and lists mutually alternative single- and dual-index reagents without assigning a study-specific choice.",
+      "pass_1": {
+        "reviewer": "checkpoint_11760_source_a",
+        "date": "2026-12-07",
+        "locations": "Kit title and catalog imprint; Extension and Indexing PCR pp. 7–9; Tail trimming and Indexed Adapter Sequences pp. 10–11.",
+        "finding": "The exact named family manual was retrieved via the declared source. It supports pairing in the extension topology and lists mutually alternative single- and dual-index reagents without assigning a study-specific choice."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

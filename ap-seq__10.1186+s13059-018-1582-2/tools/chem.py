@@ -305,7 +305,10 @@ def protocol_graph():
                     'Read 2': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
                 },
                 limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Methods and GEO name HiSeq 2000, but FC-401-4002 is listed for HiSeq 2500 high-output SBS v4. Library-to-run assignments and exact KAPA library assembly, '
-                           'sequencing primer contacts and physical index acquisition remain open.'))
+                           'sequencing primer contacts and physical index acquisition remain open. '
+                           'GSE121005 distinguishes matched untreated input GSM3428222 and '
+                           'enrichment GSM3428234 for AP-seq replicate 3. The latter is '
+                           'linked to SRA experiment SRX4894896.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),
                              capture_source)

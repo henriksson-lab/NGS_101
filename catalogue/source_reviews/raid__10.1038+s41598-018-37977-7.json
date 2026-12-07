@@ -23,7 +23,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6365588.1/PMC6365588.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainMethods62–90,identification96,workflowResults122; cap/UMI15/Ab10/reversiblefixation/conjugation/RT",
+      "inspection_scope": "PublishedmainMethods62–90,identification96,workflowResults122; cap/UMI15/Ab10/reversiblefixation/conjugation/RT Data analysis and representation separates instrument Read 1 and Read 2 from swapped names used by the CEL-seq2 pipeline. The separate ARC quantitation calls a reporter marker in the insert read and shares the cell assignments.",
       "local_file": "/husky/henriksson/NGS101_papers/sources/raid__10.1038+s41598-018-37977-7/s41598-018-37977-7_PMC6365588.xml",
       "md5": "d211a04cd0443b312cc7d3695669fc22",
       "source_identity": "full-text JATS XML (PMC Cloud)"

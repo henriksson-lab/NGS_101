@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -77,14 +78,11 @@ def pe1_contact(rt_primer):
                  label='PE1 on the complementary copy')
     return scene
 
-def conditional_fill_contact(rt_primer, *, primed=True):
-    """Show the compatible historical oligo on a representative copied P5 end."""
+def conditional_fill_template(rt_primer):
+    """Represent the copied P5 end before the compatible primer is added."""
     arm, poly_t, anchor = rt_primer.strands["BioP5_dT16VN"].segs
-    primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
+    target = Segment('Copied P5-side primer site', revcomp(arm.top[-len(il.TRUSEQ_READ1):]),
                      inferred=True)
-    if not arm.top.endswith(primer.top):
-        raise ValueError('The compatible sequencing primer must match the end of the printed P5 arm')
-    target = Segment('Copied P5-side primer site', revcomp(arm.top[-len(primer.top):]), inferred=True)
     added_tail = Segment('Representative copied poly(A) tract', revcomp(poly_t.top), inferred=True)
     downstream = Segment('Second anchor base and poly(A)-proximal cDNA', 'X' * 16,
                          placeholder=True)
@@ -95,9 +93,17 @@ def conditional_fill_contact(rt_primer, *, primed=True):
     view = Scene()
     view.strand('cluster template', [downstream, stop, added_tail, target],
                 label='INFERRED — representative strand on the flow cell')
-    if primed:
-        view.anneal('priming strand', [primer], to='cluster template', pair=(primer.name, target.name),
-                    label='INFERRED — compatible legacy primer before fill')
+    return view
+
+
+def anneal_fill_reference(template):
+    view = deepcopy(template)
+    site = view.strands['cluster template'].segs[-1]
+    primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
+                     inferred=True)
+    view.anneal('priming strand', [primer], to='cluster template',
+                pair=(primer.name, site.name),
+                label='INFERRED — compatible legacy primer before fill')
     return view
 
 
@@ -336,7 +342,7 @@ def protocol_graph():
     x = op(g, 'cluster', loaded, 'INFERRED — representative cluster strand before cBot priming',
            reagent='Source cBot flow cell and cluster reagents; exact recipe unresolved',
            product='Surface-bound templates before priming; exact preparation remains open',
-           state=conditional_fill_contact(rt_state, primed=False))
+           state=conditional_fill_template(rt_state))
     fill_source = 'Main Methods, The 3′T-fill reaction, and Figure 1b'
     fill_stock = g.input('fill_solution', 'Published cBot T-fill solution', K.MOLECULAR)
     sequencing_primer = g.product('seq_primer', '0.8 µL of 100 µM Illumina Genomic DNA Sequencing primer V2',
@@ -362,7 +368,7 @@ def protocol_graph():
             changes_molecule=False, source=fill_source)
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
                        'upstream of the poly(A) tract', K.MOLECULAR,
-                       state=conditional_fill_contact(rt_state), inferred=True)
+                       state=anneal_fill_reference(primer_environment.state), inferred=True)
     priming_conditions = g.input('fill_priming_incubation',
                                  'Single cBot priming and dT-fill incubation at 60 °C for 5 min',
                                  K.CONDITION, source=fill_source)

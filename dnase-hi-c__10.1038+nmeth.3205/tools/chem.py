@@ -99,14 +99,17 @@ def library_adapter_scene():
 
 def adapted_contact_scene(adapter, tailed=None):
     tailed = library_tailed_scene() if tailed is None else tailed
-    insert, tail = tailed.strands["top"].segs
-    strand = [*adapter.strands["hi"].segs, insert, tail, *adapter.strands["lo"].segs]
+    *insert, tail = tailed.strands["top"].segs
+    strand = [*adapter.strands["hi"].segs, *insert, tail, *adapter.strands["lo"].segs]
     scene = Scene()
     scene.strand("top", strand, label="Representative adapter-ligated contact")
-    scene.anneal("bottom", strand, to="top", pair=(insert.name, insert.name),
+    opposite_insert = complement_segments(insert, suffix=" complement")
+    opposite_strand = [*adapter.strands["hi"].segs, *opposite_insert, tail, *adapter.strands["lo"].segs]
+    scene.anneal("bottom", opposite_strand, to="top",
+                 pair=(opposite_insert[-1].name, insert[0].name),
                  label="", unpaired=("Hi fork arm", "Lo fork arm"))
-    for name in ("top", "bottom"):
-        scene.junction(name, "Hi terminal T", insert.name, "ligation")
+    for name, interior in (("top", insert), ("bottom", opposite_insert)):
+        scene.junction(name, "Hi terminal T", interior[0].name, "ligation")
         scene.junction(name, tail.name, "Lo paired stem", "ligation")
     return scene
 
@@ -345,12 +348,16 @@ def protocol_graph():
     g.react('prepare_shear', 'Add TE lysis buffer to the concentrated DNA', S.GENERIC,
             ((concentrated, R.TEMPLATE), (lysis_buffer, R.CONDITION)), (diluted,),
             changes_molecule=False, source=dangling_source)
-    sheared=treatment(g,'covaris','CovarisS2 shear to100–300bp',S.FRAGMENTATION,diluted,'source Covaris parameters; resulting length distribution, not an exact insert',K.CONDITION,R.CONDITION,ChromatinState('sheared'))
+    sheared_view = deepcopy(diluted.state)
+    sheared_view.note('top', 'The represented shearing product retains the internal bridge interval. '
+                             'Genomic flank lengths and the distribution of other products are open.')
+    sheared_view.strand('other DNA', [role('Other sheared DNA classes, including fragments without a retained bridge')])
+    sheared=treatment(g,'covaris','CovarisS2 shear to100–300bp',S.FRAGMENTATION,diluted,'source Covaris parameters; resulting length distribution, not an exact insert',K.CONDITION,R.CONDITION,sheared_view)
     recovered=cleanup(g,'shear_clean','AMPure recovery and two80%ethanol washes',sheared,sheared.state)
     repaired = treatment(
         g, 'library_repair', 'Repair sheared contacts to blunt ends', S.END_REPAIR,
         recovered, 'Fermentas End Repair mix', K.CATALYST, R.CATALYST,
-        blunt_duplex_scene(Construct([CONTACT_INSERT]), label='Blunt library contact DNA'))
+        blunt_duplex_scene(Construct(recovered.state.strands['top'].segs), label='Blunt library contact DNA'))
     recovered=cleanup(g,'library_repair_clean','0.5%SDS stop and source bead recovery',repaired,repaired.state)
     klenow = g.input('library_a_tail_reagent', 'Klenow fragment (exo−)', K.CATALYST)
     datp = g.input('library_a_tail_datp', 'dATP for the sequencing-library dA ends', K.MOLECULAR)

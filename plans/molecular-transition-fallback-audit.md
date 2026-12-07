@@ -6373,3 +6373,15 @@ check its acquisition and trimming metadata. A bounded read check can
 support a sequenced interval when the run identity and orientation
 agree. Keep the physical stock and full junction unassigned unless the
 evidence supports them.
+
+### Checkpoint 11780 resolve the missing visible sequence in production steps
+
+Refresh the disabled preview inventory. Prioritize protocols whose
+graph passes and whose page fails the visible reaction sequence gate.
+Trace a reported oligo or retained sequence through the actual production
+step, then check the rendered reaction at the normal publication entry
+point. Where the source supports only a conditional comparison, record
+the exact gap that prevents attaching those bases to the native step.
+Compare the graph's recorded source requirements with the actual review.
+If the graph passes while a required original remains unread, register
+that source item and retain the publication hold.
