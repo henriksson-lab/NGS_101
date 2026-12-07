@@ -545,7 +545,12 @@ def graph_for(protocol: str):
                     source=source+(" Supplementary Table S3" if exact_micro
                                    else " Supplementary Table S12, General Oligonucleotides, BC_0076"))
     pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    final=final_boundary(protocol)
+    final = final_boundary(protocol)
+    if not exact_micro:
+        retained_strand = pcr_template.state.strands["retained barcode-bearing candidate"]
+        inner = complement_segments(retained_strand.segs[1:-1])
+        final = Construct((final.segments[0], *inner, *final.segments[-3:]),
+                          name=final.name)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                           inferred=not exact_micro,
                           source=source+(" Supplementary Table S3" if exact_micro
@@ -561,7 +566,9 @@ def graph_for(protocol: str):
                         pcr_template.state,
                         reason="Table S12 identifies BC_0076 as the selected representative TSBC07 primer. "
                                "A successful copy contributes its adjacent P7 and i7 intervals to the "
-                               "library. Both occupied contacts on the incoming tagmented DNA remain open.")))
+                               "library. The selected PCR product also retains the complementary barcode-bearing "
+                               "interval from the actual input. Both occupied contacts on the incoming "
+                               "tagmented DNA remain open.")))
     if protocol=="SPLiT-seq":
         graph.annotate(SourceDiscrepancy(
             "pcr_reverse","Number of round-4 sublibrary index primers",

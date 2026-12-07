@@ -199,8 +199,16 @@ def protocol_graph():
     )
     lookup_input = b.x
     lookup_product = Scene()
-    lookup_product.strand('selected barcode lookup class', bead_identifiers(),
-                          label='Representative lookup DNA identifier window')
+    _, cell_barcode, umi, _ = lookup_input.state.strands['bead-free DNA'].segs
+    lookup_product.strand('selected barcode lookup class', (cell_barcode, umi),
+                          label='Representative copied lookup DNA identifier window')
+    fixed_p7_site = lookup_input.state.strands['lookup extension'].segs[0]
+    lookup_product.strand('copied priming interval', [
+        Segment('Common P7-facing interval carried from NexterapolyA',
+                fixed_p7_site.top[:len(p7.state.strands['primer'].segs[-1].top)], inferred=True),
+    ], label='INFERRED — fixed interval of a completed lookup product')
+    lookup_product.note('copied priming interval', 'A reciprocal copy must form before P7 binds. '
+                        'The founding P5 register and eventual index member remain open.')
     lookup_product.strand('lookup index', [
         role('Indexed lookup PCR end; position and member unassigned', length_bp=8,
              molecular_feature=feature('scope.lookup.index1', 'sample_index', 'unknown')),

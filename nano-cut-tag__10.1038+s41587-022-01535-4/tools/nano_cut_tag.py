@@ -367,8 +367,13 @@ def protocol_graph():
     programme = graph.input("si_pcr_programme", "Published SI-PCR programme starting with 98 °C",
                              MaterialKind.CONDITION, source=pcr_source)
     graph.declare_reviewed_scope((programme.id,), pcr_source)
-    library = graph.product("sequencing_library", FINAL_LIBRARY.name,
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    retained_gem = pcr_template.state.strands["retained GEM interval"]
+    indexed_product = Construct(
+        (*retained_gem.segs[:-1], *FINAL_LIBRARY.segments[-4:]),
+        name=FINAL_LIBRARY.name,
+    )
+    library = graph.product("sequencing_library", indexed_product.name,
+                            MaterialKind.LIBRARY, state=indexed_product)
     graph.react("library_pcr", "Amplify with the 10x scATAC SI-PCR reagents (11–15 cycles)",
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
@@ -387,7 +392,7 @@ def protocol_graph():
                              MaterialKind.SELECTION, source=ATAC_GUIDE + " Step 4.2")
     supernatant = graph.product("first_size_selection_supernatant",
                                 "Transferred first-selection supernatant",
-                                MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                                MaterialKind.LIBRARY, state=library.state)
     long_fragments = graph.product("first_size_selection_rejects",
                                    "Long-fragment bead fraction", MaterialKind.WASTE)
     graph.react("first_size_selection", "Bind larger fragments and transfer the supernatant",
@@ -398,7 +403,7 @@ def protocol_graph():
     second_beads = graph.input("second_size_selection_beads", "Fresh SPRIselect for the 1.2× stage",
                               MaterialKind.SELECTION, source=ATAC_GUIDE + " Step 4.2")
     eluate = graph.product("size_selection_eluate", "Recovered double-sided size-selection eluate",
-                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                           MaterialKind.LIBRARY, state=library.state)
     short_fragments = graph.product("second_size_selection_rejects",
                                     "Short fragments, primers and wash fractions", MaterialKind.WASTE)
     graph.react("second_size_selection", "Bind the retained library, wash and elute",
@@ -407,7 +412,7 @@ def protocol_graph():
                 (eluate, short_fragments))
     graph.discard(short_fragments, "Excluded from the recovered library eluate.")
     selected = graph.product("size_selected_library", "size-selected nano-CT library",
-                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                             MaterialKind.LIBRARY, state=library.state)
     qc_source = "Published nano-CT Methods, Single-cell indexing and library preparation."
     assays = (
         ("qubit", "Qubit dsDNA HS assay", "Library concentration"),

@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import (NEBNEXT_UNIVERSAL_PRIMER, P5_RC, P7, TRIM_SEEN_IN_READ1,
                       TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2)
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (
     AnnotationSlot, DetailView, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
     SequencingPlan, SourceItem, StepKind as S, Terminal,
@@ -35,20 +35,24 @@ NEB_REFERENCE = ('https://www.neb.com/en/-/media/nebus/files/manuals/'
                  'manuale7335_e7500_-e7710_e7730.pdf?rev=2e735fd18b544d46b36ee0e88353ef5c#page=5')
 
 
-def universal_primer_view(substrate):
-    """Place the later single-index reference primer on its local compatible contact."""
-    template = substrate.strands["product"]
+def universal_primer_contact(substrate):
+    """Check the later single-index primer on the represented Ad2-F copy."""
+    template = substrate.strands['product']
     donor = template.segs[-1]
-    end = Segment("Universal primer 3′ contact", NEBNEXT_UNIVERSAL_PRIMER[-len(donor.top):],
-                  inferred=True, note="Phosphorothioate bond before the terminal T")
-    arm = Segment("Universal primer 5′ tail", NEBNEXT_UNIVERSAL_PRIMER[:-len(donor.top)],
-                  inferred=True)
-    view = Scene()
-    view.strand("ligated copy", template.segs, mod3=template.mod3,
-                label="INFERRED selected Ad2-F-bearing strand")
-    view.anneal("reference primer", (arm, end), to="ligated copy", pair=(end.name, donor.name),
-                unpaired=(arm.name,), label="INFERRED NEBNext universal primer reference")
-    return view
+    primer = Construct([
+        Segment('Universal primer 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(donor.top)],
+                inferred=True),
+        Segment('Universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(donor.top):],
+                inferred=True, note='Phosphorothioate bond before the terminal T'),
+    ], name='NEBNext universal primer reference')
+    return PrimerExtension(
+        Construct(template.segs, name='Selected Ad2-F-ligated copy'),
+        primer, len(donor.top),
+        'The reference primer contacts the retained Ad2-F body. A complete extension would '
+        'copy the associated target interval and O3p region.',
+        template_mod3=template.mod3,
+    )
+
 
 def ad1_duplex():
     core = AD1_F[:14]
@@ -114,7 +118,7 @@ def indexed_library_reference(adapted):
     return Construct([
         Segment('P7 arm', P7, inferred=True),
         Segment('Unassigned example i7', 'N' * 6, placeholder=True, inferred=True,
-                feature=feature('ucaps_i7', 'sample_index', 'fixed')),
+                feature=feature('ucaps_i7', 'sample_index', 'unknown')),
         Segment('Read 2 arm including O3p', TRUSEQ_READ2, inferred=True),
         *copied[1:-1],
         adapter,
@@ -304,18 +308,33 @@ def protocol_graph():
                 S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
                 source="Published uCAPS-seq Supporting Information, p. 11; NEB Index Primers Sets 1–4 "
                        "manual, stock-role comparator")
-    q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix", K.CATALYST)
+    q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix", K.MOLECULAR, source=pcr_source)
+    polymerase = graph.product("q5_polymerase", "Polymerase from that Q5 Master Mix", K.CATALYST)
+    dntps = graph.product("q5_dntps", "Nucleotides from that Q5 Master Mix", K.MOLECULAR)
+    buffer = graph.product("q5_buffer", "Buffer from that Q5 Master Mix", K.CONDITION)
+    graph.react("q5_components", "Identify co-present Q5 Master Mix contributions", S.GENERIC,
+                ((q5, R.TEMPLATE),), (polymerase, dntps, buffer),
+                changes_molecule=False, source=pcr_source)
+    graph.declare_reviewed_scope(("q5_components",),
+        pcr_source + "; NEBNext Ultra II guide, PCR Enrichment mix")
     amplified = convert("pcr", "Amplify the Adaptor 2-ligated library", productive, S.PCR,
-                        ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (q5, R.CATALYST)),
+                        ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                         (polymerase, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
                         state=indexed_library_reference(productive.state),
                         geometry=PCRGeometry.unavailable(productive.state,
                            reason="Production PCR consumes the remaining Ad2-ligated preparation. The named multiplex primer family supports a conditional universal contact on Ad2-F. The exact ordered member and occupied sites remain unassigned."))
+    contact = universal_primer_contact(productive.state)
     graph.annotate(DetailView(
         "pcr", "INFERRED — universal primer reference on retained Ad2-F",
         "NEB single-index primer manual p. 5 and ACS Table S1 support this local contact "
         "if the indicated universal primer family was used. Exact study stock and the "
         "opposite PCR contact remain open.",
-        state=universal_primer_view(productive.state),
+        state=contact,
+    ))
+    graph.annotate(DetailView(
+        "pcr", "INFERRED — first copy from the universal primer reference",
+        contact.statement + " This vendor-reference daughter leaves index incorporation open.",
+        state=contact.product(),
     ))
     library = cleanup("library_cleanup", "Recover purified library after DNA FragSelect XP cleanup",
                       amplified, retained_kind=K.LIBRARY, state=amplified.state)

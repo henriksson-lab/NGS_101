@@ -58,13 +58,14 @@ SCNOME_READ_LENGTHS = {"Read 1": 100, "Read 2": 100}
 SCNOME_READ_USES = {"Read 1": "include", "Index 1 (i7)": "demultiplex", "Read 2": "include"}
 
 
-def nome_library(*, index_in_primer: str | None = None, junction: str = "?") -> Construct:
+def nome_library(*, index_in_primer: str | None = None, junction: str = "?",
+                 insert: Segment | None = None) -> Construct:
     """Outer published primer arms with one explicit unknown kit-derived junction each."""
     con = Construct([
         seg("P5", il.P5, "p5"), seg("Read 1 remainder", il.TRUSEQ_READ1[4:], "r1"),
         seg("kit remnant", junction, inferred=True, placeholder=True,
             note="Pico Methyl-Seq internal primer sequence and length unresolved in this source pass"),
-        seg("bisulfite insert", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        insert if insert is not None else seg("bisulfite insert", "XXXXXXXX...XXXXXXXX", placeholder=True),
         seg("kit remnant'", junction, inferred=True, placeholder=True,
             note="Pico Methyl-Seq internal primer sequence and length unresolved in this source pass"),
         seg("Read 2 arm'", revcomp(il.TRUSEQ_READ2), "r2"),
@@ -203,7 +204,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         primed = graph.product("prepamp_first_products", "First random-primed PrepAmp products",
                                MaterialKind.MOLECULAR, state=molecule("PrepAmp products", (
                                    role("PrepAmp-derived region with unassigned sequence"),
-                                   role("Copy of converted DNA"))))
+                                   seg("Copied converted genomic interval", "XXX...XXX", placeholder=True))))
         graph.react("pico_library_generation", "INFERRED — first random-primed extension with PrepAmp mix",
                     StepKind.EXTENSION,
                     ((converted_clean, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL),
@@ -248,9 +249,10 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     StepKind.GENERIC, ((libraryamp_mix, InputRole.TEMPLATE),),
                     (libraryamp_pol, other_mix), changes_molecule=False, source=PICO_AUTHORITY)
         graph.declare_reviewed_scope(("libraryamp_mix_inventory",), PICO_AUTHORITY)
+        prep_copy = prepared.state.strands["molecule"].segs[-1]
         libraryamp_state = Scene.duplex([
             seg("LibraryAmp left end", "XXX...XXX", placeholder=True),
-            seg("Converted DNA copy", "XXX...XXX", placeholder=True),
+            prep_copy,
             seg("LibraryAmp right end", "XXX...XXX", placeholder=True),
         ], label="LibraryAmp precursor before sample indexing")
         preamp = graph.product("pico_products", "Pico Methyl-Seq LibraryAmp products",
@@ -344,7 +346,12 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     pcr_pol = graph.input("pcr_polymerase", "library PCR polymerase",
                           MaterialKind.CATALYST)
     if protocol == SCNOME:
-        final = nome_library(index_in_primer=NOME_GM3_INDEX16, junction="XXX...XXX")
+        # These are the molecular contributions of the actual production primer and
+        # retained LibraryAmp material. The two unresolved kit-to-insert intervals stay explicit.
+        sample_index = next(segment.top for segment in reverse.state if segment.feature is not None)
+        _, inherited_insert, _ = pcr_template.state.strands["top"].segs
+        final = nome_library(index_in_primer=sample_index, junction="XXX...XXX",
+                             insert=inherited_insert)
         graph_state = Scene.duplex(list(final), label="GM_3 indexed example")
     else:
         final = library(protocol)

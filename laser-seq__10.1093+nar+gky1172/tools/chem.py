@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations, sequencing_limitation
 from illumina import TRUSEQ_READ1
 from seqprimers import TRUSEQ, locate
@@ -32,7 +32,7 @@ def oligo_scene(name,sequence,*,mod5='',mod3=''):
     sc=Scene();sc.strand(name,[Segment(name,sequence)],mod5=mod5,mod3=mod3);return sc
 
 from adapter_ligation import AdapterLigationGeometry
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from illumina import P5,P7
 SOURCE='Zinshteyn et al. DOI10.1093/nar/gky1172; published PMC6326810 Methods58–80 and original SupplementaryTableS1; final issue2019/online2018.'
 LINKER_BODY='CACTCGGGCACCAAGGA'
@@ -288,7 +288,14 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     circle=selected_cdna.close();circle_stock=g.input('circle_stock','Actual sourceCircLigasepreparation15.5ulTris+2ul10xbuffer+1ul1mMATP+1ul50mMMnCl2+.5ulCircLigaseI',K.MOLECULAR)
     cat=g.product('circligase','Actual copresentCircLigaseI catalyst',K.CATALYST);circle_atp=g.product('circle_atp','ActualcopresentATP substrate fromsameCircLigase mix',K.MOLECULAR);circle_conditions=g.product('circle_conditions','Co-present Mn²⁺ and buffer for the 60 °C circularization',K.CONDITION)
     g.react('circle_components','SameactualCircLigase mixture components, notextrafresh doses',S.GENERIC,((circle_stock,R.TEMPLATE),),(cat,circle_atp,circle_conditions),changes_molecule=False)
-    out=g.product('circle_material','Source circular cDNA class retaining BOTH source spacers; unclosed/reaction material not assumed absent',K.MOLECULAR,state=circle.scene(),chemical_state=circle)
+    circular_state = circle.scene()
+    if sample in {'k562', 'yeast'}:
+        circular_state = circularize_ssdna(
+            Construct(circular_state.strands['backbone'].segs,
+                      name='Closed host cDNA with C18 spacers'),
+            five_prime_phosphate=True,
+        )
+    out=g.product('circle_material','Source circular cDNA class retaining BOTH source spacers; unclosed/reaction material not assumed absent',K.MOLECULAR,state=circular_state,chemical_state=circle)
     g.react('circle','Source cDNA intramolecular circularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_atp,R.STRUCTURAL),(circle_conditions,R.CONDITION)),(out,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='MainMethods76 and source5phosphate RTprimer; complete circle-to-PCR path unassembled, spacer traversal not assumed.'))
     circle_source = 'Zinshteyn et al. LASER-seq, published Library preparation, PMC6326810 line 76'
     stop_heat = g.input('circle_stop_heat', '80 °C for 20 min after circularization',
@@ -299,7 +306,8 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
             S.THERMAL_TREATMENT, ((out, R.TEMPLATE), (stop_heat, R.CONDITION)),
             (stopped,), changes_molecule=False, source=circle_source)
     g.declare_reviewed_scope((stop_heat.id, 'stop_circle'), circle_source)
-    f=g.input('pcr_f','Source oBZ287 forward primer',K.OLIGO,state=oligo_scene('forward',P5))
+    forward_order = Construct([Segment('Source oBZ287', P5)], name='oBZ287 forward primer')
+    f=g.input('pcr_f','Source oBZ287 forward primer',K.OLIGO,state=forward_order)
     r=g.input('pcr_r','Source barcoded reverse-primer family Table S1; member unassigned',K.OLIGO,
               state=reverse_primer_family())
     supplies=g.input('pcr_supplies','ActualsourcePCRpreparation supplies; dose/stockcount/freshversusretainedcatalyst provenance unassembled, no borrowedpolymeraseidentity',K.MOLECULAR)
@@ -308,13 +316,25 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((stopped,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
     amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.LIBRARY)
-    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(target.state, reason='The incoming circle retains both C18 spacers. The reverse primer matches '
-                  'a conditional forward copy. The actual first copies and occupied PCR '
-                  'geometry remain unresolved.'))
-    g.annotate(DetailView(
-        'pcr', 'INFERRED — oBZ287 contact on the circular template',
-        'The Table S1 forward primer pairs locally on the original circle. The separate reverse view is conditional on copying across the ligation junction.',
-        state=target.chemical_state.scene(forward_pcr=True)))
+    limitation = ('The two C18 spacers remain on the original circle. '
+                  'The reverse primer requires a first copy extending across the ligation '
+                  'junction. Whole PCR products remain unresolved.')
+    if sample in {'k562', 'yeast'}:
+        pcr_geometry = StrandPCRGeometry(
+            target.state, (PCRStrandContact('circle', f_retained.id, forward_order, 20),),
+            'Table S1 oBZ287 contact on the retained closed cDNA. ' + limitation,
+        )
+    else:
+        pcr_geometry = PCRGeometry.unavailable(target.state, reason=limitation)
+    g.react('pcr', 'Source 8–12-cycle PCR', S.PCR,
+            ((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),
+             (poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amp,), geometry=pcr_geometry)
+    if pcr_geometry.availability == 'unavailable':
+        g.annotate(DetailView(
+            'pcr', 'INFERRED — oBZ287 contact on the circular template',
+            'The Table S1 forward primer pairs locally on the original circle. '
+            'The reverse view is conditional on copying across the ligation junction.',
+            state=target.chemical_state.scene(forward_pcr=True)))
     reverse_contact = reverse_contact_on_copy(target.chemical_state)
     g.annotate(DetailView(
         'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',

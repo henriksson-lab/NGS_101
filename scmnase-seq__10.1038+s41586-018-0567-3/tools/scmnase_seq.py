@@ -98,7 +98,7 @@ def indexed_p7_primer() -> list[Segment]:
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 
 
-def final_library(insert_nt: int = 44, *, genomic_interval=None) -> Construct:
+def final_library(insert_nt: int = 44, *, genomic_interval=None, junction=None) -> Construct:
     """PCR-completed single-index library; required primer sites are validated here."""
     if genomic_interval is None:
         genomic_interval = (seg("MNase-protected genomic insert", "X" * insert_nt, placeholder=True),)
@@ -106,7 +106,7 @@ def final_library(insert_nt: int = 44, *, genomic_interval=None) -> Construct:
         inferred("P5", il.P5, "p5"),
         inferred("Read 1 arm", il.TRUSEQ_READ1[4:], "r1"),
         *genomic_interval,
-        inferred("dA junction", "A"),
+        junction if junction is not None else inferred("dA junction", "A"),
         inferred("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
         role("i7 reverse complement",tag="cbc",molecular_feature=feature("cell_i7","cell_barcode","unknown"),inferred=True),
         inferred("P7 reverse complement", il.P7_RC, "p7"),
@@ -176,9 +176,8 @@ def protocol_graph():
     adapters=g.input("adapters","Source universal adapters; ordered oligos unresolved",
                      MaterialKind.ADAPTER, state=native_adapter_stock, source=source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
-    genomic_interval = repaired.state.strands["top"].segs
-    ligated_state = Scene.duplex(genomic_interval, label="Internal interval of the retained adapter-bearing DNA")
-    ligated_state.note("top", "Ordered universal adapters and occupied joins are outside this interval.")
+    ligated_state = ligated_fragment_scene(tailed.state)
+    ligated_state.note("top", "Selected compatible junctions; ordered universal adapter arms remain unassigned.")
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
         state=ligated_state, inferred=True, source=inferred_source)
     g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
@@ -191,21 +190,22 @@ def protocol_graph():
     g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
         "This reference illustrates compatible end chemistry. It does not identify the study stock.",
         state=adapter_scene()))
-    g.annotate(DetailView("adapter_ligation", "INFERRED — product window for the conditional dA:dT contact",
-        "This compatibility view maps the candidate ligation joins. The universal adapter orders "
-        "and occupied joins in the study remain open.",
-        state=ligated_fragment_scene(tailed.state)))
     p5 = g.input("p5_primer", "Source opposing PCR primer role; oligo unassigned",
                  MaterialKind.OLIGO, source=source)
     p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",
                  MaterialKind.OLIGO, source=source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
-    amplified=g.product("indexed_amplicons","indexed amplified protected fragments (conditional arms)",MaterialKind.MOLECULAR,state=final_library(genomic_interval=ligated.state.strands["top"].segs),
-        inferred=True,source=inferred_source)
+    _, _, genomic, tail, _ = ligated.state.strands["top"].segs
+    amplified=g.product(
+        "indexed_amplicons", "Indexed amplified protected fragments (conditional arms)",
+        MaterialKind.MOLECULAR,
+        state=final_library(genomic_interval=(genomic,), junction=tail),
+        inferred=True, source=inferred_source,
+    )
     g.react("indexed_pcr","Index-amplify adapter-ligated fragments:23 cycles",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The study-specific universal adapters/indexed primers and their precursor sites are unassigned. The retained adapter-ligated DNA has no base-resolved primer footprint."))
+            reason="The study-specific universal adapters/indexed primers and their precursor sites are unassigned. The retained adapter-ligated DNA preserves the selected dA/dT junctions; neither terminal primer footprint is resolved."))
     primer_reference = Scene()
     primer_reference.strand("opposing reference", p5_primer(),
                             label="INFERRED TruSeq P5-side compatibility reference")

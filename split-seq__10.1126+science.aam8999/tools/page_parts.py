@@ -82,7 +82,7 @@ def render_page(protocol, *, graph_factory=None):
                    oligo("BC_0027 library PCR",[seg("",S.MICRO_LIBRARY_FWD)]),
                    oligo("BC_0076 / TSBC07 library PCR",[seg("",S.MICRO_LIBRARY_REV)])]
     b1=S.barcoded_first_strand(protocol,1); b2=S.barcoded_first_strand(protocol,2)
-    b3=S.barcoded_first_strand(protocol,3); final=S.final_boundary(protocol)
+    b3=S.barcoded_first_strand(protocol,3)
     r1=Construct([seg("transcript", "XXXXXXXX...",placeholder=True)])
     r2=Construct([seg("UMI", "N"*10,"umi",placeholder=True),
                   seg("barcode 3", "N"*8,"cbc",placeholder=True),
@@ -92,6 +92,7 @@ def render_page(protocol, *, graph_factory=None):
           ("Read 2","UMI, barcode 3, barcode 2, barcode 1"),
           ("Index","sublibrary barcode (round 4)")]
     graph=graph_factory() if graph_factory else S.graph_for(protocol)
+    final = graph.materials["library"].state
     return "\n".join([head(f"{protocol} library chemistry"),'<div class="wrap" data-protocol-complete="true">',
       f'<h1>{protocol} &mdash; split-pool ligation barcoding in fixed cells</h1>',
       f'<p class="research-notes"><a href="{notes}">Research notes</a></p>',

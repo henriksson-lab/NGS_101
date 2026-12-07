@@ -142,7 +142,7 @@ from chemdraw import Scene,revcomp,panel
 from protocol_model import role
 from protocol_graph import MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_views import assemble_page,WorkflowSection
 from page import head,info
 RA5=il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')
@@ -177,10 +177,6 @@ def three_reference(*,inferred=True):
 
 def inherited_library_trace(g,source_rna):
     """Actual source-positive DNA producer; inherited core, not whole-recipe identity."""
-    def mixed(label):
-        sc=Scene();sc.strand('dna',[role('actual RNA-derived DNA component; occupied sequence unassembled')],label=label)
-        sc.strand('other',[role('remaining RNA/reagent or digestion material; physical partition unassigned')],label='same tube until separation')
-        return sc
     def recover(i,x,label,carrier=None):
         c=g.input(i+'_conditions',label,K.CONDITION)
         y=g.product(i+'_rna','Recovered source adapter-bearing RNA class; yield/carryover unassigned',K.MOLECULAR)
@@ -221,10 +217,28 @@ def inherited_library_trace(g,source_rna):
                           state=contact))
     rt=g.input('library_rt_enzyme','Source-inherited reverse-transcriptase supplies; cited guides use SuperScriptIII, exact target-study dose/variant unassigned',K.CATALYST)
     nt=g.input('rt_nucleotides','Actual nucleotide-containing molecular supplies for inherited RNA→DNA synthesis; study formulation/dose unassigned',K.MOLECULAR)
-    cdna=g.product('library_cdna','Actual source RT-produced DNA component plus RNA template/reagent mixture; occupied DNA sequence unassembled',K.MOLECULAR,state=mixed('RNA-derived cDNA, not RNA sequenced directly'),chemical_state={'polymer':'DNA component in RNA/cDNA mixture','source_production':'RNA→DNA reverse transcription'})
+    inherited_cdna = Scene()
+    copied_five = revcomp(five.state.top().replace('U', 'T'))
+    inherited_cdna.strand('inherited first cDNA', [
+        *retained_carrier.state.segments,
+        role('Copied host RNA interval', inferred=True),
+        Segment('Copied Solexa RNA5 body', copied_five, inferred=True),
+    ], label='INFERRED — productive first strand through the cited Solexa adapters')
+    inherited_cdna.strand('original RNA', [role('Adapter-bearing RNA template and other RT material')],
+                          label='Co-present RNA before hydrolysis')
+    cdna=g.product('library_cdna','RT-produced DNA plus RNA template and reaction mixture',
+                   K.MOLECULAR,state=inherited_cdna,
+                   chemical_state={'polymer':'DNA component in RNA/cDNA mixture',
+                                   'source_production':'RNA→DNA reverse transcription'})
     g.react('library_rt','Actual source-inherited reverse transcription produces cDNA; INFERRED carrier-primer reference',S.REVERSE_TRANSCRIPTION,((recovered,R.TEMPLATE),(retained_carrier,R.STRUCTURAL),(rt,R.CATALYST),(nt,R.STRUCTURAL)),(cdna,))
     koh=g.input('library_koh','Source-guide KOH/Tris RNA-template hydrolysis afterRT; study volumes unassigned',K.CONDITION)
-    hydro=g.product('library_hydrolysate','cDNA plus RNA hydrolysis products; fragments not automatically discarded',K.MOLECULAR,state=mixed('DNA survives in template-hydrolysis mixture'),chemical_state={'polymer':'DNA component plus RNA hydrolysate'})
+    hydrolysed = Scene()
+    retained_dna = cdna.state.strands['inherited first cDNA']
+    hydrolysed.strand('inherited first cDNA', retained_dna.segs, label=retained_dna.label)
+    hydrolysed.strand('hydrolysate', [role('RNA fragments and possible residual template')],
+                       label='Co-present after alkaline hydrolysis')
+    hydro=g.product('library_hydrolysate','cDNA plus RNA hydrolysis products',K.MOLECULAR,
+                    state=hydrolysed,chemical_state={'polymer':'DNA component plus RNA hydrolysate'})
     g.react('library_rna_hydrolysis','Source-inherited postRT RNA hydrolysis; keep digestion products in mixture',S.CHEMICAL_CONVERSION,((cdna,R.TEMPLATE),(koh,R.CONDITION)),(hydro,))
     acid=g.input('library_neutralization','Source-guide HCl neutralization/pH requirement before PCR; exact study implementation unassigned',K.CONDITION)
     neutral=g.product('neutral_cdna','Neutralized source cDNA-containing mixture',K.MOLECULAR,state=hydro.state,chemical_state=hydro.chemical_state)
@@ -240,7 +254,11 @@ def inherited_library_trace(g,source_rna):
                         'Cited Taq workflow includes MgCl₂; study concentration unassigned',
                         K.CONDITION, source=LIBRARY_SOURCE, inferred=True)
     amplified=g.product('library_amplified','Actual PCR-produced source DNA library class; full amplicons/side products unassembled',K.MOLECULAR,state=Construct([role('source PCR DNA, not an RNA endpoint; occupied library unassembled')]),chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
-    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL),(magnesium,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Exact target-study adapter/primer variants, occupied template and binding/product geometry remain unassembled; real source PCR DNA production is declared.'))
+    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL),(magnesium,R.CONDITION)),(amplified,),geometry=StrandPCRGeometry(
+        aliquot.state, (PCRStrandContact('inherited first cDNA', f.id, f.state, 20),),
+        'The cited Solexa forward primer pairs to the copied RNA5 interval on the '
+        'selected inherited cDNA class. Exact study stock variants, actual occupancy, '
+        'the reciprocal contact and complete founder geometry remain open.'))
     solvent = g.input('library_finish_solvent', 'Phenol/chloroform in the cited guide',
                       K.CONDITION, source=LIBRARY_SOURCE)
     aqueous = g.product('library_finish_aqueous', 'Aqueous fraction carrying amplified library DNA',

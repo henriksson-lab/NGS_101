@@ -241,10 +241,15 @@ def protocol_graph():
              'Native kit adapter strands, selected revision and covalent junctions remain open.', b.x.state, donor),
          source=large_source)
     b.clean('large_ligation_cleanup', 'INFERRED — recover the ligated large cDNA before index PCR')
-    indexed_large = Scene.duplex(list(b.x.state.strands['top'].segs),
-                                 label='INFERRED — representative copied cDNA interval after indexing')
-    indexed_large.note('top', 'Complete indexed arms and their occupied primer sites remain open.')
-    b.op('large_construct','Amplify the large cDNA with the published library primer classes',
+    reverse_parts = lr.state.strands['reverse'].segs
+    reverse_copy = complement_segments(reverse_parts)
+    indexed_large = Scene.duplex(
+        [Segment('Source forward primer-derived boundary', LIB_F, inferred=True),
+         *b.x.state.strands['top'].segs, *reverse_copy],
+        label='INFERRED — large-library duplex if both Table S2 primers are incorporated',
+    )
+    indexed_large.note('top', 'The occupied sites and complete adapter junctions remain open.')
+    b.op('large_construct','INFERRED — amplify the large cDNA with the published library primer classes',
          S.PCR, ((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(large_amp_polymerase,R.CATALYST)),
          product='Source large-fraction indexed library; occupied sites remain open', state=indexed_large,
          geometry=PCRGeometry.unavailable(b.x.state,

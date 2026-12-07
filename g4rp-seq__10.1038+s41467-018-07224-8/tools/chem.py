@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment,
+from chemdraw import (Construct, MolecularState, Scene, Segment,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -373,8 +373,12 @@ def protocol_graph():
         *insert,
         Segment('Right adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
     ], label='INFERRED — paired regions of capture-derived RNA library copies')
+    captured_pcr_mix = MolecularState(
+        'Representative copies and possible original captured-template molecules',
+        tuple(captured_library_view.rows()) + tuple(pcr_template.state.rows()),
+    )
     amplified = g.product('truseq_amplicons', 'Amplified cDNA and all co-present PCR material',
-                          K.MOLECULAR, state=captured_library_view, inferred=True)
+                          K.MOLECULAR, state=captured_pcr_mix, inferred=True)
     g.react('library_prep', 'INFERRED — amplify the recovered adapter-bearing fragments',
             S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)), (amplified,),
@@ -473,10 +477,10 @@ def protocol_graph():
     g.react('input_end_repair', 'INFERRED RNA v2 example — prepare the input cDNA ends',
             S.END_REPAIR, ((input_recovered, R.TEMPLATE), (input_end_mix, R.CATALYST)),
             (input_blunt,), source=duplex_reference)
-    def clean_input(key, material, name, reference, *, kind=K.MOLECULAR, output_id=None):
+    def clean_input(key, material, name, reference, *, kind=K.MOLECULAR, output_id=None, state=None):
         beads = g.input(key + '_beads', 'Guide-reference bead cleanup', K.SELECTION,
                         inferred=True, source=reference)
-        kept = g.product(output_id or key + '_kept', name, kind, state=material.state, inferred=True)
+        kept = g.product(output_id or key + '_kept', name, kind, state=material.state if state is None else state, inferred=True)
         lost = g.product(key + '_removed', 'Excluded input-control workup fractions', K.WASTE)
         g.react(key, 'INFERRED — recover the retained input-control preparation', S.CLEANUP,
                 ((material, R.TEMPLATE), (beads, R.SELECTION)), (kept, lost), source=reference)
@@ -524,8 +528,12 @@ def protocol_graph():
         *input_insert.segments,
         Segment('Right adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
     ], label='INFERRED — paired regions of input-control RNA library copies')
+    input_pcr_mixture = MolecularState(
+        'Representative copies and possible original input-control molecules',
+        tuple(input_library_view.rows()) + tuple(input_template.state.rows()),
+    )
     input_amplified = g.product('input_amplified', 'Reference amplified input-control molecules',
-                                K.MOLECULAR, state=input_library_view, inferred=True)
+                                K.MOLECULAR, state=input_pcr_mixture, inferred=True)
     g.react('input_library_prep', 'INFERRED — enrich the independent input-control library by PCR',
             S.PCR, ((input_template, R.TEMPLATE), (input_forward, R.STRUCTURAL),
                     (input_reverse, R.STRUCTURAL), (input_pcr_mix, R.CATALYST)), (input_amplified,),
@@ -535,7 +543,7 @@ def protocol_graph():
                        'stock and positions remain unassigned.'),
             source=finishing_source)
     input_library = clean_input('input_final_cleanup', input_amplified, 'Untreated input-control sequencing library',
-                                finishing_source, kind=K.LIBRARY, output_id='input_library')
+                                finishing_source, kind=K.LIBRARY, output_id='input_library', state=input_library_view)
     g.declare_reviewed_scope(('input_end_mix', 'input_end_repair'), duplex_reference)
     g.declare_reviewed_scope(('input_tail_mix', 'input_tail', 'input_adapter', 'input_ligase', 'input_ligate'),
                              end_reference)

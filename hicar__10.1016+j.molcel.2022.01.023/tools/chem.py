@@ -285,9 +285,12 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 (diluted,), changes_molecule=False)
     circle_ligase = graph.input("circle_ligase", "T4 DNA ligase in ligation buffer, room temperature for at least 2 h",
                                 MaterialKind.CATALYST)
+    later_transposome = hicar_adapter.state.segments[0]
+    copied_me = _seg("Copied mosaic-end interval", revcomp(later_transposome.top[-len(nx.ME):]),
+                     "me", inferred=True)
     circle_state = closed_circle("NlaIII-trimmed HiCAR circle", (
         role("CviQI-cut interacting genomic DNA"), role("HiCAR7-mediated contact junction"),
-        role("Tn5-tagged accessible genomic DNA")),
+        copied_me, role("Tn5-tagged accessible genomic DNA")),
         closure_label="dilute intramolecular T4 ligation")
     circles = graph.product("circles", "NlaIII-trimmed HiCAR circles",
                             MaterialKind.MOLECULAR, state=circle_state)
@@ -368,6 +371,13 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
                 StepKind.PCR, ((opening_extension, InputRole.TEMPLATE), *carried_reagents),
                 (library,), geometry=geometry, source=initial_pcr_source)
+    graph.annotate(DetailView(
+        "inverse_pcr", "INFERRED — named i7-10-L contact on the retained circle class",
+        "The later i7-10-L 3′ arm matches the copied mosaic end on the selected circle. "
+        "The original Methods identify the primer by name. Its exact Table S1 order, the "
+        "PmeI-surviving population and complete inverse-PCR founder remain unresolved.",
+        state=_mosaic_end_footprint(copied_me),
+    ))
     gel = graph.input("gel_selection", "Preparative gel interval of 300–750 bp", MaterialKind.SELECTION)
     slice_ = graph.product("selected_gel_slice", "300–750 bp HiCAR DNA in the selected gel slice",
                            MaterialKind.MOLECULAR, state=final)
@@ -431,9 +441,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     return graph.require_publishable()
 
 
-def _mosaic_end_footprint():
+def _mosaic_end_footprint(site):
     """Local check of the source-described ME site using the later oligo order."""
-    site = _seg("Copied mosaic-end region", nx.ME_RC, "me")
     tail = _seg("i7 primer 5′ tail", NEXTERA_I7_10_L[:-len(nx.ME)], "p7")
     arm = _seg("i7 primer 3′ arm", NEXTERA_I7_10_L[-len(nx.ME):], "me")
     scene = Scene()
@@ -455,9 +464,6 @@ def get():
         CAVEAT="The later authors’ Current Protocols version substitutes MseI at the first digest. This page preserves the defining paper’s CviQI implementation; the displayed HiCAR7-i0 and PCR oligos are verbatim from the later 2023 Tables 1/2. <inf>Defining 2022 Table S1 is gated, so assignment of these exact sequences and final arms to 2022 remains inferred; the TruseqR1 splint sequence and acquired cycle counts are unresolved.</inf>",
         oligos=oligos,
         workflow=hicar_workflow,
-        TOPOLOGY_PANELS=(("Mosaic-end primer footprint", panel(_mosaic_end_footprint().rows(),
-            caption="INFERRED — the later i7-10-L primer pairs to the local copied mosaic end. "
-                    "The complete 2022 PmeI-treated template and opposite splint site remain unresolved.")),),
         FINAL_LIBRARY=final,
         FINAL_CAPTION="<inf>INFERRED — compatible endpoint using later-source primer arms; exact 2022 oligo assignment remains unresolved.</inf> The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. The HiCAR7-mediated contact junction remains between those genomic regions; bracketed genomic regions vary in length.",
         SEQ_PRIMERS=primers,

@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def clean(g,key,x,label,*, drawing=None, retained_kind=K.MOLECULAR):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -56,21 +56,13 @@ def selected_second_dna():
     return scene
 
 
-def first_reverse_site(precursor):
-    second = precursor.strands["second cDNA"].segs
-    tract = second[-1].top
-    footprint = TRUSEQ_SMALL_RNA_RA3
-    start = tract.index(footprint)
-    scene = Scene()
-    scene.strand("copied U-select tract", [
-        Segment("upstream copied tract", tract[:start]),
-        Segment("copied primer footprint", footprint),
-        Segment("remaining copied terminus", tract[start + len(footprint):]),
-    ], label="INFERRED — copied U-select region")
-    scene.anneal("reverse primer", [Segment("printed common 3′ arm", revcomp(footprint))],
-                 to="copied U-select tract", pair=("printed common 3′ arm", "copied primer footprint"),
-                 label="indexed PCR primer, common 3′ arm")
-    return scene
+def indexed_primer_family():
+    return Construct((
+        Segment('Source P7 arm', P7),
+        Segment('Unassigned sample index', 'N' * 6, placeholder=True,
+                feature=feature('rna_tagging_sample_index', 'sample_index', 'unknown')),
+        Segment('Source common 3′ arm', 'GTGACTGGAGTTC' + revcomp(TRUSEQ_SMALL_RNA_RA3)),
+    ), name='Printed indexed primer family')
 
 
 def later_rp1_contact(precursor):
@@ -79,8 +71,8 @@ def later_rp1_contact(precursor):
     second = Construct(list(precursor.strands["second cDNA"].segs),
                        name="Representative second-strand cDNA")
     first = PrimerExtension(
-        second, Construct([Segment("Reverse primer local arm", reversed_arm)]), len(reversed_arm),
-        "Conditional extension from the common reverse primer arm; index tail omitted.")
+        second, indexed_primer_family(), len(reversed_arm),
+        "Conditional extension from the common reverse primer arm; index member unassigned.")
     forward_arm = TRUSEQ_SMALL_RNA_RA5[:20]
     return PrimerExtension(
         first.product("Representative first PCR copy"),
@@ -214,7 +206,9 @@ def graph_for_reaction_count(reaction_count=9):
     for i,template in enumerate(aliquots,1):
         key='pcr_'+str(i)
         f=g.input(key+'_forward','Actual0.67uL10uM RP1 aliquot for this reaction',K.OLIGO,state=oligo_scene('rp1',RP1))
-        r=g.input(key+'_reverse','Actual0.67uL10uM indexed-primer aliquot; same sample index unassigned, not a new sample',K.OLIGO)
+        reverse_order = indexed_primer_family()
+        r=g.input(key+'_reverse','Actual0.67uL10uM indexed-primer aliquot; same sample index unassigned, not a new sample',
+                  K.OLIGO, state=reverse_order)
         mix=g.input(key+'_mix','Actual8.33uL2xGoTaqGreen master-mix aliquot',K.MOLECULAR)
         water=g.input(key+'_water','Actual source2uL water for this PCR reaction',K.MOLECULAR)
         taq=g.product(key+'_taq','Polymerase component of this actual master-mix aliquot, not an extra dose',K.CATALYST)
@@ -222,11 +216,17 @@ def graph_for_reaction_count(reaction_count=9):
         other=g.product(key+'_buffer','Other copresent master-mix components; composition unassembled',K.MOLECULAR)
         g.react(key+'_components','Expose copresent components of one source-named master-mix aliquot',S.GENERIC,((mix,R.STRUCTURAL),),(taq,nucleotides,other),changes_molecule=False)
         product=g.product(key+'_product','Independent PCR product, original template and reagent remnants; full geometry unassembled',K.MOLECULAR)
-        g.react(key,'Source GoTaq PCR of independent allocated template',S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),(nucleotides,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(template.state,reason='Each aliquot carries the representative asymmetric precursor. The reverse primer has a checked local footprint; the selected index and complete later-cycle geometry remain open.'))
+        contact = StrandPCRGeometry(
+            template.state, (PCRStrandContact('second cDNA', r.id, reverse_order,
+                                             len(TRUSEQ_SMALL_RNA_RA3)),),
+            'The printed common indexed-primer terminus pairs to the copied U-select region '
+            'of the selected Klenow daughter. Its sample index and later product geometry are open.',
+        )
+        g.react(key, 'Source GoTaq PCR of independent allocated template', S.PCR,
+                ((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),
+                 (nucleotides,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),
+                (product,), geometry=contact)
         products.append(product)
-    g.annotate(DetailView("pcr_1", "INFERRED — reverse-primer footprint on the first PCR substrate",
-        "The printed common 3′ arm pairs with the copied U-select tract. The selected index is unassigned.",
-        state=first_reverse_site(paired)))
     rp1 = later_rp1_contact(paired)
     g.annotate(DetailView("pcr_1", "INFERRED — RP1 on the subsequent PCR copy",
                           rp1.statement + " The actual contact population and full amplicon remain open.",
@@ -310,7 +310,10 @@ def selftest():
     if have(c,source,label="local original transcription guard"):
         c('source transcribes operational U-select oligo',U_SELECT in source.path.read_text(),True)
         c('source transcribes random second-strand primer',SECOND in source.path.read_text(),True)
-    c("Both PCR contact views appear in the preview",
-      render_page().count('data-graph-target="pcr_1"'), 2)
+    html = render_page()
+    c("The primer contact and the later conditional RP1 view both render",
+      ("Show checked PCR primer contacts" in html,
+       'data-graph-target="pcr_1"' in html and "RP1 on the subsequent PCR copy" in html),
+      (True, True))
     c.report()
 if __name__=='__main__':selftest()

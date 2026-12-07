@@ -7,7 +7,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,STEM,STEM_COMPLEMENT,TRIM_SEEN_IN_READ1,INDEX2_PRIMER_RC
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 PAGE_FILE = "pt-seq-platinum.html"
 
@@ -158,7 +158,7 @@ def sbfi_background_ends():
 def protocol_graph():
     g=ProtocolGraph('Pt-seq — platinum-DNA adduct mapping',authority='Published2025 PMC12571083 Results111–113/Methods193–205;publishedSI FigS1 originalp2;TableS1 originalxlsx rows5–11. DistinctfromphosphorothioatePT-seq.',representation='published_instance')
     x=g.input('genomic','Source extracted500–1000ng genomic DNA from drug/control cells; selected drug/cell/run mapping unassigned',K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,structural=(),*,state=None):
+    def op(key,label,kind,reagent,product,structural=(),*,state=None,geometry=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.THERMAL_TREATMENT,S.PCR,S.LIGATION,S.DEPROTEINIZATION} and kind!=S.THERMAL_TREATMENT
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION);inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]+[(a,R.STRUCTURAL) for a in structural]
@@ -188,7 +188,7 @@ def protocol_graph():
                 "The retained preparation includes preamplified duplexes after SbfI and bead "
                 "cleanup. The complete duplex precursors and occupied sites remain open."
             )
-            kw["geometry"] = PCRGeometry.unavailable(x.state, reason=reason)
+            kw["geometry"] = geometry or PCRGeometry.unavailable(x.state, reason=reason)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -259,7 +259,20 @@ def protocol_graph():
        "Second-adapter-ligated DNA plus other substrates and residual reaction material",
        (second,), state=adapted_strand)
     preamplified = sbfi_background_site()
-    f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r),state=preamplified)
+    universal_order = ordering_oligo('universal')
+    f = g.input('oligo_universal', 'Published Table S1 universal primer', K.OLIGO,
+                state=universal_order.scene('universal'), chemical_state=first_reference.primer)
+    r = reagent('index')
+    founder_contact = StrandPCRGeometry(
+        x.state,
+        (PCRStrandContact('adapted copy', f.id, first_reference.primer,
+                          first_reference.anneal_nt),),
+        'Figure S1A and Table S1 place the universal primer on the represented donor-bearing '
+        'stall product. The reciprocal index-primer contact requires the first full copy.',
+    )
+    op('pcr1', 'Amplify the ligated products in two initial Q5 PCR cycles', S.PCR,
+       'SourceQ5M0544', 'New DNA, carried original molecules and reaction companions',
+       (f,r), state=preamplified, geometry=founder_contact)
     g.annotate(DetailView(
         "pcr1", "INFERRED — universal primer extends from the ligated donor arm",
         "In the selected Figure S1A signal class, the 5′-phosphorylated donor joins the "

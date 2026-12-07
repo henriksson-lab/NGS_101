@@ -151,11 +151,8 @@ def rpi_contact_reference():
     )
 
 
-def indexed_tag_reference():
-    """Compute one library duplex using both published SI primers."""
-    tag = Construct(tag_copy_state().strands['copy'].segs, name='Selected tag cDNA')
-    rpi = PrimerExtension(tag, rpi_primer(), rpi_contact_reference().anneal_nt,
-                          'RPIX contacts the copied sample-tag handle.')
+def indexed_tag_reference(rpi):
+    """Continue the checked RPIX extension to one candidate indexed product."""
     p5 = PrimerExtension(rpi.product('RPIX-initiated strand'),
                          Construct((Segment('Universal i5 primer', P5),)),
                          len(bead_reference().segments[0].top),
@@ -332,11 +329,20 @@ def protocol_graph():
     program = g.input('tag_index_program', 'SI repeats the 98/60/72 °C cycle steps 8–12 times',
                       K.CONDITION, source=index_source)
     g.declare_reviewed_scope(('tag_index_mix_roles', water.id, program.id), index_source)
-    library=g.product('library_pcr','Barcode library-PCR products with source sample tags and distinct sequencer index',
-                      K.MOLECULAR, state=indexed_tag_reference(), inferred=True)
-    g.react('library_amplify','INFERRED — representative indexed product from the SI-specific barcode PCR',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST),
-            (mix_other,R.STRUCTURAL),(water,R.CONDITION),(program,R.CONDITION)),(library,),
-            source=index_source,geometry=PCRGeometry.unavailable(selected.state,reason='The native PCR template and occupied contacts remain unresolved. The product view follows checked extensions on the conditional tag cDNA.'))
+    geometry = StrandPCRGeometry(
+        selected.state,
+        (PCRStrandContact('tag copy', rpi.id, rpi.state, rpi_contact_reference().anneal_nt),),
+        'RPIX contacts the represented tag cDNA carried through enrichment and allocation. '
+        'The reciprocal universal i5 contact requires its first copy. Sample-specific '
+        'occupancy and the chosen library index remain open.',
+    )
+    library = g.product('library_pcr',
+                        'Barcode library-PCR products with source sample tags and distinct sequencer index',
+                        K.MOLECULAR, state=indexed_tag_reference(geometry.bindings()[0]), inferred=True)
+    g.react('library_amplify', 'INFERRED — representative indexed product from the SI-specific barcode PCR',
+            S.PCR, ((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST),
+                    (mix_other,R.STRUCTURAL),(water,R.CONDITION),(program,R.CONDITION)),
+            (library,), source=index_source, geometry=geometry)
     final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material',
                   '1.6× SPRI cleanup, ethanol washes and EB elution',state=library.state,kind=K.LIBRARY)
     qa = g.product('barcode_library_qa', 'Analytical aliquot for Bioanalyzer High Sensitivity DNA',

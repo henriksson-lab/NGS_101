@@ -6303,3 +6303,11 @@ unavailable-PCR inventory to select source-positive candidates,
 prioritizing production contacts with identifiable strands and
 primers. Treat counts as model inventory and check the original
 source for each selected route.
+
+### Checkpoint 11640 test source-known contacts on retained material
+
+Refresh the sequencing-path inventory after the checked replacements.
+Start with steps where the source identifies at least one primer and
+a molecular interval that should survive into PCR. Check the source
+and the actual input together. Use a conditional comparison for
+known reference geometry when the study's input remains unresolved.

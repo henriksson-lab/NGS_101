@@ -69,13 +69,18 @@ def rca_contact():
 def concatemer_scene():
     """Representative interval of one single-stranded RCA product (Fig. 1A)."""
     scene = Scene()
+    native_site = rca_contact().strands['hairpin interval'].segs[0]
     scene.strand('concatemer', [
-        Segment('first adapter copy', '[adapter spacer]', placeholder=True),
+        Segment('Local DNA copy of the source hairpin site', revcomp(native_site.top),
+                inferred=True, note='This complement copies the source dU as A.'),
+        Segment('Remaining first adapter spacer', '[remaining adapter bases]', placeholder=True),
         Segment('original top-strand copy', '[top-strand copy]', placeholder=True),
         Segment('second adapter copy', '[adapter spacer]', placeholder=True),
         Segment('original bottom-strand copy', '[bottom-strand copy]', placeholder=True),
         Segment('next adapter copy', '[adapter spacer]', placeholder=True),
-    ], label='Single-stranded RCA concatemer (excerpt)')
+    ], label='INFERRED — regional single-stranded RCA concatemer')
+    scene.note('concatemer', 'The shown fixed bases derive from one copied hairpin interval. '
+               'The exact PCR primer landing sites and the other spacers remain open.')
     return scene
 
 def protocol_graph():

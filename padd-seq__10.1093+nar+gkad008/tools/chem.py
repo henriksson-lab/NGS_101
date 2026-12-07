@@ -255,21 +255,26 @@ def protocol_graph():
     g.declare_reviewed_scope(('qc', 'i5', 'i7', 'qc_pcr_mix', 'qc_pcr_water', 'qc_pcr',
                               'qc_page_condition', 'qc_page'), qc_source)
     x = production
+    i5_reference = vendor_i5_contact(production.state)
+    copied_region = i5_reference.product('Expected local first copy of the retained O3P-to-Ad2T strand')
+    pcr_view = Scene()
+    pcr_view.strand('conditional copy', copied_region.segments, label='INFERRED — first copied interval')
+    pcr_view.note('conditional copy', 'The selected parent supplies the O3P and Ad2T regions. '
+                  'Only the common comparator i5 arm is used here. Both actual indexed arms remain open.')
     op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,
-       (i5, i7, inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),geometry=PCRGeometry.unavailable(
+       (i5, i7, inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),state=pcr_view,geometry=PCRGeometry.unavailable(
         x.state, reason='The production aliquot retains the local O3P-to-Ad2T strand, represented for '
         'one compatible ligation class. Supplementary Protocol step 53 gives the i5/i7 roles and '
         'Q5 mix. The specific primer orders and contacts on the selected fibroblast preparation remain open.'))
-    i5_reference = vendor_i5_contact(production.state)
     g.annotate(DetailView(
         'pcr', 'INFERRED — common E7600 i5 arm on the Ad2T body',
         i5_reference.statement + ' E7600 v6.0 (June 2024) is a vendor reference. '
         'The study i5 stock, i7 contact and full PCR geometry remain open.',
         i5_reference.rows(),
     ))
-    c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
+    c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR,state=x.state);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
     g.react('size1','Source firstsizecut retainsSUPERNATANT',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'Source transferssupernatant; firstboundfractionlaterfateunassigned.'));x=sup
-    clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp')
+    clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp', state=x.state)
     quant_source = 'Published PADD-seq supplementary protocol, final library quantification and sequencing'
     aliquot = g.product('qubit_aliquot', 'Size-selected library aliquot for Qubit', K.QC)
     retained = g.product('qubit_retained', 'Size-selected stock reserved for sequencing',

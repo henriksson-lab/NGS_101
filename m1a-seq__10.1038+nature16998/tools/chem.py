@@ -4,14 +4,14 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from protocol_views import render_annotations
-from pcr import PCRGeometry, PrimerExtension
-from illumina import NEBNEXT_UNIVERSAL_PRIMER, NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, TRUSEQ_READ2
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from illumina import P7, NEBNEXT_UNIVERSAL_PRIMER, NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, TRUSEQ_READ2
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
@@ -262,31 +262,41 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                         inferred=True, note='Vendor primer order has a terminal phosphorothioate bond.')
     forward = g.input('enrichment_forward', 'Comparator NEBNext universal PCR primer', K.OLIGO,
                       state=Construct([universal]), inferred=True)
-    reverse = g.input('enrichment_reverse', 'Comparator indexed PCR primer, member unassigned', K.OLIGO,
-                      inferred=True)
+    indexed_reference = Construct([
+        Segment('Comparator P7', P7, inferred=True),
+        Segment('Comparator Index 1', 'CGTGAT', inferred=True,
+                feature=feature('m1a.neb_reference_index1', 'sample_index', 'fixed')),
+        Segment('Comparator indexed-primer 3′ arm', TRUSEQ_READ2, inferred=True,
+                note='Vendor primer order has a terminal phosphorothioate bond.'),
+    ], name='NEB E7335 example Index Primer 1')
+    reverse = g.input('enrichment_reverse', 'Comparator indexed PCR primer example',
+                      K.OLIGO, state=indexed_reference, inferred=True, source=finish_source)
     enzyme = g.input('enrichment_mix', 'Comparator high-fidelity PCR mixture', K.CATALYST, inferred=True)
-    amplicon = Scene.duplex([universal, Segment('Unassigned amplified interval and opposing adapter',
-                                               'N' * 24, placeholder=True, inferred=True)],
-                            label='INFERRED — selected comparator PCR descendant')
-    amplified = g.product('enriched_cdna', 'Representative PCR product with the comparator universal arm',
+    founding_contact = StrandPCRGeometry(
+        precursor.state,
+        (PCRStrandContact('opened strand', reverse.id, indexed_reference,
+                          len(NEBNEXT_ARM_READ2) + 1),),
+        'On this comparator strand, the indexed primer pairs to the opened adapter region '
+        'including the ligation-derived dA. The historical study kit and index remain open.',
+    )
+    first, = founding_contact.bindings()
+    second = PrimerExtension(first.product('Conditional first copy'), Construct([universal]),
+                             len(NEBNEXT_ARM_READ1),
+                             'The universal primer contacts the opposite arm after copying.')
+    expected_product = second.product('Conditional E7335 example duplex')
+    amplicon = Scene.duplex(expected_product.segments,
+                            label='INFERRED — duplex from sequential comparator copies',
+                            unpaired=tuple(part.name + "'" for part in expected_product
+                                           if part.is_role_token()))
+    amplified = g.product('enriched_cdna', 'Representative PCR product with the comparator primer arms',
                           K.MOLECULAR, state=amplicon, inferred=True)
     g.react('library_prep', 'INFERRED — enrich adapter-bearing cDNA with the comparator PCR primers',
             S.PCR, ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (enzyme, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(precursor.state,
-                reason='The published kit assignment is to first-strand synthesis. This enrichment uses a comparator recovery and primer inventory. The reference first contact and daughter contact do not establish native primer sites.'),
-            source=finish_source)
-    index_arm = Construct([Segment('Fixed 3′ arm of the indexed PCR primer', TRUSEQ_READ2)],
-                          name='Vendor index-primer contact arm')
-    first = PrimerExtension(opened_strand, index_arm, len(NEBNEXT_ARM_READ2) + 1,
-                            'The indexed primer contact includes the ligation-derived dA.')
-    second = PrimerExtension(first.product('Conditional first copy'), Construct([universal]),
-                             len(NEBNEXT_ARM_READ1),
-                             'The universal primer contacts the opposite arm after copying.')
-    for contact in (first, second):
-        g.annotate(DetailView('library_prep', 'INFERRED — sequential NEBNext comparator contact',
-                              contact.statement + ' The study adapter and index member remain open.',
-                              state=contact.rows()))
+            geometry=founding_contact, source=finish_source)
+    g.annotate(DetailView('library_prep', 'INFERRED — universal primer contact after the first copy',
+                          second.statement + ' The study adapter and index member remain open.',
+                          state=second.rows()))
     post_pcr_beads = g.input('library_cleanup_beads', 'Comparator post-PCR AMPure cleanup',
                             K.SELECTION, inferred=True)
     library=g.product('library', 'Sequencing library with conditional comparator arm',

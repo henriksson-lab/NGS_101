@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, Construct, feature, revcomp, panel
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from protocol_views import assemble_page, WorkflowSection
 from page import head, info
@@ -324,6 +324,30 @@ def render_page():
                   'Its 3′ end points toward the adapter index, random window and RNA insert. '
                   'The drawing shows a representative ligated and annealed molecule. '
                   'The source does not assign individual transcripts or sample indexes to this drawing.</p>')
+    selected = graphs[1].materials['pcr_template'].state.strands['ligated cDNA']
+    selected_sequence = Construct(selected.segs).top()
+    universal_site = revcomp(il.NEBNEXT_UNIVERSAL_PRIMER[-21:])
+    if universal_site in selected_sequence:
+        raise ValueError('The unresolved NEB universal-primer comparison now has a candidate site.')
+    pieces.append('<p>The detailed author protocol names an NEB universal primer for production PCR. '
+                  'The 3′ arm printed for the similarly named E7350 universal primer has no '
+                  'exact site in the disclosed intervals of the selected first strand. The '
+                  'ligated adapter contains the reverse complement of the small-RNA RA5 body. '
+                  'A historical kit order that matches this retained adapter remains unresolved. '
+                  '<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7350.pdf#page=7">'
+                  'NEB E7350 primer table</a>.</p>')
+    sr_primer = Construct([
+        Segment('E7300 reference SR PCR primer', il.P5 + il.TRUSEQ_SMALL_RNA_RA5[:21],
+                inferred=True, note='Printed terminal phosphorothioate bond'),
+    ])
+    sr_contact = PrimerExtension(
+        Construct(selected.segs, name='Selected ligated cDNA'),
+        sr_primer, 21, 'The same-family small-RNA SR PCR primer pairs to the ligated RA5-complement interval.',
+        template_mod3=selected.mod3,
+    )
+    pieces.append(panel(sr_contact.rows(),
+                        caption='INFERRED — conditional E7300 v5.0 SR primer contact on the retained cDNA. '
+                                'The study production primer order remains unresolved.'))
     pieces.append('<p><strong>Analytical cycle selection.</strong> The later author protocol '
                   'describes Q5, a universal primer, an index primer and separate SYBR Green I. '
                   'The graph carries the cycle decision into the production PCR while the analytical '

@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -385,15 +385,19 @@ def protocol_graph():
     )
     amplified.note('top', 'The source fragment barcode is retained in this selected class. '
                          'Its run placement, outer primer arms and sample index remain open.')
+    pcr_mixture = MolecularState(
+        'Tracked barcode-bearing duplex and possible original adapter-ligated cDNA',
+        tuple(amplified.rows()) + tuple(x.state.rows()),
+    )
     op('pcr','Amplify the selected cDNA with the primer stocks listed in ESI 10f',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
-       state=amplified,
+       state=pcr_mixture,
        geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family pair supports consecutive contacts on the adapter body and the copied RT handle. Actual reagent assignments and occupied products remain open.'))
     cleanup_source = "Published ESI §10g, Cleanup of PCR Reaction, p. S22."
     beads = g.input('pcr_cleanup_beads', '45 µL VAHTS DNA Clean Beads for 50 µL PCR',
                     K.SELECTION, source=cleanup_source)
     bound = g.product('pcr_bead_bound', 'Amplified cDNA retained on the magnetic beads',
-                      K.MOLECULAR, state=x.state)
+                      K.MOLECULAR, state=amplified)
     initial_supernatant = g.product('pcr_cleanup_supernatant', 'Discarded PCR cleanup supernatant',
                                     K.WASTE)
     g.react('pcr_bind_beads', 'Bind the amplified library to VAHTS beads',
