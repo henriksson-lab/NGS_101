@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
 from pcr import PCRGeometry, PrimerExtension
+from protocol_views import render_annotations, sequencing_limitation
 from illumina import TRUSEQ_READ1
 from seqprimers import TRUSEQ, locate
 
@@ -355,8 +356,13 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
             S.GENERIC, ((loaded,R.TEMPLATE),(hiseq,R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), run_source)
+    read_use = 'Trim the reported 3′ adapter motif and filter low-quality bases. '
+    if branch == 'map':
+        read_use += 'Align reads and count mutations and coverage.'
+    else:
+        read_use += 'Align trimmed reads and count 5′ ends, ignoring soft-clipped bases.'
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-                                        limitation=acquisition))
+                                        read_uses={'Read 1': read_use}, limitation=acquisition))
     g.declare_reviewed_scope(('final_gel_condition', 'final_gel', 'loading', loaded.id),
                              'Published Methods, Library preparation, PMC6326810 PDF p. 47')
     g.add_source_item(SourceItem(
@@ -376,11 +382,16 @@ PAGE_FILE = 'laser-seq.html'
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['sequencing_input']
     return "\n".join((
         head('LASER-Seq'), '<main class="wrap"><h1>LASER-Seq</h1>',
         info('Private preview of the native K562 LASER-MaP branch. The source establishes the genome-wide library endpoint and single-end read acquisition. The exact finishing-primer register and spacer-bearing circle amplification remain open.'),
         info(SOURCE),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Reported acquisition and processing</h2>',
+        info(f'Read 1, {plan.read_lengths["Read 1"]} bases. {plan.read_uses["Read 1"]}'),
+        sequencing_limitation(plan),
         "</main>",
     ))
 

@@ -253,7 +253,8 @@ def protocol_graph():
     g.react('final_primer_digest','Digest residual primers for 45 min',S.DIGESTION,
             ((second,R.TEMPLATE),(final_exo,R.CATALYST)),(finaldig,))
     selected=cleanup(g,'pkis_size_selection',finaldig,'PKIS branch only: Zymo selection for fragments greater than150bp')
-    out=cleanup(g,'minelute',selected,'Final Qiagen MinElute purification')
+    out = cleanup(g, 'minelute', selected,
+                  'Recover the final library by Qiagen MinElute purification in 10 µL elution buffer')
     qa = g.product('final_qa', 'Analytical aliquot from the final MinElute library',
                    K.QC, state=out.state, source=SOURCE)
     stock=g.product('final_stock','Actual library stock after analytical allocation; one conditional component shown',K.LIBRARY,state=out.state)

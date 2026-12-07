@@ -360,6 +360,12 @@ def source_pcr(g,ident,label,template):
     g.react(ident + '_master_mix_roles', 'Identify the polymerase in the supplied Phusion mix',
             S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, remaining_mix), changes_molecule=False,
             source=g.authority)
-    out=g.product(ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
+    amplicons = Scene.duplex(
+        [Segment('Source amplicon interval', 'X' * 24, placeholder=True)],
+        label='Representative amplified DNA duplex',
+    )
+    amplicons.strand('companions', [role('Unassigned residual templates and reaction components')],
+                     label='Other material present before cleanup')
+    out = g.product(ident + '_product', label, K.MOLECULAR, state=amplicons)
     g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(remaining_mix,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; the selected TruSeq primer orders and full library geometry unreviewed.'))
     return out

@@ -230,8 +230,13 @@ def graph_for_mode(mode, *, residual_dimers=False):
  g.react('adapter_ligation', 'Source hairpin adapter ligation', S.LIGATION,
          ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (y,), geometry=geometry)
  nuclease_source = 'Published HiDEF-seq library preparation Methods, post-ligation nuclease treatment.'
- nucleases = g.input('nuclease_cleanup_stock', 'SMRTbell Enzyme Clean Up Kit 1.0', K.CATALYST,
-                     source=nuclease_source)
+ kit = g.input('nuclease_cleanup_stock', 'SMRTbell Enzyme Clean Up Kit 1.0 enzyme supplies',
+               K.CATALYST, source=nuclease_source)
+ nucleases = g.product('nuclease_cleanup_mix', 'Freshly combined Enzymes A, B, C and D',
+                       K.CATALYST, source=nuclease_source)
+ g.react('prepare_nuclease_mix', 'Combine SMRTbell Enzymes A, B, C and D separately',
+         S.GENERIC, ((kit, R.CATALYST),), (nucleases,),
+         changes_molecule=False, source=nuclease_source)
  selected = g.product('nuclease_cleanup_product', 'Preserved circular library class', K.MOLECULAR, state=closed)
  remnants = g.product('ligation_digestion_remnants', 'DNA targeted by post-ligation nuclease treatment',
                       K.MOLECULAR, state=molecule('Separate DNA population',

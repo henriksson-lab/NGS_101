@@ -209,14 +209,14 @@ def protocol_graph():
         'guide, section 3. The study overrides bead type and ratio.',
     )
     loading_source = 'Published DRAP3R Methods, PMC12775064 PDF lines 800–804'
-    instrument = g.input('minion_flowcell', 'MinION with RNA-specific RA flow cell',
+    instrument = g.input('minion_flowcell', 'MinION Mk.1b with RNA-specific RA flow cell',
                          K.CONDITION, source=loading_source)
     b.finish('library', 'DRAP3R selected poly(U) RNA nanopore library', SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length direct RNA read'},
-        limitation='The published MinKNOW 20 nt setting is a read-retention threshold. '
-                   'The recovered library feeds the RA flow cell; the loaded mass and volume '
-                   'and native RNA/RTA/RLA landing remain unresolved.',
+        limitation='The run duration is 24 hours. MinKNOW retains reads of at least 20 nt '
+                   'with Q-score filtering disabled. These are acquisition and filtering settings. '
+                   'The loaded mass, volume and native RNA/RTA/RLA landing remain unresolved.',
     ), instrument=instrument, source=loading_source)
     return g
 

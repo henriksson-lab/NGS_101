@@ -1,5 +1,6 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -344,11 +345,12 @@ def graph_for_direction(direction='reverse'):
                  'XXXXXXXX', placeholder=True)],
         label='Selected amplified DNA duplex',
     )
-    amplified_duplex.strand('RNA-derived material',
+    amplification_mixture = deepcopy(amplified_duplex)
+    amplification_mixture.strand('RNA-derived material',
                             [role('Possible adapted RNA and thermal fragments')],
                             label='Separate population; integrity and physical fate unassigned')
     y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
-                  K.MOLECULAR, state=amplified_duplex)
+                  K.MOLECULAR, state=amplification_mixture)
     geometry = PCRGeometry.unavailable(
         first_strand,
         reason='The printed reverse RT primer complements the forward 3′ adapter including '
@@ -395,9 +397,11 @@ def graph_for_direction(direction='reverse'):
             'forward 5′ RNA adapter if reverse transcription reaches that end. The actual '
             'RT-stock assignment and the second PCR contact remain open.',precursor))
     lib = g.product('library', 'Reported 3′READS DNA library with unassigned template sequence',
-                    K.LIBRARY, state=y.state)
-    g.react('identity', 'Retain the reported amplified DNA library', S.GENERIC,
-            ((y, R.TEMPLATE),), (lib,), changes_molecule=False)
+                    K.LIBRARY, state=amplified_duplex)
+    g.react('identity', 'Identify the reported DNA library within the amplification mixture', S.GENERIC,
+            ((y, R.TEMPLATE),), (lib,), changes_molecule=False,
+            reason='Selected amplified DNA view. The source does not specify a post-PCR '
+                   'separation or the fate of carried RNA-derived material.')
     sequencing_source = 'Associated 3′READS manuscript PMC3560312, JATS Methods line 131'
     machine = g.input('gaiix', 'Illumina Genome Analyzer GAIIx', K.CONDITION,
                       source=sequencing_source)

@@ -28,16 +28,20 @@ def cleanup(g,key,x,label):
 def bioanalyzer_qc(g, x):
     kept = g.product('bioanalyzer_0', 'Retained library stock after assay allocation',
                      K.MOLECULAR, state=x.state)
-    analytic = g.product('bioanalyzer_1', 'Separate library aliquot for Bioanalyzer QC', K.QC)
+    analytic = g.product('bioanalyzer_1', 'Separate library aliquot for Bioanalyzer QC',
+                         K.QC, state=x.state)
     g.react('bioanalyzer', 'Allocate a separate analytical fraction', S.SPLIT,
             ((x, R.TEMPLATE),), (kept, analytic))
     chip = g.input('high_sensitivity_chip', 'Agilent Bioanalyzer High Sensitivity DNA chip',
                    K.CONDITION)
-    measured = g.product('bioanalyzer_measured', 'Analysed library aliquot and DNA profile', K.QC)
+    measured = g.product('bioanalyzer_measured', 'Analysed library aliquot', K.QC,
+                         state=analytic.state)
+    profile = g.product('bioanalyzer_profile', 'Measured DNA size profile', K.QC)
     g.react('measure_bioanalyzer', 'Analyse the recovered DNA on the Bioanalyzer',
-            S.GENERIC, ((analytic, R.TEMPLATE), (chip, R.CONDITION)), (measured,),
+            S.GENERIC, ((analytic, R.TEMPLATE), (chip, R.CONDITION)), (measured, profile),
             changes_molecule=False)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Outside the production library.'))
+    g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Analytical size profile.'))
     return kept
 
 

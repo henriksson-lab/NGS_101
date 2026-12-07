@@ -5819,3 +5819,11 @@ with qualifying sequence in a local preview and fewer recorded source
 blockers. Rebuild stale previews and check the graph, selected route and
 originals before restoring any entry. An empty recorded blocker list can
 reflect an incomplete source inventory.
+
+### Checkpoint 10780 check that source-qualified contacts reach the preview
+
+Use the restoration queue after refreshing the relevant private previews.
+Check whether contacts already represented by the model are reachable in the
+preview. Display conditional first-copy and readout views with their source
+scope. When a primer remains annealed through a subsequent operation, use
+the retained complex as the primer-bearing material.

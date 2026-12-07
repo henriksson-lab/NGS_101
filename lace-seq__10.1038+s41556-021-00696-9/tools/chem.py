@@ -172,17 +172,21 @@ def protocol_graph():
                            "Purified IVT RNA")
     rt_input = graph.product("rt_input", "Purified IVT RNA retained for final reverse transcription",
                              MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
-    qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS", MaterialKind.QC)
+    qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS",
+                       MaterialKind.QC, state=cleaned.state, inferred=True)
     graph.react("allocate_ivt_qc", "Withdraw 1 µL of IVT RNA before the next RT",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc),
                 changes_molecule=False,
                 source="Protocol Exchange LACE-seq v1, low-input steps 44–46")
     rna_assay = graph.input("qubit_rna_hs", "Qubit RNA HS assay, Q32852", MaterialKind.CONDITION)
     measured_rna = graph.product("ivt_rna_measured", "Measured IVT RNA concentration", MaterialKind.QC)
+    assayed_rna = graph.product("ivt_rna_assayed", "Assayed RNA aliquot", MaterialKind.QC,
+                                state=qc.state, inferred=True)
     graph.react("measure_ivt_rna", "Quantify the separate IVT RNA aliquot", StepKind.GENERIC,
-                ((qc, InputRole.TEMPLATE), (rna_assay, InputRole.CONDITION)), (measured_rna,),
+                ((qc, InputRole.TEMPLATE), (rna_assay, InputRole.CONDITION)), (measured_rna, assayed_rna),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(measured_rna.id, Disposition.QC, "Analytical material outside the final RT."))
+    graph.mark_terminal(Terminal(assayed_rna.id, Disposition.QC, "Physical RNA assay aliquot."))
     p7 = Construct((Segment("Source P7 primer", P7),), name="Source P7 primer")
     rt_primer = graph.input("final_rt_p7", p7.name, MaterialKind.OLIGO, state=p7)
     rt_mix = graph.input("final_rt_mix", "Source SuperScript II reaction mixture", MaterialKind.CATALYST)

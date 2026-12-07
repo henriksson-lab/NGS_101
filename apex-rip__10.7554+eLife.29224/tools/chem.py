@@ -303,15 +303,20 @@ def protocol_graph():
             S.SPLIT, ((lib, R.TEMPLATE),), (qa, stock), source=dna_qc_source)
     dna_qc = g.input('dna_qa_instrument', 'Agilent 2100 Bioanalyzer DNA High Sensitivity kit',
                      K.CONDITION, source=dna_qc_source)
-    result = g.product('dna_qa_result', 'Measured indexed-library concentration and quality', K.QC)
+    result = g.product('dna_qa_result', 'Analyzed library aliquot', K.QC, state=qa.state)
+    concentration = g.product('indexed_concentration', 'Measured indexed-library concentration',
+                              K.CONDITION)
     g.react('dna_qa_measure', 'Measure library concentration and check quality',
-            S.GENERIC, ((qa, R.TEMPLATE), (dna_qc, R.CONDITION)), (result,),
+            S.GENERIC, ((qa, R.TEMPLATE), (dna_qc, R.CONDITION)), (result, concentration),
             source=dna_qc_source, changes_molecule=False)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
     g.declare_reviewed_scope((dna_qc.id, 'dna_qa_measure'), dna_qc_source)
     selected=g.product('pool_aliquot','Sourcechosenlibrarycontribution forequimolarpool; volume/massunassigned',K.LIBRARY, state=stock.state, inferred=True)
     remainder=g.product('library_remainder','Untransferredindexedlibrarystock; amount/presence/fateunassigned',K.LIBRARY, state=stock.state, inferred=True)
-    g.react('pool_allocate','Select actualequimolarlibrarycontribution',S.SPLIT,((stock,R.TEMPLATE),),(selected,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stockoutsidepool'))
+    g.react('pool_allocate', 'Allocate the selected equimolar library contribution', S.SPLIT,
+            ((stock, R.TEMPLATE), (concentration, R.CONDITION)), (selected, remainder),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Library stock outside the pool.'))
     others=g.input('other_libraries','Actualselectedcontributionsfromothersourceseparatelypreparedindexedlibraries; equimolar<=10perpool, upstreamstocksunassembled',K.LIBRARY)
     acquisition_source = 'Published eLife v1, Methods Part III, line 540'
     pool = g.product('pool', 'Equimolar indexed library pool', K.LIBRARY, state=selected.state,

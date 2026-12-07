@@ -288,7 +288,7 @@ def protocol_graph():
         library = recovered
     validation_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 27; study revision unassigned'
     assay = g.product('bioanalyzer_check', 'Representative 1 µL DNA-chip validation aliquot',
-                      K.QC, inferred=True, source=validation_source)
+                      K.QC, state=library.state, inferred=True, source=validation_source)
     retained = g.product('sequencing_stock', 'Directional library retained for sequencing',
                          K.LIBRARY, state=library.state, inferred=True)
     g.react('allocate_library_validation', 'INFERRED — allocate the guide Bioanalyzer validation aliquot',
@@ -298,10 +298,13 @@ def protocol_graph():
                          K.CONDITION, inferred=True, source=validation_source)
     profile = g.product('reference_library_qc', 'Reference library size, purity and concentration assessment',
                         K.QC, inferred=True)
+    assayed = g.product('reference_library_assayed', 'Assayed reference library aliquot',
+                        K.QC, state=assay.state, inferred=True)
     g.react('measure_library_validation', 'INFERRED — assess the QC aliquot with a DNA chip',
-            S.GENERIC, ((assay, R.TEMPLATE), (instrument, R.CONDITION)), (profile,),
+            S.GENERIC, ((assay, R.TEMPLATE), (instrument, R.CONDITION)), (profile, assayed),
             changes_molecule=False, source=validation_source)
     g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Analytical result from the reference guide.'))
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Physical analytical material in the guide.'))
     g.declare_reviewed_scope((instrument.id, 'measure_library_validation'), validation_source)
 
     g.declare_reviewed_scope(('allocate_library_validation', retained.id), validation_source)

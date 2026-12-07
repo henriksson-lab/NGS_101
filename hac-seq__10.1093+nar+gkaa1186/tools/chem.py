@@ -318,10 +318,8 @@ def graph_for_group(group):
                      label='INFERRED — E7300 reference RT contact')
  primed=g.product('kit_primed','Preparation with bound RT primer on the 3′ adapter',
                   K.MOLECULAR,state=primed_state,inferred=True)
- carried_rt=g.product('kit_carried_rt_primer','RT primer retained from the annealing addition',
-                      K.OLIGO,inferred=True)
  g.react('kit_anneal','Hybridize the RT primer to the 3′ adapter',S.HYBRIDIZATION,
-         ((ligated3,R.TEMPLATE),(rt,R.STRUCTURAL)),(primed,carried_rt))
+         ((ligated3,R.TEMPLATE),(rt,R.STRUCTURAL)),(primed,))
  g.annotate(DetailView('kit_anneal','INFERRED — E7300 v5.0 RT contact on RNA-linked adapter',
      'The historical vendor reference draws the paired RNA-linked adapter and RT primer. The study kit SKU and revision are open.',
      state=vendor_rt_contact(linked=True)))
@@ -341,7 +339,7 @@ def graph_for_group(group):
  copied=g.product('kit_cdna','Adapter-bearing cDNA and co-carried reaction species',
                   K.MOLECULAR,state=cdna,inferred=True)
  g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',
-         S.REVERSE_TRANSCRIPTION,((ligated5,R.TEMPLATE),(carried_rt,R.STRUCTURAL),
+         S.REVERSE_TRANSCRIPTION,((ligated5,R.TEMPLATE),(ligated5,R.SELF_PRIMER),
                                  (reverse_transcriptase,R.CATALYST)),(copied,))
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
        (('Source kit forward primer',None),('Source kit reverse primer',None)))
