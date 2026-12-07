@@ -6839,3 +6839,12 @@ molecular continuation is actually a new stock, a retained fraction,
 or a copy in the same reaction. Prioritize a verified contact or
 molecular handoff that can replace an opaque step. Record remaining
 native inputs and test the publication contract of documented routes.
+
+### Checkpoint 12740 narrow contacts on the actual incoming material
+
+Where a fallback hides a known paired interval or controlled handoff,
+trace the source-declared substrate into the reaction. Use explicit
+contacts for the portion checked on that substrate. Keep regional or
+conditional references scoped to the precise material they describe.
+Verify the displayed downstream product and record the next original
+source required for any remaining native assignments.

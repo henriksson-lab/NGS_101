@@ -250,12 +250,12 @@ def protocol_graph():
     streptavidin=graph.input("streptavidin","streptavidin beads",MaterialKind.SELECTION)
     captured=graph.product("captured_contacts","Adapter-ligated Micro-C molecules retained on streptavidin beads",
                             MaterialKind.MOLECULAR,state=adapted.state)
-    uncaptured=graph.product("uncaptured_contacts","molecules lacking an internal biotin junction",
+    uncaptured=graph.product("uncaptured_contacts","Unretained streptavidin capture fraction",
                              MaterialKind.WASTE)
     graph.react("capture","Capture internal-biotin contact molecules",StepKind.AFFINITY_CAPTURE,
                 ((adapted,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,uncaptured))
-    graph.discard(uncaptured,"molecules lacking a retained biotinylated contact junction are washed away")
+    graph.discard(uncaptured,"Unretained capture fraction. The source aims to separate ligated contacts from undigested dinucleosomal DNA.")
     primer_source = SOURCE + " Library preparation and sequencing (Illumina paired-end primers)"
     fwd=graph.input("pcr_forward","Forward contribution of the Illumina paired-end primers",
                     MaterialKind.OLIGO,source=primer_source)
@@ -270,9 +270,11 @@ def protocol_graph():
                             chemical_state={"internal contact": "copied from the selected template",
                                             "capture biotin": "belongs to the parent DNA; not copied"},
                             source=SOURCE+" (adapter architecture not identified)")
+    pcr_companions = graph.product("pcr_parent_and_beads", "Original captured DNA, beads and other PCR companions",
+                                   MaterialKind.MOLECULAR,state=captured.state)
     graph.react("library_pcr","Amplify the captured library directly from the streptavidin beads (12–15 cycles)",StepKind.PCR,
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
+                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,pcr_companions),
                 geometry=PCRGeometry.unavailable(
                     captured.state,reason="The bead-bound adapter-ligated preparation is the "
                     "PCR input. The modeled daughter carries its contact sequence. Hsieh et al. "
@@ -287,7 +289,8 @@ def protocol_graph():
     rejected=graph.product("pcr_cleanup_rejects", "Material excluded during PCR purification",
                            MaterialKind.WASTE)
     graph.react("final_cleanup", "Purify amplified Micro-C libraries before sequencing", StepKind.CLEANUP,
-                ((amplified,InputRole.TEMPLATE),(purification,InputRole.SELECTION)),
+                ((amplified,InputRole.TEMPLATE),(pcr_companions,InputRole.TEMPLATE),
+                 (purification,InputRole.SELECTION)),
                 (library,rejected), changes_molecule=False)
     graph.discard(rejected, "The original Methods report purification; the exact excluded fractions are unassigned.")
     graph.declare_reviewed_scope((purification.id, "final_cleanup"), SOURCE + " Library preparation and sequencing")

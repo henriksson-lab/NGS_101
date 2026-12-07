@@ -280,6 +280,29 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("bcivi_digest", "Remove SC-PCR ends and expose 3′-A overhangs with BciVI",
                 StepKind.DIGESTION,
                 ((dephosphorylated, InputRole.TEMPLATE), (bcivi, InputRole.CATALYST)), (da_insert,))
+    bcivi_beads = graph.input("bcivi_ampure", "1.1× AMPure XP for BciVI-treated DNA",
+                             MaterialKind.SELECTION, source=source)
+    recovered_bcivi = graph.product("recovered_bcivi", "Recovered BciVI-treated barcode-bearing DNA",
+                                    MaterialKind.MOLECULAR, state=da_insert.state)
+    bcivi_waste = graph.product("bcivi_cleanup_waste", "Excluded BciVI cleanup fraction",
+                                 MaterialKind.WASTE)
+    graph.react("clean_bcivi", "Bead-purify the BciVI-treated DNA before adapter ligation",
+                StepKind.CLEANUP, ((da_insert, InputRole.TEMPLATE), (bcivi_beads, InputRole.SELECTION)),
+                (recovered_bcivi, bcivi_waste), changes_molecule=False, source=source)
+    graph.discard(bcivi_waste, "The excluded fraction is removed during AMPure cleanup.")
+    evaporation = graph.input("ligation_concentration", "Evaporate to the reported 4 µL DNA volume",
+                              MaterialKind.CONDITION, source=source)
+    concentrated = graph.product("concentrated_bcivi", "Concentrated BciVI-treated ligation input",
+                                 MaterialKind.MOLECULAR, state=recovered_bcivi.state)
+    graph.react("concentrate_bcivi", "Concentrate the recovered DNA by evaporation",
+                StepKind.GENERIC, ((recovered_bcivi, InputRole.TEMPLATE),
+                                   (evaporation, InputRole.CONDITION)),
+                (concentrated,), changes_molecule=False, source=source)
+    quick_ligase = graph.input("illumina_quick_ligase", "NEB Quick Ligase for Illumina adapter ligation",
+                               MaterialKind.CATALYST, source=source)
+    graph.declare_reviewed_scope(
+        (bcivi_beads.id, "clean_bcivi", evaporation.id, "concentrate_bcivi", quick_ligase.id),
+        source)
     illumina_adapter = graph.input("illumina_adapter", "unresolved Illumina adapter",
                                    MaterialKind.ADAPTER, inferred=True,
                                    source=inferred_source)
@@ -288,11 +311,11 @@ def protocol_graph() -> ProtocolGraph:
                               inferred=True, source=inferred_source)
     graph.react("illumina_ligation", "INFERRED — ligate compatible Illumina adapters to the BciVI product",
                 StepKind.LIGATION,
-                ((da_insert, InputRole.TEMPLATE), (illumina_adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (precursor,),
+                ((concentrated, InputRole.TEMPLATE), (illumina_adapter, InputRole.STRUCTURAL),
+                 (quick_ligase, InputRole.CATALYST)), (precursor,),
                 geometry=reported_adapter_end(
                     "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-                    substrate_scenes=(bcivi_scene,), inferred=True,
+                    substrate_scenes=(concentrated.state,), inferred=True,
                     statement="The published BciVI product has an opposed 3′ dA pair. "
                               "A compatible adapter 3′ dT is inferred; the exact arm sequences remain unresolved."),
                 source=inferred_source)

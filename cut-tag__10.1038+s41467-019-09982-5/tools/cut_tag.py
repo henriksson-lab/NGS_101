@@ -53,12 +53,16 @@ TOPOLOGY_PANELS = (
            caption="INFERRED — the Buenrostro i7 primer family can bind the gap-filled B arm. "
                    "The eight-base index lies in the primer's 5′ extension.")),
 )
-FINAL_LIBRARY = Construct((role('universal i5-derived 5-prime region; configuration unassigned'),
-    *PREAMP_TEMPLATE.segments,
-    Segment('candidate i7 reverse complement', 'N' * 8, 'cbc', placeholder=True,
-            feature=INDEX_FEATURE, inferred=True),
-    Segment('P7 reverse complement', il.P7_RC, 'p7', inferred=True)),
-    name='INFERRED — bulk CUT&Tag endpoint with source-allowed i7 family')
+def indexed_library_reference(template):
+    return Construct((role('universal i5-derived 5-prime region; configuration unassigned'),
+        *template.segments,
+        Segment('candidate i7 reverse complement', 'N' * 8, 'cbc', placeholder=True,
+                feature=INDEX_FEATURE, inferred=True),
+        Segment('P7 reverse complement', il.P7_RC, 'p7', inferred=True)),
+        name='INFERRED — bulk CUT&Tag endpoint with source-allowed i7 family')
+
+
+FINAL_LIBRARY = indexed_library_reference(PREAMP_TEMPLATE)
 FINAL_CAPTION = 'INFERRED — conditional A/B-derived endpoint with the cited Buenrostro i7 family. The exact universal i5-derived region, selected i7 member and loaded run primers are unassigned; no dual-variable-index bulk run is implied.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'The published bulk protocol specifies paired-end Illumina sequencing and gives 25 × 25 bases as an economical pooling example. The exact bulk cycle counts and index acquisition remain unassigned. The single-cell 25 × 8 × 8 × 25 run is a separate application.'
@@ -214,8 +218,15 @@ def protocol_graph():
                      state=molecule('universal i5 PCR primer', (role('exact universal i5 oligo unassigned'),)))
     i7 = graph.input('barcoded_i7', 'source-allowed Buenrostro i7 family; member unassigned', MaterialKind.OLIGO, state=P7_POOL,
                      source='Buenrostro2015 MOESM36 indexed Ad2 family; author v1PCR footnote permits this family')
+    a_entry, a_me, a_flank, interior = recovered.state.strands['A'].segs
+    b_entry, b_me, b_flank, _ = recovered.state.strands['B'].segs
+    right_arm = complement_segments((b_entry, b_me, b_flank))
+    filled_template = Construct((a_entry, a_me, a_flank, interior, *right_arm),
+                                name='INFERRED — A/B gap-filled fragment')
     filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
-                            state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; original bulk protocol reports gap filling before denaturation')
+                            state=filled_template, inferred=True,
+                            source='Derived from the retained A/B fragment; original bulk protocol reports gap filling before denaturation')
+    amplified_view = indexed_library_reference(filled_template)
     pcr_source = 'Published PMC6488672, CUT&Tag for bench-top application, Methods line 136'
     reagents = ((mix, InputRole.CATALYST), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL))
     carried = tuple(
@@ -226,7 +237,7 @@ def protocol_graph():
     graph.react('gap_fill', 'INFERRED — fill the staggered gaps at 72 °C for 5 min with the PCR mix already present',
                 StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *reagents),
                 (filled, *(material for material, _ in carried)), source=pcr_source)
-    amplified = graph.product('amplified_library', 'INFERRED — PCR product before bead cleanup', MaterialKind.MOLECULAR, state=FINAL_LIBRARY,
+    amplified = graph.product('amplified_library', 'INFERRED — PCR product before bead cleanup', MaterialKind.MOLECULAR, state=amplified_view,
                               inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')
     graph.react('pcr', 'INFERRED — amplify the represented A/B branch in the same tube (article: 98 °C 30 s; 14 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min)', StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), *carried), (amplified,),
@@ -239,7 +250,7 @@ def protocol_graph():
                               "on the depicted A/B precursor; the selected i7 member and "
                               "opposite universal i5 contact remain unassigned."))
     beads = graph.input('post_pcr_ampure', '1.1× AMPure XP beads, two 80% ethanol washes, 10 mM Tris pH 8.0 elution', MaterialKind.CONDITION)
-    library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
+    library = graph.product('library', amplified_view.name, MaterialKind.LIBRARY, state=amplified_view,
                             inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')
     cleanup_waste = graph.product('post_pcr_waste', 'post-PCR bead supernatant and ethanol washes', MaterialKind.WASTE,
                                   state=molecule('discarded bead fractions', (role('excess primers and material not retained at 1.1× beads; composition not characterized'),)))
@@ -248,9 +259,9 @@ def protocol_graph():
     graph.discard(cleanup_waste, 'The article removes the bead supernatant and ethanol washes and elutes the library in 30 µL Tris.')
     qc_allocation = graph.input('qc_allocation', 'TapeStation analysis portion; volume unreported', MaterialKind.CONDITION)
     qc = graph.product('tapestation_aliquot', 'Library aliquot for TapeStation',
-                       MaterialKind.QC, state=FINAL_LIBRARY, inferred=True)
+                       MaterialKind.QC, state=amplified_view, inferred=True)
     retained = graph.product('retained_indexed_library', 'Indexed library retained for the sequencing pool',
-                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+                             MaterialKind.LIBRARY, state=amplified_view, inferred=True)
     graph.react('size_profile_library', 'Allocate library material to Agilent 4200 TapeStation QC',
                 StepKind.SAMPLING, ((library, InputRole.TEMPLATE), (qc_allocation, InputRole.CONDITION)),
                 (retained, qc),

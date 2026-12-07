@@ -469,16 +469,19 @@ def protocol_graph():
                       'Study reports 2.5 mM MgCl₂; independent supplement unassigned',
                       K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope(('index_pcr_components',), kapa_source)
+    parent = dna.state.strands['parent']
+    copied_tail = Segment('DNA copy of the retained dA junction base',
+                           revcomp(parent.segs[-2].top), inferred=True)
     copied = Scene.duplex(
         [Segment('First primer-defined end', 'N' * 8, placeholder=True,
                  note='Representative width. Primer and index positions remain unassigned.'),
          Segment('Contact-derived DNA copy', 'N' * 24, placeholder=True,
                  note='The converted-parent signal is encoded in DNA. Native interval length is unassigned.'),
-         dna.state.strands['parent'].segs[-2],
+         copied_tail,
          Segment('Opposite primer-defined end', 'N' * 8, placeholder=True)],
         label='Representative amplified DNA duplex',
     )
-    copied.strand('possible retained parent',list(dna.state.strands['parent'].segs),
+    copied.strand('possible retained parent',list(parent.segs),
                   label='Possible co-carried converted template; recovery unassigned')
     amplified=g.product('index_pcr_product','DNA library and reaction companions, including possible converted parents',
                         K.LIBRARY,state=copied)

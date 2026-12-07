@@ -7,6 +7,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
+from assembly_geometry import pcr_product
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -72,8 +73,8 @@ READ_SPECS_NOTE = (
 )
 
 
-def pcr_geometry():
-    return PCRGeometry.exact(PREAMP_TEMPLATE,
+def pcr_geometry(template=PREAMP_TEMPLATE):
+    return PCRGeometry.exact(template,
         PCRPrimer('Buenrostro i5 family', P5_POOL.top(), anneal_nt=len(nx.S5) + 10),
         PCRPrimer('Buenrostro i7 family', P7_POOL.top(), anneal_nt=len(nx.S7) + 7),
         statement='INFERRED — exact inward binding of the source custom PCR arms on the conditional in-house A/B gap-filled template; selected index members unassigned.')
@@ -184,15 +185,30 @@ def protocol_graph():
     i7 = graph.input('barcoded_i7', 'source-allowed Buenrostro i7 family; member unassigned', MaterialKind.OLIGO, state=P7_POOL,
                      source='Buenrostro2015 MOESM36 indexed Ad2 family; CUTAC Version2 explicitly requires custom family, excludes Nextera/NEBNext primers')
     pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST))
+    pcr_source = 'Published eLife v2 Methods, Library preparation and sequencing; CUTAC Version 2 gap fill and PCR'
+    left = recovered.state.strands['left_transfer'].segs
+    right_end = recovered.state.strands['right_transfer'].segs[:2]
+    filled_template = Construct((*left, *complement_segments(right_end)),
+                                name='INFERRED — A/B gap-filled fragment')
     filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
-                            state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; CUTAC detailed protocol reports gap filling before denaturation')
-    graph.react('gap_fill', 'INFERRED — A/B assembly after source-reported gap filling (bmbfk2jn: 58 °C 5 min, 72 °C 5 min)', StepKind.EXTENSION,
-                ((recovered, InputRole.TEMPLATE), *pcr_inputs), (filled,))
-    library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
+                           state=filled_template, inferred=True, source=pcr_source)
+    carried = tuple(
+        (graph.product(material.id + '_after_fill', material.label + ' carried from gap fill',
+                       material.kind, state=material.state, source=pcr_source), reagent_role)
+        for material, reagent_role in pcr_inputs
+    )
+    graph.react('gap_fill', 'INFERRED — gap-fill the retained A/B preparation (58 °C 5 min, 72 °C 5 min)',
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pcr_inputs),
+                (filled, *(material for material, _ in carried)), source=pcr_source)
+    geometry = pcr_geometry(filled.state)
+    amplified = pcr_product(geometry, i5.state, i7.state, name=FINAL_LIBRARY.name,
+                            whole_placeholders=True)
+    library = graph.product('library', amplified.name, MaterialKind.LIBRARY, state=amplified,
                             inferred=True, source='Conditional in-house A/B and custom barcoded-i5/i7 endpoint')
-    graph.react('pcr', 'INFERRED — 12-cycle PCR (98 °C 30 s; 98 °C 10 s / 60 °C 10 s) of the represented A/B branch with custom barcoded i5/i7 option', StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), *pcr_inputs), (library,),
-                geometry=pcr_geometry())
+    graph.react('pcr', 'INFERRED — amplify the checked A/B branch in the same reaction '
+                '(98 °C 30 s; 12 cycles of 98 °C 10 s and 60 °C 10 s)',
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried), (library,),
+                geometry=geometry, source=pcr_source)
     cleanup_source = "Published eLife v2 Methods, Library preparation and sequencing; CUTAC Version 2 steps 42–49"
     clean = graph.input('spri_cleanup', '65 µL (1.3 volumes) SPRI bead slurry', MaterialKind.SELECTION)
     bound = graph.product('spri_bound_library', 'DNA retained on the magnetic bead fraction',
@@ -213,7 +229,7 @@ def protocol_graph():
     graph.discard(rinse_waste,'The magnetic bead fraction continues to aqueous elution.')
     workup = graph.input('spri_wash_elution', 'Published 20 µL low-TE elution',
                          MaterialKind.CONDITION, source=cleanup_source)
-    ready = graph.product('sequencing_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+    ready = graph.product('sequencing_library', amplified.name, MaterialKind.LIBRARY, state=amplified, inferred=True)
     wash = graph.product('pcr_cleanup_wash', 'Residual magnetic beads after aqueous elution', MaterialKind.WASTE)
     graph.react('cleanup_library', 'Elute the washed library DNA and transfer the aqueous fraction',
                 StepKind.CLEANUP, ((washed_dna, InputRole.TEMPLATE), (workup, InputRole.CONDITION)), (ready, wash),
@@ -230,9 +246,9 @@ def protocol_graph():
         "The exact sample-specific workup outside the published article remains open."))
     qc_sample = graph.input('qc_sample_volume', '2 µL of eluate for TapeStation', MaterialKind.CONDITION)
     qc = graph.product('tapestation_aliquot', 'Library aliquot for TapeStation size and concentration QC',
-                       MaterialKind.QC, state=FINAL_LIBRARY, inferred=True)
+                       MaterialKind.QC, state=amplified, inferred=True)
     retained = graph.product('retained_indexed_library', 'Indexed library retained for sequencing pool',
-                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+                             MaterialKind.LIBRARY, state=amplified, inferred=True)
     graph.react('sample_library_qc', 'Take 2 µL for Agilent 4200 TapeStation QC', StepKind.SAMPLING,
                 ((ready, InputRole.TEMPLATE), (qc_sample, InputRole.CONDITION)), (retained, qc),
                 changes_molecule=False)
@@ -283,7 +299,7 @@ def protocol_graph():
                 (loaded,),changes_molecule=False,source=finishing_source)
     graph.declare_reviewed_scope((other.id,"pool_libraries",pool_beads.id,"recover_pool",
                                   platform.id,"load_pool",loaded.id),finishing_source)
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
+    graph.sequence(loaded, SequencingPlan(library=loaded.state,
         acquired_roles=tuple(READ_USES), read_uses=READ_USES, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_sample_volume', 'sample_library_qc', retained.id), graph.authority)
     graph.declare_reviewed_scope(

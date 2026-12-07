@@ -35,4 +35,10 @@ if have(check,source,label='cited original custom-primer workbook'):
         sequences=[row[1] for row in rows if len(row)>1 and row[0].startswith(prefix)]
         before,after=pool.top().split('N'*8)
         check(prefix+' complete printed family architecture',bool(sequences) and all(len(seq)==len(before)+8+len(after) and seq.startswith(before) and seq.endswith(after) for seq in sequences),True)
+graph = cutac.protocol_graph()
+pcr = graph.steps['pcr']
+check('PCR uses the actual gap-filled template and reagents carried in the same tube',
+      (pcr.geometry.template is graph.materials['gap_filled'].state,
+       tuple(port.material for port in pcr.inputs)),
+      (True, graph.steps['gap_fill'].outputs))
 check.report()

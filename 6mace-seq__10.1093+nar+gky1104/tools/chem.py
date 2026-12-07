@@ -257,8 +257,11 @@ def protocol_graph():
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
     amplified = source_pcr(g, 'pcr', 'Amplify the human library with Phusion and TruSeq primers (18 cycles)',
                            purified)
+    final_state = deepcopy(amplified.state)
+    final_state.note('companions', 'The source removes primer and adapter dimers. '
+                                   'Recovery of other molecular classes remains unresolved.')
     current = cleanup(g, 'library', 'Recover library after 0.8× AMPure XP dimer depletion',
-                      amplified, amplified.state, kind=K.LIBRARY)
+                      amplified, final_state, kind=K.LIBRARY)
     g.sequence(current, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim the 3′ adapter, map to the human reference, and record the first mapped nucleotide'},

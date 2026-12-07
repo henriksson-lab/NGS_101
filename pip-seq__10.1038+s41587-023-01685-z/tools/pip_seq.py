@@ -284,11 +284,20 @@ def protocol_graph() -> ProtocolGraph:
                     "occupied splint register remain unassigned.",
                     washed_barcode_beads.state, capture_tail.state, splints.state),
                 source=junction_source)
+    donor_reference = deepcopy(capture_tail.state)
+    donor_reference.ligation_end(
+        "capture tail", tail_junction.name, kind="splinted", polarity="5-prime", owner="adapter",
+        text="Inferred donor polarity from the reported addition of a terminal UMI–poly(T) block")
+    graph.annotate(DetailView(
+        "capture_tail_ligation", "INFERRED — capture-tail donor polarity",
+        "The terminal UMI–poly(T) block is appended by ligation. This view marks the "
+        "inferred receiving-side end of its donor and leaves the splint register unassigned.",
+        state=donor_reference))
     stopped_tail = after_heat("capture_tail", ligation_mix)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)
     bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
-                         state=ligation_mix.state, inferred=True, source=unresolved)
+                         state=stopped_tail.state, inferred=True, source=unresolved)
     bead_waste = graph.product("barcode_wash_liquids", "Separated bead wash liquids",
                              MaterialKind.WASTE)
     graph.react("barcode_cleanup", "Pool and wash the completed prototype beads",

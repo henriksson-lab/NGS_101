@@ -290,6 +290,29 @@ def protocol_graph():
                 (circles,), geometry=CircularizationGeometry.known(
                     "double-strand intramolecular ligation",
                     statement="The defining protocol dilute-ligates captured contact molecules with T7 DNA ligase."))
+    rca_source = "Published Lai et al., PMC7212307 Methods line 159, circle recovery and TempliPhi preparation"
+    ethanol_rca = graph.input("circle_precipitation_ethanol", "Ethanol for recovery after circularization",
+                              MaterialKind.CONDITION)
+    recovered = graph.product("recovered_circles", "Recovered DNA fraction after circularization",
+                              MaterialKind.MOLECULAR, state=circles.state)
+    residual = graph.product("circle_precipitation_waste", "Excluded precipitation fraction", MaterialKind.WASTE)
+    graph.react("recover_circularized_dna", "Recover the circularization products by ethanol precipitation",
+                StepKind.CLEANUP, ((circles, InputRole.TEMPLATE),(ethanol_rca, InputRole.CONDITION)),
+                (recovered, residual), changes_molecule=False, source=rca_source)
+    graph.discard(residual, "Excluded precipitation fraction. The molecular composition is unassigned.")
+    sampling_buffer = graph.input("templi_sampling_buffer", "TempliPhi sampling buffer",
+                                  MaterialKind.CONDITION)
+    heat = graph.input("templi_denaturation", "97 °C denaturation followed by cooling on ice",
+                       MaterialKind.CONDITION)
+    rca_prepared = graph.product("prepared_rca_template", "Recovered DNA resuspended and denatured for RCA",
+                                 MaterialKind.MOLECULAR, state=molecule("RCA precursor",
+                                     (role("Denatured circle-derived DNA; strand topology unassigned"),)))
+    graph.react("prepare_rca_template", "Resuspend the recovered DNA and denature before RCA",
+                StepKind.THERMAL_TREATMENT, ((recovered, InputRole.TEMPLATE),
+                (sampling_buffer, InputRole.CONDITION), (heat, InputRole.CONDITION)),
+                (rca_prepared,), changes_molecule=False, source=rca_source)
+    graph.declare_reviewed_scope((ethanol_rca.id, "recover_circularized_dna", sampling_buffer.id,
+                                  heat.id, "prepare_rca_template"), rca_source)
     phi29 = graph.input("phi29", "TempliPhi phi29 DNA polymerase",
                         MaterialKind.CATALYST)
     hexamers = graph.input("rca_hexamers", "TempliPhi kit random hexamer primer pool",
@@ -297,7 +320,7 @@ def protocol_graph():
     rca = graph.product("rca_product", "rolling-circle-amplified TrAC contact DNA",
                         MaterialKind.MOLECULAR, state=rca_scene(), inferred=True)
     graph.react("rca", "Rolling-circle amplify the contact circles", StepKind.EXTENSION,
-                ((circles, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL), (phi29, InputRole.CATALYST)), (rca,))
+                ((rca_prepared, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL), (phi29, InputRole.CATALYST)), (rca,))
     n501 = graph.input("n501", "published N501 indexed PCR primer",
                        MaterialKind.OLIGO, state=Construct([Segment("N501", N501)]))
     n701 = graph.input("n701", "published N701 indexed PCR primer",

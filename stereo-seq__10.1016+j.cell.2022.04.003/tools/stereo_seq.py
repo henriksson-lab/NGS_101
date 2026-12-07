@@ -451,7 +451,7 @@ def protocol_graph():
     fragmented = g.product("fragmented", "Tn5-fragmented spatial cDNA", MaterialKind.MOLECULAR)
     g.react("fragment", "Fragment amplified cDNA with in-house Tn5", StepKind.TAGMENTATION,
             ((tagment_input, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (fragmented,))
-    sds = g.input("sds", "SDS stop condition", MaterialKind.CONDITION)
+    sds = g.input("sds", "SDS stop with gentle mixing at 37 °C for 5 min", MaterialKind.CONDITION)
     stopped = g.product("stopped", "Stopped fragmentation reaction", MaterialKind.MOLECULAR,
                         state=roles("fragmented spatial cDNA; loaded adapter unassigned"))
     g.react("stop", "Stop fragmentation with SDS", StepKind.QUENCHING,
@@ -493,11 +493,13 @@ def protocol_graph():
                              library_source)
     linear = g.product("linear", "Amplified linear platform-library product", MaterialKind.MOLECULAR,
                        state=roles("PCR-amplified DNA; selected native strand ends open"))
+    companions = g.product("library_pcr_companions", "Input fragments and other PCR companions",
+                           MaterialKind.MOLECULAR,state=fragment_aliquot.state)
     g.react("library_pcr", "Amplify with the published library primers", StepKind.PCR,
             ((fragment_aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (library_enzyme, InputRole.CATALYST),
              (library_reagents, InputRole.STRUCTURAL), (water, InputRole.CONDITION),
-             (program, InputRole.CONDITION)), (linear,),
+             (program, InputRole.CONDITION)), (linear, companions),
             geometry=PCRGeometry.unavailable(fragment_aliquot.state,
                 reason="Loaded-adapter identity and complete primer-binding geometry are unassigned in this model; this is not a confirmed publication absence."))
     beads = g.input("cleanup_beads", "AMPure XP beads (0.6× and 0.15×)", MaterialKind.SELECTION)
@@ -505,7 +507,8 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=linear.state)
     cleanup_waste = g.product("cleanup_waste", "Material excluded by bead cleanup", MaterialKind.WASTE)
     g.react("cleanup_library", "Purify the amplified library with beads", StepKind.CLEANUP,
-            ((linear, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (purified, cleanup_waste))
+            ((linear, InputRole.TEMPLATE), (companions, InputRole.TEMPLATE),
+             (beads, InputRole.SELECTION)), (purified, cleanup_waste))
     g.discard(cleanup_waste, "Source-reported AMPure cleanup; no exact excluded molecular species assigned.")
     splint_stock = g.input("library_splint", "Published sequencing-library splint",
                            MaterialKind.OLIGO,

@@ -242,14 +242,15 @@ def protocol_graph():
     transposome = g.input('transposome', 'Nextera loaded adapters; native strands unassigned', MaterialKind.ADAPTER)
     tn5 = g.input('tn5', 'Nextera Tn5', MaterialKind.CATALYST)
     tagged_state = Scene()
+    retained_insert, = (part for part in aliquot.state
+                        if "anchor and variable RNA-derived cDNA" in part.name)
     tagged_state.strand('tagmented cDNA', (
-        role('Transferred adapter region'),
-        Segment('Retained cDNA interval', 'N' * 24, placeholder=True),
-        role('Opposite adapter region'),
+        role('Transferred adapter region'), retained_insert, role('Opposite adapter region'),
     ), label='Representative Nextera-tagged cDNA before library amplification')
-    tagged_state.anneal('cDNA complement', (
-        Segment('Paired cDNA interval', 'N' * 24, placeholder=True),
-    ), to='tagmented cDNA', pair=('Paired cDNA interval', 'Retained cDNA interval'))
+    paired_insert, = complement_segments((retained_insert,))
+    tagged_state.anneal('cDNA complement', (paired_insert,), to='tagmented cDNA',
+                        pair=(paired_insert.name, retained_insert.name),
+                        unpaired=(paired_insert.name,))
     tagged_state.note('tagmented cDNA', 'Only the paired interval of the original cDNA is shown. '
                       'The study does not assign the transferred strand sequences, junctions or gap geometry.')
     tagged = g.product('tagged', 'Nextera-tagged cDNA before library PCR', MaterialKind.MOLECULAR,
@@ -261,11 +262,12 @@ def protocol_graph():
     rna_r = g.input('rna_r', 'native RNA-library PCR primer B', MaterialKind.OLIGO)
     rna_pol = g.input('rna_pol', 'Nextera library PCR polymerase', MaterialKind.CATALYST)
     rna_product_state = Scene()
-    insert = Segment('transcript/ERCC-derived cDNA insert', 'X' * 24, placeholder=True)
+    _, insert, _ = tagged.state.strands['tagmented cDNA'].segs
     rna_product_state.strand('amplified library strand', (RNA.segments[0], insert, RNA.segments[-1]))
     opposite_insert, = complement_segments((insert,))
     rna_product_state.anneal('amplified cDNA complement', (opposite_insert,),
-                             to='amplified library strand', pair=(opposite_insert.name, insert.name))
+                             to='amplified library strand', pair=(opposite_insert.name, insert.name),
+                             unpaired=(opposite_insert.name,))
     rna_product_state.note('amplified library strand',
                            'The paired cDNA insert is shown with symbolic native PCR arms.')
     rna_pcr_product = g.product('rna_pcr_product', 'Amplified Nextera RNA library',

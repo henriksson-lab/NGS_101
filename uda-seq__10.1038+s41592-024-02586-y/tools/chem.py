@@ -464,15 +464,32 @@ def protocol_graph():
     _pcr(g,"cdna_bio_pcr","cDNA enrichment with Partial P5 and Bio-Tso/ISPCR (98 °C 3 min, 4–5 × "
          "98 °C 15 s / 63 °C 20 s / 72 °C 1 min)",rna_in,(partial_p5,bio_tso),kapa,biotin_cdna,
          "The TSO-side 10x template end and the Methods 'Partial P5' identity are not disclosed.")
-    c1=g.input("streptavidin_c1","Dynabeads MyOne Streptavidin C1 (B&W buffer, RT 60 min)",MaterialKind.SELECTION)
-    captured=g.product("captured_cdna","streptavidin-captured cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    unbound=g.product("unbound","non-biotinylated products (ATAC fragments, primers)",MaterialKind.WASTE)
-    g.react("capture","Capture biotinylated cDNA on streptavidin beads",StepKind.AFFINITY_CAPTURE,
-            ((biotin_cdna,InputRole.TEMPLATE),(c1,InputRole.SELECTION)),(captured,unbound))
-    g.discard(unbound,"removed with supernatant and B&W/EB washes")
+    capture_source = "Published UDA-seq Methods, cDNA enrichment"
+    c1 = g.input("streptavidin_c1", "Prepared Dynabeads MyOne Streptavidin C1 in 2× B&W buffer",
+                 MaterialKind.SELECTION, source=capture_source)
+    capture_state = Scene()
+    capture_state.strand(
+        "bead-associated cDNA", [role("Enriched cDNA; oligo and insert extent unresolved")],
+        mod5="biotin", label="Selected 5′ biotin-bearing cDNA class on C1 beads")
+    captured = g.product("captured_cdna", "Streptavidin-captured cDNA", MaterialKind.MOLECULAR,
+                         inferred=True, source=capture_source, state=capture_state)
+    unbound = g.product("unbound", "Non-biotinylated and unretained species", MaterialKind.WASTE)
+    g.react("capture", "Capture biotinylated cDNA on streptavidin beads", StepKind.AFFINITY_CAPTURE,
+            ((biotin_cdna, InputRole.TEMPLATE), (c1, InputRole.SELECTION)), (captured, unbound),
+            source=capture_source)
+    g.discard(unbound, "Excluded with the magnetic separation supernatant.")
+    capture_cleanup = g.input("cdna_capture_workup", "B&W and EB washes, then 40 µL water",
+                              MaterialKind.CONDITION, source=capture_source)
+    prepared_cdna = g.product("washed_captured_cdna", "Washed C1 beads resuspended with the captured cDNA",
+                              MaterialKind.MOLECULAR, state=captured.state)
+    washes = g.product("cdna_capture_washes", "Separated bead wash fractions", MaterialKind.WASTE)
+    g.react("recover_captured_cdna", "Wash the captured cDNA and resuspend the retained beads",
+            StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (capture_cleanup, InputRole.CONDITION)),
+            (prepared_cdna, washes), changes_molecule=False, source=capture_source)
+    g.discard(washes, "Separated washes preceding on-bead PCR.")
     cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_pcr","On-bead cDNA amplification with Partial P5 and Tso/ISPCR (4–5 cycles)",
-         captured,(partial_p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.")
+         prepared_cdna,(partial_p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.")
     cdna=g.product("cdna","purified cDNA (0.6× XP, 40 µL EB)",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _cleanup(g,"cdna_cleanup","0.6× XP cleanup",cdna_amp,cdna,"0.6× XP supernatant")
 

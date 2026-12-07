@@ -347,15 +347,27 @@ def protocol_graph():
              ((primed, InputRole.TEMPLATE), (carried_rtp, InputRole.STRUCTURAL),
               (rt2, InputRole.CATALYST), (rt_dntp, InputRole.STRUCTURAL),
               (rt_buffer, InputRole.CONDITION)), rt2_state(primed.state))
- f = inp("rp1", "TruSeq RP1; ordered sequence unassigned", MaterialKind.OLIGO)
- r = inp("rpix", "Selected TruSeq RPIX; exact member unassigned", MaterialKind.OLIGO,
+ pcr_source = SOURCE + " Supplementary Protocol, PCR amplification"
+ pcr_mix = inp("rtp_cdna_pcr_premix", "35.5 µL premix containing PML, RP1 and water",
+               MaterialKind.MOLECULAR)
+ f = out("rp1", "TruSeq RP1 in the premix; order unresolved", None, MaterialKind.OLIGO)
+ pol = out("pml", "Amplification catalyst from the Illumina PML contribution",
+           None, MaterialKind.CATALYST)
+ diluent = out("pcr_premix_diluent", "8.5 µL Ultra Pure Water from the premix",
+               None, MaterialKind.CONDITION)
+ g.react("pcr_premix_components", "Identify the components supplied in one PCR premix",
+         StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),), (f, pol, diluent),
+         changes_molecule=False, source=pcr_source)
+ r = inp("rpix", "Separate 2 µL of uniquely indexed TruSeq RPIX; exact member unassigned",
+         MaterialKind.OLIGO,
          Construct([role("RPIX primer region", molecular_feature=INDEX)],
                    name="Uniquely indexed TruSeq RPIX; native extent unresolved"))
- pol = inp("pml", "Illumina PML for amplification of RTP-derived cDNA")
+ g.declare_reviewed_scope((pcr_mix.id, "pcr_premix_components"), pcr_source)
  library = out("library", "Native CEL-seq amplified library", amplified_state(copied.state), MaterialKind.LIBRARY)
  g.react("library_pcr", "Amplify RTP-derived single-stranded cDNA with RP1 and RPIX",
          StepKind.PCR, ((copied, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
-                        (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
+                        (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+                        (diluent, InputRole.CONDITION)), (library,),
          geometry=PCRGeometry.unavailable(
              copied.state, reason="The native single-stranded RTP-derived cDNA retains the copied "
                                   "RNA fragment. The historical RPIX member and exact order and "

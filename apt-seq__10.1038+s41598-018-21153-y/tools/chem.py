@@ -240,6 +240,20 @@ def protocol_graph():
         'if the retained short molecule includes a complementary copy of the tract. The selected '
         'index and native SMART-side primer contact remain open.',
         state=contact))
+    transcript_handle = x.state.strands['Transcript-derived DNA'].segs[0]
+    transcript_target = Segment('Complement of the transcript class Nextera tract',
+                                revcomp(transcript_handle.top), inferred=True)
+    transcript_contact = Scene()
+    transcript_contact.strand('copied transcript terminus', [transcript_target],
+                              label='INFERRED — regional complementary transcript strand')
+    transcript_contact.anneal('N70X reference', [n70x_site], to='copied transcript terminus',
+                              pair=(n70x_site.name, transcript_target.name))
+    g.annotate(DetailView(
+        'index_pcr', 'INFERRED — potential N70X contact on the transcript class',
+        'The source assigns the matching tract to Nextera treatment on transcript fragments. '
+        'The view requires a complementary strand at that end. Its actual occupancy and '
+        'the complete index order remain open.',
+        state=transcript_contact))
     x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
               kind=K.LIBRARY)
     run_source = 'Published PMC5811598, Single-cell experiments and Sequencing and data analysis'

@@ -271,7 +271,16 @@ def protocol_graph():
         'On the represented P5-bearing copy carried through cleanup, the next 20 bases are '
         'the 12-base cell barcode and 8-base UMI. The distal Nextera end stays unresolved.',
         state=reference))
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. The compatible contact on the retained P5-derived daughter is conditional. Native occupancy, barcode membership and the distal arm remain unverified.'))
+    run_source = 'Published DART-seq Detailed Protocol, Nextera library prep and sequencing, step 5d'
+    read1_stock = g.input('custom_read1_stock', 'Source custom Read 1 primer for the human cDNA library',
+                          K.OLIGO, state=Construct([read1_oligo]), source=run_source)
+    submitted = g.product('submitted_library', 'Retained human cDNA library for paired-end acquisition',
+                          K.LIBRARY, state=lib.state, inferred=lib.inferred)
+    g.react('submit_library', 'Submit the prepared human cDNA library with its custom Read 1 primer',
+            S.GENERIC, ((lib, R.TEMPLATE), (read1_stock, R.STRUCTURAL)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((read1_stock.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. The compatible contact on the retained P5-derived daughter is conditional. Native occupancy, barcode membership and the distal arm remain unverified.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.add_source_item(SourceItem(

@@ -166,8 +166,9 @@ def protocol_graph():
  g.react("fractionate","Retain transcriptome and small SPRI fractions",StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(large,small),changes_molecule=False)
  prep=g.input("rna_prep","5′ HT v2 fragmentation and end preparation reagents",MaterialKind.CONDITION)
  fragment=Segment("endogenous cDNA fragment", "X" * 24, placeholder=True)
+ barcode, umi, _ = large.state.strands["mRNAcDNA"].segs
  prepared=g.product("rna_prepared","end-prepared endogenous transcriptome cDNA fragments",MaterialKind.MOLECULAR,
-                    state=dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphate=None,
+                    state=dA_tailed_scene(EndPreparedDuplex((barcode, umi, fragment), five_prime_phosphate=None,
                                                           overhang_inferred=True)),inferred=True)
  g.react("rna_fragment","INFERRED — fragment, end-repair and dA-tail transcriptome cDNA",
          StepKind.FRAGMENTATION,((large,InputRole.TEMPLATE),(prep,InputRole.CONDITION)),(prepared,))
@@ -204,9 +205,10 @@ def protocol_graph():
  ligated_view.strand("retained GEX strand", [*recipient["top"].segs, adapter_long],
                      label="INFERRED — guide-reference Read 2-bearing cDNA strand")
  complement, = complement_segments((fragment,))
- ligated_view.anneal("retained GEX complement",
-                      (adapter_stem, adapter_tail, complement, recipient["bottom"].segs[-1]),
+ opposing = recipient["bottom"].segs
+ ligated_view.anneal("retained GEX complement", (adapter_stem, adapter_tail, *opposing),
                       to="retained GEX strand", pair=(complement.name, fragment.name),
+                      unpaired=tuple(part.name for part in opposing if part.is_role_token()),
                       label="Guide-reference opposing strand")
  ligated_view.junction("retained GEX strand", "top 3-prime dA", adapter_long.name,
                        "GEX Read 2 junction")
@@ -246,11 +248,13 @@ def protocol_graph():
  index_mix=g.input("rna_index_mix","Guide-reference Amp Mix (PN-2000047)",
                    MaterialKind.CATALYST,inferred=True,source=GEX_SOURCE)
  indexed_view = Scene()
- indexed_view.strand("indexed GEX strand", (*i5_order, CB(), UMI(), fragment, *complement_segments(i7_order.segments)),
+ parent = ligated_clean.state.strands["retained GEX strand"]
+ barcode, umi, retained_fragment = parent.segs[:3]
+ indexed_view.strand("indexed GEX strand", (*i5.state, barcode, umi, retained_fragment, *complement_segments(i7.state.segments)),
                      label="INFERRED — guide index arms on the representative endogenous cDNA")
- paired_core, = complement_segments((fragment,))
+ paired_core, = complement_segments((retained_fragment,))
  indexed_view.anneal("GEX duplex core", (paired_core,), to="indexed GEX strand",
-                     pair=(paired_core.name, fragment.name))
+                     pair=(paired_core.name, retained_fragment.name))
  indexed_view.note("indexed GEX strand",
                    "The paired endogenous cDNA interval follows the selected ligated template. "
                    "The diagram shows guide-reported primer contributions around schematic cDNA. "

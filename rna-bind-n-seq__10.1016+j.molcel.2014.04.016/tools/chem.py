@@ -238,7 +238,9 @@ def protein_graph(protein_present=True):
     geometry, indexed_contact, indexed_duplex = indexed_pcr_view(cdna, f, r)
     indexed_duplex.note('top', 'The RPI interval here belongs to the selected recovery condition.')
     amp = g.product('pcr_product', 'Indexed PCR products before purification',
-                    K.MOLECULAR, state=indexed_duplex)
+                    K.MOLECULAR, state=MolecularState(
+                        'Indexed PCR copies and possible original cDNA',
+                        tuple(indexed_duplex.rows()) + tuple(cdna.state.rows())))
     amplification_source = 'Published Supplemental Methods §1.3, pp. 4–5'
     cycle_count = 'Published 8–10-cycle Phusion program; exact sample count unassigned'
     capture_program = g.input('capture_pcr_program', cycle_count,
@@ -250,7 +252,7 @@ def protein_graph(protein_present=True):
     g.annotate(DetailView('pcr', 'INFERRED — RPI contact on the RP1 daughter',
                           indexed_contact.statement, state=indexed_contact.rows()))
     gel=g.input('gel_cleanup_selection','8% TBE polyacrylamide gel',K.SELECTION)
-    lib=g.product(ENDPOINT,'Gel-purified indexed RBNS sequencing library',K.LIBRARY, state=amp.state)
+    lib=g.product(ENDPOINT,'Gel-purified indexed RBNS sequencing library',K.LIBRARY, state=indexed_duplex)
     excluded=g.product('gel_cleanup_removed','Other gel fractions',K.WASTE)
     g.react('gel_cleanup','Gel-purify indexed PCR products',S.CLEANUP,
             ((amp,R.TEMPLATE),(gel,R.SELECTION)),(lib,excluded))
@@ -272,7 +274,9 @@ def protein_graph(protein_present=True):
     input_geometry, input_contact, input_duplex = indexed_pcr_view(input_rt, input_forward, input_index)
     input_duplex.note('top', 'The RPI interval here belongs to the independently amplified input comparator.')
     input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR,
-                          state=input_duplex)
+                          state=MolecularState(
+                              'Input-comparator PCR copies and possible original cDNA',
+                              tuple(input_duplex.rows()) + tuple(input_rt.state.rows())))
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
             ((input_rt, R.TEMPLATE), (input_forward, R.STRUCTURAL), (input_index, R.STRUCTURAL),
              (input_polymerase, R.CATALYST), (input_program, R.CONDITION)), (input_amp,),
@@ -282,7 +286,7 @@ def protein_graph(protein_present=True):
     input_gel = g.input('input_gel_selection', 'Separate 8% TBE gel recovery for the input library',
                         K.SELECTION)
     input_library = g.product('input_library', 'Recovered input RNA comparator library', K.LIBRARY,
-                              state=input_amp.state)
+                              state=input_duplex)
     input_waste = g.product('input_gel_waste', 'Excluded input-library gel fractions', K.WASTE)
     g.react('input_gel_cleanup', 'Gel-purify the input comparator library', S.CLEANUP,
             ((input_amp, R.TEMPLATE), (input_gel, R.SELECTION)), (input_library, input_waste),

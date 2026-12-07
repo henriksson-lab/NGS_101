@@ -135,8 +135,20 @@ def protocol_graph():
   g.discard(waste, 'Outside the recovered library preparation.')
   return kept
 
- purified = recover_beads('purify_second_strand', 'Purify double-stranded cDNA before library PCR',
+ captured = recover_beads('purify_second_strand', 'Retain the double-stranded cDNA on beads',
                           duplex, name='purified_duplex')
+ elution_source = ('Lexogen QuantSeq user guide 015UG009V0215, steps 24–28, '
+                   'period catalog 015 kit-family reference')
+ eb = g.input('cdna_elution_buffer','QuantSeq magnetic-bead Elution Buffer',
+              MaterialKind.CONDITION,inferred=True,source=elution_source)
+ purified = g.product('pcr_eluate','Recovered double-stranded cDNA in the kit-family reference',
+                      MaterialKind.MOLECULAR,state=captured.state,inferred=True)
+ g.react('elute_second_strand','INFERRED — recover the cDNA eluate for library PCR',
+         StepKind.EXTRACTION,((captured,InputRole.TEMPLATE),(eb,InputRole.CONDITION)),
+         (purified,),changes_molecule=False,source=elution_source,
+         reason='The period guide transfers cleared cDNA eluate to endpoint PCR. '
+                'The study kit subrevision and actual elution volume remain unassigned.')
+ g.declare_reviewed_scope((eb.id,'elute_second_strand'),elution_source)
  pcr_source = 'Lexogen QuantSeq 015UG009V0220, §5.2 steps 25–27, kit-family reference.'
  pcr_stock = g.input('library_pcr_stock', 'QuantSeq PCR Mix tube', MaterialKind.MOLECULAR,
                      inferred=True, source=pcr_source)

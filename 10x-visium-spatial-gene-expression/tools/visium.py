@@ -279,9 +279,24 @@ def protocol_graph():
         return f,r
 
     af,ar = cdna_primer_components("qc",qc_primers,"the analytical PCR")
-    wf,wr = cdna_primer_components("wta",wta_primers,"the production PCR")
-    g.declare_reviewed_scope((primer_supply.id,"allocate_cdna_primers","qc_primer_components",
-                              "wta_primer_components"),primer_source)
+    wta_source = SOURCE + " Step 3.2a–d"
+    amp_mix = g.input("wta_amp_mix", "50 µL Amp Mix (PN-2000047 or PN-2000103)",
+                      MaterialKind.MOLECULAR, source=wta_source)
+    prepared_mix = g.product("wta_prepared_mix", "65 µL prepared cDNA amplification mix",
+                             MaterialKind.MOLECULAR)
+    g.react("prepare_wta_mix", "Combine Amp Mix with 15 µL production primer stock on ice",
+            StepKind.GENERIC, ((amp_mix,InputRole.TEMPLATE),(wta_primers,InputRole.STRUCTURAL)),
+            (prepared_mix,),changes_molecule=False,source=wta_source)
+    wf,wr = cdna_primer_components("wta",prepared_mix,"the prepared production mix")
+    wp = g.product("wta_polymerase", "Polymerase activity carried in the same production mix",
+                   MaterialKind.CATALYST)
+    g.react("wta_amp_components", "Identify polymerase activity within the production mix",
+            StepKind.GENERIC, ((prepared_mix,InputRole.TEMPLATE),),(wp,),
+            changes_molecule=False,source=wta_source)
+    g.declare_reviewed_scope((primer_supply.id,"allocate_cdna_primers","qc_primer_components"),
+                             primer_source)
+    g.declare_reviewed_scope((amp_mix.id,"prepare_wta_mix","wta_primer_components",
+                              "wta_amp_components"),wta_source)
     first_copy = PrimerExtension(
         second_reference, wf.state, len(CDNA_PCR_FORWARD),
         "The printed forward primer has a full contact on the modeled released "
@@ -318,9 +333,6 @@ def protocol_graph():
             ((qpcr_product, InputRole.TEMPLATE),), (assessed, cycles),
             changes_molecule=False, source=SOURCE + " Steps 3.1–3.2")
     g.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical qPCR material from the sampled cDNA."))
-    wta_source = SOURCE + " Step 3.2a–d"
-    wp = g.input("wta_polymerase", "50 µL Amp Mix (PN-2000047 or PN-2000103)",
-                 MaterialKind.CATALYST, source=wta_source)
     programme = g.input("wta_programme",
                         "Rev F cDNA PCR programme in a nominal 100 µL reaction",
                         MaterialKind.CONDITION, source=wta_source)
@@ -330,7 +342,7 @@ def protocol_graph():
              (programme,InputRole.CONDITION)),(amp,),source=wta_source,
             geometry=PCRGeometry.unavailable(main.state,reason="The actual template is the conditional transferred single strand. "
                 "Printed primer identities/scaffolds are known; native first-cycle geometry is not declared by substituting the amplified duplex."))
-    g.declare_reviewed_scope((wp.id, programme.id, "wta"), wta_source)
+    g.declare_reviewed_scope((programme.id, "wta"), wta_source)
     clean=_cleanup(g,"cdna_cleanup",amp,"Step3.3 SPRIselect cleanup")
     cdna_qc_source = "10x CG000239 Rev F §3.4 and §§4.1, 4.5"
     assay = g.product("amplified_cdna_qc", "1 µL amplified cDNA analytical aliquot",

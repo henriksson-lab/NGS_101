@@ -182,6 +182,11 @@ def protocol_graph():
                 S.GENERIC, ((mix, R.TEMPLATE),), (pol, dntps, buffer),
                 changes_molecule=False, source=GEO)
     graph.declare_reviewed_scope((mix.id, "declare_pcr_mix"), GEO)
+    thermal_program = graph.input(
+        "index_pcr_program",
+        "95 °C for 3 min; 12 cycles of 98 °C for 20 s, 54 °C for 30 s and 72 °C for 20 s; 72 °C for 60 s",
+        K.CONDITION, source=GEO,
+    )
     insert, *_ = pcr_template.state.strands["ligated top"].segs
     paired_product = Scene.duplex((
         Segment("First PCR library end", "XXX", placeholder=True, inferred=True),
@@ -193,7 +198,8 @@ def protocol_graph():
     graph.react("index_pcr", "INFERRED — representative product of 12 cycles with Table S25 primers",
                 S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (pol, R.CATALYST),
-                        (dntps, R.STRUCTURAL), (buffer, R.CONDITION)), (copied,),
+                        (dntps, R.STRUCTURAL), (buffer, R.CONDITION),
+                        (thermal_program, R.CONDITION)), (copied,),
                 geometry=PCRGeometry.unavailable(
                     pcr_template.state, reason="Table S25 remains inaccessible; exact primer and index geometry are open."))
     low_beads = graph.input("post_pcr_low_cut", "SPRIselect for the deposited double-sided post-PCR selection",
@@ -214,7 +220,7 @@ def protocol_graph():
         "anneal_adapter", "allocate_adapter", "ligation_mix", "ligation_enhancer",
         "ligate", "ligation_diluent", "dilute_ligation", "after_ligation_beads",
         "after_ligation", "allocate_pcr_template", "forward_index", "reverse_index",
-        "index_pcr", library.id,
+        thermal_program.id, "index_pcr", library.id,
     ), GEO + "; Extraction protocol, sequenced white-blood-cell cDNA workup")
     graph.add_source_item(SourceItem(
         "published_index_and_capsule_geometry", "Published Table S25 and upstream capsule handoff",

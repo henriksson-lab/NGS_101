@@ -197,8 +197,22 @@ def protocol_graph():
                      M.MOLECULAR, state=mixture)
  g.react('user_treat', 'Process the selected NEBNext adapter with USER', K.DIGESTION,
          ((ligated, I.TEMPLATE), (user, I.CATALYST)), (treated,))
- clean3 = recover(g, 'ligation_cleanup', treated,
-                  '§1.10: recover adapter-ligated DNA with 0.8× beads', state=opened)
+ bound = recover(g, 'ligation_cleanup', treated,
+                 '§1.10: retain adapter-ligated DNA on 0.8× beads', state=opened)
+ elution_source = 'NEB E6420 manual v6.0_01/24, §§1.10.9–1.10.12 and §1.11.1'
+ te = g.input('ligation_eluent', '17 µL 0.1× TE', M.CONDITION, source=elution_source)
+ cleared = g.product('ligation_cleared_eluate', 'Cleared adapter-ligated DNA eluate',
+                     M.MOLECULAR, state=bound.state)
+ g.react('elute_ligation', 'Recover adapter-ligated DNA in 0.1× TE',
+         K.EXTRACTION, ((bound,I.TEMPLATE),(te,I.CONDITION)), (cleared,),
+         changes_molecule=False,source=elution_source)
+ clean3 = g.product('ligation_pcr_aliquot', '15 µL cleared eluate transferred to the index PCR tube',
+                    M.MOLECULAR,state=cleared.state)
+ rest = g.product('ligation_elution_remainder', 'Any untransferred eluate', M.MOLECULAR,state=cleared.state)
+ g.react('transfer_ligation_eluate', 'Transfer the cleared eluate for index PCR', K.SPLIT,
+         ((cleared,I.TEMPLATE),),(clean3,rest),changes_molecule=False,source=elution_source)
+ g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Downstream use is unassigned.'))
+ g.declare_reviewed_scope((te.id,'elute_ligation','transfer_ligation_eluate'),elution_source)
  f=g.input('forward','native separately selected oligo-kit forward/universal primer',M.OLIGO)
  r=g.input('reverse','native separately selected indexed opposite primer; single/dual layout unassigned',M.OLIGO)
  pol=g.input('index_polymerase','UltraIIQ5; input-dependent PCR, typical8cycles',M.CATALYST)
