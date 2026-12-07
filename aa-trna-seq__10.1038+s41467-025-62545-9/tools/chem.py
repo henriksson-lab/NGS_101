@@ -235,12 +235,19 @@ def protocol_graph():
         g.react(key, 'Allocate an analytical aliquot for ' + kit, S.SPLIT,
                 ((x,R.TEMPLATE),), (portion,remainder), source=assay_source)
         assay = g.input(key + '_kit', kit, K.CONDITION, source=assay_source)
-        measured = g.product(key + '_measured', result, K.QC)
-        outputs = (measured,quantity) if key == 'qubit' else (measured,)
+        measured = g.product(key + '_measured', 'Assayed material from ' + kit,
+                             K.QC, state=portion.state)
+        if key == 'qubit':
+            readout = quantity
+        else:
+            readout = g.product('rta_size_distribution', result, K.QC)
+        outputs = (measured, readout)
         g.react(key + '_measure', result, S.GENERIC,
                 ((portion,R.TEMPLATE),(assay,R.CONDITION)), outputs,
                 source=assay_source, changes_molecule=False)
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+        if key == 'tapestation':
+            g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Analytical size profile.'))
         x = remainder
     aliquot('rla_input','Select the reported RLA input from the quantified RTA-ligated stock',
             conditions=((quantity,R.CONDITION),))

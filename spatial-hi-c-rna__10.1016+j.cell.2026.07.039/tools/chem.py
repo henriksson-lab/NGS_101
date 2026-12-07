@@ -450,8 +450,10 @@ def protocol_graph():
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((load_step, lib.id), run_source)
         read_2_use = {
-            'hic': 'Filter Read 2 by ligation linker 1 or 2 before Hi-C alignment.',
-            'rna': 'Extract spatial barcodes A and B and the UMI from Read 2.',
+            'hic': 'Filter Read 2 by ligation linker 1 or 2 before Hi-C alignment. '
+                   'Store spatial barcode information separately in the contact pair file.',
+            'rna': 'Extract spatial barcodes A and B and the UMI from Read 2 for the '
+                   'gene-by-barcode expression matrix.',
         }[name]
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),

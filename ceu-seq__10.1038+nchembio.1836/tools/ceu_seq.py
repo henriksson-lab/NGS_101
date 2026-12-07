@@ -1,4 +1,5 @@
 """CeU-seq probe chemistry and partial production-library review."""
+from copy import deepcopy
 from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
@@ -214,8 +215,11 @@ def add_cdna_preparation(graph, template):
     cdna_view.strand('cDNA', (*primer_parts, *copied_parts), mod5='Phos',
                      label='Selected first-strand cDNA')
     rt = graph.input('superscript_iii', 'SuperScript III reverse transcriptase', K.CATALYST)
+    reaction = deepcopy(cdna_view)
+    reaction.strand('parental RNA', [role('Linker-bearing RNA template')],
+                    label='Original RNA in the first-strand preparation')
     cdna = graph.product('first_cdna', 'First-strand cDNA preparation', K.MOLECULAR,
-                         state=cdna_view, inferred=True)
+                         state=reaction, inferred=True)
     graph.react('reverse_transcribe', 'Reverse transcribe linker-bearing RNA',
                 S.REVERSE_TRANSCRIPTION,
                 ((primed, R.TEMPLATE), (bound_primer, R.STRUCTURAL), (rt, R.CATALYST)),

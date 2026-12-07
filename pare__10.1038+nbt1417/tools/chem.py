@@ -46,7 +46,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
-    assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
+    assay = g.product(key + '_assay', 'Physically separate source analytical aliquot',
+                      K.QC, state=x.state)
     kept=g.product(key+'_retained','Unassayed retained library for sequencing',K.LIBRARY,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE = ('German et al. 10.1038/nbt1417, paper Methods “Construction of libraries” in the '

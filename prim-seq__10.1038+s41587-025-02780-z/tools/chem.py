@@ -133,7 +133,9 @@ def add_library_handoff(graph):
         deposited_reads=(DepositedReadLayout('SRR29432925', (('Read 1', 101), ('Read 2', 101)),
                                              'https://www.ncbi.nlm.nih.gov/sra/SRR29432925'),),
         limitation='The matched SRR29432925 archive reports 101 bases in each mate. '
-        'The sample narrative reports 150 cycles each. Primer placement and the acquisition mask remain unresolved.',
+        'The sample narrative reports 150 cycles each. HEK-1 processing trims adapters with '
+        'Cutadapt, maps against hg38, and produces chimeric read pairs for RNA–protein '
+        'association analysis. Primer placement and the acquisition mask remain unresolved.',
     ))
     graph.declare_reviewed_scope(
         ('hek_adapter_mix', 'hek_capture_beads', 'hek_capture', 'hek_wash_buffers', 'hek_wash',

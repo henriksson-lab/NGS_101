@@ -8,6 +8,7 @@ from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 from protocol_views import render_annotations
+from protocol_model import role
 
 def clean(g,key,x,label,*,state=None,kept_kind=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -205,7 +206,13 @@ def graph_for_branch(branch='vivo',trim=True):
          'adapter_digest_buffer','adapter_digest_inhibitor','free_adapter_digest_reagent',
          'free_adapter_digest','adapter_cleanup_water','adjust_adapter_cleanup_input','adapter_clean_condition','adapter_clean'),
         'Published SHARC-exo Methods, 3′ adapter ligation (PMC8854666 JATS line 209).')
-    p=g.input('barcoded_rt','SourcebarcodedRTprimer; originalsequence/identifiergeometryunassembled',K.OLIGO);rt=g.input('ssiv','Actual1ul sourceSSIV catalyst; source temperature program stated in step',K.CATALYST);y=g.product('rt_mix','SourcecDNAproductswithoriginalRNAtemplates/unextendedprimer/enzymeremnants; exactprimerbackboneunassembled',K.MOLECULAR)
+    p = g.input('barcoded_rt', 'Source barcoded RT primer; order and identifier geometry open', K.OLIGO)
+    rt = g.input('ssiv', 'Source SuperScript IV', K.CATALYST)
+    copying = Scene()
+    copying.strand('original RNA', [role('Adapter-ligated RNA template')])
+    copying.strand('new cDNA', [role('First-strand cDNA')])
+    y = g.product('rt_mix', 'First-strand cDNA with parental RNA and reaction companions',
+                  K.MOLECULAR, state=copying)
     nts=g.input('rt_nt','Actual1ul10mMdNTP contribution supplied before primer annealing',K.MOLECULAR)
     primed=g.product('primed','Actual RNA/1pmolbarcodedprimer/dNTP mixture after65C5minthenice; whole binding geometry unassembled',K.MOLECULAR)
     prime_condition=g.input('prime_condition','Actual65C5minthenrapidice',K.CONDITION)

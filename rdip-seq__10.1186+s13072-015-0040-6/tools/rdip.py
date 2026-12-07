@@ -165,15 +165,31 @@ def protocol_graph():
     nucleotides = inp('pcr_dntps', 'Source dNTP mix added before UNG incubation', K.MOLECULAR)
     buffer = inp('pcr_hf_buffer', 'HF buffer added before UNG and retained through PCR', K.CONDITION)
     water = inp('ung_dilution_water', 'Water added to the same pre-UNG reaction', K.CONDITION)
-    carried_pcr_components = ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                              (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
-                              (water, R.CONDITION))
-    x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',
-         S.DIGESTION, ((ung,R.CATALYST), *carried_pcr_components),
-         state=ungstate)
-    g.declare_reviewed_scope((nucleotides.id, buffer.id, water.id), SOURCE)
-    heat=inp('heat','98°C10min',K.CONDITION)
-    x=op('ung_heat',x,'INFERRED eligible strand — heat the post-UNG mixture',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
+    pcr_components = ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                      (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+                      (water, R.CONDITION))
+    ung_source = 'Published SI1, strand-specific library construction, step 5'
+    def carry_components(prefix, components):
+        return tuple(
+            (g.product(prefix + material.id, material.label, material.kind,
+                       state=material.state, source=ung_source), role)
+            for material, role in components
+        )
+
+    post_ung = carry_components('post_ung_', pcr_components)
+    digested = g.product('ung_out', 'Post-UNG mixture with the eligible DNA and cleavage products',
+                         K.MOLECULAR, state=ungstate)
+    g.react('ung', 'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',
+            S.DIGESTION, ((x, R.TEMPLATE), (ung, R.CATALYST), *pcr_components),
+            (digested, *(material for material, _ in post_ung)), source=ung_source)
+    g.declare_reviewed_scope((nucleotides.id, buffer.id, water.id), ung_source)
+    heat = inp('heat', '98 °C for 10 min', K.CONDITION)
+    carried_pcr_components = carry_components('heated_', post_ung)
+    x = g.product('ung_heat_out', 'Heated post-UNG preparation with the carried PCR components',
+                  K.MOLECULAR, state=heat_treatment(ungstate))
+    g.react('ung_heat', 'INFERRED eligible strand — heat the post-UNG mixture',
+            S.THERMAL_TREATMENT, ((digested, R.TEMPLATE), (heat, R.CONDITION), *post_ung),
+            (x, *(material for material, _ in carried_pcr_components)), source=ung_source)
     pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')
     copied = Scene.duplex(
         [Segment('New genomic DNA copy', 'X' * 24, placeholder=True)],
@@ -281,6 +297,9 @@ def selftest():
     c('Selected processing event cannot be silently duplicated',bad,True)
     g=protocol_graph();c('Physical postligation cleanup precedes UNG',g.steps['ung'].inputs[0].material,'ligation_cleanup_kept')
     c('No automatic disposal at UNG output',g.steps['ung_heat'].inputs[0].material,'ung_out')
+    c('PCR receives the heated mixture contributions rather than fresh stock',
+      tuple(port.material for port in g.steps['pcr'].inputs[2:]),
+      g.steps['ung_heat'].outputs[1:])
     c('Native hybrid copying is not imported ordinary first-strandRT',any(s.kind==S.REVERSE_TRANSCRIPTION for s in g.steps.values()),False)
     c('Only selected sequencing contribution reaches handoff',g.steps['library_handoff'].inputs[0].material,'loading_aliquot')
     c('Analytical aliquots never reenter library workflow',any(i.material in ('qubit_aliquot','bioanalyzer_aliquot') for step in g.steps.values() if not step.id.endswith('_assay') for i in step.inputs),False)

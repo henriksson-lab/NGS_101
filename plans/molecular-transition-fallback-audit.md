@@ -5881,3 +5881,11 @@ Trace independently treated input and enriched samples to their own
 reagent contributions. For graph-only entries with a source-backed
 partial route, build a private preview around the supported endpoint.
 Check the visible sequence requirement independently of the preview build.
+
+### Checkpoint 10940 trace retained reaction inputs and sample-specific preparation
+
+When primers and nucleotides enter before a treatment or heat stop, carry
+those contributions through the intervening reaction outputs. Introduce
+fresh catalyst only at the stage specified by the original. Select one
+source-supported preparation when a paper describes independent sample
+branches and retain its preparation history in the graph.

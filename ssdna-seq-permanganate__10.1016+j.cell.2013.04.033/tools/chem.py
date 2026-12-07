@@ -109,7 +109,35 @@ class EndHistory:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    current=g.input('cells','source Raji or mouseBcells; separate biological experiments, not an implicit physical pool',K.MOLECULAR,state=EndHistory('native'),primary=True)
+    sample_source = 'Associated PMC3684982 Experimental Procedures, Raji cell synchronization'
+    cells = g.input('cells', 'Raji cells for the selected human ssDNA-seq experiment',
+                    K.MOLECULAR, state=EndHistory('native'), primary=True, source=sample_source)
+    arrest = g.input('raji_arrest_condition', '1.5% DMSO for 96 hours for G1 synchronization',
+                     K.CONDITION, source=sample_source)
+    arrested = g.product('raji_arrested', 'Raji preparation after DMSO treatment',
+                         K.MOLECULAR, state=cells.state)
+    g.react('raji_arrest', 'Synchronize the Raji culture before footprinting',
+            S.GENERIC, ((cells, R.TEMPLATE), (arrest, R.CONDITION)), (arrested,),
+            changes_molecule=False, source=sample_source)
+    medium = g.input('raji_fresh_medium', 'Fresh medium after centrifugation at 600 × g for 5 minutes',
+                     K.CONDITION, source=sample_source)
+    recovered = g.product('raji_resuspended', 'Raji cells resuspended after removal of DMSO',
+                          K.MOLECULAR, state=arrested.state)
+    spent = g.product('raji_spent_medium', 'Separated DMSO-containing medium', K.WASTE)
+    g.react('raji_exchange_medium', 'Pellet the cells and resuspend them in fresh medium',
+            S.CLEANUP, ((arrested, R.TEMPLATE), (medium, R.CONDITION)), (recovered, spent),
+            changes_molecule=False, source=sample_source)
+    g.discard(spent, 'Removed before the footprinting preparation.')
+    hold = g.input('raji_preoxidation_hold', 'Six hours after resuspension',
+                   K.CONDITION, source=sample_source)
+    current = g.product('raji_ready', 'Synchronized cells entering the oxidation reaction',
+                        K.MOLECULAR, state=recovered.state)
+    g.react('raji_hold', 'Wait until the reported sample-processing time',
+            S.GENERIC, ((recovered, R.TEMPLATE), (hold, R.CONDITION)), (current,),
+            changes_molecule=False, source=sample_source)
+    g.declare_reviewed_scope(('raji_arrest_condition', 'raji_arrest', 'raji_fresh_medium',
+                              'raji_exchange_medium', 'raji_preoxidation_hold', 'raji_hold'),
+                             sample_source)
     exposure=g.input('permanganate_environment','Source living-cell oxidation environment; actual concentration, time and temperature unreviewed in original SI',K.CONDITION)
     current=op(g,'permanganate','Source living-cell KMnO4 oxidation, preferential exposed pyrimidines/T; no arbitrary genomic coordinate assigned',S.CHEMICAL_CONVERSION,current,EndHistory('oxidized'),'Actual source KMnO4 molecular oxidant; dose/workup and exact originalSI recipe uninspected',K.MOLECULAR,R.STRUCTURAL,additional=((exposure,R.CONDITION),))
     current=op(g,'recovery_boundary','Original genomicDNA isolation/quenches/workups before end processing; detailedSI uninspected',S.MAGIC,current,current.state,'source original preparation boundary, not2017S1recipe; physical partition and RNase/protease details unreviewed')

@@ -101,7 +101,12 @@ def protocol_graph():
     b=g.product('pcr_buffer','Buffer/dNTP components of the same PCR cocktail',K.CONDITION)
     g.react('pcr_components','Represent one actual PCR cocktail addition',S.GENERIC,
             ((pcrmix,R.TEMPLATE),),(p5,idx,e,b),changes_molecule=False)
-    y = g.product('pcr_product', 'Indexed DNA amplicons and other PCR classes', K.MOLECULAR)
+    amplicon = Scene.duplex(
+        [Segment('Source indexed amplicon interval', 'X' * 24, placeholder=True)],
+        label='Representative RASL amplicon duplex',
+    )
+    y = g.product('pcr_product', 'Indexed DNA amplicons and other PCR classes',
+                  K.MOLECULAR, state=amplicon)
     g.react('pcr', 'Amplify the retained probe eluate with the source PCR cocktail', S.PCR,
             ((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),
             (y,), geometry=StrandPCRGeometry(
@@ -114,17 +119,17 @@ def protocol_graph():
         'pcr', 'INFERRED — regional common primer contacts',
         'The indexed primer can pair to the ligated probe. The P5 contact is on a representative first copy.',
         state=ligated_probe_reference(show_primers=True)))
-    gel=g.product('gel_sample','Sourceanalyticalgelallocationforselectedcheckedwell;volumeunassigned',K.QC);production=g.product('production','SourcePCRproductionmaterialafteranalyticalallocation',K.MOLECULAR);g.react('gel','Sourcegelcheckforselectedsubsetofwells,notallwells',S.SPLIT,((x,R.TEMPLATE),),(production,gel));term(gel,'Analyticalmaterialnotreturned',Disposition.QC);x=production
-    other=g.input('other_wells','ActualotherPCRwellproductsfromsource1to4plates;samplecomposition/amountunassembled',K.MOLECULAR);pooled=g.product('pooled','ActualsourcepooledPCRproducts;selectedwellplusotherwells',K.MOLECULAR);g.react('pool','SourcePCRsamplepool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled;wash('column','SourceNucleoSpinExtractIIpurificationawayfromfreeprimers')
+    gel=g.product('gel_sample','Sourceanalyticalgelallocationforselectedcheckedwell;volumeunassigned',K.QC,state=x.state);production=g.product('production','SourcePCRproductionmaterialafteranalyticalallocation',K.MOLECULAR,state=x.state);g.react('gel','Sourcegelcheckforselectedsubsetofwells,notallwells',S.SPLIT,((x,R.TEMPLATE),),(production,gel));term(gel,'Analyticalmaterialnotreturned',Disposition.QC);x=production
+    other=g.input('other_wells','ActualotherPCRwellproductsfromsource1to4plates;samplecomposition/amountunassembled',K.MOLECULAR);pooled=g.product('pooled','ActualsourcepooledPCRproducts;selectedwellplusotherwells',K.MOLECULAR,state=x.state);g.react('pool','SourcePCRsamplepool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled;wash('column','SourceNucleoSpinExtractIIpurificationawayfromfreeprimers')
     qc_source = 'Associated PMC3325489 protocol, pooling and quantification, line 189'
-    q = g.product('qubit', 'Analytical material from the purified pool', K.QC)
+    q = g.product('qubit', 'Analytical material from the purified pool', K.QC, state=x.state)
     prod = g.product('postqc', 'Production pool retained for sequencing', K.LIBRARY,
                      state=x.state)
     g.react('qubit_split', 'Allocate a separate Qubit aliquot', S.SPLIT,
             ((x, R.TEMPLATE),), (prod, q), changes_molecule=False, source=qc_source)
     fluorometer = g.input('qubit_fluorometer', 'Qubit fluorometer', K.CONDITION,
                           source=qc_source)
-    measured = g.product('qubit_assayed', 'Measured analytical aliquot', K.QC)
+    measured = g.product('qubit_assayed', 'Measured analytical aliquot', K.QC, state=q.state)
     estimate = g.product('lane_loading_estimate', 'Sequencer-specific lane loading estimate',
                          K.CONDITION)
     g.react('qubit_measure', 'Quantify the purified pool and estimate lane loading',

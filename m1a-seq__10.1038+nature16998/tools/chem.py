@@ -1,5 +1,6 @@
 """Protocol-owned source-qualified partial model; no completed-publication claim."""
 from dataclasses import dataclass,replace
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -151,9 +152,15 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     duplex = Scene.duplex(
         [insert],
         label='Selected cDNA duplex; copy endpoints unresolved')
+    synthesis_mixture = deepcopy(duplex)
+    synthesis_mixture.strand(
+        'RNA-derived material',
+        [Segment('Remaining RNA and possible fragments', '[RNA-derived material]', placeholder=True)],
+        label='RNA fate in the study second-strand reaction remains open',
+    )
     second_strand = g.product(
         'second_strand_product', 'Selected duplex cDNA within the synthesis preparation',
-        K.MOLECULAR, state=duplex, source=SECOND_STRAND_SOURCE, inferred=True)
+        K.MOLECULAR, state=synthesis_mixture, source=SECOND_STRAND_SOURCE, inferred=True)
     g.react('second_strand', 'INFERRED — synthesize the complementary cDNA strand',
             S.EXTENSION, ((cdna, R.TEMPLATE), (second_strand_mix, R.CATALYST)),
             (second_strand,), source=SECOND_STRAND_SOURCE,

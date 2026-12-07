@@ -221,7 +221,8 @@ def protocol_graph():
     current=cleanup(g,'ethanol','Source-cited MapR DNA recovery; full version-specific conditions unassembled',current,current.state)
     current=operation(g,'bisulfite','Non-denaturing EZDNA Methylation-GoldCTreagent25C3h; selected exposed C-to-U',S.CHEMICAL_CONVERSION,current,HybridPopulation('bisulfite'),'source10µlsample+10µlwater+130µlCTreagent')
     current=operation(g,'desulfonate','Source kit chemical desulfonation; full reactive end intermediates unassembled',S.CHEMICAL_CONVERSION,current,current.state,'source EZDNA Methylation-Gold desulfonation reagents/conditions; exact kit protocol unreviewed')
-    current=cleanup(g,'desulfonation','Source kit desulfonation and column purification;20µlM-Elution',current,current.state)
+    current = cleanup(g, 'desulfonation', 'Recover the desulfonated nucleic acids by column elution in 20 µL M-Elution buffer',
+                      current, current.state)
     second_strand_source = 'BisMapR Library preparation; NEB E7550 Second Strand Module and E7760 directional kit'
     second_strand_stock = g.input(
         'second_strand_stock', 'NEB E7760 directional second-strand reaction buffer with dUTP mix',
