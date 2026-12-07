@@ -116,3 +116,8 @@ The conditional ISPCR view derives the copied handle from the
 inherited G&T template-switch input and uses the same primer as
 the production graph. The native extent copied from the TSO
 remains open.
+
+The same full-switch ISPCR comparison now supplies the retained duplex
+view from the two reciprocal copies through post-amplification cleanup.
+The study uses that recovered cDNA for Nextera XT. The tagmentation
+junction and occupied index-PCR sites remain open.

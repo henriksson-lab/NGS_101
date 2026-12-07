@@ -196,6 +196,11 @@ def _contact_scene(*, rna=False) -> Scene:
     return sc
 
 
+def _copied_contact(label, template):
+    insert = Construct([part for part in template.strands["top"].segs if not part.is_role_token()])
+    return _contact_interval(label, insert, amplified=True)
+
+
 def _contact_interval(label, insert, *, amplified=False):
     """Keep the internal contact duplex while leaving its adapted ends unassigned."""
     top = [
@@ -406,7 +411,7 @@ def protocol_graph() -> ProtocolGraph:
     on_bead_reagents = mix_components(on_bead_mix)
     qpcr_reagents = mix_components(reserved_mix)
     pcr1 = graph.product("pcr1", "on-bead eight-cycle indexed amplification product",
-                         MaterialKind.MOLECULAR, state=_contact_interval("Eight-cycle PCR1 contact copy", insert, amplified=True),
+                         MaterialKind.MOLECULAR, state=_copied_contact("Eight-cycle PCR1 contact copy", washed_opened.state),
                          source=hairpin_source)
     graph.react("index_pcr", "Amplify on bead with the Universal and Indexing primers (8 cycles)",
                 StepKind.PCR,
@@ -435,7 +440,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("split_pcr1_eluate", "Allocate5µl to qPCR and25µl to production amplification", StepKind.SPLIT,
                 ((cleaned1, InputRole.TEMPLATE),), (qpcr_aliquot, production_aliquot), changes_molecule=False)
     qpcr_mix = graph.input("cycle_qpcr_mix", "Step 25 SYBR Green added to the reserved PCR mix", MaterialKind.CONDITION)
-    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=_contact_interval("Cycle-determination qPCR contact copy", insert, amplified=True))
+    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=_copied_contact("Cycle-determination qPCR contact copy", qpcr_aliquot.state))
     graph.react("cycle_qpcr", "Determine additional cycles to reach about one-third saturation", StepKind.PCR,
                 ((qpcr_aliquot, InputRole.TEMPLATE), *qpcr_reagents, (qpcr_mix, InputRole.CONDITION)), (qpcr_product,),
                 geometry=PCRGeometry.unavailable(qpcr_aliquot.state, reason="Cycle-determination qPCR uses a separate5µl aliquot of the actual cleaned PCR1 product; its physical indexed ends remain unassigned."))
@@ -463,7 +468,7 @@ def protocol_graph() -> ProtocolGraph:
     pcr2_reagents = mix_components(pcr2_mix)
     graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components", pcr2_p5.id, pcr2_p7.id, pcr2_stock.id), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
-                         state=_contact_interval("Off-bead PCR2 contact copy", insert, amplified=True))
+                         state=_copied_contact("Off-bead PCR2 contact copy", pcr2_mix.state))
     graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,
                 ((pcr2_mix, InputRole.TEMPLATE), *pcr2_reagents,
                  (cycle_choice, InputRole.CONDITION)), (pcr2,),
@@ -483,7 +488,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(saved_low.id, Disposition.STORED, "Step26 explicitly saves this low-size supernatant just in case; it is not recorded as discarded."))
     ethanol = graph.input("polishing_wash", "Step26:two700µl70%EtOHwashes;dry~5min;elute50µl20mMTrispH8", MaterialKind.SELECTION)
     eluate = graph.product("polished_eluate", "Recovered ~100–500 bp eluate", MaterialKind.MOLECULAR,
-                            state=FINAL_LIBRARY, source=hairpin_source, inferred=True)
+                            state=target_bound.state, source=hairpin_source, inferred=True)
     ethanol_waste = graph.product("polishing_ethanol_waste", "Step26 discarded ethanol wash supernatants", MaterialKind.WASTE)
     graph.react("polishing_elution", "Wash and elute the final~100–500bp production library", StepKind.CLEANUP,
                 ((target_bound, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)), (eluate, ethanol_waste))

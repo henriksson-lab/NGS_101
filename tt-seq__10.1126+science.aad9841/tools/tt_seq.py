@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, Row, Scene, Segment, feature
-from protocol_model import role
+from protocol_model import molecule, role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -163,17 +163,26 @@ def protocol_graph():
                 (harvested, spent_medium), changes_molecule=False)
     graph.discard(spent_medium, "Separated from the harvested cells before extraction.")
     trizol = graph.input("trizol", "TRIzol extraction reagent", MaterialKind.CONDITION)
+    ercc_source = ("Schwalb et al., Supplementary Methods, RNA spike-in mix preparation; "
+                   "ERCC92.fa ERCC-00145 / DQ875386; Michel 2016, Tables 5–6 Spike 5")
+    ercc_control = (
+        role("Upstream ERCC-00145 RNA; only an internal interval is drawn"),
+        Segment("ERCC-00145 internal RNA window", "CGUUUCAUCAUUCGGCGUGCG"),
+        role("Downstream ERCC-00145 RNA; full end handling is unassigned"),
+    )
+    spike_state = molecule("Unlabelled ERCC-00145 in the added control mix", ercc_control)
     spike = graph.input(
         "rna_spike_ins", "Defined mixture of three labelled and three unlabelled ERCC RNA controls",
-        MaterialKind.MOLECULAR,
+        MaterialKind.MOLECULAR, state=spike_state, source=ercc_source,
     )
     recovered_state = Scene()
     for name, strand in harvested.state.strands.items():
         recovered_state.strand(name, strand.segs, label=strand.label)
     recovered_state.strand("labelled_ercc", [role("labelled ERCC RNA prepared separately by IVT")],
                            label="Independent labelled ERCC controls")
-    recovered_state.strand("unlabelled_ercc", [role("unlabelled ERCC RNA prepared separately by IVT")],
-                           label="Independent unlabelled ERCC controls")
+    recovered_state.strand("ERCC-00145", ercc_control, label="Independent unlabelled ERCC-00145 control")
+    recovered_state.strand("other_unlabelled_ercc", [role("Other unlabelled ERCC RNA prepared separately by IVT")],
+                           label="Other independent unlabelled ERCC controls")
     extracted = graph.product("extracted_rna", "Purified total RNA and carried spike-in controls",
                               MaterialKind.MOLECULAR, state=recovered_state)
     extraction_residue = graph.product("extraction_residue", "Nonretained extraction material",
@@ -410,9 +419,15 @@ def protocol_graph():
     rev=graph.input("pcr_reverse","NuGEN PCR reverse primer",MaterialKind.OLIGO,
                     inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    eligible_parts = selected.state.strands["retained cDNA"].segs
+    eligible_duplex = Scene.duplex(
+        list(eligible_parts), label="INFERRED — amplified class from eligible adaptor-bearing cDNA",
+        unpaired=tuple(part.name + "'" for part in eligible_parts if part.is_role_token()),
+    )
+    eligible_duplex.note("top", "This class retains both adaptor-derived regions after amplification. "
+                         "The exact occupied sites, index insertion and extent of copying remain open.")
     amplified=graph.product("library_amplicons",FINAL_LIBRARY.name,MaterialKind.MOLECULAR,
-                          state=FINAL_LIBRARY,inferred=True,
-                          source=SOURCE+" (inferred Illumina-compatible endpoint)")
+                          state=eligible_duplex,inferred=True, source=KIT_SOURCE)
     graph.react("library_pcr","Amplify the retained adapter-bearing cDNA",StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),

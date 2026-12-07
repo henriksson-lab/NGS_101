@@ -206,26 +206,22 @@ def example_ligated_junction():
 SEQ_PRIMERS = [sp.TRUSEQ[k] for k in ("R1", "I1", "I2", "R2")]
 
 
-def final_library(insert_nt: int = 28) -> Construct:
-    """One of the two possible adapter-ligation orientations, P5 to P7'.
-
-    The paper names no library-prep kit, so no adapter base here is established: the
-    drawn arms are the canonical single-index Illumina/TruSeq parts, every one of them
-    created inferred, and the index width is a placeholder.
-    """
-    insert = "X" * insert_nt if insert_nt <= 30 else "XXXXXXXXXXXX...XXXXXXXXXXXX"
-    d_a = end_prepared_amplicon(insert_nt).three_prime_overhang
+def final_library(insert_nt: int = 28, *, retained_interval=None) -> Construct:
+    """One conditional orientation of the retained amplicon with TruSeq reference arms."""
+    if retained_interval is None:
+        prepared = end_prepared_amplicon(insert_nt)
+        retained_interval = (
+            *prepared.insert.segments,
+            seg("dA", prepared.three_prime_overhang, inferred=True),
+        )
     lib = Construct([
-        # P5 overlaps the first four bases of the Read 1 site (ACAC).
+        # P5 overlaps the first four bases of Read 1.
         seg("P5", il.P5[:-4], "p5", inferred=True),
         seg("Read 1 site", il.TRUSEQ_READ1, "r1", inferred=True),
-        seg("UMI", "N" * UMI_NT, "umi", placeholder=True, inferred=True),
-        seg("T7 start", T7_START, "t7", inferred=True),
-        seg("mosaic end", nx.ME, "me", inferred=True),
-        seg("genomic insert", insert, placeholder=True),
-        seg("dA", d_a, inferred=True),
+        *retained_interval,
         seg("index-read site", il.INDEX1_PRIMER, "r2", inferred=True),
-        seg("i7", "I" * I7_NT, "cbc", placeholder=True, inferred=True),
+        seg("i7", "I" * I7_NT, "cbc", placeholder=True, inferred=True,
+            feature=I7_FEATURE),
         seg("P7'", il.P7_RC, "p7", inferred=True),
     ], name="LIANTI sequencing library, UMI at P5 end")
     problems = sp.verify(lib, SEQ_PRIMERS)
@@ -375,7 +371,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("pcr_mix_inventory", "INFERRED — identify PCR master-mix contributions",
                 StepKind.GENERIC, ((pcr_stock, InputRole.TEMPLATE),), (pcr_pol, pcr_other),
                 changes_molecule=False, source=pcr_scope)
-    final=final_library()
+    final=final_library(retained_interval=pcr_input.state.strands["retained DNA"].segs[1:-1])
     amplified=graph.product("amplified_library",final.name,MaterialKind.MOLECULAR,state=final,
                           inferred=True,source=source)
     graph.react("library_pcr","INFERRED — amplify and complete the indexed library",StepKind.PCR,

@@ -125,7 +125,7 @@ def protocol_graph():
  graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
              ((released,InputRole.TEMPLATE), *pcr_inputs),
              (filled, *(reagent for reagent, _ in carried)))
- final=final_library(precursor=filled_body)
+ final=final_library(precursor=filled.chemical_state)
  reference=PCRGeometry.exact(filled_body,
      PCRPrimer("Buenrostro Ad1.1 reference",AD1_REFERENCE,anneal_nt=AD1_FOOTPRINT,inferred=True),
      PCRPrimer("Buenrostro Ad2.1 reference",AD2_REFERENCE,anneal_nt=AD2_FOOTPRINT,inferred=True),
@@ -158,7 +158,7 @@ def protocol_graph():
  graph.declare_reviewed_scope((minelute.id, "recover_minelute_pool"), pool_source)
  gel=graph.input("gel_selection","6% PAGE and excision of DNA above 150 bp",MaterialKind.SELECTION)
  selected=graph.product("excised_library","Selected Pi-ATAC fragments in the excised gel",
-                        MaterialKind.LIBRARY,state=library.state)
+                        MaterialKind.LIBRARY,state=cleaned_wells.state)
  excluded=graph.product("unselected_gel","Gel outside the excised interval",MaterialKind.WASTE)
  graph.react("select_gel","Excise the library interval above 150 bp",StepKind.SELECTION,
              ((cleaned_wells,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,excluded))
@@ -175,7 +175,7 @@ def protocol_graph():
  buffer = graph.input("gel_elution_buffer", "300 µL NaCl, EDTA and SDS elution buffer",
                       MaterialKind.CONDITION, source=quant_source)
  eluate = graph.product("gel_supernatant", "Recovered DNA-containing gel supernatant",
-                        MaterialKind.MOLECULAR, state=selected.state)
+                        MaterialKind.MOLECULAR, state=transferred.state)
  spent_gel = graph.product("spent_gel", "Post-elution gel and retained material",
                             MaterialKind.WASTE)
  graph.react("elute_gel", "Incubate the gel overnight, spin and recover the supernatant",
@@ -219,7 +219,7 @@ def protocol_graph():
              (loaded,), source=quant_source, changes_molecule=False)
  graph.declare_reviewed_scope((instrument.id, "sequence_pool_handoff", loaded.id), quant_source)
  graph.sequence(loaded,SequencingPlan(
-     library=final,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),
+     library=loaded.state,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),
      unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
      read_lengths={"Read 1":75,"Read 2":75},
      read_uses={"Read 1":"include","Read 2":"include"},

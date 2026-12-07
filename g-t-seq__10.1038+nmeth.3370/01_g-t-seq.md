@@ -149,3 +149,10 @@ Nextera XT libraries from the deeper genome libraries. The catalogue
 summary does not assign individual read cycles to either ordinary
 Nextera XT branch. The data files require access approval.
 [Original EGA dataset](https://ega-archive.org/datasets/EGAD00001001332)
+
+The selected RNA branch carries the shared Nextera XT end interval
+from the tagmented cDNA into its modeled copied duplex, post-PCR cleanup
+and pool. The interval comes from the period Illumina adapter reference.
+The native primer occupancy, complete fragment junction and index member
+remain open.
+[Illumina Adapter Sequences v00](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)

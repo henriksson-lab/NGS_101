@@ -487,14 +487,14 @@ def protocol_graph():
  excision=graph.input("gel_excision_interval","300–1,000 bp interval defined by the separate E-Gel ladder",
                      MaterialKind.CONDITION,source=dilution_source)
  selected=graph.product("gel_slice","Excised 300–1,000 bp agarose fraction",
-                        MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+                        MaterialKind.MOLECULAR,state=paired_library)
  gel_waste=graph.product("gel_waste","Gel material outside the selected interval",
-                         MaterialKind.WASTE,state=pcr_companions)
+                         MaterialKind.WASTE)
  graph.react("gel_select","Run the E-gel and excise the desired interval",StepKind.SELECTION,
              ((diluted,InputRole.TEMPLATE),(gel,InputRole.SELECTION),
               (excision,InputRole.CONDITION)),(selected,gel_waste),
              changes_molecule=False,source=dilution_source)
- graph.discard(gel_waste,"Left outside the excised interval.")
+ graph.discard(gel_waste,"Left outside the excised interval. Recovery of original strands and individual PCR species is unassigned.")
  kit=graph.input("gel_purification_kit","Zymo Gel Purification Kit D4002",MaterialKind.SELECTION)
  water=graph.input("gel_elution_water","20 µL water for eluting the gel-purified DNA",
                    MaterialKind.CONDITION,source=dilution_source)

@@ -1,4 +1,6 @@
 """scCAT-seq physical RNA/nucleus separation."""
+from dataclasses import replace
+
 import nextera as nx
 from pathlib import Path
 import sys
@@ -248,10 +250,17 @@ def protocol_graph():
                 changes_molecule=False,source=SOURCE_METHODS)
         g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Outside the traced allocation."))
         ligase = g.input(prefix + "_circle_ligase", "BGISEQ circularization ligase", MaterialKind.CATALYST)
-        circular = g.product(prefix + "_circle", "Closed ssDNA library from the selected pool",
-                             MaterialKind.MOLECULAR, state=closed_circle(
-                                 "BGISEQ single-strand circle",
-                                 (role("Captured fragment with platform adapters; selected strand unassigned"),)))
+        # The reported circularization consumes the selected linear sample within
+        # the pool. Use its top-strand reference without assigning native polarity.
+        top = (aliquot.state.strands["top"].segs if isinstance(aliquot.state, Scene)
+               else aliquot.state.segments)
+        circle_parts = tuple(replace(part, inferred=True) for part in top)
+        circular = g.product(
+            prefix + "_circle", "Closed ssDNA library from the selected pool",
+            MaterialKind.MOLECULAR, inferred=True,
+            state=closed_circle("INFERRED — selected linear-library strand in the ssDNA circle",
+                                circle_parts),
+        )
         g.react(prefix + "_bgiseq", "Make ssDNA circles from the 2 pmol pooled input",
                 StepKind.CIRCULARIZATION, ((aliquot, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
                 (circular,), geometry=CircularizationGeometry.known(
@@ -261,13 +270,14 @@ def protocol_graph():
                 source=reference)
         polymerase = g.input(prefix + "_dnb_polymerase", "DNB polymerase", MaterialKind.CATALYST)
         concatemer = Scene()
-        concatemer.strand("DNB copy", (
-            role("Library unit"),
-            role("Repeated library unit"),
-            role("Further repeats; count unassigned"),
-        ), label="Representative single-stranded rolling-circle product")
-        concatemer.note("DNB copy", "Ordered repeats derive from the same circle. "
-                        "Adapter sequences and occupied sequencing sites remain unassigned.")
+        repeat = complement_segments(circle_parts)
+        concatemer.strand("DNB copy", [
+            replace(part, name=f"Copy {number}: {part.name}")
+            for number in (1, 2) for part in repeat
+        ], mod3="…", label="INFERRED — two displayed intervals of a rolling-circle daughter")
+        concatemer.note("DNB copy", "The illustrated copies are complementary to the same conditional "
+                        "circle strand. Native strand selection, repeat count, closure sequence and "
+                        "sequencing sites remain open.")
         library = g.product(prefix + "_library", label + " BGISEQ-500 DNA nanoballs",
                             MaterialKind.LIBRARY, state=concatemer)
         g.react(prefix + "_dnb", "Generate DNA nanoballs by rolling-circle replication",

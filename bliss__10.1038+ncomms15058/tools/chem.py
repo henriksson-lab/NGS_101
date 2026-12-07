@@ -5,7 +5,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE, RA5
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from illumina import P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
 from protocol_graph import InputRole
 from protocol_graph import MaterialKind
@@ -56,7 +56,7 @@ SPEC = SimpleNamespace(
     TITLE=DEFINITION.title, NOTES="01_bliss.html",
     SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>; classic adapter A1 from Supplementary Data 1; the authors’ Protocol Exchange methods cover library preparation and finishing.',
     SUMMARY=DEFINITION.summary,
-    CAVEAT="Exact A1 break-adapter strands are source-transcribed. The final RP1/RPI-installed geometry is unresolved in this model; The conditional PCR references use Illumina’s documented primer family. The article-cited version supplies RA3 ligation, RT and PCR. Earlier detailed operations are attributed to the 2019 v2 revision.",
+    CAVEAT="Exact A1 break-adapter strands are source-transcribed. The precise native RP1/RPI geometry remains unresolved. The conditional PCR and recovered library references use Illumina’s documented primer family. The article-cited version supplies RA3 ligation, RT and PCR. Earlier detailed operations are attributed to the 2019 v2 revision.",
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), FINAL_CAPTION=DEFINITION.sequencing,
     SEQUENCING_INTRO=DEFINITION.sequencing, READ_LENGTHS=None,
     SEQUENCING_ENDING=DEFINITION.sequencing, SEQUENCING_UNAVAILABLE=DEFINITION.sequencing,
@@ -338,6 +338,19 @@ def _local_graph(d, final, primers):
     graph.mark_terminal(Terminal(measured.id, Disposition.QC,
                                  "Measurement leaves the production library in a separate tube."))
     graph.declare_reviewed_scope((assay.id, "measure_library_concentration"), PCR_ORIGINAL)
+    conditional_daughter = opposite_copy.product("Representative completed RP1/RPI product")
+    read_oriented = complement_segments(conditional_daughter.segments)
+    copy_view = Scene.duplex(
+        read_oriented, label="INFERRED — recovered A1 product in RP1-side orientation",
+        unpaired=tuple(part.name + "'" for part in read_oriented if part.is_role_token()),
+    )
+    graph.annotate(DetailView(
+        retained.id, "INFERRED — A1 barcode and UMI in a recovered reference product",
+        "The authors clean up the amplified product and remove only the Qubit aliquot. "
+        "The reference duplex follows successive vendor RP1 and RPI copies and retains "
+        "the A1 sample barcode and UMI. Its vendor index window is conditional.",
+        state=copy_view,
+    ))
     graph.sequence(retained, SequencingPlan(library=final, acquisition="unspecified", limitation=d.sequencing))
     graph.annotate(SourceDiscrepancy(
         "break_adapter", "Two classic adapters print the same sample barcode",

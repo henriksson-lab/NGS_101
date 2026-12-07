@@ -125,13 +125,17 @@ def opened_state():
     return sc
 
 
-def post_pcr_state():
- sc=Scene.duplex(list(FINAL_LIBRARY),label='expected amplified capture library',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
- sc.strand('source templates',[role('possible co-carried USER-opened original/copy templates; integrity/partition unassigned')],label='independent residual template lineage')
- sc.strand('carrier background',[role('possible carrier and USER byproducts; integrity/partition unassigned')],label='independent possible residual background')
- return sc
-
-POST_PCR=post_pcr_state()
+def post_pcr_state(opened):
+    retained = opened.strands["copied target"].segs[2:5]
+    amplicon = Construct((FINAL_LIBRARY.segments[0], *retained, FINAL_LIBRARY.segments[-1]),
+                         name=FINAL_LIBRARY.name)
+    view = Scene.duplex(
+        list(amplicon), label="Expected amplified capture library with the retained target interval",
+        unpaired=tuple(part.name + "'" for part in amplicon if part.is_role_token()))
+    for strand in opened.strands.values():
+        view.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
+                    label="Possible PCR carryover: " + strand.label)
+    return view, amplicon
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -242,7 +246,7 @@ def protocol_graph():
   g.declare_reviewed_scope((forward.id,reverse.id,mix.id,inventory),pcr_source)
   pcr_reagents[branch] = ((forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
                          (enzyme,InputRole.CATALYST),(components,InputRole.STRUCTURAL))
- test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=POST_PCR)
+ test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=post_pcr_state(test_input.state)[0])
  g.react('test_pcr','Test PCR for 18 cycles',StepKind.PCR,
          ((test_input,InputRole.TEMPLATE),*pcr_reagents['test'],
           (program,InputRole.CONDITION)),(test_amp,),
@@ -270,7 +274,8 @@ def protocol_graph():
          StepKind.GENERIC,((test_sample,InputRole.TEMPLATE),(test_chip,InputRole.CONDITION)),
          (trace,choice),changes_molecule=False)
  g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
- amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)
+ amplified_view, amplified_reference = post_pcr_state(main_input.state)
+ amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=amplified_view)
  g.react('indexed_pcr','Main PCR at 98/65 °C using the selected cycle count',StepKind.PCR,
          ((main_input,InputRole.TEMPLATE),*pcr_reagents['main'],(program,InputRole.CONDITION),
           (choice,InputRole.CONDITION)),(amp,),
@@ -337,7 +342,7 @@ def protocol_graph():
          StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
          (submitted,), changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
- g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1',),
+ g.sequence(submitted,SequencingPlan(library=amplified_reference,primers=(),acquired_roles=('Read 1',),
                                  read_uses=READ_USES,
                                  limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
  g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)

@@ -1,5 +1,6 @@
 """PacBio Iso-Seq v2 / SMRTbell prep kit 3.0 workflow."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -61,7 +62,7 @@ if FINAL_LIBRARY.top().upper() != SMRTBELL.pass_sequence.upper():
     raise ValueError("local Iso-Seq traversal differs from its declared dumbbell")
 PRE_PCR = molecule("unbarcoded post-template-switch cDNA", (
     role("TSO-2.0-derived cDNA end; not yet reconstructed"),
-    role("full-length transcript cDNA"),
+    *INSERT.segments[3:5],
     role("RT-primer-derived cDNA end; not yet reconstructed"),
 ))
 SEQ_PRIMERS = ()
@@ -86,15 +87,15 @@ HAIRPIN_END = reported_adapter_end(
                "and stem footprint remain unassigned."))
 
 
-def sealed_junction():
+def sealed_junction(insert=INSERT):
     """Show one of the two equivalent terminal connections in the closed product."""
     sc = Scene()
     sc.strand("top", [
-        *INSERT.segments,
+        *insert.segments,
         Segment("cDNA 3′ dA", "A"),
         Segment("hairpin 5′ side", "XXXXX", placeholder=True, inferred=True),
     ], label="closed cDNA to hairpin")
-    bottom = complement_segments(INSERT.segments)
+    bottom = complement_segments(insert.segments)
     sc.anneal("bottom", [
         Segment("hairpin 3′ side", "XXXXX", placeholder=True, inferred=True),
         Segment("hairpin 3′ dT", "T", inferred=True),
@@ -179,9 +180,13 @@ def protocol_graph():
                   MaterialKind.OLIGO, state=ISOSEQ_3P,
                   source=SOURCE + " (official IsoSeq_v2_primers_12.fasta)")
     pol = g.input("polymerase", "Iso-Seq cDNA PCR mix", MaterialKind.CATALYST)
+    precursor = full_clean.state.strands["molecule"]
+    copied_reverse_arm = replace(INSERT.segments[-1], top=revcomp(rev.state))
+    amplified_insert = Construct(
+        (*fwd.state.segments, *precursor.segs[1:-1], copied_reverse_arm), name=INSERT.name)
     amplified = g.product("amplified", "barcoded full-length duplex cDNA",
                           MaterialKind.MOLECULAR,
-                          state=INSERT,
+                          state=amplified_insert,
                           source=SOURCE + " (exact terminal PCR-primer bases; transcript schematic)")
     g.react("pcr", "Amplify and barcode full-length cDNA (12 cycles for SMRTbell prep kit 3.0)",
             StepKind.PCR,
@@ -218,13 +223,17 @@ def protocol_graph():
                              "Untransferred mass and later disposition remain unassigned."))
     g.declare_reviewed_scope(("select_spk3_aliquot", "spk3_aliquot", "spk3_remainder"), spk3_source)
     input_beads = g.input("spk3_input_beads", "1.3X SMRTbell beads for Rev08 amplicon input cleanup", MaterialKind.CONDITION)
-    spk3_input = g.product("spk3_input", "barcoded cDNA after Rev08 input cleanup", MaterialKind.MOLECULAR, state=amplified_clean.state)
+    spk3_input = g.product("spk3_input", "barcoded cDNA after Rev08 input cleanup", MaterialKind.MOLECULAR, state=spk3_aliquot.state)
     _bead_cleanup(g, "spk3_input_cleanup", "Clean up amplicon input before Rev08 repair", spk3_aliquot, input_beads, spk3_input,
                   "102-359-000 Rev08 section1.5: 1.3X bead cleanup before section2 repair/A-tailing.")
     end_mix = g.input("end_mix", "Repair buffer, End repair mix and DNA repair mix",
                       MaterialKind.CATALYST, source=SOURCE + " (" + SPK3 + ")")
+    ready_insert = spk3_input.state
+    tail_view = dA_tailed_scene(
+        EndPreparedDuplex(ready_insert, five_prime_phosphate=None, three_prime_overhang="A"),
+        label="repaired cDNA; exact insert length and 5′ groups unassigned")
     tailed = g.product("tailed", "repaired dA-tailed full-length cDNA",
-                       MaterialKind.MOLECULAR, state=TAILED_CDNA)
+                       MaterialKind.MOLECULAR, state=tail_view)
     g.react("end_prep", "Repair and A-tail amplified cDNA (37 °C 30 min, 65 °C 5 min)",
             StepKind.END_REPAIR,
             ((spk3_input, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,),
@@ -234,12 +243,16 @@ def protocol_graph():
                        source=SOURCE + " (" + SPK3 + " §3.1; adapter bases unverified)")
     ligase = g.input("ligase", "Ligation mix + Ligation enhancer", MaterialKind.CATALYST,
                      source=SOURCE + " (" + SPK3 + ")")
+    closed_insert = Construct(tailed.state.strands["top"].segs[:-1], name=ready_insert.name)
+    closed_reference = replace(SMRTBELL, insert=closed_insert)
+    closed_rows = tuple(dumbbell_rows(closed_reference))
+    hairpin_geometry = replace(HAIRPIN_END, scenes=(hairpins.state, tailed.state))
     closed = g.product("closed", "ligation mixture; a closed SMRTbell candidate is shown",
-                       MaterialKind.MOLECULAR, state=tuple(sealed_junction().rows() + SMRTBELL_ROWS), inferred=True,
+                       MaterialKind.MOLECULAR, state=tuple(sealed_junction(closed_insert).rows()) + closed_rows, inferred=True,
                        source=SOURCE + " (hairpin bases not verified in inspected sources)")
     g.react("ligate", "INFERRED — Seal cohesive hairpin junctions at both cDNA ends (20 °C 30 min)", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (closed,), geometry=HAIRPIN_END,
+             (ligase, InputRole.CATALYST)), (closed,), geometry=hairpin_geometry,
             source=SOURCE + f' (<a href="{KIT_INSERT}">kit component insert</a>)')
     lig_beads = g.input("lig_beads", "1.3X SMRTbell cleanup beads (post-ligation)",
                         MaterialKind.CONDITION)
@@ -255,7 +268,7 @@ def protocol_graph():
                               source=SOURCE + " (" + SPK3 + " §4.1)")
     g.declare_reviewed_scope((nuclease_buffer.id,), SOURCE + " (" + SPK3 + " §4.1)")
     digested = g.product("digested", "nuclease-treated ligation mixture; a closed candidate is shown",
-                         MaterialKind.MOLECULAR, state=tuple(SMRTBELL_ROWS), inferred=True,
+                         MaterialKind.MOLECULAR, state=closed_rows, inferred=True,
                          source=SOURCE + " (hairpin bases not verified in inspected sources)")
     other_nuclease_products = g.product("nuclease_other_products", "other nuclease-treatment products; identities and yields unresolved", MaterialKind.MOLECULAR)
     g.react("remove_open", "Treat ligation products with the source nuclease mix (37 °C 15 min)",
@@ -268,7 +281,7 @@ def protocol_graph():
     nuc_beads = g.input("nuc_beads", "1.3X SMRTbell cleanup beads (post-nuclease)",
                         MaterialKind.CONDITION)
     library = g.product("library", "closed full-length Iso-Seq SMRTbell library",
-                        MaterialKind.LIBRARY, state=tuple(SMRTBELL_ROWS), inferred=True,
+                        MaterialKind.LIBRARY, state=digested.state, inferred=True,
                         source=SOURCE + " (hairpin bases not verified in inspected sources)")
     _bead_cleanup(g, "nuc_cleanup", "Purify nuclease-treated library with 1.3X beads",
                   digested, nuc_beads, library,
@@ -299,7 +312,11 @@ def protocol_graph():
     _bead_cleanup(g, "post_binding_cleanup", "Clean up polymerase-bound library and recover in Loading Buffer 96",
                   bound, abc_beads, ready,
                   "Rev08 section 5 places bead cleanup after polymerase binding and before final loading dilution.")
-    g.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Polymerase read",),
+    circuit = Construct(
+        (*closed_insert, FINAL_LIBRARY.segments[len(INSERT.segments)],
+         *complement_segments(tuple(closed_insert)), FINAL_LIBRARY.segments[-1]),
+        name=FINAL_LIBRARY.name)
+    g.sequence(ready, SequencingPlan(library=circuit, acquired_roles=("Polymerase read",),
         read_uses={"Polymerase read": "Yes — derive HiFi consensus from repeated polymerase passes"},
         limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("rna", "rt_primer", "annealing_water", "anneal_rt_primer", "rt", "reverse_transcribe", "tso",

@@ -106,3 +106,9 @@ wash and an RT buffer wash precede resuspension in the shared
 reverse-transcription and ligation mix. The schematic now follows the
 retained beads through each transfer and tracks the removed liquids
 separately.
+
+For the selected chromatin example, the indexed product is derived from
+the retained preamplification duplex and the printed P501-Tso and Ad2.1
+binding sites. This product carries its primer-derived index features
+through gel selection, column recovery and loading. Those example index
+members do not identify the stock used in a specific deposited run.

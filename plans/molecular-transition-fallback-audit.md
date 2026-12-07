@@ -6455,3 +6455,12 @@ Trace the source-supported interval and identifiers into the next
 cleanup, sampling or PCR. Verify the indexing contact on the retained
 input if the source identifies it. Keep the actual acquisition cycles
 and physical index geometry separate when only one is established.
+
+### Checkpoint 11940 check which library reaches acquisition
+
+Review sequencing nodes that still refer to a standalone endpoint after
+the graph models production, cleanup and loading. Trace the selected
+library into the acquisition plan and retain distinct sample, control
+and peer-library contributions. Check primer landings only on the source
+scope that establishes them. Use the original run description for
+cycles and indexes where its sample and preparation match.

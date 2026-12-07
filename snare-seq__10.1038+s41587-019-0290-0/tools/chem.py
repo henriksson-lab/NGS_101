@@ -11,6 +11,7 @@ import seqprimers as sp
 
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
+from assembly_geometry import pcr_product
 from protocol_graph import (DetailView, Highlight, Disposition, Input, InputRole, Material, MaterialKind,
                             ProtocolGraph, SequencingPlan, Step, StepKind, Terminal)
 
@@ -533,20 +534,41 @@ def protocol_graph() -> ProtocolGraph:
 
     add_input("p5xx_tso", "P50x-Tso index primer family", MaterialKind.OLIGO, state=P501_TSO)
     add_input("ad2x", "Ad2.x index primer family", MaterialKind.OLIGO, state=AD2_1)
-    atac_pcr = mol("atac_indexed", "P5/P7-indexed chromatin amplicons", ATAC)
+    atac_index_geometry = PCRGeometry.exact(
+        atac_half.chemical_state,
+        PCRPrimer("P501-Tso", P501_TSO, anneal_nt=len(BEAD_SMART)),
+        PCRPrimer("Ad2.1_TAAGGCGA", AD2_1, anneal_nt=len(nx.S7) + 6),
+        statement="The Supplementary Table 4 primers land on the SMART and Nextera "
+                  "ends of the retained chromatin preamplification product. Their sequencing "
+                  "adapter and index tails enter with this PCR.",
+    )
+    i5_feature = ATAC.segments[1].feature
+    i7_feature = ATAC.segments[-2].feature
+    i5_start = len(il.P5)
+    i7_start = len(il.P7)
+    forward_index = Construct((
+        Segment("P5 flow-cell end", P501_TSO[:i5_start]),
+        Segment("Illustrative P501 i5", P501_TSO[i5_start:i5_start + 8], feature=i5_feature),
+        Segment("P501 linker and SMART core", P501_TSO[i5_start + 8:]),
+    ))
+    reverse_index = Construct((
+        Segment("P7 flow-cell end", AD2_1[:i7_start]),
+        Segment("Illustrative Ad2.1 i7", AD2_1[i7_start:i7_start + 8], feature=i7_feature),
+        Segment("Ad2.1 S7 and mosaic-end footprint", AD2_1[i7_start + 8:]),
+    ))
+    selected_indexed = pcr_product(
+        atac_index_geometry, forward_index, reverse_index,
+        name="Indexed chromatin product with the printed example primer pair",
+        whole_placeholders=True,
+    )
+    atac_pcr = mol("atac_indexed", "P5/P7-indexed chromatin amplicons", selected_indexed)
     add_step("finish_atac", "Index PCR with P5XX-Tso / Ad2.X", StepKind.PCR,
              (Input(atac_half.id, InputRole.TEMPLATE),
               Input("p5xx_tso", InputRole.STRUCTURAL), Input("ad2x", InputRole.STRUCTURAL),
               Input("pcr_polymerase", InputRole.CATALYST)), (atac_pcr,),
-             geometry=PCRGeometry.exact(
-                 atac_half.chemical_state,
-                 PCRPrimer("P501-Tso", P501_TSO, anneal_nt=len(BEAD_SMART)),
-                 PCRPrimer("Ad2.1_TAAGGCGA", AD2_1, anneal_nt=len(nx.S7) + 6),
-                 statement="The Supplementary Table 4 primers land on the SMART and Nextera "
-                 "ends of the retained chromatin preamplification product. Their sequencing "
-                 "adapter and index tails enter with this PCR."))
+             geometry=atac_index_geometry)
     add_input("page_gel", "PAGE gel for selection of 225–1000 bp DNA", MaterialKind.SELECTION)
-    atac_slice = mol("atac_slice", "Excised chromatin library band", ATAC)
+    atac_slice = mol("atac_slice", "Excised chromatin library band", atac_pcr.state)
     atac_off = mol("atac_out_of_range", "chromatin amplicons outside 225–1000 bp",
                    kind=MaterialKind.WASTE)
     add_step("size_atac", "Excise 225–1000 bp from PAGE gel", StepKind.SELECTION,
@@ -557,7 +579,7 @@ def protocol_graph() -> ProtocolGraph:
 
     add_input("atac_column", "Column purification of the excised chromatin library",
               MaterialKind.SELECTION)
-    atac_library = mol("atac_library", "Column-purified SNARE-seq accessibility library", ATAC,
+    atac_library = mol("atac_library", "Column-purified SNARE-seq accessibility library", atac_slice.state,
                        MaterialKind.LIBRARY)
     atac_column_waste = mol("atac_column_waste", "Unretained column workup fraction",
                             kind=MaterialKind.WASTE)
@@ -585,7 +607,7 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.CONDITION, source=sequencing_source)
     rna_loaded = mol("rna_hiseq_input", "SNARE cDNA library presented for HiSeq acquisition", RNA,
                       MaterialKind.LIBRARY)
-    atac_loaded = mol("atac_hiseq_input", "SNARE chromatin library presented for HiSeq acquisition", ATAC,
+    atac_loaded = mol("atac_hiseq_input", "SNARE chromatin library presented for HiSeq acquisition", atac_library.state,
                        MaterialKind.LIBRARY)
     for prefix, stock, loaded in (("rna", purified_rna, rna_loaded), ("atac", atac_library, atac_loaded)):
         graph.react(prefix + "_prepare_hiseq", "Present this library for its HiSeq acquisition",

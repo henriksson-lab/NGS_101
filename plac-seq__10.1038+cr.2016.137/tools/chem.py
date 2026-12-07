@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from restriction import Digest, MBOI
 from pcr import PCRGeometry
-from protocol_model import molecule, role
+from protocol_model import Drawing, molecule, role
 from protocol_graph import SequencingPlan
 from protocol_graph import Disposition
 from protocol_graph import InputRole
@@ -281,8 +281,24 @@ def _local_graph(d, final, primers):
     forward = graph.input("library_forward", "delegated in situ Hi-C forward PCR primer (identity unresolved)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "delegated in situ Hi-C reverse PCR primer (identity unresolved)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "library PCR polymerase (identity unresolved in inspected Data S1)", MaterialKind.CATALYST)
+    original_contact = washed_contacts.state.strands["top"].segs
+    left, *_, right = final
+    contact_names = {part.name for part in CONTACT}
+    copied_parts = [
+        replace(part, name="copied junction " + part.name.split(" biotin")[0], tag=None)
+        if "biotin" in part.name else part
+        for part in original_contact if part.name in contact_names
+    ]
+    copied_contact = Scene.duplex(
+        [left, *copied_parts, right], on="left fill prefix",
+        unpaired=(left.name + "'", right.name + "'"),
+        label="INFERRED — soluble copies of the junction without the original biotin labels",
+    )
+    copied_contact.junction("top", "left fill suffix", "right fill prefix",
+                            "Copied proximity-ligation junction")
+    mixture = Drawing(tuple((*washed_contacts.state.rows(), *copied_contact.rows())))
     amplified = graph.product("library_amplified", "PCR mixture with amplified contacts and T1 beads",
-                              MaterialKind.MOLECULAR, state=final)
+                              MaterialKind.MOLECULAR, state=mixture)
     graph.react("library_pcr", "Amplify PLAC-seq contacts with a qPCR-chosen minimal cycle number", StepKind.PCR,
                 ((washed_contacts, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
@@ -298,7 +314,7 @@ def _local_graph(d, final, primers):
                 StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (dilute_condition, InputRole.CONDITION)),
                 (diluted,), changes_molecule=False, source=cleanup_source)
     supernatant = graph.product("amplicon_solution", "Amplified contacts transferred from the T1 beads",
-                                MaterialKind.MOLECULAR, state=diluted.state)
+                                MaterialKind.MOLECULAR, state=copied_contact)
     spent_t1 = graph.product("spent_t1", "T1 beads separated after amplification", MaterialKind.WASTE)
     graph.react("remove_t1", "Separate T1 beads and collect the PCR solution", StepKind.CLEANUP,
                 ((diluted, InputRole.TEMPLATE),), (supernatant, spent_t1),

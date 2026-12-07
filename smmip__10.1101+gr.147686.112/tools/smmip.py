@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
+from dataclasses import replace
 from chemdraw import Construct, Row, Scene, Segment, circle_rows, feature
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
@@ -121,11 +122,11 @@ def protocol_graph():
  graph.react("gap_fill","Copy the 112-nt genomic target gap (combined gap-fill/ligation mix, 56°C 60 min then 72°C 20 min)",StepKind.EXTENSION,((hybrid,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
  ligase=graph.input("circle_ligase","Ampligase thermostable DNA ligase (5 U) with NAD+",MaterialKind.CATALYST)
  circle=graph.product("circle","closed smMIP capture circle",MaterialKind.MOLECULAR,
-                      state=tuple(smmip_rows()),chemical_state=capture_circle())
+                      state=tuple(smmip_rows()),chemical_state=circularize_ssdna(filled.chemical_state, five_prime_phosphate=True))
  graph.react("circularize","Seal the copied gap to close the probe",StepKind.CIRCULARIZATION,((filled,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known("gap-sealing probe closure",statement="DNA ligase seals the copied target gap between the smMIP probe arms."),relations=(MolecularRelation.CIRCLE_CLOSURE,))
  exonuclease=graph.input("exonuclease","Exonuclease I (20 U) + Exonuclease III (100 U)",MaterialKind.CATALYST)
  selected=graph.product("selected","exonuclease-resistant closed smMIP circles",MaterialKind.MOLECULAR,
-                        state=tuple(smmip_rows()),chemical_state=capture_circle())
+                        state=circle.state,chemical_state=circle.chemical_state)
  graph.react("digest_linear","Digest uncircularized probe and genomic DNA (37°C 45 min; 80°C 20 min inactivation)",StepKind.DIGESTION,((circle,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),(selected,))
  pcr_template=graph.product("selected_pcr_template","One production aliquot of the circle-enriched capture reaction",
                             MaterialKind.MOLECULAR,state=selected.state,chemical_state=selected.chemical_state)
@@ -151,7 +152,16 @@ def protocol_graph():
  pcr_water = graph.input("capture_pcr_water", "Nuclease-free water to the reported final volume",
                          MaterialKind.CONDITION, source=pcr_source)
  graph.declare_reviewed_scope((pcr_buffer.id, pcr_dye.id, pcr_dntps.id, pcr_water.id), pcr_source)
- amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ captured = {part.name: part for part in pcr_template.chemical_state.linear}
+ representative = Construct(
+     (*FINAL_LIBRARY.segments[:2],
+      captured["extension targeting arm"],
+      replace(captured["copied target gap"], name="captured target"),
+      captured["ligation targeting arm"],
+      captured["12-nt molecular tag"],
+      *FINAL_LIBRARY.segments[-3:]),
+     name=FINAL_LIBRARY.name)
+ amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",MaterialKind.MOLECULAR,state=representative)
  graph.react("amplify","Amplify one aliquot of the captured circles (50 µL reaction, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((pcr_template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
      (pcr_buffer,InputRole.CONDITION),(pcr_dye,InputRole.STRUCTURAL),
      (pcr_dntps,InputRole.STRUCTURAL),(pcr_water,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
@@ -159,7 +169,7 @@ def protocol_graph():
      reason="PCR starts from the exonuclease-resistant single-stranded capture circle. "
             "Hiatt et al. Methods assigns common oligos to Table S9, whose original primer sites are unresolved."))
  beads=graph.input("ampure_1p8x","Ampure XP beads, 1.8×",MaterialKind.SELECTION)
- purified=graph.product("purified","purified per-sample smMIP PCR product",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ purified=graph.product("purified","purified per-sample smMIP PCR product",MaterialKind.MOLECULAR,state=amplified.state)
  bead_waste=graph.product("ampure_1p8x_waste","bead supernatant and washes",MaterialKind.WASTE)
  graph.react("purify","Purify each PCR product with 1.8× Ampure XP",StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,bead_waste))
  graph.discard(bead_waste,"supernatant and ethanol washes removed")
@@ -176,7 +186,7 @@ def protocol_graph():
   qc_contributions.append((qc, InputRole.TEMPLATE))
   retained_contributions.append((retained, InputRole.TEMPLATE))
  qc_pool = graph.product("miseq_pool", "Equivolume unselected pool of all 55 samples",
-                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                         MaterialKind.MOLECULAR, state=qc_contributions[0][0].state)
  graph.react("pool_miseq_qc", "Pool analytical aliquots before size selection", StepKind.POOL,
              tuple(qc_contributions), (qc_pool,), changes_molecule=False)
  run = graph.input("miseq_qc_run", "MiSeq QC with two 152-base mates and an 8-base index",
@@ -190,29 +200,29 @@ def protocol_graph():
              changes_molecule=False, source="Hiatt et al. 2013, Sequencing and primary analysis")
  graph.mark_terminal(Terminal(assayed.id, Disposition.QC,
                              "Equal-volume MiSeq aliquots do not enter the HiSeq production pool."))
- pool=graph.product("purified_pool","Pool of separately purified PCR products",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ pool=graph.product("purified_pool","Pool of separately purified PCR products",MaterialKind.MOLECULAR,state=retained_contributions[0][0].state)
  graph.react("pool_samples","Repool retained sample stocks using the initial MiSeq data",StepKind.POOL,
              (*retained_contributions, (decision, InputRole.CONDITION)), (pool,), changes_molecule=False)
  gel=graph.input("page_gel","6% polyacrylamide TBE gel and SYBR Gold",MaterialKind.SELECTION)
- band=graph.product("excised_band","Excised capture-product band",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ band=graph.product("excised_band","Excised capture-product band",MaterialKind.MOLECULAR,state=pool.state)
  artifact=graph.product("low_mw_artifact","Low-molecular-weight PCR artifact left in the gel",MaterialKind.WASTE)
  graph.react("size_select","Excise the approximately 280 bp capture-product band",StepKind.SELECTION,
              ((pool,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(band,artifact),changes_molecule=False)
  graph.discard(artifact,"Outside the excised band.")
  soak=graph.input("band_elution_buffer","Tris-EDTA gel soak",MaterialKind.CONDITION)
- eluate=graph.product("gel_eluate","DNA released from the crushed gel",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ eluate=graph.product("gel_eluate","DNA released from the crushed gel",MaterialKind.MOLECULAR,state=band.state)
  residue=graph.product("gel_residue","Unretained gel matrix",MaterialKind.WASTE)
  graph.react("elute_band","Crush and soak the excised gel",StepKind.EXTRACTION,
              ((band,InputRole.TEMPLATE),(soak,InputRole.CONDITION)),(eluate,residue),changes_molecule=False)
  graph.discard(residue,"Excluded from the recovered supernatant.")
  recovery=graph.input("recovery_beads","AMPure XP and PEG bead-binding buffer",MaterialKind.SELECTION)
- library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=eluate.state)
  waste=graph.product("gel_recovery_waste","Removed bead recovery fractions",MaterialKind.WASTE)
  graph.react("recover_band_dna","Recover library DNA from the gel eluate on beads",StepKind.CLEANUP,
              ((eluate,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),(library,waste),
              changes_molecule=False)
  graph.discard(waste,"Excluded from the recovered DNA.")
- graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
+ graph.sequence(library,SequencingPlan(library=library.state,primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
                 read_lengths={"Read 1":101,"Index 1 (i7)":8,"Read 2":101},
                 read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex", "Read 2": "extract_then_include"}))
  graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","allocate_pcr_template","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","other_purified_samples","allocate_selected","allocate_peers","miseq_selected","miseq_peers",

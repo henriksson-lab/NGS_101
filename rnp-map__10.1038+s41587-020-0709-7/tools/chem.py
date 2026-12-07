@@ -136,11 +136,14 @@ def protocol_graph():
     graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture; extent of fill-in outside this view",
                 StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents, (initial_hold, InputRole.CONDITION)),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=SOURCE)
-    indexed_duplex = Scene.duplex([
-        mosaic_end,
-        Segment("Native cDNA duplex interval", "XXXXXXXX", placeholder=True),
-    ], label="INFERRED — regional library duplex")
-    indexed_duplex.note("top", "The opposite end and complete index assignment remain open.")
+    _, retained_mosaic_end, intervening_cdna = extended.state.strands["transferred"].segs
+    indexed_duplex = Scene.duplex(
+        [retained_mosaic_end, intervening_cdna],
+        unpaired=(intervening_cdna.name + "'",),
+        label="INFERRED — the retained transferred end after local copying",
+    )
+    indexed_duplex.note("top", "The retained mosaic end stays on the modeled cDNA class. "
+                        "Adjacent cDNA, the opposing end and the index assignment remain open.")
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
                               MaterialKind.MOLECULAR, state=indexed_duplex, inferred=True)
     graph.react("pcr", "INFERRED — regional duplex from PCR in the same reaction mixture",

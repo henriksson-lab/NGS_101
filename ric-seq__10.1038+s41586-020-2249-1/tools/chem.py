@@ -6,25 +6,40 @@ from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
+import illumina as il
 import seqprimers as sp
 TITLE='RIC-seq — RNA in situ conformation sequencing'
 SOURCE='Cai et al., Nature(2020), <a href="https://doi.org/10.1038/s41586-020-2249-1">doi:10.1038/s41586-020-2249-1</a>; original Methods2067–2195, published SupplementaryTable9, GEO GSM3629915.'
 NOTES='01_ric_seq.html'
 SUMMARY='Formaldehyde-fixed RNP neighbourhoods undergo MNase/FastAP/pCp–biotin/FastAP/PNK preparation, proximity ligation, labelled-RNA enrichment and dUTP strand-specific library preparation.'
-CAVEAT='Selected rRNA-depleted2020 route; totalRNA without depletion is a separate source option. Biotin selection retains both chimeras and labelled singletons, not only contacts.2021 PEI adapter sequences are not substituted. Complete2020 Y-adapter/PCR geometry and read/index acquisition remain unassigned; Table9 preserves its7 eight-base and5 six-base index members.'
+CAVEAT='Selected rRNA-depleted2020 route; totalRNA without depletion is a separate source option. Biotin selection retains both chimeras and labelled singletons, not only contacts.2021 PEI adapter sequences are not substituted. Successful PCR products carry the source primer-derived ends; initial Y-adapter occupancy and read/index acquisition remain unassigned. Table 9 preserves its7 eight-base and5 six-base index members.'
 PE1='AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 INDEXES=('AACGTGAT','ACAGGAGC','ACCGAGCT','ACCTTGAA','ACACATCG','ACGCCTAA','ACTGGTCA','CGAAAC','GATCTG','TTGACT','GGAACT','TGACAT')
 INDEX_FEATURE=feature('ric_sample','sample_index','whitelist',whitelist='2020Table9 indexprimers1–12;7x8nt/5x6nt;selectedmemberunassigned')
-def reverse_primer(index):return Construct([Segment('P7',il.P7),Segment('source index',index,feature=INDEX_FEATURE),Segment('source reverse annealing arm','GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')],name='2020 index primer'+str(INDEXES.index(index)+1))
-import illumina as il
-FINAL_LIBRARY=Construct([Segment('source PE1 PCR end',PE1),role('RNA-derived DNA; chimera or singleton'),role('opposite2020 PCR end; index member/orientation unassigned',molecular_feature=INDEX_FEATURE)],name='RIC-seq2020 source-limited strand-specific library')
+REVERSE_ARM = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+
+def reverse_primer(index):
+    return Construct([
+        Segment("P7", il.P7),
+        Segment("source index", index, feature=INDEX_FEATURE),
+        Segment("source reverse annealing arm", REVERSE_ARM),
+    ], name=f"2020 index primer {INDEXES.index(index) + 1}")
+
+FINAL_LIBRARY = Construct([
+    Segment("PE1.0-derived PCR end", PE1, inferred=True),
+    role("RNA-derived DNA; chimera or singleton"),
+    Segment("Index-primer common arm, reverse complement", revcomp(REVERSE_ARM), inferred=True),
+    role("Selected six- or eight-base index complement; member unassigned",
+         molecular_feature=INDEX_FEATURE),
+    Segment("P7 reverse complement", il.P7_RC, inferred=True),
+], name="RIC-seq 2020 successful PCR product class")
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_ENDING='2020 source HiSeqXTen paired-end; biological read lengths and index acquisition remain unassigned.'
 SEQUENCING_INTRO=SEQUENCING_ENDING
 SEQUENCING_UNAVAILABLE='Native2020 Y-adapter/strand occupancy and exact sequencing-primer sites are not reconstructed.'
 READ_SPECS=(sp.read_spec('Read 1',None,'RNA-derived sequence; exact primer geometry unassigned','include'),sp.read_spec('Read 2',None,'opposite end; exact primer geometry unassigned','include'),sp.read_spec('Index 1 (i7)',None,'selected6/8nt physical index family; acquired cycles unassigned','undetermined'))
-FINAL_CAPTION='RNA-derived duplex PCR products; source-known PCR oligos do not supply the unknown pre-PCR Y-adapter geometry.'
+FINAL_CAPTION='INFERRED — the successful duplex class incorporates the PE1.0 and index-primer ends. The member, initial Y-adapter contacts and read cycle counts remain open.'
 def oligos():return (oligo('2020Table9 PE1.0',[Segment('PE1.0',PE1)]),*(oligo(x.name,list(x)) for x in map(reverse_primer,INDEXES)))
 def rnp_scene(stage='native'):
  sc=Scene()

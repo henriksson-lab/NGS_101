@@ -148,3 +148,16 @@ degrading the marked second strand. The TT-seq model shows this as a separate
 inferred molecular step. The historical Ovation fill-in enzyme, copied bases
 and exact ligation contacts remain open.
 [NuGEN patent application, Example 4](https://patents.google.com/patent/US20150299767A1/en)
+
+After the kit-family depletion steps, the eligible PCR class retains
+the previously modeled adaptor-bearing cDNA. That material continues
+through quantification and acquisition. The full Illumina layout is
+an independent reference, with native primer contacts and the precise
+copied sequence still unassigned.
+
+The extraction shows a 21-base internal RNA window from the unlabelled
+ERCC-00145 spike-in. The provider ERCC92 FASTA record DQ875386 and the
+reverse primer for Spike 5 in Michel's Table 6 agree on this interval.
+The displayed control is a physically added RNA population. Its ends
+and recovery remain unassigned.
+[ERCC92 FASTA mirror](https://github.com/DeplanckeLab/SmartSeq2/blob/master/ERCC92.fa) · [Michel thesis](https://edoc.ub.uni-muenchen.de/19932/13/Michel_Margaux.pdf)

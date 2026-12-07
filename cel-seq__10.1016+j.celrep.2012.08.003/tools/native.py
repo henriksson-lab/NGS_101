@@ -150,8 +150,18 @@ def rt2_state(primed):
 
 def amplified_state(rt_reaction):
  sc = Scene()
- add_duplex(sc, "expected PCR daughter", list(FINAL_LIBRARY),
-            "Expected two-primer amplified library; native precursor geometry unassigned")
+ copy = rt_reaction.strands["second RT cDNA"]
+ interior = rc_parts(copy.segs[1:-2])
+ anchor = next(index for index, part in enumerate(interior)
+               if part.name.startswith("Copied V anchor"))
+ source_anchor = next(part for part in copy.segs if part.name == "Copied V anchor")
+ interior[anchor] = replace(source_anchor, name="source V anchor",
+                            top=source_anchor.bottom, bottom=source_anchor.top,
+                            note="The inferred PCR daughter retains the source V anchor.")
+ add_duplex(sc, "expected PCR daughter",
+            [*FINAL_LIBRARY.segments[:2], *interior, FINAL_LIBRARY.segments[-1]],
+            "Expected two-primer amplified library retaining the RTP-derived barcode, "
+            "oligo(dT), anchor and insert; native primer footprints unassigned")
  for key in ("second RT cDNA", "RNA template", "other populations"):
   strand = rt_reaction.strands[key]
   sc.strand(key, strand.segs, mod5=strand.mod5, mod3=strand.mod3,

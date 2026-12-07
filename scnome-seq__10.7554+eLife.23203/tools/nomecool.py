@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
@@ -283,7 +283,9 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     (inner_clean, inner_waste), source=PICO_AUTHORITY)
         graph.discard(inner_waste, "The recovered LibraryAmp products carry forward.")
         forward = graph.input("forward_p5", "Published forward_p5 primer", MaterialKind.OLIGO,
-                              state=Construct([seg("forward_p5", FORWARD_P5)]),
+                              state=Construct([seg("P5", FORWARD_P5[:len(il.P5)], "p5"),
+                                               seg("Read 1 remainder", FORWARD_P5[len(il.P5):], "r1")],
+                                              name="forward_p5"),
                               source=source + " (Supplementary file 1, Supplemental Table 2, forward_p5)")
         reverse = graph.input("indexed_p7", "Published INDEX16 reverse primer for GM_3", MaterialKind.OLIGO,
                               state=Construct([
@@ -348,10 +350,14 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     if protocol == SCNOME:
         # These are the molecular contributions of the actual production primer and
         # retained LibraryAmp material. The two unresolved kit-to-insert intervals stay explicit.
-        sample_index = next(segment.top for segment in reverse.state if segment.feature is not None)
         _, inherited_insert, _ = pcr_template.state.strands["top"].segs
-        final = nome_library(index_in_primer=sample_index, junction="XXX...XXX",
-                             insert=inherited_insert)
+        reference = nome_library(junction="XXX...XXX", insert=inherited_insert)
+        final = Construct([
+            *forward.state.segments,
+            *reference.slice("kit remnant", "kit remnant'"),
+            *complement_segments(reverse.state.segments),
+        ], name=reference.name)
+        _validate(final)
         graph_state = Scene.duplex(list(final), label="GM_3 indexed example")
     else:
         final = library(protocol)

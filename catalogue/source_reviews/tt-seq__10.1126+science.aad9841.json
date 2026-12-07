@@ -332,6 +332,18 @@
       "deferred": [
         "The broad patent scope cannot select the physical donor or reactive termini for the study-era kit."
       ]
+    },
+    {
+      "round": "11920",
+      "reviewer": "audit_11920_rna_control",
+      "date": "2026-12-07",
+      "scope": "Verify a physically added extraction control and separate the full library comparison from native reaction states.",
+      "documents": 3,
+      "locations": "Schwalb Supplementary Methods pp. 1–2; provider ERCC92.fa mirrored in DeplanckeLab SmartSeq2 (ERCC-00145 DQ875386); Michel 2016 thesis Tables 5–6 Spike 5.",
+      "findings": "The study prepares this unlabelled control by IVT. The independently printed Spike 5 reverse primer maps to the 21-base internal transcript interval modeled in extraction. The full standalone Illumina reference is separate from the kit-family PCR reaction state.",
+      "deferred": [
+        "Native Ovation adapter and primer orders, exact contacts, control ends, and later recovery remain unassigned."
+      ]
     }
   ],
   "pending_sources": [],

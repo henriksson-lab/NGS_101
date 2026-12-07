@@ -14,7 +14,7 @@ from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       complement_segments, feature, oligo, revcomp)
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -417,8 +417,16 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_tagmentation", tagmentation_input.id), detailed)
     transposome=graph.input("transposome","Nextera XT Amplicon Tagment Mix",MaterialKind.ADAPTER,source=detailed)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    tagged=graph.product("tagged","tagmented cDNA population; native ends unassigned",MaterialKind.MOLECULAR,
-        state=molecule("actual pre-index tagmented population",(role("tagmented cDNA with possible B-handle retention; native end geometry unassigned"),)))
+    sense_strand = tagmentation_input.state.strands["bottom"].segs
+    transcript_start = next(i for i, part in enumerate(sense_strand)
+                            if "variable transcript-derived cDNA" in part.name)
+    tagged_state = Scene()
+    tagged_state.strand("b_retaining", [
+        role("new tagmentation end; exact insertion site unassigned"),
+        *sense_strand[transcript_start:],
+    ], label="INFERRED eligible fragment class retaining the B handle")
+    tagged=graph.product("tagged","tagmented cDNA population with a B-retaining fragment class",
+                         MaterialKind.MOLECULAR,state=tagged_state,inferred=True)
     off=graph.product("tagment_other","candidate fragments lacking the B handle",MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment the amplified cDNA",StepKind.TAGMENTATION,
         ((tagmentation_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off),source=detailed)
@@ -442,10 +450,20 @@ def protocol_graph():
                                      Segment("P7-701 remainder", P7_701[len(il.P7)+len(I7_701):])],
                                     name="P7-701"), source=detailed)
     ipol=graph.input("index_polymerase","PCR master mix,12cycles per2021step65",MaterialKind.CATALYST)
-    raw=graph.product("index_pcr_product","2021 primer-derived indexed mRNA library",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    b_contact = StrandPCRGeometry(
+        neutralized.state,
+        (PCRStrandContact("b_retaining", ip7.id, ip7.state, len(B_PCR_HANDLE)),),
+        "Table S2 P7-701 pairs to the copied Barcode B handle on the retained eligible fragment. "
+        "The opposite Tn5-side contact and full native first-cycle duplex remain open.")
+    indexed = Construct([
+        *FINAL_LIBRARY.slice("P5", "left mosaic end"),
+        *neutralized.state.strands["b_retaining"].segs[1:],
+        *FINAL_LIBRARY.slice("right mosaic end reverse complement", "P7 reverse complement"),
+    ], name=FINAL_LIBRARY.name)
+    raw=graph.product("index_pcr_product","2021 primer-derived indexed mRNA library",MaterialKind.MOLECULAR,state=indexed)
     graph.react("index_pcr","2021 reference — amplify with P5/P7-701",StepKind.PCR,
         ((neutralized,InputRole.TEMPLATE),(ip5,InputRole.STRUCTURAL),(ip7,InputRole.STRUCTURAL),(ipol,InputRole.CATALYST)),(raw,),
-        geometry=PCRGeometry.unavailable(neutralized.state, reason="Steps 63–65 transfer the neutralized tagmented cDNA into PCR. The published primer orders do not map the first-cycle ends of its retained fragments."),source=detailed)
+        geometry=b_contact,source=detailed)
     final_beads=graph.input("final_beads","2021 step66:0.7×KAPA Pure cleanup",MaterialKind.SELECTION)
     final=graph.product("library","purified2021 reference mRNA sequencing library",MaterialKind.LIBRARY,state=raw.state)
     final_waste=graph.product("final_waste","0.7×supernatant and ethanol wash material",MaterialKind.WASTE)
@@ -454,7 +472,7 @@ def protocol_graph():
     graph.discard(final_waste,"2021step66 follows physical supernatant/wash removals")
     read_stock, final_qc = allocate_size_qc("indexed_size_qc", final, "Indexed library retained for sequencing")
     graph.mark_terminal(Terminal(final_qc.id, Disposition.QC, "Sizing and concentration result for sequencing."))
-    graph.sequence(read_stock,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
+    graph.sequence(read_stock,SequencingPlan(library=final.state,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
         limitation="Geometry-only2021 TableS2 endpoint reference; acquired reads/cycles unassigned. Published2020PE100/100 remains a separate historical narrative, not a run declaration for this later implementation. Exact2020oligo-table identity unresolved."))
     graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","prepare_b_oligo","prepared_b_oligo","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","copy_tso_end","copy_b_end","preamp_on_beads","magnet","remove_dynabeads","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)
     return graph.require_publishable()

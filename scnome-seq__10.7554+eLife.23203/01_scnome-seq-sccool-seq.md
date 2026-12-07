@@ -375,3 +375,8 @@ The scNOMe-seq Methods specify a 1:2 dilution of the PrepAmp random primer and t
 ### From paired acquisition to individual-read alignment
 
 The defining paper, Read processing and alignment, treats both acquired mates as individual reads for mapping. After trimming and the length filter, Bismark aligns them to hg38 in non-directional mode. Duplicate sequences are removed after mapping. This applies to the scNOMe-seq branch. [Published Methods](https://elifesciences.org/articles/23203)
+
+For the selected GM_3 library, the indexed product now uses the ordered
+forward_p5 primer and the complement of the ordered INDEX16 primer. It
+carries the same represented insert through cleanup and the pool size
+gate. The commercial Pico primer footprints remain unassigned.

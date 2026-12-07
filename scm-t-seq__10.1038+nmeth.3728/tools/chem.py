@@ -50,19 +50,20 @@ def capture_primer():
     return sc
 
 
-def rna_state(switched=False,amplified=False):
-    sc=Scene()
-    if amplified:
-        body = [Segment('amplified cDNA', 'N' * 26, placeholder=True,
-                        note='Schematic width; native end-copy extent remains unassigned')]
-        sc = Scene.duplex(body, label='INFERRED representative amplified cDNA duplex')
-    else:
-        parts=[Segment('capture-derived SMART handle',SMART_HANDLE),Segment('capture linker',CAPTURE_LINKER),Segment('dT30VN','T'*30+'VN',placeholder=True),role('antisense transcript cDNA')]
-        if switched:parts.append(role('copied G&T TSO boundary; native extension extent unassigned',inferred=True))
-        sc.strand('cDNA',parts,label='single-strand cDNA; complete first-copy geometry unassigned',mod5='biotin-triethyleneglycol')
-    sc.strand('RNA',[role('independent RNA template population; later recovery/degradation unassigned')])
+def rna_state(switched=False):
+    sc = Scene()
+    parts = [
+        Segment('capture-derived SMART handle', SMART_HANDLE),
+        Segment('capture linker', CAPTURE_LINKER),
+        Segment('dT30VN', 'T' * 30 + 'VN', placeholder=True),
+        role('antisense transcript cDNA'),
+    ]
+    if switched:
+        parts.append(role('copied G&T TSO boundary; native extension extent unassigned', inferred=True))
+    sc.strand('cDNA', parts, label='single-strand cDNA; complete first-copy geometry unassigned',
+              mod5='biotin-triethyleneglycol')
+    sc.strand('RNA', [role('independent RNA template population; later recovery/degradation unassigned')])
     return sc
-
 
 def ispcr_reference(switched, tso, primer):
     """Check both ISPCR contacts on the conditional full-copy lineage."""
@@ -77,7 +78,7 @@ def ispcr_reference(switched, tso, primer):
     first_copy = first.product('Conditional first ISPCR copy')
     second = PrimerExtension(first_copy, primer, len(primer),
                              'The same ISPCR species primes the copied capture handle.')
-    return [*first.rows(), *second.rows()]
+    return first, second
 
 
 def first_dna_copies():
@@ -155,14 +156,22 @@ def protocol_graph():
         rna_state()))
     ispcr=g.input('ispcr','G&T2015 ISPCR species; two complete native sites are not assumed on ss input',MaterialKind.OLIGO,state=Construct([Segment('2015 ISPCR primer', ISPCR)], name='G&T2015 ISPCR'))
     pol=g.input('rna_preamplification_polymerase','G&T2015 KAPAHiFi reference; individual2016 cycle choice unassigned',MaterialKind.CATALYST)
-    preamp=g.product('rna_preamp','amplified full-length cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True,True))
+    first_copy, reciprocal_copy = ispcr_reference(switched.state, tso.state, ispcr.state)
+    indexed_boundary = reciprocal_copy.product('Conditional full-switch ISPCR product')
+    preamp_view = Scene.duplex(
+        list(indexed_boundary), label='INFERRED — eligible full-switch cDNA copies after ISPCR',
+        unpaired=tuple(part.name + "'" for part in indexed_boundary if part.is_role_token()),
+    )
+    preamp_view.strand('carried RNA', [role('Possible co-carried original RNA and other material')])
+    preamp=g.product('rna_preamp','amplified full-length cDNA mixture',
+                     MaterialKind.MOLECULAR,state=preamp_view,inferred=True)
     g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='A single-stranded cDNA mixture enters one-species ISPCR. The copied TSO extent and native first-cycle sites remain unresolved.'))
     g.annotate(DetailView(
         'rna_preamp_pcr', 'INFERRED — reciprocal ISPCR contacts on a complete-switch reference',
         'The first ISPCR extension requires a complete copy of the TSO handle. '
         'Its product presents the reciprocal site from the capture primer. The actual copied '
         'extent and native PCR geometry remain unresolved.',
-        ispcr_reference(switched.state, tso.state, ispcr.state),
+        [*first_copy.rows(), *reciprocal_copy.rows()],
     ))
     preamp=cleanup(g,'rna_preamp_cleanup',preamp,'G&T2015 reference1:1AMPure recovery; exact2016 elution choice unassigned')
     trans=g.input('xt_transposome','historical NexteraXT native loaded adapters; strands/gaps unassigned',MaterialKind.ADAPTER)

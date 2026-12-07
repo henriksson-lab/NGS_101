@@ -74,3 +74,10 @@ The 2021 Table S2 P5 and P7-701 primers carry the same structured
 index features as the representative indexed product and recovered
 library. P7-701 appears in reverse complement on the product strand.
 The native pre-PCR tagmentation contacts remain unassigned.
+
+In the 2021 implementation, an eligible tagmented fragment retains the
+Barcode B handle and the A/B address from the copied cDNA. The P7-701
+contact is checked on that retained strand after neutralization. The indexed
+reference reuses the tracked interval and follows it through cleanup into
+sequencing. The opposite Tn5-side contact and full native first-cycle duplex
+remain unresolved.

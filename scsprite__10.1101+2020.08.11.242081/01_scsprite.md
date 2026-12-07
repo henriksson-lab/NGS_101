@@ -193,3 +193,10 @@ The published scSPRITE Library preparation Methods (PMC11588347 JATS line 189) s
 
 
 Library preparation now shows transfer of the reversal liquid from magnet-held beads, a separate water rinse, and recombination of liquids from the same tube before column purification. The recovered material retains the six-tag DNA class with its unresolved terminal junction.
+
+The practical PCR product view separates a representative six-tag
+duplex from original template and off-size classes. The 300–1,000 bp
+gel selection carries the representative duplex into the column eluate,
+QC transfer and sequencing input. The older SPRITE primer check remains
+a conditional comparison while the study-specific index-PCR sites and
+individual molecular recoveries are unresolved.

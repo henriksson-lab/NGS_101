@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -314,10 +314,16 @@ def protocol_graph():
  other = g.product('pcr_other', 'Other master mix components', K.MOLECULAR)
  g.react('pcr_components', 'Identify the co-present master mix components', S.GENERIC,
          ((mix, R.TEMPLATE),), (mixed_f, mixed_r, enzyme, nt, other), changes_molecule=False)
- b.op('index_pcr','Source4–6cycles finalindexPCR',S.PCR,((mixed_f,R.STRUCTURAL),(mixed_r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
+ # Primer bodies become product ends in the successful double-sided PCR class.
+ indexed_ends = Construct([
+  *[replace(part, inferred=True) for part in mixed_f.state.strands['Universal'].segs],
+  Segment('Converted genomic library core', '[converted genomic DNA; internal geometry open]', placeholder=True),
+  *[replace(part, inferred=True) for part in complement_segments(mixed_r.state.strands['P7 index primer'].segs)],
+ ], name='INFERRED — successful PCR class carrying both source primer-derived ends')
+ b.op('index_pcr','INFERRED product ends — final index PCR, 4–6 cycles',S.PCR,((mixed_f,R.STRUCTURAL),(mixed_r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),state=indexed_ends,geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
  b.clean('final_clean','Source1.8xAMPure,20ulwater')
  b.select('loading','Actual selected library contribution toMGISEQ2000 orNovaSeq; loadingvolume/pooling scheduleunassigned')
- library=g.product('library','Actual source selected PCR-DNA sequencing library; whole occupied constructs unassembled',K.LIBRARY,chemical_state={'source_processing_umi':feature('simple.umi','umi','random',note='Published processing defines first10basesRead2 asUMI; physicalinstallation/wholemember/primerlanding unassembled, notasserted specificallytoR02inthisselectedinventory')})
+ library=g.product('library','Actual source selected PCR-DNA sequencing library; whole occupied constructs unassembled',K.LIBRARY,state=b.x.state,chemical_state={'source_processing_umi':feature('simple.umi','umi','random',note='Published processing defines first10basesRead2 asUMI; physicalinstallation/wholemember/primerlanding unassembled, notasserted specificallytoR02inthisselectedinventory')})
  g.react('readiness','Library readiness interface after actual sourcePCR/cleanup, nota new molecular transformation',S.GENERIC,((b.x,R.TEMPLATE),),(library,),changes_molecule=False)
  g.sequence(library,SequencingPlan(acquisition='unspecified',limitation='Published MGI200+6+100 orNovaSeq150+8+8+150. Exactrun/samplechoice, primerlandings, indexvalues andNovaSeqIndex2content unassigned; no computedreadmask.'))
  g.declare_reviewed_scope(BIO_SCOPE,AUTHORITY);g.declare_reviewed_scope(BARCODE_SCOPE,AUTHORITY);g.declare_reviewed_scope(FINISH_SCOPE,AUTHORITY)
@@ -374,7 +380,7 @@ def render_page():
  g=protocol_graph();g.require_publishable()
  start='<div class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1><p>Measure 5mC and 5hmC from the same nucleus using combinatorial barcoding and sequential chemical recording.</p>'
  start+=info('Source: <a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, published online9February2024. Published Methods and original SupplementaryTable1 govern this page. The authors’ bench-protocol and GEO alternatives are not substituted.')
- start+=caveat('The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins and the bridge ligation. The selected bridge junction uses a compatible but unknown genomic end. Individual occupied genomic molecules, conversion fractions, complete PCR products and sequencing-primer landings remain open. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays.')
+ start+=caveat('The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins and the bridge ligation. The selected bridge junction uses a compatible but unknown genomic end. The final PCR view shows the source primer-derived ends on a successful product class. Individual occupied genomic molecules, conversion fractions, complete PCR products and sequencing-primer landings remain open. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays.')
  start+='<h2>Preparation</h2>'+table(('Stage','Published route'),(
  ('Barcode nuclei','Fix/isolate nuclei; load12barcoded Tn5stocks; tagment48wells (fourwells/barcode), pool, then perform two ligation-barcode rounds with blocking. Select~2,000nuclei per sublibrary.'),
  ('Tag genomic DNA','ProteinaseK lysis and cleanup; ExonucleaseI workup; denature and ligate the source5′-phosphorylated bridge with a randomN6 capture overhang and3′-amine-blocked partner.'),
