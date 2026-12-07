@@ -5575,3 +5575,10 @@ Review verifier findings against the matched experiment. Use deposited
 sample metadata for the named operations or acquisition it documents.
 Keep exact oligos and the molecular handoff open where the original
 methods or delegated preparation are still needed.
+
+### Checkpoint 10120 connect verified workups to the sequenced material
+
+Check that the stock reaching acquisition comes from the preparation
+reported for that sample or fraction. Trace any separate analytical
+aliquot and its reported measurement. Retain the source gate for open
+molecular identities and uninspected methods revisions.

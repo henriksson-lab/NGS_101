@@ -248,7 +248,20 @@ def protocol_graph():
             note = ('Qualitative library-generation check, not a concentration measurement.'
                     if key == 'library_qpcr' else 'Separate analytical aliquot.')
             graph.mark_terminal(Terminal(measured.id, Disposition.QC, note))
-        graph.sequence(sequencing_stock, SequencingPlan(acquired_roles=('Read 1',),
+        instrument = graph.input(name + '_gaii', 'Illumina Genome Analyzer II, separate lane',
+                                 MaterialKind.CONDITION, source=qc_source)
+        submitted = graph.product(name + '_submitted', f'{label} library at separate-lane loading',
+                                  MaterialKind.LIBRARY, state=sequencing_stock.state)
+        submit = name + '_load_lane'
+        graph.react(submit, f'Load the {label} library into its own flow-cell lane',
+                    StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),
+                                       (instrument, InputRole.CONDITION)), (submitted,),
+                    changes_molecule=False, source=qc_source)
+        graph.declare_reviewed_scope(
+            (name + '_allocate_qc', instrument.id, submit, submitted.id,
+             *(name + '_' + key + suffix for key, _, _ in aliquots
+               for suffix in ('_condition', '_measure'))), qc_source)
+        graph.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
             read_lengths={'Read 1': 36}, limitation='Separate GAII lane for each salt fraction.'))
         graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
                                      "Unallocated balance stays outside the library aliquot."))
@@ -264,7 +277,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_ga_lane"))
+    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_submitted"))
                  for name, _ in FRACTIONS]
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE),

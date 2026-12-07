@@ -490,7 +490,16 @@ def protocol_graph():
         'sequence pairs on the retained conditional library complement, directly beside the '
         'first RNA-derived nucleotide. Occupancy of the native final pool remains open.',
         state=gdna_view.rows()))
-    g.sequence(lib, SequencingPlan(
+    run_source = 'Original GEO GSM612875 and ENA SRX029176, selected run SRR070087'
+    instrument = g.input('genome_analyzer_ii', 'Illumina Genome Analyzer II', K.CONDITION,
+                         source=run_source)
+    submitted = g.product('submitted_library', 'Selected L2 wild-type 3P-seq library at acquisition',
+                          K.LIBRARY, state=lib.state)
+    g.react('submit_library', 'Submit the selected library for single-read acquisition',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
         limitation='Selected original C. elegans L2 wild-type run SRR070087 '
                    '(GSE24924, SRX029176): a single deposited 36-base application read on the Illumina '
@@ -539,7 +548,7 @@ def render_page():
              'The selected original L2 run deposited one 36-base read per spot. '
              'Full PCR and sequencing contacts remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

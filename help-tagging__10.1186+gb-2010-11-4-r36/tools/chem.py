@@ -242,9 +242,10 @@ def graph_for_channel(channel='hpaii'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((ga2x.id, 'identity', lib.id), run_source)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'},
-        limitation='The published analysis initially uses 36-base single-end reads and realigns a '
-                   '27-base subsequence after masking adapter bases. The Methods identify four GA IIx lanes. '
+        read_uses={'Read 1': 'Process a 36-base read initially, then mask detected 3′ adapter bases '
+                             'and realign bases 2–28 with ELAND where applicable.'},
+        limitation='The published 36- and 27-base lengths describe processing. The Methods identify '
+                   'four GA IIx lanes, three for MspI technical replicates. '
                    'Exact instrument cycles, primer contacts and index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Historicalkit/end-repair/T7start/RT/fullPCR/readgeometry andotherSIsections','Definingpublishedmain+SIoligotable read;massivetabledata/otherprimer-validationinventoriesnotcompleteabsenceaudit. NoMSCCrecipeimport/default.'))
     return g

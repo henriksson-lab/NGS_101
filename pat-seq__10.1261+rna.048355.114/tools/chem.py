@@ -429,9 +429,11 @@ def protocol_graph():
                              K.CONDITION, source=facility)
     measured_pool_aliquot = g.product('facility_quantification_sample',
                                       'Assayed material from the cleaned pool', K.QC)
+    concentration = g.product('facility_pool_concentration', 'Facility pool quantification result',
+                              K.CONDITION)
     g.react('measure_cleaned_pool', 'Quantify the cleaned pooled library at the facility',
             S.GENERIC, ((assay, R.TEMPLATE), (facility_assay, R.CONDITION)),
-            (measured_pool_aliquot,), changes_molecule=False, source=facility)
+            (measured_pool_aliquot, concentration), changes_molecule=False, source=facility)
     g.mark_terminal(Terminal(measured_pool_aliquot.id, Disposition.QC,
                              'Analytical material outside the sequenced pool.'))
     sequencing_source = 'Published PAT-seq Methods, PMC4509939, p. 1507'
@@ -440,7 +442,8 @@ def protocol_graph():
     loaded = g.product('sequencing_input', 'Quantified PAT-seq DNA pool submitted to a single lane',
                        K.LIBRARY, state=lib.state, inferred=True)
     g.react('submit_pool', 'Submit the quantified facility pool to the HiSeq 1500',
-            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
+            S.GENERIC, ((lib, R.TEMPLATE), (concentration, R.CONDITION),
+                        (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((instrument.id, 'submit_pool', loaded.id), sequencing_source)
     g.sequence(loaded, SequencingPlan(

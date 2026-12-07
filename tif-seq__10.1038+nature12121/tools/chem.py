@@ -494,6 +494,8 @@ def protocol_graph():
            reagent='Historical Phusion and Illumina library primers', state=pcr_duplex,
            pcr_limit='The retained bead-selected adaptor-ligated DNA is the PCR template. '
                      'The exact kit primer orders and paired sites on that recovered stock remain open.')
+    pcr_source = 'Associated PMC3705217 TIF-Seq method, lines 286–290'
+    g.declare_reviewed_scope(('final_pcr_reagent', 'final_pcr'), pcr_source)
     gel = g.input('library_egel', '2% E-Gel SizeSelect cassette', K.SELECTION)
     selected = g.product('selected_library_band', 'Source approximately 300 bp library fraction',
                          K.MOLECULAR, state=x.state)

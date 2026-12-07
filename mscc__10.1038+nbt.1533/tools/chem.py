@@ -242,8 +242,10 @@ def graph_for_channel(channel='hpaii'):
     g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), run_source)
     g.sequence(lib, SequencingPlan(acquisition='unspecified',
         limitation='Published Illumina Genome Analyzer acquisition includes adapter-derived bases '
-                   'and an 18–19-base genomic tag. The source leaves read cycles, mate structure '
-                   'and exact primer geometry unresolved. Genomic tags are matched after sequencing.'))
+                   'and an 18–19-base genomic tag. The reported MSCC technical replicates used two '
+                   'lanes and one lane, respectively. Tags are matched to candidate human hg18 '
+                   'CCGG tags after sequencing. Read cycles, mate structure and exact primer '
+                   'geometry remain unresolved.'))
     g.add_source_item(SourceItem('pending','Full custom adapter, primer, end and read geometry','Final Methods and selected supplement reviewed. 61MBMSCCdatatablewasnotsequence-scanned;S6headeridentifieddatacolumns,nosequencedisclosureabsenceclaimed. BSPPmethodinsamepaperexcludedfromMSCCrecipe.'))
     return g
 def protocol_graph():return graph_for_channel()

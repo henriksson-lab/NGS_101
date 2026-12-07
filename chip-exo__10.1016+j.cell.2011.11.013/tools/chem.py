@@ -156,6 +156,11 @@ def protocol_graph():
     x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
     x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')
+    g.declare_reviewed_scope(
+        ('polish', a.id, 'p2_ligate', 'lambda', 'lambda_stock',
+         'elute', 'pk', 'pk_stock', 'ethanol', 'ethanol_condition'),
+        ligation_source + ', on-resin and post-elution operation order. '
+        'Exact adapter chemistry and delegated workup details remain open.')
     heat = g.input('denature_stock', 'Source 95 °C denaturation', K.CONDITION)
     denatured = denatured_p2_precursor()
     denatured.strand('companion', [Segment('Co-present DNA strands', '[unassigned]', placeholder=True)],

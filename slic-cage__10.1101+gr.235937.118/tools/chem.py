@@ -347,11 +347,12 @@ def graph_for_cleanup(short_fragments=None):
     platform=g.input('miseq','Illumina MiSeq, selected S. cerevisiae single-end branch',
                      K.CONDITION,source=acquisition_source)
     loaded=g.product('loaded_pool','Individually QC-checked production libraries presented for acquisition',
-                     K.LIBRARY,state=pool.state)
+                     K.LIBRARY, state=pool.state, chemical_state=pool.chemical_state)
     g.react('load_pool','Present the pooled libraries for single-end sequencing',S.GENERIC,
             ((pool,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
             changes_molecule=False,source=acquisition_source)
-    g.declare_reviewed_scope(('miseq','load_pool','loaded_pool'),acquisition_source)
+    g.declare_reviewed_scope((others.id, 'pool', platform.id, 'load_pool', loaded.id),
+                             acquisition_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 50},

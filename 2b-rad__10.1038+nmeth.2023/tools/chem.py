@@ -240,6 +240,9 @@ def protocol_graph():
     g.react('submit_solid', 'Submit the recovered eluate for SOLiD acquisition',
             S.GENERIC, ((kept,R.TEMPLATE),), (submitted,), changes_molecule=False,
             source='Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
+    g.declare_reviewed_scope(
+        ('elute', 'elute_stock', 'collect_eluent', kept.id),
+        'Published 2b-RAD Supplementary Methods, SOLiD preparative PCR and DNA elution, steps 4–7')
     g.declare_reviewed_scope(('submit_solid', submitted.id),
                              'Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
     g.sequence(submitted, SequencingPlan(

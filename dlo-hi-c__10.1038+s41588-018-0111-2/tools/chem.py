@@ -225,6 +225,12 @@ def protocol_graph():
     cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
                K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(x.state,adapters[0].state,adapters[1].state),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
+    g.declare_reviewed_scope(
+        (adapter_stock.id, 'sequencing_adapter_components', 'adapter_ligate'),
+        'Published Supplementary Figure 2b, two-base degenerate adapter-end class and intended ligation')
+    g.declare_reviewed_scope(
+        ('mmei', 'mmei_stock'),
+        'Published Supplementary Figure 3e, MmeI release of the contact fragment')
     x=index_pcr(g,'pcr',y,'Amplify the selected opposite-adapter preparation','SourcePCRreagents/cyclecountunreviewed')
     qc_source = 'Published DLO Hi-C supplement, Table 6, Quality control of final library'
     retained = g.product('early_qc_retained', 'Production library retained for sequencing', K.LIBRARY,

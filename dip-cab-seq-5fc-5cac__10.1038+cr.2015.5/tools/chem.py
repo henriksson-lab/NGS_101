@@ -157,8 +157,20 @@ def graph_for_target(target='5fC'):
     others=g.input('other_libraries','Otherphysicalsourcepooledlibraries/biologicalreplicates;membersnotassigned',K.LIBRARY);pool=g.product('pooled_library','SourcepooledphysicalDNA libraries; no covalentmerging',K.LIBRARY);g.react('pool','Sourcepoolsequencinglibraries',S.POOL,tuple((x,R.TEMPLATE) for x in libraries+[others]),(pool,))
     g.declare_reviewed_scope(('pool', pool.id),
                              'Published DIP-CAB-seq Supplementary Methods pp. S6–S7')
-    # Published supplement pp. S6–S7 reports an executed single-read run.
-    g.sequence(pool, SequencingPlan(
+    run_source = 'Published DIP-CAB-seq Supplementary Methods pp. S6–S7'
+    instrument = g.input('hiscan', 'Illumina HiScan with a rapid two-lane flow cell',
+                         K.CONDITION, source=run_source)
+    sequencing_kit = g.input('truseq_sbs', 'Illumina TruSeq SBS kit v3-HS',
+                             K.CONDITION, source=run_source)
+    submitted = g.product('submitted_library', 'Pooled libraries at HiScan acquisition',
+                          K.LIBRARY, state=pool.state)
+    g.react('submit_pool', 'Submit the retained library pool for single-read acquisition',
+            S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION),
+                        (sequencing_kit, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, sequencing_kit.id, 'submit_pool', submitted.id),
+                             run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1",),
         read_lengths={"Read 1": 100},
         limitation="Illumina HiScan, rapid two-lane flow cell and TruSeq SBS v3-HS. "

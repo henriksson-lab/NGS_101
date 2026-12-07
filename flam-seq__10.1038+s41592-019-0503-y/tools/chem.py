@@ -376,10 +376,13 @@ def protocol_graph():
     binding_buffer = g.input('polymerase_bind_reagent', 'Sequel Binding Buffer, dNTPs, DTT and water',
                              K.CONDITION)
     x = g.product('polymerase_bind_product',
-                  'Polymerase-bound templates with unbound material pending Magbead cleanup', K.MOLECULAR)
+                  'Polymerase-bound templates with unbound material pending Magbead cleanup', K.MOLECULAR, state=annealed.state)
     g.react('polymerase_bind', 'Bind Sequel Polymerase 3.0 to the annealed preparation', S.BINDING,
             ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (binding_buffer, R.CONDITION)),
             (x,), source=f'{setup_source}, steps 6–7')
+    g.declare_reviewed_scope(
+        (seq_primer.id, primer_buffer.id, 'condition_sequencing_primer', annealing_buffer.id,
+         'primer_bind', polymerase.id, binding_buffer.id, 'polymerase_bind'), setup_source)
     x=clean(g,'complex_clean',x,'SourceMagbeadbindingbuffer/AMPurecleanup; NOethanolwash; collectsupernatantafterresuspension')
     recovery_source = f'{setup_source}, steps 11–13'
     aliquot = g.product('recovered_qc_aliquot', 'Analytical aliquot of the recovered DNA',
@@ -402,7 +405,7 @@ def protocol_graph():
     control=g.input('internal_control','SourceDILUTEDINTERNALCONTROL stock; actualidentity/amountunassigned',K.MOLECULAR)
     load_mix=g.input('load_mix','SourceDTT/SequelAdditive/SequelComplexDilutionBuffer',K.CONDITION)
     loaded = g.product('loaded_preparation', 'Prepared template and internal control mixed for the SMRT cell',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=x.state)
     g.react('loading_pool', 'Make an 85 µL template and control mix per SMRT cell', S.POOL,
             ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION),
              (estimate, R.CONDITION)), (loaded,), source=recovery_source)
@@ -419,7 +422,9 @@ def protocol_graph():
             S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION), (sequencer, R.CONDITION),
                         (run_design, R.CONDITION)),
             (library,), changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((sequencer.id, run_design.id, 'load_smrt_cell', library.id), run_source)
+    g.declare_reviewed_scope((control.id, load_mix.id, 'loading_pool'), recovery_source)
+    g.declare_reviewed_scope((cell.id, sequencer.id, run_design.id, 'load_smrt_cell', library.id),
+                             run_source)
     g.sequence(library, SequencingPlan(
         acquisition='unspecified',
         limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '

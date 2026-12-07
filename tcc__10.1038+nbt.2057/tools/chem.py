@@ -331,6 +331,9 @@ def protocol_graph():
     g.declare_reviewed_scope((method.id, 'quantify_library'), measurement_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},
+        read_uses={role: 'Trim beyond any detected ligation-junction midpoint and align each '
+                         'mate independently before grouping both positions into a contact.'
+                   for role in ('Read 1', 'Read 2')},
         limitation='The corrected supplement reports paired-end 40-base acquisition. '
                    'Exact GAIIx read-primer footprints and any index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Final main applicability, historical Illumina kit identity, exact TCC primer/adapter selection and sequencing geometry','PublishedSIcorrected3July2012active;earlierincorrectexperimentalprotocolhistoricalexcluded. OtherMboI/non-tetheredHiCsourcebranchesnotimported.'))
