@@ -46,3 +46,12 @@ the ligated cDNA through binding, discard of unbound material, and recovery
 into the PCR input. The guide’s sample-specific recipes leave the study’s
 buffer composition, bead dose, cleanup recovery, and adapter and primer
 orders open.
+
+
+The BY4741 replicate 1 deposit identifies T4 RNA ligase I for the first
+adapter ligation. Its extraction description puts borohydride treatment
+before fragmentation. The article Methods give fragmentation first,
+which is the order shown. The record gives adapter-trimming and UMI
+processing details for the aligned tracks. RunInfo returned no matched
+raw runs for the three BY4741 D-seq BioSamples checked.
+[GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468)

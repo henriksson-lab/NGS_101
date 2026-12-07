@@ -27,6 +27,34 @@
       "inspection_scope": "2022 defining D-seq library preparation; author-hosted version of 2023 Methods in Enzymology §§3.4–3.9 and 4",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "silane_rev001",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/370.02D05D%20Dynabeads%20MyOne%20SILANE%20%28rev%20001%29.pdf",
+      "source_version": "Invitrogen Dynal MyOne SILANE 370.02D/05D, Rev. 001, May 2008.",
+      "inspection_scope": "Section 2 Principle and Figure 1. Supports capture, magnetic removal of unbound material, wash and elution for this bead family. D-seq does not specify the used revision or buffer recipe."
+    },
+    {
+      "id": "geo_dseq_series",
+      "role": "linked_material",
+      "discovered_from": "main",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE175549",
+      "inspection_scope": "Original series SOFT sample titles and BioSample links. Separates BY4741 D-seq replicates from BY4741 RNA-seq control samples."
+    },
+    {
+      "id": "geo_by4741_rep1",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468",
+      "source_version": "Original GEO GSM5341468 SOFT, BY4741 rep1 D-seq, SAMN19337388.",
+      "inspection_scope": "Sample extraction, processing, supplementary files and relations. The record names T4 RNA ligase I and describes reduction before fragmentation, whereas the paper specifies fragmentation first. The record describes adapter trimming and UMI processing for aligned tracks. It links BioSample and wig tracks, with no SRA run relation. NCBI RunInfo for the three BY4741 D-seq BioSamples returned no matched rows. No reads were obtained.",
+      "discovered_from": "geo_dseq_series"
     }
   ],
   "bounded_checks": [

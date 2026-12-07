@@ -92,7 +92,10 @@ def protocol_graph():
  adapted.junction('selected tagged RNA', acceptor.name, donor.name,
                   'RNA 3′ end to adapter 5′ end')
  geom=AdapterLigationGeometry.known('single-strand',x.state,a.state,statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exact adapter body and distal blocking remain unassigned.')
- op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','SourcefirstT4RNAligaseNEB;isoformunassigned,notborrowedfromsecondreaction'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),),state=adapted)
+ op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','First T4 RNA ligase; BY4741 rep1 GEO record identifies ligase I'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),),state=adapted)
+ g.declare_reviewed_scope(
+     ('rna_ligase', 'rna_ligate'),
+     'Published D-seq library Methods line 160 and GEO GSM5341468 extraction protocol.')
  clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
  primer=g.input('rt_primer','SourceRTprimer,wholeordering/modificationsunassembled',K.OLIGO);b=g.input('rt_anneal_condition','Source95C5minthenice5minRNA/primeranneal',K.CONDITION);template=g.product('rt_template','Same-tube adapter-ligated RNA template component after annealing',K.MOLECULAR,state=x.state);ret=g.product('rt_retained_primer','Co-retainedexternalRTprimercomponent;notanotherstockaddition',K.OLIGO);g.react('rt_anneal','SourceRNA/primerannealing',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(b,R.CONDITION)),(template,ret))
  rt=g.input('ssiii','Source1ulSSIII',K.CATALYST);nts=g.input('rt_dntps','Source1ul10mMdNTPsubstrates',K.MOLECULAR);buf=g.input('rt_conditions','Source1ul.1MDTT/1ulRNasin/3ul5xFirstStrandBuffer',K.CONDITION);y=g.product('rt_product','SourcecDNA/RNA/primerreactionincludingD-associatedstopsandfull-lengthproducts;notallstopsassignedtoD',K.MOLECULAR,state=stop_cdna());g.react('rt','Source50C1hSSIII',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST),(buf,R.CONDITION)),(y,));x=y
@@ -127,23 +130,36 @@ def protocol_graph():
              'The study calls this a 5′ adapter. Its chemical joining end and exact junction remain open.',
              bound.state, link.state))
  x = y
- # The study delegates to MyOne Silane instructions; the vendor original
- # supports surface capture and release, with study buffer/dose unresolved.
- beads = g.input('silane_beads', 'Dynabeads MyOne Silane magnetic silica-like surface', K.SELECTION)
+ # The original guide supports the material transfers. The study's
+ # cleanup buffer formulation and exact guide revision remain unassigned.
+ silane_source = 'Invitrogen Dynal MyOne SILANE 370.02D/05D, Rev. 001, May 2008, §2 and Fig. 1'
+ beads = g.input('silane_beads', 'Dynabeads MyOne Silane magnetic silica-like surface',
+                 K.SELECTION, source=silane_source)
  bound = g.product('silane_bound', 'Bead-bound DNA fraction including ligated cDNA',
                    K.MOLECULAR, state=x.state)
  unbound = g.product('silane_unbound', 'Unbound supernatant from magnetic separation', K.WASTE)
  g.react('silane_capture', 'Capture DNA on MyOne Silane and remove unbound material',
-         S.CLEANUP, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, unbound))
+         S.CLEANUP, ((x,R.TEMPLATE),(beads,R.SELECTION)), (bound,unbound), source=silane_source)
  g.discard(unbound, 'Removed on the magnet; composition and DNA loss unresolved.')
+ wash = g.input('silane_wash_conditions', 'Silane wash conditions; study formulation unassigned',
+                K.CONDITION, source=silane_source)
+ washed = g.product('silane_washed', 'Ligated cDNA in the retained washed bead fraction',
+                    K.MOLECULAR, state=bound.state)
+ washes = g.product('silane_washes', 'Separated Silane wash fractions', K.WASTE)
+ g.react('silane_wash', 'Wash the bead-bound cDNA and remove the wash fractions',
+         S.CLEANUP, ((bound,R.TEMPLATE),(wash,R.CONDITION)), (washed,washes), source=silane_source)
+ g.discard(washes, 'The guide separates the washes from the retained beads.')
  elution = g.input('silane_elution_conditions', 'DNA release conditions; study formulation unresolved',
-                   K.CONDITION)
+                   K.CONDITION, source=silane_source)
  eluate = g.product('silane_kept', 'Recovered ligated cDNA-containing eluate', K.MOLECULAR,
-                    state=bound.state)
- residual = g.product('silane_waste', 'Beads, retained material and wash fractions', K.WASTE)
- g.react('silane', 'Wash and recover DNA from the MyOne Silane beads', S.CLEANUP,
-         ((bound, R.TEMPLATE), (elution, R.CONDITION)), (eluate, residual))
+                    state=washed.state)
+ residual = g.product('silane_waste', 'Beads and retained material after elution', K.WASTE)
+ g.react('silane', 'Elute the cDNA from the washed MyOne Silane beads', S.CLEANUP,
+         ((washed,R.TEMPLATE),(elution,R.CONDITION)), (eluate,residual), source=silane_source)
  g.discard(residual, 'Excluded from the recovered PCR input.')
+ g.declare_reviewed_scope(
+     ('silane_beads', 'silane_capture', 'silane_wash_conditions', 'silane_wash',
+      'silane_elution_conditions', 'silane'), silane_source)
  x = eluate
  amplified_view = Scene.duplex(
   [Segment('Amplified cDNA interval', 'X' * 24, placeholder=True)],
@@ -181,6 +197,10 @@ def render_page():
         head('D-seq (Draycott 2022)'), '<main class="wrap"><h1>D-seq (Draycott 2022)</h1>',
         '<p><a href="01_d-seq.html">Research notes</a></p>',
         info('Private schematic. Selected wild-type yeast library path. Inferred states preserve the cDNA stop end and its subsequent linkage. Full adapter orders and occupied primer sites remain open.'),
+        info('The published Methods place fragmentation before borohydride treatment. '
+             'GEO GSM5341468 describes treatment before fragmentation and identifies T4 RNA '
+             'ligase I for the first adapter ligation. The workflow follows the article order. '
+             'The order used for that deposited sample remains unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         info(graph.sequencing[terminal].limitation),
         '</main>',

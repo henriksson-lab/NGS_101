@@ -163,7 +163,16 @@ def protocol_graph():
                 'The source ligates the end-prepared dU-copy duplex before USER. The E7370 '
                 'manual refers to a separately purchased oligo kit. The study stock and '
                 'occupied junction remain open.', x.state, donor.state))
-    x=cleanup(g,'insert_selection','Source AMPureXP insertselection250–600bp BEFORE USER',ligated,ligated.state)
+    library_source = 'Associated PMC4789492, Library production and sequencing, line 115'
+    beads = g.input('insert_selection_condition', 'AMPure XP for the 250–600 bp insert selection',
+                    K.SELECTION, source=library_source)
+    x = g.product('insert_selection', 'Retained ligated duplex selected for USER',
+                  K.MOLECULAR, state=ligated.state)
+    excluded = g.product('insert_selection_waste', 'Material outside the retained size selection', K.WASTE)
+    g.react('insert_selection_step', 'Select the 250–600 bp insert interval before USER', S.SELECTION,
+            ((ligated, R.TEMPLATE), (beads, R.SELECTION)), (x, excluded),
+            changes_molecule=False, source=library_source)
+    g.discard(excluded, 'Physical size selection workup outside the sequencing library.')
     user_view = mixture(
         ('selected original strand', (
             role('adapter-derived region'), copy_body, role('adapter-derived region at opposite end'),
@@ -185,11 +194,21 @@ def protocol_graph():
     g.react('pcr_components','Expose actual PCR functional supplies without inventing a premix',S.GENERIC,((pcr_supply,R.STRUCTURAL),),(cat,nts,buffer),changes_molecule=False)
     program = g.input('pcr_program', '13-cycle program after delayed USER treatment',
                       K.CONDITION, source='Pu-seq Methods: Library production and sequencing')
-    amp=g.product('amp','source13cyclePCRpreparation with templates/remnants retained',K.LIBRARY,state=pop('source amplifiedsequencingDNA plusoriginaltemplates/USERfragments andPCRreagentremnants'))
+    amplified_view = Scene.duplex(
+        [copy_body], label='INFERRED — regional paired insert from the selected original strand',
+    )
+    amplified_view.note('top', 'Native adapter ends and index assignments lie outside this view.')
+    amplified_view.strand('other species', [role('Remaining templates, USER fragments and other PCR material')])
+    amp = g.product('amp', '13-cycle PCR product with templates and reaction companions',
+                    K.LIBRARY, state=amplified_view, inferred=True)
     g.react('pcr','Amplify the selected USER-treated preparation',S.PCR,
             ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),
              (nts,R.STRUCTURAL),(buffer,R.CONDITION),(program,R.CONDITION)),(amp,),
             geometry=PCRGeometry.unavailable(x.state,reason='The USER-treated preparation enters PCR. Native primer strands and occupied registers remain open.'))
+    g.declare_reviewed_scope((
+        beads.id, 'insert_selection_step', 'end_clean', 'adapter', 'ligate', 'user_stock', 'user',
+        'primer_forward', 'primer_reverse',
+    ), library_source + '; operation and reagent roles only, exact kit orders remain open.')
     x=cleanup(g,'library','Source finalAMPureXPpurification beforesequencing',amp,amp.state)
     acquisition_source = 'Associated EMS61634 Methods, Library production and sequencing, line 115'
     instruments = g.input('illumina_platform', 'Illumina HiSeq 2500 or NextSeq 500', K.CONDITION,

@@ -1,4 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -146,8 +147,13 @@ def protocol_graph():
             Segment('Copied endogenous locus, such as Epcam or Ace', 'N' * 12, placeholder=True),
             Segment('Reverse primer-derived region', 'N' * 8, placeholder=True),
         ], label='Selected '+branch+' bisulfite amplicon; widths schematic')
-        amplicons = g.product('amplify_'+branch+'_product', branch+' endogenous-locus bisulfite amplicons',
-                             K.MOLECULAR, state=duplex)
+        pcr_mixture = deepcopy(duplex)
+        retained_template = current.state.strands['selected genomic strand']
+        pcr_mixture.strand('original converted strand', retained_template.segs,
+                           label='Original converted template in the PCR reaction')
+        amplicons = g.product('amplify_'+branch+'_product',
+                             branch+' endogenous-locus amplicons and original template',
+                             K.MOLECULAR, state=pcr_mixture)
         g.react('amplify_'+branch, 'Amplify the '+branch+' bisulfite preparation at selected endogenous loci',
                 S.PCR, ((current, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                         (polymerase, R.CATALYST)), (amplicons,),
@@ -157,7 +163,7 @@ def protocol_graph():
                                           'registers and first-copy intervals unresolved. The extended procedures '
                                           'in Supplement 01 remain open.'))
         kit=g.input('library_'+branch+'_supplies','Extended Experimental Procedures library continuation remains unreviewed',K.CONDITION)
-        lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=amplicons.state)
+        lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=duplex)
         g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,
                 ((amplicons,R.TEMPLATE),(kit,R.CONDITION)),(lib,),
                 reason='Figure 6B/C establishes the input amplicons and sequencing endpoint. The exact preparation and whether separate adapter addition occurred remain unreviewed.')

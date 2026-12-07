@@ -74,3 +74,5 @@ No reads were sampled.
 ## Source follow-up
 
 Zymo Pico Methyl-Seq manual v1.2.0, §2, lists the first extension addition as a separately prepared mix of PrepAmp polymerase, buffer and Pre-Mix. The three functions now feed one extension from that mixture. The second cycle still receives only the fresh enzyme specified by the reference. The study revision, primer sequences and occupied contacts remain open. [Zymo kit manual](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5).
+
+The cited Ginno 2012 associated manuscript, “Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq,” supplies the upstream S9.6 capture context. It describes a separate Illumina adapter-ligation library. The bisDRIP paper assigns its own Pico Methyl-Seq route. The model now retains the PrepAmp first-cycle preparation through the thermal reset and distinguishes the existing copies and companions carried into the second cycle. [Ginno et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/).

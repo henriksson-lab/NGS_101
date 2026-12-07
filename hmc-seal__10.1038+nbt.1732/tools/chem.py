@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified incomplete graph; no publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -21,9 +22,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,reagent_role))+tuple(additional),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state if state is None else state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -185,15 +186,19 @@ def protocol_graph():
                 placeholder=True),
         Segment("Right amplification-adapter region", "N" * 8, placeholder=True),
     ], label="Paired library regions; schematic widths and terminal chemistry unassigned")
-    amplified = g.product("amplified_library", "PCR-amplified adapter-bearing genomic DNA",
-                          K.MOLECULAR, state=amplicon)
+    pcr_mixture = deepcopy(amplicon)
+    pcr_mixture.strand("retained original template",
+                       x.state.strands["ligated"].segs,
+                       label="Original affinity-enriched template in the PCR reaction")
+    amplified = g.product("amplified_library", "PCR-amplified fragments and original templates",
+                          K.MOLECULAR, state=pcr_mixture)
     g.react("amplify_library", "PCR amplify gel-selected fragments", S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 x.state,
                 reason="The matching Illumina stock IDs support the guide-reference primer orders. The native adapter junctions and occupied contacts remain unresolved."))
-    x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR")
+    x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR", state=amplicon)
     qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification",
                    K.QC, state=x.state)
     retained = g.product("retained_library", "Cleaned library retained for loading preparation",

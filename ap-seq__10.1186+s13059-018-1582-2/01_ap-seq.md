@@ -85,3 +85,5 @@ The published Methods report HiSeq 2000 acquisition first in rapid mode and then
 ## Source follow-up
 
 The study names PreCR M0309L for both DNA preparations. The NEB Standard Reaction Protocol identifies separately added dNTPs, NAD⁺ and ThermoPol buffer. The diagram makes these roles explicit as kit reference inputs. The exact study preparation and the chemistry of the repaired native DNA in both branches remain unresolved. [NEB protocol](https://www.neb.com/en-us/protocols/standard-reaction-protocol-for-precr-repair-mix).
+
+The private sequence-submission view retains the regional KK8504-compatible insert seals across the unresolved finishing choice. KR0961 v5.16 pp. 10–12 places physical bead recovery before optional amplification. The study does not select full-length or stubby adapters, disclose the oligo stock, or assign the optional amplification route. [KAPA Hyper Prep data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf). The published guanine pulldown control remains displayed as its own annealed duplex. It has no material handoff into the native KAPA library preparation.

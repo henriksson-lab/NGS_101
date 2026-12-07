@@ -85,3 +85,5 @@ from the Ligation Enhancer following the E7370 manufacturer manual. The study
 specifies its own timing for USER, after insert selection. The exact study oligo
 pack and its ligation junction remain open.
 [NEBNext Ultra E7370 manual, Adaptor Ligation](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4#page=3)
+
+The selected 250–600 bp insert class is physically separated after adapter ligation and then enters the delayed USER reaction. The model retains the regional paired insert through PCR and submission. A later Pu-seq study identifies NEB E7645S and E7335 for one adapted workflow. The 2015 actual kit and oligo assignments remain open. [Later Pu-seq library methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7974630/).

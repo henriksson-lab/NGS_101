@@ -5980,3 +5980,18 @@ A qualifying sequence in a separate validation or QC reaction gives
 evidence for that assay. It does not settle unresolved production
 library steps. Record where the first qualifying sequence appears and
 check the selected production route before restoring a page.
+
+### Checkpoint 11120 inspect the specific delegated workup
+
+Identify what the named original establishes for the selected route.
+Carry retained material through any documented physical separations.
+A product-family guide can establish the order of workup stages while
+leaving the study revision and buffer formulation open. Complete the
+applicable library source review before analyzing matched public reads.
+
+For the next pass, classify the first visible sequence-bearing reaction
+by its role in the graph. The presentation gate currently checks visible
+workflow diagrams without distinguishing production from validation.
+Where an independent assay is the only qualifying diagram, inspect its
+relationship to the production graph and document the outstanding
+production evidence before considering publication.

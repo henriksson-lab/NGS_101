@@ -28,6 +28,15 @@
       "inspection_scope": "Published eLife v2 Methods library preparation; Zymo D5455/D5456 v1.2.0 §§4–5 and appendix; manufacturer FAQ Q10.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ginno_2012_associated_drip",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/",
+      "source_version": "Ginno et al. 2012 accepted author manuscript associated with doi:10.1016/j.molcel.2012.01.017",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Experimental Procedures, Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq. Defines five restriction enzymes, S9.6 DRIP capture and no denaturation under its upstream MeDIP delegation. Its separate subsequent ligation of barcoded Illumina adapters does not apply to the bisDRIP Pico Methyl-Seq library. Check publisher version and limit Weber 2005 follow-up to upstream DRIP methodology."
     }
   ],
   "linked_information": {

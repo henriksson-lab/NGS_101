@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
-from protocol_model import molecule, role
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -115,7 +115,16 @@ def protocol_graph():
                       K.MOLECULAR, state=before_conversion)
     g.react('add_carrier', 'Add source carrier for gel isolation and bisulfite conversion',
             S.GENERIC, ((dna, R.TEMPLATE), (carrier, R.SPIKE_IN)), (mixed,), changes_molecule=False)
-    after_conversion = molecule('converted DNA', (role('bisulfite-treated adapter-ligated DNA'), role('possible carrier and degradation products')))
+    after_conversion = Scene()
+    after_conversion.strand(
+        'retained converted strand',
+        (role('Converted genomic interval'), paired_tail, adapter_stem),
+        label='INFERRED — surviving strand across the original dA-to-adapter seal',
+    )
+    after_conversion.junction('retained converted strand', paired_tail.name, adapter_stem.name,
+                              'Retained ligation boundary in this surviving strand')
+    after_conversion.strand('carrier and degradation products',
+                            (role('Possible carrier DNA and conversion degradation products'),))
     low = g.product('low', 'Excised low-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     high = g.product('high', 'Excised high-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     rejected = g.product('gel_reject', 'Physically excluded gel fractions; composition unassigned', K.WASTE)

@@ -19,9 +19,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -36,7 +36,7 @@ def p2_retained_segments():
     )
 
 
-def resection_reference():
+def resection_reference(*, include_digest_products=True):
     """Regional class with opposite 5′ borders and retained P2-bearing ends."""
     parts = p2_retained_segments()
     center = parts[0]
@@ -48,9 +48,10 @@ def resection_reference():
             view.anneal(name, parts, to='top', pair=(center.name, center.name),
                         label='INFERRED — opposite P2-bearing strand')
         view.mark(name, center.name, '5′ resection boundary at the crosslink barrier')
-    view.strand('digestion products', [
-        Segment('Released DNA digestion products', '[digestion products]', placeholder=True)
-    ])
+    if include_digest_products:
+        view.strand('digestion products', [
+            Segment('Released DNA digestion products', '[digestion products]', placeholder=True)
+        ])
     view.note('top', 'The overlap and flanks are schematic. Barrier positions, adapter ends and '
               'other retained molecule classes remain unassigned.')
     return view
@@ -162,12 +163,14 @@ def protocol_graph():
                 x.state,a.state))
     x=op(g,'lambda',y,'INFERRED — λ exonuclease resects opposing 5′ strands toward crosslink barriers',S.DIGESTION,reagent='Sourcelambdaexonuclease;stopdistribution/yieldnotpredicted',catalyst=True,product='Selected resected DNA plus digestion products, unresected DNA and reaction companions',
          state=resection_reference())
-    x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
-    x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
-    x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')
+    resected = resection_reference(include_digest_products=False)
+    x=cleanup(g,'elute',x,'Source elution of λ-treated DNA from resin; exact workup unreviewed',
+              state=resected)
+    x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation',state=resected)
+    x=cleanup(g,'ethanol',x,'Source ethanol precipitation after Proteinase K', state=resected)
     g.declare_reviewed_scope(
         ('polish', a.id, 'p2_ligate', 'lambda', 'lambda_stock',
-         'elute', 'pk', 'pk_stock', 'ethanol', 'ethanol_condition'),
+         'elute', 'elute_condition', 'pk', 'pk_stock', 'ethanol', 'ethanol_condition'),
         ligation_source + ', on-resin and post-elution operation order. '
         'Exact adapter chemistry and delegated workup details remain open.')
     heat = g.input('denature_stock', 'Source 95 °C denaturation', K.CONDITION)
@@ -184,7 +187,7 @@ def protocol_graph():
     g.react('view_denatured_p2_stock', 'Identify the denatured strands present in the same reaction',
             S.GENERIC, ((selected_strand, R.TEMPLATE), (companion, R.TEMPLATE)), (retained,),
             changes_molecule=False, source=g.authority)
-    g.declare_reviewed_scope(('view_denatured_p2_stock',), g.authority)
+    g.declare_reviewed_scope((heat.id, 'denature', 'view_denatured_p2_stock'), ligation_source)
     primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','2012 SOLiD 2.0 reference phi29 DNA polymerase',
                         K.CATALYST,inferred=True,source='Rhee and Pugh 2012, Basic Protocol 1, step 51');y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
     source_extension = 'Rhee and Pugh 2012, Basic Protocol 1, steps 50–51 and Table 9; reference route'

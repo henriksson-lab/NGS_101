@@ -36,6 +36,8 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.extend(['<h2>Synthetic guanine pulldown control</h2>',
+                  panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1')])
     parts.extend([info('The optional KK8504 amplification mix requires the P5 and P7 handles. '
                        'The reported kit leaves the study adapter bodies and the use of optional PCR open.'),
                   info(READOUT), '</main>'])
@@ -62,7 +64,6 @@ PREVIEWS=(
     ('OGG1-AP enriched preparation','ogg_submitted'),
     ('OGG1-AP matched tagged input','ogg_input_submitted'),
     ('Prepare affinity reagent','washed_beads'),
-    ('Hybridize the synthetic guanine assay control', 'guanine_control_duplex'),
 )
 @dataclass(frozen=True)
 class DamageHistory:
@@ -265,13 +266,18 @@ def protocol_graph():
                     (recovered, excluded), source=KAPA_GUIDE, changes_molecule=False)
             g.discard(excluded, 'Physical cleanup fractions of this kit reference; native recovery unassigned.')
             reviewed.extend((bead_stock.id, branch + '_post_ligation_cleanup'))
-            library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
-            g.react(branch + '_kit', 'Resolve the library-finishing route',
+            library = g.product(
+                branch + '_library', 'Library with representative KAPA-compatible local seals',
+                K.LIBRARY, state=recovered.state, inferred=True,
+            )
+            g.react(branch + '_kit', 'INFERRED — library finishing with unresolved amplification choice',
                     S.MAGIC, ((recovered, R.TEMPLATE), (kit, R.CONDITION)), (library,),
                     reason='The recovered kit-reference ligation class is the input to finishing. '
                            'KK8504 includes the optional amplification module. The supplied primer mix '
                            'requires full-length P5 and P7 ends. The study does not identify its adapter '
-                           'stock or state whether this PCR branch was used; both remain open.')
+                           'stock or state whether this PCR branch was used; both remain open. The local seal '
+                           'view spans the insert boundary shared by an unamplified precursor and its '
+                           'copied descendants.')
             acquisition_source = 'Poetsch et al., Library preparation and sequencing, PMC6284305 line 183'
             instrument = g.input(branch + '_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
                                  source=acquisition_source)
@@ -294,39 +300,26 @@ def protocol_graph():
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),
                              capture_source)
     g.declare_reviewed_scope(reviewed,g.authority)
-    control_source = 'Published AP-seq, In vitro pulldown experiment and Supplementary Table S1.'
-    forward = Segment('guanine-forward',
-                      'GTAAAACGACGGCCAGAGCTTACTCTAGAAGAATTCTCACTCTTTG'
-                      'TTTCTCACTGGATCCACAGATATCACACAGTCATAGCTGTTTCCTG')
-    reverse = Segment('guanine-reverse',
-                      'CAGGAAACAGCTATGACTGTGTGATATCTGTGGATCCAGTGAGAAA'
-                      'CAAAGAGTGAGAATTCTTCTAGAGTAAGCTCTGGCCGTCGTTTTAC')
-    primers = []
-    for key, strand in (('forward', forward), ('reverse', reverse)):
-        supply = Scene()
-        supply.strand(key, [strand], mod5='P')
-        primers.append(g.input('guanine_' + key, strand.name, K.OLIGO,
-                               state=supply, source=control_source))
-    duplex = Scene()
-    duplex.strand('forward', [forward], mod5='P')
-    duplex.anneal('reverse', [reverse], to='forward',
-                  pair=(reverse.name, forward.name), mod5='P')
-    control = g.product('guanine_control_duplex', 'Hybridized guanine assay control',
-                        K.MOLECULAR, state=duplex)
-    g.react('hybridize_guanine_control', 'Anneal the phosphorylated guanine-control strands',
-            S.HYBRIDIZATION, ((primers[0], R.TEMPLATE), (primers[1], R.STRUCTURAL)),
-            (control,), source=control_source)
-    g.mark_terminal(Terminal(control.id, Disposition.QC,
-                             'Independent synthetic pulldown control from Supplementary Table S1. '
-                             'The displayed branch ends at its duplex input to the assay.'))
-    g.declare_reviewed_scope(tuple(primer.id for primer in primers) +
-                             ('hybridize_guanine_control', control.id), control_source)
     g.add_source_item(SourceItem('historical_reagent_and_library_assembly',
         'Historical PreCR reaction details and study-specific KAPA library assembly',
         'Published Methods 181–183 name PreCR M0309L and KAPA KK8504. The KK8504 data sheet supports the '
         'end-preparation and ligation-end geometry. Study-specific adapter molecules, cleanup, optional '
         'amplification, primer contacts and index acquisition remain open.'))
     return g
+
+def guanine_control_duplex():
+    """Independent synthetic assay duplex from Supplementary Table S1."""
+    forward = Segment('guanine-forward',
+                      'GTAAAACGACGGCCAGAGCTTACTCTAGAAGAATTCTCACTCTTTG'
+                      'TTTCTCACTGGATCCACAGATATCACACAGTCATAGCTGTTTCCTG')
+    reverse = Segment('guanine-reverse',
+                      'CAGGAAACAGCTATGACTGTGTGATATCTGTGGATCCAGTGAGAAA'
+                      'CAAAGAGTGAGAATTCTTCTAGAGTAAGCTCTGGCCGTCGTTTTAC')
+    duplex = Scene()
+    duplex.strand('forward', [forward], mod5='P')
+    duplex.anneal('reverse', [reverse], to='forward',
+                  pair=(reverse.name, forward.name), mod5='P')
+    return duplex
 
 def selftest():
     from checks import Check

@@ -57,6 +57,7 @@ def selftest():
     c.report()
 
 import illumina as il
+import seqprimers as sp
 PAGE_FILE='ssingle-illumina.html'
 TITLE='SSiNGLe-ILM — native3-prime-OH tails and chimeric-primer copying'
 NOTES='01_ssingle-illumina.html'
@@ -104,6 +105,23 @@ def linear_primer_contact():
 
 def primer_parts(name,seq):
     return [Segment(name+' fixed body',seq[:-2]),Segment(name+' degenerate anchor',seq[-2:],placeholder=True)]
+
+def read_primer_reference(library, strand, primer, expected_prefix):
+    """Check a canonical sequencing primer against the retained regional end."""
+    retained = library.strands[strand].segs[0]
+    offset = retained.top.index(primer.seq)
+    reference = Construct((
+        Segment('Compatible primer site', retained.top[offset:offset + len(primer.seq)], inferred=True),
+        Segment('First bases after the primer', retained.top[offset + len(primer.seq):], inferred=True),
+    ))
+    hit = sp.locate(reference, primer)
+    if hit is None or hit.free5 or hit.reads != expected_prefix:
+        raise ValueError(f'{primer.name} must land directly before the reported {expected_prefix} prefix')
+    view = Scene.duplex(list(reference), label='INFERRED — representative complementary sequencing region')
+    view.anneal('reference primer', [Segment(primer.name, primer.seq, inferred=True)],
+                to='bottom', pair=(primer.name, "Compatible primer site'"),
+                label='INFERRED — compatible sequencing primer')
+    return view
 
 def p5g10_contact():
     """Figure 1 local contact class; the HN anchor lies outside this resolved window."""
@@ -405,6 +423,18 @@ def protocol_graph():
             S.GENERIC, ((stock, R.TEMPLATE), (provider, R.CONDITION)), (loading,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((provider.id,), sequencing_source)
+    for name, role_code, run_prefix in (
+        ('retained first daughter', 'R1', 'G' * 10),
+        ('candidate second copy', 'R2', 'T' * 12),
+    ):
+        primer = sp.TRUSEQ[role_code]
+        g.annotate(DetailView(
+            'library_provider_transfer', f'INFERRED — compatible {primer.name} contact',
+            'The full canonical primer matches the complement of the reported primer-derived '
+            'region and places the analysis prefix immediately downstream. This is a local '
+            'compatibility check. The Novogene run primer and complete native duplex remain open.',
+            read_primer_reference(loading.state, name, primer, run_prefix),
+        ))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

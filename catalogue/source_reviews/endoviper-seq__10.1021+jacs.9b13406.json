@@ -82,6 +82,15 @@
         "finding": "The ACS workbook DOI identifies the trimming table independently of the associated manuscript. The graph now points to that DOI and correctly declares the analytical aliquot as QC."
       },
       "pass_2": null
+    },
+    {
+      "id": "knutson_2020_detailed_library",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7313397/",
+      "role": "detailed_protocol",
+      "source_version": "Knutson and Heemstra 2020, Current Protocols doi:10.1002/cpch.82 associated author manuscript",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Basic Protocol 3 and Figure 7. Names the same Pico v2 kit, random-hexamer first strand, template switch and GGG/CCC junction, first-stage indexing with SeqAmp, and separate PCR2 primers. Only the matching kit-derived local motif and operation sequence are adopted conditionally. This source cannot reconcile the original 4 versus 8 ng descriptions."
     }
   ],
   "bounded_checks": [

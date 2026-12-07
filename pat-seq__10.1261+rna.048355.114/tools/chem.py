@@ -325,14 +325,23 @@ def protocol_graph():
     page = g.input("page_gel", "6% denaturing urea PAGE", K.SELECTION)
     ladder = g.input("page_ladder", "Source 25-bp DNA ladder in a separate reference lane",
                      K.CONDITION, source=SOURCE)
+    trimmed_gel = g.product("page_trimmed", "Gel retained above the bromophenol-blue band",
+                            K.MOLECULAR, state=released.state)
+    lower_gel = g.product("page_lower", "Lower gel portion with most free oligos", K.WASTE)
+    g.react("page_trim_lower", "Run PAGE and remove the lower gel portion before staining",
+            S.SELECTION, ((released, R.TEMPLATE), (page, R.SELECTION), (ladder, R.CONDITION)),
+            (trimmed_gel, lower_gel), changes_molecule=False, source=SOURCE)
+    g.discard(lower_gel, "The lower gel portion is removed before staining the retained gel.")
     image = g.input("page_image", "Stained gel image printed at 1:1 scale for excision",
                     K.CONDITION, source=SOURCE)
     gel_slice = g.product("page_slice", "Excised 120–300-base yeast cDNA band",
                           K.MOLECULAR, state=cdna)
-    excluded = g.product("page_excluded", "Gel outside the excised band, including most free oligos", K.WASTE)
+    excluded = g.product("page_excluded", "Remaining gel outside the excised band", K.WASTE)
+    blade = g.input("page_excision_blade", "Scalpel for excising the stained interval", K.SELECTION,
+                    source=SOURCE)
     g.react("page", "Excise the 120–300-base yeast cDNA band", S.SELECTION,
-            ((released, R.TEMPLATE), (page, R.SELECTION), (ladder, R.CONDITION),
-             (image, R.CONDITION)), (gel_slice, excluded),
+            ((trimmed_gel, R.TEMPLATE), (blade, R.SELECTION), (image, R.CONDITION)),
+            (gel_slice, excluded),
             changes_molecule=False, source=SOURCE)
     g.discard(excluded, "Excluded during excision of the selected gel band")
     eluate = clean(g, "page_elution", gel_slice,
@@ -470,7 +479,7 @@ def protocol_graph():
         'pnk_reagent', 'pnk_stock', 'pnk_inventory', 'pnk', 'pnk_stop_reagent', 'pnk_stop', 'pnk_wash_condition', 'pnk_wash', 'splint_a', 'splint_b',
         'anneal_splint', 'ligase', 'ligate', 'ligation_wash_condition', 'ligation_wash',
         'rt_preincubation_mix', 'rt_preincubation', 'rt_enzyme', 'rt', 'rt_inactivate_reagent',
-        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'matrix_pulse_spin', 'sediment_matrix', 'page_gel', 'page_ladder', 'page_image', 'page',
+        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'matrix_pulse_spin', 'sediment_matrix', 'page_gel', 'page_ladder', 'page_trim_lower', 'page_image', 'page_excision_blade', 'page',
         'page_elution_condition', 'page_elution', 'page_precipitation_condition', 'page_precipitation',
     ), 'Published Supplemental Methods Steps 1–6, Reagent list, and main Methods p. 1507')
     g.declare_reviewed_scope((

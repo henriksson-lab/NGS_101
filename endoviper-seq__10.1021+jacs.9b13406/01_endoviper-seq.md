@@ -44,3 +44,5 @@ amplification. The reference attaches the study's i5 and i7 contributions
 to that first amplification. Selected oligo members, native contacts and
 the final published study Methods remain open.
 [Takara v2 Pico Input Mammalian guide, Fig. 1 and §V](https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf)
+
+The authors’ detailed protocol Basic Protocol 3 and Figure 7 identify the GGG/CCC template-switch junction for the named Pico v2 kit. The private regional model carries this motif from the selected first-strand synthesis into both amplification stages and the library handoff. The eight-base index members, full oligo orders and original input amount remain open. [Knutson and Heemstra 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7313397/).

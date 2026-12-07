@@ -15,6 +15,8 @@ from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
 SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–55"
+PUBLISHED_METHODS = ("Su et al., Nature Cell Biology 23, 664–675 (2021), Methods, "
+                     "doi:10.1038/s41556-021-00696-9")
 T7_RT_PREFIX = "GATCACTAATACGACTCACTATAGGG"
 T7_RT_BODY = T7_RT_PREFIX + TRUSEQ_READ1
 
@@ -31,11 +33,20 @@ def protocol_graph():
                           representation="published_instance")
     original = graph.input("ip_template", "First-strand preparation on the original Protein A/G beads",
                            MaterialKind.MOLECULAR, state=cdna_scene("Original IP bead preparation"), primary=True)
+    exo = graph.input("exonuclease_i", "Exonuclease I for the post-RT mixture",
+                      MaterialKind.CATALYST, source=PUBLISHED_METHODS)
+    exo_state = deepcopy(original.state)
+    exo_state.strand("reaction companions", [role("digested DNA and possible unconsumed T7-RT primer")])
+    exo_treated = graph.product("exo_i_treated", "Retained on-bead RT material after Exonuclease I",
+                                MaterialKind.MOLECULAR, state=exo_state)
+    graph.react("digest_unpaired_dna", "Treat the on-bead RT mixture with Exonuclease I",
+                StepKind.DIGESTION, ((original, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
+                (exo_treated,), source=PUBLISHED_METHODS)
     nuclease = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
     released = graph.product("released_cdna", "RNase H-treated cDNA in the bead reaction mixture",
                              MaterialKind.MOLECULAR, state=cdna_scene("First strand released from RNA"))
     graph.react("release_cdna", "Release first-strand cDNA by degrading the RNA in the RNA–DNA duplex",
-                StepKind.DIGESTION, ((original, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)), (released,))
+                StepKind.DIGESTION, ((exo_treated, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)), (released,))
     moved = graph.product("moved_supernatant", "Transferred cDNA-containing supernatant", MaterialKind.MOLECULAR,
                           state=released.state)
     ip_remainder = graph.product("original_beads", "Separated Protein A/G beads and residual material",
@@ -225,9 +236,17 @@ def protocol_graph():
         final_rt_copy.product(), indexed, len(TRUSEQ_READ1),
         "The indexed P5 primer copies the illustrated cDNA if its complete contact is present.",
     )
+    indexed_daughter = indexed_copy.product()
+    p7_copy = PrimerExtension(indexed_daughter, p7, len(P7),
+                              "P7 can contact the complementary interval after the P5-primed copy.")
+    p7_daughter = p7_copy.product()
     indexed_product = Scene()
-    indexed_product.strand("indexed daughter", list(indexed_copy.product()),
+    indexed_product.strand("indexed daughter", list(indexed_daughter),
                            label="INFERRED — P5-indexed daughter from the illustrated contact")
+    indexed_product.anneal("P7 daughter", list(p7_daughter), to="indexed daughter",
+                           pair=(p7_daughter.segments[0].name, indexed_daughter.segments[-1].name),
+                           label="INFERRED — P7-primed copy of the indexed daughter",
+                           unpaired=tuple(part.name for part in p7_daughter if part.is_role_token()))
     final_pcr = graph.product("final_pcr_product", "Indexed PCR reaction products",
                               MaterialKind.MOLECULAR, state=indexed_product, inferred=True)
     graph.react("library_pcr", "Amplify with P7 and the P5 index primer", StepKind.PCR,
@@ -237,9 +256,9 @@ def protocol_graph():
                     final_cdna.state, (PCRStrandContact(
                         "final cDNA", p5_primer.id, indexed, len(TRUSEQ_READ1),
                     ),),
-                    "The indexed P5 primer has a checked local site on the conditional "
-                    "complete final-RT copy. The opposite site and native template occupancy "
-                    "remain open.",
+                    "The indexed P5 primer contacts the conditional complete final-RT copy. "
+                    "The P7 primer contacts its P5-primed daughter in a following cycle. "
+                    "Native template occupancy remains open.",
                 ))
     gel = graph.input("size_selection_gel", "Source agarose gel for 130–300 bp recovery",
                       MaterialKind.SELECTION)
@@ -275,8 +294,8 @@ def protocol_graph():
                 ((library_qc, InputRole.TEMPLATE), (dna_assay, InputRole.CONDITION)),
                 (measured_dna, concentration), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_dna.id, Disposition.QC, "Analytical material outside sequencing stock."))
-    acquisition_source = "Protocol Exchange LACE-seq v1, low-input step 55"
-    platform = graph.input("sequencing_platform", "Illumina HiSeq 2500 or NextSeq 500",
+    acquisition_source = PUBLISHED_METHODS + ", RT, PCR barcoding and deep sequencing"
+    platform = graph.input("sequencing_platform", "Illumina HiSeq 2500 at Novogene",
                            MaterialKind.CONDITION, source=acquisition_source)
     acquired = graph.product("library_on_instrument", "Retained low-input library at single-end acquisition",
                              MaterialKind.LIBRARY, state=loading.state, inferred=True)
@@ -287,9 +306,9 @@ def protocol_graph():
     graph.declare_reviewed_scope((platform.id, "submit_library", acquired.id), acquisition_source)
     graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1",),
-        limitation="Protocol Exchange v1 specifies single-end HiSeq 2500 or NextSeq 500. "
-                   "Published Supplementary Table 10 labels qPCR, reporter and SELEX oligos by use. "
-                   "The selected library index member, acquired cycles and exact primer landing remain open.",
+        limitation="The defining article reports single-end HiSeq 2500 at Novogene. "
+                   "Protocol Exchange v1 also permits NextSeq 500. The selected index member, "
+                   "acquired cycle count and sequencing-primer landing remain open.",
     ))
     graph.declare_reviewed_scope(
         ("final_rt_p7", "final_rt_mix", "final_rt", "library_p5", "library_p7", "library_pfx",
@@ -307,11 +326,11 @@ def protocol_graph():
     )
     graph.declare_reviewed_scope(("qubit_rna_hs", "measure_ivt_rna", "qubit_dsdna_hs", "measure_library_dna"),
                                  "Cited Protocol Exchange v1, steps 45 and 54; author reagent inventory")
-    graph.add_source_item(SourceItem("main_methods", "Defining published full Methods and local library geometry",
-                                     "The cited Protocol Exchange v1 gives a selected low-input library "
-                                     "route. Supplementary Table 10 includes assay-specific primers. "
-                                     "The defining 2021 Methods and any local exceptions, selected "
-                                     "sequence index and occupied primer sites remain open."))
+    graph.declare_reviewed_scope((exo.id, "digest_unpaired_dna"), PUBLISHED_METHODS)
+    graph.add_source_item(SourceItem("main_methods", "Selected low-input library occupancy and read layout",
+                                     "The defining Methods and Protocol Exchange v1 establish the ordered "
+                                     "preparation and primer class. The exact selected index and occupied "
+                                     "native primer sites, including the sequencing primer, remain open."))
     return graph
 
 

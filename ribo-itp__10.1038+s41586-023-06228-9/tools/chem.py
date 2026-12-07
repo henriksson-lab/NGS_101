@@ -108,7 +108,12 @@ def graph_for_mode(mode='single_cell_mnase'):
     rnasei=mode=='single_cell_rnasei';mouse=mode.startswith('mouse');single_index=mode in {'100_cell_mnase','mouse_mnase_single'}
     g=ProtocolGraph('Ribo-ITP — '+mode,authority=SOURCE,representation='published_instance')
     x=g.input('cells','Source100K562cells' if mode=='100_cell_mnase' else ('Sourcemouseoocyte/embryo collectedindividually' if mouse else 'SourcesingletDAPInegativeK562cellFACScollection'),K.MOLECULAR,primary=True)
-    x=op(g,'lyse',x,'Sourcecoldlysisbufferwithcycloheximide, flashfrozenwhere specified',S.EXTRACTION,reagent='SourcelysisbufferTable6deferred; no conventionalmonosome gradientinherited')
+    x = op(g, 'lyse', x, 'Lyse in the Ribo-ITP working buffer',
+           S.EXTRACTION, reagent='MOESM8 working lysis buffer: BisTris pH 7.2, Triton X-100, '
+                                'MgCl₂, CaCl₂, NaCl, cycloheximide and DTT')
+    g.declare_reviewed_scope(('lyse_reagent', 'lyse'),
+                             'Published Ribo-ITP Methods and Supplementary Table 6, '
+                             'MOESM8 Sheet1, Lysis buffer – working solution')
     x=op(g,'digest',x,'SourceRNaseI1:300stock37C15min' if rnasei else 'SourceMNase37C30min; dilutionselectedbysamplemode',S.DIGESTION,reagent='SourceRNaseIAmbion' if rnasei else 'SourceMNaseNEB',product='Nuclease-digestedcellularlysate containingRPFs/otherRNA/DNA/protein/debris; exactfragmentends/uniformprotectionnotasserted')
     x=op(g,'quench',x,'Source0.1%SDSstopRNaseI' if rnasei else 'Source10mMEGTAstopMNase',S.QUENCHING,reagent='SourceSDS' if rnasei else 'SourceEGTA',molecular=True)
     inputs=[(x,R.TEMPLATE)]
@@ -412,7 +417,10 @@ def render_page():
         info('Selected single-cell MNase library. Supplementary Table 7 in the main article '
              'links to the MOESM9 workbook titled Supplementary Table 5. The model uses '
              'the fluorescent DNA marker rows from that linked workbook. Full native '
-             'junction occupancy and individual indexes remain open.'),
+             'junction occupancy and individual indexes remain open. The Methods identify '
+             'the buffer workbook MOESM8 as Supplementary Table 6, while the workbook calls '
+             'itself Supplementary Table 4. The lysis step uses the workbook’s Ribo-ITP '
+             'working solution row, distinct from its monosome-isolation buffer.'),
         workflow_panel(workflow),
         '<h2>Analytical profile used for pooling</h2>',
         workflow_panel(workflow_from_protocol_graph(

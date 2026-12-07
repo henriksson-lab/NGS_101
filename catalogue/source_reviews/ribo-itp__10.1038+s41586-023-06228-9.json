@@ -75,36 +75,54 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM4_ESM.csv",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM4_ESM.csv",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11120_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original CSV column names and SNP rows for Fig. 4",
+        "finding": "The table lists allelic variants, codons, and corresponding amino acids. It is an analysis reference and does not specify the physical RPF library."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM4_ESM.csv"
+      "source_version": "Published Supplementary Table 2, MOESM4; matching PMC Cloud original",
+      "reason": "The table lists allelic variants, codons, and corresponding amino acids. It is an analysis reference and does not specify the physical RPF library.",
+      "inspection_scope": "Original CSV column names and SNP rows for Fig. 4"
     },
     {
       "id": "source_6",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM5_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM5_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11120_source_reader",
+        "date": "2026-12-07",
+        "locations": "Workbook Description and differential expression/translation efficiency sheets",
+        "finding": "The workbook records stage comparisons, log fold changes and significance values. It supplies no Ribo-ITP reagent assignment."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM5_ESM.xlsx"
+      "source_version": "Published Supplementary Table 3, MOESM5; matching PMC Cloud original",
+      "reason": "The workbook records stage comparisons, log fold changes and significance values. It supplies no Ribo-ITP reagent assignment.",
+      "inspection_scope": "Workbook Description and differential expression/translation efficiency sheets"
     },
     {
       "id": "source_9",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM8_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM8_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_11120_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published supplementary information inventory and MOESM8 Description and Sheet1 buffer recipes",
+        "finding": "The main article labels this workbook Supplementary Table 6. The linked workbook labels itself Table 4. The working ITP lysis buffer, separate monosome-control lysis buffer and collection buffer are identified by their row names and article use."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM8_ESM.xlsx"
+      "source_version": "Published Supplementary Table 6, MOESM8; matching PMC Cloud original",
+      "reason": "The main article labels this workbook Supplementary Table 6. The linked workbook labels itself Table 4. The working ITP lysis buffer, separate monosome-control lysis buffer and collection buffer are identified by their row names and article use.",
+      "inspection_scope": "Published supplementary information inventory and MOESM8 Description and Sheet1 buffer recipes"
     },
     {
       "id": "source_10",

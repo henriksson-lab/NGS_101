@@ -335,24 +335,36 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_4.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_4.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11120_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original XLSX RPS2/RPS3 workbook sheet inventory and genomic conversion-coordinate headers",
+        "finding": "This workbook provides RPS2/RPS3 STAMP C-to-T calls, confidence scores and read-count fields from analyzed data. It does not specify physical library reagents or sequencing primers."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published associated NIHMS1688158 Supplementary Table 4, matching publisher MOESM5",
+      "reason": "This workbook provides RPS2/RPS3 STAMP C-to-T calls, confidence scores and read-count fields from analyzed data. It does not specify physical library reagents or sequencing primers.",
+      "inspection_scope": "Original XLSX RPS2/RPS3 workbook sheet inventory and genomic conversion-coordinate headers"
     },
     {
       "id": "source_25",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_5.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_5.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11120_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original workbook control-STAMP_APA_isoforms and RBFOX2-STAMP_APA_isoforms sheets, Gene/bins/IsoA/IsoB headers and records",
+        "finding": "These tables report APA isoform analyses for control and RBFOX2 STAMP samples, downstream of library preparation."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published associated NIHMS1688158 Supplementary Table 5, matching publisher MOESM6",
+      "reason": "These tables report APA isoform analyses for control and RBFOX2 STAMP samples, downstream of library preparation.",
+      "inspection_scope": "Original workbook control-STAMP_APA_isoforms and RBFOX2-STAMP_APA_isoforms sheets, Gene/bins/IsoA/IsoB headers and records"
     },
     {
       "id": "source_26",
@@ -389,12 +401,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_8.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_8.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11120_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original workbook Table_S7 sheet and HEK293T/NPC rank, gene, log-fold-change and significance headers",
+        "finding": "The associated supplement filename and internal sheet number differ. The worksheet records ranked gene-expression statistics, not oligo or reaction evidence."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published associated NIHMS1688158 Supplementary Table 8, matching publisher MOESM9",
+      "reason": "The associated supplement filename and internal sheet number differ. The worksheet records ranked gene-expression statistics, not oligo or reaction evidence.",
+      "inspection_scope": "Original workbook Table_S7 sheet and HEK293T/NPC rank, gene, log-fold-change and significance headers"
     },
     {
       "id": "source_29",

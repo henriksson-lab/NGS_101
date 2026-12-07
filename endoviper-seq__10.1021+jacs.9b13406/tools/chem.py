@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,feature
+from pcr import PCRGeometry
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -10,13 +12,13 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y = self.g.product(key + '_selected', kept, K.QC if qc else K.MOLECULAR)
@@ -109,12 +111,34 @@ def protocol_graph():
     other=g.product('kit_other','Other kit molecular supplies; whole identities and internal reactions unassembled',K.MOLECULAR)
     g.react('kit_components','Inventory decomposition only; not evidence of one prepared mix or fresh duplicate supplies',S.GENERIC,((kitstock,R.TEMPLATE),),(i5,i7,other),changes_molecule=False)
     guide = 'Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian guide, Fig. 1 and §V'
-    b.op('pico_cdna', 'INFERRED — make template-switched cDNA in the named kit',
-               inputs=((other, R.STRUCTURAL),),
-               product='Kit-reference cDNA retaining the copied ends; exact sequence unassigned')
+    detailed = 'Knutson and Heemstra 2020, Basic Protocol 3 and Figure 7 (PMC7313397); kit-reference route'
+    rt = b.cat('pico_rt', 'SMARTScribe reverse transcriptase')
+    random_primer = b.stock('pico_random', 'SMART Pico random hexamer primer contribution', K.OLIGO)
+    tso = b.stock('pico_tso', 'SMART template-switching oligo contribution', K.OLIGO)
+    unswitched = Scene()
+    unswitched.strand('cDNA', (
+        role('Random-primer-derived region and copied RNA'),
+        Segment('Terminal dC tract for the selected switching event', 'CCC', inferred=True),
+    ), label='INFERRED — local first-strand view')
+    b.op('pico_cdna', 'INFERRED — reverse-transcribe the selected RNA', kind=S.REVERSE_TRANSCRIPTION,
+         inputs=(random_primer, rt, (other, R.STRUCTURAL)), state=unswitched,
+         product='First-strand cDNA and reaction companions', source=detailed)
+    switched = Scene()
+    switched.strand('cDNA', (*unswitched.strands['cDNA'].segs, role('Copied SMART adapter interval')),
+                    label='INFERRED — regional template-switched cDNA')
+    b.op('pico_switch', 'INFERRED — extend the same cDNA using the SMART oligo',
+         kind=S.TEMPLATE_SWITCHING, inputs=(tso, rt), state=switched,
+         product='Template-switched cDNA and remaining first-strand reaction', source=detailed)
+    indexed = Scene.duplex([
+        Segment('RNA-derived DNA interval', 'XXXXXXXX', placeholder=True),
+        unswitched.strands['cDNA'].segs[-1],
+        Segment('SMART adapter interval', 'XXXXXXXX', placeholder=True),
+    ], label='INFERRED — regional indexed duplex; index coordinates outside view')
+    pcr1 = b.cat('pico_pcr1_enzyme', 'SeqAmp DNA polymerase for the first PCR')
     b.op('kit', 'INFERRED — add the i5 and i7 indexes in the first kit amplification',
-                   inputs=((i5, R.STRUCTURAL), (i7, R.STRUCTURAL)),
-                   product='First amplification prep with both index contributions')
+         kind=S.PCR, inputs=((i5, R.STRUCTURAL), (i7, R.STRUCTURAL), pcr1), state=indexed,
+         geometry=PCRGeometry.unavailable(switched, reason='Actual index primer orders and contacts remain open.'),
+         product='First amplification preparation with both index contributions', source=detailed)
     b.clean('pico_first_clean', 'INFERRED — purify the indexed cDNA before ZapR treatment')
     zapr = g.input('pico_zapr', 'ZapR nuclease contribution', K.CATALYST,
                    source=guide, inferred=True)
@@ -122,9 +146,19 @@ def protocol_graph():
                      source=guide, inferred=True)
     b.op('pico_zapr_digest', 'INFERRED — treat the indexed mixture with the ribosomal cDNA depletion system',
          kind=S.DIGESTION, inputs=((zapr, R.CATALYST), (probes, R.STRUCTURAL)),
-         product='Indexed cDNA species and cleaved rRNA-derived cDNA in the same mixture')
-    b.op('pico_finishing', 'INFERRED — amplify the retained library targets',
-         product='Finishing PCR mixture; native primer and final structure remain open')
+         product='Indexed cDNA species and cleaved rRNA-derived cDNA in the same mixture', state=indexed)
+    pcr2 = b.cat('pico_pcr2_enzyme', 'SeqAmp DNA polymerase for the finishing PCR')
+    primer_stock = g.input('pico_pcr2_primers', 'Kit PCR2 Primers v2 stock', K.OLIGO, source=detailed)
+    components = tuple(g.product('pico_pcr2_' + end, 'PCR2 primer at the ' + end + ' end', K.OLIGO)
+                       for end in ('first', 'opposite'))
+    g.react('pico_pcr2_inventory', 'Show both primer roles in the PCR2 stock', S.GENERIC,
+            ((primer_stock, R.TEMPLATE),), components, changes_molecule=False, source=detailed)
+    b.op('pico_finishing', 'INFERRED — amplify the retained library targets', kind=S.PCR,
+         inputs=(pcr2, *((primer, R.STRUCTURAL) for primer in components)), state=indexed,
+         geometry=PCRGeometry.unavailable(b.x.state, reason='Both PCR2 primer footprints remain open.'),
+         product='Finishing PCR mixture; indexes inherited from the first PCR', source=detailed)
+    g.declare_reviewed_scope(('pico_rt', 'pico_random', 'pico_tso', 'pico_switch', 'pico_pcr1_enzyme',
+                              'pico_pcr2_enzyme', primer_stock.id, 'pico_pcr2_inventory'), detailed)
     b.clean('pico_final_clean', 'INFERRED — recover the library from the finishing reaction')
     g.declare_reviewed_scope(('pico_cdna', 'kit', 'pico_first_clean', 'pico_zapr', 'pico_r_probes',
                               'pico_zapr_digest', 'pico_finishing', 'pico_final_clean'), guide)
@@ -144,7 +178,7 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_endoviper-seq.html">Research notes</a></p>',
-        info('INFERRED — the preview begins with the selected brain RNA allocation. The historical Pico kit orders and its occupied sequencing contacts remain open.'),
+        info('INFERRED — the preview begins with the selected brain RNA allocation. The authors’ detailed kit reference identifies the GGG/CCC template-switch junction. The historical Pico kit orders and its occupied sequencing contacts remain open.'),
         workflow_panel(workflow),
         '</main>',
     ))
@@ -161,7 +195,8 @@ def selftest():
     c('Fresh library input selected after QC',g.steps['pico_cdna'].inputs[0].material,'kit_input_selected')
     c('Buffer BSA supplied as molecule',g.materials['buffer_bsa'].kind,K.MOLECULAR)
     c('BSA not fresh duplicate stock','buffer_bsa' in g.steps['binding_buffer_components'].outputs,True)
-    c('Only source kit index oligos, no analytical primers',sorted(m.id for m in g.materials.values() if m.kind==K.OLIGO),['kit_i5','kit_i7'])
+    c('Template switching uses the cDNA from the reverse-transcription reaction',
+      g.steps['pico_switch'].inputs[0].material, 'pico_cdna_product')
     c('Both actual kit index components consumed',tuple(i.material for i in g.steps['kit'].inputs[1:3]),('kit_i5','kit_i7'))
     c('Submission uses the recovered library',g.steps['library_load'].inputs[0].material,'pico_final_clean_kept')
     c('Frozen comparator actual storage fates',tuple(g.terminals[k].disposition for k in ('control1','control2')),(Disposition.STORED,Disposition.STORED))

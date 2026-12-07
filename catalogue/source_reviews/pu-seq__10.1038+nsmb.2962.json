@@ -78,6 +78,15 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The follow-on abstract confirms purpose only. Detailed source at the publisher was inaccessible. The associated Methods give paired reads and assign downstream DNA 5′ localization to R1. The displayed route now preserves those roles without assigning a particular run mask."
+    },
+    {
+      "id": "later_neb_kit_order_comparator",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7974630/",
+      "role": "other",
+      "source_version": "2021 later Pu-seq study, Increased expression of Polδ does not alter the canonical replication program in vivo",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Methods, Pu-Seq library preparation. One preparation described as previously published names E7645S and E7335. The same study also uses a separate modified GLOE-Seq route. The later exact catalog numbers are a comparison and are not an order assignment for the original 2015 libraries."
     }
   ],
   "linked_information": {

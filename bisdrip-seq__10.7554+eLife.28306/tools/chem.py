@@ -84,6 +84,7 @@ def protocol_graph():
             S.BINDING, ((x, R.TEMPLATE), (beads, R.SELECTION),
                         (g.input('bead_binding_conditions', '2 h at 4 °C with end-over-end mixing',
                                  K.CONDITION), R.CONDITION)), (binding,))
+    capture_source = 'Published eLife v2 Methods, standard IP, lines 538–540'
     captured = g.product('captured', 'Magnetically retained bead-associated IP fraction', K.MOLECULAR)
     unbound = g.product('capture_unbound', 'Supernatant removed after magnetic isolation', K.WASTE)
     g.react('capture', 'Collect the beads on a magnet for 3 min and remove supernatant',
@@ -91,6 +92,11 @@ def protocol_graph():
     g.discard(unbound, 'Separated supernatant.')
     x = captured
     clean('capture_wash','Source3x750ulIPbufferwash10min4C/magneticseparation')
+    g.declare_reviewed_scope((
+        's96', 'ip_buffer', 'ip_bind', 'bead_stock', 'bead_prewash_buffer',
+        'bead_prewash', 'bead_binding_conditions', 'bind_beads',
+        'capture', 'capture_wash_condition', 'capture_wash',
+    ), capture_source)
     op('complete_conversion','Source NaOHcompletion37C20min',S.CHEMICAL_CONVERSION,'150ul0.3NNaOH','Sourcecompletedbisulfite-treatedDNAclasses with RNA/beads/antibodies/reagents; C-to-UchemicalproductdistinctfromTreportedbysequencing')
     op('neutralize','Source neutralization',S.QUENCHING,'150ul0.3NHCl/17.5ul1MTrispH8','NeutralizedsourceDNA/RNA/matrixmixture')
     op('rnase_i','SourceRNaseI50C20min',S.DIGESTION,'0.5ul100UulRNaseI','SourceDNA plusoriginal/residualRNAandRNAfragments/matrix/remnants')
@@ -150,7 +156,7 @@ def protocol_graph():
     reset_conditions = g.input('prepamp_reset_conditions', 'Reference denaturation and cooling',
                                K.CONDITION, source=prepamp_reference)
     cooled = g.product('prepamp_cooled', 'Same priming reaction after denaturation and cooling',
-                       K.MOLECULAR, inferred=True)
+                       K.MOLECULAR, state=first_cycle_view, inferred=True)
     g.react('prepamp_reset', 'INFERRED — denature and cool the first-cycle reaction',
             S.THERMAL_TREATMENT, ((first_cycle, R.TEMPLATE), (reset_conditions, R.CONDITION)),
             (cooled,), source=prepamp_reference)
@@ -158,8 +164,12 @@ def protocol_graph():
                               K.CATALYST, source=prepamp_reference)
     prepamp_view = Scene()
     prepamp_view.strand('PrepAmp preparation', [
-        Segment('PrepAmp-derived DNA copies', '[PrepAmp-derived DNA copies]', placeholder=True),
+        Segment('PrepAmp-derived DNA copies', '[first- and second-cycle copies]', placeholder=True),
     ], label='Vendor-reference products recovered for LibraryAmp')
+    prepamp_view.strand('remaining preparation', [
+        Segment('Cohandled original DNA and other reaction components',
+                '[original DNA and remaining primer reaction]', placeholder=True),
+    ], label='Co-present material before cleanup')
     primed = g.product('prepamp_product', 'Reference two-cycle products and reaction companions',
                        K.MOLECULAR, state=prepamp_view, inferred=True)
     g.react('prepamp_repeat', 'INFERRED — add only fresh PrepAmp polymerase for the second extension',

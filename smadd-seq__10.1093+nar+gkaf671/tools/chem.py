@@ -133,7 +133,20 @@ def protocol_graph():
          product='Adapter-bearing library with other ligation products', state=adapted)
     g.declare_reviewed_scope(('ont_ligation_buffer',),
                              'ONT Ligation sequencing gDNA (SQK-LSK110), Adapter ligation and clean-up')
-    b.clean('ont_ligation_cleanup','INFERRED — recover the ligated library by the kit guide’s bead cleanup; study buffer choice unresolved')
+    cleanup_source = 'ONT Ligation sequencing gDNA (SQK-LSK110), Adapter ligation and clean-up'
+    beads = g.input('ont_ligation_beads', 'AMPure XP beads in the SQK-LSK110 reference',
+                    K.SELECTION, inferred=True, source=cleanup_source)
+    wash = g.input('ont_ligation_wash_buffer', 'Reference LFB or SFB wash buffer; study choice open',
+                   K.CONDITION, inferred=True, source=cleanup_source)
+    recovered = g.product('ont_ligation_cleanup_kept', 'Recovered native library interval',
+                          K.MOLECULAR, state=adapted, inferred=True)
+    waste = g.product('ont_ligation_cleanup_waste', 'Separated ligation workup fractions', K.WASTE)
+    g.react('ont_ligation_cleanup', 'INFERRED — recover ligated library by the guide bead cleanup',
+            S.CLEANUP, ((b.x, R.TEMPLATE), (beads, R.SELECTION), (wash, R.CONDITION)),
+            (recovered, waste), source=cleanup_source)
+    g.discard(waste, 'Separated by the guide cleanup. Study partition and carryover remain open.')
+    g.declare_reviewed_scope((beads.id, wash.id, 'ont_ligation_cleanup'), cleanup_source)
+    b.x = recovered
     b.split('loading','Sourceapproximately1.5ugfinishedlibraryselectedforflowcell',[('selected','Sourceapproximately1.5ugloadingaliquot',None),('remainder','Untransferredfinishedlibrarystock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
     library = g.product('library', 'Selected native DNA nanopore library aliquot', K.LIBRARY, state=b.x.state)
     run_source = 'Published SMADD-seq Methods, measurement library preparation, PMC12276009'

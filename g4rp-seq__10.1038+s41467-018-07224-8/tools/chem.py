@@ -350,8 +350,13 @@ def protocol_graph():
             source=finishing_source)
     polymerase = g.input('truseq_pcr_mix', 'PCR Master Mix catalytic contribution',
                          K.CATALYST, inferred=True, source=finishing_source)
+    captured_library_view = Scene.duplex([
+        Segment('Left adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
+        *insert,
+        Segment('Right adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
+    ], label='INFERRED — paired regions of capture-derived RNA library copies')
     amplified = g.product('truseq_amplicons', 'Amplified cDNA and all co-present PCR material',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=captured_library_view, inferred=True)
     g.react('library_prep', 'INFERRED — amplify the recovered adapter-bearing fragments',
             S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)), (amplified,),
@@ -362,7 +367,8 @@ def protocol_graph():
             source=finishing_source)
     final_beads = g.input('truseq_post_pcr_beads', 'Guide-reference post-PCR AMPure cleanup',
                           K.SELECTION, inferred=True, source=finishing_source)
-    library = g.product('library', 'Recovered RNA-derived sequencing library', K.LIBRARY)
+    library = g.product('library', 'Recovered RNA-derived sequencing library', K.LIBRARY,
+                        state=captured_library_view, inferred=True)
     pcr_waste = g.product('truseq_pcr_waste', 'Excluded post-PCR workup fractions', K.WASTE)
     g.react('truseq_pcr_cleanup', 'INFERRED — recover the amplified library',
             S.CLEANUP, ((amplified, R.TEMPLATE), (final_beads, R.SELECTION)),
@@ -495,8 +501,13 @@ def protocol_graph():
     g.react('input_primer_inventory', 'Identify the two copresent input PCR primer roles',
             S.GENERIC, ((input_primers, R.TEMPLATE),), (input_forward, input_reverse),
             changes_molecule=False, source=finishing_source)
+    input_library_view = Scene.duplex([
+        Segment('Left adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
+        *input_insert.segments,
+        Segment('Right adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
+    ], label='INFERRED — paired regions of input-control RNA library copies')
     input_amplified = g.product('input_amplified', 'Reference amplified input-control molecules',
-                                K.MOLECULAR, inferred=True)
+                                K.MOLECULAR, state=input_library_view, inferred=True)
     g.react('input_library_prep', 'INFERRED — enrich the independent input-control library by PCR',
             S.PCR, ((input_template, R.TEMPLATE), (input_forward, R.STRUCTURAL),
                     (input_reverse, R.STRUCTURAL), (input_pcr_mix, R.CATALYST)), (input_amplified,),

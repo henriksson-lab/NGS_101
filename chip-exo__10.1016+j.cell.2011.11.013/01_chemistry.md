@@ -71,3 +71,5 @@ original sample. The 2011 Extended Experimental Procedures and
 native oligo contacts remain open.
 
 Zanton and Pugh’s 2004 [ChIP-Chip and Microarray Expression Assays](https://pmc.ncbi.nlm.nih.gov/articles/PMC534727/) documents sonication before antibody enrichment and a separate array input control. This records the upstream ChIP lineage. The ChIP-exo source defines its own retained material for end polishing, and the historical SOLiD adapter orders remain unresolved.
+
+The regional P2-bearing duplex geometry of the λ-resection product remains visible through resin elution, proteinase K treatment and ethanol precipitation. The 95 °C step separates the P2-bearing strand for extension. The [2011 extended procedures attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc) remained inaccessible when rechecked. The later SOLiD 2.0 oligo set remains a reference.

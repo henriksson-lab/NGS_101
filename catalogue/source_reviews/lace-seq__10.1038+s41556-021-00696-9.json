@@ -20,7 +20,8 @@
         "date": "2026-12-06",
         "locations": "Nature publisher page line 1369, versioned Protocol Exchange reference",
         "finding": "The published reference identifies Protocol Exchange v1 as a direct protocol source. This publisher view does not expose complete defining Methods."
-      }
+      },
+      "inspection_scope": "Publisher identity and referral to Protocol Exchange v1; full defining Methods checked in the version-of-record text reproduced by ResearchGate. See checkpoint_11120_scope."
     },
     {
       "id": "tables",
@@ -250,7 +251,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round21",
     "date": "2026-10-30",
-    "scope": "Selected comparison TableS1 lines1\u201317 and TableS10 headers/SELEX rows; notes/access boundary only, not a full original/linked-source absence audit.",
+    "scope": "Selected comparison TableS1 lines1–17 and TableS10 headers/SELEX rows; notes/access boundary only, not a full original/linked-source absence audit.",
     "finding": "Positive table preparation facts consistent; no ordered recipe or LACE library oligo identity can be supplied by the separate SELEX primer. Keeping uncollected and without invented graph matches inspected scope."
   },
   "pending_linked_targets": [
@@ -265,5 +266,13 @@
     "corrections": "Derive the promoter-complete DNA region from the conditional Primer A extension. Carry its duplex through soluble recovery and show the released RNA handle aligned to its coding interval.",
     "deferred": "Native VN landing, precise initiation and termination coordinates, and complete final library remain open.",
     "verification": "Six local checks and private build passed; pairing lint found zero invalid duplexes."
+  },
+  "checkpoint_11120_scope": {
+    "reviewer": "checkpoint_11120_source_reader",
+    "date": "2026-12-07",
+    "locator": "https://www.researchgate.net/publication/352263048_Global_profiling_of_RNA-binding_protein_target_sites_by_LACE-seq",
+    "scope": "Version-of-record DOI and volume/pages; Methods, Reverse transcription on beads through RT, PCR barcoding and deep sequencing; LACE-seq data mapping; reference 45. Compared exact Protocol Exchange v1 steps 23–24 and 46–55.",
+    "finding": "Exonuclease I treatment precedes the RNase H release. Published P7 and five-base-index P5 class, 130–300 bp gel selection and HiSeq 2500 single-end run at Novogene are confirmed. NextSeq 500 is an option in the linked protocol, without an assignment to the defining run. The indexed P5 leg and subsequent P7 contact can be modeled locally on the conditional complete copy.",
+    "remaining": "Selected index member, occupied native ends, actual acquired cycles, sequencing-primer landing and full remaining independent source review."
   }
 }

@@ -117,10 +117,21 @@ def graph_for_route(route='core'):
     nt=g.product('mda_nucleotides','Copresent dNTP/dUTP molecular substrates in same actual MDA stock',K.MOLECULAR)
     buf=g.product('mda_buffer','Buffer component of same actual MDA stock; historical formulation unassembled',K.CONDITION)
     g.react('mda_components','Functional component views of one actual source MDA stock',S.GENERIC,((mix,R.TEMPLATE),),(primer,phi,nt,buf),changes_molecule=False,reason='Source main164 explicitly lists these copresent MasterMix components. This is inventory, not physical separation, independent fresh doses or a verified molecular initiation mechanism.')
-    x=op('mda',x,'Source MDA30°C15h in separate chambers;original templates and dU-containing copies/carryover',S.MAGIC,((primer,R.STRUCTURAL),(phi,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),reason=PRIMER_NOTE+' Observed amplification is source-reported;this is not a modeled extension from a guessed primer terminus.')
+    mda_view = Scene.duplex(
+        [Segment('MDA copy interior', 'X' * 24, placeholder=True),
+         Segment('Representative copied dU position', 'U', inferred=True,
+                 note='Physical deoxyuridine. Its position and frequency are unassigned.')],
+        label='INFERRED — representative duplex within the MDA product population',
+    )
+    mda_view.strand('parent',
+                    [role('Original partitioned genomic strand and possible other carryover')],
+                    label='Independent original material')
+    x=op('mda',x,'Source MDA30°C15h in separate chambers;original templates and dU-containing copies/carryover',S.MAGIC,((primer,R.STRUCTURAL),(phi,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),state=mda_view,reason=PRIMER_NOTE+' Observed amplification is source-reported;this is not a modeled extension from a guessed primer terminus.')
     retrieve=inp('retrieval','Flushfeedlinesair/TE;push eachchamber product to its own tip withTE;collect5µL',K.CONDITION)
-    x=op('retrieve',x,'Separately recover one source chamber product;no chamber pooling',S.GENERIC,((retrieve,R.CONDITION),),changes_molecule=False)
-    heat=inp('inactivate_phi29','65°C15min',K.CONDITION);x=op('mda_heat',x,'Heat-inactivate Phi29;not physical purification',S.THERMAL_TREATMENT,((heat,R.CONDITION),))
+    x=op('retrieve',x,'Separately recover one source chamber product;no chamber pooling',S.GENERIC,((retrieve,R.CONDITION),),state=x.state,changes_molecule=False)
+    heat=inp('inactivate_phi29','65°C15min',K.CONDITION)
+    x=op('mda_heat',x,'Heat-inactivate Phi29;not physical purification',S.THERMAL_TREATMENT,
+         ((heat,R.CONDITION),),state=x.state)
     if route=='core':
         core_source = 'SISSOR Appendix §I.3; Peters et al. 2012 Supplementary Methods, CoRE fragmentation'
         q=inp('core_enzymes','SourceUDG+EndonucleaseIV/exo-Klenowbuffer37°C2h,65°C15min')

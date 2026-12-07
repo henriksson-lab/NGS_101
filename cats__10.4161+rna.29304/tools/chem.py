@@ -164,7 +164,8 @@ def finish(g,x,reference,limitation,template):
  g.add_source_item(SourceItem(
      'pending', 'Study-specific gel recovery and MiSeq run layout',
      'The selected control provides an exact conditional primer-to-product reference. The '
-     'gel size interval and allocation of the 77 overall run cycles remain open.'))
+     'RNA-control gel interval and allocation of the 77 overall run cycles remain open. The '
+     'separate bisulfite-converted and plasma DNA results report their own excision ranges.'))
  return g
 
 from illumina import P5,P7,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
@@ -329,7 +330,8 @@ def render_page():
         info('Private preview of the RNA control branch. The representative amplicon uses the '
              'printed PCR primers and a selected template-switch junction. The 77-cycle '
              'MiSeq run establishes the custom-primed Read 1. Read 2 and index acquisition '
-             'remain unassigned, along with the cycle allocation.'),
+             'remain unassigned, along with the cycle allocation. The cited DNA gel ranges '
+             'are for bisulfite-converted DNA and circulating DNA and the RNA-control interval is open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         workflow_panel(workflow_from_protocol_graph(graph, 'bioanalyzer_measured',
                                                     stop_steps={'gel_extraction'})),
