@@ -366,14 +366,22 @@ def protocol_graph() -> ProtocolGraph:
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 washed.state, reason=PCR_CONTACT_LIMIT), source=PCR_SOURCE)
-    recovery = g.input("pcr_supernatant_conditions", "Adjust library volume and separate on a magnet",
-                       MaterialKind.CONDITION)
+    recovery_source = "Rao et al., In Situ Hi-C Protocol, steps 61–62"
+    volume = g.input("pcr_final_volume", "Bring the amplified library to 250 µL",
+                     MaterialKind.CONDITION, source=recovery_source)
+    adjusted = g.product("pcr_adjusted_volume", "Amplified library at 250 µL with T1 beads",
+                         MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+    g.react("adjust_pcr_volume", "Adjust the amplified library volume before separating the beads",
+            StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (volume, InputRole.CONDITION)),
+            (adjusted,), changes_molecule=False, source=recovery_source)
+    recovery = g.input("pcr_supernatant_conditions", "Magnet for T1-bead separation",
+                       MaterialKind.CONDITION, source=recovery_source)
     supernatant = g.product("pcr_supernatant", "Transferred PCR supernatant",
                             MaterialKind.MOLECULAR,state=final,inferred=True)
     t1_beads = g.product("spent_t1", "T1 beads left after PCR supernatant transfer",
                          MaterialKind.WASTE)
     g.react("recover_pcr_supernatant", "Transfer the amplified library off the T1 beads",
-            StepKind.CLEANUP, ((amplified,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
+            StepKind.CLEANUP, ((adjusted,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
             (supernatant,t1_beads),changes_molecule=False)
     g.discard(t1_beads,"Discarded after PCR supernatant transfer, steps 61–62.")
     first_beads = g.input("first_ampure", "175 µL AMPure XP for the 250 µL PCR solution",

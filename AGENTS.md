@@ -342,6 +342,9 @@ distinction does not waive source checks or establish that information is absent
   a molecular state such as a final library or primer-binding view.
   When a compact walkthrough shows a reaction or material from the full graph, reuse
   the graph's molecular state. Label a conditional comparison with its own source scope.
+- **Overlap extension uses the annealed pair as its template.** Declare dNTPs
+  carried into the extension with `InputRole.NUCLEOTIDES` so they appear in the
+  reaction without being counted as overlap-fragment inputs.
 - **Unknown sequence can have known geometry.** Use a paired placeholder region
   for a duplex whose insert bases are unknown. Preserve known ends and strand
   polarity in the drawing. For example, end-repaired DNA can be blunt, and a

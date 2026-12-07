@@ -567,8 +567,10 @@ def full_v2_graph():
                 S.GENERIC, ((p,R.TEMPLATE),), (example_well,peer_wells), changes_molecule=False)
         pooled_plate = g.product(key+'_pool_product', 'Physical within-plate library pool',
                                   K.MOLECULAR, state=example_well.state, inferred=True)
+        handler = inp(key+'_liquid_handler', 'Mosquito liquid handler for within-plate pooling',
+                      K.CONDITION)
         g.react(key+'_pool', 'Pool indexed well contributions using the Mosquito liquid handler',
-                S.POOL, ((example_well,R.TEMPLATE),(peer_wells,R.TEMPLATE)),
+                S.POOL, ((example_well,R.TEMPLATE),(peer_wells,R.TEMPLATE),(handler,R.CONDITION)),
                 (pooled_plate,), changes_molecule=False, source=SOURCE)
         p = pooled_plate
         p=clean(key+'_pool_cleanup',p,'0.8x')
@@ -676,7 +678,7 @@ def full_v2_graph():
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)
-        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_library_qc','_fragment_analyzer','_measure_fragments','_kapa','_measure_concentration','_normalization','_normalize','_pool_aliquot')),SOURCE)
+        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_liquid_handler','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_library_qc','_fragment_analyzer','_measure_fragments','_kapa','_measure_concentration','_normalization','_normalize','_pool_aliquot')),SOURCE)
     g.annotate(Highlight('plate1_dash','Main and general SI DASH recipes differ','Main selected route: proteinase K50°C15min and1.2xAMPure. SI general DASH protocol:56°C10min and0.8x/1xSPRI; its printed88+88+704uL entries sum880uL while total prints1140uL. This model uses main v2 branch conditions; SI general bulk stock recipe is not silently merged.'))
     return g
 

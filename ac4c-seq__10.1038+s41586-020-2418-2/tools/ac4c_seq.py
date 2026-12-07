@@ -183,8 +183,11 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     cleanup_source = RNATAG + "; post-ligation SPRI workup"
     beads = g.input('cdna_cleanup_beads', 'SPRI beads from the cited library comparator',
                     K.SELECTION, inferred=True, source=cleanup_source)
+    cleanup_view = deepcopy(precursor)
+    cleanup_view.strand('possible co-recovered cDNA', acceptor.segs, mod3=acceptor.mod3,
+                        label='Possible unligated cDNA; partition in native workup is unresolved')
     recovered = g.product('cleaned_cdna', 'Recovered ligated single-stranded cDNA for PCR',
-                          K.MOLECULAR, state=precursor, chemical_state=copied, inferred=True)
+                          K.MOLECULAR, state=cleanup_view, chemical_state=copied, inferred=True)
     removed = g.product('cdna_cleanup_fractions', 'Physically separated post-ligation fractions',
                         K.WASTE, inferred=True)
     g.react('cleanup_cdna_ligation', 'INFERRED — recover the ligated cDNA after SPRI cleanup',

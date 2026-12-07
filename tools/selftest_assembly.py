@@ -89,15 +89,23 @@ def run(check):
     a = g.input('left','left',K.MOLECULAR,state=regional_left,primary=True)
     b = g.input('right','right',K.MOLECULAR,state=regional_right,primary=True)
     enzyme = g.input('enzyme','polymerase',K.CATALYST)
+    nucleotide_stock = g.input('dntps', 'dNTPs', K.MOLECULAR)
     pair = g.product('pair','annealed pair',K.MOLECULAR,chemical_state=geometry)
     g.react('anneal','anneal',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL)),(pair,))
     joined = g.product('joined','linked product',K.MOLECULAR,state=geometry.product('joined'))
-    g.react('extend','extend',S.EXTENSION,((pair,R.TEMPLATE),(enzyme,R.CATALYST)),(joined,),
+    g.react('extend','extend',S.EXTENSION,((pair,R.TEMPLATE),(enzyme,R.CATALYST),(nucleotide_stock,R.NUCLEOTIDES)),(joined,),
                    geometry=geometry,relations=(M.OVERLAP_EXTENSION,))
     g.declare_overlap_product(joined)
     g.constructed(joined,'reference')
-    g.declare_reviewed_scope(('left','right','enzyme','anneal','extend','joined'),'fixture')
-    check('publication accepts exact local pairing with symbolic flanks',g.publication_problems(),[])
+    g.declare_reviewed_scope(('left','right','enzyme','dntps','anneal','extend','joined'),'fixture')
+    check('publication accepts exact local pairing with symbolic flanks and a nucleotide supply',
+          g.publication_problems(), [])
+    extension = g.steps['extend']
+    g.steps['extend'] = replace(
+        extension, inputs=(*extension.inputs[:-1], replace(extension.inputs[-1], role=R.STRUCTURAL)))
+    check('an extra structural input does not count as part of the verified annealed pair',
+          any('needs an explicit annealed pair' in problem for problem in g.publication_problems()), True)
+    g.steps['extend'] = extension
     bundled = ProtocolGraph('bundled PCR fixture', authority='fixture', required_output=Disposition.CONSTRUCT)
     template = bundled.input('template','mixed templates',K.MOLECULAR,state=regional_left,primary=True)
     forward = bundled.input('forward','forward primer',K.OLIGO)

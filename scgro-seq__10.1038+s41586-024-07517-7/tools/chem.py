@@ -235,7 +235,10 @@ def protocol_graph():
                                 MaterialKind.OLIGO, source=final_source)
     final_reverse = graph.input('final_index_reverse', 'Reverse contribution of final unique dual-index primers',
                                 MaterialKind.OLIGO, source=final_source)
-    graph.declare_reviewed_scope((final_q5.id, final_forward.id, final_reverse.id), final_source)
+    final_program = graph.input('final_pcr_program', 'Supplementary Table 9 final PCR program',
+                                MaterialKind.CONDITION, source=final_source)
+    graph.declare_reviewed_scope((final_q5.id, final_forward.id, final_reverse.id,
+                                  final_program.id), final_source)
     precursor = dash_library.state.strands["sense"]
     indexed = Scene()
     index_parts = [
@@ -246,11 +249,14 @@ def protocol_graph():
     indexed.strand("indexed copy", index_parts,
                    label="Expected indexed daughter carrying the pre-amplified core")
     for strand in dash_library.state.strands.values():
-        indexed.strand(strand.name, strand.segs, label="Possible carryover: " + strand.label)
-    indexed.strand("DASH background", cut_empty.state.strands["daughter"].segs,
+        indexed.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
+                       label="Possible carryover: " + strand.label)
+    empty_parent = cut_empty.state.strands["daughter"]
+    indexed.strand("DASH background", empty_parent.segs,
+                   mod5=empty_parent.mod5, mod3=empty_parent.mod3,
                    label="Possible carryover of empty-adaptor fragments")
     library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=indexed)
-    graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL), (final_reverse, InputRole.STRUCTURAL), (final_q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='The retained pre-amplified duplex contributes the Figure 3b internal core. Table 9 gives cycling but does not place the unique-dual-index primer 3′ ends on the pre-amplified arms, or assign contacts on co-present empty-adaptor products.'))
+    graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL), (final_reverse, InputRole.STRUCTURAL), (final_q5, InputRole.CATALYST), (final_program, InputRole.CONDITION)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='The retained pre-amplified duplex contributes the Figure 3b internal core. Table 9 gives cycling but does not place the unique-dual-index primer 3′ ends on the pre-amplified arms, or assign contacts on co-present empty-adaptor products.'))
     acquisition_source = "Published scGRO-seq Methods, PCR amplification and NGS"
     flow_cells = graph.input('novaseq_sp100', 'Illumina NovaSeq SP100 flow cells',
                              MaterialKind.CONDITION, source=acquisition_source)

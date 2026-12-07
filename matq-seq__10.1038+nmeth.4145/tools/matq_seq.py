@@ -313,13 +313,21 @@ def protocol_graph():
                           "The period TruSeq guide documents the complementary adapter 3′ dT. "
                           "The selected seal is inferred; the opposite backbone and full oligos remain open."))
     cleanup_beads = g.input("ligation_beads", "1× AMPure beads", MaterialKind.SELECTION)
-    cleaned_ligation = g.product("cleaned_ligation", "purified adapter-ligated fragments",
-                                 MaterialKind.MOLECULAR, state=ligated.state)
+    cleanup_source = "Sheng et al., Online Methods, Library preparation and sequencing"
+    bead_bound = g.product("ligation_bead_bound", "Adapter-ligated DNA retained on AMPure beads",
+                           MaterialKind.MOLECULAR, state=ligated.state)
     cleanup_waste = g.product("ligation_cleanup_waste", "AMPure supernatant and washes", MaterialKind.WASTE)
-    g.react("ligation_cleanup", "Purify adapter-ligated fragments before PCR", StepKind.CLEANUP,
+    g.react("ligation_cleanup", "Retain adapter-ligated fragments on AMPure beads", StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
-            (cleaned_ligation, cleanup_waste), changes_molecule=False)
+            (bead_bound, cleanup_waste), changes_molecule=False, source=cleanup_source)
     g.discard(cleanup_waste, "Discard bead-cleanup supernatant and washes")
+    elution_water = g.input("ligation_elution_water", "30 µL PCR-grade water", MaterialKind.CONDITION)
+    cleaned_ligation = g.product("cleaned_ligation", "Purified adapter-ligated DNA in PCR-grade water",
+                                 MaterialKind.MOLECULAR, state=bead_bound.state)
+    g.react("elute_cleaned_ligation", "Recover adapter-ligated DNA from the beads",
+            StepKind.EXTRACTION, ((bead_bound, InputRole.TEMPLATE), (elution_water, InputRole.CONDITION)),
+            (cleaned_ligation,), changes_molecule=False, source=cleanup_source)
+    g.declare_reviewed_scope((elution_water.id, "elute_cleaned_ligation"), cleanup_source)
     primer_mix = g.input("library_primer_mix", "Source TruSeq PCR primer mix", MaterialKind.MOLECULAR)
     f = g.product("library_forward", "First binding role in the supplied primer mix", MaterialKind.OLIGO)
     r = g.product("library_reverse", "Opposite binding role in the same supplied primer mix", MaterialKind.OLIGO)

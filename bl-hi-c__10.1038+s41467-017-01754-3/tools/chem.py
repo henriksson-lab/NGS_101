@@ -248,12 +248,18 @@ def protocol_graph():
             S.PCR, inputs, (y,), source=pcr_source, geometry=geometry)
     x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads',state=y.state)
     x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads',state=x.state)
-    x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater',state=x.state)
+    x=cleanup(g,'ampure_small',x,
+              'Add 7.5 µL AMPure to reach cumulative 0.75×, then keep the beads',state=x.state)
+    x=cleanup(g,'ampure_ethanol',x,
+              'Wash the retained beads twice with 200 µL of 80% ethanol on the magnet',state=x.state)
+    x=cleanup(g,'ampure_elute',x,
+              'Dry the beads and elute the retained DNA in 20 µL water',state=x.state)
     x=measure_library(g,x)
     lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY,state=x.state);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.declare_reviewed_scope(('remove_dynabeads_condition', 'remove_dynabeads',
                               'ampure_large_condition', 'ampure_large',
-                              'ampure_small_condition', 'ampure_small', 'identity', lib.id),
+                              'ampure_small_condition', 'ampure_small', 'ampure_ethanol_condition',
+                              'ampure_ethanol', 'ampure_elute_condition', 'ampure_elute', 'identity', lib.id),
                              'Published BL-Hi-C Supplementary Methods §§10–11')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

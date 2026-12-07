@@ -404,13 +404,22 @@ def protocol_graph():
                   S.DIGESTION, '1.4 U/µl exonuclease I in 1× buffer')
     washed = cleanup(graph, 'post_exoi_wash', digested, 'Wash three times with PBS, then rinse with water')
     gel_source = 'Published DNA microscopy STAR Methods, In situ amplification (PMC6697087 lines 216–218)'
-    gel_stock = graph.input('hydrogel_stock', 'PEG thiol with BSA/glycerol and separate PEG acrylate fraction',
+    gel_stock = graph.input('hydrogel_stock', 'Separate PEG-thiol fraction with BSA and glycerol',
                             K.MOLECULAR, source=gel_source)
     inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers(), 'Platinum Taq DNA polymerase')
     dntps = graph.input('gel_dntp', 'dNTPs charged with the PEG acrylate fraction',
                         K.MOLECULAR, source=gel_source)
     gel_buffer = graph.input('gel_pcr_buffer', 'Platinum Taq reaction buffer and MgCl₂',
                              K.CONDITION, source=gel_source)
+    acrylate = graph.input('gel_acrylate', 'PEG acrylate for the amplification fraction',
+                            K.MOLECULAR, source=gel_source)
+    amplification_mix = graph.product('gel_amplification_mix', 'PEG-acrylate fraction with amplification supplies',
+                                       K.MOLECULAR)
+    graph.react('prepare_gel_amplification_mix', 'Prepare the PEG-acrylate fraction separately',
+                S.GENERIC, ((acrylate, R.TEMPLATE), *inputs,
+                            (dntps, R.STRUCTURAL), (gel_buffer, R.CONDITION)),
+                (amplification_mix,), changes_molecule=False, source=gel_source)
+    graph.declare_reviewed_scope((acrylate.id, 'prepare_gel_amplification_mix'), gel_source)
     gel = graph.product('hydrogel_product', 'Polymerized gel containing tagged cDNA',
                         K.MOLECULAR, state=washed.state, chemical_state=washed.chemical_state)
     charged = tuple(
@@ -419,8 +428,8 @@ def protocol_graph():
         for material, role in inputs + ((dntps, R.STRUCTURAL), (gel_buffer, R.CONDITION))
     )
     graph.react('hydrogel', 'Mix the loaded PEG fractions, add them to the cells and polymerize the gel',
-                S.GENERIC, ((washed, R.TEMPLATE), (gel_stock, R.STRUCTURAL), *inputs,
-                            (dntps, R.STRUCTURAL), (gel_buffer, R.CONDITION)),
+                S.GENERIC, ((washed, R.TEMPLATE), (gel_stock, R.STRUCTURAL),
+                            (amplification_mix, R.STRUCTURAL)),
                 (gel, *(material for material, _ in charged)), changes_molecule=False,
                 source=gel_source)
     geometry = overlap_geometry()
@@ -433,9 +442,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((dntps.id, gel_buffer.id, gel_programme.id), gel_source)
     gel_polymerase = graph.product('overlap_carried_polymerase', 'Polymerase in the same gel reaction',
                                   K.CATALYST)
+    gel_nucleotides = graph.product('overlap_carried_dntps', 'Available nucleotides in the same gel reaction',
+                                    K.MOLECULAR)
     graph.react('in_situ_overlap', 'Copy tagged cDNA with reagents already present in the gel', S.PCR,
                 ((gel, R.TEMPLATE), *charged, (gel_programme, R.CONDITION)),
-                (beacon, target, gel_polymerase), source=gel_source,
+                (beacon, target, gel_polymerase, gel_nucleotides), source=gel_source,
                 geometry=PCRGeometry.unavailable(
                     gel.state, reason='The tagged cDNA in the polymerized gel is the PCR precursor. '
                     'The overlap-ready copied strands are products. Complete native primer contacts remain open.'))
@@ -457,7 +468,8 @@ def protocol_graph():
     amplified = graph.product('in_situ_overlap_product', 'Beacon–target concatemer in the gel', K.MOLECULAR,
                               state=displayed, chemical_state=joined)
     graph.react('extend_overlap', 'Extend across the paired copies in the same thermal program', S.EXTENSION,
-                ((pair, R.TEMPLATE), (gel_polymerase, R.CATALYST)), (amplified,),
+                ((pair, R.TEMPLATE), (gel_polymerase, R.CATALYST),
+                 (gel_nucleotides, R.NUCLEOTIDES)), (amplified,),
                 geometry=geometry, relations=(MolecularRelation.OVERLAP_EXTENSION,))
     graph.declare_overlap_product(amplified)
     released = op(graph, 'dissolve', amplified, 'Dissolve the gel on ice, heat at 72°C for 5 min and mix',
@@ -696,8 +708,9 @@ def selftest():
  c('The recovered concatemer retains the actual in-gel joined strand',
    (recovered.state is joined.state, recovered.chemical_state is joined.chemical_state),
    (True, True))
- c('Overlap extension uses polymerase carried from the in-gel reaction',
-   g.producer_of(g.steps['extend_overlap'].inputs[1].material).id, 'in_situ_overlap')
+ c('Overlap extension uses polymerase and nucleotides carried from the in-gel reaction',
+   tuple(g.producer_of(port.material).id for port in g.steps['extend_overlap'].inputs[1:]),
+   ('in_situ_overlap', 'in_situ_overlap'))
  indexed_input=g.materials['barcode_allocation_0'].state.strands['concatemer'].segs
  c('Indexing geometry uses the retained re-amplified concatemer',
    tuple(g.steps['barcode_pcr'].geometry.template), tuple(indexed_input))

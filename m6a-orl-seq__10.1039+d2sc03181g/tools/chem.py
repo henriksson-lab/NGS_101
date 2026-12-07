@@ -437,12 +437,15 @@ def protocol_graph():
     cleanup_source = "Published ESI §10g, Cleanup of PCR Reaction, p. S22."
     beads = g.input('pcr_cleanup_beads', '45 µL VAHTS DNA Clean Beads for 50 µL PCR',
                     K.SELECTION, source=cleanup_source)
+    bind_conditions = g.input('pcr_bead_capture_conditions',
+                              'Mix by pipetting, incubate at room temperature, then magnetically clear',
+                              K.CONDITION, source=cleanup_source)
     bound = g.product('pcr_bead_bound', 'Amplified cDNA retained on the magnetic beads',
                       K.MOLECULAR, state=amplified)
     initial_supernatant = g.product('pcr_cleanup_supernatant', 'Discarded PCR cleanup supernatant',
                                     K.WASTE)
     g.react('pcr_bind_beads', 'Bind the amplified library to VAHTS beads',
-            S.AFFINITY_CAPTURE, ((x,R.TEMPLATE),(beads,R.SELECTION)),
+            S.AFFINITY_CAPTURE, ((x,R.TEMPLATE),(beads,R.SELECTION),(bind_conditions,R.CONDITION)),
             (bound,initial_supernatant), source=cleanup_source)
     g.discard(initial_supernatant, 'The source discards the liquid after magnetic bead capture.')
     ethanol = g.input('pcr_wash_ethanol', '80% ethanol used for the two bead washes',
@@ -480,7 +483,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(bead_residue.id,Disposition.UNRESOLVED,
                              'Spent beads remain outside the selected library.'))
     g.declare_reviewed_scope((
-        'pcr_cleanup_beads', 'pcr_bind_beads', 'pcr_wash_ethanol',
+        'pcr_cleanup_beads', bind_conditions.id, 'pcr_bind_beads', 'pcr_wash_ethanol',
         *wash_steps, dry_conditions.id, 'pcr_bead_dry', 'pcr_elution_buffer', 'pcr_clean',
     ), cleanup_source)
     x = recovered

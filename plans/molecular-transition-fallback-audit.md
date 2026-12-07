@@ -6822,3 +6822,12 @@ that dependency into the first affected reaction and its downstream
 material. Carry forward known sequence and geometry where supported.
 For an unresolved source, record its locator and retrieval result so
 a later pass can resume from that original.
+
+### Checkpoint 12700 verify handoffs in published and disabled routes
+
+Include both published protocols with unresolved model fallbacks and
+disabled protocols with accessible original evidence. Check each published
+route through its normal renderer and publication verifier. For a disabled
+route, rerun the visible-sequence gate and retain the precise reason for
+each unresolved source or geometry finding. Give priority to a repair
+that changes what readers can verify in the depicted reaction.

@@ -137,10 +137,16 @@ def protocol_graph():
                    'immunoprecipitation; delegated by Rhee and Pugh 2011 Experimental Procedures')
     chromatin = g.input('crosslinked_chromatin', 'Crosslinked yeast chromatin pellet after lysis',
                         K.BIOLOGICAL, primary=True, source=chip_method)
+    wash_source = 'Zanton and Pugh 2004, ChIP-Chip and Microarray Expression Assays, via Venters and Pugh 2009.'
+    washed = cleanup(g, 'wash_chromatin_pellet', chromatin,
+                     'Wash the recovered yeast chromatin pellet before sonication',
+                     state=chromatin.state)
+    g.declare_reviewed_scope(('wash_chromatin_pellet', 'wash_chromatin_pellet_condition'),
+                             wash_source)
     sonication = g.input('chip_sonication', 'Predecessor chromatin sonication', K.CONDITION)
     sheared = g.product('sheared_chromatin', 'Sheared crosslinked yeast chromatin', K.MOLECULAR)
     g.react('shear_chromatin', 'Sonicate the recovered yeast chromatin pellet',
-            S.FRAGMENTATION, ((chromatin, R.TEMPLATE), (sonication, R.CONDITION)),
+            S.FRAGMENTATION, ((washed, R.TEMPLATE), (sonication, R.CONDITION)),
             (sheared,), source=chip_method)
     resin = g.input('chip_resin', 'Antibody capture on Sepharose; exact selected reagent open',
                     K.SELECTION)
@@ -162,7 +168,12 @@ def protocol_graph():
     a=g.input('p2_adapter','Original SOLiD P2 adapter stock',K.ADAPTER,
               state=scene('P2 strands and ligating termini unassigned'),source=ligation_source)
     cat=g.input('p2_ligase','Sourceadapterligationcatalyticconditionsunreviewed',K.CATALYST)
-    y=g.product('p2_product','P2-bearingchromatinDNAplusunligatedDNA/freeP2/resin/reactioncompanions',K.MOLECULAR)
+    ligated_view = Scene.duplex(
+        [Segment('Resin-bound DNA interior', 'XXXXXXXX', placeholder=True)],
+        label='Representative duplex within the P2-ligated preparation')
+    ligated_view.note('top', 'The P2 attachments are outside this regional view. Exact ends and adapter occupancy remain open.')
+    y = g.product('p2_product', 'P2-bearing chromatin DNA and co-present unligated material',
+                  K.MOLECULAR, state=ligated_view)
     g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,
             ((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),source=ligation_source,
             geometry=AdapterLigationGeometry.unavailable(

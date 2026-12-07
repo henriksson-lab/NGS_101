@@ -8,7 +8,7 @@ from end_capture import UserHairpin
 from protocol_model import molecule, role
 import illumina as il
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from topology import HairpinTopology
 import seqprimers as sp
@@ -207,14 +207,16 @@ def protocol_graph():
                 ((tailed2,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),
                  (ligase2,InputRole.CATALYST)),(double_hairpin,),geometry=hairpin_ligation_geometry(tailed2.state,a2.state))
     user=graph.input("user","USER enzyme",MaterialKind.CATALYST)
-    opened=graph.product("opened","USER-opened PCR-addressable library precursor",
-                         MaterialKind.MOLECULAR, state=opened_template())
-    loops=graph.product("loops","USER hairpin-cleavage products; recovery unassigned",MaterialKind.MOLECULAR)
-    graph.react("open_hairpins","INFERRED — retained strand paths after opening both uracil-containing hairpins",
+    opened = graph.product("opened", "USER-treated mixture carrying the opened library precursor",
+                           MaterialKind.MOLECULAR, state=opened_template())
+    graph.react("open_hairpins", "INFERRED — retained strand paths after opening both uracil-containing hairpins",
                 StepKind.DIGESTION,
-                ((double_hairpin,InputRole.TEMPLATE),(user,InputRole.CATALYST)),
-                (opened,loops))
-    graph.mark_terminal(Terminal(loops.id,Disposition.UNRESOLVED,"USER opens the hairpins. Products are outside the retained adapter arms, but their subsequent physical removal is not established by cleavage itself."))
+                ((double_hairpin, InputRole.TEMPLATE), (user, InputRole.CATALYST)), (opened,))
+    graph.annotate(Highlight(
+        "open_hairpins", "Cleaved products can accompany the opened molecules",
+        "Published Methods describe PCR after USER digestion. The diagram shows the retained "
+        "PCR-addressable strands. A separate recovery or disposal of cleavage products before "
+        "PCR is unassigned."))
     forward=graph.input("pcr_forward","TruSeq PCR forward primer",MaterialKind.OLIGO)
     reverse=graph.input("pcr_reverse","indexed TruSeq PCR reverse primer",MaterialKind.OLIGO)
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)

@@ -940,7 +940,7 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
     # Molecular inputs and reagents can support the production workflow,
     # including a prepared catalyst used directly in a production reaction.
     # An analytical output can affect conditions without contributing its aliquot.
-    contributing_roles = {InputRole.TEMPLATE, InputRole.STRUCTURAL, InputRole.CATALYST,
+    contributing_roles = {InputRole.TEMPLATE, InputRole.STRUCTURAL, InputRole.NUCLEOTIDES, InputRole.CATALYST,
                           InputRole.SELECTION, InputRole.SPIKE_IN, InputRole.SELF_PRIMER}
     production_materials = set()
     pending = list(main_outputs)

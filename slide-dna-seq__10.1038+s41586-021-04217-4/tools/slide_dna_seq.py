@@ -221,13 +221,18 @@ def protocol_graph():
                  statement="Supplementary Table 1 gives a contiguous 14-base Tn5-binding "
                            "arm and 12-base bead-binding arm on the 26-base bridge. "
                            "Supplementary Methods §1.5 specifies photocleavage and T4 ligation."))
- proteinase = graph.input("post_ligation_pk", "Proteinase K with SDS (55 °C overnight)",
-                         MaterialKind.CATALYST)
- digested = graph.product("post_ligation_digest", "deproteinized spatially tagged DNA",
+ digestion_source = "Published Slide-DNA-seq Supplementary Methods §1.5, post-ligation deproteinization"
+ proteinase = graph.input("post_ligation_pk", "Proteinase K", MaterialKind.CATALYST)
+ digestion_buffer = graph.input("post_ligation_buffer", "Tris/NaCl/SDS protein digestion buffer",
+                               MaterialKind.CONDITION)
+ digested = graph.product("post_ligation_digest", "Deproteinized spatially tagged DNA in digest",
                           MaterialKind.MOLECULAR, state=spatial.state, inferred=True)
- graph.react("post_ligation_deproteinize", "Digest protein after spatial ligation",
+ graph.react("post_ligation_deproteinize", "Digest protein at 55 °C overnight after spatial ligation",
              StepKind.DEPROTEINIZATION, ((spatial, InputRole.TEMPLATE),
-                                        (proteinase, InputRole.CATALYST)), (digested,))
+                                        (proteinase, InputRole.CATALYST),
+                                        (digestion_buffer, InputRole.CONDITION)), (digested,),
+             source=digestion_source)
+ graph.declare_reviewed_scope((digestion_buffer.id,), digestion_source)
  column = graph.input("post_ligation_column", "NucleoSpin Gel and PCR Clean-up",
                       MaterialKind.SELECTION)
  precursor = graph.product("spatial_pcr_input", "column-recovered spatially joined DNA",

@@ -41,6 +41,7 @@ class MaterialKind(str, Enum):
 class InputRole(str, Enum):
     TEMPLATE = "template"
     STRUCTURAL = "structural reagent"
+    NUCLEOTIDES = "nucleotide supply"
     CATALYST = "catalyst"
     SELECTION = "selection reagent"
     ANALYTE = "measured analyte"
@@ -137,7 +138,7 @@ class DetailStyle(str, Enum):
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _CONTRIBUTING = {
-    InputRole.TEMPLATE, InputRole.STRUCTURAL, InputRole.ANALYTE, InputRole.SPIKE_IN,
+    InputRole.TEMPLATE, InputRole.STRUCTURAL, InputRole.NUCLEOTIDES, InputRole.ANALYTE, InputRole.SPIKE_IN,
 }
 
 
@@ -511,6 +512,7 @@ class ProtocolGraph:
                                  MaterialKind.LIBRARY, MaterialKind.QC},
             InputRole.STRUCTURAL: {MaterialKind.OLIGO, MaterialKind.ADAPTER,
                                    MaterialKind.MOLECULAR},
+            InputRole.NUCLEOTIDES: {MaterialKind.MOLECULAR},
             InputRole.CATALYST: {MaterialKind.CATALYST},
             InputRole.SELECTION: {MaterialKind.SELECTION},
             InputRole.ANALYTE: {MaterialKind.BIOLOGICAL, MaterialKind.MOLECULAR},

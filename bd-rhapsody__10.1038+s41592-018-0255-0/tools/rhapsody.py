@@ -272,17 +272,40 @@ def protocol_graph():
                                 MaterialKind.OLIGO,inferred=True,
                                 source=source+" (sequence unresolved)")
     library_pol = graph.input("library_polymerase", "BD PCR MasterMix for WTA Index PCR",
-                              MaterialKind.CATALYST, source=source + "; WTA Index PCR Mix")
+                              MaterialKind.MOLECULAR, source=source + "; WTA Index PCR Mix")
+    index_water = graph.input("index_pcr_water", "Nuclease-free water in WTA Index PCR Mix",
+                              MaterialKind.CONDITION, source=index_source)
+    prepared_index = graph.product("prepared_index_mix", "Selected single-library WTA Index PCR mix",
+                                   MaterialKind.MOLECULAR)
+    graph.react("prepare_index_mix", "Prepare the mix including one Library Reverse Primer",
+                StepKind.GENERIC, ((library_pol, InputRole.TEMPLATE),
+                                   (library_forward, InputRole.STRUCTURAL),
+                                   (library_reverse, InputRole.STRUCTURAL),
+                                   (index_water, InputRole.CONDITION)), (prepared_index,),
+                changes_molecule=False, source=index_source)
+    graph.declare_reviewed_scope((index_water.id, "prepare_index_mix"),
+                                 index_source + "; WTA Index PCR Mix table")
+    index_forward = graph.product("prepared_index_forward", "Forward primer carried in WTA Index PCR mix",
+                                  MaterialKind.OLIGO)
+    index_reverse = graph.product("prepared_index_reverse", "Reverse primer carried in WTA Index PCR mix",
+                                  MaterialKind.OLIGO)
+    index_enzyme = graph.product("prepared_index_enzyme", "PCR catalyst carried in WTA Index PCR mix",
+                                 MaterialKind.CATALYST)
+    graph.react("index_mix_inventory", "Identify contributions within the prepared PCR mix",
+                StepKind.GENERIC, ((prepared_index, InputRole.TEMPLATE),),
+                (index_forward, index_reverse, index_enzyme), changes_molecule=False,
+                source=index_source)
+    graph.declare_reviewed_scope(("index_mix_inventory",), index_source)
     final=final_library()
     index_product=graph.product("index_pcr_product", "WTA Index PCR product before fractionation",
                                 MaterialKind.MOLECULAR,state=final,
                           inferred=True,source=source+" (outer arms unresolved)")
     graph.react("library_pcr","INFERRED — Add the indexed sequencing-library arms",StepKind.PCR,
-                ((index_template,InputRole.TEMPLATE),(library_forward,InputRole.STRUCTURAL),
-                 (library_reverse,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),
+                ((index_template,InputRole.TEMPLATE),(index_forward,InputRole.STRUCTURAL),
+                 (index_reverse,InputRole.STRUCTURAL),(index_enzyme,InputRole.CATALYST)),
                 (index_product,),geometry=PCRGeometry.unavailable(
                     index_template.state, reason="The guide transfers an aliquot after concentration adjustment when needed. The local duplex view carries the RPE-derived interval through that transfer. "
-                    "Study-specific orders, complete primer-defined ends and occupied contacts remain unresolved."))
+                    "The selected single-library mix already contains the forward and reverse contributions. The guide adds the reverse primer separately when preparing multiple libraries. Exact orders and occupied contacts remain unresolved."))
     cleanup_source = "BD WTA alpha guide 23-21179-00, Purification of the WTA Index PCR product, steps 1–21"
     water = graph.input("index_cleanup_water", "Nuclease-free water for post-PCR dilution",
                         MaterialKind.CONDITION, source=cleanup_source)

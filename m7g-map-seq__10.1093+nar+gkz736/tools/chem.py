@@ -213,15 +213,15 @@ def protocol_graph():
     pooled = g.product("pooled", "Pooled small-RNA libraries", K.LIBRARY, state=amplicon)
     g.react("pool", "Pool sample libraries before the reported gel selection", S.POOL,
             ((lib, R.TEMPLATE), (other_libraries, R.TEMPLATE)), (pooled,))
-    gel = g.input("gel", "Published E-Gel SizeSelect 2% fractionation",
+    gel = g.input("gel", "Thermo Fisher E-Gel iBase Power System, SizeSelect 2% program",
                   K.SELECTION, source=ARTICLE)
     kept = g.product("gel_selected", "Selected human small-RNA pool", K.LIBRARY, state=amplicon)
-    removed = g.product("gel_removed", "Library material outside the recovered gel fraction", K.WASTE)
-    g.react("gel_select", "Select the reported small-RNA library fraction, excluding material above 250 bp", S.SELECTION,
+    removed = g.product("gel_removed", "Rejected library fractions, including material selected against as 5.8S-rRNA-derived or above 250 bp", K.WASTE)
+    g.react("gel_select", "Collect the small-RNA pool after selection against 5.8S rRNA and fragments above 250 bp", S.SELECTION,
             ((pooled, R.TEMPLATE), (gel, R.SELECTION)), (kept, removed), source=ARTICLE)
     g.annotate(Highlight(
         "gel_select", "Published pool size selection",
-        "The article gives the E-Gel iBase program and the 250 bp upper exclusion. "
+        "The small-RNA Methods give the E-Gel iBase program, targeted removal of 5.8S rRNA and the 250 bp upper exclusion. "
         "May 2018 NEB E7300 Set 1 manual sections 6A–6C cover PAGE, Pippin Prep "
         "and bead workflows. The lower E-Gel collection cutoff remains unassigned.",
     ))

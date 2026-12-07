@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from storage import data_root
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, oligo, panel, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, panel, revcomp
 from checks import Check, Source, have
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
@@ -48,13 +49,18 @@ def tso():
     return Construct([Segment("FS handle", HANDLE), Segment("RNA G tail", "GGG")], "FS TSO")
 
 
-def amplified_cdna():
-    """Primer-derived duplex reference; RNA primer residues use the DNA alphabet."""
-    return Construct([*tso().segments, Segment("cDNA insert", "X" * 32, placeholder=True),
-                      Segment("anchor complement", revcomp("VN"), placeholder=True),
-                      Segment("polyA", "A" * DT_LENGTH),
-                      Segment("FS handle reverse complement", revcomp(HANDLE))],
-                     "FS semi-suppressive amplification product reference")
+def amplified_cdna(founder, primer):
+    """Primer-derived duplex reference with the retained first-strand interval."""
+    handle, polyt, anchor, insert, *_ = founder.strands["switched cDNA"].segs
+    insert_copy, anchor_copy, polya, handle_copy = complement_segments(
+        (handle, polyt, anchor, insert))
+    return Construct([
+        *primer.segments,
+        replace(insert_copy, name="cDNA insert"),
+        replace(anchor_copy, name="anchor complement", top=revcomp(anchor.top)),
+        replace(polya, name="polyA"),
+        replace(handle_copy, name="FS handle reverse complement"),
+    ], "FS semi-suppressive amplification product reference")
 
 
 def _commercial_me(name, sequence):
@@ -184,7 +190,7 @@ def protocol_graph():
                 reason="The source performs the hold in the combined RT-PCR vessel. The primer and "
                        "polymerase stocks remain available to cycling without new additions.")
     graph.declare_reviewed_scope((activation.id,), heat_source)
-    preamp = amplified_cdna()
+    preamp = amplified_cdna(heated.state, heated_tso.state)
     amplified = graph.product("amplified", "Semi-suppressive amplified FS cDNA", MaterialKind.MOLECULAR, state=preamp)
     geometry = PCRGeometry.exact(preamp,
         PCRPrimer("FS TSO, DNA-alphabet reference", TSO_SEQUENCE, anneal_nt=len(TSO_SEQUENCE)),

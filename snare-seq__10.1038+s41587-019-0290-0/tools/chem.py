@@ -493,6 +493,18 @@ def protocol_graph() -> ProtocolGraph:
              (Input(rna_enriched.id, InputRole.TEMPLATE),
               Input(loaded_ends.id, InputRole.STRUCTURAL),
               Input(transposase.id, InputRole.CATALYST)), (tagged,))
+    neutralize_source = ("Published Chen et al. Methods, PMC6893138 line 68, and delegated "
+                         "Macosko et al. supplement pp. 3–4; Illumina Nextera XT 15031942 "
+                         "Rev C, Neutralize NTA. The neutralization follows the inherited "
+                         "standard kit workflow, with no study-specific timing assigned.")
+    nt_buffer = graph.input("rna_neutralization_buffer", "Nextera XT Neutralize Tagment Buffer",
+                            MaterialKind.CONDITION, source=neutralize_source)
+    neutralized = mol("rna_neutralized", "Neutralized RNA-derived cDNA fragments",
+                      tagged.state)
+    graph.react("neutralize_rna_tagmentation", "Neutralize tagmentation before RNA library PCR",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)),
+                (neutralized,), changes_molecule=False, source=neutralize_source)
+    graph.declare_reviewed_scope((nt_buffer.id, "neutralize_rna_tagmentation"), neutralize_source)
     add_input("rna_finish_p5", "Bead-end PCR primer contribution; study order unassigned",
               MaterialKind.OLIGO)
     add_input("rna_finish_p7", "Kit-side indexed PCR primer contribution; study member unassigned",
@@ -519,13 +531,13 @@ def protocol_graph() -> ProtocolGraph:
     rna_library = mol("rna_library", "SNARE-seq RNA library", RNA, MaterialKind.LIBRARY)
     add_step("finish_rna", "Amplify eligible tagmented bead-end cDNA",
              StepKind.PCR,
-             (Input(tagged.id, InputRole.TEMPLATE),
+             (Input(neutralized.id, InputRole.TEMPLATE),
               Input("rna_finish_p5", InputRole.STRUCTURAL),
               Input("rna_finish_p7", InputRole.STRUCTURAL),
               Input(rna_pcr_enzyme.id, InputRole.CATALYST),
               Input(rna_pcr_components.id, InputRole.STRUCTURAL)), (rna_library,),
              geometry=PCRGeometry.unavailable(
-                 tagged.state, reason="The companion view uses the cited Drop-seq reference. "
+                 neutralized.state, reason="The companion view uses the cited Drop-seq reference. "
                  "The actual incoming fragment ends, first copies and study primer members "
                  "remain unresolved."))
     contact = dropseq_rna_contact_reference()

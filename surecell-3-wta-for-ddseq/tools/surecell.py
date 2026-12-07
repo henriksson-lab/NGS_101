@@ -7,6 +7,7 @@ the model as established sequence.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import sys
 from pathlib import Path
 
@@ -50,14 +51,14 @@ def first_strand() -> Construct:
     ], name="SureCell first-strand cDNA")
 
 
-def selected_fragment() -> Construct:
+def selected_fragment(parent: Scene | None = None) -> Construct:
     """Bead-end fragment selected by TPP1 and one N7xx adapter during PCR."""
+    original = parent.strands["top"].segs if parent is not None else first_strand().segments
+    barcode, polyt, cdna, *_ = original
     return Construct([
-        inferred("TPP1-selected end", "[TPP1-selected barcode end]", "cbc",
-                 feature=feature("cell_barcode_region", "cell_barcode", "unknown",
-                                 note="internal barcode anatomy and length are unresolved")),
-        inferred_poly_t("poly(T)"),
-        Segment("3' cDNA fragment", "XXXXXXXX...XXXXXXXX", placeholder=True),
+        replace(barcode, name="TPP1-selected end", top="[TPP1-selected barcode end]"),
+        replace(polyt, name="poly(T)"),
+        replace(cdna, name="3' cDNA fragment"),
         inferred("SureCell transposome end", "[transposome-derived end]", "me"),
         inferred("N7xx adapter", "[N7xx adapter, including index]", "p7",
                  feature=feature("sample_i7", "sample_index", "whitelist",
@@ -181,7 +182,7 @@ def protocol_graph() -> ProtocolGraph:
     n7=graph.input("n7xx","DNA Adapter N7xx, one index per sample",MaterialKind.OLIGO,inferred=True,
                    source=source+" (sequence unresolved)")
     polymerase=graph.input("pcr_polymerase","Tagmentation PCR Mix (TPM)",MaterialKind.CATALYST)
-    final=selected_fragment()
+    final=selected_fragment(stopped.state)
     amplified=graph.product("amplified_library","Amplified bead-end products with possible co-present unamplified fragments",MaterialKind.MOLECULAR,
                             state=final,inferred=True,source=source+" (all adapter sequences unresolved)")
     graph.react("library_pcr","Select bead-end fragments with TPP1 and N7xx (15 cycles)",

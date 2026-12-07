@@ -16,6 +16,8 @@ c("RNA index PCR accepts two oligo contributions",
         if port.role is P.InputRole.STRUCTURAL
         and graph.materials[port.material].kind is P.MaterialKind.OLIGO),
   ("rna_finish_p5", "rna_finish_p7"))
-c("RNA index PCR geometry draws the tagmented precursor produced upstream",
-  finish.geometry.template is graph.materials["rna_tagged"].state, True)
+c("RNA library PCR receives the neutralized tagmentation preparation",
+  finish.inputs[0].material, "rna_neutralized")
+c("RNA index PCR draws the neutralized template",
+  finish.geometry.template is graph.materials["rna_neutralized"].state, True)
 c.report()

@@ -76,12 +76,13 @@ SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec('Read 1','unassigned','paired-end; bulk preparation PE2×100 reference does not establish acquired cycles','include'),sp.read_spec('Read 2','unassigned','paired-end opposite converted contact arm; acquired cycles unassigned','include'),sp.read_spec('Index 1 (i7)','unassigned','Native sample-index acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native index acquisition unassigned','undetermined'))
 def daughter_scene(converted):
  parent = converted.strands['contact']
- junction = next(part for part in parent.segs if part.name == 'DpnII filled contact junction after conversion')
+ junction_index = next(i for i, part in enumerate(parent.segs)
+                       if part.name == 'DpnII filled contact junction after conversion')
+ genomic_a, junction, genomic_b = parent.segs[junction_index - 1:junction_index + 2]
  copied_junction = Segment('Copied DpnII contact junction', junction.top.replace('U', 'T'),
                            inferred=True, note='Selected conversion outcome represented in DNA')
  regions = [role('native primer-derived end A'),
-            role('contact-side genomic interval'), copied_junction,
-            role('opposite genomic interval'),
+            genomic_a, copied_junction, genomic_b,
             role('native sample-index-bearing end B', molecular_feature=INDEX)]
  sc = Scene.duplex(regions, label='INFERRED — copied contact class',
                     unpaired=tuple(part.name + "'" for part in regions if part.is_role_token()))

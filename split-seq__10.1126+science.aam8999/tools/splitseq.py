@@ -1,5 +1,6 @@
 """Construct model shared by the individual SPLiT-seq and microSPLiT pages."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -561,8 +562,13 @@ def graph_for(protocol: str):
     if not exact_micro:
         retained_strand = pcr_template.state.strands["retained barcode-bearing candidate"]
         inner = complement_segments(retained_strand.segs[1:-1])
-        final = Construct((final.segments[0], *inner, *final.segments[-3:]),
-                          name=final.name)
+        p7, i7, _ = rev.state.segments
+        copied_i7, copied_p7 = complement_segments((p7, i7))
+        final = Construct((
+            final.segments[0], *inner, final.segments[-3],
+            replace(copied_i7, name="TSBC07 reverse complement", inferred=True),
+            replace(copied_p7, name="BC_0076-derived P7 reverse complement", inferred=True),
+        ), name=final.name)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                           inferred=not exact_micro,
                           source=source+(" Supplementary Table S3" if exact_micro

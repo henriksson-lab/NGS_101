@@ -160,12 +160,17 @@ def assemble_rta(graph):
                             K.OLIGO, state=top, source=RTA_SOURCE)
     bottom_stock = graph.input('rta_bottom', 'Custom RTA bottom oligo with 3′ priming arm',
                                K.OLIGO, state=bottom, source=RTA_SOURCE)
-    buffer = graph.input('rta_annealing_buffer', 'Source RTA annealing buffer',
+    buffer = graph.input('rta_annealing_buffer',
+                         '1× annealing buffer with Tris–HCl pH 8.0, NaCl and EDTA',
                          K.CONDITION, source=RTA_SOURCE)
+    programme = graph.input('rta_annealing_programme',
+                            'Equal oligo volumes, 95 °C for 10 minutes, slow cooling to room temperature',
+                            K.CONDITION, source=RTA_SOURCE)
     duplex = graph.product('rta', 'Annealed custom RTA stock', K.ADAPTER,
                            state=rta_scene(), source=RTA_SOURCE)
     graph.react('assemble_rta', 'Anneal the two custom RTA oligos and cool to room temperature',
-                S.HYBRIDIZATION, ((top_stock,R.TEMPLATE),(bottom_stock,R.STRUCTURAL),(buffer,R.CONDITION)),
+                S.HYBRIDIZATION, ((top_stock,R.TEMPLATE),(bottom_stock,R.STRUCTURAL),(buffer,R.CONDITION),
+                                  (programme,R.CONDITION)),
                 (duplex,), changes_molecule=False, source=RTA_SOURCE)
     use = graph.product('rta_ligation_aliquot', 'Annealed RTA aliquot selected for ligation',
                         K.ADAPTER, state=duplex.state, source=RTA_SOURCE)
@@ -175,7 +180,7 @@ def assemble_rta(graph):
                 S.SPLIT, ((duplex, R.TEMPLATE),), (use, reserve),
                 changes_molecule=False, source=RTA_SOURCE)
     graph.mark_terminal(Terminal(reserve.id, Disposition.STORED, 'Source −20 °C stock outside this reaction.'))
-    graph.declare_reviewed_scope(('rta_top', 'rta_bottom', 'rta_annealing_buffer', 'assemble_rta',
+    graph.declare_reviewed_scope(('rta_top', 'rta_bottom', 'rta_annealing_buffer', programme.id, 'assemble_rta',
                                   'allocate_rta', use.id, reserve.id), RTA_SOURCE)
     return use
 

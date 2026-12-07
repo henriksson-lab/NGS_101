@@ -37,7 +37,9 @@ annealed pair that preserves the contributors and a derived strand that retains
 the overlap once and preserves identifier positions. Symbolic flanks may surround
 the exact paired interval. A source-limited join still declares the contributors
 and explains the unresolved pairing geometry. The distinction applies within a
-single reaction as well as across separately handled preparations.
+single reaction as well as across separately handled preparations. An extension can
+carry an explicit `InputRole.NUCLEOTIDES` input. The graph tracks that supply
+without treating it as another DNA strand contributing an overlap.
 
 The gate applies to overlap-extension product claims and the overlap-extension
 relation. It does not impose overlap geometry on ordinary PCR, ligation, or
