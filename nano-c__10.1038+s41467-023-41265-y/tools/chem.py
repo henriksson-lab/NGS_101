@@ -108,6 +108,7 @@ def render_page():
              'The diagram follows the study’s 24 µL allocation.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info(graph.sequencing['native_rna_library'].limitation),
         '</main>',
     ))
 
@@ -310,6 +311,9 @@ def protocol_graph():
                    'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. SRA '
                    'labels their source as genomic. The model follows the Methods, which specify '
                    'RNA transcribed in vitro from captured DNA as the sequenced substrate. '
+                   'After Guppy basecalling and quality filtering, the authors converted RNA '
+                   'read strings for computational alignment. They first identified viewpoint '
+                   'matches, then aligned the retained reads to the mouse reference genome. '
                    'Historical RNA002 adapter strands and native read entry remain unresolved.',
     ))
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))

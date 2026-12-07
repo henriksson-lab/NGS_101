@@ -22,7 +22,6 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=label))
 def incomplete(g):
     g.declare_reviewed_scope(REVIEWED_INPUT_STEPS,SOURCE)
     g.declare_reviewed_scope(('neutralize_reagent', 'neutralize', 'index_p5', 'index_n70x',
@@ -166,7 +165,20 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(x.state, reason='The cited method establishes the primer families. The native post-tagmentation templates, their primer contacts and the selected index remain unassembled.'))
     x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
               kind=K.LIBRARY)
-    end(g,x,'Published MiSeqReagentKitv3 paired-end;aptamersandtranscripts sequencedjointly,computationallyseparated. Exactindex/runlength/readprimerlandingsunassembled.')
+    run_source = 'Published PMC5811598, Single-cell experiments and Sequencing and data analysis'
+    device = g.input('miseq', 'Illumina MiSeq with MiSeq Reagent Kit v3',
+                     K.CONDITION, source=run_source)
+    submitted = g.product('submitted_library', 'Recovered joint library at paired-end acquisition',
+                          K.LIBRARY, state=x.state)
+    g.react('submit_library', 'Submit the recovered aptamer and transcript library to MiSeq',
+            S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((device.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published paired-end MiSeq workflow sequences aptamers and '
+                   'transcripts jointly. Aptamer matching and UMI collapse are computational. '
+                   'Instrument cycle counts, exact index and sequencing-primer sites remain open.'))
     return incomplete(g)
 @dataclass(frozen=True)
 class MixedSugarTSO:
@@ -181,7 +193,7 @@ def render_page():
     graph = protocol_graph()
     return (head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
             + '<p><a href="01_apt.html">Research notes</a></p>'
-            + workflow_panel(workflow_from_protocol_graph(graph, 'library_cleanup_kept'))
+            + workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library'))
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) + '</main>')
 def selftest():
     from checks import Check

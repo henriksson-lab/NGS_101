@@ -235,16 +235,18 @@ def protocol_graph():
     x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer', state=x.state)
     kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY,state=x.state);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
     g.react('collect_eluent','Sourcenext-dayeluenttransferto newtube',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Untransferredgel/retainedDNAarephysicallyseparate;laterfateunassigned.'))
+    run_source = 'Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata'
+    solid = g.input('solid_platform', 'SOLiD System 3.0 for the selected Ler-1 AlfI library',
+                    K.CONDITION, source=run_source)
     submitted = g.product('solid_submitted', 'Recovered Ler-1 AlfI library submitted for SOLiD acquisition',
                           K.LIBRARY, state=kept.state)
     g.react('submit_solid', 'Submit the recovered eluate for SOLiD acquisition',
-            S.GENERIC, ((kept,R.TEMPLATE),), (submitted,), changes_molecule=False,
-            source='Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
+            S.GENERIC, ((kept,R.TEMPLATE), (solid,R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
     g.declare_reviewed_scope(
         ('elute', 'elute_stock', 'collect_eluent', kept.id),
         'Published 2b-RAD Supplementary Methods, SOLiD preparative PCR and DNA elution, steps 4–7')
-    g.declare_reviewed_scope(('submit_solid', submitted.id),
-                             'Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
+    g.declare_reviewed_scope((solid.id, 'submit_solid', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
         limitation='The published Quality filtering section describes 35-base reads before '

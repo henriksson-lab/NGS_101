@@ -5652,3 +5652,10 @@ Trace the selected retained library to the reported acquisition. Keep
 conditions from separate preparation variants and archive-level
 instrument labels out of the selected sample's physical handoff unless
 the source connects them.
+
+### Checkpoint 10340 record analytical results and actual source access
+
+Distinguish a measured analytical aliquot from the information it
+supplies about the retained library. Record the observed retrieval
+result for blocked original Methods. Match deposited sample evidence
+without carrying kit or sequence details beyond its documented scope.

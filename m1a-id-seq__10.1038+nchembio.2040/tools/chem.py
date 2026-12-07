@@ -161,7 +161,10 @@ def library_graph(name, accession):
     g.declare_reviewed_scope((precursor.id, modules.id, name + '_assemble_library',
                               library.id, instrument.id, submission_step, submitted.id), source)
     g.add_source_item(SourceItem('blocked_main', 'Defining main Methods and full library order',
-                                 'https://doi.org/10.1038/nchembio.2040'))
+                                 'The publisher PDF link returns the article landing page, '
+                                 'which omits the detailed library Methods. GEO GSE73941 '
+                                 'confirms sample identity and HiSeq 2500 but leaves the kit '
+                                 'sequence and occupied primer sites open.'))
     return g
 
 

@@ -239,7 +239,8 @@ def protocol_graph():
                              'Published BL-Hi-C Supplementary Methods §§10–11')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published Methods describe HiSeq X Ten paired-end acquisition. '
+        limitation='Published Supplementary Methods §11 describes HiSeq X Ten paired-end '
+                   'acquisition at 2 × 150 bases. '
                    'The deposited five-million-cell HaeIII/two-step replicate BL01 '
                    '(GSM2465022) names HiSeq 2500 in its instrument field. '
                    'The sample-to-run read mask remains open. The printed eight-base '

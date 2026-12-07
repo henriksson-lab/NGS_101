@@ -264,10 +264,13 @@ def protocol_graph():
                 source="Protocol Exchange LACE-seq v1, low-input steps 53–55, "
                        "QC withdrawal inferred with volume unassigned")
     dna_assay = graph.input("qubit_dsdna_hs", "Qubit dsDNA HS assay, Q32851", MaterialKind.CONDITION)
-    measured_dna = graph.product("library_dna_measured", "Measured library DNA concentration", MaterialKind.QC)
+    qc_source = "Protocol Exchange LACE-seq v1, low-input step 54"
+    measured_dna = graph.product("library_dna_measured", "Assayed library DNA aliquot", MaterialKind.QC)
+    concentration = graph.product("library_dna_concentration", "Qubit library DNA measurement",
+                                  MaterialKind.CONDITION)
     graph.react("measure_library_dna", "Quantify the separate library DNA aliquot", StepKind.GENERIC,
-                ((library_qc, InputRole.TEMPLATE), (dna_assay, InputRole.CONDITION)), (measured_dna,),
-                changes_molecule=False)
+                ((library_qc, InputRole.TEMPLATE), (dna_assay, InputRole.CONDITION)),
+                (measured_dna, concentration), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_dna.id, Disposition.QC, "Analytical material outside sequencing stock."))
     acquisition_source = "Protocol Exchange LACE-seq v1, low-input step 55"
     platform = graph.input("sequencing_platform", "Illumina HiSeq 2500 or NextSeq 500",
@@ -275,7 +278,8 @@ def protocol_graph():
     acquired = graph.product("library_on_instrument", "Retained low-input library at single-end acquisition",
                              MaterialKind.LIBRARY, state=loading.state, inferred=True)
     graph.react("submit_library", "Submit the retained library for single-end acquisition",
-                StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+                                   (platform, InputRole.CONDITION)),
                 (acquired,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((platform.id, "submit_library", acquired.id), acquisition_source)
     graph.sequence(acquired, SequencingPlan(

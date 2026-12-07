@@ -151,10 +151,10 @@ def protocol_graph():
                           MaterialKind.OLIGO)
     reverse = graph.input("reverse", "PCR reverse primer contribution; stock unassigned",
                           MaterialKind.OLIGO)
-    library_view = Scene.duplex([
-        Segment("Amplified DNA; adapter and insert bases unassigned", "[Amplified DNA; adapter and insert bases unassigned]", placeholder=True)
-    ], label="Paired product, with whole library geometry unresolved",
-        unpaired=("Amplified DNA; adapter and insert bases unassigned'",))
+    library_view = Scene.duplex(
+        [Segment("Unassigned amplified interval", "N" * 24, placeholder=True)],
+        label="Representative amplified duplex; sequence, length and ends unresolved",
+    )
     amplified = graph.product("amplified", "Amplified DNA and PCR reaction companions",
                               MaterialKind.MOLECULAR, state=library_view)
     graph.react("pcr", "Amplify the recovered adapter-ligated DNA (eight cycles)", StepKind.PCR,

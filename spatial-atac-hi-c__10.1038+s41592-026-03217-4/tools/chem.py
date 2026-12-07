@@ -194,7 +194,8 @@ def protocol_graph():
     g.react('load', 'Submit the recovered joint library for Illumina X Plus sequencing', S.GENERIC,
             ((kept, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
             changes_molecule=False, source=load_source)
-    g.declare_reviewed_scope((platform.id,), load_source)
+    g.declare_reviewed_scope(
+        (first_beads.id, second_beads.id, 'double_size', platform.id, 'load', lib.id), load_source)
     g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
                    'Read 2': 'After trimming and linker filtering, positions 23–30 and 61–68 supply '
                              'the barcode. Positions 118 onward supply the genomic output.'},

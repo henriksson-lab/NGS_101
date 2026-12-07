@@ -389,6 +389,9 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_adapter_ligated')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info('Supplementary Table 7 gives 26 cycles as the minimum for Read 1. '
+             'The diagram shows that minimum, including 12 bases of P7 read-through '
+             'that are trimmed after acquisition.'),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])
 
