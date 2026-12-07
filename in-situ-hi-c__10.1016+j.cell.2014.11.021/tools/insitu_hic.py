@@ -259,15 +259,26 @@ def protocol_graph() -> ProtocolGraph:
             (selected, unbound))
     g.discard(unbound, "does not carry a captured biotin-marked contact junction")
 
-    repair = g.input("end_repair_enzymes", "T4 PNK, T4 DNA polymerase and Klenow with dNTPs",
-                     MaterialKind.CATALYST)
+    repair_source = "Rao et al. Extended Experimental Procedures, steps 43–44"
+    pnk = g.input("end_repair_pnk", "T4 PNK", MaterialKind.CATALYST, source=repair_source)
+    pol = g.input("end_repair_polymerase", "T4 DNA polymerase", MaterialKind.CATALYST,
+                  source=repair_source)
+    klenow = g.input("end_repair_klenow", "Klenow fragment", MaterialKind.CATALYST,
+                     source=repair_source)
+    nucleotides = g.input("end_repair_dntps", "End-repair dNTP mix", MaterialKind.MOLECULAR,
+                          source=repair_source)
+    repair_buffer = g.input("end_repair_buffer", "T4 DNA ligase buffer with ATP",
+                            MaterialKind.CONDITION, source=repair_source)
     repaired = g.product("repaired", "bead-bound end-repaired fragments; biotin removed from unligated ends",
                          MaterialKind.MOLECULAR, state=blunt_duplex_scene(
                              sheared_insert(), label="Representative blunt repaired insert",
                              five_prime_phosphates=(True, True)))
     g.react("end_repair", "Repair sheared ends and remove biotin from unligated ends on beads",
             StepKind.END_REPAIR,
-            ((selected, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
+            ((selected, InputRole.TEMPLATE), (pnk, InputRole.CATALYST),
+             (pol, InputRole.CATALYST), (klenow, InputRole.CATALYST),
+             (nucleotides, InputRole.STRUCTURAL), (repair_buffer, InputRole.CONDITION)),
+            (repaired,), source=repair_source)
 
     def wash_bound_fragments(key, substrate, buffer, source):
         workup = g.input(key + "_buffer", "TWB washes and exchange into " + buffer,
@@ -286,11 +297,14 @@ def protocol_graph() -> ProtocolGraph:
     exo_minus = g.input("klenow_exo_minus", "Klenow exo minus (NEB M0212)",
                         MaterialKind.CATALYST)
     datp = g.input("da_tail_datp", "dATP for the attachment mix", MaterialKind.MOLECULAR)
+    tail_buffer = g.input("da_tail_buffer", "NEBuffer 2 in the dATP attachment mix",
+                          MaterialKind.CONDITION,
+                          source="Rao et al. Extended Experimental Procedures, step 48")
     tailed = g.product("tailed", "bead-bound 3′-dA-tailed fragments",
                        MaterialKind.MOLECULAR, state=tailed_insert_scene())
     g.react("da_tail", "Add 3′ dA on beads", StepKind.TAILING,
             ((repaired_clean, InputRole.TEMPLATE), (exo_minus, InputRole.CATALYST),
-             (datp, InputRole.STRUCTURAL)), (tailed,),
+             (datp, InputRole.STRUCTURAL), (tail_buffer, InputRole.CONDITION)), (tailed,),
             source="Rao et al. Extended Experimental Procedures, steps 48–49")
     tailed_clean = wash_bound_fragments("post_da_tail_wash", tailed, "Quick ligation reaction buffer",
                                         "Rao et al. Extended Experimental Procedures, steps 49–53")

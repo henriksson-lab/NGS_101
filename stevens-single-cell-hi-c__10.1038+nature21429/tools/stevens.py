@@ -199,11 +199,14 @@ def protocol_graph() -> ProtocolGraph:
     fragments = physical_wash(g, "alui_wash", fragments, "Wash with NEBuffer 2 before tailing")
     prep = g.input("end_prep", "Klenow Fragment (3-prime to 5-prime exo-minus)",
                    MaterialKind.CATALYST)
-    datp = g.input("tail_datp", "0.2 mM dATP in NEBuffer 2", MaterialKind.MOLECULAR)
+    datp = g.input("tail_datp", "dATP, 0.2 mM in the A-tailing reaction", MaterialKind.MOLECULAR)
+    tail_buffer = g.input("tail_buffer", "NEBuffer 2 for the A-tailing reaction",
+                          MaterialKind.CONDITION)
     tailed = g.product("tailed", "dA-tailed AluI fragments", MaterialKind.MOLECULAR,
                        state=dA_tailed_scene(ALUI_TAILED))
     g.react("tail", "dA-tail AluI fragments with Klenow exo-minus", StepKind.TAILING,
-            ((fragments, InputRole.TEMPLATE), (prep, InputRole.CATALYST), (datp, InputRole.STRUCTURAL)), (tailed,))
+            ((fragments, InputRole.TEMPLATE), (prep, InputRole.CATALYST),
+             (datp, InputRole.STRUCTURAL), (tail_buffer, InputRole.CONDITION)), (tailed,))
     tailed = physical_wash(g, "tail_bwt_wash", tailed, "Wash A-tailed beads with BWT")
     tailed = physical_wash(g, "tail_wash", tailed, "Wash with T4 DNA ligase buffer")
     adapter = g.input("adapter", "source-printed CAA-tagged Illumina adapter",
@@ -296,7 +299,7 @@ def protocol_graph() -> ProtocolGraph:
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS,
                                        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_bwt_wash', 'alui_bwt_wash_selection', 'alui_wash', 'alui_wash_selection', 'end_prep', 'tail_datp', 'agarose', 'tail', 'tail_bwt_wash', 'tail_bwt_wash_selection', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_bwt_wash', 'adapter_bwt_wash_selection', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_dntp', 'pcr_buffer', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'allocate_prepool_qc', 'prepool_bioanalyzer', 'other_pooled_libraries', 'pool_adapter_libraries', 'first_size_selection', 'recover_first_supernatant', 'size_selection', 'recover_size_window', 'library'), CITATION)
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_bwt_wash', 'alui_bwt_wash_selection', 'alui_wash', 'alui_wash_selection', 'end_prep', 'tail_datp', 'tail_buffer', 'agarose', 'tail', 'tail_bwt_wash', 'tail_bwt_wash_selection', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_bwt_wash', 'adapter_bwt_wash_selection', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_dntp', 'pcr_buffer', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'allocate_prepool_qc', 'prepool_bioanalyzer', 'other_pooled_libraries', 'pool_adapter_libraries', 'first_size_selection', 'recover_first_supernatant', 'size_selection', 'recover_size_window', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION

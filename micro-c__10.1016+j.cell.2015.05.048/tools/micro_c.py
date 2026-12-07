@@ -229,8 +229,14 @@ def protocol_graph():
     graph.react("library_a_tail", "Add dA to the repaired contact duplex",
                 StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
-    adapter=graph.input("illumina_adapter","unspecified Illumina adapter",MaterialKind.ADAPTER,
-                        inferred=True,source=SOURCE+" (adapter kit not identified)")
+    adapter_geometry = reported_adapter_end(
+        "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(tailed.state,), inferred=True,
+        statement="The source dA-tails the insert before ligation. The compatible "
+                  "adapter dT end is inferred; the exact kit and arms remain unresolved.")
+    adapter = graph.input("illumina_adapter", "Unspecified Illumina adapter",
+                          MaterialKind.ADAPTER, state=adapter_geometry.scenes[0],
+                          inferred=True, source=SOURCE + " (adapter kit not identified)")
     adapted=graph.product("adapted_contacts","Illumina-adapter-ligated contacts",
                           MaterialKind.MOLECULAR,state=adapted_contact_scene(),inferred=True,
                           source=SOURCE+" (local dT join inferred from the source dA-tail route)")
@@ -239,11 +245,7 @@ def protocol_graph():
     graph.react("adapter_ligation","INFERRED — ligate compatible Illumina adapters",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (lib_ligase,InputRole.CATALYST)),(adapted,),
-                geometry=reported_adapter_end(
-                    "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-                    substrate_scenes=(tailed.state,), inferred=True,
-                    statement="The source dA-tails the insert before ligation. The compatible "
-                              "adapter dT end is inferred; the exact kit and arms remain unresolved."))
+                geometry=adapter_geometry)
     streptavidin=graph.input("streptavidin","streptavidin beads",MaterialKind.SELECTION)
     captured=graph.product("captured_contacts","Adapter-ligated Micro-C molecules retained on streptavidin beads",
                             MaterialKind.MOLECULAR,state=adapted.state)

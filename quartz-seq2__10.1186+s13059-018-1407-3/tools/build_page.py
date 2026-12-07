@@ -45,7 +45,7 @@ def oligos() -> str:
 
 
 def sequencing(graph) -> str:
-    plan = graph.sequencing['library_after_qc']
+    plan = graph.sequencing['submitted_library']
     lib = plan.library
     rows = []
     for primer, hit in Q.primer_landings():

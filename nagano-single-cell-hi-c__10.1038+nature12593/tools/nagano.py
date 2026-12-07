@@ -201,11 +201,16 @@ def protocol_graph() -> ProtocolGraph:
     cut_contacts=physical_wash(g,"alui_wash",cut_contacts,"Source washes after AluI digestion")
     datp = g.input("datp", "dATP", MaterialKind.MOLECULAR)
     klenow = g.input("klenow_exo", "Klenow fragment (3′→5′ exo−)", MaterialKind.CATALYST)
+    tail_source = "Nagano et al. published Supplementary Information, library preparation p. 2"
+    tail_buffer = g.input("da_tail_buffer", "NEBuffer 2 for dA tailing",
+                          MaterialKind.CONDITION, source=tail_source)
+    g.declare_reviewed_scope((tail_buffer.id,), tail_source)
     tailed = g.product("tailed", "3′ dA-tailed contact fragments",
                        MaterialKind.MOLECULAR, state=ALUI_TAILED_SCENE)
     g.react("da_tail", "Add a 3′ dA to AluI-cut contact fragments", StepKind.TAILING,
             ((cut_contacts, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
-             (klenow, InputRole.CATALYST)), (tailed,))
+             (klenow, InputRole.CATALYST), (tail_buffer, InputRole.CONDITION)),
+            (tailed,), source=tail_source)
     tailed=physical_wash(g,"tail_wash",tailed,"Source washes after dA tailing")
     adapter = g.input("adapter", "3-bp-tagged historical Illumina Y-adapter",
                       MaterialKind.ADAPTER,state=source_adapter_scene())

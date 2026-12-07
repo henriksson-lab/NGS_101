@@ -5673,3 +5673,10 @@ Check whether a represented intermediate is isolated or occurs within
 one reaction. Preserve supported geometry in a reference view when an
 extra material transfer is unverified. Keep comparator-only QC out of
 the physical route for the selected sample.
+
+### Checkpoint 10400 preserve actual kit reaction boundaries
+
+Trace the named kit stock through the enzyme treatment, selection and
+subsequent workup. Show molecular intermediates without implying an
+extra reagent dispense or isolated transfer. Keep instrument-specific
+quality checks scoped to the documented guide revision.

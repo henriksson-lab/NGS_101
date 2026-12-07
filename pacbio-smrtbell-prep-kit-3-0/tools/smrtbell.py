@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, smrtbell_circuit, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
+from protocol_graph import Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -119,7 +119,7 @@ def protocol_graph():
             (treated,), source=authority + " Sections 6.7–6.8 and 7",
             reason="The treatment changes susceptible species. Nuclease and digestion products are carried to cleanup.")
     ampure = g.input("ampure", "3.1X (155 µL) 35% v/v AMPure PB beads",
-                     MaterialKind.CONDITION)
+                     MaterialKind.SELECTION, source=authority)
     library = g.product("library", "size-selected SMRTbell library",
                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
@@ -128,7 +128,7 @@ def protocol_graph():
                       MaterialKind.WASTE)
     g.react("size_select", "Diluted AMPure PB bead cleanup and size selection",
             StepKind.CLEANUP,
-            ((treated, InputRole.TEMPLATE), (ampure, InputRole.CONDITION)),
+            ((treated, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
             (library, short), changes_molecule=False,
             reason="Procedure 102-166-600 Rev09 section 7 and step 6.8; libraries <10 kb "
                    "use a 1X SMRTbell bead cleanup instead (not drawn).")
@@ -179,6 +179,11 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id,Disposition.QC,
                              "The concentration informs the external SMRT Link calculation."))
     g.declare_reviewed_scope(("binding_qubit", "measure_binding_qc"), abc_source)
+    g.annotate(Highlight(
+        "measure_binding_qc", "Revio measurement and loading calculation",
+        "Rev09 steps 8.23–8.24 specify a Qubit dsDNA HS analytical sample and "
+        "use SMRT Link for the final dilution calculation. The guide excludes Qubit Flex "
+        "for polymerase-bound library measurements in Loading buffer."))
     g.sequence(conditioned, smrtbell_sequencing_plan(
         SMRTBELL, FINAL_LIBRARY,
         limitation=SEQUENCING_UNAVAILABLE + " Revio samples proceed to SMRT Link for the final loading dilution."))

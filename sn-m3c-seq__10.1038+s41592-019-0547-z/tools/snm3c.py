@@ -264,7 +264,17 @@ def protocol_graph():
                          (concentration, InputRole.CONDITION)), (library,),
          source=normalization_source)
  g.declare_reviewed_scope((assay.id, 'measure_pool_concentration'), normalization_source)
- g.sequence(library, SequencingPlan(
+ acquisition_source = 'Published PMC6765423 Methods, Bulk and single-cell methylome library preparation'
+ platform = g.input('sequencing_platform',
+                    'MiSeq or HiSeq 4000 for cultured-cell libraries; HiSeq 4000 or NovaSeq 6000 for human prefrontal cortex',
+                    MaterialKind.CONDITION, source=acquisition_source)
+ submitted = g.product('submitted_pool', 'Normalized column-pool library at paired-end acquisition',
+                       MaterialKind.LIBRARY, state=library.state)
+ g.react('submit_pool', 'Submit the normalized column-pool library for PE150 sequencing',
+         StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+         (submitted,), changes_molecule=False, source=acquisition_source)
+ g.declare_reviewed_scope((platform.id, 'submit_pool', submitted.id), acquisition_source)
+ g.sequence(submitted, SequencingPlan(
      library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
      read_lengths={'Read 1': 150, 'Read 2': 150},
      limitation='Published PE150 acquisition. Native sequencing primer landing and index '

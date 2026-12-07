@@ -366,7 +366,16 @@ def _local_graph():
                 StepKind.POOL, ((final, InputRole.TEMPLATE),(peers, InputRole.TEMPLATE)), (pooled,),
                 changes_molecule=False, source=pool_source)
     graph.declare_reviewed_scope((peers.id, "pool_expression_libraries", pooled.id), pool_source)
-    graph.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+    acquisition_source = "Author GEO GSM5212845 and linked SRA SRX10457009, wild-type mouse colon"
+    device = graph.input("expression_hiseq4000", "HiSeq 4000 for the selected colon expression library",
+                         MaterialKind.CONDITION, source=acquisition_source)
+    submitted = graph.product("submitted_expression_library", "Seq-Scope expression pool at acquisition",
+                              MaterialKind.LIBRARY, state=pooled.state, inferred=pooled.inferred)
+    graph.react("submit_expression_pool", "Submit the expression library pool to the HiSeq 4000",
+                StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (device, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((device.id, "submit_expression_pool", submitted.id), acquisition_source)
+    graph.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
                                          acquired_roles=("Read 1", "Read 2"),
                                          unassigned_roles=("Index 1 (i7)",),
                                          limitation=SEQUENCING_ENDING +

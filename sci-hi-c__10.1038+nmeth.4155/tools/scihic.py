@@ -268,7 +268,7 @@ def protocol_graph() -> ProtocolGraph:
     haeiii = graph.input("haeiii", "HaeIII four-cutter", MaterialKind.CATALYST)
     repair = graph.input("end_repair_klenow", "Klenow end-repair polymerase",
                          MaterialKind.CATALYST)
-    datp = graph.input("datp", "dATP tailing substrate", MaterialKind.CONDITION)
+    datp = graph.input("datp", "dATP tailing substrate", MaterialKind.MOLECULAR)
     exo_minus = graph.input("tailing_klenow_exo_minus", "Klenow exo- dA-tailing polymerase",
                             MaterialKind.CATALYST)
     tailed_wells = []
@@ -304,10 +304,23 @@ def protocol_graph() -> ProtocolGraph:
         repaired_view = blunt_duplex_scene(core, label="Representative blunt contact duplex")
         repaired = graph.product("repaired_" + suffix, "end-repaired contact DNA in " + suffix,
                                  MaterialKind.MOLECULAR, state=repaired_view)
+        end_source = source + " Supplementary Protocol §§9–10"
+        repair_buffer = graph.input("repair_buffer_" + suffix, "NEBuffer 2 in the end-repair mix",
+                                    MaterialKind.CONDITION, source=end_source)
+        repair_nt = graph.input("repair_dntps_" + suffix, "End-repair dNTPs",
+                                MaterialKind.MOLECULAR, source=end_source)
+        carrier = graph.input("repair_carrier_" + suffix, "Carrier DNA in the end-repair mix",
+                              MaterialKind.MOLECULAR, source=end_source)
+        tail_buffer = graph.input("tail_buffer_" + suffix, "NEBuffer 2 in the separate tailing mix",
+                                  MaterialKind.CONDITION, source=end_source)
+        graph.declare_reviewed_scope(
+            (repair_buffer.id, repair_nt.id, carrier.id, tail_buffer.id), end_source)
         graph.react("end_repair_" + suffix, "End-repair four-cutter fragments",
                     StepKind.END_REPAIR,
                     ((digested_again, InputRole.TEMPLATE),
-                     (repair, InputRole.CATALYST)), (repaired,))
+                     (repair, InputRole.CATALYST), (repair_buffer, InputRole.CONDITION),
+                     (repair_nt, InputRole.STRUCTURAL), (carrier, InputRole.STRUCTURAL)),
+                    (repaired,), source=end_source)
         tailed_view = dA_tailed_scene(EndPreparedDuplex(
             core, five_prime_phosphate=None, three_prime_overhang="A"),
             label="Representative dA-tailed contact duplex")
@@ -315,8 +328,9 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.MOLECULAR, state=tailed_view)
         graph.react("da_tail_" + suffix, "Add dA to repaired contact ends",
                     StepKind.TAILING,
-                    ((repaired, InputRole.TEMPLATE), (datp, InputRole.CONDITION),
-                     (exo_minus, InputRole.CATALYST)), (tailed,))
+                    ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
+                     (exo_minus, InputRole.CATALYST), (tail_buffer, InputRole.CONDITION)),
+                    (tailed,), source=end_source)
         tailed_wells.append(tailed)
     y_adapter = graph.input("y_adapter", "A1 barcoded SeqShort HI/LO Y adapter",
                             MaterialKind.ADAPTER, state=(Y_HI_A1, Y_LO_A1),

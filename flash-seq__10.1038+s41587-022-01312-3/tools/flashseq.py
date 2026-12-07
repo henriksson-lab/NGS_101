@@ -268,13 +268,16 @@ def protocol_graph():
                 ((aliquot, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (raw_pool,),
                 changes_molecule=False, source=pool_source)
     pooled = graph.product("pooled_library", "Pooled and bead-purified FS sequencing library", MaterialKind.LIBRARY, state=library.state)
+    pool_beads = graph.input("pool_cleanup_beads", "SeraMag working solution for the pooled library",
+                             MaterialKind.SELECTION, source=pool_source)
     final_waste = graph.product("final_waste", "Material removed in pooled-library cleanup", MaterialKind.WASTE)
     graph.react("pool_cleanup", "Clean the pooled indexed library with SeraMag beads", StepKind.CLEANUP,
-                ((raw_pool, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (pooled, final_waste),
+                ((raw_pool, InputRole.TEMPLATE), (pool_beads, InputRole.SELECTION)), (pooled, final_waste),
                 changes_molecule=False, source=pool_source)
     graph.discard(final_waste, "Removed during the source pooled-library bead cleanup.")
     graph.sequence(pooled, SequencingPlan(library=final, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
+    graph.declare_reviewed_scope((pool_beads.id,), pool_source)
     graph.declare_reviewed_scope((lysis.id,), lysis_source)
     graph.declare_reviewed_scope((mix.id,), mix_source)
     graph.declare_reviewed_scope(tuple(graph.steps) + ("rna", "dt", "rt", "tso", "kapa", "beads", "transposome", "tn5", "nt", "npm", "s502", "n714", "pooled_library", "other_indexed_aliquots"), SOURCE)

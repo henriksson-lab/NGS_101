@@ -151,21 +151,18 @@ def protocol_graph():
     repair_mix=graph.input("repair_mix","NEBNext Ultra II End Prep Enzyme Mix (composition not printed)",MaterialKind.CATALYST)
     blunt = blunt_duplex_scene(INSERT, label="INFERRED — blunt repair class before dA addition")
     blunt.note("top", "Schematic insert width; intermediate 5′ chemistry and exact timing unassigned.")
-    repaired=graph.product("repaired_dna","INFERRED — polished DNA class in the same End Prep tube",
-                           MaterialKind.MOLECULAR,state=blunt,inferred=True)
     endprep_source = "NEB E7103/E7645 v7.0_9/22, §§1.2–1.3, one combined End Prep mixture"
-    carried_enzymes=graph.product("endprep_carried_enzymes","End Prep enzymes in the same tube",
-                                   MaterialKind.CATALYST)
-    carried_buffer=graph.product("endprep_carried_buffer","End Prep buffer in the same tube",
-                                  MaterialKind.CONDITION)
-    graph.react("end_repair","INFERRED — end polishing within the combined End Prep reaction",StepKind.END_REPAIR,
-                ((dna,InputRole.TEMPLATE),(end_buffer,InputRole.CONDITION),(repair_mix,InputRole.CATALYST)),
-                (repaired,carried_enzymes,carried_buffer),source=endprep_source)
-    tailed=graph.product("tailed_dna","dA-tailed DNA",MaterialKind.MOLECULAR,
-                         state=end_prep_scene())
-    graph.react("da_tail","INFERRED — opposed 3′ dA tails after the combined 20 °C and 65 °C program",StepKind.TAILING,
-                ((repaired,InputRole.TEMPLATE),(carried_enzymes,InputRole.CATALYST),
-                 (carried_buffer,InputRole.CONDITION)),(tailed,),source=endprep_source)
+    tailed = graph.product("tailed_dna", "dA-tailed DNA", MaterialKind.MOLECULAR,
+                           state=end_prep_scene())
+    graph.react("end_repair", "Repair and A-tail the DNA in the combined End Prep program",
+                StepKind.END_REPAIR,
+                ((dna, InputRole.TEMPLATE), (end_buffer, InputRole.CONDITION),
+                 (repair_mix, InputRole.CATALYST)), (tailed,), source=endprep_source)
+    graph.annotate(DetailView(
+        "end_repair", "INFERRED — blunt duplex before dA addition",
+        "The blunt DNA is a molecular intermediate in the same End Prep mixture. "
+        "The 20 °C and 65 °C incubations use a single reagent addition.",
+        state=blunt))
     adaptor=graph.input("hairpin_adaptor","E7600 USER-cleavable hairpin adaptor",
                         MaterialKind.ADAPTER,state=hairpin_oligo())
     enhancer=graph.input("ligation_enhancer","NEBNext Ligation Enhancer",MaterialKind.CONDITION)
@@ -242,7 +239,7 @@ def protocol_graph():
         "3 amplification cycles to add the complete adaptor sequences (Tables 4.1/4.2 footnotes). "
         "Recommended cycles range from 3 (≥ 100 ng) to 15 (0.5 ng, target-enrichment yield)."))
     graph.declare_reviewed_scope(("fragmented_dna","repair_mix","end_repair",
-      "da_tail","hairpin_adaptor","dna_ligase","hairpin_ligation",
+      "hairpin_adaptor","dna_ligase","hairpin_ligation",
       "user_enzyme","user_open","i5_primer","i7_primer","pcr_polymerase",
       "index_pcr","endprep_buffer","ligation_enhancer",*reviewed),SOURCE)
     return graph.require_publishable()
