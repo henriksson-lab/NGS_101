@@ -36,9 +36,14 @@ def protocol_graph():
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physicallyretainedsourcefraction;recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Sourcephysicallyremovedworkupfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Sourcephysicalworkup,noperfectmolecularselectivity.');x=a
-    def aliquot(key,label,rest):
+    def aliquot(key, label, rest, *, conditions=()):
         nonlocal x
-        a=g.product(key+'_used',label,K.MOLECULAR,state=x.state);b=g.product(key+'_rest',rest,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,rest));x=a
+        used = g.product(key + '_used', label, K.MOLECULAR, state=x.state)
+        remainder = g.product(key + '_rest', rest, K.MOLECULAR)
+        g.react(key, label, S.SPLIT, ((x, R.TEMPLATE), *conditions), (used, remainder),
+                changes_molecule=False)
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, rest))
+        x = used
     def qc(key,label):
         nonlocal x
         a=g.product(key+'_kept','ProductionpreparationafterseparateQCaliquot',K.MOLECULAR);q=g.product(key+'_sample',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,q));g.mark_terminal(Terminal(q.id,Disposition.QC,label));x=a
@@ -138,9 +143,11 @@ def protocol_graph():
         g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical aliquot.'))
         measurements.append((observation, R.CONDITION))
     x = retained
-    aliquot('normalized_aliquot','Sourcenormalizedaliquotforequimolarlibrarypool;volumeunassigned','Untransferredownlibrarypreparation;amount/laterfateunassigned')
+    aliquot('normalized_aliquot', 'Select a library contribution for equimolar pooling',
+            'Untransferred production library; amount and subsequent fate unassigned',
+            conditions=measurements)
     other=g.input('other_library_stocks','Otherindependentlysource-preparedlibrariesforequimolarsequencingpool;preparation/provenanceoutsidecurrenttechnical-replicategraph',K.LIBRARY);oa=g.product('other_normalized_aliquots','Sourceothernormalizedlibraryaliquots',K.LIBRARY);ore=g.product('other_library_remainder','Untransferredotherlibrarystocks',K.LIBRARY);g.react('other_library_aliquots','Sourceactualother-libraryaliquotselectionforpool',S.SPLIT,((other,R.TEMPLATE),),(oa,ore));g.mark_terminal(Terminal(ore.id,Disposition.UNRESOLVED,'Otherlibrarystockremainder,notsilentlyconsumed.'))
-    lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY,state=x.state);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE),*measurements),(lib,))
+    lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY,state=x.state);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE)),(lib,))
     run_source = 'Published PMC11098753 Methods, DPC-seq, line 319'
     instrument = g.input('novaseq', 'Illumina NovaSeq', K.CONDITION, source=run_source)
     submitted = g.product('submitted_pool', 'Pooled DPC-seq libraries at NovaSeq submission',
@@ -184,6 +191,10 @@ def selftest():
     c('SYBRGoldcontributesmolecularmaterial',[(p.material,p.role)for p in g.steps['gel_stain'].inputs if p.material=='sybr_gold'],[('sybr_gold',R.STRUCTURAL)])
     c('SpinXgelresidualexplicit',g.terminals['spinx_residual'].disposition,Disposition.UNRESOLVED)
     c('PCRconsumesproducedsame-stockcomponents',[p.material for p in g.steps['pcr'].inputs if p.role==R.STRUCTURAL],['kit_nucleotides','kit_forward','kit_reverse'])
+    c('Analytical measurements guide selection of the production aliquot',
+      tuple(port.material for port in g.steps['normalized_aliquot'].inputs
+            if port.role is R.CONDITION),
+      ('final_qubit_observation', 'final_tapestation_observation'))
     c('Poolusesnormalizedownaliquot',g.steps['pool'].inputs[0].material,'normalized_aliquot_used')
     c('Poolusesexplicitotheraliquots',g.steps['pool'].inputs[1].material,'other_normalized_aliquots')
     c('Untransferredownlibraryisretainedasremainder',g.terminals['normalized_aliquot_rest'].disposition,Disposition.UNRESOLVED)

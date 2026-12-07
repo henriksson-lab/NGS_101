@@ -148,15 +148,22 @@ def protocol_graph():
         assay_primers.append(g.input(key, name, K.OLIGO, state=order, source=validation_source))
     assay_mix = g.input('mtnd1_qpcr_mix', 'Analytical PCR polymerase supply; exact stock unassigned',
                         K.CATALYST)
-    assay = g.product('mtnd1_qpcr', 'Independent MTND1 analytical PCR product', K.QC)
+    amplicon = Scene.duplex(
+        [Segment('Source MTND1 amplicon interval', 'X' * 24, placeholder=True)],
+        label='Representative analytical MTND1 amplicon duplex',
+    )
+    assay = g.product('mtnd1_qpcr', 'Independent MTND1 analytical PCR product',
+                      K.QC, state=amplicon)
+    measurement = g.product('mtnd1_qpcr_measurement', 'MTND1 qPCR measurement', K.QC)
     g.react('mtnd1_assay', 'Analyze the separate MTND1 cDNA preparation', S.PCR,
             ((analytical_cdna, R.TEMPLATE), (assay_primers[0], R.STRUCTURAL),
-             (assay_primers[1], R.STRUCTURAL), (assay_mix, R.CATALYST)), (assay,),
+             (assay_primers[1], R.STRUCTURAL), (assay_mix, R.CATALYST)), (assay, measurement),
             geometry=PCRGeometry.unavailable(analytical_cdna.state,
                                              reason='The gene target and primer orders are published; '
                                                     'the actual occupied cDNA is unresolved.'),
             source=validation_source)
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material outside the sequencing library.'))
+    g.mark_terminal(Terminal(measurement.id, Disposition.QC, 'Separate analytical result.'))
     prep=g.input('ngs_reagents','Actual source-delegated NGS molecularsupplies; identities/packaging blockedonunreviewedmain, notqPCRrecipe',K.MOLECULAR)
     # Figure 16 depicts a duplex with distinct terminal blocks at both ends.
     library_view = Scene.duplex((

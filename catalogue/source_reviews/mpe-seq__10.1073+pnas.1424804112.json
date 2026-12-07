@@ -56,7 +56,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Actual original-source access barrier;identity only, no chemistry collection/no accepted absence.",
+  "conclusion": "The published article and library-preparation Methods are readable and cached. The versioned End-It and TruSeq orders, qPCR reagents, occupied sites and actual sequencing geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-21",

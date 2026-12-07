@@ -261,10 +261,13 @@ def protocol_graph():
                               MaterialKind.CONDITION, source=SOURCE)
     measured = graph.product("bioanalyzer_result", "Measured size profile of the library aliquot",
                              MaterialKind.QC)
+    assayed = graph.product("assayed_library_aliquot", "Assayed DNA aliquot",
+                            MaterialKind.QC, state=assay.state)
     graph.react("measure_library_size", "Characterize the purified library on the Bioanalyzer",
                 StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
-                (measured,), changes_molecule=False, source=SOURCE)
-    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical library fraction."))
+                (measured, assayed), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical size profile."))
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Separate analytical library fraction."))
     graph.declare_reviewed_scope((bioanalyzer.id, "measure_library_size"), SOURCE)
     submitted = graph.product("footprint_sequencing_input", "Selected footprint library for sequencing",
                               MaterialKind.LIBRARY, state=library.state, source=SOURCE)

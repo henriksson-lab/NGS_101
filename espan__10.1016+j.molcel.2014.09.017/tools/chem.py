@@ -177,7 +177,9 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((device.id, 'submit_library'), acquisition_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        limitation='Reported paired-end HiSeq 2000 or 2500. Read lengths and full primer contacts remain unassigned.'))
+        limitation='Reported paired-end HiSeq 2000 or 2500. The analysis retains consistently '
+                   'aligned pairs and calculates Watson and Crick strand coverage separately. '
+                   'Read lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
     g.add_source_item(SourceItem('erratum','PubMed-linked MolCell2014Nov20;56(4):609 erratum, precise DOI/contentunresolved','OriginalPubMed25449133 identifieserratum; candidate2014.11.007 not proven correctionidentity.'))
     return g

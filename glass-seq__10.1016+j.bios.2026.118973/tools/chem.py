@@ -7,6 +7,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -23,7 +24,19 @@ def protocol_graph():
         state=molecule("Region-associated reporter preparation", (role("ligated split-probe reporters"),)),
         primary=True,
     )
-    reagents = graph.input("indexing_reagents", "Reagents for the reported X/Y-indexing PCR", MaterialKind.MOLECULAR)
+    reagents = graph.input("indexing_reagents", "Reagents for the reported X/Y-indexing PCR",
+                           MaterialKind.MOLECULAR)
+    forward = graph.product("forward_primer_class", "Forward PCR primer contribution, order open",
+                            MaterialKind.OLIGO)
+    reverse = graph.product("reverse_primer_class", "Reverse PCR primer contribution, order open",
+                            MaterialKind.OLIGO)
+    polymerase = graph.product("polymerase_class", "PCR polymerase contribution, identity open",
+                               MaterialKind.CATALYST)
+    graph.react("indexing_components", "Identify functions within the unresolved PCR inventory",
+                StepKind.GENERIC, ((reagents, InputRole.TEMPLATE),),
+                (forward, reverse, polymerase), changes_molecule=False,
+                reason="Functional inventory. Reagent packaging and exact roles of the X/Y "
+                       "index oligos remain unresolved.")
     roi = feature("glass_roi_xy", "spatial_barcode", "unknown",
                   note="X/Y indexes identify the sampled region. Order and placement remain unassembled.")
     indexed = graph.product(
@@ -31,15 +44,17 @@ def protocol_graph():
         state=molecule("Indexed reporter preparation",
                        (role("X/Y-indexed reporter, layout open", molecular_feature=roi),)),
     )
-    graph.react("index_reporters", "Append the region's X/Y indexes by PCR", StepKind.MAGIC,
-                ((reporter, InputRole.TEMPLATE), (reagents, InputRole.STRUCTURAL)), (indexed,),
-                reason="The published abstract establishes the reporter and indexing-PCR product. "
-                       "Exact primer roles, sites, recipe and reporter recovery await the Methods.")
+    graph.react("index_reporters", "Append the region's X/Y indexes by PCR", StepKind.PCR,
+                ((reporter, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,),
+                geometry=PCRGeometry.unavailable(
+                    reporter.state, reason="The published abstract establishes indexing-PCR. "
+                    "Ordered primers, reporter recovery and occupied contacts remain open."))
     graph.mark_terminal(Terminal(
         indexed.id, Disposition.UNRESOLVED,
         "Abstract-supported library class; no exact finished library or sequencing geometry is asserted.",
     ))
-    graph.declare_reviewed_scope(("regional_reporters", "indexing_reagents", "index_reporters"), SOURCE)
+    graph.declare_reviewed_scope(("regional_reporters", "indexing_reagents", "indexing_components", "index_reporters"), SOURCE)
     graph.add_source_item(SourceItem(
         "full_methods", "Ordered reporter recovery and exact library geometry",
         "Published article Methods, actual chemistry supplements and run documentation",

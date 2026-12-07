@@ -40,11 +40,16 @@
       "role": "defining",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Shared challengecooldown;notrequested",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "checkpoint_10900_source_reader",
+        "date": "2026-12-07",
+        "locations": "Methyl-seq and MeDIPSeq library construction, Illumina sequencing and primary analysis, and Figure 1.",
+        "finding": "The article specifies independent 5 µg genomic DNA digests, gel recovery between the two PCR stages and Illumina 1G acquisition. Supplemental Protocol 1 remains necessary for the complete library route."
+      },
+      "pass_2": null,
+      "source_version": "Genome Research volume 19 issue 6 version of record, PMC2694474."
     },
     {
       "id": "target_4",
@@ -73,6 +78,20 @@
       "relevance": "relevant",
       "reason": "The exact published DC1 landing page and issue-relative attachment route did not expose a retrievable original.",
       "discovered_from": "publisher_early_release"
+    },
+    {
+      "id": "illumina_11251892_rev_a",
+      "role": "vendor",
+      "locator": "https://www.seqanswers.com/filedata/fetch?id=307372",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Preparing Samples for Sequencing Genomic DNA, PN 11251892 Rev. A, © 2007. Archived manufacturer original.",
+      "pass_1": {
+        "reviewer": "checkpoint_10900_source_reader",
+        "date": "2026-12-07",
+        "locations": "Printed pp. 10–12, Perform End Repair, Add A Bases, and Ligate Adapters.",
+        "finding": "This guide uses blunt phosphorylated DNA followed by 3′ adenylation and a compatible 3′ dT adapter overhang. It is a historical comparator. Supplemental Protocol 1 remains necessary to determine how this study prepared the restriction fragments for ligation."
+      }
     },
     {
       "id": "harris2010_rrbs_comparison",

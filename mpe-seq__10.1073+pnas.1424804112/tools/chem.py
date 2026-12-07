@@ -31,18 +31,20 @@ def fragment(*, tailed=False):
     return scene
 
 
-def cleanup(graph, key, material, *, selection="MinElute column"):
-    column = graph.input(key + "_column", selection, MaterialKind.SELECTION)
+def cleanup(graph, key, material, elution, *, selection="MinElute column"):
+    column = graph.input(key + "_column", selection, MaterialKind.SELECTION, source=SOURCE)
+    buffer = graph.input(key + "_elution_buffer", elution, MaterialKind.CONDITION, source=SOURCE)
     kept = graph.product(key + "_eluate", "Recovered DNA eluate", MaterialKind.MOLECULAR,
                          state=material.state)
     waste = graph.product(key + "_waste", "Removed column fraction", MaterialKind.WASTE)
     graph.react(key, "Recover DNA with " + selection, StepKind.CLEANUP,
-                ((material, InputRole.TEMPLATE), (column, InputRole.SELECTION)), (kept, waste))
+                ((material, InputRole.TEMPLATE), (column, InputRole.SELECTION),
+                 (buffer, InputRole.CONDITION)), (kept, waste), source=SOURCE)
     graph.discard(waste, "Removed by column purification. Exact composition unresolved.")
     return kept
 
 
-def recover_gel_slice(graph, key, material, recovery):
+def recover_gel_slice(graph, key, material, column, elution):
     gel = graph.input(key + "_agarose", "2% agarose gel", MaterialKind.SELECTION)
     band = graph.product(key + "_slice", "DNA-bearing 200–600 bp gel slice",
                          MaterialKind.MOLECULAR, state=material.state)
@@ -52,7 +54,7 @@ def recover_gel_slice(graph, key, material, recovery):
                 StepKind.SELECTION, ((material, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (band, excluded), changes_molecule=False)
     graph.discard(excluded, "Excluded by the published gel-size selection.")
-    return cleanup(graph, key, band, selection=recovery)
+    return cleanup(graph, key, band, elution, selection=column)
 
 
 def protocol_graph():
@@ -71,7 +73,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=fragment())
     graph.react("end_repair", "Repair the selected DNA fragments", StepKind.END_REPAIR,
                 ((sample, InputRole.TEMPLATE), (end_it, InputRole.CATALYST)), (repaired,))
-    recovered = cleanup(graph, "post_repair", repaired)
+    recovered = cleanup(graph, "post_repair", repaired, "Two 16 µL Buffer EB elutions")
     klenow = graph.input("klenow", "Klenow exo− polymerase", MaterialKind.CATALYST)
     datp = graph.input("datp", "dATP", MaterialKind.MOLECULAR)
     tailed = graph.product("tailed", "Representative dA-tailed duplex fragment",
@@ -79,7 +81,7 @@ def protocol_graph():
     graph.react("tail", "Add opposite 3′ dA overhangs", StepKind.TAILING,
                 ((recovered, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                  (datp, InputRole.STRUCTURAL)), (tailed,))
-    adapter_input = cleanup(graph, "post_tail", tailed)
+    adapter_input = cleanup(graph, "post_tail", tailed, "Two 10 µL Buffer EB elutions")
     geometry = reported_adapter_end(
         "TruSeq adapter compatibility reference", kind="cohesive", polarity="3-prime",
         terminal_sequence="T", substrate_scenes=(adapter_input.state,), inferred=True,
@@ -100,7 +102,7 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((adapter_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
-    purified = cleanup(graph, "post_ligation", ligated)
+    purified = cleanup(graph, "post_ligation", ligated, "Two 20 µL Buffer EB elutions")
     concentrated = graph.product("concentrated_ligated_dna", "Concentrated adapter-ligated DNA",
                                  MaterialKind.MOLECULAR, state=purified.state)
     concentrator = graph.input("speedvac", "SpeedVac", MaterialKind.CONDITION)
@@ -108,7 +110,7 @@ def protocol_graph():
                 ((purified, InputRole.TEMPLATE), (concentrator, InputRole.CONDITION)),
                 (concentrated,), changes_molecule=False)
     selected = recover_gel_slice(graph, "initial_gel", concentrated,
-                                 "QIAquick columns and 50 µL Buffer EB")
+                                 "QIAquick column", "50 µL Buffer EB elution")
     assay = graph.product("qpcr_aliquot", "Analytical material for qPCR concentration estimate",
                           MaterialKind.QC, state=selected.state)
     stock = graph.product("preparative_stock", "Recovered DNA stock for production PCR",
@@ -176,9 +178,9 @@ def protocol_graph():
                  (salt, InputRole.CONDITION), (thermal_program, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(pcr_input.state,
                     reason="The source specifies the TruSeq primer mix. Exact primer orders and native contacts remain open."))
-    amplified_clean = cleanup(graph, "post_pcr", amplified)
+    amplified_clean = cleanup(graph, "post_pcr", amplified, "Two 15 µL Buffer EB elutions")
     gel_product = recover_gel_slice(graph, "final_gel", amplified_clean,
-                                    "MinElute columns and two 10 µL Buffer EB elutions")
+                                    "MinElute column", "Two 10 µL Buffer EB elutions")
     library = graph.product("library", "Standard MPE-seq sequencing library", MaterialKind.LIBRARY,
                             state=gel_product.state)
     run_source = "Ishii et al., published Sequencing and Mapping (PMC4500276)"

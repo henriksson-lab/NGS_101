@@ -5867,3 +5867,10 @@ Look for the issue-version Methods when the protocol cache only contains
 a manifest. Record the original section and the specific supplement or
 vendor revision still needed. Use the reviewed printed route to separate
 size selection, DNA recovery and sequencing submission.
+
+### Checkpoint 10900 follow recovered originals through material transfers
+
+Recheck entries after the defining article arrives in the source cache.
+Record that access in the source review and preserve remaining
+supplement-level requirements. Use original-backed input masses and
+recovery conditions in the retained-material path.

@@ -4,7 +4,9 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Segment,Scene,feature,revcomp
+from chemdraw import (Construct, Segment, Scene, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from page import head, info
 import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
@@ -12,6 +14,7 @@ from pcr import PCRGeometry
 from circular import CircularizationGeometry
 from protocol_model import closed_circle, role
 SOURCE='PublishedPMC5861125 Results45–53/Methods171/183–201; publishedSI/MOESM1 FigS1originalp2 andTable7originalp12. Main/SI two originals; no predecessor recipe imported.'
+PAGE_FILE = 'uvclap.html'
 TAG='AGTCA'
 P5_PRIMER=il.TRUSEQ_P5_FULL
 P7_PATTERN=il.P7+'N'*6+il.TRUSEQ_READ2
@@ -114,8 +117,11 @@ def protocol_graph():
     x=separate(g,'adapter_wash',y,'Source wash removes excess adapters')
     x=op(g,'pk',x,'SourceProteinaseK release of3taggedRNA',reagent='SourceProteinaseK/proteolysisconditionsunassembled',kind=S.DEPROTEINIZATION)
     x=separate(g,'column',x,'SourceZymoDNA CleanandConcentratorcolumn recovery')
-    x=op(g,'rt',x,'SourceSuperScriptIII/barcodedRT, mixture retained beforepool',reagent='SourceSSIII/dNTPs;exactbuffer/timeunassembled',kind=S.REVERSE_TRANSCRIPTION)
-    other=g.input('other_cdnas','Independent biologicalreplicate/condition/mockcontrolcDNAs; individualpreparations unassembled',K.MOLECULAR,primary=True);pool=g.product('cdna_pool','Source pooledcDNAs beforegel andjointPCR; no independentnormalization asserted',K.MOLECULAR);g.react('joint_pool','MixrelevantRTproducts before gel fractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+    rt_mixture = Scene()
+    rt_mixture.strand('parental RNA', [role('Adapter-ligated RNA template')])
+    rt_mixture.strand('new cDNA', [role('Barcoded first-strand cDNA')])
+    x=op(g,'rt',x,'SourceSuperScriptIII/barcodedRT, mixture retained beforepool',reagent='SourceSSIII/dNTPs;exactbuffer/timeunassembled',kind=S.REVERSE_TRANSCRIPTION,state=rt_mixture)
+    other=g.input('other_cdnas','Independent biologicalreplicate/condition/mockcontrolcDNAs; individualpreparations unassembled',K.MOLECULAR,primary=True);pool=g.product('cdna_pool','Source pooledcDNAs beforegel andjointPCR; no independentnormalization asserted',K.MOLECULAR,state=x.state);g.react('joint_pool','MixrelevantRTproducts before gel fractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
     circle_parts = (
         role('RT-primer-derived region', inferred=True),
         role('transcript-derived cDNA', inferred=True),
@@ -199,6 +205,18 @@ def protocol_graph():
                    'sample and index assignments, and occupied sequencing contacts remain open.'))
     g.add_source_item(SourceItem('pending','FulloperationalRT/linker/circle/cut/PCR/run and sourcecoverage','Publishedselectedscope only; otherfiles/experiments/linkedpredecessors/vendororiginalsunread,notconfirmedabsent.'))
     return g
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('uvCLAP'), '<main class="wrap"><h1>uvCLAP</h1>',
+        '<p><a href="01_uvclap.html">Research notes</a></p>',
+        info('Private preview of the selected human uvCLAP route. The historical RT and '
+             'library oligos, occupied contacts and sequencing assignments remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

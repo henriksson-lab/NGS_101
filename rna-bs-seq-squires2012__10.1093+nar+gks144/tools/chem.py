@@ -38,7 +38,11 @@ def protocol_graph():
     converted = graph.input("converted_rna", "500 ng of bisulfite-converted HeLa RNA fragments",
                             MaterialKind.MOLECULAR, primary=True)
     tap = graph.input("tap", "Tobacco acid pyrophosphatase", MaterialKind.CATALYST)
-    decapped = graph.product("decapped", "Decapped RNA fragment preparation", MaterialKind.MOLECULAR)
+    decapped_view = Scene()
+    decapped_view.strand("fragment", [role("Converted RNA fragment")],
+                         label="Selected decapped RNA class")
+    decapped = graph.product("decapped", "Decapped RNA fragment preparation",
+                            MaterialKind.MOLECULAR, state=decapped_view)
     graph.react("decap", "Decap bisulfite-converted RNA",
                 StepKind.CHEMICAL_CONVERSION,
                 ((converted, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (decapped,))

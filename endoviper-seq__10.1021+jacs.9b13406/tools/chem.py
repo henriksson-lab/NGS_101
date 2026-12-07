@@ -54,9 +54,26 @@ def protocol_graph():
     b.clean('fragment_precip','Source ethanol precipitation after fragmentation')
     b.op('glyoxal','Source6percent glyoxal/50percent DMSO in100ul50C1h',inputs=(b.stock('glyoxal_reagent','Actual source glyoxal chemical contributor; adduct occupancy unassembled'),b.cond('glyoxal_conditions','Source50percent DMSO/100ul/50C1h')))
     b.clean('glyoxal_precip','Source ethanol precipitation after glyoxalation')
-    b.aliquot('nanodrop','Actual NanoDrop analytical quantification, volume unassigned',qc=True)
+    sample = g.product('nanodrop_selected', 'RNA aliquot for NanoDrop quantification',
+                       K.QC, state=b.x.state)
+    stock = g.product('nanodrop_remainder', 'RNA stock retained for the four preparations',
+                      K.MOLECULAR, state=b.x.state)
+    g.react('nanodrop', 'Allocate a separate quantification aliquot', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (sample, stock), changes_molecule=False)
+    instrument = g.input('nanodrop_instrument', 'Source NanoDrop spectrophotometer',
+                         K.CONDITION, source=AUTHORITY)
+    measurement = g.product('nanodrop_concentration', 'RNA concentration for the allocation',
+                            K.CONDITION)
+    assayed = g.product('nanodrop_assayed', 'RNA aliquot after NanoDrop measurement',
+                        K.QC, state=sample.state)
+    g.react('measure_nanodrop', 'Quantify the analytical aliquot', S.GENERIC,
+            ((sample, R.TEMPLATE), (instrument, R.CONDITION)), (measurement, assayed),
+            changes_molecule=False, source=AUTHORITY)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Physical analytical material.'))
+    b.x = stock
     parts=[g.product(k,v,K.MOLECULAR) for k,v in [('control1','Source500ng RNAseq comparator1 in30ul water, frozen at-80C for later use'),('control2','Source500ng RNAseq comparator2 in30ul water, frozen at-80C for later use'),('selected','Source500ng EndoVIPER replicate1'),('replicate2','Source500ng parallel EndoVIPER replicate2'),('remaining','Unallocated glyoxalated RNA stock; recovery and amount unassigned')]]
-    g.react('allocations','Source reported500ng to each of four tubes; quantitative recovery not asserted',S.SPLIT,((b.x,R.TEMPLATE),),tuple(parts))
+    g.react('allocations','Source reported500ng to each of four tubes; quantitative recovery not asserted',S.SPLIT,((b.x,R.TEMPLATE),(measurement,R.CONDITION)),tuple(parts),changes_molecule=False)
+    g.declare_reviewed_scope((instrument.id, 'measure_nanodrop', 'allocations'), AUTHORITY)
     for z in parts[:2]:g.mark_terminal(Terminal(z.id,Disposition.STORED,z.label+'; actual saved stock, downstream preparation outside selected trace.'))
     for z in parts[3:]:g.mark_terminal(Terminal(z.id,Disposition.UNRESOLVED,z.label+'; downstream preparation outside selected replicate, no assumed pooling.'))
     b.x=parts[2]

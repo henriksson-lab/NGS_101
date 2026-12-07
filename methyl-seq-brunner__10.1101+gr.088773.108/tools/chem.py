@@ -11,7 +11,7 @@ from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (
     InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem,
-    StepKind as S,
+    StepKind as S, Disposition, Terminal,
 )
 
 PAGE_FILE = "methyl-seq.html"
@@ -91,12 +91,23 @@ def protocol_graph(enzyme="HpaII"):
         raise ValueError("Select one of the source restriction digests.")
     graph = ProtocolGraph("Methyl-seq " + enzyme, authority=SOURCE,
                           representation="published_instance")
-    dna = graph.input("dna", "Selected genomic DNA preparation", K.MOLECULAR, primary=True)
-    nuclease = graph.input("enzyme", enzyme, K.CATALYST)
+    dna = graph.input("dna", "Selected genomic DNA preparation", K.MOLECULAR, primary=True,
+                      source=SOURCE)
+    allocated = graph.product("digest_input", "5 µg genomic DNA for this independently prepared digest",
+                              K.MOLECULAR)
+    remainder = graph.product("unallocated_dna", "Any genomic DNA outside this allocation",
+                              K.MOLECULAR)
+    graph.react("allocate_digest_input", "Allocate genomic DNA for the selected digest", S.SPLIT,
+                ((dna, R.TEMPLATE),), (allocated, remainder),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Amount and handling outside the 5 µg digest are unassigned."))
+    nuclease = graph.input("enzyme", enzyme, K.CATALYST, source=SOURCE)
     digest = graph.product("digest", "Restriction products and reaction companions", K.MOLECULAR,
                            state=digest_fragment(), inferred=True)
     graph.react("digest_dna", f"INFERRED — representative {enzyme} fragment with two 5′ CG ends",
-                S.DIGESTION, ((dna, R.TEMPLATE), (nuclease, R.CATALYST)), (digest,))
+                S.DIGESTION, ((allocated, R.TEMPLATE), (nuclease, R.CATALYST)), (digest,),
+                source=SOURCE)
     adapter_view = Scene()
     adapter_view.strand("Historical Illumina adapter stock", [
         Segment("Ordered kit strands", "[historical stock members and ends unassigned]", placeholder=True),
