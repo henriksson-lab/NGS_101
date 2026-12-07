@@ -119,17 +119,17 @@ Mahat et al. (2016), Table 1, prints the same VRA3 sequence and modifications.
 [GEO Jurkat record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956)
 [Kwak et al. original supplement](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
 
-🟡 The schematic selects the Jurkat ChRO branch and displays that inherited
-adapter as an inferred regional product. Exact stock, the selected 5′ adapter
-and primer options, and application to clinical or UMI-bearing libraries remain
-open. The defining ChRO RNA end-repair steps take precedence over the cited
-predecessor’s reagent choices.
+🟡 The schematic selects the Jurkat ChRO branch and displays the inherited
+VRA3 adapter as an inferred regional product. The later read screen below
+resolves the selected 5′ adapter interval. Exact stocks, complete primer
+orders and application to clinical or UMI-bearing libraries remain open.
+The defining ChRO RNA end-repair steps govern the Jurkat route.
 
 
 The individual GEO sample records connect Jurkat ChRO-seq replicates to
 raw SRA experiments SRX4480700 and SRX4480701. The accompanying bigWigs are
-processed alignments. Public-read analysis remains open pending disposition
-of the procedural originals and run layout.
+processed alignments. The bounded read check below uses the original
+FASTQs linked to those experiments.
 [GSM3309956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956) ·
 [GSM3309957](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957)
 
@@ -150,7 +150,8 @@ remain open. The [Wuarin and Schibler Methods, p. 7219](https://cdn.ncbi.nlm.nih
 and [p. 7220](https://cdn.ncbi.nlm.nih.gov/pmc/blobs/8ea7/359256/39b085bab8ab/molcellb00011-0194.png)
 confirm that sedimented chromatin is retained separately from released
 material. The published ChRO Methods govern its Jurkat workup.
-The Mahat 2016 supplement remains unread. No public sequencing reads were examined.
+The Mahat 2016 supplement and the FASTQ evidence were reviewed in the
+later Jurkat 5′ adapter check below.
 [Published article](https://doi.org/10.1038/s41588-018-0244-3)
 [NEB M0491 PCR protocol](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf)
 
@@ -219,9 +220,36 @@ The ChRO-seq diagram carries the quantification aliquot through a separate measu
 The 5′ adapter ligation now presents the recovered phosphorylated
 RNA with its existing VRA3 junction and 3′ block. The drawing marks
 the 5′ contact without dropping the previously ligated 3′ adapter.
-The exact study 5′ adapter order remains unassigned.
+The VRA5 sequence assignment below supplies the depicted 5′ adapter body.
 
 The two conditional primer panels carry forward the nascent RNA and
 3′ VRA3 regions from the depicted third capture. Each substitutes its
-own candidate 5′ adapter and retains the 3′ blocking group. The chosen
-Jurkat adapter and primer option remain open.
+own candidate 5′ adapter and retains the 3′ blocking group. The VRA5
+branch has the read support described below. Exact primer orders remain open.
+
+## Jurkat 5′ adapter assignment from deposited reads
+
+The two Jurkat GEO records cite Kwak et al. for PRO-seq library
+preparation without naming a 5′ adapter. That supplement gives the
+TruSeq VRA5 and GX alternatives. The published Mahat PRO-seq supplement
+gives reagent mixes, while its main Table 1 specifies VRA5. The Danko
+2015 citation in GEO supplies nuclei extraction. Chu et al. supply the
+selected ChRO workup and Q5 amplification. The scope of these sources
+was checked before inspecting the reads.
+
+ENA identifies SRR7616133 and SRR7616134 as single-end FASTQs from the
+two selected Jurkat samples. GEO describes the processed bigWigs.
+Its processing field does not say that the deposited FASTQs were
+adapter-trimmed. An exact motif screen of the first 50,000 76-base reads
+from each FASTQ found the full VRA5 reverse complement
+`TGGAATTCTCGGGTGCCAAGG` in 36,628 reads from SRR7616133 and 29,966 from
+SRR7616134. The complete GX 5′ adapter motif had zero matches in either
+orientation in both subsets. Partial hits were not used for assignment.
+
+Both deposits support the VRA5-derived interval now shown in the
+schematic. The original RNA adapter body comes from the cited order,
+and its complement is derived in the cDNA. Full primer orders, stock
+lots, molecular occupancy and index acquisition remain open.
+[SRR7616133](https://www.ebi.ac.uk/ena/browser/view/SRR7616133) ·
+[SRR7616134](https://www.ebi.ac.uk/ena/browser/view/SRR7616134) ·
+[Kwak supplement](https://www.hoewonkwak.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)

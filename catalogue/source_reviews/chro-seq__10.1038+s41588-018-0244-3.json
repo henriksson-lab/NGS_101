@@ -267,6 +267,38 @@
         "locations": "Current M0491 PCR document, PCR Reaction Components and General Guidelines §13",
         "finding": "Current manufacturer reference supports the Q5 reaction components and blunt duplex product. Exact 2018 revision and actual study cycling and primer selections remain open."
       }
+    },
+    {
+      "id": "mahat2016_published_supplement",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnprot.2016.086/MediaObjects/41596_2016_BFnprot2016086_MOESM273_ESM.pdf",
+      "source_version": "Published supplementary PDF, DOI 10.1038/nprot.2016.086",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "proseq2016",
+      "pass_1": {
+        "reviewer": "checkpoint-12820-jurkat-review",
+        "date": "2026-12-07",
+        "locations": "Supplementary Tables 1–9, especially RNA adapter ligation, RT buffer, test PCR and full-scale PCR.",
+        "finding": "The published supplement gives reagent mixes for the predecessor reactions. Adapter identities remain in the main oligo table. The selected ChRO prep names its own PCR recipe and the two Jurkat GEO records cite Kwak 2013 for the library."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "jurkat_danko2015_extraction",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4507281/",
+      "source_version": "Danko et al. 2015, PMC4507281",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "study_geo",
+      "pass_1": {
+        "reviewer": "checkpoint-12820-jurkat-review",
+        "date": "2026-12-07",
+        "locations": "GRO-seq and PRO-seq Library Prep, Cell Culture Conditions and PRO-seq Library Preparation, lines 301–305.",
+        "finding": "The GEO records delegate Jurkat nuclei extraction here. Danko lists lysis, washes and storage, and describes HiSeq 2000 acquisition for its own libraries. The later selected ChRO sample uses different chromatin isolation and assigns library preparation to Kwak 2013 separately."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -340,7 +372,7 @@
     {
       "original": "Mahat2016 original supplemental NIHMS869228-supplement.docx",
       "from": "Original predecessor PMC5502525 attachment",
-      "status": "Actual PMCPreparingToDownload gate recorded; contents not read. Alternative original supplement identities/routes not yet reconciled."
+      "status": "The author-manuscript attachment is gated. The corresponding publisher supplement identified by its DOI and supplement manifest was reviewed separately as mahat2016_published_supplement. Its nine tables supply predecessor reagent mixes and no Jurkat assignment."
     },
     {
       "original": "DankoLab utils/proseq actual README.md and example_leChROseq.bsh/currentmaster",
@@ -350,7 +382,7 @@
     {
       "original": "GSE117832 linked SRX4480699–4480702/BioSamples and SRP155663; citedKwak2013/Danko2015",
       "from": "Original study family metadata extraction/relations405106–405281",
-      "status": "GSM3309956 and GSM3309957 connect to raw SRX4480700 and SRX4480701. Processed bigWigs do not establish library trimming in the raw submission. Read analysis awaits remaining procedural-source review and raw read-layout checks."
+      "status": "Two selected Jurkat runs were checked after procedural source review. See jurkat_vra5_read_check for the limited FASTQ screen, its VRA5 assignment and remaining questions."
     },
     {
       "original": "MOESM1 original30figures/remaining linked studies; MOESM2 remaining reporting body; MOESM3 remaining6result sheets",
@@ -494,5 +526,12 @@
       "verification": "Exact accession cross-check and local protocol suite. No raw reads sampled."
     }
   ],
-  "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply."
+  "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply.",
+  "jurkat_vra5_read_check": {
+    "source_scope": "Published Chu ChRO Methods and supplements, Kwak 2013 Supporting Online Material PRO-seq library preparation, Mahat 2016 main Table 1 and publisher supplement Tables 1–9, and Danko 2015 nuclei extraction. GEO assigns the Kwak library separately from Danko extraction.",
+    "sample": "Public ENA SRR7616133 for GSM3309956 and SRR7616134 for GSM3309957, first 50,000 FASTQ records each, each with a 76-base single forward application read. Original GEO records describe mapped bigWigs and do not state adapter trimming in the deposited FASTQs.",
+    "method": "Stream gzip FASTQ from the ENA file report locations, verify each record header, read the first 50,000 records, and count reads containing exact full candidate motifs in both orientations. No raw reads or derived read files saved.",
+    "result": "Full VRA5 DNA reverse complement TGGAATTCTCGGGTGCCAAGG occurred in 36,628 reads of SRR7616133 and 29,966 of SRR7616134. Full GX DNA motif CTGAACAAGCAGAAGACGGCATACGA had zero matches in both orientations in both subsets. Partial motifs were not used for assignment.",
+    "open": "The sequenced interval identifies the supported VRA5 option on the selected libraries. Exact complete stock/primer orders, sample-index identity and cycle mask remain unassigned."
+  }
 }

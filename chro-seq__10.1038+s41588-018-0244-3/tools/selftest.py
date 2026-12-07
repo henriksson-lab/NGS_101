@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 from storage import data_root
 from checks import Check, Source, have
+from chemdraw import revcomp
 from protocol_graph import StepKind
 import chem
 
@@ -56,4 +57,10 @@ presented = geometry_view.strands['ligated RNA']
 check("5′ ligation retains the actual RNA precursor and its 3′ adapter",
       (presented.segs, presented.mod5, presented.mod3),
       (ready.segs, ready.mod5, ready.mod3))
+retained_vra5 = graph.materials["third_rna"].state.strands["ligated RNA"].segs[0]
+first_strand = graph.materials["cdna"].state.strands["molecule"]
+submitted = graph.materials["jurkat_submitted_library"].state.strands["top"]
+check("the copied VRA5 region follows the retained RNA into the submitted library",
+      (first_strand.segs[-1].top, submitted.segs[-2].top),
+      (revcomp(retained_vra5.top.replace("U", "T")),) * 2)
 check.report()

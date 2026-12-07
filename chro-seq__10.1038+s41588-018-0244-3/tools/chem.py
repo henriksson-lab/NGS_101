@@ -22,11 +22,16 @@ SUMMARY = ("Isolated chromatin retains engaged polymerases. ATP/GTP plus biotin-
            "two RNA-adapter ligations, reverse transcription and PCR. This graph shows the ChRO branch.")
 CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the common PRO-seq 3′ adapter "
           "in the library preparation expressly cited by the two Jurkat ChRO sample records. "
-          "The selected ordered stock and 5′ adapter option remain open. Other samples include "
-          "documented six-base UMI variants. The representative blunt Q5 duplex shows the VRA3-derived "
-          "interval conditional on its retention during amplification. "
+          "The complete VRA5-derived read interval recurs in both Jurkat deposits and supports "
+          "the displayed 5′ adapter assignment. The oligo lots and full primer orders remain open. "
+          "Other samples include documented six-base UMI variants. The representative blunt Q5 "
+          "duplex shows the adapter-derived intervals conditional on retention during amplification. "
           "The biotin run-on label is a chemical affinity label.")
 VRA3 = "GAUCGUCGGACUGUAGAACUCUGAAC"
+VRA5_DNA = revcomp(TRUSEQ_SMALL_RNA_RA3)
+VRA5 = VRA5_DNA.replace("T", "U")
+VRA5_SOURCE = ("Kwak et al. 2013, Supporting Online Material pp. 2–3, TruSeq option; "
+               "full VRA5 complement observed in both Jurkat deposits SRR7616133 and SRR7616134.")
 VRA3_SOURCE = ("GEO GSM3309956 and GSM3309957 delegate library preparation to Kwak et al. 2013, "
                "Supporting Online Material pp. 2–3, first PRO-seq ligation; "
                "Mahat et al. 2016, Table 1 corroborates the body and terminal groups.")
@@ -37,7 +42,7 @@ FINAL_LIBRARY = Construct([role("Illumina-compatible left end"),
                            role("Illumina-compatible right end")], name="ChRO-seq library")
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
-FINAL_CAPTION = "INFERRED — the representative Q5 product is a blunt duplex. Study adapter arms, index architecture and primer sites remain open."
+FINAL_CAPTION = "INFERRED — the representative Q5 product is a blunt duplex. Full primer-derived arms, index architecture and primer sites remain open."
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = ("The selected Jurkat deposits SRR7616133 and SRR7616134 are single-end NextSeq 500 "
                      "runs with a reported mean length of 76 bases. Exact instrument cycles and index "
@@ -97,31 +102,25 @@ def _capture_release(graph, prefix, template):
     return released
 
 
-def _rna_product(*, ligated5=False, phosphorylated5=False):
+def _rna_product(*, adapter5=None, phosphorylated5=False):
     sc = Scene()
     nascent_rna = role("nascent run-on RNA with biotin near its 3′ end")
     parts = [nascent_rna, Segment("VRA3", VRA3, inferred=True)]
-    if ligated5:
-        parts.insert(0, role("study 5′ adapter"))
+    if adapter5 is not None:
+        parts.insert(0, adapter5)
     sc.strand("ligated RNA", parts, mod5="phosphate" if phosphorylated5 else "",
               mod3="inverted dT", label="INFERRED — Jurkat VRA3 branch")
     sc.junction("ligated RNA", nascent_rna.name, "VRA3")
-    if ligated5:
+    if adapter5 is not None:
         sc.junction("ligated RNA", parts[0].name, nascent_rna.name)
     return sc
 
 
-def rna_adapter_end_geometry(end, *, substrate):
+def rna_adapter_end_geometry(end, *, substrate, adapter):
     """Regional acceptor and donor roles for the inherited RNA ligations."""
     adapter_is_donor = end == "3′"
-    if adapter_is_donor:
-        scene = deepcopy(substrate)
-        name = "retained nascent RNA"
-        adapter = Segment("VRA3", VRA3, inferred=True)
-    else:
-        scene = deepcopy(substrate)
-        name = "ligated RNA"
-        adapter = role("study 5′ adapter body")
+    scene = deepcopy(substrate)
+    name = "retained nascent RNA" if adapter_is_donor else "ligated RNA"
     boundary = scene.strands[name].segs[-1 if adapter_is_donor else 0]
     scene.strand("adapter", [adapter], mod5="inferred phosphate" if adapter_is_donor else "",
                  mod3="inverted dT" if adapter_is_donor else "inferred OH")
@@ -132,7 +131,7 @@ def rna_adapter_end_geometry(end, *, substrate):
     return AdapterLigationGeometry.known(
         "single-strand", substrate, scene,
         statement="Regional end roles follow the captured RNA and cited ligation route. "
-                  "Study adapter identities and their exact modifications remain open.",
+                  "The depicted seal is representative. Actual occupancy and stock lots remain open.",
     )
 
 
@@ -199,7 +198,9 @@ def protocol_graph():
                             state=_rna_product())
     graph.react("ligate3", "INFERRED — ligate the common VRA3 3′ adapter", StepKind.LIGATION,
                 ((first, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-                (ligated3,), geometry=rna_adapter_end_geometry("3′", substrate=first.state), source=source + "; " + VRA3_SOURCE)
+                (ligated3,), geometry=rna_adapter_end_geometry(
+                    "3′", substrate=first.state, adapter=ligated3.state.strands["ligated RNA"].segs[-1]),
+                source=source + "; " + VRA3_SOURCE)
     second = _capture_release(graph, "second", ligated3)
     rpph = graph.input("rpph", "RppH, source M0356S", MaterialKind.CATALYST)
     decapped = graph.product("decapped", "5′-decapped RNA pool", MaterialKind.MOLECULAR, state=second.state)
@@ -217,18 +218,22 @@ def protocol_graph():
     graph.react("purify5", "Purify RNA after RppH and PNK", StepKind.EXTRACTION,
                 ((phosphorylated, InputRole.TEMPLATE), (cleanup, InputRole.CONDITION)), (ready, waste))
     graph.discard(waste, "is removed during source Trizol purification")
-    adapter5 = graph.input("adapter5", "study 5′ RNA adapter (variant under review)", MaterialKind.ADAPTER)
+    vra5_rna = Segment("VRA5", VRA5, inferred=True)
+    adapter5 = graph.input("adapter5", "VRA5 5′ RNA adapter supported by the Jurkat reads",
+                           MaterialKind.ADAPTER, state=molecule("TruSeq reference VRA5", (vra5_rna,)),
+                           inferred=True, source=VRA5_SOURCE)
     ligase5 = graph.input("ligase5", "RNA ligase for inherited 5′-adapter step", MaterialKind.CATALYST)
     ligated5 = graph.product("ligated5", "RNA bearing both adapters", MaterialKind.MOLECULAR,
-                            state=_rna_product(ligated5=True))
-    graph.react("ligate5", "Ligate the 5′ RNA adapter", StepKind.LIGATION,
+                            state=_rna_product(adapter5=vra5_rna), inferred=True)
+    graph.react("ligate5", "INFERRED — ligate the VRA5 5′ RNA adapter", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
-                (ligated5,), geometry=rna_adapter_end_geometry("5′", substrate=ready.state))
+                (ligated5,), geometry=rna_adapter_end_geometry(
+                    "5′", substrate=ready.state, adapter=vra5_rna), source=VRA5_SOURCE)
     third = _capture_release(graph, "third", ligated5)
     rt_primer = graph.input("rt_primer", "study adapter-complementary RT primer", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "reverse transcription reagent, source 18080-044", MaterialKind.CATALYST)
     recovered_rna = third.state.strands["ligated RNA"]
-    _, nascent, vra3 = recovered_rna.segs
+    vra5, nascent, vra3 = recovered_rna.segs
     vra3_dna_notation = replace(vra3, top=vra3.top.replace("U", "T"))
     vra3_cdna = Segment("VRA3-complementary interval",
                         revcomp(vra3_dna_notation.top), inferred=True)
@@ -238,7 +243,8 @@ def protocol_graph():
         role("RT primer 5′ region; exact primer unresolved"),
         vra3_cdna,
         cdna_core,
-        role("study 5′ adapter-derived region"),
+        Segment("VRA5-complementary interval", revcomp(vra5.top.replace("U", "T")), inferred=True,
+                note="Full interval observed in both deposited Jurkat read samples."),
     ))
     cdna_view.strand("original RNA", recovered_rna.segs,
                      mod5=recovered_rna.mod5, mod3=recovered_rna.mod3,
@@ -259,13 +265,13 @@ def protocol_graph():
                          MaterialKind.CONDITION, source=Q5_REFERENCE, inferred=True)
     blunt_dna = Scene.duplex(
         [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
-         *cdna.state.strands["molecule"].segs[1:3],
+         *cdna.state.strands["molecule"].segs[1:],
          Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
         label="INFERRED — representative blunt Q5 duplex",
     )
-    blunt_dna.note("top", "The depicted daughter retains the nascent cDNA and inferred "
-                   "VRA3-complementary interval from the first strand. The PCR boundary and retention of the "
-                   "entire interval are conditional on the study primer positions. Other "
+    blunt_dna.note("top", "The depicted daughter retains the nascent cDNA and both adapter-derived "
+                   "intervals from the first strand. Their placement and the PCR boundaries remain "
+                   "conditional on the study primer positions. Other "
                    "lengths, sample-specific primer orders and index geometry remain unassigned.")
     final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,
                           state=blunt_dna, inferred=True)
@@ -276,11 +282,9 @@ def protocol_graph():
                  (nucleotide_mix, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (final,),
                 geometry=PCRGeometry.unavailable(
                     cdna.state, reason="Q5 consumes the first-strand cDNA preparation. The "
-                                       "VRA3-complementary interval follows the inferred Jurkat adapter. "
-                                       "Each cited option shows a conditional primer contact on its own "
-                                       "candidate first-strand product. The reciprocal primer would "
-                                       "act on a newly copied strand. Neither option is assigned to "
-                                       "the retained Jurkat preparation."),
+                                       "The Jurkat reads support the VRA5-derived interval, while the "
+                                       "full PCR primer orders and occupied contacts remain unresolved. "
+                                       "The reciprocal primer would act on a newly copied strand."),
                 source=source + "; " + Q5_REFERENCE)
     graph.declare_reviewed_scope(("pcr_dntps", "pcr_buffer"), Q5_REFERENCE)
     graph.annotate(Highlight("library_pcr", "Manufacturer PCR reference in the published article",
@@ -292,9 +296,8 @@ def protocol_graph():
     rp1_contact = TRUSEQ_SMALL_RNA_RA5[:21]
     rp1 = Construct((Segment("RP1", P5 + rp1_contact, inferred=True),),
                     name="E-MTAB-6154 TruSeq RP1 reference")
-    vra5 = revcomp(TRUSEQ_SMALL_RNA_RA3)
     rna_reference = Construct((
-        Segment("TruSeq VRA5 bases", vra5, inferred=True),
+        replace(vra5, top=VRA5_DNA),
         nascent,
         vra3_dna_notation,
     ), name="Reference TruSeq RNA sequence in DNA notation")
@@ -303,15 +306,15 @@ def protocol_graph():
         "The E-MTAB-6154 Kwak-derived preparation uses RP1 in RT and carries excess primer into PCR.",
         template_mod3=recovered_rna.mod3)
     rpi_contact = Construct((
-        Segment("RPI family 3′ annealing region", vra5, inferred=True),
+        Segment("RPI family 3′ annealing region", VRA5_DNA, inferred=True),
     ), name="TruSeq RPI family 3′ contact")
     pcr_reference = PrimerExtension(
         rt_reference.product("Candidate TruSeq-derived single-stranded cDNA"),
-        rpi_contact, len(vra5),
+        rpi_contact, len(VRA5_DNA),
         "BioStudies E-MTAB-6154 P-MTAB-72199 describes a Kwak-derived preparation with a "
         "TruSeq RP1/RPI option and an alternative GX2/GX1 option. This view checks the "
-        "shared RPI 3′ landing if the TruSeq option "
-        "was used. The Jurkat sample record does not choose the chemistry option.")
+        "shared RPI 3′ landing on the VRA5-supported reference. The Jurkat reads "
+        "establish a VRA5-derived interval and leave the actual RPI order open.")
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the TruSeq reference option",
         pcr_reference.statement, state=pcr_reference.rows()))
@@ -327,7 +330,7 @@ def protocol_graph():
     gx2_reference = PrimerExtension(
         gx_rna, gx2, len(rp1_contact),
         "The cited GX option uses GX2 for reverse transcription and carries excess GX2 into PCR. "
-        "E-MTAB-6154 P-MTAB-72199 names GX1 as its other primer. Jurkat sample records leave the option open.",
+        "E-MTAB-6154 P-MTAB-72199 names GX1 as its other primer. The Jurkat reads support VRA5.",
         template_mod3=recovered_rna.mod3)
     graph.annotate(DetailView(
         "reverse_transcribe", "INFERRED — RT contact in the GX reference option",
@@ -376,6 +379,17 @@ def protocol_graph():
         library=FINAL_LIBRARY, acquired_roles=("Read 1",),
         read_uses={"Read 1": "include"},
         limitation=SEQUENCING_ENDING))
+    observed_read = Scene()
+    observed_read.strand("Read 1 interval", (
+        Segment("VRA5-derived bases observed in both Jurkat deposits", TRUSEQ_SMALL_RNA_RA3),
+    ))
+    graph.annotate(DetailView(
+        "jurkat_submitted_library", "VRA5-derived read interval in both Jurkat deposits",
+        "The complete VRA5-complementary interval occurs in 36,628 reads from SRR7616133 "
+        "and 29,966 from SRR7616134 in the first 50,000 reads of each run. "
+        "These observations leave the complete primer orders and index settings open.",
+        state=observed_read, slot=AnnotationSlot.SEQUENCING,
+    ))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))
     graph.annotate(Highlight("jurkat_submitted_library", "Sample-specific six-base molecule identifiers",
