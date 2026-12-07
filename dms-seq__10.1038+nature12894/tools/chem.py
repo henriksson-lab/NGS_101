@@ -2,10 +2,10 @@
 from copy import deepcopy
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow
+from chemdraw import Construct, Scene, Segment, Workflow, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import chain, molecule, role
 
 DMS_LINKER = Segment("microRNA cloning linker-1", "CTGTAGGCACCATCAAT", "r2")
@@ -178,7 +178,13 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO, source=DMS_METHODS)
     enzyme = graph.input("rt_enzyme", "SuperScript III, 20 µL reaction at 52 °C", MaterialKind.CATALYST,
                           source=DMS_METHODS)
-    cdna_parts = (role("RT-primer-derived end, sequence unassigned"),
+    linker_contact = Segment("Inferred RT primer contact", revcomp(DMS_LINKER.top), inferred=True)
+    reference = deepcopy(purified.state)
+    template = next(iter(reference.strands))
+    reference.anneal("reference RT primer", [linker_contact], to=template,
+                     pair=(linker_contact.name, DMS_LINKER.name))
+    cdna_parts = (role("Remaining RT-primer-derived region, sequence unassigned"),
+                  linker_contact,
                   Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * 24,
                           placeholder=True, note="Known strand role, schematic width. "
                           "The selected extension spans 25–50 nt above the primer."))
@@ -192,6 +198,10 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.MOLECULAR, state=rt_mixture)
     graph.react("rt", "Reverse-transcribe with SuperScript III at 52 °C", StepKind.REVERSE_TRANSCRIPTION,
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (cdna,))
+    graph.annotate(DetailView("rt", "INFERRED — linker-complementary RT contact",
+                             "The cited Ingolia primer ends with this complement to the same "
+                             "published linker. This local reference leaves the selected "
+                             "Rouskin primer order and its extent open.", state=reference))
     short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–50 nt above RT-primer size",
                   cdna_state, "Template and other material outside the recovered cDNA fraction")
     recovery = graph.input("cdna_recovery_condition", "Recovery from the selected cDNA gel band",
@@ -219,7 +229,7 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("library_forward", "DMS-seq library forward PCR primer (member unassigned)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "DMS-seq library reverse PCR primer (indexing unassigned)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "DMS-seq library PCR mix (identity unassigned)", MaterialKind.CATALYST)
-    _, stop_insert = circle.state.linear.segments
+    stop_insert = circle.state.linear.segments[-1]
     product = Scene.duplex(
         [Segment("Illumina-compatible library end", "N" * 8, placeholder=True),
          stop_insert,

@@ -6,5 +6,6 @@ import chem
 from batch_page import render
 OUT = HERE.parent / "chia-drop.html"
 if __name__ == "__main__":
-    OUT.write_text(render(chem, compact_first_view=True), encoding="utf-8")
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                          collapse_precursors=True), encoding="utf-8")
     print(f"wrote {OUT}")

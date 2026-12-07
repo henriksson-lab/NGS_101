@@ -21,10 +21,11 @@ NOTES = "01_snaptotal-seq.html"
 DOI = "https://doi.org/10.1038/s41467-024-50291-3"
 SOURCE = (f'Defining source: <a href="{DOI}">Niu, Luo &amp; Zong, <i>Nature Communications</i> '
           '15:5941 (2024)</a>, Methods and Supplementary Data 12.')
-SUMMARY = ("Low-temperature MALBAC priming and template switching amplify total RNA; a later "
-           "double-strand conversion adds an 8-nt cell barcode to only one cDNA end. After "
-           "pooling and sonication, a second conversion adds a handle to tagged fragments, a "
-           "Y adapter is ligated and PCR keeps the tagged end opposite P5.")
+SUMMARY = ("The drawn standard-primer alternative reads transcript-derived sequence "
+           "in Read 1. Read 2 carries the cell barcode at bases 1–8 and the UMI at "
+           "bases 44–48. The original NextSeq 500 analysis instead extracted the "
+           "UMI from the first five bases of custom Read 2. That primer placement "
+           "remains unresolved.")
 
 # Supplementary Data 12 (MOESM15), transcribed verbatim (spaces removed).
 GAT27 = "GTGAGTGATGGTTGAGGATGTGTGGAG"

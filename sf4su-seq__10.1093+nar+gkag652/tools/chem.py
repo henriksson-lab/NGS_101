@@ -4,6 +4,7 @@ import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PrimerExtension
+import seqprimers as sp
 from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, Highlight, SourceClaim, SourceDiscrepancy, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import Drawing, molecule, role
 
@@ -45,6 +46,13 @@ SPEC = SimpleNamespace(TITLE=DEFINITION.title, NOTES=DEFINITION.notes,
     FINAL_CAPTION="Source-established library roles; the kit-guide oligos below are version-qualified, not an assigned study index or complete final assembly.",
     SEQUENCING_INTRO="", SEQUENCING_ENDING=DEFINITION.endpoint,
     SEQUENCING_UNAVAILABLE="Exact index member, technical/index-cycle acquisition and complete primer geometry remain open model questions; the represented deposited genomic read length is known.",
+    READ_SPECS=(
+        sp.read_spec("Read 1", f"{DEPOSITED_READ_LENGTH} bases deposited",
+                     "Size-selected RNA-derived cDNA. Alignment locates the RNA endpoints.",
+                     "include"),
+    ),
+    READ_SPECS_NOTE=("GSM5452295 has a single deposited read. Instrument cycles, "
+                     "index acquisition and exact primer placement remain unassigned."),
     oligos=kit_oligos,
     CAVEAT="The 2026 supplement names E7300S. The available official manual is Version9.0_07/25; its positive adapter/primer family is shown without claiming verified study revision or index member. This is an INFERRED study mapping of a source-positive dated kit reference, not proof that every enriched RNA has compatible ends or is recovered. The sf4sU branch does not inherit SNU bPAP/QuantSeq or TT sonication/directional-library choices. Intact label-containing RNA may contain pre-existing sequence; capture does not establish that every base was synthesized during the pulse.")
 

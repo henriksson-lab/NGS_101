@@ -358,23 +358,33 @@ def protocol_graph():
     return g
 
 def render_page():
+    import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import render_annotations
     from protocol_graph import AnnotationSlot
 
     graph = protocol_graph().require_publishable()
+    plan = graph.sequencing["library"]
     return '\n'.join((
         head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>LM-Seq</h1>',
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
-        info('The '
-             f'<a href="{POLYA_PROTOCOL}">August 2012 NEB E7490 v1.1 manual</a> '
-             'supports the two capture rounds shown. LM-Seq specifies a one-wash exception '
-             'without identifying which wash series it changes. The selected branch uses 100 ng total RNA, '
-             'overnight ligation and HiSeq 2500 single-end 51 plus 10 index cycles.'),
+        '<h2>Read layout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'Transcript-derived insert', 'include'),
+            sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1'],
+                         'Sample index', 'demultiplex'),
+        ), plan.limitation),
+        info('The selected branch uses 100 ng total RNA and overnight ligation. '
+             'LM-Seq specifies one wash without identifying which wash series it changes.'),
+        '<details><summary>Historical poly(A) capture instructions</summary>',
+        info(f'The <a href="{POLYA_PROTOCOL}">August 2012 NEB E7490 v1.1 manual</a> '
+             'supports the two capture rounds shown.'),
+        '</details>',
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Reaction workflow</h2>', workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</div>',
     ))
 

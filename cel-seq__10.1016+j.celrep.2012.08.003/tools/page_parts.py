@@ -77,5 +77,26 @@ def graph_for(protocol: str, **kw):
 def render_page(protocol: str, **kw):
     if protocol != "CEL-Seq": raise ValueError("native page is original CEL-seq only")
     import native
-    from batch_page import render
-    return render(native)
+    from batch_page import oligo_rows
+    from chemdraw import duplex_rows
+    from protocol_graph import AnnotationSlot
+    from protocol_views import WorkflowSection, assemble_page
+
+    graph = native.protocol_graph()
+    library = native.FINAL_LIBRARY
+    unpaired = tuple(s.name + "'" for s in library if s.is_role_token())
+    return assemble_page(graph, (
+        head(native.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        f'<h1>{native.TITLE}</h1>', info(native.SOURCE), info(native.SUMMARY),
+        f'<p class="research-notes"><a href="{native.NOTES}">Research notes</a></p>',
+        f'<div class="caveat">{native.CAVEAT}</div>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(native.READ_SPECS, native.READ_SPECS_NOTE),
+        info('The original HiSeq 2000 run reads the well barcode and transcript tag on separate mates.'),
+        '<h2>Library preparation</h2>', WorkflowSection('Original CEL-Seq library preparation'),
+        '<details><summary>Oligo orders and supporting molecular views</summary>',
+        '<seq>', *oligo_rows(native.oligos()), '</seq>',
+        panel(duplex_rows(library, label='library', unpaired=unpaired),
+              cls='long', caption=native.FINAL_CAPTION),
+        AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
+    ))

@@ -74,8 +74,10 @@ amplified example retains those handles and the mosaic ends and shows the
 index intervals symbolically. The same-ended and incompletely filled
 classes remain outside this particular duplex view. Core cDNA bases,
 study kit lot, exact index members and index acquisition remain open.
-The standard Read 1 position after the S5-side adapter is a kit inference
-for this example. No public sequencing reads were examined.
+The standard Nextera XT Read 1 primer has a full computed contact across
+the S5 arm and mosaic end of the retained library diagram. This inference
+places read entry into the cDNA interval. The study's loaded primer stock
+and index acquisition remain open. No public sequencing reads were examined.
 Oligonucleotide sequences © 2016 Illumina, Inc. All rights reserved.
 [Illumina Nextera XT guide v03](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)
 [Illumina Adapter Sequences v01](https://github.com/NCBI-Hackathons/OnlineAdapterDatabase/blob/master/datasources/illumina-adapter-sequences_1000000002694-01.txt)

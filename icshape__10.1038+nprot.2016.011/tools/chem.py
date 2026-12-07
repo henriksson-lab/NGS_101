@@ -27,7 +27,15 @@ SHOW_READ_CONTENT=False
 FINAL_LIBRARY=Construct([role('native P5PCRend'),role('13ntinlinebarcodeUMIregion; physicalDDDNN/AACC/NNNNprimerarchitecture'),role('RT-stop-derivedDNAinsert'),role('native P3PCRend')],name='icSHAPE native libraryreference')
 FINAL_CAPTION='Native componentreference; actual circularssDNA, not this endpoint, feedsPCR.'
 SEQUENCING_ENDING='SourceStep68:75-base single-end sufficient; omitstandard6/8ntindexreads because IDsareinline. FirstmappedRTstop is computationallyshifted toinferadduct; that coordinate is not an insertedbase.'
-READ_SPECS=(sp.read_spec('Read 1',75,'inline13nt contains4experimentalbarcode+9degenerate positions; thenRT-stopDNA; fullnative runprimergeometry unassigned','extract_then_include'),sp.ReadContent('Index 1 (i7)','not acquired','SourceStep68 instructs omission ofstandardindexread','No — not acquired'),sp.ReadContent('Index 2 (i5)','not acquired','SourceStep68 instructs omission ofstandardindexread','No — not acquired'))
+READ_SPECS = (
+    sp.read_spec("Read 1", "75 (recommended)", "Inline four-base experimental barcode and "
+                 "nine degenerate identifier positions, followed by RT-stop DNA. "
+                 "Native sequencing-primer placement remains unassigned.", "extract_then_include"),
+    sp.read_spec("Index 1 (i7)", "not acquired", "Step 68 instructs omission of the standard index read",
+                 "not_applicable"),
+    sp.read_spec("Index 2 (i5)", "not acquired", "Step 68 instructs omission of the standard index read",
+                 "not_applicable"),
+)
 def rt_parts():
  return [Segment('UMIfirst5','DDDNN',placeholder=True,feature=UMI5,note='physicalDNA ambiguityclasses; D=A/G/T'),Segment('sampleAACC','AACC',feature=SAMPLE),Segment('UMIfinal4','NNNN',feature=UMI4),Segment('RThandle',RTHANDLE),role('firstiSp18 nonnucleotide spacer'),Segment('GGATCC','GGATCC'),role('secondiSp18 nonnucleotide spacer'),Segment('annealingRTtail',RTTAIL)]
 def rt_primer():

@@ -7,10 +7,12 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
+from seqprimers import read_spec, read_spec_table
 from batch_page import oligo_rows
 from chemdraw import protocol_graph_panels
 from page import head, info
-from protocol_views import sequencing_limitation
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations, sequencing_limitation
 
 OUT = HERE.parent / "dms-seq.html"
 
@@ -27,12 +29,15 @@ def render() -> str:
         'The workflow follows the detailed Methods, which specify 60–80 nt for RNA fragments '
         'and 25–50 nt above the RT primer for cDNA. Exact gel boundaries and study RT/PCR '
         'primer orders remain uncertain.</p>',
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, annotations=True),
         '<h2>Sequencing readout</h2>',
-        '<p>HiSeq 2000 reads report the copied cDNA end near the reverse-transcription stop.</p>',
+        read_spec_table([
+            read_spec("Sequencing output", None, "Copy of the cDNA end near the reverse-transcription stop", "include"),
+        ], "HiSeq 2000. Physical read orientation, primer placement and index cycles remain open."),
         sequencing_limitation(plan),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
         '<details><summary>Linker order and research notes</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<seq>', *oligo_rows(chem.oligos()), '</seq>',
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         '</details>',

@@ -16,7 +16,9 @@ from protocol_graph import DetailView, Disposition, Terminal, InputRole, Materia
 TITLE="scCAT-seq — transcriptome and chromatin accessibility"
 NOTES="01_sccat-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-018-08205-7">Liu et al., <i>Nature Communications</i> (2019)</a>.'
-SUMMARY="Gentle lysis separates cytoplasmic RNA from the nucleus of one cell; Smart-seq2 and scATAC-seq then process the matched fractions."
+SUMMARY = ("Separate paired-end 50-base libraries report the transcriptome from the "
+           "cytoplasm and accessible chromatin from the nucleus of the same cell. "
+           "Both use the BGISEQ-500. Native primer placement remains unassigned.")
 CAVEAT=("The defining paper publishes the complete SMART-seq2 RT, template-switch and "
         "cDNA-preamp oligos and both ATAC preamplification primers. It names, but does "
         "not sequence, the final ATAC universal and barcode primers, refers the RNA-branch "
@@ -43,11 +45,15 @@ ENDPOINT_LIMITATION=("All scCAT-seq libraries were converted into BGISEQ-500 ssD
     "DNA nanoballs and sequenced paired-end 50 bp (Methods). The circle/DNB oligos, the "
     "endpoint primers and the BGISEQ sequencing-primer sites are not given in the defining "
     "paper. The study's BGISEQ primer landing and adapter junction remain unresolved.")
-_PE50=(sp.read_spec("Sequencing output",50,"BGISEQ-500 read 1 of a 50-bp pair; read entry point on the converted circle not modelled","include"),
-       sp.read_spec("Sequencing output",50,"BGISEQ-500 read 2 of a 50-bp pair; read entry point on the converted circle not modelled","include"))
 FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"Inferred Tn5-adapter-flanked tagmented cDNA core. The Smart-seq2 PCR primers, any BGISEQ adapter tails and the ssDNA circle that is actually sequenced are not drawn.","BGISEQ-500 paired-end 50 bp."),
                  ("Chromatin-accessibility library",ATAC,(),"Tn5-adapter-flanked accessible-chromatin core implied by the published preamp primers. The unsequenced universal/barcode primer extensions and the BGISEQ ssDNA circle are not drawn.","BGISEQ-500 paired-end 50 bp."))
-READ_SPECS={"Transcriptome library":_PE50,"Chromatin-accessibility library":_PE50}
+READ_SPECS = {
+    library: tuple(sp.read_spec(role, 50, content, "include") for role in ("Read 1", "Read 2"))
+    for library, content in (
+        ("Transcriptome library", "Transcript-derived mate; converted-circle entry site unresolved"),
+        ("Chromatin-accessibility library", "Accessible genomic DNA mate; converted-circle entry site unresolved"),
+    )
+}
 SEQUENCING_UNAVAILABLE = ENDPOINT_LIMITATION
 ATAC_PREAMP_FORWARD=nx.READ1_PRIMER
 ATAC_PREAMP_REVERSE=nx.READ2_PRIMER

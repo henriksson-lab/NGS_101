@@ -469,7 +469,10 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head,info
     from protocol_views import assemble_page,WorkflowSection
+    from seqprimers import read_spec, read_spec_table
+
     g=protocol_graph()
+    plan = g.sequencing['loaded_library']
     return assemble_page(g, (
         head('POINT-seq'),
         '<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1>',
@@ -479,9 +482,14 @@ def render_page():
         ' · <a href="01_point.html">Research note</a></p>',
         info('The workflow starts with the nuclear/chromatin pellet. The standard NEBNext adapter '
              'interval is inferred. The native adapter set, index and primer sites remain open.'),
-        '<h2>Source preparation and library handoff</h2>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, 'unassigned', 'Mate from the directional nascent RNA cDNA library',
+                      plan.read_uses[role])
+            for role in plan.acquired_roles
+        ), READOUT_DESCRIPTION),
+        '<h2>Library preparation</h2>',
         WorkflowSection('POINT-seq source-selected preparation'),
-        '<h2>Sequencing readout</h2>', info(READOUT_DESCRIPTION),
         '<details><summary>Isolated RNA size check</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'rna_qa_result', stop_steps={'rna_qa_allocate'})),

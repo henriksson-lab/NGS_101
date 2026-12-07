@@ -82,11 +82,12 @@ def ivt_state(template_state):
  start = Construct(template).span("T7 promoter")[1] - len(transcript[0].top)
  sc.strand("aRNA", transcript, at=start,
            label="Released antisense RNA (U); same 5′→3′ register as coding DNA")
- sc.note("aRNA", "Aligned to show the copied interval. The released RNA is separate "
-                 "from the retained DNA duplex.")
+ sc.note("aRNA", "The released RNA is drawn over the copied interval for comparison. "
+                 "The upper DNA strand runs in the same direction. Only the two DNA strands are paired.")
  add_duplex(sc,"original promoter DNA",template,
             "Retained DNA duplex: first-strand cDNA, T7 coding strand",
             complement_label="Retained DNA duplex: second-strand cDNA, T7 template strand")
+ sc.blank("original promoter DNA")
  for name in ("ERCC duplexes", "peer DNA", "RNA remnants", "primer remnants"):
   carried = template_state.strands[name]
   new_name, label = {
@@ -96,10 +97,13 @@ def ivt_state(template_state):
    "primer remnants": ("prior primer products", "Prior primer-derived material; carryover unassigned"),
   }[name]
   sc.strand(new_name, carried.segs, label=label)
+ sc.blank("ERCC template population")
+ sc.blank("prior RNA")
  sc.strand("ERCC aRNA", [role("Separate ERCC-derived antisense RNA population")],
            label="ERCC-derived T7 transcripts")
  sc.strand("peer aRNA", [role("T7 aRNA bearing the other well barcodes")],
            label="Other wells’ released T7 transcripts")
+ sc.blank("ERCC aRNA")
  return sc
 
 def fragmented_arna_state(incoming):

@@ -32,7 +32,10 @@ CONVERSION_PRIMER = Construct([
 TITLE="MATQ-seq — multiple annealing and dC-tailing single-cell RNA-seq"
 NOTES="01_matq-seq.html"
 SOURCE='Sheng et al., Nature Methods(2017), <a href="https://doi.org/10.1038/nmeth.4145">doi:10.1038/nmeth.4145</a>; published supplementary protocol.'
-SUMMARY="Mixed oligo-dT/random RT primers repeatedly sample total RNA; variable dC tails support second-strand synthesis before GAT27 amplification and3NGAT24 conversion."
+SUMMARY = ("The selected NextSeq 500 layout reads both ends of a total-RNA-derived cDNA "
+           "fragment with 75 bases per mate. Supplementary Figure 21 reports 85 bases per mate. "
+           "The relation between these records, the native primer sites and index acquisition "
+           "remain unassigned.")
 CAVEAT = (
     "INFERRED — the displayed copies track one successfully extended oligo(dT)-primed class. "
     "Transcript length, dC tail length, folding, and other outcomes of repeated priming remain unassigned. "

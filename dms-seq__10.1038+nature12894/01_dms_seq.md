@@ -19,7 +19,7 @@ The PMC full text and Methods were read.
 
 It also prints a forward library PCR primer, `5′-AATGATACGGCGACCACCGAGATCTACAC-3′`, and indexed reverse-primer pattern, `5′-CAAGCAGAAGACGGCATACGAGATNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCG-3′` (the source separates `AC GTG` typographically). The N run is the reverse complement of the Illumina index.
 
-🟡 These are exact **Ingolia** reagent sequences, not direct evidence that Rouskin *et al.* used every base or index unchanged in DMS-seq; the DMS-seq paper says “modified version” and prints only the linker. Until direct DMS-seq oligo evidence is found, the RT and PCR molecules remain inferred candidates and the published DMS-seq schematic should keep their sites unresolved.
+🟡 The cited Ingolia RT primer ends with the reverse complement of the same published linker. The schematic now shows that checked local contact as a reference and carries its inferred 16-base primer interval into the selected cDNA and circle. The complete DMS-seq primer order, native contact and contribution to the PCR product remain open. Rouskin *et al.* describe a modified predecessor and print only the linker.
 
 ## Construct logic
 

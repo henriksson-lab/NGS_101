@@ -490,7 +490,9 @@ def get():
         TITLE="ChIA-Drop — ligation-free droplet mapping of multiplex chromatin complexes",
         NOTES="01_chia_drop.html",
         SOURCE='<a href="https://doi.org/10.1038/s41586-019-0949-1">Zheng et al., <i>Nature</i> (2019)</a>; Supplementary Methods pp. 4–6 and Supplementary Note 1 pp. 15–17.',
-        SUMMARY="Crosslinked chromatin complexes are fragmented but not proximity-ligated. In a Chromium GEM, independent fragments from one physical complex undergo random-primed linear amplification with the same 16-nt barcode; reads are grouped by that shared partition identity.",
+        SUMMARY=("Read 1 starts with the 16-base GEM barcode and 8-base UMI, then genomic DNA. "
+                 "Read 2 is genomic and was reserved for future analysis. Molecules from one "
+                 "partition share the GEM barcode while retaining independent genomic inserts."),
         CAVEAT="Matched deposited read-through supports the inferred Read 1 interval. A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
         f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
         "identifies PN-120262 as the i7 index kit. The guide places the combined End Repair and A-tailing Mix in the library kit and lists Adaptor Mix PN-220026 for the 16-reaction PN-120258 configuration named in the study. "

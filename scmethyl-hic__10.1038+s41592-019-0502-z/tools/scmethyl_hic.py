@@ -379,8 +379,13 @@ def protocol_graph() -> ProtocolGraph:
                           "The preceding and new copies share this overlap on a selected "
                           "molecule class. The historical Adaptase junction remains open.",
                           state=paired))
-    library = g.product("amplified", final_library().name, MaterialKind.MOLECULAR,
-                        state=final_library(), inferred=True,
+    library_model = final_library()
+    for copied, displayed in zip(p5_product, library_model, strict=True):
+        if (copied.placeholder != displayed.placeholder or copied.feature != displayed.feature
+                or not copied.placeholder and copied.top != displayed.top):
+            raise ValueError(f"Final library does not preserve the checked P5L copy at {displayed.name}")
+    library = g.product("amplified", library_model.name, MaterialKind.MOLECULAR,
+                        state=library_model, inferred=True,
                         source=SUPPLEMENT + " (representative D501/D701/AD002 primers)")
     g.react("index_pcr", "INFERRED P7L contact — continue the same indexing PCR (17 cycles total)",
             StepKind.PCR,
@@ -443,7 +448,7 @@ def protocol_graph() -> ProtocolGraph:
                              "The single-cell supplement also allows fluorometry for cleaned eluate. "
                              "Aliquot volumes and assay assignments are unspecified."))
     g.sequence(retained, SequencingPlan(
-        library=final_library(), primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["R2"]),
+        library=retained.state, primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["R2"]),
         acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "include", "Read 2": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
@@ -507,12 +512,12 @@ def render_page() -> str:
         info("SOURCE DISCREPANCY — The article's single-cell Methods describe 9 µL PBS per "
              "sorting well. The detailed protocol specifies 10 µL Zymo lysis buffer with "
              "proteinase K and fragmented lambda DNA. The graph follows the detailed protocol."),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(g, cls="long"),
         '<h2>Sequencing readout</h2>', readout,
         '<p>Read 1 starts at the P5 side. Read 2 starts at the inferred P7 stub and faces '
         'the variable synthetic tail before the genomic insert. The inline four-plex '
         'tag is separate from the dual PCR indexes.</p>',
         '<p>' + html.escape(plan.limitation) + '</p>',
+        '<h2>Library preparation</h2>', protocol_graph_panels(g, cls="long", collapse_precursors=True),
         '<details><summary>Reaction settings and analytical aliquot</summary>',
         '<p>The source specifies 17 index-PCR cycles and two final 0.8× SPRI purifications.</p>',
         info("A separate analytical aliquot represents qPCR and TapeStation quantification "

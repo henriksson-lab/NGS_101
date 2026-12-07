@@ -39,7 +39,7 @@ FINAL_LIBRARY = Construct([
     *XT_I5_PRIMER.segments, XT_MOSAIC_END, XT_INSERT,
     *complement_segments([*XT_I7_PRIMER.segments, XT_MOSAIC_END]),
 ], name="Representative standard plate RamDA library with different XT arms")
-SEQ_PRIMERS=()
+SEQ_PRIMERS=(sp.NEXTERA["R1"],)
 FINAL_CAPTION="INFERRED — one RamDA cDNA fragment with different Nextera XT arms and symbolic index members."
 SEQUENCING_ENDING = ("The standard plate pool was sequenced on NextSeq 500 using a 76-cycle single read. "
                      "The inferred standard Nextera XT Read 1 entry follows the S5-side adapter into cDNA on the selected example. The exact loaded priming stocks and technical index acquisition remain unassigned.")
@@ -316,8 +316,9 @@ def protocol_graph():
         sizing_kit.id, 'measure_pooled_size', quant_kit.id, 'measure_pooled_concentration',
         nextseq.id, 'submit_pool', submitted.id,
     ), qc_source)
-    g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+    g.sequence(submitted, SequencingPlan(library=submitted.state, primers=SEQ_PRIMERS, acquired_roles=('Read 1',),
                                         read_lengths={'Read 1': 76}, read_uses={'Read 1': 'include'},
+                                        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
                                         limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
     g.annotate(Highlight(

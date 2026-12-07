@@ -7089,3 +7089,13 @@ recovery. Reuse those graph states where the source supports inheritance.
 Prioritize remaining reports with missing primer or adapter sequence
 alongside the next ranked first-view pages. Keep the cited-methods review
 ahead of any raw-read analysis.
+
+### Checkpoint 13040 check strand direction and cycle provenance
+
+The redBS comparator now follows its retained junction bases into the
+copy without assigning full oligos. Apply that check at strand changes
+such as transcription, reverse transcription and copying. Keep the
+known interval, its polarity and the corresponding precursor visible.
+Give acquisition settings, recommended settings and post-processing
+positions separate qualifications in the readout. Continue with reported
+examples and the next ranked first-view pages.
