@@ -135,8 +135,10 @@ def protocol_graph():
     adapter = g.input("adapter", "motor-associated dT Ligation Adapter",
                       MaterialKind.ADAPTER, state=adapter_scene(), inferred=True,
                       source=SOURCE + " (disclosed DNA portion; full motor association unassigned)")
-    ligase = g.input("ligase", "Ligation Buffer (LNB) and Salt-T4 DNA Ligase",
+    ligase = g.input("ligase", "Salt-T4 DNA Ligase",
                      MaterialKind.CATALYST)
+    ligation_buffer = g.input("ligation_buffer", "Kit Ligation Buffer (LNB)", MaterialKind.CONDITION,
+                             source=SOURCE)
     residual = g.product("ligation_residual", "unligated/partially ligated DNA and other ligation products",
                          MaterialKind.MOLECULAR, state=tailed_clean.state, inferred=True)
     final = final_library()
@@ -146,11 +148,11 @@ def protocol_graph():
     g.react("ligate", "Ligate the kit adapter; later dT reference shown at each compatible end "
             "(10 min, room temperature)", StepKind.LIGATION,
             ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (library,residual), geometry=ADAPTER_END)
+             (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)), (library,residual), geometry=ADAPTER_END)
     beads_2 = g.input("library_beads", "40 µl AMPure XP Beads, 250 µl LFB or SFB washes "
                       "(not ethanol), 15 µl Elution Buffer", MaterialKind.SELECTION)
     library_clean = g.product("library_clean", "bead-purified motor-adapted library",
-                              MaterialKind.LIBRARY, state=final_scene(), inferred=True,
+                              MaterialKind.LIBRARY, state=library.state, inferred=True,
                               source=SOURCE + " (motor association unassigned)")
     library_waste = g.product("library_waste", "ligation supernatant (unligated Ligation "
                               "Adapter) and LFB/SFB washes", MaterialKind.WASTE)
@@ -207,7 +209,7 @@ def protocol_graph():
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
         limitation=MOTOR_LIMITATION))
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "end_prep_beads",
-                              "end_prep_cleanup", "qc_rule", "sample_qc", "adapter", "ligase", "ligate",
+                              "end_prep_cleanup", "qc_rule", "sample_qc", "adapter", "ligase", "ligation_buffer", "ligate",
                               "library_beads", "library_cleanup", "library_clean", "final_qc",
                               "allocate_load", "load_buffer", "prepare_load", "flow_cell", "priming_mix", "prime_flow_cell",
                               "load_spoton", "loaded_library"), SOURCE)

@@ -350,19 +350,32 @@ def protocol_graph():
     reverse = graph.input("pcr_reverse", "rampage_R (P7 + complete SBS8 site)", MaterialKind.OLIGO,
                           state=Construct([seg("P7", il.P7, "p7"), seg("SBS8 site", SBS8, "r2")],
                                           name="rampage_R"))
-    polymerase = graph.input("pcr_polymerase", "Ex Taq HS, 16 cycles", MaterialKind.CATALYST)
-    pcr_source = "Batut and Gingeras, RAMPAGE detailed protocol, PCR amplification"
+    pcr_source = "Batut and Gingeras, RAMPAGE detailed protocol, step 37 (PCR amplification)"
+    polymerase = graph.input("pcr_polymerase", "Ex Taq HS", MaterialKind.CATALYST, source=pcr_source)
+    pcr_buffer = graph.input("pcr_buffer", "Ex Taq buffer", MaterialKind.CONDITION, source=pcr_source)
+    dntps = graph.input("pcr_dntps", "PCR dNTP mix", MaterialKind.MOLECULAR, source=pcr_source)
+    pcr_reagents = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                    (polymerase, InputRole.CATALYST), (pcr_buffer, InputRole.CONDITION),
+                    (dntps, InputRole.STRUCTURAL))
+
+    def carried_reagents(suffix, reagents):
+        return tuple(
+            (graph.product(f"{stock.id}_{suffix}", stock.label,
+                           stock.kind, state=stock.state, source=pcr_source), role)
+            for stock, role in reagents
+        )
+
+    after_f = carried_reagents("after_f", pcr_reagents)
+    after_r = carried_reagents("after_r", after_f)
     first_copy_view = Scene()
     first_copy_view.strand("rampage_F copy", list(_SECOND_COPY.template),
                            label="Representative first rampage_F copy")
     copied = graph.product("first_pcr_copy", "Representative rampage_F founding copy",
                            MaterialKind.MOLECULAR, state=first_copy_view,
                            chemical_state=_SECOND_COPY.template, inferred=True)
-    pcr_reagents = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                    (polymerase, InputRole.CATALYST))
     graph.react("copy_rampage_f", "INFERRED — extend rampage_F in the source PCR",
                 StepKind.EXTENSION, ((cleaned_cdna, InputRole.TEMPLATE), *pcr_reagents),
-                (copied,), geometry=_FIRST_COPY, source=pcr_source)
+                (copied, *(stock for stock, _ in after_f)), geometry=_FIRST_COPY, source=pcr_source)
     indexed_strand = _SECOND_COPY.product()
     if not PrimerExtension.matches_reference(indexed_strand, Construct(complement_segments(list(FINAL_LIBRARY)))):
         raise ValueError("The founding copies must preserve the indexed RAMPAGE library")
@@ -370,14 +383,14 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY,
                            chemical_state=indexed_strand, inferred=True)
     graph.react("copy_rampage_r", "INFERRED — extend rampage_R on the first DNA copy",
-                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), *pcr_reagents),
-                (paired,), geometry=_SECOND_COPY, source=pcr_source)
-    graph.declare_reviewed_scope(("copy_rampage_f", "copy_rampage_r"), pcr_source)
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), *after_f),
+                (paired, *(stock for stock, _ in after_r)), geometry=_SECOND_COPY, source=pcr_source)
+    graph.declare_reviewed_scope(("copy_rampage_f", "copy_rampage_r", pcr_buffer.id, dntps.id), pcr_source)
     amplified = graph.product("amplified", "amplified RAMPAGE library before size selection",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "PCR adds P5/P7; rampage_R completes the SBS8 Read 2 site",
                 StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), *pcr_reagents),
+                ((paired, InputRole.TEMPLATE), *after_r),
                 (amplified,), geometry=PCRGeometry.exact(
                     paired.state, PCRPrimer("rampage_F", RAMPAGE_F),
                     PCRPrimer("rampage_R", RAMPAGE_R),

@@ -305,18 +305,52 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("preamp","Enrich full template-switched cDNA in bulk",StepKind.PCR,
                 ((founder, InputRole.TEMPLATE), *enrichment_reagents),
                 (amplified,),geometry=enrichment_geometry)
-    transposome=graph.input("i7_transposome","i7-only Tn5 transposome",MaterialKind.ADAPTER,
-                            source=oligos,state=i7_transposome_adapter())
-    tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    selected=selected_tagmented_strand()
-    tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,state=selected)
-    tag_waste=graph.product("tagment_waste","Tn5/Tn5 and TSO/Tn5 products lacking both PCR sites",
-                            MaterialKind.MOLECULAR)
-    graph.react("tagment","Tagment enriched cDNA with i7-only Tn5",StepKind.TAGMENTATION,
-                ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,tag_waste))
-    graph.mark_terminal(Terminal(tag_waste.id, Disposition.UNRESOLVED,
-                                 "PCR selectivity does not establish physical clearance."))
+    tagging_source = source + " (Methods, Tagmentation)"
+    loaded_tn5 = graph.input("i7_transposome_stock", "Freshly diluted i7-only transposome",
+                             MaterialKind.MOLECULAR, source=tagging_source)
+    transposome = graph.product("i7_transposome", "Loaded i7 adapter contribution",
+                                MaterialKind.ADAPTER, source=oligos, state=i7_transposome_adapter())
+    tn5 = graph.product("tn5", "Tn5 activity in the same transposome stock", MaterialKind.CATALYST)
+    graph.react("identify_i7_transposome", "Identify the i7 adapter and Tn5 in the same stock",
+                StepKind.GENERIC, ((loaded_tn5, InputRole.TEMPLATE),), (transposome, tn5),
+                changes_molecule=False, source=tagging_source)
+    tagging_mix = graph.input("tagment_conditions", "Water, Tn5 reaction buffer and dimethylformamide",
+                               MaterialKind.CONDITION, source=tagging_source)
+    selected = selected_tagmented_strand()
+    tagged = graph.product("selected_tagmented", selected.name, MaterialKind.MOLECULAR, state=selected)
+    other_tagged = graph.product("tagment_waste", "Tn5/Tn5 and TSO/Tn5 companion fragments",
+                                 MaterialKind.MOLECULAR)
+    graph.react("tagment", "Tagment enriched cDNA with i7-only Tn5", StepKind.TAGMENTATION,
+                ((amplified,InputRole.TEMPLATE), (transposome,InputRole.STRUCTURAL),
+                 (tn5,InputRole.CATALYST), (tagging_mix,InputRole.CONDITION)), (tagged,other_tagged),
+                source=tagging_source)
+    sds = graph.input("tagment_sds", "SDS to inactivate transposase", MaterialKind.CONDITION,
+                       source=tagging_source)
+    stopped = graph.product("stopped_tagmentation", "Stopped mixture containing both fragment classes",
+                             MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("stop_tagmentation", "Inactivate the transposase in the complete tagmentation mixture",
+                StepKind.QUENCHING, ((tagged,InputRole.TEMPLATE), (other_tagged,InputRole.TEMPLATE),
+                                     (sds,InputRole.CONDITION)), (stopped,), source=tagging_source)
+    beads = graph.input("post_tagment_beads", "SPRI beads and EB recovery supplies",
+                        MaterialKind.SELECTION, source=tagging_source)
+    recovered = graph.product("post_tagment_eluate", "Recovered tagmented cDNA in EB",
+                               MaterialKind.MOLECULAR, state=stopped.state)
+    rejected = graph.product("post_tagment_discard", "Unretained cleanup material", MaterialKind.WASTE)
+    graph.react("recover_tagmented_cdna", "Purify tagmented DNA and collect the EB eluate",
+                StepKind.CLEANUP, ((stopped,InputRole.TEMPLATE), (beads,InputRole.SELECTION)),
+                (recovered,rejected), changes_molecule=False, source=tagging_source)
+    graph.discard(rejected, "Physical cleanup fraction; fragment-class recovery remains unassigned.")
+    aliquot = graph.product("library_pcr_aliquot", "15 µL of the recovered tagmented DNA",
+                             MaterialKind.MOLECULAR, state=recovered.state)
+    reserve = graph.product("post_tagment_reserve", "Remaining tagmented-DNA eluate",
+                             MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("allocate_tagmented_cdna", "Allocate the recovered cDNA aliquot for library enrichment",
+                StepKind.SPLIT, ((recovered,InputRole.TEMPLATE),), (aliquot,reserve),
+                changes_molecule=False, source=tagging_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Use of remaining eluate is unassigned."))
+    graph.declare_reviewed_scope((loaded_tn5.id, "identify_i7_transposome", tagging_mix.id,
+                                  sds.id, "stop_tagmentation", beads.id, "recover_tagmented_cdna",
+                                  "allocate_tagmented_cdna"), tagging_source)
     partial_p5=graph.input("partial_p5","partial-P5 selective primer",MaterialKind.OLIGO,
                            source=oligos,state=Construct([seg("Partial-P5",PARTIAL_P5,"p5")],
                                                          name="Partial-P5"))
@@ -331,11 +365,11 @@ def protocol_graph() -> ProtocolGraph:
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("library_pcr","Select bead-end/s7 fragments and add indexed P7",StepKind.PCR,
-                ((tagged,InputRole.TEMPLATE),(partial_p5,InputRole.STRUCTURAL),
+                ((aliquot,InputRole.TEMPLATE),(partial_p5,InputRole.STRUCTURAL),
                  (indexed_p7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST),
                  (library_dye,InputRole.CONDITION)),(library,),
                 geometry=PCRGeometry.exact(
-                    selected,PCRPrimer("partial-P5",PARTIAL_P5),
+                    aliquot.state,PCRPrimer("partial-P5",PARTIAL_P5),
                     PCRPrimer("indexed P7",il.P7+revcomp(P7_INDEX_READ)+nx.S7,
                               anneal_nt=len(nx.S7)),
                     statement="Published Supplementary Table 1 and the Supplementary Protocol library-enrichment step define Partial-P5 and the indexed P7/s7 primers."))
@@ -405,7 +439,7 @@ def protocol_graph() -> ProtocolGraph:
                 (submitted,), changes_molecule=False, source=qc_source)
     graph.declare_reviewed_scope((instrument.id, "submit_novaseq_pool", submitted.id), qc_source)
     graph.sequence(submitted,SequencingPlan(
-        library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
+        library=submitted.state,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         limitation="Index 1 is used for sample demultiplexing when experiments are pooled. Read 2 cycles precede optional poly(A) trimming during alignment.",
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"include"}))

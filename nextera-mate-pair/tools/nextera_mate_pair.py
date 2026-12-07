@@ -202,17 +202,29 @@ def protocol_graph():
                 (circles,residual_linear),geometry=CircularizationGeometry.known(
                     "double-strand intramolecular ligation",
                     statement="The vendor workflow blunt-ligates the two ends of each long tagged fragment."))
-    exonuclease=graph.input("exonuclease","Exonuclease added to the circularization reaction (37 °C 30 min, 70 °C 30 min, then Stop Ligation Buffer)",MaterialKind.CATALYST)
-    linear_waste=graph.product("linear_waste","digested uncircularized DNA",MaterialKind.WASTE)
-    graph.react("remove_linear","Digest molecules that remain linear",StepKind.DIGESTION,
-                ((residual_linear,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),
-                (linear_waste,))
-    graph.discard(linear_waste,"uncircularized molecules are destroyed before junction recovery")
+    exonuclease=graph.input("exonuclease","Exonuclease added directly to the circularization mix",MaterialKind.CATALYST)
+    linear_waste=graph.product("linear_waste","Digestion products and possibly other linear DNA",
+                               MaterialKind.MOLECULAR)
+    surviving=graph.product("surviving_circles","Surviving circular DNA in the same reaction",
+                             MaterialKind.MOLECULAR,state=circles.state)
+    graph.react("remove_linear","Treat the circularization mixture with exonuclease (37 °C, then 70 °C)",
+                StepKind.DIGESTION,
+                ((circles,InputRole.TEMPLATE),(residual_linear,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),
+                (surviving,linear_waste))
+    stop_source="Illumina Nextera Mate Pair 15035209 v02, Remove Linear DNA and Shear Circularized DNA, pp. 23–24"
+    stop_buffer=graph.input("linear_removal_stop_buffer","Stop Ligation Buffer",MaterialKind.CONDITION)
+    stopped=graph.product("linear_removal_stopped","Whole mixture after adding Stop Ligation Buffer",
+                          MaterialKind.MOLECULAR,state=surviving.state)
+    graph.react("stop_linear_removal","Add the stop buffer before transferring the complete sample",
+                StepKind.QUENCHING,((surviving,InputRole.TEMPLATE),(linear_waste,InputRole.TEMPLATE),
+                                     (stop_buffer,InputRole.CONDITION)),(stopped,),changes_molecule=False,
+                source=stop_source)
+    graph.declare_reviewed_scope((stop_buffer.id,"stop_linear_removal"),stop_source)
     shear=graph.input("shear_condition","Covaris S2/S220, 40 s at 6 °C (~300–1000 bp, 3′/5′ overhangs)",MaterialKind.CONDITION)
     sheared=graph.product("sheared","sheared circle fragments, junction-spanning and non-junction",
                           MaterialKind.MOLECULAR,state=recovery_scene())
     graph.react("shear","Shear circular molecules into short fragments",StepKind.FRAGMENTATION,
-                ((circles,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(sheared,))
+                ((stopped,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(sheared,))
     streptavidin=graph.input("streptavidin","Dynabeads M-280 Streptavidin (20 °C, 15 min; 4 Bead Wash Buffer and 2 RSB washes)",
                             MaterialKind.SELECTION)
     captured=graph.product("captured","captured biotin-marked junction fragments",

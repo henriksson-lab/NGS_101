@@ -180,11 +180,16 @@ def protocol_graph():
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
          (ligated,), geometry=geometry)
  user=g.input('user','3µl USER:37C15min §1.9.6–7',M.CATALYST)
- treated=g.product('user_treated','USER-processed native cDNA adapters',M.MOLECULAR,state=native_fragments('USER-processed adapter'))
- products=g.product('user_products','USER-cleaved adapter-derived fragments; identity/extent unassigned',M.MOLECULAR)
- g.react('user_treat','Process selected NEBNext adapter with USER',K.DIGESTION,((ligated,I.TEMPLATE),(user,I.CATALYST)),(treated,products))
- g.mark_terminal(Terminal(products.id,Disposition.UNRESOLVED,'USER chemistry is not physical removal; exact released products and recovery unassigned. IndexedUMI adapter route withoutUSER is separate and not recommended by this manual.'))
- clean3=recover(g,'ligation_cleanup',treated,'§1.10 0.8X57µl beads; physically discard supernatant/washes')
+ opened = native_fragments('USER-processed adapter')
+ mixture = native_fragments('USER-processed adapter')
+ mixture.strand('cleavage companions', [role('USER-cleaved adapter pieces and reaction companions')],
+                label='Co-present material before bead cleanup')
+ treated = g.product('user_treated', 'USER-processed cDNA and co-present cleavage products',
+                     M.MOLECULAR, state=mixture)
+ g.react('user_treat', 'Process the selected NEBNext adapter with USER', K.DIGESTION,
+         ((ligated, I.TEMPLATE), (user, I.CATALYST)), (treated,))
+ clean3 = recover(g, 'ligation_cleanup', treated,
+                  '§1.10: recover adapter-ligated DNA with 0.8× beads', state=opened)
  f=g.input('forward','native separately selected oligo-kit forward/universal primer',M.OLIGO)
  r=g.input('reverse','native separately selected indexed opposite primer; single/dual layout unassigned',M.OLIGO)
  pol=g.input('index_polymerase','UltraIIQ5; input-dependent PCR, typical8cycles',M.CATALYST)
@@ -204,9 +209,16 @@ def protocol_graph():
                       M.MOLECULAR, state=clean4.state)
  g.react('sample_final_library', 'Take a separate final-library Bioanalyzer sample', K.SPLIT,
          ((clean4,I.TEMPLATE),),(qc,retained),changes_molecule=False, source=library_qc_source)
- g.mark_terminal(Terminal(qc.id, Disposition.QC,
-                         'One microlitre of the prepared analytical sample; dilution per §1.13.'))
- g.declare_reviewed_scope(('sample_final_library',), library_qc_source)
+ assay = g.input('library_bioanalyzer_chip', 'High Sensitivity DNA chip',
+                 M.CONDITION, source=library_qc_source)
+ trace = g.product('library_bioanalyzer_trace', 'Analytical size and quality profile', M.QC)
+ g.react('measure_library_bioanalyzer', 'Measure the prepared library aliquot',
+         K.GENERIC, ((qc, I.TEMPLATE), (assay, I.CONDITION)), (trace,),
+         changes_molecule=False, source=library_qc_source)
+ g.mark_terminal(Terminal(trace.id, Disposition.QC,
+                         'The guide specifies a 1 µL analytical input and permits omission of dilution at low input.'))
+ g.declare_reviewed_scope(('sample_final_library', assay.id, 'measure_library_bioanalyzer'),
+                          library_qc_source)
  sequence(g,retained,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

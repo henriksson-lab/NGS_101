@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
+from copy import deepcopy
 from chemdraw import Scene, Segment
 from nanopore_library import motor_library, motor_sequencing_plan, role
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
@@ -76,13 +77,11 @@ def protocol_graph():
     rt_buffer = g.input("rt_buffer", "5× Induro RT reaction buffer", MaterialKind.CONDITION)
     rt_water = g.input("rt_water", "Nuclease-free water in the reverse-transcription mix",
                        MaterialKind.CONDITION)
-    def native_hybrid_view(*, rla_attached=False):
+    def native_hybrid_view():
         view = Scene()
         view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
                                           molecular_role("RTA; attachment details unassigned")])
         view.strand("stabilizing cDNA", [molecular_role("cDNA; copied span unassigned")], rev=True)
-        if rla_attached:
-            view.note("adapted native RNA", "RLA is ligated to the prepared hybrid; receiving strand and exact junction unassigned.")
         return view
 
     hybrid_view = native_hybrid_view()
@@ -110,8 +109,11 @@ def protocol_graph():
                       MaterialKind.CATALYST)
     rla_buffer = g.input("rla_ligation_buffer", "Fresh NEBNext Quick Ligation Reaction Buffer for RLA",
                          MaterialKind.CONDITION)
+    ligation_view = deepcopy(rt_clean.state)
+    ligation_view.note("adapted native RNA", "RLA is ligated to the recovered hybrid. "
+                       "The receiving strand and exact junction are unassigned.")
     ligated = g.product("ligated", "RLA-ligated RNA–cDNA hybrid", MaterialKind.MOLECULAR,
-                        state=native_hybrid_view(rla_attached=True), inferred=True, source=SOURCE)
+                        state=ligation_view, inferred=True, source=SOURCE)
     g.react("ligate_rla", "Ligate RLA to the RNA–cDNA hybrid, 10 min room temperature",
             StepKind.LIGATION,
             ((rt_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),

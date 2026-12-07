@@ -109,13 +109,15 @@ def protocol_graph():
             (ligated, lig_sup), changes_molecule=False,
             reason="Procedure 102-166-600 Rev09 steps 5.9-5.22; supernatant discarded.")
     g.discard(lig_sup, "discarded supernatant of the 1X SMRTbell bead cleanup")
-    nuclease = g.input("nuclease", "Nuclease buffer and Nuclease mix",
-                       MaterialKind.CATALYST)
+    nuclease = g.input("nuclease", "Nuclease mix", MaterialKind.CATALYST)
+    nuclease_buffer = g.input("nuclease_buffer", "Nuclease buffer", MaterialKind.CONDITION)
+    g.declare_reviewed_scope((nuclease_buffer.id,), authority + " §6.1")
     treated = g.product("treated", "Nuclease-treated mixture with retained closed SMRTbells",
                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
     g.react("remove_linear", "Digest susceptible DNA in the ligation mixture", StepKind.DIGESTION,
-            ((ligated, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
+            ((ligated, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST),
+             (nuclease_buffer, InputRole.CONDITION)),
             (treated,), source=authority + " Sections 6.7–6.8 and 7",
             reason="The treatment changes susceptible species. Nuclease and digestion products are carried to cleanup.")
     ampure = g.input("ampure", "3.1X (155 µL) 35% v/v AMPure PB beads",

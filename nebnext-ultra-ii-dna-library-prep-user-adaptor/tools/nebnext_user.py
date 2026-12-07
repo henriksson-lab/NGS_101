@@ -220,9 +220,17 @@ def protocol_graph():
     graph.react("allocate_bioanalyzer_qc", "Sample the library to check its size distribution",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, sequencing_stock),
                 changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(aliquot.id, Disposition.QC,
-                                 "High Sensitivity DNA chip; dilution if needed."))
-    graph.declare_reviewed_scope(("allocate_bioanalyzer_qc", sequencing_stock.id), qc_source)
+    analyzer = graph.input("bioanalyzer_assay", "Agilent High Sensitivity DNA chip",
+                           MaterialKind.CONDITION, source=qc_source)
+    profile = graph.product("bioanalyzer_profile", "Measured library size distribution",
+                            MaterialKind.QC)
+    graph.react("measure_bioanalyzer_qc", "Measure the size distribution of the analytical aliquot",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (profile,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(profile.id, Disposition.QC,
+                                 "A dilution can be prepared from the analytical sample if needed."))
+    graph.declare_reviewed_scope(("allocate_bioanalyzer_qc", sequencing_stock.id,
+                                  analyzer.id, "measure_bioanalyzer_qc"), qc_source)
     graph.sequence(sequencing_stock, SequencingPlan(
         library=final, primers=sequencing_primers(), acquisition="unspecified",
         limitation="The E7103/E7645 preparation guide supplies Illumina library compatibility. "

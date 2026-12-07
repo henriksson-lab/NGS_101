@@ -177,11 +177,17 @@ def protocol_graph():
  g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST),(enhancer,I.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
          'cohesive', tailed.state, ligation_ready(), statement='The selected E7335 3′ dT supports a complementary cDNA 3′ dA reference. The local junction window omits the distal hairpin loop.'))
  user=g.input('user','source3µlUSER in ligationtube;37C15min',M.CATALYST)
- treated=g.product('user_treated','USER-treated native first/second/RNA molecular classes',M.MOLECULAR,state=reaction_state('user',True),inferred=True)
- cleavage=g.product('user_products','possible USER-generated adapter/dU-strand cleavage products',M.MOLECULAR,state=ss('inferred processing products',(role('native cleavage products; exact identities and recovery unassigned',inferred=True),)))
- g.react('user_treat','INFERRED molecular cleavage scope — USER treatment §4.6.5–6',K.DIGESTION,((adapted,I.TEMPLATE),(user,I.CATALYST)),(treated,cleavage))
- g.mark_terminal(Terminal(cleavage.id,Disposition.UNRESOLVED,'Chemical cleavage/nonamplification is not physical removal. Native RNA/dU-original/adapter-product recovery remains unassigned; complete second-strand destruction is not asserted.'))
- clean2=recover(g,'ligation_cleanup',treated,'§4.7 0.9X87µl beads; washes and native product recovery')
+ opened = reaction_state('user', True)
+ mixture = reaction_state('user', True)
+ mixture.strand('adapter cleavage companions', [
+     role('Possible USER-cleaved adapter pieces and reaction companions', inferred=True)
+ ], label='Co-present material before cleanup')
+ treated = g.product('user_treated', 'USER-treated mixture with first-strand DNA, dU-derived classes and RNA',
+                     M.MOLECULAR, state=mixture, inferred=True)
+ g.react('user_treat', 'INFERRED molecular cleavage scope — USER treatment §4.6.5–6',
+         K.DIGESTION, ((adapted, I.TEMPLATE), (user, I.CATALYST)), (treated,))
+ clean2 = recover(g, 'ligation_cleanup', treated,
+                  '§4.7: recover the USER-treated ligation with 0.9× beads', state=opened)
  f=g.input('forward','E7335 universal PCR primer',M.OLIGO,state=UNIVERSAL,source=OLIGOS)
  r=g.input('reverse','E7335 Index 1 PCR primer',M.OLIGO,state=REVERSE,source=OLIGOS)
  pol = g.input('polymerase', '25 µL NEBNext Ultra II Q5 Master Mix', M.CATALYST,

@@ -189,8 +189,15 @@ def protocol_graph():
  g.declare_reviewed_scope((diluent.id, 'dilute_qpcr_sample', premix.id, 'quant_primer_components', mix.id, 'prepare_quant_mix', 'allocate_quant_mix',
                            'quantify_library_pcr', standards.id, 'measure_quant_standards',
                            'read_library_quantification'), quant_source)
- g.mark_terminal(Terminal(sizing.id, Disposition.QC,
-                         'High Sensitivity Bioanalyzer or TapeStation sizing.'))
+ sizing_source = 'NEB E7430/E7435 manual v2.0_6/25, §1.3.26'
+ sizing_assay = g.input('fragment_sizing_assay', 'High Sensitivity Bioanalyzer chip or TapeStation D5000 ScreenTape',
+                        M.CONDITION, source=sizing_source)
+ sizing_result = g.product('fragment_size_profile', 'Measured size distribution', M.QC)
+ g.react('measure_fragment_size', 'Measure fragment size using the separate sizing aliquot',
+         K.GENERIC, ((sizing, I.TEMPLATE), (sizing_assay, I.CONDITION)), (sizing_result,),
+         changes_molecule=False, source=sizing_source)
+ g.mark_terminal(Terminal(sizing_result.id, Disposition.QC, 'Independent analytical material.'))
+ g.declare_reviewed_scope((sizing_assay.id, 'measure_fragment_size'), sizing_source)
  g.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

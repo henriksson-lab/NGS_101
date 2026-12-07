@@ -118,12 +118,13 @@ def oligos():
 def final_rows():
     return SMRTBELL_ROWS
 
-def _bead_cleanup(g, identifier, label, template, beads, kept, reason):
+def _bead_cleanup(g, identifier, label, template, beads, kept, reason, *, companions=()):
     """Declare one SMRTbell bead cleanup whose supernatant is discarded."""
     waste = g.product(identifier + "_supernatant",
                       f"supernatant not retained by {beads.label}", MaterialKind.WASTE)
     g.react(identifier, label, StepKind.CLEANUP,
-            ((template, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
+            ((template, InputRole.TEMPLATE), *((material, InputRole.TEMPLATE) for material in companions),
+             (beads, InputRole.CONDITION)),
             (kept, waste), changes_molecule=False, reason=reason)
     g.discard(waste, f"supernatant discarded after {beads.label} binding")
     return kept
@@ -248,21 +249,22 @@ def protocol_graph():
     _bead_cleanup(g, "lig_cleanup", "Purify ligation with 1.3X beads", closed, lig_beads,
                   closed_clean, "102-359-000 Rev08 section 3: 124 µL beads to 95 µL, "
                   "40 µL elution.")
-    nuclease = g.input("nuclease", "Nuclease buffer + Nuclease mix", MaterialKind.CATALYST,
+    nuclease = g.input("nuclease", "Nuclease mix", MaterialKind.CATALYST,
                        source=SOURCE + " (" + SPK3 + ")")
+    nuclease_buffer = g.input("nuclease_buffer", "Nuclease buffer", MaterialKind.CONDITION,
+                              source=SOURCE + " (" + SPK3 + " §4.1)")
+    g.declare_reviewed_scope((nuclease_buffer.id,), SOURCE + " (" + SPK3 + " §4.1)")
     digested = g.product("digested", "nuclease-treated ligation mixture; a closed candidate is shown",
                          MaterialKind.MOLECULAR, state=tuple(SMRTBELL_ROWS), inferred=True,
                          source=SOURCE + " (hairpin bases not verified in inspected sources)")
     other_nuclease_products = g.product("nuclease_other_products", "other nuclease-treatment products; identities and yields unresolved", MaterialKind.MOLECULAR)
     g.react("remove_open", "Treat ligation products with the source nuclease mix (37 °C 15 min)",
             StepKind.DIGESTION,
-            ((closed_clean, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
+            ((closed_clean, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST),
+             (nuclease_buffer, InputRole.CONDITION)),
             (digested, other_nuclease_products),
             source=SOURCE + " (" + SPK3 + "; the substrate specificity of the nuclease "
                             "mix is not stated in the inspected procedures)")
-    g.mark_terminal(Terminal(other_nuclease_products.id, Disposition.UNRESOLVED,
-        "The inspected guide names Nuclease treatment without specifying substrate selectivity or individual products. "
-        "Their later 1.3X bead partition is not separately reconstructed; hydrolysis is not a physical discard."))
     nuc_beads = g.input("nuc_beads", "1.3X SMRTbell cleanup beads (post-nuclease)",
                         MaterialKind.CONDITION)
     library = g.product("library", "closed full-length Iso-Seq SMRTbell library",
@@ -271,7 +273,8 @@ def protocol_graph():
     _bead_cleanup(g, "nuc_cleanup", "Purify nuclease-treated library with 1.3X beads",
                   digested, nuc_beads, library,
                   "102-359-000 Rev08 section 4: 65 µL beads to 50 µL, 26 µL elution; "
-                  "bulk supernatant is discarded; no species-specific recovery is assigned to individual nuclease products.")
+                  "bulk supernatant is discarded; no species-specific recovery is assigned to individual nuclease products.",
+                  companions=(other_nuclease_products,))
     abc_source = "PacBio 102-359-000 Rev08 section 5, Revio/Vega annealing, binding and cleanup"
     sequencing_primer = g.input("standard_sequencing_primer", "Standard sequencing primer",
                                 MaterialKind.OLIGO, source=abc_source)

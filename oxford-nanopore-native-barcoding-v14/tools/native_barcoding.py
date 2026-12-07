@@ -229,8 +229,10 @@ def protocol_graph():
     native = g.input("native_adapter", "motor-loaded Native Adapter",
                      MaterialKind.ADAPTER, state=native_adapter_scene(), inferred=True,
                      source=SOURCE + " (NA strands published; motor association unassigned)")
-    ligase_2 = g.input("native_ligase", "NEBNext Quick Ligation Reaction Buffer and Quick T4 DNA Ligase",
+    ligase_2 = g.input("native_ligase", "Quick T4 DNA Ligase",
                        MaterialKind.CATALYST)
+    ligation_buffer = g.input("native_ligation_buffer", "NEBNext Quick Ligation Reaction Buffer",
+                             MaterialKind.CONDITION, source=SOURCE)
     library = g.product("library", "motor-adapted native-barcode library",
                         MaterialKind.LIBRARY, state=barcoded_scene(pooled=True, adapted=True), inferred=True,
                         source=SOURCE + " (complete motor association unassigned)")
@@ -239,7 +241,7 @@ def protocol_graph():
     g.react("native_adapter_ligation", "Attach Native Adapter to the pooled library "
             "(20 min, room temperature)", StepKind.LIGATION,
             ((pooled_clean, InputRole.TEMPLATE), (native, InputRole.STRUCTURAL),
-             (ligase_2, InputRole.CATALYST)), (library,hook_residual),
+             (ligase_2, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)), (library,hook_residual),
             geometry=AdapterLigationGeometry.known(
                 "cohesive", pooled_clean.state, native.state,
                 statement="Only the Native Adapter end is sequence-resolved. The product guide "
@@ -248,7 +250,7 @@ def protocol_graph():
     beads_3 = g.input("library_beads", "20 µl AMPure XP Beads, 125 µl LFB or SFB washes "
                       "(not ethanol), Elution Buffer at 37 °C", MaterialKind.SELECTION)
     library_clean = g.product("library_clean", "bead-purified native-barcode library",
-                              MaterialKind.LIBRARY, state=barcoded_scene(pooled=True, adapted=True), inferred=True,
+                              MaterialKind.LIBRARY, state=library.state, inferred=True,
                               source=SOURCE + " (complete motor association unassigned)")
     library_waste = g.product("library_waste", "ligation supernatant (unligated Native "
                               "Adapter) and LFB/SFB washes", MaterialKind.WASTE)
@@ -308,6 +310,7 @@ def protocol_graph():
             StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
             (delivered,), changes_molecule=False, source=load_source)
     g.declare_reviewed_scope((flow_cell.id, priming_mix.id, "prime_flow_cell", "load_spoton", delivered.id), load_source)
+    g.declare_reviewed_scope((ligation_buffer.id,), SOURCE)
     g.sequence(delivered, SequencingPlan(
         acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "Yes — analyze genomic reads after inline barcode demultiplexing"},

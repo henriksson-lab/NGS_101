@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import reported_adapter_end
+from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, oligo
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from nanopore_library import motor_library, motor_sequencing_plan, role
@@ -72,10 +73,10 @@ def _hybrid(*, extended):
     return scene
 
 
-def _cleanup(g, key, template, beads, wash, elution, *, source):
+def _cleanup(g, key, template, beads, wash, elution, *, source, state=None):
     selection = g.input(key + "_beads", beads + " AMPure XP; " + wash, MaterialKind.SELECTION, source=source)
     kept = g.product(key + "_cleaned", template.label + "; purified in " + elution,
-                     template.kind, state=template.state)
+                     template.kind, state=template.state if state is None else state)
     waste = g.product(key + "_waste", "AMPure supernatant and washes", MaterialKind.WASTE)
     g.react(key, "AMPure XP cleanup; elute in " + elution, StepKind.CLEANUP,
             ((template, InputRole.TEMPLATE), (selection, InputRole.SELECTION)), (kept, waste),
@@ -116,13 +117,16 @@ def protocol_graph():
     rnase = g.input("rnase", "RiboShredder or RNase Cocktail Enzyme Mix", MaterialKind.CATALYST)
     first_strand = Scene()
     first_strand.strand("first strand", CDNA_PARTS, mod5="P")
-    single = g.product("single_cdna", "single-stranded cDNA",
-                       MaterialKind.MOLECULAR, state=first_strand, inferred=True)
+    digest = deepcopy(first_strand)
+    digest.strand("RNA-derived material", [molecular_role("RNA digestion products and possible residual template")],
+                  label="Separate RNA lineage before AMPure recovery")
+    single = g.product("single_cdna", "single-stranded cDNA and RNA digestion products",
+                       MaterialKind.MOLECULAR, state=digest, inferred=True)
     g.react("remove_rna", "INFERRED — cDNA after RNA digestion (37 °C, 10 min)",
             StepKind.DIGESTION, ((hybrid, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
             (single,), source=VENDOR_PROTOCOL)
     clean_first = _cleanup(g, "clean_first", single, "17 µL", "two 70% ethanol washes",
-                           "20 µL water", source=VENDOR_PROTOCOL)
+                           "20 µL water", source=VENDOR_PROTOCOL, state=first_strand)
 
     pr2 = g.input("pr2", "PR2 second-strand primer; exact bases unassigned", MaterialKind.OLIGO)
     second_pol = g.input("second_strand_polymerase", "LongAmp Taq 2× Master Mix",

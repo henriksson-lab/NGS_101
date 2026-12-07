@@ -286,17 +286,35 @@ def protocol_graph():
     g.react("sample50", "Take50fmol for adapter addition", StepKind.SAMPLING,
             ((pcr_clean,InputRole.TEMPLATE),(take50,InputRole.CONDITION)), (selected,excess), changes_molecule=False)
     g.mark_terminal(Terminal(excess.id,Disposition.STORED,"Source permits freezing excess amplified cDNA for another run."))
-    rapid = g.input("rapid_adapter", "Rapid Adapter (RA), diluted in Adapter Buffer (ADB)",
+    rapid = g.input("rapid_adapter", "Rapid Adapter (RA) stock",
                     MaterialKind.ADAPTER, inferred=True,
                     state=single("Later Rapid Adapter reference top strand",
                                  [Segment("RA top", RAPID_ADAPTER, inferred=True)]),
                     source=SOURCE + " (later Rapid Adapter DNA component; motor assembly unverified)")
+    dilution_source = "ONT SQK-PCS114 Rev F, Adapter ligation"
+    adapter_buffer = g.input("adapter_buffer", "Adapter Buffer (ADB) for Rapid Adapter dilution",
+                             MaterialKind.CONDITION, source=dilution_source)
+    diluted = g.product("diluted_rapid_adapter", "Prepared 5 µL Rapid Adapter dilution",
+                        MaterialKind.ADAPTER, state=rapid.state, inferred=True)
+    g.react("dilute_rapid_adapter", "Dilute 1.5 µL Rapid Adapter with 3.5 µL Adapter Buffer",
+            StepKind.GENERIC, ((rapid, InputRole.TEMPLATE),(adapter_buffer, InputRole.CONDITION)), (diluted,),
+            changes_molecule=False, source=dilution_source)
+    addition = g.product("rapid_adapter_aliquot", "1 µL of diluted Rapid Adapter",
+                         MaterialKind.ADAPTER, state=diluted.state, inferred=True)
+    remainder = g.product("rapid_adapter_remainder", "Remaining diluted Rapid Adapter",
+                          MaterialKind.ADAPTER, state=diluted.state, inferred=True)
+    g.react("allocate_rapid_adapter", "Select the adapter aliquot for the cDNA library",
+            StepKind.SPLIT, ((diluted, InputRole.TEMPLATE),), (addition,remainder),
+            changes_molecule=False, source=dilution_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Remainder stays outside this preparation."))
+    g.declare_reviewed_scope((adapter_buffer.id, "dilute_rapid_adapter", "allocate_rapid_adapter"),
+                             dilution_source)
     library = g.product("library", "motor-adapted amplified-cDNA library",
                         MaterialKind.LIBRARY, state=amplified_state(adapted=True, digested=True), inferred=True,
                         source=SOURCE + " (complete motor-bearing assembly unverified in inspected sources)")
     g.react("attach", "Add 1 µl diluted RA to 50 fmol amplified cDNA (5 min RT)",
             StepKind.ADAPTER_ATTACHMENT,
-            ((selected, InputRole.TEMPLATE), (rapid, InputRole.STRUCTURAL)), (library,))
+            ((selected, InputRole.TEMPLATE), (addition, InputRole.STRUCTURAL)), (library,))
     limitation = ("Rev F section 7 describes MinKNOW acquisition and basecalling of variable-length "
                   "amplified-cDNA strand signals. Nanopore sequencing is motor-driven; "
                   "the RA top strand is published, but the complete motor-bearing assembly "

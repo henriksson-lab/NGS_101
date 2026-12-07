@@ -146,13 +146,25 @@ def protocol_graph():
                     source=CHEMISTRY_SOURCE + "; source-printed strand only; complete reagent assembly not modeled")
     adb = g.input("adapter_buffer", "Adapter Buffer (ADB) for RA dilution",
                   MaterialKind.CONDITION, source=SOURCE + " (1.5 µl RA + 3.5 µl ADB; 1 µl added)")
+    diluted = g.product("diluted_rapid_adapter", "Prepared 5 µL Rapid Adapter dilution",
+                        MaterialKind.ADAPTER, state=rapid.state)
+    g.react("dilute_rapid_adapter", "Dilute 1.5 µL Rapid Adapter with 3.5 µL Adapter Buffer",
+            StepKind.GENERIC, ((rapid, InputRole.TEMPLATE),(adb, InputRole.CONDITION)), (diluted,),
+            changes_molecule=False, source=SOURCE)
+    addition = g.product("rapid_adapter_aliquot", "1 µL of diluted Rapid Adapter",
+                         MaterialKind.ADAPTER, state=diluted.state)
+    remainder = g.product("rapid_adapter_remainder", "Remaining diluted Rapid Adapter",
+                          MaterialKind.ADAPTER, state=diluted.state)
+    g.react("allocate_rapid_adapter", "Select the adapter aliquot for attachment",
+            StepKind.SPLIT, ((diluted, InputRole.TEMPLATE),), (addition,remainder),
+            changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Remainder stays outside this preparation."))
     library = g.product("library", "motor-adapted Nanopore library",
                         MaterialKind.LIBRARY, state=adapted_components(),
                         source=CHEMISTRY_SOURCE + "; RA attachment and motor role in Kit reagents")
     g.react("attach", "Attach the motor-loaded Rapid Adapter",
             StepKind.ADAPTER_ATTACHMENT,
-            ((tagged, InputRole.TEMPLATE), (rapid, InputRole.STRUCTURAL),
-             (adb, InputRole.CONDITION)),
+            ((tagged, InputRole.TEMPLATE), (addition, InputRole.STRUCTURAL)),
             (library,))
     load_buffer = g.input("loading_buffer", "Sequencing Buffer and Library Beads or Library Solution",
                           MaterialKind.CONDITION)
@@ -180,7 +192,7 @@ def protocol_graph():
         library=FINAL_LIBRARY, primers=(), acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "include"}, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("dna", "tag_complex", "transposase", "tag",
-                              "rapid_adapter", "adapter_buffer", "attach", "library",
+                              "rapid_adapter", "adapter_buffer", "dilute_rapid_adapter", "allocate_rapid_adapter", "attach", "library",
                               "loading_buffer", "assemble_loading_mix", "flow_cell", "priming_mix",
                               "prime_flow_cell", "load_spoton", "loaded_library"),
                              SOURCE)

@@ -121,15 +121,31 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     dna = g.input("dna", "sheared long genomic DNA", MaterialKind.MOLECULAR,
                   state=INSERT, primary=True)
-    repair = g.input("repair", "overhang-removal, damage-repair and end-prep enzymes",
-                     MaterialKind.CATALYST)
+    prep_source = "PacBio 101-693-800 Version 01, pp. 13–14, DNA damage repair and end preparation"
+    overhang_removal = g.input("dna_prep_enzyme", "DNA Prep Enzyme", MaterialKind.CATALYST)
+    prep_conditions = g.input("dna_prep_conditions", "DNA Prep Additive, NAD and DNA Prep Buffer",
+                              MaterialKind.CONDITION)
+    trimmed = g.product("overhangs_removed", "Long DNA after overhang removal", MaterialKind.MOLECULAR,
+                        state=Scene.duplex(list(INSERT), label="Representative genomic duplex interval"))
+    g.react("remove_overhangs", "Remove single-stranded overhangs before damage repair",
+            StepKind.END_REPAIR, ((dna, InputRole.TEMPLATE),(overhang_removal, InputRole.CATALYST),
+                                  (prep_conditions, InputRole.CONDITION)), (trimmed,), source=prep_source)
+    damage_mix = g.input("dna_damage_repair", "DNA Damage Repair Mix v2", MaterialKind.CATALYST)
+    repaired = g.product("damage_repaired", "Damage-repaired genomic duplex", MaterialKind.MOLECULAR,
+                          state=trimmed.state)
+    g.react("repair_damage", "Repair damage in the same overhang-removal mixture",
+            StepKind.END_REPAIR, ((trimmed, InputRole.TEMPLATE),(damage_mix, InputRole.CATALYST)),
+            (repaired,), source=prep_source)
+    repair = g.input("repair", "End Prep Mix", MaterialKind.CATALYST)
+    g.declare_reviewed_scope((overhang_removal.id,prep_conditions.id,damage_mix.id,
+                              "remove_overhangs","repair_damage"),prep_source)
     end_view = dA_tailed_scene(END_PREP, label="Long insert with opposed 3′ dA ends")
     end_view.note("top", "Schematic insert width; ligation-ready 5′ phosphorylation inferred.")
     tailed = g.product("tailed", "repaired dA-tailed long DNA",
                        MaterialKind.MOLECULAR, state=end_view, chemical_state=END_PREP)
-    g.react("end_prep", "Remove overhangs, repair damage and dA-tail",
+    g.react("end_prep", "End-repair and dA-tail the damage-repaired DNA",
             StepKind.END_REPAIR,
-            ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
+            ((repaired, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
     hairpins = g.input("hairpins", "Overhang Adapter v3 hairpins",
                        MaterialKind.ADAPTER, inferred=True,
                        source=SOURCE + " (T overhang known; body bases proprietary)")

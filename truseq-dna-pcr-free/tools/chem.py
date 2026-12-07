@@ -115,17 +115,23 @@ def protocol_graph():
                         'undiluted SPB', 'small fragments in discarded supernatant and wash fractions')
     prep = EndPreparedDuplex(Construct(selected.state.strands['top'].segs),
                              five_prime_phosphate=True, three_prime_overhang='A')
+    control_source = 'Illumina 1000000039279 v00, Adenylate 3′ Ends and Ligate Adapters'
     tailed = change('tail', 'Add complementary 3′ dA ends', K.TAILING, selected, dA_tailed_scene(prep, label='v00 opposed 3′ dA; exact insert length unassigned'),
-                    [('atl', 'ATL/ATL2 with CTA', M.CATALYST, R.CATALYST)])
+                    [('atl', 'ATL or ATL2 A-tailing mix', M.CATALYST, R.CATALYST),
+                     ('cta', 'Optional A-Tailing Control (CTA), shown for the selected route', M.MOLECULAR, R.SPIKE_IN)])
     adapter = g.input('adapter', 'v22 CD reference adapter; sample well unassigned', M.ADAPTER, state=adapter_scene())
-    ligase = g.input('ligase', 'LIG2 with CTL', M.CATALYST)
+    ligase = g.input('ligase', 'LIG2 ligase mix', M.CATALYST)
+    ligation_control = g.input('ctl', 'Optional Ligation Control (CTL), shown for the selected route',
+                               M.MOLECULAR)
+    g.declare_reviewed_scope(('cta',ligation_control.id),control_source)
     sealed = g.product('sealed', 'INFERRED — productive double-ended ligation class retaining both forks', M.MOLECULAR, state=forked_product(prep.insert),
                        inferred=True, source=SOURCE)
-    other_products = g.product('nonclustering_products', 'DNA lacking two productive adapter ends; source-noted nonclustering fraction', M.MOLECULAR)
+    other_products = g.product('nonclustering_products', 'Other library and control DNA species in the ligation mixture', M.MOLECULAR)
     geometry = AdapterLigationGeometry.known('cohesive', tailed.state, adapter.state,
                    statement='v00 specifies complementary adapter 3′ dT and insert 3′ dA, then ligation. The inferred two-end product uses v22 CD arms as a separate reference; exact sample indexes and 2017 kit lot remain unassigned.')
     g.react('ligate', 'Ligate at 30 °C for 10 minutes', K.LIGATION,
-             ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)), (sealed,other_products), geometry=geometry)
+             ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
+              (ligation_control,R.SPIKE_IN)), (sealed,other_products), geometry=geometry)
     stl = g.input('stl', 'Stop Ligation Buffer', M.CONDITION)
     stopped = g.product('stopped_ligation', 'Stopped ligation mixture containing candidate and other DNA classes',
                         M.MOLECULAR, state=sealed.state)

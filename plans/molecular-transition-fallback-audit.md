@@ -5780,3 +5780,11 @@ through the source's remaining mixture. Bind a verified contact to the
 named amplifiable strand when several populations enter PCR. Keep gel
 selection, DNA recovery, and analytical sampling distinct when the
 original describes separate operations.
+
+### Checkpoint 10680 check the cited reaction sequence and stock ownership
+
+Where a published reaction diagram separates successive primer
+extensions, trace the same initial reagent mixture between them.
+Where the original names a stop and physical cleanup before index PCR,
+carry co-present fragment populations to that workup and derive the
+PCR input from the recovered aliquot.
