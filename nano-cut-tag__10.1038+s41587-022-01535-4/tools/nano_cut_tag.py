@@ -254,13 +254,17 @@ def protocol_graph():
     graph.discard(wash, "is removed before target-proximal tagmentation")
     first_tagged = graph.product("mea_tagged", FIRST_TAGGED.name,
                                  MaterialKind.MOLECULAR, state=FIRST_TAGGED)
-    first_waste = graph.product("mea_tn5_waste", "non-amplifiable first-tagmentation products",
-                                MaterialKind.WASTE)
-    graph.react("mea_tagment", "Transfer the target-coded MeA adapter (10 mM MgCl2, 1 h 37 °C; EDTA stop)",
+    other_mea_products = graph.product(
+        "other_mea_products", "Other candidate products of the first tagmentation",
+        MaterialKind.MOLECULAR, inferred=True, source=SOURCE)
+    graph.react("mea_tagment", "Transfer the target-coded MeA adapter",
                 StepKind.TAGMENTATION,
                 ((targeted, InputRole.TEMPLATE), (mea_adapter, InputRole.STRUCTURAL),
-                 (nano_tn5, InputRole.CATALYST)), (first_tagged, first_waste))
-    graph.discard(first_waste, "does not retain the target-coded MeA end")
+                 (nano_tn5, InputRole.CATALYST)), (first_tagged, other_mea_products))
+    graph.mark_terminal(Terminal(
+        other_mea_products.id, Disposition.UNRESOLVED,
+        "The publication follows the MeA-bearing class into bead copying. The "
+        "stop and washes do not establish physical removal of DNA lacking this end."))
     gem_enzyme = graph.input(
         "barcoding_enzyme", "10x Barcoding Enzyme in GEM incubation",
         MaterialKind.CATALYST, source=ATAC_GUIDE + "; " + GEM_PROGRAM)
@@ -273,7 +277,7 @@ def protocol_graph():
             seg("partial Read1N", nx.S5, "s5")]), source=ATAC_GUIDE)
     filled = graph.product("gap_filled_mea", "gap-filled MeA-tagged genomic DNA",
                            MaterialKind.MOLECULAR, state=FIRST_TAGGED)
-    graph.react("gap_fill", "Fill the first staggered Tn5 gap in GEMs (initial 72 °C, 5 min)",
+    graph.react("gap_fill", "Fill the first staggered Tn5 gap in GEMs",
                 StepKind.EXTENSION,
                 ((first_tagged, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
                  (gem_enzyme, InputRole.CATALYST)), (filled,))
@@ -292,7 +296,7 @@ def protocol_graph():
         MaterialKind.MOLECULAR, state=linear_state, inferred=True,
         source=SOURCE + "; " + ATAC_GUIDE)
     graph.react("linear_amplification",
-                "Linearly amplify and cell-barcode in Chromium droplets (12 cycles)",
+                "Add the cell barcode by linear copying in Chromium droplets",
                 StepKind.EXTENSION,
                 ((filled, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
                  (gem_enzyme, InputRole.CATALYST)), (linear,))
@@ -385,7 +389,7 @@ def protocol_graph():
     )
     library = graph.product("sequencing_library", indexed_product.name,
                             MaterialKind.LIBRARY, state=indexed_product)
-    graph.react("library_pcr", "Amplify with the 10x scATAC SI-PCR reagents (11–15 cycles)",
+    graph.react("library_pcr", "Add the sample index by 10x SI-PCR",
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),

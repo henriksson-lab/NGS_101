@@ -8191,3 +8191,18 @@ to its readout. Preserve distinctions between direct, amplified and
 reference endpoints in other pages. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14360.tsv)
 records sources, limits and verification for the ten reviewed pages.
+
+### Checkpoint 14380 carry barcode linkers through fragmentation
+
+The microSPLiT selected fragment retains its barcode-bearing duplex
+interval. Derive the representative library's identifier order from
+the first strand, including the intervening linker sequences. The
+reference read reaches the first-round barcode in cycles 79–86. The
+2019 sequencing report and the later protocol recommendation support
+the reference layout. The 2021 supplement still gates exact acquisition.
+
+For alternate molecular outcomes, require evidence of physical
+separation before marking them discarded. The nano-CUT&Tag review
+leaves the first-tagmentation companion DNA unresolved. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14380.tsv)
+records the ten pages and their remaining evidence limits.

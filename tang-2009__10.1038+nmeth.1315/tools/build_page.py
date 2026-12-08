@@ -11,8 +11,9 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import tang2009 as T
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, annotation_rows, complement_segments, oligo, panel,
-                      protocol_graph_panels)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, annotation_rows,
+                      complement_segments, duplex_rows, oligo, panel, protocol_graph_panels,
+                      workflow_panel)
 from page import head, info
 
 OUT = HERE.parent / "tang-2009.html"
@@ -28,9 +29,6 @@ def preamble() -> str:
 <p><info>Defining protocol: <a href="https://doi.org/10.1038/nmeth.1315">Tang et al.
 (2009)</a>. Oligo-dT reverse transcription and TdT tailing make amplified cDNA; an
 unbarcoded SOLiD fragment library is then prepared from it.</info></p>
-<div class="caveat"><b>Source boundary.</b> The recovered 2009 Online Methods and supplementary oligo table
-define this unbarcoded workflow: 80–130 bp sheared cDNA, 150–200 bp adapter-ligated
-gel fraction and 8–10 library-PCR cycles. The later 2010 barcoded P2 extension is excluded. The UP1 pairing assumes a complete UP2 copy.</div>
 """
 
 
@@ -136,35 +134,64 @@ def sequencing(graph) -> str:
     (terminal, plan), = graph.sequencing.items()
     lib = Construct(graph.materials[terminal].state.strands["daughter"].segs,
                     name="Tang 2009 unbarcoded SOLiD library")
-    return ("<h2>Sequencing readout</h2>"
-            +info("The selected Online Methods run acquires a 50-base SOLiD read from P1. The supplementary tables also label 35-mer runs. The loaded sequencing oligo remains unassigned.")
-            +sp.read_spec_table([sp.read_spec(role, plan.read_lengths.get(role),
-                "single-end cDNA sequence entered from P1",plan.read_uses[role])
-                for role in plan.acquired_roles],
-                "The source declares SOLiD output; instrument-primer identity remains outside the modeled evidence.")
-            +sp.unavailable_diagram(lib, "The loaded SOLiD sequencing oligo remains unassigned.",
-                                    roles=("Read 1",))
-            +'<details class="sources"><summary>Related source</summary><ul>'
-             '<li><a href="https://doi.org/10.1038/nprot.2009.236">Tang et al. 2010 '
-             'protocol</a>: adds sixteen 6-nt barcoded P2 adapters for multiplexing; '
-             'this is not part of the 2009 schematic.</li></ul></details>')
+    return (
+        '<h2 id="sequencing-readout">Sequencing readout</h2>'
+        + '<p>The selected Online Methods run acquires a 50-base SOLiD read from P1. '
+          'The supplementary tables also label 35-mer runs. Either cDNA strand can '
+          'face P1 because adapter ligation is non-directional. The loaded sequencing '
+          'oligo remains unassigned.</p>'
+        + sp.read_spec_table([sp.read_spec(role, plan.read_lengths.get(role),
+            "single-end cDNA sequence entered from P1", plan.read_uses[role])
+            for role in plan.acquired_roles],
+            "The source declares SOLiD output; instrument-primer identity remains outside the modeled evidence.")
+        + panel(duplex_rows(lib, label="SOLiD"), cls="long",
+                caption="Representative unbarcoded SOLiD P1–cDNA–P2 daughter. "
+                        "A single-cell library carries no added sample barcode.")
+    )
+
+
+def retained_route(graph):
+    start = graph.materials["blocked_cleanup_retained"]
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, note in (
+        ("fragments", "Shear the end-blocked cDNA",
+         "Shearing exposes internal fragment ends while the original terminal amine blocks remain."),
+        ("repaired", "Prepare the fragmented cDNA ends",
+         "The 2009 method delegates end repair to the historical fragment kit."),
+        ("ligated", "Ligate the unbarcoded SOLiD adapters",
+         "The selected fragment acquires the P1 and P2 ends."),
+        ("selected", "Select the adapter-ligated size fraction",
+         "Only the selected gel interval proceeds to library PCR."),
+        ("amplified_library", "Amplify the selected P1/P2 library",
+         "The retained SOLiD daughter supplies the sequencing template after purification."),
+    ):
+        material = graph.materials[endpoint]
+        workflow.react(title, material.state.rows(), name=material.label, note=note)
+    return workflow_panel(workflow, cls="long")
 
 
 def main() -> None:
     graph = T.protocol_graph()
     blocked_pcr = graph.steps["blocked_pcr"].geometry
     parts = [head("Tang 2009 library chemistry"), preamble(), sequencing(graph),
-             "<h2>From end-blocked cDNA to the SOLiD library</h2>",
-             info("The earlier cDNA PCR with amine-modified primers blocks the original "
-                  "amplicon ends. The selected library comes from sheared, adapter-ligated "
-                  "cDNA fragments."),
-             protocol_graph_panels(graph, cls="long", annotations=True,
-                                   first_view=(("library_cleanup_retained",
-                                                "blocked_cleanup_retained"),)),
-             '<details><summary>Conditional amine-primer binding</summary>',
+             "<h2>Retained molecular route</h2>",
+             '<p>Oligo(dT)-primed cDNA receives a TdT tail and UP2-derived second '
+             'strand before amplification. Amine-labelled primers block the original '
+             'cDNA ends. Sheared internal fragments then enter the SOLiD library.</p>',
+             retained_route(graph),
+             '<details><summary>Full cDNA preparation, library workup and material outcomes</summary>',
+             protocol_graph_panels(graph, cls="long", annotations=True, collapse_precursors=True),
+             '</details>',
+             '<details><summary>Oligo orders, conditional primer binding and protocol scope</summary>',
              panel(blocked_pcr.rows(), cls="long",
                    caption="The two amine-modified primers face inward on a representative purified cDNA duplex."),
-             '</details><details><summary>Oligo orders</summary>', oligos(), '</details></div>']
+             oligos(), solid_adapters(),
+             '<p>The 2009 Online Methods specify 80–130 bp sheared cDNA, the 150–200 bp '
+             'adapter-ligated gel fraction and 8–10 library-PCR cycles. UP1 contact '
+             'assumes a complete UP2 copy. The later 2010 protocol adds barcoded P2 adapters.</p>',
+             '<p><a href="https://doi.org/10.1038/nprot.2009.236">Tang et al. (2010), later barcoded protocol</a></p>',
+             '</details>',
+             '<p class="research-notes"><a href="01_tang-2009.html">Research notes</a></p></div>']
     OUT.write_text("\n".join(parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

@@ -76,14 +76,14 @@ def hexamer_round1():
 
 def start_microsplit(graph: ProtocolGraph, *, source: str):
     """Published order: fix/permeabilize, in-cell PAP tailing, then RT barcoding."""
-    cells = graph.input("fixed_cells", "formaldehyde-fixed, Tween-20/lysozyme-permeabilized bacteria",
+    cells = graph.input("fixed_cells", "Fixed Bacillus subtilis PY79 cells",
                         MaterialKind.BIOLOGICAL, primary=True,
                         source=source + " Methods (JATS line 149)")
     pap = graph.input("poly_a_polymerase", "E. coli Poly(A) Polymerase I (NEB) + ATP",
                       MaterialKind.CATALYST, source=source + " Methods (JATS line 153)")
     tailed = graph.product("polyadenylated_cells", "cells with in-situ polyadenylated RNA",
                            MaterialKind.BIOLOGICAL, source=source + " Methods (JATS line 153)")
-    graph.react("polyadenylate", "In-cell polyadenylation (PAP, ATP, 37 °C 30 min)",
+    graph.react("polyadenylate", "Cellular RNA acquires a poly(A) tail",
                 StepKind.TAILING, ((cells, InputRole.TEMPLATE), (pap, InputRole.CATALYST)),
                 (tailed,), source=source + " Methods (JATS line 153)")
     dt_oligo = graph.input("round1_primer", "round-1 barcoded anchored dT15VN primer (5′ phosphate)",
@@ -100,7 +100,7 @@ def start_microsplit(graph: ProtocolGraph, *, source: str):
                           "hexamer-primed cDNA carries the same handle)",
                           MaterialKind.MOLECULAR, state=S.barcoded_first_strand("microSPLiT", 1),
                           source=source)
-    graph.react("reverse_transcribe", "Install barcode 1 during in-cell RT (23 °C 10 min, 50 °C 50 min)",
+    graph.react("reverse_transcribe", "First-strand cDNA gains the first cell barcode",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((tailed, InputRole.TEMPLATE), (dt_oligo, InputRole.STRUCTURAL),
                  (hex_oligo, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,),
@@ -138,9 +138,9 @@ def protocol_graph() -> ProtocolGraph:
 
     fragmentation = graph.input("fragmentation_mix", "WGS enzymatic fragmentation mix",
                                 MaterialKind.CATALYST)
-    fragment_body = Segment("Internal cDNA duplex interval", "X" * 24, placeholder=True)
-    fragmented_view = Scene.duplex([fragment_body],
-                                  label="Fragment interior; breakpoints and terminal shape unresolved")
+    fragmented_view = Scene.duplex(
+        amplified.state.segments,
+        label="INFERRED selected barcode-bearing fragment; breakpoints and terminal shape unresolved")
     fragmented = graph.product("fragmented_cdna", "enzymatically fragmented barcoded cDNA",
                                MaterialKind.MOLECULAR, state=fragmented_view)
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
@@ -164,11 +164,9 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.ADAPTER, state=published_adapter_scene(),
                           source=source + " Table S3 mirror (terminal BC_0243 C*T mark)")
     library_ligase = graph.input("library_ligase", "WGS DNA ligase", MaterialKind.CATALYST)
-    ligated_view = Scene()
-    ligated_view.strand("library PCR precursor", [
-        Segment("adapter-ligated barcoded cDNA", "[native strand and junction assembly unresolved]",
-                placeholder=True),
-    ])
+    ligated_view = Scene.duplex(
+        prepared_end.insert.segments,
+        label="INFERRED retained barcode-bearing duplex; adapter junctions unresolved")
     template = graph.product("adapter_ligated", "adapter-ligated barcoded cDNA fragments",
                              MaterialKind.MOLECULAR, state=ligated_view)
     graph.react("adapter_ligation", "Ligate the 3-prime-T library adapter", StepKind.LIGATION,
@@ -223,9 +221,10 @@ def protocol_graph() -> ProtocolGraph:
                                   "final_second_cut", recovered.id), selection_source)
     graph.sequence(recovered, SequencingPlan(
         library=final, primers=S.MICRO_SEQ_PRIMERS,
-        acquired_roles=("Read 1", "Read 2", "Index 1 (i7)"),
-        read_lengths={"Read 1": 74, "Read 2": 86, "Index 1 (i7)": 6},
-        read_uses={"Read 1": "include", "Read 2": "extract", "Index 1 (i7)": "demultiplex"}))
+        acquisition="unspecified",
+        limitation="The 2019 preprint reports 74/86/6 and the 2024 protocol recommends "
+                   "that layout with 74 or more Read 1 bases. Exact 2021 acquisition "
+                   "is unresolved because the published supplementary methods remain gated."))
     graph.declare_reviewed_scope((
         "fixed_cells", "poly_a_polymerase", "polyadenylate", "polyadenylated_cells",
         "round1_primer", "round1_hexamer", "reverse_transcriptase", "reverse_transcribe",

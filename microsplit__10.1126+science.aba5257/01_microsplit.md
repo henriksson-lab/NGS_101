@@ -76,3 +76,15 @@ bioRxiv v2 supplement (`869248_media-1.pdf.txt` lines 135–136) and agree with 
 procedure step 172 (`s41596...xml.txt` line 1206) 🟢. The published 2021 Supplementary
 DOCX that would state the published run is still gated, so the 2021 acquired run
 lengths remain unverified against the publication 🔴.
+
+## Retained barcode arm and sequencing scope
+
+The selected fragment drawing carries the original barcode-bearing cDNA
+interval through fragmentation, end preparation and adapter ligation.
+It leaves the native cleavage positions and exact adapter junctions open.
+The final library derives its barcode and linker order from the original
+first-strand model and keeps the individual cell-specific sequences
+symbolic. The reference Read 2 starts with UMI cycles 1–10, barcode 3 at
+11–18, barcode 2 at 49–56 and barcode 1 at 79–86. The spacers are
+part of the construct. These are computed positions for a compatible
+layout. The graph leaves actual 2021 acquisition unassigned.

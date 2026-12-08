@@ -202,10 +202,16 @@ def final_boundary(protocol: str) -> Construct:
              _s("barcode 3", "B" * 8, "cbc", placeholder=True),
              _s("UMI", "N" * R3_UMI_NT, "umi", placeholder=True)]
     if protocol == "microSPLiT":
+        first_strand = barcoded_first_strand(protocol, 3)
+        variable_barcodes = [
+            replace(part, top="B" * len(part), placeholder=True)
+            if part.feature is not None and part.feature.role == "cell_barcode" else part
+            for part in first_strand.segments[1:]
+        ]
         final = Construct([
             _s("P5", il.P5, "p5"),
             _s("TruSeq Read 1 remainder", il.TRUSEQ_READ1[4:], "r1"),
-            *inner,
+            *complement_segments(variable_barcodes),
             _s("TruSeq Read 2 reverse complement", revcomp(il.TRUSEQ_READ2), "r2"),
             _s("i7 reverse complement", revcomp(MICRO_I7), "cbc",
                feature=feature("microsplit_sublibrary_i7", "sample_index", "whitelist",

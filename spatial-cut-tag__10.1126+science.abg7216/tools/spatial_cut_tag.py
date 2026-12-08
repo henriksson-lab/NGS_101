@@ -273,8 +273,7 @@ def protocol_graph() -> ProtocolGraph:
                      MaterialKind.WASTE, inferred=True,
                      source=auth + " (end classes derived from a two-adapter transposome; "
                      "not described in the source)")
-    g.react("tagment", "Bind pA–Tn5 1 h RT, wash with 300-wash, activate with Mg2+ "
-            "37 °C 1 h, stop with EDTA",
+    g.react("tagment", "Transfer linker-bearing adapters at antibody-targeted chromatin",
             StepKind.TAGMENTATION, ((bound2, InputRole.TEMPLATE),
             (adapter, InputRole.STRUCTURAL), (patn5, InputRole.CATALYST),
             (mg, InputRole.CONDITION)), (tagged, unbound3, same))
@@ -290,8 +289,7 @@ def protocol_graph() -> ProtocolGraph:
                      "Triton X-100 and NEBuffer 3.1", MaterialKind.CATALYST)
     a_prod = g.product("a_barcoded", "A-barcoded tagmented fragment", MaterialKind.MOLECULAR,
                        state=a_barcoded_fragment())
-    g.react("barcode_a_ligation", "Flow barcode A through the 50 first channels, ligate "
-            "37 °C 30 min, wash NEBuffer 3.1",
+    g.react("barcode_a_ligation", "Ligate barcode A in the first channel set",
             StepKind.LIGATION, ((tagged, InputRole.TEMPLATE), (linker1, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (a_prod,),
             geometry=spatial_ligation_geometry(
@@ -302,8 +300,7 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.ADAPTER, state=(BARCODE_B_OLIGO_1, LIGATION_LINKER_2))
     ab_prod = g.product("ab_barcoded", "A/B-barcoded tagmented fragment",
                         MaterialKind.MOLECULAR, state=ab_barcoded_fragment())
-    g.react("barcode_b_ligation", "Attach the perpendicular device, flow barcode B, ligate "
-            "37 °C 30 min, wash DPBS",
+    g.react("barcode_b_ligation", "Ligate barcode B in the perpendicular channels",
             StepKind.LIGATION, ((a_prod, InputRole.TEMPLATE), (linker2, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (ab_prod,),
             geometry=spatial_ligation_geometry(
@@ -339,7 +336,7 @@ def protocol_graph() -> ProtocolGraph:
                   MaterialKind.CATALYST)
     amplified = g.product("amplified", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
-    g.react("library_pcr", "58 °C 5 min, 72 °C 5 min gap fill, 12 cycles (60 °C anneal)",
+    g.react("library_pcr", "Complete the sequencing arms and add i7 by PCR",
             StepKind.PCR, ((neutralized, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
             (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amplified,),
             geometry=PCRGeometry.exact(

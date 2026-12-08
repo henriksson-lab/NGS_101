@@ -86,7 +86,7 @@ def protocol_graph():
  control=g.product('control','200µl reserved no-EcoGIIcontrol allocation',M.MOLECULAR,state=nuclei.state)
  g.react('reserve_control','Reserve separate no-enzyme control before EcoGII',K.SPLIT,((nuclei,I.TEMPLATE),(mix,I.CONDITION)),(marked_input,control));unresolved(g,control,'Separate sourcecontrol experiment, not physically discarded or falsely assumed fullyunmethylated. Its later preparation is outside selectedmarked-route graph.')
  ecogii=g.input('ecogii','source250UEcoGII;37C30min',M.CATALYST)
- x=op(g,'mark',marked_input,'Mark accessible adenines on originalDNA',K.CHEMICAL_CONVERSION,native('EcoGII m6dAmarked native'),ecogii)
+ x=op(g,'mark',marked_input,'Mark accessible adenines on the original DNA',K.CHEMICAL_CONVERSION,native('EcoGII m6dA-marked native'),ecogii)
  x=recover(g,'pellet',x,'Sourcepellet600g10min25C; resuspendOmniATACbuffer;40µmfilter')
  aliquot=g.product('tagmentation_aliquot','10000–50000 markednuclei sourcealiquot',M.MOLECULAR,state=x.state)
  remainder=g.product('remaining_nuclei','remaining methylatednuclei allocation',M.MOLECULAR,state=x.state)
@@ -99,7 +99,7 @@ def protocol_graph():
                     label='Co-present DNA before the source workup')
  tagged=g.product('tagged','Native hairpin-transferred DNA and co-present fragment classes',
                   M.MOLECULAR,state=tagged_view)
- g.react('tagment','Hairpin transfer/tagmentation55C45–60min inOmniATAC',K.TAGMENTATION,
+ g.react('tagment','Transfer the barcoded hairpin during tagmentation',K.TAGMENTATION,
          ((aliquot,I.TEMPLATE),(adapter,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,))
  rnase=g.input('rnase','10µgRNaseA37C15min',M.CATALYST)
  x=op(g,'rna_digest',tagged,'SourceRNaseA digestion beforeproteinase stop',K.DIGESTION,tagged.state,rnase)
@@ -139,7 +139,7 @@ def protocol_graph():
          changes_molecule=False,source=qc_source)
  x=retained
  exo=g.input('exo','ExoIII100Uper160ng/NEBuffer2;37C1h',M.CATALYST)
- x=op(g,'exo_digest',x,'Digest susceptible openDNA; hydrolysates remain molecular',K.DIGESTION,native('EcoGII marked',True,True,True),exo)
+ x=op(g,'exo_digest',x,'Digest susceptible open DNA',K.DIGESTION,native('EcoGII marked',True,True,True),exo)
  x=recover(g,'final_spri',x,'Separate final2XSPRI afterExoIII;12µlEB')
  after=g.product('after_exoiii_qc','Analytical material for post-ExoIII quantification and final QC',M.QC)
  production=g.product('production_library','Recovered native circular-template population retained for acquisition',

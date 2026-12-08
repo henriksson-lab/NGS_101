@@ -211,6 +211,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "split-seq-owned local suite passes (0 explicit checks); page builds; pairing 0 problems; chemistry 8 established/2 conditional/11 unresolved/0 contradictory; source guard 8 exact checked, 0 failed, 5 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-08-first-reading-14380",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native Bacillus subtilis PY79 transcriptome and selected barcode-bearing library.",
+      "locations": "Published PMC8269303 Methods lines 145–179; original mirrored Science Table S3 General Oligonucleotides and Round 1 RT Barcodes; 2019 preprint supplementary sequencing and fragmentation sections lines 135–147. Publisher and PMC supplementary access rechecked.",
+      "oligo_scraper": "Reran on defining bundle and checked hits against the printed oligo workbook.",
+      "findings": "The selected fragment retains its barcode arm. Final library construction derives the intervening linker regions, and the 86-base reference read places the final cell barcode at cycles 79–86. The 2019 measured run and previously reviewed 2024 recommendation remain reference evidence. Published 2021 acquisition is left unassigned.",
+      "deferred": [
+        "Original published supplements remain gated. Exact 2021 acquisition, fragment breakpoints, native adapter junctions and precursor PCR contacts remain open. No raw read sampling."
+      ],
+      "verification": "Native build, shared SPLiT suite, two native readout/retention checks, 12 guarded source oligos, publication, visible sequence and closed-view pairing."
     }
   ]
 }

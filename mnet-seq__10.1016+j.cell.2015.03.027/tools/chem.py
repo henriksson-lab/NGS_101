@@ -392,28 +392,65 @@ def walkthrough(graph):
     return w
 
 
+def retained_route(graph):
+    start = graph.materials["sized_rna"]
+    workflow = Workflow(MolecularState(start.label, tuple(
+        role_scene(start.state, "Selected protected RNA").rows())), track_graph=False)
+    for endpoint, title, note in (
+        ("linked3", "Add the adapter at the informative RNA 3′ end",
+         "The selected RA3 interval uses the documented kit-family sequence."),
+        ("linked5", "Add the opposite RNA adapter",
+         "The adapter-bearing RNA retains the informative 3′ junction."),
+        ("cdna", "Copy the two-adapter RNA",
+         "The copied 3′ boundary becomes the end used by the paired readout."),
+        ("library", "Amplify and index the library",
+         "The exact occupied primers and final terminal geometry remain open."),
+    ):
+        material = graph.materials[endpoint]
+        state = material.state
+        scene = role_scene(state, material.label) if isinstance(state, Construct) else state
+        workflow.react(title, scene.rows(), name=material.label, note=note)
+    return workflow_panel(workflow, cls="long")
+
+
 def render_page():
-    from page import head,info
-    from protocol_views import assemble_page,PlanLimitationSection
-    from chemdraw import protocol_graph_panels
-    g=protocol_graph()
-    return assemble_page(g,[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>mNET-seq</h1>',
-        info(SOURCE),info(CAVEAT),
-        info(f'<a href="{DATED_RA3}">Illumina Small RNA v1.0 release notes, April 2015</a> report the RA3 bases for the named kit family.'),
-        info('INFERRED — visible RNA end references describe a selected informative PolII-associated class with unassigned biological sequence; whole occupied2015 library polymers/geometry remain unassembled.'),
-        '<h2>Paired readout</h2>', AnnotationSlot.SEQUENCING,
+    from page import head, info
+    from protocol_views import WorkflowSection, assemble_page
+    from chemdraw import panel
+
+    graph = protocol_graph().require_publishable()
+    library = graph.sequencing["loaded_library"].library
+    return assemble_page(graph, [
+        head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>mNET-seq</h1>',
+        '<p>Profile RNA associated with native human RNA polymerase II. '
+        '<a href="https://doi.org/10.1016/j.cell.2015.03.027">Nojima et al. (2015)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>After alignment, Read 1 supplies strand direction and the first base of '
+        'Read 2 locates the RNA 3′ end. These ends include transcription and RNA '
+        'processing intermediates. Actual acquired read lengths and index settings remain open.</p>',
         sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
-        PlanLimitationSection('loaded_library'),
-        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>From size-selected protected RNA to the retained library</h2>',
-        info('The opening RNA comes from Pol II immunoprecipitation and on-bead '
-             '5′ phosphorylation. Those steps are in the full preparation. The '
-             'protected 3′ end remains as the informative end for Read 2. '
-             'The first reported base names that position without assigning its identity.'),
-        protocol_graph_panels(g, collapse_precursors=True,
-                              first_view=(('retained_library', 'sized_rna'),)),
+        panel(role_scene(library, "Reported mNET-seq library regions").rows(), cls="long",
+              caption="Regional native 2015 endpoint. The exact adapter and read-primer sites "
+                      "remain unresolved."),
+        AnnotationSlot.SEQUENCING,
+        '<p>The paper and GEO metadata give different chromatin wash volumes and bead-wash '
+        'detergent concentrations. The selected graph retains the operation order.</p>',
+        '<h2>Retained molecular route</h2>',
+        '<p>The selected Pol II-associated RNA has been phosphorylated on the beads at its '
+        '5′ end. Its protected 3′ end remains the informative position for Read 2.</p>',
+        retained_route(graph),
+        '<details><summary>Full chromatin preparation, RNA selection and library workup</summary>',
+        WorkflowSection("Complete molecular preparation"),
+        '</details>',
+        '<details><summary>Source discrepancies, manufacturer versions and supporting molecular views</summary>',
+        info(SOURCE), info(CAVEAT),
+        info(f'<a href="{DATED_RA3}">Illumina Small RNA v1.0 release notes, April 2015</a> report '
+             'the RA3 bases for the named kit family.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,
-        '<details><summary>Molecular views and manufacturer-family references</summary>',
-        workflow_panel(walkthrough(g)),
-        *['<p>'+x+'</p>' for x in oligos()], '</details>',
-        '<p><a href="01_mnet_seq.html">Source notes, manufacturer versions and discrepancies</a></p></div>'])
+        workflow_panel(walkthrough(graph)),
+        *['<p>' + entry + '</p>' for entry in oligos()],
+        '</details>',
+        '<p class="research-notes"><a href="01_mnet_seq.html">Research notes</a></p></div>',
+    ], collapse_detail_views=True)

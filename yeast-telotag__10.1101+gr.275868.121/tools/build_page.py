@@ -1,18 +1,72 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
-HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
+
+import seqprimers as sp
 import telotag as M
-from telomere_page import render_page
-OUT=HERE.parent/"yeast-telotag.html"
-SOURCE=M.SOURCE
-TITLE=M.TITLE
-protocol_graph=M.protocol_graph
+from batch_page import oligo_rows
+from chemdraw import panel, protocol_graph_panels
+from page import head, info
+from protocol_views import assemble_page
+
+OUT = HERE.parent / "yeast-telotag.html"
+SOURCE = M.SOURCE
+TITLE = M.TITLE
+protocol_graph = M.protocol_graph
+
 
 def render():
-    source=SOURCE
-    title=TITLE
-    return render_page(title=title,notes="01_yeast-telotag.html",citation_html=source,panels=[],entry="Tagged native DNA enters through the ONT motor. Barcode calling and telomere selection take place after sequencing.",caveat="Source discrepancies: the final Methods (Sholes et al. 2022, TeloTag addition, JATS line 189) point to Supplemental Table S6 for the five TeloTag primers, but S6 lists plasmids (supplement PDF lines 711–729); Supplemental Table S5 (primer rows, lines 679–709) prints the five sequences. The model uses S5 because it contains the named primers; the table-number error is unexplained. INFERRED — the poly(A) drawing shows the first Table S5 primer's 35-base pairing extent. Complete tail lengths and chromosome-specific bases remain unassigned. INFERRED — the archived ONT workflow supports the representative end-prepared dA geometry. The exact study kit revision, barcode assignment and motor assembly remain open. TdT can tail any accessible 3′ end; telomere and TeloTag reads are selected computationally after sequencing, not separated physically.",graph=protocol_graph(),oligos=M.oligos(),first_view=(("sequencing_library", "sealed"),),
-                       opening="The opening chromosome end carries the internal TeloTag interval. The full preparation shows how the TeloTag primer anneals to the TdT-added poly(A) tail, extends and is nick-sealed.")
-def main(): OUT.write_text(render(),encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
-if __name__=="__main__": main()
+    graph = protocol_graph()
+    library = graph.materials["sequencing_library"]
+    return assemble_page(graph, (
+        head(TITLE),
+        f'<div class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p class="research-notes"><a href="01_yeast-telotag.html">Research notes</a></p>',
+        info(SOURCE),
+        '<p>TeloTag marks genomic DNA from wild-type <i>Saccharomyces cerevisiae</i> '
+        'so native telomeres can be measured by chromosome end.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table([
+            sp.read_spec("Sequencing output", "variable",
+                         "Nanopore DNA strand with native sample barcodes and the internal TeloTag near the telomere",
+                         "extract_then_include"),
+        ], "MinION or Flongle R9.4.1. Both end barcodes must pass demultiplexing. "
+           "Telomere repeat and TeloTag selection then occurs in the reads. The "
+           "sequenced strand and exact first bases relative to AMII remain open."),
+        panel(library.state.rows(), cls="long",
+              caption="Representative tagged chromosome end with unresolved native-barcode and AMII junctions."),
+        '<h2>How native telomere DNA acquires the TeloTag</h2>',
+        '<p>Poly(A) supplies the priming site for TeloTag extension. Nick sealing '
+        'retains the internal tag through size selection, native barcoding and '
+        'motor adapter attachment.</p>',
+        '<p>The Methods point to Supplemental Table S6 for the TeloTags. '
+        'The five oligo orders are printed in Table S5.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("polya_tailed", "genomic_dna"),
+            ("sealed", "polya_tailed"),
+            ("size_selected", "tag_cleaned"),
+            ("kit_end_prepared", "size_selected"),
+            ("barcoded", "barcode_portion"),
+            ("library", "motor_portion"),
+        )),
+        '<details><summary>Oligo orders, source discrepancy and ONT reference</summary>',
+        '<p>The 35-base poly(A) interval represents the first printed primer’s '
+        'paired extent. Full tail lengths and chromosome-specific bases remain '
+        'open. Supplemental Table S6 lists plasmids. The archived ONT workflow '
+        'supports the inferred dA ends and shows the kit barcode set. The exact '
+        'study revision, assigned barcode member and motor assembly remain open.</p>',
+        '<seq>', *oligo_rows(M.oligos()), '</seq>',
+        '</details></div>',
+    ), collapse_detail_views=True)
+
+
+def main():
+    OUT.write_text(render(), encoding="utf-8")
+    print(f"wrote {OUT}")
+
+
+if __name__ == "__main__":
+    main()
