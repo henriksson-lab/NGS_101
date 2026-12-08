@@ -6,7 +6,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
+                            ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal)
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -45,21 +47,36 @@ def qc_stock(g,ident,stock,label):
     return remaining
 
 def render_page():
-    from protocol_views import assemble_page,WorkflowSection
+    from protocol_views import assemble_page, deposited_read_layouts
     from page import head,info
-    from chemdraw import panel,workflow_from_protocol_graph,workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     import html
     g=protocol_graph()
     # Intentionally private: the original required source item remains unmet.
     assert not g.publishable
+    states = g.materials
+    submitted = states['submitted_library']
+    library = Scene.duplex(list(submitted.chemical_state), label='Conditional legacy-primer duplex')
+    route = Workflow(MolecularState('Selected genomic duplex after MspI digestion',
+                                    tuple(states['select_dna'].state.rows())), track_graph=False)
+    route.react('Fill the MspI overhangs with methylated C and add 3′ dA',
+                states['end_cleanup_dna'].state.rows(), name='Protected fill-in cytosines')
+    route.react('Attach methylated adapters, convert unprotected C and desulfonate',
+                states['epitect_elute_dna'].state.rows(), name='Eluted single-stranded DNA with physical U',
+                note='These are two representative starting-base classes. The filled-site sequence '
+                     'in the conditional library follows the methylated nucleotide mix.')
+    route.react('Copy uracil as T in the amplified library and recover one selected size class',
+                library.rows(), name='Conditional recovered RRBS library')
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
-        info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),AnnotationSlot.INTRO,
-        '<h2>Sequencing readout</h2><p>Illumina 1G reads 36 bases from an MspI fragment end. '
+        '<p><a href="'+NOTES+'">Research notes</a></p>', info(SOURCE),
+        '<h2 id="sequencing-readout">Sequencing readout</h2><p>Illumina 1G reads 36 bases from an MspI fragment end. '
         'Exact occupied strands, study stock revisions and physical run-primer sites remain open.</p>',
         sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
+        deposited_read_layouts(g.sequencing['submitted_library']),
+        panel(library.rows(), caption='INFERRED — conditional legacy library with representative MspI end bases'),
+        info(CAVEAT), AnnotationSlot.INTRO,
         '<h2>Representative adapter and library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            g, 'final_dna', stop_steps={'end_cleanup'})),
+        workflow_panel(route),
         '<details><summary>Full private workflow and unresolved molecular checks</summary>',
         workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),
         '</details>', AnnotationSlot.AFTER_WORKFLOW,
@@ -89,6 +106,11 @@ def selftest():
     c('ligation catalyst supply explicit','ligation_catalysts' in ports('ligate'),True)
     c('bisulfite is actual molecular reagent','bisulfite_reactive' in ports('conversion'),True)
     c('PCR structural nucleotide supply','pcr_nucleotides' in ports('pcr'),True)
+    reference = g.materials['submitted_library'].chemical_state
+    c('Conditional read-facing MspI end preserves the copied TGG signature',
+      reference.top()[len(PCR_FORWARD):][:3], 'TGG')
+    c('The protected fill-in C remains C in the conditional copied opposite boundary',
+      reference.top().endswith('TCG' + 'A' + ADAPTER_PHOSPHORYLATED), True)
     prep_templates = tuple(g.producer_of(product).inputs[0].material
                            for product in ports('pool_preparative_pcr'))
     c('preparative PCR products trace to eight separate aliquots',
@@ -183,9 +205,11 @@ FINAL_CAPTION = 'Source-positive library components; exact original polymer asse
 SEQ_PRIMERS = ()
 SEQUENCING_UNAVAILABLE = (
     'The five Genome Analyzer runs for the mouse embryonic fibroblast example GSM278888 '
-    'record single-end acquisition and a mean length of 36 bases, consistent with the '
+    'record a single deposited 36-base read with zero length standard deviation, consistent with the '
     'published Methods. The exact adapter, loaded primer and index architecture remain open.'
 )
+MEF_ARCHIVE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX000295&rettype=full&retmode=xml'
+MEF_RUNS = ('SRR001307', 'SRR001671', 'SRR001672', 'SRR001673', 'SRR001674')
 SEQUENCING_ENDING = 'Residual C is replaced by T in the alignment copy, which maps against similarly converted 36-base MspI fragment ends. The original C/T calls supply methylation estimates. The model does not establish perfect conversion or distinguish every modified cytosine.'
 READ_SPECS = (sp.read_spec('Read 1', 36,
                          'C-poor bisulfite-derived strand from an MspI fragment end',
@@ -214,15 +238,22 @@ def mspi_views():
         cut.overhang(strand, overhang.name, polarity="5-prime", owner="substrate", text="5′ CG")
 
     filled = digest.fill_in()
-    new_right = Segment("Klenow fill-in on the top strand", filled.left_new_top)
-    filled_duplex = Construct((first_overhang, *paired_core, new_right))
+    if filled.left_new_top != 'CG':
+        raise ValueError('The selected MspI fill must produce CG')
+    original_c, original_g = first_overhang.top
+    filled_duplex = Construct((
+        Segment('Original 5′ C in MspI overhang', original_c),
+        Segment('Original G in MspI overhang', original_g),
+        *paired_core,
+        Segment('Klenow fill-in 5mC on top', filled.left_new_top[0]),
+        Segment('Klenow fill-in G on top', filled.left_new_top[1]),
+    ))
     filled_end = blunt_duplex_scene(filled_duplex, label="Blunted fragment during the same Klenow reaction",
                                     five_prime_phosphates=(True, True))
-    filled_end.note("top", "The right-side fill-in uses 5mC as the incorporated cytosine.")
-    filled_end.note("bottom", "The opposite fill-in also includes 5mC.")
     tailed = dA_tailed_scene(EndPreparedDuplex(filled_duplex), label="Filled and 3′ dA-tailed fragment")
-    tailed.note("top", "At the right end, Klenow fills in CG using 5mC in place of dC.")
-    tailed.note("bottom", "At the left end, the opposite strand receives the same 5mC-containing fill-in.")
+    for view in (filled_end, tailed):
+        view.mark('top', 'Klenow fill-in 5mC on top', 'New 5mC from the Klenow mix')
+        view.mark('bottom', "Original G in MspI overhang'", 'New 5mC on the opposite strand')
     return intact, cut, filled_end, tailed
 
 
@@ -407,9 +438,14 @@ def protocol_graph():
             source=prep_source)
     reference_template = Construct([
         Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
+        Segment('Converted native 5′ MspI boundary', 'U' + MSPI.overhang[1:] + MSPI.site[-1], inferred=True,
+                note='Representative native C converted to U; retained 5mC is another class'),
         Segment('Unknown genomic flank', 'XXXX', placeholder=True),
         Segment('Representative bisulfite-derived genomic U', 'U'),
         Segment('Unknown adjacent genomic bases', 'XXX', placeholder=True),
+        Segment('Converted native base at the opposite MspI boundary', 'U', inferred=True),
+        Segment('Protected Klenow fill-in at opposite boundary', MSPI.overhang, inferred=True,
+                note='The fill-in C is 5mC and remains C in this representative product'),
         Segment('Selected dA and protected adapter donor', 'A' + ADAPTER_PHOSPHORYLATED,
                 inferred=True, note='C in this adapter denotes source 5mC'),
     ], name='Conditional converted strand with the two candidate adapter arms')
@@ -478,8 +514,8 @@ def protocol_graph():
         min_anneal=len(il.TRUSEQ_READ1),
     )
     read1_landing = sp.locate(full_copy, read1_reference)
-    if read1_landing is None or 'Unknown genomic flank' not in read1_landing.reads_from:
-        raise ValueError('The Genome Analyzer reference primer must start reading the adjacent genomic flank')
+    if read1_landing is None or 'Converted native 5′ MspI boundary' not in read1_landing.reads_from:
+        raise ValueError('The Genome Analyzer reference primer must start at the copied MspI boundary')
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, replace(amplified.state, debris=False))
     final_gel = g.input('final_nusieve_gel', '4% NuSieve 3:1 agarose preparative gel', K.SELECTION)
     resolved = g.product('final_resolved_library', 'Amplified RRBS DNA separated on the preparative gel',
@@ -543,6 +579,8 @@ def protocol_graph():
         'compares them to an MspI-derived reduced-representation reference for the selected '
         'fragment window. The mapped genomic strand does not identify a physical run primer.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+        deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', 36),), MEF_ARCHIVE)
+                              for run in MEF_RUNS),
         read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','repair_buffer','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
     g.declare_reviewed_scope(

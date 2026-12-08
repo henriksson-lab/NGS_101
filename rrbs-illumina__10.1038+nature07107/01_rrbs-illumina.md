@@ -204,3 +204,24 @@ open.
 
 
 Illumina's February 2009 catalogue lists the genomic adapter mix and PCR primers 1.1 and 2.1 in both the full FC-102-1001 kit and the FC-102-1003 oligo-only kit. It lists the Genome Analyzer genomic sequencing primer separately in the cluster generation supplies. The paper's preparation primer names therefore identify the commercial family. The exact study preparation stock, loaded sequencing primer and occupied junctions remain open. [Illumina catalogue, printed pp. 60–61](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf#page=7)
+
+## The MspI boundary in the conditional copied library
+
+The final Online Methods supply 5-methyl-dCTP as the cytosine nucleotide
+in the Klenow fill-in. The selected duplex marks each newly incorporated
+5mC at its own position. In the conditional converted strand, a native
+unmodified cytosine at the read-facing `CGG` boundary yields `UGG`,
+which gives `TGG` after library amplification. At the opposite end the
+fill-in cytosine remains represented as C beside the converted native
+base. Supplementary Figure S2 gives a schematic conversion with both
+cytosines converted. The displayed candidate uses the explicit nucleotide
+mix in the final Methods and retains the figure discrepancy. Actual
+conversion, sample methylation and native primer occupancy remain open.
+[Final Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)
+[Supplementary Figure S2](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature07107/MediaObjects/41586_2008_BFnature07107_MOESM261_ESM.pdf)
+
+The five SRA runs of SRX000295 (GSM278888) have one deposited 36-base
+read per spot with zero length standard deviation. This is consistent
+with the published 36-base Genome Analyzer readout. The occupied
+primer and historical run recipe remain unresolved. No reads were
+sampled. [Original SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX000295&rettype=full&retmode=xml)

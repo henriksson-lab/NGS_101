@@ -6,7 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Scene, Segment, revcomp
 from restriction import DPNII
 from single_cell_hic import ContactWorkflow, unresolved_illumina_library
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 WORKFLOW = ContactWorkflow("snHi-C", DPNII, "before fixation", "none", "MDA")
 TITLE = "snHi-C — DpnII contact ligation followed by MDA"
@@ -18,6 +19,10 @@ STEPS = (("Isolate and fix nuclei", "Prepare intact single nuclei before the res
          ("Decrosslink and amplify", "The GenomiPhi V2 workflow includes overnight decrosslinking. The supplement leaves its placement within the workflow unspecified."),
          ("MDA then library prep", "Amplify with phi29 multiple-displacement amplification and convert amplified DNA to an indexed sequencing library."))
 READOUT = "Paired reads identify restriction fragments; computational filtering distinguishes contact ligations from other MDA products."
+PRONUCLEUS_DEPOSIT = DepositedReadLayout(
+    'SRR3344116', (('Read 1', 125), ('Read 2', 125)),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3344116&rettype=full&retmode=xml',
+)
 JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. The labels mark the two sealed bonds."
 LIBRARY_CAPTION = "The contact product passes through MDA, AMPure cleanup, sonication and a second AMPure or QIAquick cleanup before VBCF library preparation with 300–1300 bp size selection. Exact adapter assignment remains unresolved."
 LIBRARY_CAVEAT = "INFERRED — the GSM2110049 pronucleus record identifies the VBCF standard Solexa DNA preparation with NEB reagents. The kit, adapter and PCR details remain unresolved. The selected mouse route shows the GenomiPhi V2 option. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
@@ -224,7 +229,8 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
             (lane_pool,), source=CITATION)
     g.sequence(lane_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-                                       read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE))
+                                       read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE,
+                                       deposited_reads=(PRONUCLEUS_DEPOSIT,)))
     g.declare_reviewed_scope((
         "nuclei", "isolation", "isolate", "dpnii", "digest", "pbs_wash_condition", "wash_in_pbs",
         "ligation_buffer_wash_condition", "wash_in_ligation_buffer", "contact_ligase", "contact_ligation",

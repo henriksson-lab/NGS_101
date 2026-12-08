@@ -88,3 +88,26 @@ reads of the same original template. The graph records the reviewed
 priming and turnaround operations. Read lengths remain instrument
 specific, and the original scripts do not resolve the exact occupied
 primer sites.
+
+## The shared MYL9 interval and deposited observations
+
+Supplementary Table 5 includes overlapping MYL9 loci under potassium
+and PDS. The common excerpt now stays on the representative human DNA
+through preparation, the initial sodium read, removal of its copied
+strand, and re-priming for the second observation. The sequence is
+shown in the table’s orientation. The actual primer position, genomic
+fragment boundaries and fold occupancy remain open. The measured
+mismatches and quality differences are properties of the reported
+calls. [Published Supplementary Table 5](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3295/MediaObjects/41587_2015_BFnbt3295_MOESM29_ESM.xlsx)
+
+GSE63874 describes the HiSeq study as two sequential single-end
+observations of the same original template. For Na/K sample GSM1558754,
+SRR1693707 and SRR1693708 each contain two deposited 151-base reads per
+spot with zero standard deviation. The same applies to the Na/PDS sample
+GSM1558755, runs SRR1693709 and SRR1693710. The associated Methods give
+150 cycles on HiSeq 2500 Rapid Run and 250 on MiSeq. The archive and
+the Methods give these distinct lengths without explaining their
+difference. No reads were sampled.
+[GEO GSE63874](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63874)
+[Original Na/K SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX796469&rettype=full&retmode=xml)
+[Original Na/PDS SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX796470&rettype=full&retmode=xml)

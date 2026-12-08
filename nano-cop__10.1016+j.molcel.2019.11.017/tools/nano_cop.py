@@ -253,9 +253,7 @@ def c10_adapter_scene(*, acceptor=False, sealed=False, retained_rna=None):
         scene.junction(a_name, transcript[-1].name, ligating[0].name,
                        "INFERRED RNA 3′ to oligo A 5′ bond")
     if acceptor or sealed:
-        scene.note("C10 oligo", "The model aligns the source-reported poly(I)/C10 recognition "
-                   "window without a Watson–Crick pairing check on inosine. Native occupied "
-                   "register and tail length remain unassigned.")
+        scene.note("C10 oligo", "Inferred poly(I)/C10 contact. Native register and tail length are unknown.")
     return scene
 
 
@@ -271,7 +269,7 @@ def prepared_rna_scene(*, supportive_cdna=False, motor_donor=None, retained=None
         scene.strand('sequencing adapter', adapter.segs, label='Attached motor-adapter component')
         scene.component('sequencing adapter', adapter.segs[0].name, adapter.segs[-1].name,
                         'Preloaded motor carried with this adapter')
-        scene.note('sequencing adapter', 'Ligation into the prepared complex is reported; the reactive ends and exact joined strand are unassigned.')
+        scene.note('sequencing adapter', 'Reactive ends and the joined strand are unresolved.')
     return scene
 
 
@@ -427,7 +425,7 @@ def selected_graph():
     return g.require_publishable()
 
 def render_page():
-    from chemdraw import panel, protocol_graph_panels
+    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
@@ -435,6 +433,10 @@ def render_page():
     graph = protocol_graph()
     plan = graph.sequencing["sequencing_rna"]
     final = graph.materials["sequencing_rna"].state
+    retained = workflow_from_protocol_graph(
+        graph, "motor_rna", stop_steps={"rrna_deplete"},
+        omit_unchanged={"ligation_allocate", "support_clean"},
+    )
     return assemble_page(graph, (
         head('nano-COP'),
         '<main class="wrap" data-protocol-complete="true"><h1>nano-COP</h1>'
@@ -442,11 +444,19 @@ def render_page():
         '<p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">Drexler et al. (2020)</a> '
         '· <a href="01_nano_cop.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The pore reads the <strong>native RNA</strong> from its 3′ end toward its 5′ end. '
-        'In the nascent reads, the mapped RNA 3′ end estimates the polymerase position '
-        'and the read records which upstream introns have been spliced. '
-        'The cDNA is a support strand.</p>',
+        '<p>The pore feeds the <strong>native RNA</strong> from its tailed 3′ end '
+        'toward its 5′ end. At the boundary with the artificial tail, the mapped '
+        'nascent RNA 3′ end estimates the polymerase position. The upstream '
+        'RNA sequence records which introns have been spliced. The cDNA supports '
+        'RNA threading. Exact read-start chemistry remains open.</p>',
         panel(final.rows(), cls="long", caption="Native RNA and its sequencing complex"),
+        '<h2>From the RNA 3′ end to the motor-bearing complex</h2>',
+        '<p>Affinity selection retains RNA carrying the 4sU mark. After rRNA '
+        'depletion, poly(I) tailing provides a contact for the C10 splint, which brings '
+        'the custom oligo to the tailed RNA’s 3′ end.</p>',
+        '<p>Table S4 names the splint ONT_oligoC_C10. STAR Methods calls it '
+        'ONT_oligoB_C10. The local ligation register is inferred from the printed order.</p>',
+        workflow_panel(retained, cls="long"),
         '<details><summary>Run settings and the native read start</summary>',
         read_spec_table((
             read_spec('Sequencing output', 'variable', plan.read_uses["Read 1"], 'include'),
@@ -454,18 +464,9 @@ def render_page():
            'The supportive cDNA remains a separate strand. Exact native '
            'read-start chemistry is open.'),
         '</details>',
-        '<h2>From the RNA 3′ end to the motor-bearing complex</h2>',
-        '<p>Affinity selection retains RNA carrying the 4sU mark. The artificial poly(I) '
-        'tail provides a contact for the C10 splint, which brings the custom '
-        'oligo to the tailed RNA’s 3′ end.</p>',
-        '<p>Table S4 names the splint ONT_oligoC_C10. STAR Methods calls it '
-        'ONT_oligoB_C10. The local ligation register is inferred from the printed order.</p>',
-        protocol_graph_panels(
-            graph, collapse_precursors=True,
-            first_view=(("tailed", "purified"),
-                        ("supported_rna", "ligation_input"),
-                        ("motor_rna", "support_clean_kept")),
-        ),
+        '<details><summary>Full affinity selection, library workup and flow-cell loading</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</details>',
         '<details><summary>Published oligo table and historical kit scope</summary>',
         info('The accepted manuscript and published STAR Methods agree on the selected poly(I) '
              'library-preparation steps. The <a href="https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44">'

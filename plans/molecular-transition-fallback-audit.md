@@ -8680,3 +8680,22 @@ above the workflow. Preserve the actual total-digest input in ORGANIC
 profiling and the separate untreated short-RNA endpoint libraries in
 Start-seq. The author GEO family export supplies the sample-level
 metadata when the individual SOFT route is unavailable.
+
+### Checkpoint 14900 show read interpretation at the retained endpoint
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14900.tsv)
+records eight public first views and two private source repairs.
+In ATAC-seq and ChIPmentation, show the selected DNA population entering
+production PCR and the analytical aliquot informing it. Distinguish the
+matched single-read ChIPmentation run from separate paired configurations.
+In mNET-seq, describe the RNA 3′ end referred to by the aligned end of the
+opposite-polarity mate. In m6ACE-seq, identify the eight-base UMI and keep
+the independent input comparison visible by name.
+
+In contact assays, show the path between restriction-fragment pairing
+and the library carrying the junction. The matched Flyamer pronucleus
+archive supports two deposited 125-base mates. The historical facility
+preparation and primer geometry remain unresolved. In G4-seq, successive
+conditions observe the same template. A two-read archive layout and fixed
+deposited spans leave the instrument conditions and read geometry
+separately scoped.

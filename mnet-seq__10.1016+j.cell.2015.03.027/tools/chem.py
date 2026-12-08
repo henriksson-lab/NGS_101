@@ -394,17 +394,21 @@ def walkthrough(graph):
 
 def retained_route(graph):
     start = graph.materials["sized_rna"]
-    workflow = Workflow(MolecularState(start.label, tuple(
-        role_scene(start.state, "Selected protected RNA").rows())), track_graph=False)
+    selected = Scene()
+    selected.strand("rna", tuple(start.state), mod5="P", mod3="OH",
+                    label="Selected protected RNA end class")
+    workflow = Workflow(MolecularState(start.label, tuple(selected.rows())), track_graph=False)
     for endpoint, title, note in (
         ("linked3", "Add the adapter at the informative RNA 3′ end",
          "The selected RA3 interval uses the documented kit-family sequence."),
         ("linked5", "Add the opposite RNA adapter",
-         "The adapter-bearing RNA retains the informative 3′ junction."),
+         "Its 3′ end joins the phosphorylated RNA 5′ end. The opposite junction is retained."),
+        ("primed_two_adapter_rna", "Anneal the RT primer at the 3′ adapter",
+         "The pairing shown uses the documented kit-family contact."),
         ("cdna", "Copy the two-adapter RNA",
          "The copied 3′ boundary becomes the end used by the paired readout."),
         ("library", "Amplify and index the library",
-         "The exact occupied primers and final terminal geometry remain open."),
+         "Gel recovery supplies the loaded library. Its exact primer sites remain open."),
     ):
         material = graph.materials[endpoint]
         state = material.state
@@ -425,10 +429,10 @@ def render_page():
         '<p>Profile RNA associated with native human RNA polymerase II. '
         '<a href="https://doi.org/10.1016/j.cell.2015.03.027">Nojima et al. (2015)</a>.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>After alignment, Read 1 supplies strand direction and the first base of '
-        'Read 2 locates the RNA 3′ end. These ends include transcription and RNA '
+        '<p>Read 1 assigns transcriptional strand. The 5′ nucleotide of aligned '
+        'Read 2 maps to the original protected RNA 3′ end, at the insert boundary '
+        'where the 3′ adapter was added. These ends include transcription and RNA '
         'processing intermediates. Actual acquired read lengths and index settings remain open.</p>',
-        sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
         panel(role_scene(library, "Reported mNET-seq library regions").rows(), cls="long",
               caption="Regional native 2015 endpoint. The exact adapter and read-primer sites "
                       "remain unresolved."),
@@ -436,9 +440,12 @@ def render_page():
         '<p>The paper and GEO metadata give different chromatin wash volumes and bead-wash '
         'detergent concentrations. The selected graph retains the operation order.</p>',
         '<h2>Retained molecular route</h2>',
-        '<p>The selected Pol II-associated RNA has been phosphorylated on the beads at its '
-        '5′ end. Its protected 3′ end remains the informative position for Read 2.</p>',
+        '<p>On-bead phosphorylation prepares the RNA 5′ end for ligation. '
+        'The retained 35–100-nt fraction carries the protected 3′ end.</p>',
         retained_route(graph),
+        '<details><summary>Read assignments and reported sequencing platform</summary>',
+        sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
+        '</details>',
         '<details><summary>Full chromatin preparation, RNA selection and library workup</summary>',
         WorkflowSection("Complete molecular preparation"),
         '</details>',

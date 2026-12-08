@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Segment, Scene, feature, revcomp, panel, complement_segments, MolecularState, Workflow, workflow_panel
+from chemdraw import (Construct, Segment, Scene, feature, revcomp, panel, complement_segments,
+                      MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 import illumina as il
 from seqprimers import read_spec, read_spec_table
@@ -344,14 +345,10 @@ def render_page():
         '<p><a href="https://doi.org/10.1038/s41467-019-13561-z">Koh et al. (2019)</a> · '
         '<a href="01_m6ace.html">Research note</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'],
-                      'First eight bases are the N7B UMI. The remaining insert sequence locates the protected RNA start.',
-                      'extract_then_include'),
-            read_spec('Read 2', plan.read_lengths['Read 2'],
-                      'Opposite-end sequence. Trim a complementary UMI if present.', 'include'),
-        ), 'Illumina NextSeq, paired-end. Analyze the input and enriched libraries separately. '
-           'Primer occupancy and acquired index roles remain unresolved.'),
+        '<p><strong>Read 1</strong> starts with the eight-base UMI, then locates the protected RNA '
+        'start. <strong>Read 2</strong> supplies opposite-end sequence. Compare the enriched '
+        'library against the separately sequenced input. Native sequencing primer sites and '
+        'index acquisition are unassigned.</p>',
         panel(library.rows(), caption='Inferred amplified region retaining the copied UMI. '
               'Read 1 encounters the N7B UMI before the insert. The diagram leaves both outer '
               'arms and the sequencing primer landings open.'),
@@ -360,6 +357,21 @@ def render_page():
         'receives the UMI-bearing adapter; reverse transcription and amplification '
         'carry that boundary and UMI into the library.</p>',
         workflow_panel(enriched_walkthrough(g)),
+        '<details><summary>Matched input library without XRN1 selection</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'input_ampure_kept', stop_steps=frozenset({'input_split'})),
+            caption='From the input RNA aliquot to its independent comparison library'),
+        '</details>',
+        '<details><summary>Read settings and UMI processing</summary>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'First eight bases are the N7B UMI. The remaining insert sequence locates the protected RNA start.',
+                      'extract_then_include'),
+            read_spec('Read 2', plan.read_lengths['Read 2'],
+                      'Opposite-end sequence. Trim a complementary UMI if present.', 'include'),
+        ), 'Illumina NextSeq, paired-end. Analyze the input and enriched libraries separately. '
+           'Primer occupancy and acquired index roles remain unresolved.'),
+        '</details>',
         '<details><summary>Known free adapters, RT primer contact and read processing</summary>',
         info('The source registers the Read 1 UMI before trimming and uses it with '
              'alignment coordinates to filter PCR duplicates. The walkthrough illustrates '

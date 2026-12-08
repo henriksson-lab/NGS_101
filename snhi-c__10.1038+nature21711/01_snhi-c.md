@@ -47,3 +47,14 @@ the original extraction description. The exact kit, physical adapter and
 PCR stocks, and timing of size selection remain open. No reads were sampled.
 
 [Flyamer et al. sample GSM2110049](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2110049)
+
+### Matched archived pronucleus read layout
+
+The original GSE80006 family metadata links mouse pronucleus GSM2110049
+to experiment SRX1685392. ENA identifies SRR3344116 as its paired
+HiSeq 2500 run. The SRA record gives the same count of 11,648,948 for
+both application reads with mean 125 bases and standard deviation zero
+for each. This corroborates the matched sample’s two deposited mate
+lengths separately from the reported run recipe. Native index
+acquisition and sequencing-primer placement remain open.
+No read sequences were sampled. [SRR3344116](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3344116&rettype=full&retmode=xml)

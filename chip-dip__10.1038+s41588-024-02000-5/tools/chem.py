@@ -392,31 +392,38 @@ def render_page():
              '(2024)</a>, Methods and Supplementary Information. This view follows the '
              'equal-bead-pool preparation and its reported 100/200-cycle Illumina branch.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 distinguishes a genomic fragment from an antibody-ID molecule. '
-        'Genomic reads are deduplicated by alignment position. The reporter sequence '
-        'identifies the antibody and carries its own deduplication UMI. Read 2 gives the split-pool '
-        'barcode that links the two separate molecule classes from the same bead.</p>',
-        sp.unresolved_read_content_table(
-            None, plan.limitation, read_lengths=plan.read_lengths,
-            acquired_roles=plan.acquired_roles, read_uses=plan.read_uses,
-            declared_only=True),
-        PlanLimitationSection('joint_library'),
+        '<p>In the illustrated Illumina run, the 100-cycle Read 1 contains '
+        'either a genomic sequence marked with DPM or an antibody reporter '
+        'marked with BPM. The reporter identifies the antibody and provides '
+        'its own deduplication UMI. The 200-cycle Read 2 gives the split-pool '
+        'barcode used to group reads by bead. The analysis assigns genomic '
+        'reads to antibody targets using the reporter reads in each group. '
+        'Separate sequencing index acquisition remains open.</p>',
         panel(graph.materials["joint_library"].state.rows(),
               caption="Regional readout of the two library molecules. Shared barcode "
                       "membership links the reads. Exact primer footprints and study tag members remain open."),
         '<h2>From the on-bead genomic duplex to the shared-barcode library</h2>',
         '<p>On antibody beads, genomic ends are repaired and dA-tailed. A DPM tag '
         'gives genomic DNA a ligatable handle for the same split-pool tags captured '
-        'by the antibody reporter. The recovered DNA classes enter one indexing '
-        'PCR and are size-selected together.</p>',
+        'by the antibody reporter. Protein digestion and crosslink reversal '
+        'release both DNA classes from the selected bead aliquot. They remain '
+        'separate molecules through a shared indexing PCR and gel selection.</p>',
         AnnotationSlot.INTRO,
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("end_repair_product", "ip_washes_kept"),
             ("da_tail_product", "repair_stop_kept"),
             ("split_pool_product", "tail_stop_kept"),
+            ("reverse_crosslinks_product", "library_aliquot_selected"),
             ("pcr_product", "dna_isolate_kept"),
             ("library_gel_eluate", "library_clean_kept"),
         )),
+        '<details><summary>Read table and acquisition variants</summary>',
+        sp.unresolved_read_content_table(
+            None, plan.limitation, read_lengths=plan.read_lengths,
+            acquired_roles=plan.acquired_roles, read_uses=plan.read_uses,
+            declared_only=True),
+        PlanLimitationSection('joint_library'),
+        '</details>',
         '<details><summary>Column workup</summary>',
         info('The Zymo-Spin workup uses the D4014 vendor guide for the column wash. '
              'The study specifies six volumes of binding buffer and a 21 µL water eluate. '
