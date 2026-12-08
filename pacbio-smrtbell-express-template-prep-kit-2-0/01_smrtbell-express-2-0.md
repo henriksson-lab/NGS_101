@@ -65,6 +65,12 @@ The complete Overhang Adapter v3 body remains unassigned. The ligation view show
 
 The polymerase traverses the forward insert, opposite hairpin, reverse-complement insert and first hairpin repeatedly to support circular consensus sequencing.
 
+Each polymerase read follows one closed molecule. Adapter intervals separate successive
+insert passes, which supply the observations for one insert consensus. The kit procedure
+specifies the unbarcoded diffusion-loading route. Pass count, polymerase read length and
+the consensus retained for an individual molecule depend on the sequencing movie and
+the library. [Travers et al., template structure and analysis](https://doi.org/10.1093/nar/gkq543)
+
 ## 6. Open questions
 
 - Complete Overhang Adapter v3 body and exact primer landing coordinates.

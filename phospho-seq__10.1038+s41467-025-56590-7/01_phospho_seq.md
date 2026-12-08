@@ -115,3 +115,15 @@ contact on an inferred full tag copy. The guide-based BOB capture produces a
 copy oriented toward the tag’s printed 5′ handle. The P7 primer’s 3′ arm can
 pair over that copied interval. The study bead’s P5-side contact, full junction
 and which molecules copy to the end remain unresolved.
+
+## Mixed-library sequencing assignment
+
+The published Sequencing Methods (PMC11794950 JATS line 255) specify
+the NextSeq 550 cycle order 34/8/16/34 and distinguish genomic alignment of
+ATAC reads from matching ADT and HTO reads to tag references. Read 1 and
+Read 2 are the genomic mates for ATAC. The study also prints the indexed
+P7 tag primer families (lines 241–245). The same-kit 10x scATAC v1.1 user
+guide CG000209 Rev G, sequencing chapter, p. 45 (text line 3223), places the
+16-base 10x cell barcode in the i5 read. The page labels this compatible
+assignment and leaves the exact study kit revision, primer contacts, and
+ADT/HTO mate-specific cycle boundaries unassigned.

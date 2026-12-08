@@ -484,13 +484,13 @@ def render_page():
  plan=g.sequencing['library']
  return assemble_page(g,[head('CoLa-seq — chromatin-associated RNA lariat enrichment'),
  '<main class="wrap" data-protocol-complete="true"><h1>CoLa-seq</h1><p>Chromatin-associated RNA is depleted of abundant transcripts and enriched for lariat species. Adapter ligation and reverse transcription turn the surviving RNA into cDNA libraries that report lariat-associated read starts.</p><p><a href="https://doi.org/10.1016/j.molcel.2022.11.004">Zeng et al., Molecular Cell</a> · <a href="01_cola-seq.html">Research note and evidence scope</a></p>',
- caveat(f'<strong>Accepted-manuscript preparation.</strong> This page is qualified to NIHMS1854138/PMC10448999. Full equivalence to the final publication is unverified. <a href="{TABLE_S5}">Published Table S5</a> supplies the oligo stock orders. The RT contact is a sequence-derived local view. Actual RNA sequences, branch coordinates and whole circle-to-library geometry remain open. Enrichment is not assumed to produce exclusively lariats.'),
- '<h2>Sequencing readout</h2>',
+ '<h2 id="sequencing-readout">Sequencing readout</h2>',
  sp.read_spec_table(
      (sp.read_spec(role, plan.read_lengths[role], 'RNA-derived cDNA in the aligned read pair',
                    plan.read_uses[role]) for role in plan.acquired_roles),
-     'HiSeq 4000 paired-end. Read starts near branchpoints are used to map the lariat branch. '
-     'The mate-specific primer and UMI cycle positions remain unassigned.',
+     'HiSeq 4000 paired-end. In RNA orientation, the aligned lariat tail’s 5′ boundary locates '
+     'the branchpoint and its 3′ end marks the transcription position. '
+     'The source does not assign those boundaries or the UMI to a specific mate or cycle.',
  ),
  '<p>Processing moves the six-base UMI into the read name and removes adapters before alignment. '
  'Reverse PCR primers carry a separate six-base sample index. Study assignments and index '
@@ -498,8 +498,18 @@ def render_page():
  panel(g.materials['library'].state.rows(),
        caption='INFERRED — the loaded class includes source-ordered primer regions. '
                'The complete amplicon and UMI position remain open.'),
- '<h2>Library preparation</h2>', workflow_panel(library_walkthrough(g)),
- '<h2>Source limits</h2><p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Table S4 depletion-set implementation and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p>',
+ caveat(f'Preparation follows the accepted manuscript (PMC10448999). '
+        f'<a href="{TABLE_S5}">Published Table S5</a> supplies the oligo orders.'),
+ '<h2>How the lariat tail becomes a library</h2>',
+ '<p>The UMI-bearing adapter captures the original RNA 3′ end. Reverse transcription '
+ 'can stop at the 2′–5′ linkage. Circularization and amplification carry these '
+ 'boundaries into the library.</p>',
+ workflow_panel(library_walkthrough(g)),
+ '<details><summary>Accepted-manuscript scope and unresolved source details</summary>',
+ '<p>Full equivalence to the final publication is unverified. The RT contact is a '
+ 'sequence-derived local view. Actual branch coordinates and whole circle-to-library '
+ 'geometry remain open. Other RNA species can survive enrichment.</p>',
+ '<p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Table S4 depletion-set implementation and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p></details>',
  '<details><summary>Written preparation and supporting molecular views</summary>',
  '<h2>Preparation</h2><ol><li>Fractionate K562 cells with cold, EDTA-containing buffers and recover chromatin-associated RNA. Keep the cytoplasmic and nucleoplasmic fractions separate, with actual QC allocations.</li><li>Remove short RNA, deplete rRNA and abundant ncRNAs, and retain the RNA supernatant after C1 capture of biotinylated depletion probes.</li><li>Apply RppH followed by Terminator 5′→3′ exonuclease, then repeat size selection. Allocate approximately 500 ng enriched RNA for library preparation.</li><li>Ligate a preadenylated adapter carrying a six-base UMI to RNA 3′ ends; reverse transcribe with SSIII. Remove excess primer and hydrolyze RNA with the source EDTA/NaOH additions.</li><li>Clean and circularize cDNA; amplify with Phusion for 15–18 cycles, select 175–750 bp DNA on a 6% TBE gel, and sequence a selected 3 nM library allocation.</li></ol>',
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('RNA lariat','A 2′–5′ phosphodiester branch links the intron 5′ end to an internal branch nucleotide, with a 3′ tail. Actual genomic sequence and branch position are unassigned.'),('RppH then Terminator','Source decapping/exonuclease enrichment; Terminator is not RNase R. Short-lariat loss and other surviving RNA classes remain possible.'),('Preadenylated adapter with N6 UMI','The six random bases are a source-defined molecular identifier. Published Table S5 gives the adapter body and 3′ ddC.'),('Circular cDNA','Source-positive CircLigase substrate/product class; complete circle junction and PCR landing sites remain unresolved.'))),

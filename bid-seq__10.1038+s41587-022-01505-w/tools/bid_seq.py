@@ -242,7 +242,7 @@ def protocol_graph():
                            K.LIBRARY,state=c.x.state)
         g.react(prefix+'loading_allocate','Allocate actual source sequencing contribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,libstock));g.mark_terminal(Terminal(libstock.id,Disposition.UNRESOLVED,'Sourcepreparedlibrary remainder'))
         g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':100},
-            read_uses={'Read 1':'include'}, limitation=READOUT_DESCRIPTION))
+            read_uses={'Read 1':'extract_then_include'}, limitation=READOUT_DESCRIPTION))
     g.declare_reviewed_scope(COMMON_SCOPE,SOURCE)
     for prefix in ('input_','treated_'):g.declare_reviewed_scope(tuple(prefix+k for k in BRANCH_SCOPE),SOURCE)
     g.declare_reviewed_scope(tuple('treated_'+k for k in TREATED_SCOPE),SOURCE);g.declare_reviewed_scope(('input_dilute','input_dilute_product','input_dilution_water'),SOURCE)
@@ -271,6 +271,7 @@ def treated_walkthrough(graph):
 def render_page():
     g = protocol_graph()
     plan = g.sequencing['treated_loading']
+    library = g.materials['treated_loading'].state
     contact = sr_pcr_reference(g.materials['treated_pcr_template'].state)
     return assemble_page(g, (
         head('BID-seq — RNA adduct and DNA readout'),
@@ -279,15 +280,18 @@ def render_page():
         'it can skip the complementary base, producing a deletion signal in the cDNA.</p>'
         '<p><a href="https://doi.org/10.1038/s41587-022-01505-w">Dai et al. (2022)</a> · '
         '<a href="01_bid_seq.html">Research note</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
             'cDNA insert and five-base random barcode windows. The treated library supports deletion calls. '
-            'The input library measures gene abundance.', 'extract_then_include'),),
+            'The input library measures gene abundance.', plan.read_uses['Read 1']),),
             'Illumina NovaSeq 6000, single-end. Each physical library has its own output. '
             'Study index acquisition and exact loaded primer remain unassigned.'),
         '<p>After deduplication, remove five-base random barcodes from read ends, discard processed '
         'reads shorter than 20 bases, and separate alignments by reference strand. Exact raw-cycle '
         'placement of the printed inline barcode remains unresolved.</p>',
+        panel(library.rows(), caption='Inferred amplified region from the treated cDNA. '
+              'The two copied random windows flank the insert. The 3′ adapter contributes the '
+              'ATCACG interval, whose position in the acquired read remains open.'),
         info('The defining study prints ATCACG in the 3′ adapter for both branches. The adapter order '
              'in step 11 of the <a href="https://doi.org/10.1038/s41596-023-00917-5">later '
              'BID-seq procedure</a> omits that interval. This page follows the defining study.'),

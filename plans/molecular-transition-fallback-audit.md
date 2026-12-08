@@ -8337,3 +8337,18 @@ two barcode regions in one complementary repeat. Keep reported read roles
 separate from run-specific acquisition and primer placement. The
 [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14540.tsv)
 records the individual sources, edits and open questions.
+
+### Checkpoint 14560 show how one retained molecule generates the readout
+
+For SMRTbell Express 2.0, place the closed template and consensus readout
+before the retained preparation. Show the opposed dA ends, their contacts
+with the adapter dT ends and the retained closed product. Keep the primer
+footprint conditional on the separate barcoded reference. Fold the full
+preparation and loading details and preserve physical material outcomes in
+the graph. Use the same first-reading check for the other native libraries
+in the [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14560.tsv).
+
+CaBagE remains in the queue. Its downstream native library route lacks an
+established sequence interval that would pass the visible-reaction gate.
+Revisit that interval from the cited library-preparation originals before
+signing off on a compact readout. Review Nextera XT in this checkpoint.

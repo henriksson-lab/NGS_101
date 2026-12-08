@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, Segment, annotation_rows, oligo, revcomp, strand_row
+from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
@@ -17,23 +17,12 @@ SOURCE = ('Commercial defining source: PacBio procedure <b>101-693-800 Version 0
           '“Preparing gDNA Libraries Using the SMRTbell Express Template Preparation Kit 2.0”; '
           '<a href="https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf">'
           'PacBio training PN 101-742-500 Version 01</a>, pp. 7 and 9.')
-SUMMARY = ("In the guide layout, the polymerase traverses a closed template and can read "
-           "both strands repeatedly. Consensus processing combines those passes. The "
-           "guide does not supply an observed pass count or read length. The opening "
-           "repaired insert gained its 3′ dA during end preparation, shown in the full "
-           "workflow. Hairpin ligation encloses those ends before the conditional "
-           "local primer contact is shown.")
 PRIMER_EVIDENCE = (
     '<a href="https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14">'
     'PacBio Express 2.0 multiplexed microbial training</a>, pp. 12–14.')
 SAMPLE_SETUP = (
     '<a href="https://www.pacb.com/wp-content/uploads/SMRT_Link_User_Guide_v600.pdf#page=9">'
     'PacBio SMRT Link v6 User Guide</a>, Sample Setup.')
-CAVEAT = ("PacBio's February 2019 training document identifies the Overhang Adapter v3 T overhang and A/T ligation. "
-          "INFERRED — the primer-annealing view uses the primer sequence PacBio prints in the Express 2.0 "
-          "barcoded-adapter training, where the named supplied primer is Sequencing Primer v4. "
-          "The large-insert guide names the same primer. Only its local complementary segment is projected "
-          "onto the unbarcoded adapter; the rest of the Overhang Adapter v3 hairpin remains schematic. " + PRIMER_EVIDENCE)
 
 INSERT = Construct([Segment("long genomic insert", "X" * 48, placeholder=True)],
                    name="long genomic insert of unassigned exact length")
@@ -50,15 +39,8 @@ FINAL_LIBRARY = Construct([
 if FINAL_LIBRARY.top() != SMRTBELL.pass_sequence:
     raise AssertionError("the drawn polymerase circuit must follow the closed dumbbell")
 
-SEQ_PRIMERS = ()
-SEQUENCING_ENDING = ("A proprietary PacBio sequencing primer anneals within either "
-                     "hairpin adapter; polymerase follows the derived closed circuit "
-                     "through both insert strands for repeated consensus passes.")
 SEQUENCING_UNAVAILABLE = ("The local primer-binding region is inferred from the shared v4 primer. "
                           "The complete Overhang Adapter v3 sequence and binding-site coordinates are unassigned.")
-FINAL_CAPTION = ("The ds insert plus two hairpins is one covalently closed path. ** marks "
-                 "the four sealed insert–adapter junctions; hairpin bases and drawn "
-                 "length are schematic placeholders, while the ligating T is source-reported.")
 OVERHANG_REMOVAL = (37, 15)
 DAMAGE_REPAIR = (37, 30)
 END_PREP_PROGRAM = ((20, 10), (65, 30))
@@ -99,33 +81,6 @@ def _annealed_rows():
     return (*dumbbell_rows(SMRTBELL), *region.rows())
 
 
-def final_rows():
-    return dumbbell_rows(SMRTBELL)
-
-
-def sections():
-    primer_path = [strand_row(FINAL_LIBRARY, "top",
-                              prefix="polymerase ---> 5'- ", suffix=" -3'"),
-                   *annotation_rows(FINAL_LIBRARY)]
-    return [
-        ("Remove single-stranded overhangs and repair damage",
-         [Row(chunks=[("sheared long duplex  -- overhang removal -->  repaired blunt duplex", None, False)])],
-         "DNA Prep Enzyme with diluted DNA Prep Additive and NAD: 37 °C for 15 min; DNA Damage Repair Mix v2: 37 °C for 30 min."),
-        ("End-repair and dA-tail", dA_tailed_scene(END_PREP).rows(),
-         "End Prep Mix: 20 °C for 10 min, then 65 °C for 30 min."),
-        ("Ligate Overhang Adapter v3 hairpins", dumbbell_rows(SMRTBELL),
-         "Overhang Adapter v3 is ligated for 60 min at 20 °C. PacBio training "
-         "PN 101-742-500 v01 pp. 7, 9 identifies the T overhang and A/T ligation; "
-         "the full hairpin sequence remains undisclosed."),
-        ("Purify SMRTbell templates", dumbbell_rows(SMRTBELL),
-         "0.45X AMPure PB beads (44 µL to the 97 µL ligation); optional BluePippin "
-         "size selection followed by 1X AMPure PB. Procedure 101-693-800 v01 has "
-         "no post-ligation nuclease step."),
-        ("Anneal sequencing primer and bind polymerase", primer_path,
-         "The proprietary primer site is present in each hairpin; the path shown is computed from the closed template."),
-    ]
-
-
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     dna = g.input("dna", "sheared long genomic DNA", MaterialKind.MOLECULAR,
@@ -152,7 +107,7 @@ def protocol_graph():
     end_view.note("top", "Schematic insert width; ligation-ready 5′ phosphorylation inferred.")
     tailed = g.product("tailed", "repaired dA-tailed long DNA",
                        MaterialKind.MOLECULAR, state=end_view, chemical_state=END_PREP)
-    g.react("end_prep", "End-repair and dA-tail the damage-repaired DNA",
+    g.react("end_prep", "End Prep adds a 3′ dA at each end of the repaired duplex",
             StepKind.END_REPAIR,
             ((repaired, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
     hairpins = g.input("hairpins", "Overhang Adapter v3 hairpins",
@@ -160,9 +115,9 @@ def protocol_graph():
                        source=SOURCE + " (T overhang known; body bases proprietary)")
     ligase = g.input("ligase", "SMRTbell ligase", MaterialKind.CATALYST)
     closed = g.product("closed", "closed SMRTbell molecules", MaterialKind.MOLECULAR,
-                       state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
+                       state=SMRTBELL, inferred=True,
                        source=SOURCE + " (hairpin bases proprietary)")
-    g.react("ligate", "Ligate a hairpin to each dA-tailed insert end",
+    g.react("ligate", "Two hairpins join both insert strands into a closed path",
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (closed,),
@@ -173,7 +128,7 @@ def protocol_graph():
                        MaterialKind.MOLECULAR,state=closed.state,inferred=True)
     backup = g.product("unbound", "Cleared 0.45× supernatant saved in another tube",
                        MaterialKind.MOLECULAR)
-    g.react("purify", "Bind library to 0.45× AMPure PB and save the cleared supernatant",
+    g.react("purify", "The library is recovered from the retained bead fraction",
             StepKind.CLEANUP, ((closed,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
             (pellet,backup),changes_molecule=False,
             source="Procedure 101-693-800 v01 p. 15 steps 4–7.")
@@ -210,7 +165,7 @@ def protocol_graph():
                      state=PRIMER_V4, inferred=True, source=PRIMER_EVIDENCE)
     annealed = g.product("annealed", "primer-annealed SMRTbell template", MaterialKind.LIBRARY,
                          state=_annealed_rows(), inferred=True, source=PRIMER_EVIDENCE)
-    g.react("anneal_primer", "INFERRED — local Sequencing Primer v4 binding region",
+    g.react("anneal_primer", "INFERRED — Sequencing Primer v4 anneals within a hairpin",
             StepKind.HYBRIDIZATION,
             ((retained, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
              (measured, InputRole.CONDITION)),

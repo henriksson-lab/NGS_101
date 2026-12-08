@@ -409,26 +409,38 @@ def render_page():
         ('rt_product', 'The RT primer contributes a barcode to the cDNA'),
         ('circle_product', 'The recovered single-stranded cDNA circularizes'),
         ('linearize_product', 'INFERRED — the circle opens 5′ of the Ø residue'),
-        ('pcr_product', 'INFERRED — PCR adds the sequencing arms'),
-        ('library', 'The selected library joins the barcoded pool'),
+        ('pcr_product', 'INFERRED — PCR completes the library arms and custom Read 1 site'),
     ):
         workflow.react(title, graph.materials[material].state.rows())
     return "\n".join((
         head("QTI-seq"), '<main class="wrap" data-protocol-complete="true"><h1>QTI-seq</h1>',
-        '<p><a href="01_qti-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<p>The selected cultured-cell preparation sequences RNA fragments protected by '
+        'ribosomes. Mapping the recovered footprints and assigning P-sites locates '
+        'translation initiation.</p>',
+        '<section id="sequencing-readout"><h2>Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', None, 'Ribosome-protected insert from the '
                                    'selected HEK293 QTI-seq library', 'include'),),
                         'Selected HiSeq 2000 archive run SRR1630828.'),
         diagram(plan.library, plan.primers,
-                caption='INFERRED — representative loaded duplex and Read 1 direction'),
-        info(f'Inferred primer registers predict two barcode bases before the footprint '
-             f'({prefixes}). In the first 2,048 deposited reads, no candidate prefix is '
-             'invariant. The barcode assignment and the handling of this 5′ prefix remain open.'),
-        info(READ_PROCESSING),
+                caption='INFERRED — the printed custom primer points toward the '
+                        'ribosome-protected insert in the representative duplex. '
+                        'The barcode member may contribute two bases before the insert.'),
+        '<p>None of the modeled two-base barcode prefixes was invariant in the '
+        'previously reviewed subset of this deposit. The acquisition mask and '
+        'processing of that 5′ interval remain open.</p>',
         sequencing_limitation(plan),
-        '<h2>From selected footprint RNA to the library pool</h2>',
+        '</section><h2>Retained molecular route</h2>',
+        '<p>Polyadenylation lets the barcoded RT primer copy the selected footprint. '
+        'Circularization and reopening at the abasic spacer bring the regions used '
+        'for PCR and sequencing into the retained arrangement. The amplified '
+        'product is recovered by size before barcoded samples are pooled.</p>',
         workflow_panel(workflow),
+        '<details><summary>Read trimming, P-site placement and archive evidence</summary>',
+        info(READ_PROCESSING),
+        info(f'Inferred primer registers predict two barcode bases before the footprint '
+             f'({prefixes}). The previous review examined the first 2,048 deposited reads '
+             'from the selected HEK293 control run.'),
+        '</details>',
         '<details><summary>Full footprint recovery and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
