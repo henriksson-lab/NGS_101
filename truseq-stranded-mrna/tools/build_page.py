@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as M
 import seqprimers as sp
-from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+from chemdraw import panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -17,23 +17,27 @@ OUT = HERE.parent / "truseq-stranded-mrna.html"
 
 
 def render() -> str:
-    graph = M.protocol_graph()
-    terminal, = graph.sequencing
-    compact = workflow_from_protocol_graph(graph, terminal, stop_steps={"recapture_polya"})
+    graph = M.protocol_graph().require_publishable()
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{M.TITLE}</h1>', info(M.SOURCE), info(M.SUMMARY),
+        f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        f'<div class="caveat">{M.CAVEAT}</div>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(M.READ_SPECS, M.SEQUENCING_ENDING),
+        panel(M.final_rows(), caption=M.FINAL_CAPTION),
         info(M.SEQUENCING_UNAVAILABLE),
-        '<h2>Library preparation</h2>',
-        '<p>The workflow starts from bead-enriched RNA after the second poly(A) capture.</p>',
-        workflow_panel(compact),
-        '<details><summary>Full workflow, including both captures and analytical branches</summary>',
-        protocol_graph_panels(graph, collapse_precursors=True),
-        AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
+        '<h2>From bead-enriched RNA to a strand-specific cDNA library</h2>',
+        info("The retained RNA after two poly(A) captures is fragmented and copied. "
+             "dUTP marks the second strand and suppresses its amplification. "
+             "The reference adapters carry the indexes at ligation, before selective PCR."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("first_polya_capture", "rna"),
+            ("marked", "selected"),
+            ("adapted", "clean_cdna_clean"),
+            ("amplified", "pcr_input"),
+        )),
+        '<details><summary>HS handling, CD adapter choice and strand-marking scope</summary>',
+        info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
     ))
 
 

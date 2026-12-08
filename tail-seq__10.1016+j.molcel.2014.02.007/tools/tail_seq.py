@@ -14,7 +14,6 @@ from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, 
 TITLE="TAIL-seq — poly(A)-tail length and terminal-base sequencing"
 NOTES="01_tail-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1016/j.molcel.2014.02.007">Chang et al., <i>Molecular Cell</i> (2014)</a>.'
-SUMMARY="A biotinylated 3-prime adapter preserves native RNA termini through partial RNase T1 digestion and capture; paired reads identify the transcript and traverse its complete poly(A) tail."
 SI="Chang et al. 2014 Supplemental Information (mmc1), Extended Experimental Procedures: 'Construction of TAIL-seq library' and 'Oligonucleotide sequences for TAIL-seq'"
 ARTICLE="Chang et al. 2014, Molecular Cell 53:1044-1052, Results (TAIL-seq features 1-8) and Experimental Procedures"
 CAVEAT=("Reaction order, reagents, every adapter and primer base and the 51 &times; 251 HiSeq 2500 run come from the article and its Supplemental Experimental Procedures (mmc1). "
@@ -92,9 +91,6 @@ SEQ_PRIMERS=(
 )
 READ_LENGTHS={"Read 1":51,"Read 2":251}
 FINAL_CAPTION="Read 1 identifies the gene-proximal fragment; read 2 reads the 15 degenerate bases, GTCAG, then terminal additions and the poly(A) tract from the native 3-prime end."
-SEQUENCING_INTRO=("HiSeq 2500, 51 &times; 251 paired-end with 20% PhiX and 1% spike-ins (mmc1). After the 15 degenerate bases and the "
-                  "5-nt delimiter, 231 read-2 cycles cover the insert from its 3′ end (article: '231 nt from the 3′ end'). "
-                  "Tail length is called from raw fluorescence because base calling is unreliable through long T stretches.")
 SHOW_READ_CONTENT=True
 
 
@@ -163,9 +159,15 @@ def _single_strand(construct):
 def protocol_graph():
     authority=SOURCE+" Reaction order, reagents and oligos: "+SI+"; run: "+ARTICLE+"."
     graph=ProtocolGraph(TITLE,authority=authority)
-    total=graph.input("total_rna","total RNA (TRIzol, RNeasy MinElute; >200 nt fraction)",MaterialKind.BIOLOGICAL,state=molecule("total RNA",(role("rRNA"),role("other RNA with native 3-prime ends"))),primary=True,source=ARTICLE)
+    total_view = Scene()
+    total_view.strand("rRNA", [role("rRNA")])
+    total_view.strand("other", [role("other RNA with native 3′ ends")])
+    total_view.blank("other")
+    total=graph.input("total_rna","total RNA (TRIzol, RNeasy MinElute; >200 nt fraction)",MaterialKind.BIOLOGICAL,
+                      state=total_view,primary=True,source=ARTICLE)
     ribozero=graph.input("ribozero","Ribo-Zero rRNA removal kit (Epicentre MRZH11124)",MaterialKind.SELECTION,source=SI)
-    native = NATIVE_FRAGMENT
+    upstream = role("upstream part of transcript")
+    native = (upstream, *NATIVE_FRAGMENT)
     native_view = Scene()
     native_view.strand("rna", native, mod3="OH", label="Selected native RNA 3′ end")
     native_view.ligation_end("rna", native[-1].name, kind="single-strand",
@@ -185,25 +187,36 @@ def protocol_graph():
     sealed = _rna_state(tagged_con)
     sealed.junction("rna", native[-1].name, "3′-adapter delimiter", "RNA–adapter bond")
     tagged=graph.product("tagged","biotin-adapter-tagged native RNA termini",MaterialKind.MOLECULAR,state=sealed)
-    graph.react("ligate_three_prime","Ligate the biotinylated 3-prime adapter",StepKind.LIGATION,((rna,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(tagged,),geometry=_three_prime_ligation(rna.state, adapter3.state),source=SI)
+    graph.react("ligate_three_prime","The biotinylated adapter joins the native RNA 3′ end",StepKind.LIGATION,
+                ((rna,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),
+                (tagged,),geometry=_three_prime_ligation(rna.state, adapter3.state),source=SI)
     rnase=graph.input("rnase_t1","RNase T1 at low concentration (Ambion AM2283; cleaves after G, sparing poly(A))",MaterialKind.CATALYST,source=SI)
-    fragments=graph.product("fragments","partially digested adapter-bearing terminal RNA fragments",MaterialKind.MOLECULAR,state=tagged.state)
-    graph.react("digest","Partially digest RNA with RNase T1",StepKind.DIGESTION,((tagged,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(fragments,),source=SI)
+    # Follow the same native 3′ end after a cut upstream of the retained fragment.
+    terminal_segments = tagged_con.segments[1:]
+    terminal_view = _rna_state(terminal_segments, label="Terminal fragment with its original 3′ adapter")
+    terminal_view.junction("rna", NATIVE_FRAGMENT[-1].name, "3′-adapter delimiter", "retained RNA–adapter bond")
+    fragments=graph.product("fragments","digest with tagged terminal and untagged RNA fragments",
+                            MaterialKind.MOLECULAR,state=terminal_view)
+    graph.react("digest","RNase T1 cuts upstream of the tagged terminal region",StepKind.DIGESTION,
+                ((tagged,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(fragments,),source=SI)
     beads=graph.input("streptavidin","streptavidin beads (Invitrogen 11206D)",MaterialKind.SELECTION,source=SI)
     captured=graph.product("captured","captured native-terminal RNA fragments",MaterialKind.MOLECULAR,state=fragments.state)
     rejected=graph.product("rejected","non-terminal RNA fragments",MaterialKind.WASTE)
-    graph.react("capture","Retain biotin-linked native terminal fragments",StepKind.AFFINITY_CAPTURE,((fragments,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,rejected),source=SI)
+    graph.react("capture","Streptavidin retains the tagged terminal fragment",StepKind.AFFINITY_CAPTURE,
+                ((fragments,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,rejected),source=SI)
     graph.discard(rejected,"lacks the biotinylated native 3-prime-end adapter")
     repair=graph.input("end_repair","polynucleotide kinase (Takara 2021B)",MaterialKind.CATALYST,source=SI)
-    phosphorylated=graph.product("phosphorylated","5-prime-phosphorylated captured RNA",MaterialKind.MOLECULAR,state=_rna_state(tagged_con, mod5="p"))
-    graph.react("repair","Phosphorylate the selected RNA with PNK",StepKind.PHOSPHORYLATION,((captured,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(phosphorylated,),source=SI)
+    phosphorylated=graph.product("phosphorylated","5-prime-phosphorylated captured RNA",MaterialKind.MOLECULAR,
+                                state=_rna_state(terminal_segments, mod5="p"))
+    graph.react("repair","PNK phosphorylates the new 5′ end",StepKind.PHOSPHORYLATION,
+                ((captured,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(phosphorylated,),source=SI)
     gel=graph.input("gel_selection","Gel selection, 500–1000 nt",MaterialKind.SELECTION,source=SI)
     selected_band=graph.product("selected_band","500–1000-nt PNK-treated RNA in the selected gel fraction",
                                 MaterialKind.MOLECULAR,state=phosphorylated.state)
     repaired=graph.product("repaired","Recovered 500–1000-nt PNK-treated RNA",
                            MaterialKind.MOLECULAR,state=selected_band.state)
     offsize=graph.product("offsize","RNA outside 500-1000 nt",MaterialKind.WASTE)
-    graph.react("size_select","Select the 500–1000-nt gel fraction",StepKind.SELECTION,
+    graph.react("size_select","The gel separates the retained 500–1000-nt fraction",StepKind.SELECTION,
                 ((phosphorylated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
                 (selected_band,offsize),changes_molecule=False,source=SI)
     spent_gel=graph.product("spent_selection_gel","Residual material after gel recovery",MaterialKind.WASTE)
@@ -214,10 +227,12 @@ def protocol_graph():
     graph.discard(offsize,"outside the 500-1000-nt gel window")
     adapter5=graph.input("five_prime_adapter","5′ RNA adapter",MaterialKind.ADAPTER,state=ADAPTER_5P_RNA,source=SI)
     ligase5=graph.input("five_prime_ligase","5′-adapter ligase (not named in the source)",MaterialKind.CATALYST)
-    selected = list(tagged_con)
-    dual_con=Construct([Segment("5′ adapter",ADAPTER_5P_RNA,"r1"),*tagged_con],name="two-adapter terminal RNA")
+    selected = list(repaired.state.strands["rna"].segs)
+    dual_con=Construct([Segment("5′ adapter",ADAPTER_5P_RNA,"r1"),*selected],name="two-adapter terminal RNA")
     dual=graph.product("dual_adapter","two-adapter terminal RNA",MaterialKind.MOLECULAR,state=_rna_state(dual_con))
-    graph.react("ligate_five_prime","Ligate the 5-prime RNA adapter",StepKind.LIGATION,((repaired,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(dual,),geometry=_five_prime_ligation(selected),source=SI)
+    graph.react("ligate_five_prime","The RNA 5′ adapter joins the phosphorylated fragment",StepKind.LIGATION,
+                ((repaired,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),
+                (dual,),geometry=_five_prime_ligation(selected),source=SI)
     rt_primer=graph.input("rt_primer","RT primer",MaterialKind.OLIGO,state=RT_PRIMER,source=SI)
     rt=graph.input("reverse_transcriptase","reverse transcriptase (Invitrogen 18080085; conditions not stated)",MaterialKind.CATALYST,source=SI)
     rt_input = _rna_state(dual_con)
@@ -227,16 +242,17 @@ def protocol_graph():
                           MaterialKind.MOLECULAR, state=rt_input)
     carried = graph.product("carried_rtp", "RT primer already in the annealed preparation",
                             MaterialKind.OLIGO, state=rt_primer.state)
-    graph.react("anneal_rtp", "Pair the RT primer at the 3′ adapter’s RTP site",
+    graph.react("anneal_rtp", "The RT primer pairs to the 3′ adapter",
                 StepKind.HYBRIDIZATION,
                 ((dual, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
                 (primed, carried), source=SI)
     first_copy, second_copy = pcr_first_copies()
     first_view = _single_strand(first_copy.template)
-    first_view.note("copy", "The original RNA template is independent; post-RT hybrid extent is unassigned.")
+    first_view.note("copy", "The original RNA template can persist. The post-RT hybrid extent is unassigned.")
     cdna=graph.product("cdna","TAIL-seq first-strand cDNA and possible retained RNA",MaterialKind.MOLECULAR,
                        state=first_view,chemical_state=first_copy.template)
-    graph.react("reverse_transcribe","Reverse-transcribe from the 3′-adapter RT primer",StepKind.REVERSE_TRANSCRIPTION,((primed,InputRole.TEMPLATE),(carried,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,),source=SI)
+    graph.react("reverse_transcribe","The selected RNA fragment is copied into first-strand cDNA",StepKind.REVERSE_TRANSCRIPTION,
+                ((primed,InputRole.TEMPLATE),(carried,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,),source=SI)
     fwd=graph.input("pcr_forward","PCR primer (forward)",MaterialKind.OLIGO,state=first_copy.primer,source=SI)
     rev=graph.input("pcr_reverse","PCR primer (reverse) 2, a representative of the nine indexed primers (per-sample member not stated)",MaterialKind.OLIGO,state=second_copy.primer,source=SI)
     pol=graph.input("pcr_polymerase","Phusion DNA polymerase (Thermo F-530L; cycles not stated)",MaterialKind.CATALYST,source=SI)
@@ -252,7 +268,7 @@ def protocol_graph():
     indexed_view = _single_strand(reverse_copy)
     indexed = graph.product("reverse_copy",reverse_copy.name,MaterialKind.MOLECULAR,
                             state=indexed_view,chemical_state=reverse_copy)
-    graph.react("pcr_second_copy","Within indexing PCR, extend the indexed reverse primer on the first copy",
+    graph.react("pcr_second_copy","The indexed reverse primer adds the sample index to its daughter strand",
                 StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(rev,InputRole.STRUCTURAL),
                 (pol,InputRole.CATALYST)),(indexed,),geometry=second_copy,source=SI)
     graph.annotate(DetailView(
@@ -272,7 +288,7 @@ def protocol_graph():
         MaterialKind.MOLECULAR, state=Scene.duplex(list(forward_daughter)),
         chemical_state=forward_daughter, inferred=True,
     )
-    graph.react("pcr_reciprocal_copy", "INFERRED — within indexing PCR, copy the indexed reverse strand",
+    graph.react("pcr_reciprocal_copy", "INFERRED — a reciprocal copy completes the indexed duplex",
                 StepKind.EXTENSION, ((indexed,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                 (pol,InputRole.CATALYST)), (indexed_duplex,), geometry=reciprocal, source=SI)
     graph.declare_reviewed_scope(("pcr_reciprocal_copy",), SI)
@@ -314,6 +330,7 @@ def protocol_graph():
     for stock in (phix, controls):
         strand, = stock.state.strands.values()
         mixture.strand(stock.id, strand.segs, label=stock.label)
+        mixture.blank(stock.id)
     library = graph.product("library", "TAIL-seq sequencing mixture with independent controls",
                             MaterialKind.LIBRARY, state=mixture, chemical_state=purified.state, source=controls_source)
     graph.react("pool_controls", "Combine the sample library with the prepared PhiX and poly(A) controls",

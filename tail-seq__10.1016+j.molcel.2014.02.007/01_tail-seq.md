@@ -66,8 +66,10 @@ the sample library at sequencing pool assembly. The diagram shows the
 sample molecule within that mixture. Read 1 (51 nt) identifies the transcript. Read 2 begins with the
 15 degenerate bases (deduplication with read-1 cycles 21–35), then `GTCAG`. The article's
 "231 nt from the 3′ end" equals 251 cycles minus those 20 adapter bases (🟡 arithmetic).
-Tail length is called from relative T fluorescence with a Gaussian-mixture HMM, because
-base calls are unreliable through long T stretches.
+The supplemental processing section accepts a base-call estimate below 8 nt
+and uses normalized T fluorescence with a Gaussian-mixture HMM for longer
+tails. The main article excludes tails below 8 nt from its reported poly(A)
+analysis. The available cycles cap the measured span at the native RNA end.
 
 ## Open questions
 
@@ -98,6 +100,12 @@ The current workflow derives two initial extensions within the Phusion PCR.
 The forward primer contacts the first-strand cDNA, and the representative indexed
 reverse primer contacts that first PCR copy. Each extension shows its own
 single-stranded template. The continuation of the PCR starts from the indexed
-strand shown by the second extension. Subsequent duplex occupancy remains unresolved.
+strand shown by the second extension. Its reciprocal copy supplies the checked
+inward-facing primer sites for this representative product. The cycle count and
+study sample’s selected index remain unassigned.
 
-The 5′ ligation view retains the 3′ adapter and its blocked terminus from the earlier ligation. The RTP contact is checked directly against the printed 3′ adapter interval of that same dual-adapter RNA. The first PCR contact follows cDNA copying.
+The digestion view follows one upstream cut and retains the original native
+RNA–adapter junction. The 5′ ligation view carries that end and the blocked
+adapter terminus from the earlier selection. The RTP contact is checked directly
+against the printed 3′ adapter interval of that same dual-adapter RNA. The first
+PCR contact follows cDNA copying.

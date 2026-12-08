@@ -22,7 +22,7 @@ ADAPTER_F=il.TRUSEQ_READ1
 ADAPTER_R=il.NEBNEXT_ARM_READ2
 INITIAL=('C','5mC','5hmC','5fC','5caC')
 PROTECTED=('5mC','5mC','5hmC','5fC','5caC')
-CONVERTED=('5mC','5mC','unassigned bisulfite derivative of5hmC','U','5caU')
+CONVERTED=('5mC','5mC','unassigned bisulfite derivative of 5hmC','U','5caU')
 REPORTED=('C','C','C','T','T')
 @dataclass(frozen=True)
 class CpGState:
@@ -243,34 +243,48 @@ def protocol_graph():
  return g.require_publishable()
 
 def render_page():
- from page import head,info
- from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
- from protocol_views import assemble_page,WorkflowSection
- g=protocol_graph()
- workflow = workflow_from_protocol_graph(g, "loaded_library", stop_steps={"adapter_cleanup"})
- return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{TITLE}</h1>',f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',info(SOURCE),
-  '<h2>Sequencing readout</h2>',
-  sp.read_spec_table(READ_SPECS, "The associated manuscript reports HiSeq 2500 single-end "
-                     "60- or 76-base reads. Exact acquisition settings and historical primer "
-                     "placement remain unassigned."),
-  '<p>Both 5fC and 5caC contribute to the CpG T call after bisulfite treatment and amplification. '
-  'Incomplete protection and conversion contribute background.</p>',
-  info(CAVEAT),
-  '<h2>Library preparation</h2>',
-  '<p>The view starts with the retained adapter-ligated genomic DNA. Two rounds of M.SssI '
-  'protect ordinary CpG cytosines before bisulfite treatment. Five-cycle preamplification '
-  'precedes qPCR-guided final amplification.</p>',
-  workflow_panel(workflow, cls="long"),
-  '<details><summary>Full preparation, calibration and material outcomes</summary>',
-  WorkflowSection('Full preparation and molecular validation'),'</details>',
-  '<details><summary>Methylated adapter orders and primer reference</summary>',
-  '<seq>'+''.join(oligos())+'</seq>',
-  panel(adapter_scene().rows(),caption='Printed methylated custom Y-adapter pair: twelve-base common core, 3′ dT, forward terminal phosphorothioate and reverse 5′ phosphate. The per-position 5mC map and occupied genomic junction remain unassigned.'),
-  info("INFERRED — the documented NEB Set 1 example uses a modern E7335 primer table. The "
-       "two first-copy panels derive compatible binding from the printed methylated adapters "
-       "and inferred junction dA. The vendor reference reports a terminal phosphorothioate bond "
-       "in each primer. The historical primer version and sample assignment remain open."),
-  '</details></div>'))
+ from page import head, info, table
+ from chemdraw import panel, protocol_graph_panels
+ from protocol_views import assemble_page
+
+ graph = protocol_graph()
+ final = graph.materials["loaded_library"].state
+ base_rows = zip(INITIAL, PROTECTED, CONVERTED, REPORTED)
+ return assemble_page(graph, (
+     head(TITLE), '<div class="wrap" data-protocol-complete="true">',
+     f'<h1>{TITLE}</h1>', info(SOURCE),
+     f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+     '<h2>Sequencing readout</h2>',
+     sp.read_spec_table(READ_SPECS, "The associated manuscript reports 60- or 76-base "
+                        "single-end reads on HiSeq 2500."),
+     table(("Starting CpG base", "After protection", "Physical product after bisulfite",
+            "Expected call"), base_rows),
+     panel(final.rows(), cls="long", caption=FINAL_CAPTION),
+     '<p>A T call combines the 5fC and 5caC signal at CpG sites. Incomplete '
+     'protection can also leave background T calls. The vendor primer example '
+     'does not identify the study’s index member or acquired index cycles.</p>',
+     '<h2>From the protected CpG to the indexed library</h2>',
+     '<p>Custom methylated adapters are present before the two protection rounds. '
+     'M.SssI methylates ordinary CpG cytosines. Bisulfite leaves the distinct '
+     'physical products shown above. Five-cycle preamplification precedes '
+     'qPCR-guided final amplification.</p>',
+     protocol_graph_panels(
+         graph, collapse_precursors=True,
+         first_view=(("ligated", "repaired"),
+                     ("round1_initial", "adapter_cleanup_dna"),
+                     ("round2_initial", "round1_purify_dna"),
+                     ("converted", "round2_purify_dna"),
+                     ("preamplified", "second_pcr_copy"),
+                     ("amplified", "retained_preamp")),
+     ),
+     '<details><summary>Native source limits, methylated adapter orders and primer reference</summary>',
+     info(CAVEAT), '<seq>', *oligos(), '</seq>',
+     panel(adapter_scene().rows(),
+           caption="Printed methylated adapter pair with a twelve-base paired core and 3′ dT."),
+     info("The modern E7335 example supplies a conditional primer contact. "
+          "The historical orders and native occupied contacts remain unresolved."),
+     '</details></div>',
+ ))
 
 
 def selftest():

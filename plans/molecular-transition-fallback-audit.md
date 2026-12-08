@@ -8008,3 +8008,19 @@ conversion product, the meaning of the base calls and the vendor's
 run-dependent acquisition examples. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14140.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14160 distinguish instrument cycles from the usable read span
+
+Keep total acquisition, fixed adapter bases and usable biological
+sequence in the readout when they differ. TAIL-seq now follows the
+native RNA end through 3′ adapter capture and sequencing. The open
+view shows one upstream digestion event and the indexed duplex.
+Read 2 has 251 cycles, with up to 231 for the native RNA end after
+the adapter prefix. The fluorescence tail estimate and the reported
+short-tail analysis cutoff have separate labels.
+
+Use the same distinction for run-specific trimming and orientation.
+An instrument recommendation, an observed protocol variant and an
+inferred compatibility diagram each need their own scope. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14160.tsv)
+records the ten pages and their remaining evidence limits.

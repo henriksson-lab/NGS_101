@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import nextera as nx
 import scths as S
 import seqprimers as sp
-from chemdraw import annotation_rows, oligo, panel, strand_row, protocol_graph_panels
+from chemdraw import annotation_rows, duplex_rows, oligo, panel, strand_row, protocol_graph_panels
 from protocol_views import PrimerBindingSection
 from page import head, info
 
@@ -52,30 +52,43 @@ def construction() -> str:
        caption="Final single-end library. Each molecule contains one original r5-tagged insertion and one downstream s7 cut.")}'''
 
 
-def main() -> None:
+def render() -> str:
     graph = S.protocol_graph()
     plan = graph.sequencing["sequencing_pool"]
-    page = "\n".join([head("scTHS-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+    return "\n".join([head("scTHS-seq library chemistry"), '<main class="wrap" data-protocol-complete="true">',
         '<h1>scTHS-seq &mdash; T7-amplified single-cell accessibility</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/nbt.4038">Lake et al., <i>Nature Biotechnology</i> (2018)</a>.'),
-        '<h2>Sequencing readout</h2>',
-        info("Read 1 reports genomic sequence. The long Index 2 read covers i5, the "
-             "connector, the r5 cell barcode and three s5 bases. The separate MiSeq "
-             "validation used 50/32/32 cycles for Read 1, Index 1 and Index 2."),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The HiSeq 2500 uses one 50-base genomic read from the original '
+        'insertion side. The two index reads carry the i5, i7 and r5 fields '
+        'used together to identify a nucleus. The 32-cycle Index 2 crosses '
+        'i5, the connector, the r5 barcode and three s5 bases.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               plan.read_uses, plan.acquired_roles),
-        '<details><summary>Final library and HiSeq 2500 primer sites</summary>',
+        panel(duplex_rows(plan.library, label="representative indexed duplex"), cls="long",
+              caption="One original r5-tagged insertion and one downstream s7 cut."),
+        '<h2>From the first accessible-site insertion to the library</h2>',
+        '<p>The first tagmentation adds the T7 promoter and r5 barcode. '
+        'Each second-round well receives 100 nuclei. Gap filling enables '
+        'T7 transcription from each insertion end. '
+        'The connector restores double-stranded DNA and preserves the '
+        'first end when s7-only tagmentation creates the second one.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("first_tagged", "nuclei"), ("gap_filled", "sorted_tagged"),
+            ("ivt_rna", "gap_filled"), ("cdna", "recovered_ivt_rna"),
+            ("second_tagged", "rna_depleted"), ("library", "second_gap_filled"),
+            ("size_selected_pool", "pooled_qpcr_library"),
+        )),
+        '<details><summary>Oligo orders, HiSeq primer contacts and MiSeq validation</summary>',
         PrimerBindingSection("sequencing_pool", "Primer binding", "HiSeq 2500 primer positions",
                              show_read_content=False).render(graph),
-        '</details>',
-        '<h2>From the first accessible-site insertion to the library</h2>',
-        info("The first tagmentation adds the T7 promoter and r5 cell barcode. Gap filling "
-             "makes the promoter double-stranded before the workflow shown here begins."),
-        protocol_graph_panels(graph, cls="long",
-                              first_view=(("sequencing_pool", "gap_filled"),)),
-        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
-        '</div>'])
-    OUT.write_text(page, encoding="utf-8")
+        '<p>The separate MiSeq validation used 50/32/32 cycles for Read 1, '
+        'Index 1 and Index 2.</p>',
+        oligos(), '</details></main>'])
+
+
+def main() -> None:
+    OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

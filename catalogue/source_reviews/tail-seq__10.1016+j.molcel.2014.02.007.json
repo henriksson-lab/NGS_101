@@ -266,6 +266,22 @@
         "Actual sample index, cycle count, and distribution of physical PCR products remain unassigned."
       ],
       "verification": "Eight cached checks and one empty-source check passed, with one expected empty-source group skip. The page builds, pairing passes, and the graph verifies both selected PCR contacts."
+    },
+    {
+      "round": "14160",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native mammalian terminal RNA and separation of sequencing from tail calling.",
+      "documents": 3,
+      "locations": "Defining article Results TAIL-seq features and tail-length range, Elsevier mmc1 Extended Experimental Procedures pp. 6, 10–11 and oligos pp. 14–15, GEO GSM1242324 sample and processing record.",
+      "findings": "Put the sample duplex and paired readout first. Follow RNase T1 cleavage upstream of the retained native terminus and its adapter. Distinguish total Read 2 cycles from available insert cycles and base-call preprocessing from longer-tail fluorescence estimates. Draw the calibration stocks separately.",
+      "deferred": [
+        "Actual index acquisition and selected reverse oligo per sample",
+        "Loaded sequencing primer identities and historical run recipe outside the printed paired cycles",
+        "Exact upstream RNase T1 cut for any sampled RNA"
+      ],
+      "oligo_scraper": "Ran on the full local defining bundle and checked the relevant source sections.",
+      "verification": "Eleven native tests, five source oligo checks, no scoped chemistry contradictions and closed assembled readout."
     }
   ],
   "checkpoint_6060_acquisition_check": {

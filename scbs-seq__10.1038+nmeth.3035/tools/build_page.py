@@ -29,9 +29,13 @@ def preamble() -> str:
 <p><info>Protocol: <a href="https://doi.org/10.1038/nmeth.3035">Smallwood et al.,
 <i>Nature Methods</i> (2014)</a>. Bisulfite conversion comes first; two random-primer
 handles are then added without ligation.</info></p>
-<p><info>The indexed arm is the eight-base iPCRTag design cited by the paper and printed
-in Quail et al. 2012 Supplementary Table&nbsp;1. This is the obsolete paired-end layout,
-not a modern TruSeq dual-index library.</info></p>
+<p><a href="01_scbs-seq.html">Research notes</a></p>
+"""
+
+
+def source_scope() -> str:
+    return """<p><info>The indexed arm is the eight-base iPCRTag design cited by the paper and printed
+in Quail et al. 2012 Supplementary Table&nbsp;1. This is the historical single-index paired-end layout.</info></p>
 <p><info>The diagram models Smallwood's 2014 N9 primers and streptavidin capture.
 Clark et al. 2017, <i>Nature Protocols</i>, Development of the protocol and Table&nbsp;2,
 describes a later N6/SPRI optimization; its 48-index table does not assign an index
@@ -42,7 +46,6 @@ shown as a variable family member.</info></p>
 PE1.0 and the indexed iPCRTag primers. Smallwood's own PE1.0 listing omits that
 modification, so the plain bases below follow the defining article.</info></p>
 """
-
 
 def oligos() -> str:
     pe1 = [seg("P5", il.P5, "p5"),
@@ -97,16 +100,12 @@ extends through the captured strand, putting a different handle on the other end
 {drawing}"""
 
 
-def final_library() -> str:
-    lib = S.final_library()
+def final_library(lib) -> str:
     sc = Scene.duplex(list(lib))
     drawing = panel([*sc.rows(), *annotation_rows(lib)],
                     caption="Final single-index paired-end library using the historical "
                     "eight-base iPCRTag arm.")
-    return f"""<h3>(4) Indexed PCR on the beads</h3>
-<p><info>PE1.0 adds the P5 / Read&nbsp;1 end. The indexed iPCRTag primer adds the
-single-cell sample index and P7 end.</info></p>
-{drawing}"""
+    return drawing
 
 
 def sequencing(graph) -> str:
@@ -115,7 +114,7 @@ def sequencing(graph) -> str:
     endpoint, = graph.sequencing
     primer_table = PrimerBindingSection(
         endpoint, "Primer binding", "Primer binding",
-        intro_html="The dedicated Quail iPCRTag primer has one eight-base i7 index footprint. "
+        show_read_content=False, intro_html="The dedicated Quail iPCRTag primer has one eight-base i7 index footprint. "
                    "The library has no i5 index.",
     ).render(graph)
     return (
@@ -140,16 +139,28 @@ def sequencing(graph) -> str:
 def main() -> None:
     graph = S.protocol_graph()
     first_copy, second_copy = S.initial_pcr_copies()
-    html = "\n".join([head("scBS-seq library chemistry"), preamble(), sequencing(graph),
-                      "<h2>Library preparation</h2>", protocol_graph_panels(graph, cls="long"),
-                      "<details><summary>Oligo orders and supporting molecular views</summary>",
-                      oligos(),
-                      panel(first_copy.rows(),
-                            caption="PE1.0 binds the copied oligo1 handle."),
-                      panel(second_copy.rows(),
-                            caption="The example iPCRTag binds the copied oligo2 handle."),
-                      step_bisulfite(), step_oligo1(),
-                      step_oligo2(), final_library(), "</details></div>"])
+    plan = graph.sequencing["sequencing_pool"]
+    html = "\n".join((
+        head("scBS-seq library chemistry"), preamble(), sequencing(graph),
+        final_library(plan.library),
+        '<h2>From the converted genome to the indexed 2014 library</h2>',
+        '<p>Bisulfite conversion precedes handle addition. A biotinylated N9 '
+        'primer copies the converted strand. After capture, the second N9 '
+        'primer supplies the opposite handle, and PE1.0 and iPCRTag complete '
+        'the library. The random priming tracts are trimmed during analysis.</p>',
+        protocol_graph_panels(
+            graph, cls="long", collapse_precursors=True,
+            first_view=(("oligo1_products", "converted_dna"),
+                        ("captured_products", "purified_oligo1_products"),
+                        ("dual_handle_products", "tris_wash_retained"),
+                        ("amplified_library", "dual_handle_products")),
+        ),
+        '<details><summary>Historical iPCRTag evidence, source variants and molecular references</summary>',
+        source_scope(), oligos(),
+        panel(first_copy.rows(), caption="PE1.0 binds the copied oligo1 handle."),
+        panel(second_copy.rows(), caption="The example iPCRTag binds the copied oligo2 handle."),
+        step_bisulfite(), step_oligo1(), step_oligo2(), '</details></div>',
+    ))
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     OUT.write_text(html, encoding="utf-8")

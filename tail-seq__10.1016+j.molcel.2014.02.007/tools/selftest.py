@@ -20,4 +20,15 @@ if have(c,geo,label="GEO protocol transcription"):
     c("modelled read 1 is 51 nt",M.READ_LENGTHS["Read 1"],51)
     c("GEO order: Ribo-zero, 3′ adapter, RNase T1, streptavidin, PNK, 500-1000 nt gel, 5′ adapter, RT, PCR",
       "depleted of rRNA by using Ribo-zero kit (Epicentre, MRZH11124), ligated to 3′ adapter and partially digested by RNase T1" in t and "gel purified in the range of 500 – 1000 nucleotides. The purified RNAs were ligated to 5′ adapter" in t,True)
+graph = M.protocol_graph()
+tagged = graph.materials["tagged"].state.strands["rna"]
+terminal = graph.materials["captured"].state.strands["rna"]
+dual = graph.materials["dual_adapter"].state.strands["rna"]
+c("terminal selection leaves the original downstream RNA–adapter connection",
+  terminal.segs, tagged.segs[1:])
+c("5′ ligation retains the captured native terminus and its blocked adapter",
+  (dual.segs[1:], dual.mod3), (terminal.segs, "ddC"))
+c("sequencing draws the control stocks outside the sample duplex",
+  [key if kind == "strand" else kind for kind, key in graph.materials["library"].state.order],
+  ["top", "bottom", "blank", "phix_library", "blank", "poly_a_controls"])
 c.report()

@@ -9,10 +9,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import tail_seq as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import PrimerBindingSection, assemble_page
 
 OUT = HERE.parent / "tail-seq.html"
 
@@ -23,28 +23,38 @@ def render() -> str:
     plan = graph.sequencing[terminal]
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{M.TITLE}</h1>', info(M.SOURCE), info(M.SUMMARY),
-        f'<p><a href="#sequencing-readout">Sequencing readout</a> · '
-        f'<a href="{M.NOTES}">Research notes</a></p>',
+        f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
-        info(M.SEQUENCING_INTRO), info(plan.limitation),
-        '<p>The displayed sequencing-primer sites are derived from the printed '
-        '5′-adapter and RT-primer sequences.</p>',
-        '<h2>Library preparation</h2>',
-        '<p>The first view opens with bead-captured native RNA termini. The 3′ adapter '
-        'was ligated before partial RNase T1 digestion. Its biotin enables capture '
-        'and its degenerate tract and delimiter enter Read 2.</p>',
-        protocol_graph_panels(graph, first_view=((terminal, "captured"),)),
-        '<details><summary>Full oligo orders and supporting primer placement</summary>',
-        info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW,
-        '<seq>', *oligo_rows(M.oligos()), '</seq>',
-        sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
-                   unassigned_roles=plan.unassigned_roles, show_read_content=False,
-                   intro=M.FINAL_CAPTION),
+        panel(duplex_rows(plan.library, label="sample library duplex"), cls="long",
+              caption=M.FINAL_CAPTION),
+        '<p>HiSeq 2500 acquires 51 and 251 cycles. The 15 degenerate bases and '
+        'the five-base delimiter leave up to 231 Read 2 cycles for the native RNA end. '
+        'The authors accepted initial base-call estimates below 8 nt during processing. '
+        'They estimated longer poly(A) tracts from normalized T fluorescence and excluded '
+        'tails below 8 nt from the reported poly(A) analysis.</p>',
+        '<p>The read positions are inferred from the printed adapters and RT primer. '
+        'The widths of the variable regions are schematic.</p>',
+        '<h2>From the native RNA end to an indexed duplex</h2>',
+        '<p>The biotinylated adapter marks the native 3′ end before digestion. '
+        'After capture and size selection, the RNA 5′ adapter supplies the other PCR contact. '
+        'The 3′ adapter carries the RT primer site and the sequence used to locate the start of the RNA end in Read 2.</p>',
+        protocol_graph_panels(graph, first_view=(
+            ("captured", "rna"),
+            ("primed_rna", "repaired"),
+            ("indexed_duplex", "forward_copy"),
+        )),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Derived sequencing-primer placements and index limits</summary>',
+        PrimerBindingSection(terminal, "Read 1 and Read 2 contacts",
+                             "Primer placement on the sample library", show_read_content=False),
+        '</details>',
+        '<details><summary>Adapter and primer orders</summary>',
+        info(M.CAVEAT), '<seq>', *oligo_rows(M.oligos()), '</seq>',
         '</details></div>',
-    ))
+    ), collapse_detail_views=True)
 
 
 if __name__ == "__main__":

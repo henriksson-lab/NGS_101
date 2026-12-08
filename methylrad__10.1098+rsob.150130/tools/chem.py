@@ -380,17 +380,22 @@ PAGE_FILE = 'methylrad.html'
 def render_page():
     from page import head, info, caveat, table
     import seqprimers as sp
-    from chemdraw import panel, protocol_graph_panels
+    from chemdraw import duplex_rows, panel, protocol_graph_panels
     from protocol_views import assemble_page
     from chemistry_validation import check_graph, Status
     g = protocol_graph()
     g.require_publishable()
-    intro = '<div class="wrap" data-protocol-complete="true"><h1>MethylRAD</h1><p>Enrich short methylation-dependent FspEI tags, ligate adapters and add sample indexes by PCR.</p>'
-    intro += info('Source: <a href="https://doi.org/10.1098/rsob.150130">Wang et al., Open Biology (2015)</a>, overview §2.1, Figure1, Methods §§5.1–5.3 and published Supplementary TableS5. This page selects the standard NNNN-adapter preparation from extracted Col-0 genomic DNA. The selective RTR branch is separate.')
-    intro += caveat('This is a source-qualified preparation with known adapter components. Occupied genomic substrates, cleavage distributions, terminal phosphorylation, sealed ligation/PCR products, sample-index assignments and complete sequencing-primer landings remain unassembled in the physical graph. Conditional copied-end references below are explicitly labelled. The workflow records these limits; it does not establish complete reaction validation or confirmed missing disclosure.')
-    intro += caveat('Published polarity discrepancy: overview §2.1 says four-base 5′ overhangs; Figure 1 caption says four-base 3′ overhangs. The selected digest diagram follows §2.1 and the <a href="' + FSPEI_SOURCE + '">NEB FspEI cut specification</a>. The cited <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/">Cohen-Karni enzyme characterization</a> also supports the staggered family cut offsets. Table S5 places the compatible NNNN at the antisense 5′ end. Actual fragment sequences and ligation occupancy remain open.')
-    intro += caveat('INFERRED — the workflow and primer views include a conditional 32-nt symmetrically methylated tag with different adapters at its ends. Genomic bases, occupied junctions, complete end chemistry and sample-index values remain unassigned. Known primer footprints validate only this reference; they do not complete the physical reaction graph.')
+    intro = (
+        '<div class="wrap" data-protocol-complete="true"><h1>MethylRAD</h1>'
+        + info('Source: <a href="https://doi.org/10.1098/rsob.150130">Wang et al., '
+               'Open Biology (2015)</a>, overview §2.1, Figure 1, Methods §§5.1–5.3 '
+               'and Supplementary Table S5.')
+        + '<p>Standard NNNN-adapter preparation from Arabidopsis thaliana Col-0 aerial tissue.</p>'
+        + '<p><a href="01_methylrad.html">Research notes</a></p>'
+    )
     plan = g.sequencing['library']
+    library = g.materials["library"].state
+    unpaired = tuple(part.name + "'" for part in library if part.is_role_token())
     readout = sp.read_spec_table((
         sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                      'FspEI tag. ' + plan.read_uses['Read 1'], 'include'),
@@ -404,21 +409,43 @@ def render_page():
         ('P3', '<code>'+P3+'</code>', 'Second-PCR forward primer; retains the P1 footprint and contributes the P5 extension.'),
         ('Index primer','<code>'+INDEX_ORDER+'</code>','P7 + six selected sample-index bases + the source Read2 binding tail. XXXXXX is a selected member, not an N-mixed oligo or UMI.')))
     references += panel(reference_scene('pcr1').rows(), caption='INFERRED — conditional first-PCR duplex')
-    references += panel(reference_scene('indexed').rows(), caption='INFERRED — conditional indexed duplex')
     references += '<h2>Source adapter components</h2>'
     references += panel(adapter_scene(1).rows(), caption='Standard Adap-1: source orderings and terminal paired core')
     references += panel(adapter_scene(2).rows(), caption='Standard Adap-2: source orderings and terminal paired core')
     references += info('AminoC6 is a physical3′ amine block. NNNN is the degenerate cohesive synthesis pattern, not a UMI. No5′ phosphate or sealed genomic junction is added by assumption. The index primer contains six unassigned sample-index positions.')
     claims = check_graph(g)
     references += '<h2>Validation scope</h2>' + table(('Molecular claim', 'Count'), tuple((status.value, str(sum(c.status == status for c in claims))) for status in Status))
-    return assemble_page(g, [head('MethylRAD'), intro, AnnotationSlot.INTRO,
-        '<h2>Read layout</h2>', readout,
-        '<h2>From the retained FspEI digest to the sequenced library</h2>',
-        protocol_graph_panels(g, collapse_precursors=True,
-                              first_view=(('library', 'digest_qc_remainder'),)),
+    return assemble_page(g, (
+        head('MethylRAD'), intro,
+        '<h2>Sequencing readout</h2>', readout,
+        panel(duplex_rows(library, label="indexed library", unpaired=unpaired), cls="long",
+              caption="INFERRED — indexed reference for a 32-base tag with unlike adapters"),
+        '<p>The 36-base single read covers a restriction tag. The analysis '
+        'trims adapter sequence and two bases from each tag end before mapping. '
+        'The tag signals an FspEI-compatible modified site in the sampled DNA.</p>',
+        '<h2>From the symmetrical FspEI tag to the indexed library</h2>',
+        '<p>The selected cut class has four-base 5′ overhangs as in overview '
+        '§2.1; the Figure 1 caption instead calls them 3′ overhangs. Degenerate '
+        'adapter ends can contact the genomic overhangs. Amplification and '
+        'gel selection retain a target tag class before the indexing PCR.</p>',
+        protocol_graph_panels(
+            g, collapse_precursors=True,
+            first_view=(("digest_product", "dna_allocation_selected"),
+                        ("ligate_product", "digest_qc_remainder"),
+                        ("pcr1_product", "pcr1_allocation_selected"),
+                        ("gel_retained", "gel_loading_selected"),
+                        ("index_pcr_product", "index_template_selected")),
+        ),
         '<details><summary>Conditional contacts, adapter orders and validation scope</summary>',
-        AnnotationSlot.AFTER_WORKFLOW, references, '</details>',
-        '<p><a href="01_methylrad.html">Research note and source differences</a></p></div>'])
+        caveat("The full occupied genomic substrates, sealed junctions and exact "
+               "primer sites remain unassigned. The selective RTR branch is separate. "
+               "The primer references illustrate the compatible class."),
+        info('The <a href="' + FSPEI_SOURCE + '">FspEI cut specification</a> and '
+             'the cited <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/">enzyme '
+             'characterization</a> support the staggered cut model. Table S5 places '
+             'the degenerate adapter end on the antisense 5′ side.'),
+        AnnotationSlot.INTRO, AnnotationSlot.AFTER_WORKFLOW, references, '</details></div>',
+    ), collapse_detail_views=True)
 
 if __name__ == '__main__':
     selftest()
