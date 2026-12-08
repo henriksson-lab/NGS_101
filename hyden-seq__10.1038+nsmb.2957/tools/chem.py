@@ -33,7 +33,11 @@ SEQUENCING_ENDING = (
     'The 15-base cutoff applies after trimming. Read 5′ ends report captured DNA downstream of hydrolysis, '
     'and the computational count shift places the inferred rNMP one base upstream.'
 )
-READ_SPECS=(sp.read_spec('Read 1',50,'captured downstream DNA5-prime boundary','include'),sp.read_spec('Read 2',50,'opposite fragment/priming end','include'),sp.read_spec('Index 1 (i7)','unassigned','ARC84molecular six-base example ACATCG; acquiredmaskunassigned','undetermined'))
+READ_SPECS = (
+    sp.read_spec('Read 1', 50, 'Captured DNA 5′ boundary downstream of hydrolysis', 'include'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'ARC84 carries the six-base index ACATCG', 'undetermined'),
+    sp.read_spec('Read 2', 50, 'Opposite fragment end defined by random priming', 'include'),
+)
 def end_state(label,*,rna=False):
  sc=Scene();sc.strand('dna',[role('genomic DNA fragment; end position unassigned')],label=label)
  if rna:sc.strand('rna',[role('possible RNA carryover/hydrolysis fragments; fate quantified neither here nor by DNA diagram')],label='separate RNA material')
@@ -169,23 +173,40 @@ def protocol_graph():
 ADDITIONAL_REVIEWED_SCOPE=('retained_adapter','synthesis_nucleotides','kapa_stock','kapa_nucleotides','kapa_buffer','kapa_components','own_pool_aliquot_selected','own_pool_aliquot_remaining','own_pool_aliquot','other_library_stocks','other_pool_aliquots_selected','other_pool_aliquots_remaining','other_pool_aliquots','sequencing_pool','library_pool','loading_selected','loading_remaining','loading')
 
 def render_page():
- from chemdraw import protocol_graph_panels
+ from chemdraw import duplex_rows, protocol_graph_panels
 
  g=protocol_graph().require_publishable()
- return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>HydEn-seq</h1>',info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
- '<h2>Sequencing readout</h2>',
+ library = g.sequencing["loaded_library"].library
+ unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+ return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>HydEn-seq</h1>',info(SOURCE),
+ '<p>This view of the original assay follows genomic DNA from wild-type yeast. The paper '
+ 'uses WT.1 to map coverage of endogenous mitochondrial DNA.</p>',
+ '<p class="research-notes"><a href="'+NOTES+'">Research notes</a></p>',
+ '<h2 id="sequencing-readout">Sequencing readout</h2>',
  sp.read_spec_table(READ_SPECS, "The associated manuscript reports HiSeq 2500 paired-end 50-base reads. "
-                    "The 15-base cutoff applies after trimming. The analysis shifts aligned end "
-                    "counts one base upstream to infer the hydrolyzed rNMP."),
- '<h2>Library preparation</h2>',
- '<p>The view starts with the phosphorylated DNA before ARC140 capture. Alkaline hydrolysis '
- 'exposes 5′ hydroxyls, and 3′-phosphatase-minus T4 PNK installs 5′ phosphate while retaining '
- 'the hydrolysis-associated 3′ phosphate class.</p>',
- protocol_graph_panels(g, first_view=(("loaded_library", "heat2_product"),)),
- '<details><summary>Second-strand adapter and source oligos</summary>',
+                    "The 15-base cutoff applies after trimming. The 5′ DNA boundary can reflect a "
+                    "hydrolyzed rNMP, native end or other background. The analysis shifts counts "
+                    "one base upstream to infer an rNMP position."),
+ panel(duplex_rows(library, label="library", unpaired=unpaired),
+       caption="Inferred ARC84 indexed duplex. The example index is a source primer member, "
+               "with sample assignment open."),
+ '<p>The Methods name ARC79 where Supplementary Table 1 prints ARC78. '
+ 'This diagram uses the unambiguous ARC84 member.</p>',
+ '<h2>How a genomic DNA 5′ end becomes a sequencing boundary</h2>',
+ '<p>Hydrolysis exposes a 5′ hydroxyl. Phosphorylation lets ARC140 attach at that end. '
+ 'Random priming makes the complementary strand with its opposite adapter arm. PCR adds the sample index.</p>',
+ protocol_graph_panels(g, collapse_precursors=True, first_view=(
+     ("hydrolyze_product", "dna"),
+     ("phosphorylate_product", "heat1_product"),
+     ("joined", "heat2_product"),
+     ("filled", "heat3_product"),
+     ("amp", "second_cleanup_dna"),
+ )),
+ '<details><summary>Second-strand adapter, source oligos and limits</summary>',
+ info(CAVEAT),
  panel(g.materials['second_strand_adapter'].state.rows(), caption='Source ARC76/77 pairing; random N6 genomic contact remains unassigned.'),
  '<seq>',''.join('<p>'+row+'</p>' for row in oligos()),'</seq></details>',
- '<p><a href="'+NOTES+'">Source notes and remaining questions</a></p></div>'))
+ '</div>'))
 
 
 def selftest():

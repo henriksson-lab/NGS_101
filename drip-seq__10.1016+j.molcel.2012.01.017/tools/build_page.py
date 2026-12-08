@@ -3,10 +3,45 @@ from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chem
-from batch_page import render
+import seqprimers as sp
+from chemdraw import Scene, panel, protocol_graph_panels
+from page import head, info
 OUT=H.parent/"drip-seq.html"
+
+
+def render():
+    graph = chem.protocol_graph()
+    library = graph.materials["sequencing_library"].state
+    recovered_dna = Scene()
+    for name in ("sequencing library DNA", "ligated adaptor region"):
+        strand = library.strands[name]
+        recovered_dna.strand(name, strand.segs, label=strand.label)
+    return "\n".join([
+        head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
+        '<h2>Sequencing readout</h2>',
+        '<p>Mapped DNA reads locate fragments enriched by capture with the S9.6 '
+        'RNA:DNA-hybrid antibody. Read direction and index acquisition are unassigned.</p>',
+        sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
+        panel(recovered_dna.rows(), cls="long",
+              caption="Final DNA library and reported barcoded adaptor. The source leaves "
+                      "the adaptor’s position, DNA ends and junctions unassigned."),
+        '<h2>How the reads are built</h2>',
+        '<p>Restriction digestion leaves hybrid-containing DNA available to S9.6. '
+        'Hybrid capture determines which genomic DNA is enriched. Sonication creates '
+        'the later fragment ends before size selection and barcoded-adaptor ligation. '
+        'The fate of the captured RNA after pull-down remains open.</p>',
+        protocol_graph_panels(
+            graph, annotations=True, collapse_precursors=True,
+            first_view=(("captured_rloops", "extracted_nucleic_acid"),
+                        ("sequencing_library", "capture_for_library")),
+        ),
+        '<details><summary>Source limits and research notes</summary>',
+        info(chem.CAVEAT), f'<p><a href="{chem.NOTES}">Research notes</a></p>',
+        '</details></div>',
+    ])
+
+
 if __name__ == "__main__":
-    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
-                          first_view=(("sequencing_library", "extracted_nucleic_acid"),)),
-                   encoding="utf-8")
+    OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}")

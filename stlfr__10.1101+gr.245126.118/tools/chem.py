@@ -1,6 +1,6 @@
 """Wang2019/Cheng2018 selected single-transposon3′branch stLFR native graph."""
-from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, revcomp
 from protocol_model import role
 from circular import CircularizationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -13,28 +13,12 @@ if revcomp(S.BRANCH_T[:12])!=S.BRANCH_B+'G':raise ValueError('physical BranchB3�
 TITLE='stLFR — single-tube long-fragment reads'
 NOTES='01_stlfr.html'
 SOURCE='Wang2019 GenomeResearch doi:10.1101/gr.245126.118 Methods; Cheng2018 original detailedprotocol doi:10.1038/protex.2018.116 steps61–81 and original orderedworkbook.'
-SUMMARY=('The BGISEQ-500 output contains two 100-base genomic reads. The detailed '
-         'protocol associates a 42-position co-barcode string with Read 1. Its '
-         'three barcode sets come from a bead adapter joined to captured genomic DNA '
-         'by RNA-splinted ligation before the branch adapter is added.')
-CAVEAT=('A bead barcode can label multiple long DNA molecules. The genomic ends and '
-        'the physical structure of the BGISEQ-500 circle remain unresolved.')
-READOUT_REFERENCE=Construct([role('BGI native readout flank; physical circle geometry unassigned'),*S.barcode_read().segments,role('genomic subfragment'),role('native circle/DNB assembly unassigned')],name='stLFR source readout reference; physical circle not constructed')
-FINAL_CAPTION='Source42position barcode architecture and genomic readout; this is not a drawn physical DNAcircle.'
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
-SEQUENCING_INTRO='Original2018 detailed protocol describes PE100 genomic reads and42position barcode/common-adapter string appended toRead1. Currentauthor code42/54positionRead2 conventions are distinct historical/source scopes.'
 SOURCE_LIMITATION = (
     "Published Results assign two 100-base genomic reads to stLFR-1–4 on BGISEQ-500. "
     "Supplemental Table S2 lists 254 total cycles for those samples and 200 for the comparator "
     "lanes. The Cheng protocol depicts a 42-position co-barcode string associated with Read 1. That reported string does not assign physical cycle placement. "
     "The remaining cycle allocation and occupied primer sites on the native circles remain unresolved."
 )
-SEQUENCING_ENDING=SOURCE_LIMITATION
-SEQUENCING_UNAVAILABLE=''  # Graph draws native circle/DNB scope; do not invent a duplex endpoint.
-_readout_view=Scene();_readout_view.strand('reported string',READOUT_REFERENCE.segments,label='source barcode/readout reference; not native DNB topology')
-TOPOLOGY_PANELS=(('Reported barcode/readout architecture',panel(_readout_view.rows(),caption='Source-reported single string reference only. It is not the physical circle or DNB repeat topology.')),)
-SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec('Read 1', None, '100 reported genomic bases; the co-barcode string is described separately', 'include'),
             sp.read_spec('Read 2', None, '100 reported genomic bases from the opposite mate', 'include'))
 oligos=S.oligos
@@ -56,14 +40,59 @@ def transposome_scene():
  sc.anneal('bottom',[Segment('uracil-bearing DNA strand',S.TRANSPOSON_B,note='Source U residues are DNA deoxyuridines; UDG substrate, not RNA')],'top',pair=('uracil-bearing DNA strand','donor ME'),label='TransposonB DNA/dU',mod5='p')
  return sc
 
+
+def barcode_capture_scene():
+    """Derive the local two-sided nick from the three printed oligos."""
+    bead = S.assembled_bead_oligo().segments
+    flank = bead[-1]
+    transposon_arm_length = len(S.BRIDGE_RNA) - len(flank)
+    if not 0 < transposon_arm_length <= len(S.TRANSPOSON_1_T):
+        raise ValueError("the stLFR bridge must span both sides of the captured nick")
+
+    splint_transposon = Segment("RNA bridge opposite Transposon1T",
+                                S.BRIDGE_RNA[:transposon_arm_length])
+    splint_bead = Segment("RNA bridge opposite bead flank",
+                          S.BRIDGE_RNA[transposon_arm_length:])
+    transposon_arm = Segment("5′ Transposon1T splint contact",
+                             S.TRANSPOSON_1_T[:transposon_arm_length])
+    transposon_rest = Segment("remaining Transposon1T",
+                              S.TRANSPOSON_1_T[transposon_arm_length:])
+    scene = Scene()
+    scene.strand("bead", bead, label="Bead co-barcode adapter", mod5="dual-biotin")
+    scene.anneal("bridge", [splint_transposon, splint_bead], to="bead",
+                 pair=(splint_bead.name, flank.name), label="RNA bridge")
+    scene.anneal("genomic", [transposon_arm, transposon_rest,
+                            role("linked genomic DNA; opposite strand outside view")],
+                 to="bridge", pair=(transposon_arm.name, splint_transposon.name),
+                 label="Transposon1T linked to genomic DNA", mod5="p", above=True)
+    if scene.strands["bead"].end() != scene.strands["genomic"].col:
+        raise ValueError("the stLFR bridge must place the ligating ends at one nick")
+    scene.ligation_end("bead", flank.name, kind="splinted", polarity="3-prime",
+                       owner="adapter", text="Bead adapter 3′ hydroxyl")
+    scene.ligation_end("genomic", transposon_arm.name, kind="splinted", polarity="5-prime",
+                       owner="substrate", text="Transposon1T 5′ phosphate")
+    return scene
+
+
+def sealed_capture_scene(capture):
+    bead = capture.strands["bead"]
+    genomic = capture.strands["genomic"]
+    splint = capture.strands["bridge"]
+    scene = Scene()
+    scene.strand("barcoded", [*bead.segs, *genomic.segs],
+                 label="Bead co-barcode and genomic lineage joined", mod5=bead.mod5)
+    scene.anneal("bridge", splint.segs, to="barcoded",
+                 pair=(splint.segs[-1].name, bead.segs[-1].name), label="RNA bridge")
+    scene.junction("barcoded", bead.segs[-1].name, genomic.segs[0].name,
+                   "Bead adapter 3′ hydroxyl–Transposon1T 5′ phosphate seal")
+    return scene
+
+
 def native_state(stage):
  sc=Scene()
- if stage in ('tagged','captured'):
+ if stage=='tagged':
   sc.strand('genomic',[Segment('transferred Transposon1T',S.TRANSPOSON_1_T),role('long genomic DNA; native insertion/break geometry unassigned')],label='representative tagged genomic lineage; multiple long molecules may share barcode',mod5='p')
   sc.strand('bottom',[Segment('TransposonB dU-bearing DNA',S.TRANSPOSON_B,note='DNA deoxyuridines; post-digestion survival unassigned')],label='independent nontransferred donor-strand population')
-  if stage=='captured':
-   sc.strand('bead',S.assembled_bead_oligo().segments,label='independent captured bead adapter before ligation',mod5='dual-biotin')
-   sc.strand('bridge',[Segment('RNA bridge',S.BRIDGE_RNA,note='This bridge is RNA')],label='independent RNA splint; paired span unassigned')
   return sc
  parts=[*S.assembled_bead_oligo().segments,Segment('ligated Transposon1T',S.TRANSPOSON_1_T),role('genomic subfragment; native extent/ends unassigned')]
  if stage=='branch':parts += [Segment('BranchT paired region',S.BRANCH_T[:12]),Segment('BranchT3′tail',S.BRANCH_T[12:])]
@@ -114,11 +143,23 @@ def protocol_graph():
     bead_sc=Scene();bead_sc.strand('bead',S.assembled_bead_oligo().segments,label='orderedworkbook bead variant',mod5='dual-biotin')
     bead=g.input('barcoded_bead','preassembled3setN10barcoded beads; statistical occupancy',MaterialKind.SELECTION,state=bead_sc)
     bridge=g.input('bridge','source RNA capture bridge',MaterialKind.OLIGO,state=Construct([Segment('RNA bridge',S.BRIDGE_RNA,note='RNA')],name='RNA bridge'))
-    captured=g.product('captured','bead-associated tagged long DNA; multiple occupancy allowed',MaterialKind.MOLECULAR,state=native_state('captured'))
-    g.react('capture','Hybridize tagged DNA to bead barcodes through RNAbridge',StepKind.HYBRIDIZATION,((tagged,InputRole.TEMPLATE),(bead,InputRole.SELECTION),(bridge,InputRole.STRUCTURAL)),(captured,))
+    captured=g.product('captured','bead-associated tagged long DNA; multiple occupancy allowed',
+                       MaterialKind.MOLECULAR,state=barcode_capture_scene(),inferred=True)
+    g.react('capture','INFERRED — the RNA bridge aligns the bead adapter and tagged DNA',
+            StepKind.HYBRIDIZATION,
+            ((tagged,InputRole.TEMPLATE),(bead,InputRole.SELECTION),(bridge,InputRole.STRUCTURAL)),(captured,))
     ligase=g.input('ligase','sourceT4DNA ligase',MaterialKind.CATALYST)
-    barcoded=g.product('barcoded','bead-barcode ligated DNA native reference',MaterialKind.MOLECULAR,state=native_state('barcoded'))
-    g.react('ligate_barcode','Ligate bead barcode at source RNA-splinted nick',StepKind.LIGATION,((captured,InputRole.TEMPLATE),(captured,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(barcoded,),geometry=S.barcode_transfer_geometry())
+    barcoded=g.product('barcoded','bead-barcode ligated DNA native reference',
+                      MaterialKind.MOLECULAR,state=sealed_capture_scene(captured.state))
+    # One captured complex supplies both sides of the preassembled nick.
+    g.react('ligate_barcode','The bead barcode joins the tagged DNA at the splinted nick',
+            StepKind.LIGATION,((captured,InputRole.TEMPLATE),(captured,InputRole.STRUCTURAL),
+                               (ligase,InputRole.CATALYST)),(barcoded,),
+            geometry=AdapterLigationGeometry.known(
+                "splinted",captured.state,
+                statement="The ordered workbook’s RNA bridge pairs across both printed ends. "
+                          "The bead adapter 3′ hydroxyl and Transposon1T 5′ phosphate meet at one nick. "
+                          "This checks the local modeled contact; the genomic break geometry is outside it."))
     current=wash(g,'wash_capture',barcoded,'Afterbarcode ligation:magnet/supernatant removal/low-saltwash')
     exo1=g.input('exo1','90UExonucleaseI',MaterialKind.CATALYST)
     exo3=g.input('exo3','100UExonucleaseIII;37°C10min',MaterialKind.CATALYST)
@@ -217,13 +258,13 @@ def protocol_graph():
         "The figure and workbook do not explain which physical preparations used each variant. This is an unresolved source variant, not a demonstrated author error."))
     g.annotate(SourceDiscrepancy("pcr", "Published branch-route PCR programme",
         (SourceClaim("Wang2019 Methods, 'stLFR with 3′ branched adapter ligation' (JATS line 212) referring to the two-transposon PCR (line 208)",
-                     "PCR mix and conditions 'the same as the two-transposon process': PfuCx, 400 pmol each primer, 10 min at 72°C then 12 cycles of 95°C 10 s / 58°C 30 s / 72°C 2 min."),
+                     "Refers to the two-transposon PCR with 10 min at 72°C followed by 12 cycles."),
          SourceClaim("Cheng2018 original manuscript step 80 (p. 9), single-transposon 3′ branch route",
-                     "95°C 3 min, then 95°C 10 s / 58°C 30 s / 72°C 2 min repeated 10–12 times; no initial 72°C 10 min step (that step appears in the two-transposon step 58).")),
-        "The model draws one PCR with source PCR1/PCR2 and does not select either programme or a cycle number.",
+                     "Initial denaturation at 95°C for 3 min followed by 10–12 cycles. "
+                     "The initial 72°C step appears in the two-transposon step 58.")),
+        "The model shows the source PCR1/PCR2 contacts. The PCR programme remains unassigned.",
         "Both are authoritative originals for the selected route; the primers, enzyme scale and annealing/extension cycle agree, while the initial step and cycle count differ.",
         "The sources do not state which programme was used for libraries stLFR-1–3 or whether a 72°C extension before denaturation is needed after 3′ branch ligation."))
     return g.require_publishable()
 
 REVIEWED=('dna','transposome','tn5','tagment','barcoded_bead','bridge','capture','ligase','ligate_barcode','wash_capture_condition','wash_capture','exo1','exo3','digest_adapters','sds','remove_tn5','wash_sds_condition','wash_sds','udg','ape1','digest_capture','wash_udg_condition','wash_udg','ssb','bind_ssb','branch_adapter','branch_ligation','wash_branch_condition','wash_branch','pcr1','pcr2','polymerase','pcr','pcr_cleanup_condition','pcr_cleanup','circle','dnb_primers','dnb_enzyme','dnb','library')
-SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=oligos)

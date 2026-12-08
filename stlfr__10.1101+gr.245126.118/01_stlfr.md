@@ -14,6 +14,10 @@ The protocols.io import explicitly warns that its internal references may differ
 
 🟢 The cited [3′-branch-ligation study](https://doi.org/10.1093/dnares/dsy037), Methods §2.1/§2.3 and Figure 1 caption, describes joining a blunt donor's 5′ phosphate to a recessed, nicked or gapped acceptor's 3′ hydroxyl without requiring complementary ends. Its Supplementary Table S1 contains its own test substrates and adapters. Those experimental oligos are not assigned to stLFR merely because the mechanism is shared.
 
+## RNA-splinted co-barcode transfer
+
+🟡 The ordered workbook prints the bead capture flank, RNA bridge and 5′-phosphorylated Transposon1T. Their local alignment puts 15 bead-flank bases and 28 transposon-tag bases opposite the bridge. The bead 3′ hydroxyl meets the tagged DNA 5′ phosphate at one nick. The seal view joins the same DNA strands and retains the RNA bridge in the drawing. The surrounding native genomic break geometry and later recovery of the RNA remain unassigned.
+
 ## Published PCR-programme difference (round 2026-10-17-breadth-first-19)
 
 🟢 Final article Methods, "stLFR with 3′ branched adapter ligation" (PMC6499310 JATS line 212), gives Exonuclease I + III in TA buffer 10 min 37°C, 1% SDS stop/Tn5 removal, UDG + APE1 30 min 37°C, 300 pmol second adapter with 4000 U T4 ligase 2 h, and states that the PCR mix and conditions were the same as the two-transposon process (line 208: PfuCx, 400 pmol each primer, 10 min 72°C then 12 cycles). The article Methods does not mention the SSB binding step that the original manuscript step 74–75 includes; this is treated as an omission in the summary, not a conflict.
@@ -30,13 +34,13 @@ The model uses the ordered workbook and its matching PCR1. The original manuscri
 
 🟢 Barcode assignment is statistical. The final article reports multiple long molecules per barcode and condition-dependent uniqueness; the original protocol likewise describes most beads capturing fewer than ten long molecules and gives its uniqueness estimate for a specified DNA/bead condition. Capture does not physically reject molecules merely because their barcode will be shared.
 
-🟢 The original manuscript's demultiplexing section (text 356–368) specifies paired-end 100-base genomic sequencing and a 42-position barcode/common-adapter string associated with Read 1. The three ten-base codes are separated by two six-base linkers. The workbook separately labels the two-transposon and branch-route sequencing primers.
+🟢 The original manuscript's demultiplexing section (text 356–368) specifies paired-end 100-base genomic sequencing and expects a 42-position barcode/common-adapter string appended to Read 1 in the demultiplexer input. That file convention leaves its physical cycle placement unassigned. The three ten-base codes are separated by two six-base linkers. The workbook separately labels the two-transposon and branch-route sequencing primers.
 
 🟢 The [current author demultiplexer repository](https://github.com/stLFR/stLFR_read_demux), master README retrieved 2026-10-16, describes paired-end inputs with barcode appended to Read 2, plus 42- and 54-position variants; its examples use paired-end 54 and single-end 42RC scripts. This is a versioned processing declaration, not proof that the legacy protocol's physical readout should be relabelled. The page preserves both scopes.
 
 ## Model limits and remaining source review
 
-🟡 The graph follows the selected published reactions and renders all declared waste products. Its reported adapter ends do not establish a complete base-resolved capture/branch junction. The actual washed branch-ligation population feeds PCR with unavailable native junction geometry. A source-primer-derived partial daughter reference is distinct from retained original molecules. Circularization is a bounded native-source step, followed by a separate DNB-extension step; neither a complete circular assembly nor its native priming chemistry is assigned.
+🟡 The graph follows the selected published reactions and renders all declared waste products. Its reported adapter ends do not establish a complete base-resolved capture/branch junction. The washed branch-ligation population feeds PCR with one checked PCR2 contact. The complete genomic-to-branch-adapter junction remains open. A source-primer-derived partial daughter reference is distinct from retained original molecules. Circularization is a bounded native-source step, followed by a separate DNB-extension step; neither a complete circular assembly nor its native priming chemistry is assigned.
 
 The final article cites [Drmanac 2010](https://doi.org/10.1126/science.1181498) for circularization. Its [supporting methods](https://arep.med.harvard.edu/Drmanac_som_2009.pdf), §1 pp. 4–5, separate strand selection, circle closure, removal of uncircularized DNA, and nanoball generation. The precursor describes a distinct adapter architecture. The strand selection method and exact closure and DNB priming reagents for the stLFR BGISEQ-500 branch remain unassigned.
 

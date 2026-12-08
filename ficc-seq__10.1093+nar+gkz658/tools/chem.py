@@ -359,7 +359,10 @@ def render_page():
         info('Source: <a href="https://doi.org/10.1093/nar/gkz658">FICC-Seq published article and '
              'Supplementary Methods</a>. Selected endogenous TRMT2A in HEK293 cells. The mutant, '
              'UV-iCLIP and LC–MS comparisons remain separate.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 is 50 bases on HiSeq 4000. The inferred cDNA stop position '
+        'locates where endogenous TRMT2A was trapped on the RNA. The inline random '
+        'UMI supports deduplication and the sample code supplies demultiplexing.</p>',
         read_spec_table((read_spec("Read 1", plan.read_lengths["Read 1"],
                                    "Crosslink-derived cDNA. Processing uses inline UMI and sample code.",
                                    plan.read_uses["Read 1"]),),
@@ -367,18 +370,22 @@ def render_page():
         info('The RT primer physically contains a split five-base UMI (N2 + N3) and a '
              'four-base sample-code window (X4). These widths describe the primer architecture. '
              'Actual identifier cycle positions and the selected sample code remain unassigned.'),
-        '<h2>Library preparation</h2>',
-        info('The view starts at size-purified first-strand cDNA. Earlier fluorouridine '
-             'incorporation traps endogenous TRMT2A during catalysis. The source RT primer '
-             'adds the identifiers, and the peptide–RNA crosslink can stop the copy. '
-             'The local BamHI contact and P5 copying are represented through the retained '
-             'library before loading. Whole-circle occupancy and sequencing primer entry remain unresolved.'),
-        info('Source volume ambiguity: the Supplementary Methods print 400 ml TE for both '
-             'gel extractions, followed by collection in a 1.5-ml tube. The executed volume '
-             'remains unassigned.'),
-        protocol_graph_panels(graph, first_view=(("library_precip_kept", "size_precip_kept"),)),
+        panel(graph.materials["library"].state.rows(), cls="long",
+              caption="Conditional P5-bearing library region. The complete duplex and "
+                      "opposite primer region remain open."),
+        '<p>The supplementary extraction volume is inconsistent with its collection tube. '
+        'The model leaves the executed volume open.</p>',
+        '<h2>Retained molecular route</h2>',
+        '<p>The view starts with size-selected first-strand cDNA. Earlier fluorouridine '
+        'incorporation traps endogenous TRMT2A. The RT primer supplies the identifiers '
+        'and the crosslink can stop copying. Closing the cDNA and reopening it at '
+        'the local BamHI site sets up the PCR interface.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(("pcr_product", "size_precip_kept"),)),
         '<details><summary>Supporting molecular views and oligo orders</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
+        '<p>The Supplementary Methods print 400 ml TE in both gel extractions and '
+        'subsequent collection in a 1.5-ml tube. The executed volume remains unassigned.</p>',
     ]
     for name in ('l3', 'rt', 'bamhi', 'p5', 'p3'):
         parts.append(panel(oligo_scene(name).rows(), caption=f"Source {name.upper()} oligo"))

@@ -8142,3 +8142,18 @@ astrocyte run and how the first mate was used. Keep the limits of the
 later method diagrams beside their respective evidence. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14300.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14320 verify both arms of a reported splint
+
+The stLFR ordered workbook reduces the bead-capture ambiguity to a
+local, checkable nick. Derive both RNA bridge contacts from the actual
+bead and transposon oligos and carry the same strands into the ligated
+product. Keep genomic break and circle assembly limits with the
+downstream route. The reported genomic mates precede that walkthrough.
+The early barcode field shows the three codes and two linkers and
+distinguishes file conventions from instrument cycles.
+
+Apply the same scope checks to a vendor-recommended read length,
+an observed read layout and a terminal structure drawn from a figure.
+The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14320.tsv)
+records those distinctions and the remaining limits.

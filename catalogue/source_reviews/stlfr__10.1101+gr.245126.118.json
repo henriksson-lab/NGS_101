@@ -371,6 +371,20 @@
       "deferred": [
         "No match for the Drmanac strand-specific adapters or selected priming stock in the native BGISEQ-500 stLFR branch. Study-specific terms remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-08-first-reading-14320",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human genomic single-transposon 3′ branch procedure and reported BGISEQ-500 readout.",
+      "locations": "Published PMC6499310 Results/Figure 1 and Methods 'stLFR with 3′ branched adapter ligation'; Cheng Protocol Exchange original manuscript attachment 5 steps 61–81 and demultiplexing lines 356–368; Supplement_0 XLSX Common adapter and Barcode3 top rows.",
+      "oligo_scraper": "Reran on defining source bundle before checking the relevant workbook rows.",
+      "findings": "The workbook bridge verifies a 15-base bead arm and a 28-base Transposon1T arm with adjacent termini. The sealed model carries both exact arms and the bridge. Distinguish the historical appended Read 1 input format and previously reviewed later Read 2 software conventions from native instrument cycles.",
+      "deferred": [
+        "Complete genomic-to-branch-adapter junction, native circle ends and priming, and instrument cycle assignment. No raw reads analyzed."
+      ],
+      "verification": "Native build and publication, workbook and source oligo checks, sequence and duplex pairing. The readout precedes both retained views."
     }
   ],
   "checkpoint_6340_renderer_check": {

@@ -41,17 +41,6 @@ ILLUMINA_I7_STLFR = "CCGAGCCCACGAGACCCATAGTCCATGCTA"
 ILLUMINA_R2 = ILLUMINA_TN2
 
 
-def barcode_transfer_geometry():
-    """Source-known 3′ end of the assembled bead oligo at the splinted nick."""
-    return reported_adapter_end(
-        "assembled bead barcode adapter", kind="splinted", polarity="3-prime",
-        terminal_sequence="G", body_sequence="TAGCATGGACTATG",
-        statement=("The workbook prints the bead-adapter 3′ flank and RNA bridge "
-                   "spanning it and Transposon1T. This declares the reported adapter "
-                   "end, not proof of the complete ligation. The figure's different "
-                   "common-primer region is disclosed separately."))
-
-
 def branch_adapter_geometry():
     return reported_adapter_end(
         "BranchT 5-prime end", kind="blunt", polarity="5-prime",

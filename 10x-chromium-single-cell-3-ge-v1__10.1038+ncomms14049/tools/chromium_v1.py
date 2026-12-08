@@ -133,7 +133,7 @@ def protocol_graph():
     rt = graph.input("rt", "RT Enzyme (identity not named)", MaterialKind.CATALYST)
     first = graph.product("first_strand", "first-strand transcript cDNA", MaterialKind.MOLECULAR,
                           state=first_state, inferred=True, source=inferred_src)
-    graph.react("reverse_transcribe", "GEM-RT 55 °C 2 h, 85 °C 5 min", StepKind.REVERSE_TRANSCRIPTION,
+    graph.react("reverse_transcribe", "Copy RNA from the barcoded bead primer", StepKind.REVERSE_TRANSCRIPTION,
                 ((occupied, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (rt_primer_mix, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     tso = graph.input("tso", "template-switch oligo (bases unresolved)", MaterialKind.OLIGO,
@@ -275,7 +275,7 @@ def protocol_graph():
                                  label="Selected dA-tailed cDNA duplex")
     tailed = graph.product("tailed", "End-repaired dA-tailed cDNA fragments",
                            MaterialKind.MOLECULAR, state=tailed_view)
-    graph.react("end_prep", "End-repair and A-tail: 20 °C 30 min, 65 °C 30 min",
+    graph.react("end_prep", "End-repair and dA-tail the selected cDNA fragments",
                 StepKind.END_REPAIR, ((sized, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST),
                                      (end_buffer, InputRole.CONDITION)),
                 (tailed,))
@@ -330,7 +330,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((si_stock.id, "index_well_components", water.id), indexing_source)
     index_pol = graph.input("index_polymerase", "Amplification Master Mix", MaterialKind.CATALYST)
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
-    graph.react("index_pcr", "Sample index PCR: 98 °C 45 s; 10 × (98/60/72 °C)", StepKind.PCR,
+    graph.react("index_pcr", "Add the sample index by PCR", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (si_primer, InputRole.STRUCTURAL),
                  (si_plate, InputRole.STRUCTURAL), (index_pol, InputRole.CATALYST),
                  (water, InputRole.CONDITION)), (indexed,),

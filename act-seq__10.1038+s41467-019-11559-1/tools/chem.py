@@ -138,11 +138,11 @@ def protocol_graph():
                     (water,R.CONDITION)),(loaded,),changes_molecule=False)
  filled=g.product('filled','INFERRED — A/B fragment and co-retained reagents after initial extension',
                   K.MOLECULAR,state=TEMPLATE,inferred=True)
- g.react('initial_extension','INFERRED — initial 72 C 5 min extension in the prepared PCR',
+ g.react('initial_extension','INFERRED — fill tagged DNA ends in the prepared PCR',
          S.EXTENSION,((loaded,R.TEMPLATE),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(filled,))
  amplified=g.product('amplified','INFERRED — amplified bulk A/B library',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
  geometry=PCRGeometry.exact(filled.state,PCRPrimer('bulk P5',P5,anneal_nt=len(A)),PCRPrimer('bulk P7',P7,anneal_nt=len(B)),statement='Corrected Data2 full primers; derived A/B template; bulk Methods PCR.')
- g.react('pcr','INFERRED — indexed A/B PCR in the same reaction; source 15 cycles 98 C/65 C/72 C',S.PCR,((filled,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(amplified,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
+ g.react('pcr','INFERRED — add indexes and flow-cell arms to the A/B fragment',S.PCR,((filled,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(amplified,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
  gel=g.input('gel','Source agarose gel for preparative size selection',K.SELECTION)
  selected_band=g.product('selected_band','Excised agarose fraction containing selected PCR products',
                          K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
@@ -167,11 +167,39 @@ def protocol_graph():
  return g.require_publishable()
 
 def render_page():
- from batch_page import render
- return render(
-     sys.modules[__name__], compact_first_view=True, link_readout=True,
-     first_view=(("library", "targeted"),),
- )
+ from chemdraw import duplex_rows, panel, protocol_graph_panels
+ from page import head, info
+
+ graph = protocol_graph()
+ plan = graph.sequencing["library"]
+ return "\n".join([
+     head(TITLE), '<div class="wrap" data-protocol-complete="true">',
+     f'<h1>{TITLE}</h1>', info(SOURCE),
+     '<h2>Sequencing readout</h2>',
+     '<p>Paired genomic reads report the DNA flanking cuts made near '
+     'antibody-bound chromatin. The printed PCR oligos specify physical index '
+     'sequences. The run’s index acquisitions and sequencing-primer sites remain open.</p>',
+     sp.read_spec_table(READ_SPECS),
+     panel(duplex_rows(plan.library, label="A/B library",
+                       unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())),
+           cls="long", caption=FINAL_CAPTION),
+     info(plan.limitation),
+     '<h2>How the reads are built</h2>',
+     '<p>The antibody selects the chromatin region where adaptor-loaded transposase '
+     'cuts and tags DNA. In the illustrated A/B class, extension fills the tagged '
+     'ends, PCR adds the sample indexes and flow-cell arms, and gel selection '
+     'retains a library size fraction.</p>',
+     protocol_graph_panels(
+         graph, collapse_precursors=True,
+         first_view=(("tagged", "tagmentation_input"),
+                     ("amplified", "pcr_setup"),
+                     ("selected_band", "amplified")),
+     ),
+     '<details><summary>Oligo orders and source limits</summary><seq>',
+     *oligos(), '</seq>', f'<div class="caveat">{CAVEAT}</div>',
+     f'<p><a href="{NOTES}">Research notes</a></p>',
+     '</details></div>',
+ ])
 
 def selftest():
  import re
