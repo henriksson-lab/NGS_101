@@ -32,7 +32,7 @@ products remain unresolved.
 
 The historical [Bio-Rad SEQuoia RiboDepletion instructions](https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf), catalog 17006487, document 10000132295 Ver B (May 2024), describe two serial hybridizations with biotinylated probes and two streptavidin-bead captures on already indexed cDNA. Each capture removes the bead fraction and advances the supernatant. PCR consumes the second supernatant before SPRISelect cleanup. The revised graph follows those steps on the small and large cDNA branches. It treats the study's parallel reactions collectively at each step. The reporter libraries bypass depletion.
 
-The published Methods report two reactions for 50 ng of input. The reviewed vendor revision gives 0.1–20 ng per reaction in Table 4. The model preserves the study's combined allocation and uses the vendor guide for the reaction order and fraction fates. The exact reaction loads, guide revision used by the authors, PCR cycle count, primer and probe sequences, and study-specific cleanup ratio remain open. The 10x v3.1 procedural original and the NEB M0280S instructions remain unread. Public reads remain unsampled.
+The published Methods report two reactions for 50 ng of input. The reviewed vendor revision gives 0.1–20 ng per reaction in Table 4. The model preserves the study's combined allocation and uses the vendor guide for the reaction order and fraction fates. The exact reaction loads, guide revision used by the authors, PCR cycle count, primer and probe sequences, and study-specific cleanup ratio remain open. Public reads remain unsampled.
 
 The private model shows one representative small-cDNA PCR duplex with
 ends derived from the two Table S2 primers. The reverse primer contributes
@@ -56,3 +56,34 @@ and 90-base Read 2 configuration. The model uses the reported
 150-base mates for the local study. Exact local primer contacts
 and identifier cycle boundaries remain unresolved. No reads were
 sampled.
+
+### UDG treatment and separate heating
+
+The study names NEB M0280S for treatment of unreacted template switch
+oligonucleotide at 37 °C and reports a subsequent 85 °C incubation.
+NEB describes hydrolysis of the uracil–deoxyribose bond in susceptible
+DNA and warns that some enzyme activity persists after heating. The
+graph uses two operations in the reported order. It leaves the
+uracil sugar partition of the printed oligo, the backbone structures
+of remnants and enzyme carryover open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12276002/) · [NEB M0280S](https://www.neb.com/en-us/products/m0280-uracil-dna-glycosylase-udg)
+
+The readout separates the large and small transcript libraries from the
+ADT surface-marker and HTO sample-reporter libraries. The published
+Figure S1B assigns both RNA layouts. Exact mate and identifier boundaries
+for the reporter libraries remain open. The study's Data processing
+section identifies all four separately indexed contributions in the
+sequencing pool.
+
+### Remaining large-RNA preparation assignment
+
+The study's Methods (PMC12276002 JATS line 81) delegate the large-cDNA
+fragmentation, end preparation and indexed library finish to the Chromium
+v3.1 protocol. The article does not identify the kit SKU or single-index
+versus dual-index guide edition. The graph's large-RNA ligation stage is
+conditional on CG000204 Rev D §3.3, which names Adaptor Oligos PN 2000094.
+CG000315 Rev E is a separate dual-index reference, and CG000317 Rev B
+supports the post-GEM recovery comparison. Table S2 gives the study's
+fragmented-library reverse primer but does not establish the kit adapter
+strand, covalent junction, or both occupied PCR contacts for the large
+fraction. That delegated assignment remains open before public promotion.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12276002/) · [CG000204 Rev D](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000204_ChromiumNextGEMSingleCell3_v3.1_Rev_D.pdf) · [CG000315 Rev E](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000315_ChromiumNextGEMSingleCell3-_GeneExpression_v3.1_DualIndex__RevE.pdf)

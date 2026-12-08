@@ -23,7 +23,7 @@ SUPPLEMENT_URL = (
 )
 
 
-def sequencing(plan, lib) -> str:
+def sequencing_details(plan, lib) -> str:
     rows = []
     for primer in S.SEQ_PRIMERS:
         hit = sp.locate(lib, primer)
@@ -38,17 +38,11 @@ def sequencing(plan, lib) -> str:
         for role in plan.acquired_roles
     )
     return "".join([
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1 and Read 2</strong> map opposite ends of each protected '
-        'DNA fragment. <strong>PCR index</strong> identifies the cell library. '
-        'Index acquisition for this run is unverified.</p>',
-        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — Final library with kit 1005709 adapter arms"),
-        '<p class="caveat">The adapter arms are a reference reconstruction. '
-        'Sampled GB3722 spots contain two 50-base reads with matching adapter '
-        'read-through. The exact study adapter and instrument cycles remain unassigned. '
-        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR6426710">GB3722 reads</a></p>',
         '<details><summary>Read settings and conditional primer sites</summary>',
         sp.read_spec_table(read_specs, "Reported paired-end HiSeq 2500 acquisition."),
+        '<p>Sampled GB3722 spots contain two 50-base reads with adapter '
+        'read-through matching the reference. Instrument cycles remain unassigned. '
+        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR6426710">GB3722 reads</a></p>',
         table(("Read", "Primer", "Primer site", "First bases"), rows),
         '</details>',
     ])
@@ -61,7 +55,13 @@ def render() -> str:
         head("scMNase-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scMNase-seq &mdash; MNase-protected DNA from one cell</h1>',
         info('<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
-        sequencing(graph.sequencing["submitted_library"], lib),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> locate opposite ends of each MNase-protected '
+        'fragment in the genome to map nucleosome positions. The <strong>PCR index</strong> '
+        'identifies the cell library. Index acquisition is unverified.</p>',
+        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — Final library with kit 1005709 adapter arms"),
+        '<p class="caveat">The study adapter sequence remains unassigned. The diagram '
+        'uses the kit 1005709 reference arms.</p>',
         '<h2>How the library is built</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "library", stop_steps=frozenset({"recover_dna"})),
@@ -71,6 +71,7 @@ def render() -> str:
         'reports circular carrier DNA during recovery and selects 200–300 bp. '
         f'<a href="{SUPPLEMENT_URL}">Supplementary Methods</a> · '
         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179">GB3722 sample record</a></p>',
+        sequencing_details(graph.sequencing["submitted_library"], lib),
         '<details><summary>Digestion, recovery and full preparation</summary>',
         protocol_graph_panels(graph, cls="long"),
         '</details>',

@@ -279,6 +279,19 @@ def graph_for_reaction_count(reaction_count=9):
         key='pcr_'+str(i)
         g.declare_reviewed_scope(tuple(key+suffix for suffix in ('_forward','_reverse','_mix','_water','_components','')),SOURCE+'; actual per-reaction recipe with explicitly illustrative array count.')
     g.declare_reviewed_scope((
+        'lysis_reagent', 'lysis_conditions', 'lysis', 'organic_condition', 'organic',
+        'dnase_reagent', 'dnase', 'genejet_rna_condition', 'genejet_rna',
+    ), 'Associated manuscript PMC4707952, Yeast growth and total RNA isolation, line 123')
+    g.declare_reviewed_scope(
+        ('rrna_reagent', 'rrna'),
+        'Associated manuscript PMC4707952, Poly(A) selection and rRNA depletion, line 151',
+    )
+    g.declare_reviewed_scope(
+        ('tail_cleanup_condition', 'tail_cleanup'),
+        'Associated manuscript PMC4707952, transcriptome-wide G/I-tailing, line 155, '
+        'referring to the same manuscript’s tailing workup at line 133',
+    )
+    g.declare_reviewed_scope((
         'cdna_cleanup_condition', 'cdna_cleanup', 'second_cleanup_first_condition',
         'size_kept',
     ), 'Associated manuscript PMC4707952, transcriptome-wide library preparations, '

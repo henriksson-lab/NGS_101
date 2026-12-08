@@ -1,4 +1,5 @@
 """Published selected preparation; private partial molecular model, not a complete audit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -135,7 +136,52 @@ def protocol_graph():
        'Nuclei and other material in the SDS mixture; nucleosome occupancy remains unresolved')
     op('triton','180ul10percentTritonX42C30min500rpm',S.QUENCHING,'SourceTritonX','SourcequenchedSDStreatednuclei')
     clean('post_xsds','Two1mllysisbufferwashes/resuspend20000nucleiul')
-    op('bc1','1.5ulnuclei/6.5ulwater/0.7ul50mMMgCl2/1.2ultransposome55C20min',S.TAGMENTATION,'LucigenTn50.2uMstock; source24first-roundwells','Sourcebc1-tagmentedDNAwithinnucleiclasses plusunprocessedsubstrates',('SourceTn5short5P-MErc','SourceTn5long5P-GTCTTG-bc1-ME'))
+    tn5_source = 'Yin et al., STAR Methods, Transposome design and assembly and Tagmentation'
+    short_label = 'SourceTn5short5P-MErc'
+    long_label = 'SourceTn5long5P-GTCTTG-bc1-ME'
+    short = g.input('bc1_oligo_0', short_label, K.OLIGO, state=inventory_state(short_label),
+                    chemical_state=inventory_chemistry(short_label))
+    long = g.input('bc1_oligo_1', long_label, K.OLIGO, state=inventory_state(long_label),
+                   chemical_state=inventory_chemistry(long_label))
+    short_strand = short.state.strands['ME_rc']
+    long_strand = long.state.strands['bc1_Tn5']
+    adapter = Scene()
+    adapter.strand('bc1_Tn5', long_strand.segs, label='Barcoded transposon strand', mod5=long_strand.mod5)
+    adapter.anneal('ME_rc', short_strand.segs, to='bc1_Tn5',
+                   pair=('source short mosaic end', 'mosaic end'),
+                   label='Short mosaic-end strand', mod5=short_strand.mod5)
+    adapter.mark('bc1_Tn5', 'ligation pad', 'Single-stranded 5′ pad and barcode', through='bc1')
+    anneal_buffer = g.input('bc1_anneal_buffer', 'Transposon annealing buffer', K.CONDITION)
+    duplex = g.product('bc1_duplex', 'Phosphorylated barcoded transposon duplex', K.MOLECULAR,
+                       state=adapter)
+    g.react('bc1_anneal', 'Pair the two phosphorylated mosaic-end strands', S.HYBRIDIZATION,
+            ((long, R.TEMPLATE), (short, R.STRUCTURAL), (anneal_buffer, R.CONDITION)),
+            (duplex,), source=tn5_source)
+    tn5 = g.input('bc1_stock', 'Diluted Lucigen Tn5 transposase stock', K.MOLECULAR)
+    loaded_view = deepcopy(adapter)
+    loaded_view.note('bc1_Tn5', 'One local duplex in the assembled Tn5 transposome.')
+    transposome = g.product('bc1_transposome', 'Loaded transposome for a first-round well',
+                            K.MOLECULAR, state=loaded_view)
+    g.react('bc1_load', 'Bind annealed transposons to Tn5', S.BINDING,
+            ((duplex, R.TEMPLATE), (tn5, R.STRUCTURAL)), (transposome,),
+            changes_molecule=False, source=tn5_source)
+    cargo = g.product('bc1_loaded_adapter', 'DNA component of the loaded transposome',
+                      K.ADAPTER, state=loaded_view)
+    catalyst = g.product('bc1_loaded_tn5', 'Catalytic component of the same transposome', K.CATALYST)
+    g.react('bc1_transposome_inventory', 'Identify the two components of the loaded transposome',
+            S.GENERIC, ((transposome, R.TEMPLATE),), (cargo, catalyst),
+            changes_molecule=False, source=tn5_source)
+    bc1_buffer = g.input('bc1_reaction_conditions', 'Source tagmentation magnesium and buffer', K.CONDITION)
+    tagged = g.product('bc1_product', 'First-barcode tagmented DNA and unprocessed nuclear material',
+                       K.MOLECULAR)
+    g.react('bc1', 'Tagment nuclei with the loaded first-round transposome', S.TAGMENTATION,
+            ((x, R.TEMPLATE), (cargo, R.STRUCTURAL), (catalyst, R.CATALYST),
+             (bc1_buffer, R.CONDITION)),
+            (tagged,), source=tn5_source)
+    g.declare_reviewed_scope(('bc1_oligo_0', 'bc1_oligo_1', 'bc1_anneal_buffer', 'bc1_anneal',
+                              'bc1_stock', 'bc1_load', 'bc1_transposome_inventory',
+                              'bc1_reaction_conditions', 'bc1'), tn5_source)
+    x = tagged
     op('stop1','Source5ulstop40mMEDTA/1mMspermidine',S.QUENCHING,'EDTA/spermidine','Stoppedbc1nucleipreparation')
     def pool_round(key, label):
         peers = g.input(key + '_other_wells', 'Other stopped wells in this indexing round', K.MOLECULAR)
@@ -340,6 +386,16 @@ def selftest():
     barcode_adapter = g.materials['bc1_oligo_1'].state.strands['bc1_Tn5']
     c('Published first-round adapter pattern', ''.join(seg.top for seg in barcode_adapter.segs),
       'GTCTTGNNNNNNNNAGATGTGTATAAGAGACAG')
+    duplex = g.materials['bc1_duplex'].state
+    c('Both strands of the annealed transposon retain their source 5′ phosphate',
+      tuple(strand.mod5 for strand in duplex.strands.values()), ('P', 'P'))
+    c('Only the mosaic end is occupied by the short phosphorylated strand',
+      sorted(duplex.strands['ME_rc'].cells()),
+      list(range(*duplex.strands['bc1_Tn5'].span('mosaic end'))))
+    c('Tagmentation takes the loaded transposome produced from the annealed stock',
+      (g.steps['bc1_load'].inputs[0].material, g.steps['bc1_transposome_inventory'].inputs[0].material,
+       tuple(port.material for port in g.steps['bc1'].inputs[1:3])),
+      ('bc1_duplex', 'bc1_transposome', ('bc1_loaded_adapter', 'bc1_loaded_tn5')))
     c('SourceSSSfixedarmtranscription',SP2,'GGGATGCAGCTCGCTCCTG')
     c('SourceSSSwholepatterntranscription',''.join(seg.top for seg in inventory_state('SourceSSSprimer N4UMI N6bc3 sp2').strands['SSS'].segs),'NNNNNNNNNNGGGATGCAGCTCGCTCCTG')
     c('Sourcehairpinwholepatterntranscription',''.join(seg.top.upper() for seg in inventory_state('Sourcebc2hairpin T7loop inventory').strands['hairpin'].segs),'CAAGACNNNNNNNCAGGAGCGAGCTGCATCCCAATTTAATACGACTCACTATAGGGATGCAGCTCGCTCCTGNNNNNNN')

@@ -13,7 +13,7 @@ from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,DetailView
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,DetailView
 AUTHORITY = ("Published PMC6281648 Methods 145–201 and Supplementary Fig. 1C/Table 2. "
              "The cited detailed protocol and vendor manual support scoped reference views.")
 HAIRPIN_ORDERS_SOURCE = (
@@ -147,8 +147,8 @@ def render_page():
     reads = (
         read_spec('Read 1', None, 'Eight-base nuclear barcode, then chromatin sequence from one end',
                   plan.read_uses['Read 1']),
-        read_spec('Index 1 (i7)', None, 'Separate index identifying the ChIP or input library',
-                  plan.read_uses['Index 1 (i7)']),
+        read_spec('Index 1 (i7)', None, 'ChIP or input library identity in the published design',
+                  'undetermined'),
         read_spec('Read 2', None, 'Eight-base nuclear barcode, then chromatin sequence from the other end',
                   plan.read_uses['Read 2']),
     )
@@ -156,6 +156,8 @@ def render_page():
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_relacs.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The matched HepG2 HiSeq 2000 record has two 75-base deposited reads. '
+        'Each mate carries the nuclear barcode. Acquisition of the separate i7 is unassigned for this run.</p>',
         read_spec_table(reads, plan.limitation),
         panel(graph.materials['pcr_product'].state.rows(),
               caption='INFERRED — Bar1 library showing both barcode-bearing ends'),
@@ -499,7 +501,7 @@ def protocol_graph():
             changes_molecule=False, source=loading_source)
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
     library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY, state=x.state)
-    archive_url = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR6761485'
+    archive_url = 'https://www.ebi.ac.uk/ena/browser/api/xml/SRR6761485'
     hiseq = g.input('matched_hiseq', 'Illumina HiSeq 2000, matched HepG2 H3K27ac archive',
                     K.CONDITION, source=archive_url)
     g.react('load', 'Submit the recovered library to the matched paired-end HiSeq run', S.GENERIC,
@@ -507,14 +509,17 @@ def protocol_graph():
             changes_molecule=False, source=archive_url)
     g.declare_reviewed_scope((hiseq.id,), archive_url)
     g.sequence(library, SequencingPlan(
-        acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
+        acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(DepositedReadLayout(
+            'SRR6761485', (('Read 1', 75), ('Read 2', 75)), archive_url,
+        ),),
         read_uses={
-            'Read 1': 'extract_then_include', 'Index 1 (i7)': 'extract', 'Read 2': 'extract_then_include',
+            'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include',
         },
         limitation='Supplementary Figure 1 identifies the nuclear barcodes and the separate index read. '
                    'The main Methods report 75-base paired ends on HiSeq 3000. The matched HepG2 H3K27ac '
-                   'deposit GSM3019929/SRR6761485 lists HiSeq 2000 and 150 mean deposited '
-                   'bases per spot. The companion Protocol Exchange §7, step 58 recommends '
+                   'deposit GSM3019929/SRR6761485 lists HiSeq 2000 and two deposited '
+                   '75-base application reads. The companion Protocol Exchange §7, step 58 recommends '
                    '50–75 bases per paired end and eight index cycles. The actual matched run '
                    'template and index cycle counts and native primer landings remain open. '
                    'During analysis, the demultiplexer excludes reads without a barcode '

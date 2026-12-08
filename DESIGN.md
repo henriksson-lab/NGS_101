@@ -1409,6 +1409,10 @@ diagrams, name each disclosure for the molecular question it answers.
 Group related reference diagrams in one closed section, with separately
 labelled views inside, to keep the controls out of the main route.
 Place supporting disclosures after the relevant route where possible.
+If the visible sequencing diagram and read summary explain the read
+assignments, place optional run settings and primer-site tables after the
+open molecular route as well. This keeps the readout adjacent to the
+molecular explanation that supports it.
 
 Restart presentation review from the assembled public pages with every
 disclosure closed. Check the readout and follow the visible route from
@@ -1416,4 +1420,6 @@ its named starting material to the retained endpoint. Include any
 sections injected during site assembly. Record the readout location,
 the route and its consequential limits. Before signing off, explain
 what each read measures and identify the visible changes that produce it.
+Then open each supporting disclosure to check that its label locates the
+procedure, alternate outcome or reference view it contains.
 The advisory presentation audit ranks candidates for this review.

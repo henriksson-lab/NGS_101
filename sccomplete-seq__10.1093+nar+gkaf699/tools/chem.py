@@ -11,6 +11,7 @@ from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 PAGE_FILE = "sccomplete-seq.html"
 SEQUOIA_IFU = "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf"
+UDG_SOURCE = "https://www.neb.com/en-us/products/m0280-uracil-dna-glycosylase-udg"
 
 
 class B:
@@ -100,11 +101,12 @@ def indexed_scene(tail):
     s=Scene();s.strand('reverse',[Segment('sourceP7',P7),Segment('source8nti7','N'*8,placeholder=True,feature=feature('sccomplete.i7','sample_index','unknown')),Segment('source right body',tail)]);return s
 
 
-def small_library_product():
+def small_library_product(precursor):
     reverse = indexed_scene(SHORT_R_TAIL).strands['reverse'].segs
+    copied_insert = precursor.strands['small preamp copy'].segs[0]
     return Scene.duplex([
         Segment('Forward primer-derived region', LIB_F, inferred=True),
-        Segment('Small cDNA insert and unresolved inner regions', 'X' * 24, placeholder=True),
+        copied_insert,
         *complement_segments(reverse),
     ], label='INFERRED — representative amplicon bounded by the Table S2 primers')
 
@@ -185,7 +187,12 @@ def protocol_graph():
     b.op('gem','Source75ulv3.1mixtureencapsulationonChipG',inputs=((tso,R.STRUCTURAL),b.stock('rt_reagent','Actual18.8ulRTReagentB molecularstock, internalNT/wholecaptureformulationunassembled'),b.cat('rt_enzyme','Source8.7ulRTEnzymeC'),b.cat('pap','Source3ul50UulPAP'),b.stock('atp','Source18ul10mMATP covalentsubstrate'),b.stock('capture_beads','Actualhistoricalv3.1gelbead/capturearmstock, wholeoligosunassembled',chemical_state={'cell_barcode':feature('sccomplete.cell','cell_barcode','unknown'),'umi':feature('sccomplete.umi','umi','unknown'),'lengths':'unassembled'}),b.cond('reducing','Source2ulReducingAgentB')))
     b.op('pap37','Source37C25min permitsRNApolyadenylation, allGEMstocksretained',S.TAILING,inputs=((g.materials['pap'],R.CATALYST),
          (g.materials['atp'],R.STRUCTURAL),b.cond('pap_program','Source37C25min')),product='SourceRNA/capture/protein-tagmixture withPAPtailingclasses; occupiedends/lengths/recoveryunassembled')
-    b.op('rt53','Source53C45minRT/TSthen85C5min',S.REVERSE_TRANSCRIPTION,inputs=((g.materials['rt_enzyme'],R.CATALYST),(g.materials['capture_beads'],R.STRUCTURAL),b.cond('rt_program','Source53C45min/85C5min, originalRTenzyme/PAP/TSO/beads/NTstocksretained; nofreshprimers'),),product='SourcecDNAofRNA plusADT/HTOreporterDNAs, free/reactionresidualclasses unassembled')
+    b.op('rt53','Copy RNA and the template-switch oligo in the modified GEM',
+         S.REVERSE_TRANSCRIPTION,
+         inputs=((g.materials['rt_enzyme'],R.CATALYST),(g.materials['capture_beads'],R.STRUCTURAL),
+                 b.cond('rt_program','53 °C for 45 minutes, then 85 °C for 5 minutes')),
+         product='RNA-derived cDNA with parallel ADT and HTO reporter templates',
+         state=copied_tso_precursor())
     b.clean('recover','SourceRecoveryAgentdemulsification/Dynabeads/silanecleanup followinghistoricalv3.1; eluteDNAstock')
     b.aliquot('udg_input','Source30uleluteselected','Actual30ulelutedDNA','Otherrecoveredelutedstock, amount/fateunassembled')
     udg_view = copied_tso_precursor()
@@ -193,11 +200,18 @@ def protocol_graph():
         Segment('Residual TSO and possible abasic or heat-processed material',
                 '[free TSO and processing products]', placeholder=True),
     ], label='Separate from the copied TSO on cDNA')
-    b.op('udg','Treat residual free TSO with UDG at 37 °C for 30 min, then heat at 85 °C for 5 min',
+    udg_source = 'Published scComplete-seq Methods line 76 and NEB M0280S Product Information'
+    b.op('udg','Remove susceptible deoxyuridine bases from residual free TSO',
          S.DIGESTION,(b.cat('udg_enzyme','Source3.5ulUDG-DNAglycosylaseNEBM0280S'),
-                      b.cond('udg_buffer','Source3.5ulUDGbuffer')),
-         product='UDG-treated preparation containing copied cDNA, tag templates and possible TSO remnants',
-         state=udg_view)
+                      b.cond('udg_buffer','Source3.5ulUDGbuffer'),
+                      b.cond('udg_incubation','37 °C for 30 minutes')),
+         product='UDG-treated preparation containing copied cDNA, tag templates and possible abasic TSO',
+         state=udg_view, source=udg_source)
+    b.op('udg_heat', 'Apply the reported 85 °C heat step after UDG treatment',
+         S.THERMAL_TREATMENT, (b.cond('udg_heat_program', '85 °C for 5 minutes'),),
+         product='Material after heating; TSO remnant structures and residual UDG activity unassigned',
+         state=udg_view, source=udg_source)
+    g.declare_reviewed_scope(('udg_incubation', 'udg_heat_program', 'udg_heat'), udg_source)
     # Same source100ulpreparedpreampmix contributes three actual whole oligos and molecularNT/enzyme components.
     stock=g.input('preamp_stock','Actualsourcepreampreagentstock:50ul2xAmpMix, final1.5uMforward/reverse/.005uMHTOadd,100ultotalwith37ulDNA',K.MOLECULAR)
     f=g.product('preamp_f','Samepreampforward',K.OLIGO,state=oligo(PRE_F));r=g.product('preamp_r','Reverse primer from the prepared preamp stock',K.OLIGO,
@@ -251,7 +265,7 @@ def protocol_graph():
             reverse = Construct(reverse.strands['reverse'].segs, name='Table S2 small-fraction reverse')
         b.pcr(name+'_pcr',f'Source1xKAPAHiFi/1uMeachwholeprimer;95C3min/{cycles}cycles98C20s/'+program,
               oligo(LIB_F), reverse, primer_chemicals=chem, reverse_contact=name=='small',
-              state=small_library_product() if name=='small' else None)
+              state=small_library_product(b.x.state) if name=='small' else None)
         finished.append((name,b.x))
     b.x=large
     fragmentation = g.input(
@@ -314,7 +328,8 @@ def protocol_graph():
     g.declare_reviewed_scope((ligation_stock.id, ligation_enzyme.id, ligation_buffer.id, 'large_size_selection',
                               'large_size_selection_condition', 'large_ligation',
                               'large_ligation_cleanup_condition', 'large_ligation_cleanup',
-                              large_amp_polymerase.id, 'large_construct'), large_source)
+                              large_amp_polymerase.id, 'large_construct', large_stock.id,
+                              'large_stock_components'), large_source)
     finished.append(('large',b.x));selected=[]
     for name,prepared in finished:
         b.x=prepared
@@ -377,37 +392,87 @@ def protocol_graph():
     g.declare_reviewed_scope(
         tuple(name + '_qc' for name in ('small', 'large', 'adt', 'hto')),
         'Published scComplete-seq PMC12276002 JATS line 83, library material allocated for QC')
+    g.declare_reviewed_scope(
+        ('pool', *(name + '_pool_input' for name in ('small', 'large', 'adt', 'hto'))),
+        'Published scComplete-seq Data processing, PMC12276002 JATS line 89, '
+        'the four indexed library contributions pooled before paired-end acquisition.')
     return g
 
 def render_page():
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    reads = (
+        read_spec('Read 1', 150, 'Cell barcode and molecular UMI in either RNA library', 'extract'),
+        read_spec('Read 2', 150, 'Transcript-derived sequence in either RNA library', 'include'),
+    )
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>scComplete-seq</h1>',
-        info("Private schematic for the selected PBMC workflow. "
-             "The published NovaSeq 6000 run acquired both 150 bp mates. For the long and short RNA libraries, Figure S1B assigns the cell barcode and UMI to Read 1 and the transcript to Read 2. Exact cycle boundaries and index acquisition remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        "<h2>Large cDNA fraction</h2>",
+        '<p><a href="01_sccomplete-seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The selected PBMC workflow yields two transcript libraries and two '
+        'reporter libraries. The antibody-derived tag (ADT) identifies a cell '
+        'surface marker. The hashtag oligo (HTO) identifies the labelled sample. '
+        'Both reporter libraries enter the sequencing pool independently of the '
+        'RNA libraries, and their exact mate and identifier boundaries remain open.</p>',
+        read_spec_table(reads, 'Published NovaSeq 6000 paired-end 150 bp. Supplementary '
+                        'Figure S1B assigns these read roles to both RNA libraries. '
+                        'Index acquisition and cycle boundaries remain unresolved.'),
+        panel(graph.materials['small_depleted_stock'].state.rows(), cls='long',
+              caption='INFERRED — representative short-RNA library after '
+                      'ribosomal cDNA depletion. The inner read boundaries '
+                      'remain unresolved.'),
+        '<h2>From the recovered small cDNA to the short-RNA library</h2>',
+        '<p>Reverse transcription and template switching make cDNA using the '
+        'barcoded bead primer. The copied switch region supplies a checked preamplification '
+        'contact after recovery and free-oligo treatment. The resulting small '
+        'cDNA fraction feeds index PCR. Two successive ribosomal cDNA captures '
+        'retain the transcript library in the supernatant.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'rt53_product', stop_steps={'pap37'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'preamp_product', stop_steps={'udg_heat'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'small_pcr_product', stop_steps={'small_select'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'small_deplete_round2_supernatant', stop_steps={'small_deplete_parallel'})),
+        '<details><summary>Full short-RNA preparation, including parallel depletion</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'small_pool_input_selected')),
+        '</details>',
+        '<details><summary>Large-cDNA fragmentation, indexing and depletion</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "large_pool_input_selected", stop_steps={"large_select"})),
-        '<h2>Library size and concentration checks</h2>',
+        '</details>',
+        '<details><summary>Antibody tag and sample hashtag libraries</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'adt_pool_input_selected', stop_steps={'protein_select'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'hto_pool_input_selected', stop_steps={'protein_select'})),
+        '</details>',
+        '<details><summary>Library size checks and four-library pool</summary>',
         '<p>Bioanalyzer checks use separate aliquots. The retained library stocks feed the indexed pool.</p>',
         *(f'<h3>{label}</h3>' + workflow_panel(workflow_from_protocol_graph(
             graph, f'{name}_qc_measured', stop_steps={f'{name}_qc'}))
           for name, label in (('large', 'Large cDNA'), ('small', 'Small cDNA'),
                               ('adt', 'Antibody tags'), ('hto', 'Sample hashtags'))),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        '</details>',
         info('The <a href="https://doi.org/10.1093/nar/gkaf699">study Methods</a> report '
              'two depletion reactions for 50 ng of selected input. '
              f'<a href="{SEQUOIA_IFU}">Bio-Rad document 10000132295, Ver B, Table 4</a> '
              'gives 0.1–20 ng per reaction. The schematic uses the study allocation and the '
              'verified kit fraction order. The study reaction loads and cycle count remain unassigned.'),
-        '<p><a href="01_sccomplete-seq.html">Research notes</a></p></main>',
+        '<details><summary>Primer contacts and source limits</summary>',
+        info(f'<a href="{UDG_SOURCE}">NEB M0280S</a> describes a DNA glycosylase that '
+             'removes uracil from susceptible DNA. Abasic TSO, heat-processed material '
+             'and residual UDG activity remain unassigned.'),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details></main>',
     ))
 
 
@@ -437,5 +502,6 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkaf699')):
         text=''.join(p.read_text().split())
         for name,seq in SOURCE_ORDERINGS.items():c('Wholemodifiedsourceordering '+name,seq in text,True)
-    c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
+    c('Preview has no public completion marker', 'data-protocol-complete=' not in render_page(), True)
+    c.report()
 if __name__=='__main__':selftest()

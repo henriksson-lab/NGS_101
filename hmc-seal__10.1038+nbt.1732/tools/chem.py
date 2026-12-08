@@ -107,8 +107,10 @@ def protocol_graph():
                      'pp. 1–2, kit-family reference; study revision open')
     for pass_number in (1, 2):
         avidin = g.input(f"avidin_{pass_number}", "Pierce Monomeric Avidin Kit", K.SELECTION)
+        resin_bound = deepcopy(x.state)
+        resin_bound.mark("top", TAG_SITE, "Noncovalent contact with resin-bound avidin")
         bound = g.product(f"avidin_bound_{pass_number}", "Washed resin with bound biotin-tagged DNA",
-                          K.MOLECULAR, state=x.state, inferred=True)
+                          K.MOLECULAR, state=resin_bound, inferred=True)
         washes = g.product(f"avidin_removed_{pass_number}", "Unbound and wash fractions", K.WASTE)
         g.react(f"avidin_capture_{pass_number}",
                 f"INFERRED — bind tagged DNA and wash the avidin column, pass {pass_number}",
@@ -126,7 +128,7 @@ def protocol_graph():
                 S.GENERIC, ((elution, R.TEMPLATE),), (competitor, buffer),
                 changes_molecule=False, source=capture_guide)
         recovered = g.product(f"avidin_eluate_{pass_number}", "Biotin-tagged DNA in collected eluate",
-                              K.MOLECULAR, state=bound.state, inferred=True)
+                              K.MOLECULAR, state=x.state, inferred=True)
         remaining = g.product(f"avidin_residual_{pass_number}",
                               "Resin outside the collected eluate with possible retained DNA",
                               K.MOLECULAR, inferred=True)
@@ -335,10 +337,12 @@ def render_page():
                 states['glyco_product'].state.rows(), name='Azide-tagged 5hmC site')
     route.react('Add the biotin affinity tag by copper-free click chemistry',
                 states['click_product'].state.rows(), name='Biotin-tagged original fragment')
-    route.react('Enrich and recover biotin-tagged fragments',
+    route.react('Capture tagged DNA on monomeric avidin resin',
+                states['avidin_bound_1'].state.rows(), name='INFERRED — resin-bound tagged DNA')
+    route.react('Recover the tagged DNA after two avidin enrichment passes',
                 states['library_input'].state.rows(), name='Tagged genomic DNA for library preparation',
-                note='The two avidin passes lead to a collected eluate. Free biotin elution is supported '
-                     'by the kit-family reference.')
+                note='The kit-family reference supports elution by free biotin. Eluted DNA retains '
+                     'the covalently attached tag. The exact study-era column instructions remain open.')
     route.react('Attach adapters, size-select and copy the enriched library',
                 library_rows, name='Conditional amplicon and possible tagged parental carryover',
                 note='The original affinity tag stays on the parental strand. Amplification copies '
@@ -383,6 +387,11 @@ def selftest():
     c('betaGT catalyst and UDP donor enter same genomic reaction',tuple((p.material,p.role) for p in g.steps['glyco'].inputs[1:]),(('glyco_stock',R.CATALYST),('udp_azidoglucose',R.STRUCTURAL)))
     c('Click contributor is a molecular reagent rather than enzyme or condition',(g.materials['click_stock'].kind,g.steps['click'].inputs[1].role),(K.MOLECULAR,R.STRUCTURAL))
     c('Second avidin round consumes the first eluate',g.steps['avidin_capture_2'].inputs[0].material,'avidin_eluate_1')
+    contact = 'Noncovalent contact with resin-bound avidin'
+    c('Each column-bound drawing gains the resin contact and each eluate loses it',
+      tuple(any(contact in row.plain() for row in g.materials[f'avidin_{state}_{number}'].state.rows())
+            for number in (1, 2) for state in ('bound', 'eluate')),
+      (True, False, True, False))
     c('Amplification uses post-ligation gel-selected DNA',g.steps['amplify_library'].inputs[0].material,'gel_select_kept')
     c('MinElute cleanup retains possible original-template carryover',
       'retained original template' in g.materials['pcr_cleanup_kept'].state.strands, True)

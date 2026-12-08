@@ -214,3 +214,13 @@ after unsuccessful retrieval attempts at the support and assets URLs.
 The production model includes denaturation after pooling, so the exact
 delegated conditions remain an open source obligation for this route.
 [MPI-IE report, p. 93](https://www.ie-freiburg.mpg.de/5131836/ir2016-2018_web.pdf#page=93) · [Illumina v03 candidate](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseqkits/hiseq-ga-denaturing-diluting-libraries-reference-guide-15050107-03.pdf)
+
+The ENA descriptor for GSM3019929 (SRR6761485) records a 150-base
+spot with forward and reverse application reads starting at coordinates
+1 and 76. The private page records two deposited 75-base reads.
+Supplementary Figure 1 describes the separate i7 role in the study
+design. The matched descriptor leaves its acquisition open. The
+historical guide mirror and the v03 asset route remained inaccessible
+in this pass, so the delegated loading procedure stays unresolved.
+No reads were sampled.
+[ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR6761485)

@@ -117,3 +117,7 @@ The selected acquisition reports enrichment at genomic fragments. The
 study gives a 150–300 bp interval after ligation, while details of the
 study-specific gel recovery, exact historical adapter and primer
 identities and the avidin-kit revision remain open.
+
+## Resin contact and released DNA
+
+The published Online Methods attributes the two affinity passes to the Pierce monomeric avidin kit. The kit-family Rev. B manual supports reversible binding and competitive elution. Pierce's 2012 certificate for kit 20227 lists a monomeric avidin column and a separate biotin blocking and elution buffer. This corroborates the supplied components near the study period. It leaves the study revision and exact column workup open. The bound-state diagram marks the inferred avidin contact next to the covalent tag. The recovered fragment retains the covalent tag and loses the resin contact. The first collected eluate supplies the second affinity pass. [Defining Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3107705/) [Pierce kit 20227 certificate, lot NE172683](https://documents.thermofisher.com/TFS-Assets/LSG/certificate/Certificates%20of%20Analysis/NE172683_20227.pdf)

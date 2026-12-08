@@ -30,23 +30,19 @@ def render():
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         info(chem.SOURCE),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>ChAIR produces a DNA library and a separate RNA library. The DNA '
-        'mates report genomic sequence. Linker processing distinguishes the '
-        'chromatin contact reads from accessibility reads in that same DNA library.</p>',
-        '<h3>ChAIR-DNA</h3>',
+        '<p><strong>ChAIR-DNA</strong> uses FASTQ R1 and R3 for the genomic mates '
+        'and R2 for the cell barcode. Linker processing distinguishes chromatin '
+        'contacts from accessible DNA in the same library. <strong>ChAIR-RNA</strong> '
+        'uses the cell barcode to link transcript and UMI counts to the DNA measurements.</p>',
+        panel(rows, cls="long", caption=chem.FINAL_CAPTION),
+        '<details><summary>ChAIR-DNA FASTQ file roles</summary>',
         read_spec_table((
             ReadContent("FASTQ R1", "unassigned", "First genomic mate", READ_USES["include"]),
             ReadContent("FASTQ R2", "unassigned", "10x cell barcode", READ_USES["extract"]),
             ReadContent("FASTQ R3", "unassigned", "Second genomic mate", READ_USES["include"]),
         ), "File roles follow the Cell Ranger ARC convention used by the authors’ K562 example. "
            "These are FASTQ names. Native instrument cycles remain open."),
-        panel(rows, cls="long", caption=chem.FINAL_CAPTION),
-        '<h3>ChAIR-RNA</h3>',
-        read_spec_table((
-            read_spec("Read 1", "unassigned", "Cell barcode and RNA UMI in the 10x guide", "extract"),
-            read_spec("Read 2", "unassigned", "Transcript-derived insert in the 10x guide", "include"),
-        ), "10x Multiome guide reference for the separately prepared ChAIR-RNA library. "
-           "Native read lengths and occupied primer sites remain open."),
+        '</details>',
         info("Sample indexes identify pooled libraries. The ChAIR study leaves separate "
              "index acquisition and the exact Multiome guide revision open."),
         '<h2>From dA-tailed chromatin to the retained ChAIR-DNA library</h2>',
@@ -64,6 +60,11 @@ def render():
             ),
         ),
         '<details><summary>Separate RNA library from the streptavidin supernatant</summary>',
+        read_spec_table((
+            read_spec("Read 1", "unassigned", "Cell barcode and RNA UMI in the 10x guide", "extract"),
+            read_spec("Read 2", "unassigned", "Transcript-derived insert in the 10x guide", "include"),
+        ), "10x Multiome guide reference for the separately prepared ChAIR-RNA library. "
+           "Native read lengths and occupied primer sites remain open."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "rna_sequencing_stock", stop_steps={"streptavidin_capture"})),
         PlanLimitationSection("rna_sequencing_stock").render(graph),

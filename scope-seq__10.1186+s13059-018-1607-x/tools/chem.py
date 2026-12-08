@@ -420,7 +420,7 @@ def protocol_graph():
         ('other_lookup_preparation', 'other_lookup127', 'lookup_pool128',
          'lookup_spri_condition', 'lookup_spri', 'lookup_gel', 'lookup_gel_run',
          'sybr', 'lookup_stain', 'lookup_page_condition', 'lookup_page',
-         'lookup_qc', 'lookup_phix', 'lookup_phix_mix'),
+         'lookup_qc', 'lookup_load', 'lookup_phix', 'lookup_phix_mix', 'lookup_library'),
         'Published Additional file 1, Supplementary Methods line 6, bead-free DNA '
         'library construction, sequencing and analysis, and Figure S2. This records '
         'the physical post-PCR transfers and distinguishes the selected lookup window.')
@@ -442,16 +442,24 @@ def protocol_graph():
          'region_alkaline_wash_condition', 'region_alkaline_wash',
          'region_sds_wash_condition', 'region_sds_wash', 'region_tween_wash_condition',
          'region_tween_wash', 'region_wash_condition', 'region_wash', 'region_two_pcr',
-         'region_pcr_stock0', 'region_primer0', 'region_pcr0', 'region_pcr_stock1',
-         'region_primer1', 'region_pcr1', 'region_pool', 'region_spri_condition',
+         'region_pcr_stock0', 'region_components0', 'region_primer0', 'region_pcr0',
+         'region_pcr_stock1', 'region_components1', 'region_primer1', 'region_pcr1',
+         'region_pool', 'region_spri_condition',
          'region_spri', 'tag_aliquot', 'index_p5', 'region_i7', 'regional_index_pcr',
          'index_spri1_condition', 'index_spri1', 'index_spri2_condition', 'index_spri2',
          'other_region_preparation', 'other_region_libraries', 'rna_pool',
-         'rna_phix', 'rna_phix_mix'),
+         'regional_load', 'rna_phix', 'rna_phix_mix', 'rna_library'),
         'Published Additional file 1, Supplementary Methods line 8, separate device '
         'regions through pooled cellular RNA library, Figure S4 and Additional file '
         '4 Table S2. The source supplies the allocation, stock roles and order. '
         'Native primer contacts and regional index assignment remain open.')
+    g.declare_reviewed_scope(
+        ('xt_stock', 'xt_components', 'xt_buffer', 'tagment', 'xt_neutralizer',
+         'neutralize_xt', 'index_stock'),
+        'Published Additional file 1 regional RNA preparation names Nextera XT FC-131-1024. '
+        'Illumina Nextera XT 15031942 v03 pp. 5–8 and 23 supports the inferred ATM, '
+        'tagmentation, neutralization and PCR stock roles. SCOPE-specific primer '
+        'substitutions and cycling remain governed by Additional file 1 and Table S2.')
     bead_source = ('Published Additional file 1, Supplementary Methods line 4, '
                    'production of dual-barcoded mRNA capture beads and Figure 1A–C.')
     g.declare_reviewed_scope(('source',), bead_source)
@@ -489,29 +497,52 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'SCOPE-Seq'
+    regional = (
+        read_spec('Read 1', 21, 'Cell barcode and UMI', 'extract'),
+        read_spec('Read 2', 66, 'Transcript-derived sequence', 'include'),
+        read_spec('Index 1 (i7)', 8, 'Regional RNA library', 'extract'),
+    )
+    lookup = (
+        read_spec('Read 1', 26, 'Contains the 12-base capture-bead barcode', 'extract'),
+        read_spec('Index 1 (i7)', 8, 'Lookup well and associated optical code combination', 'extract'),
+    )
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>SCOPE-Seq</h1>',
         '<p><a href="01_scope-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The regional RNA library uses Read 1 for the cell barcode and UMI, Read 2 for the '
-        'transcript, and Index 1 for the region. The separate bead-free DNA lookup connects the '
-        '12-base bead barcode to optical identity using its own Read 1 and Index 1.</p>',
+        '<h2 id="sequencing-readout">Sequencing and optical readouts</h2>',
+        '<p>The cellular RNA reads identify each sequenced bead and its transcripts. '
+        'A separate bead-free DNA run connects that bead barcode to the lookup '
+        'well’s optical code. On-chip fluorescence decoding matches the optical '
+        'code to the imaged cell.</p>',
+        '<h3>Regional cellular RNA library</h3>', read_spec_table(regional),
+        '<h3>Bead-free optical lookup library</h3>', read_spec_table(lookup),
         info('Private preview of the 2018 preparation. The regional RNA library follows '
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
         '<h2>From the selected region to the regional RNA library</h2>',
+        '<p>The region’s bead-bound cDNA is copied in two PCR aliquots before '
+        'the products are combined. Tagmentation fragments that amplified cDNA. '
+        'Index PCR prepares the selected regional library for its subsequent pool.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'rna_library', stop_steps=frozenset({'region_extract'}))),
+            graph, 'region_pcr0_product', stop_steps={'region_two_pcr'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'tagment_product', stop_steps={'tag_aliquot'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'regional_index_pcr_product', stop_steps={'neutralize_xt'})),
         '<details><summary>Full cellular RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
         '</details>',
-        '<h2>From the indexed DNA lookup wells to their sequenced library</h2>',
+        '<h2>Copying the bead barcode for the optical lookup</h2>',
+        '<p>The NexterapolyA primer pairs with released capture oligo. Klenow '
+        'copies the bead barcode on that molecule. The independently indexed '
+        'well then associates the barcode with its optical code combination.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'lookup_library', stop_steps=frozenset({'lookup_pcr'}))),
+            graph, 'lookup_extend_product', stop_steps={'lookup_components'})),
         '<details><summary>Independent bead-free DNA lookup preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'lookup_library')),
         '</details>',

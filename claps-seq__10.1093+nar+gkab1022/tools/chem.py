@@ -404,7 +404,8 @@ def protocol_graph():
                    'HiSeq X or NovaSeq and paired-end '
                    'alignment. The three endogenous HeLa-S3 records (SRR15324464–SRR15324466) '
                    'report paired NovaSeq 6000 and 300 mean '
-                   'deposited bases per spot. Per-mate lengths, sequencing primer sites and the role of the '
+                   'deposited bases per spot. The individual run and experiment descriptors '
+                   'leave per-mate lengths open. Sequencing primer sites and the role of the '
                    'degenerate adapter positions remain open.',
     ))
     g.declare_reviewed_scope(
@@ -472,13 +473,11 @@ def render_page():
              'geometry remain open.'),
         '<h2>From the selected stopped extension to the CLAPS-seq library</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'extend_product', stop_steps={'extension_components'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'complement_release', stop_steps={'extension_wash_6'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'ligate2_product', stop_steps={'release_ethanol'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'pcr_product', stop_steps={'qc_split'})),
+            graph, 'pcr_product', stop_steps={'extension_components'},
+            omit_unchanged={
+                'sds_stop', 'release_ethanol', 'ad2_clean', 'qc_split',
+                *(f'extension_wash_{n}' for n in range(1, 7)),
+            })),
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         '</details>',

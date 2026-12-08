@@ -73,3 +73,14 @@ establish which fragments actually retained the interval.
 The regional i7 member, actual paired primer contacts and
 full library geometry remain open. No reads were sampled.
 [Original Drop-seq methods and supplement](https://doi.org/10.1016/j.cell.2015.05.002)
+## Native sequencing and optical readouts
+
+Additional file 1 reports two separate acquisition recipes. The
+regional RNA library uses a 21-cycle barcode and UMI read, a 66-cycle
+transcript read and an eight-cycle region index. The bead-free DNA
+library uses a 26-cycle Read 1 from which the 12-base bead barcode is
+extracted, plus an eight-cycle lookup-well index. The lookup links
+the sequenced bead barcode with the optical code observed over the
+fluorescence cycles. The compact library diagrams show regional RNA
+preparation and the Klenow copying used by the independent lookup.
+[Published article and Additional file 1](https://doi.org/10.1186/s13059-018-1607-x)

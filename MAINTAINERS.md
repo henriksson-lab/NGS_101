@@ -340,7 +340,10 @@ above the workflow even on pages with a working early readout link.
 Then follow the retained molecule
 through the open diagrams. Fold bench instructions and separately label
 independent molecular details. Inspect the visible disclosure labels
-and group related reference views under one closed section.
+and group related reference views under one closed section. Keep optional
+read settings below the open route when the summary and diagram already
+explain the reads. Open each support disclosure to verify what its label
+promises is still there.
 Record the actual first-view route and
 its limits. Recheck a prior sign-off if the default view changes or a
 reader reports an issue.

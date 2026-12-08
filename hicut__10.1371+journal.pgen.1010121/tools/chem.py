@@ -382,11 +382,13 @@ def render_page():
         'the two contact loci in the CTCF-directed library. Table S4 supplies a '
         'universal i5 primer and a family of barcoded i7 primers. The selected i7 '
         'member and index acquisition remain open.</p>',
-        readout,
         panel(graph.materials["library"].state.rows(),
               caption="INFERRED regional library view. The printed universal i5 arm is "
                       "shown beside a retained genomic interval. The joining span, "
                       "opposing library arm and occupied primer sites remain open."),
+        '<details><summary>Acquisition and deposited read lengths</summary>',
+        readout,
+        '</details>',
         '<h2>From the ligated chromatin contact to the indexed library</h2>',
         '<p>Restriction ends are filled and ligated in nuclei. Antibody-directed '
         'pAG–Tn5 tags the CTCF-associated chromatin. The retained material enters '

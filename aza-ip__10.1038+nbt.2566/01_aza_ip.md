@@ -197,4 +197,16 @@ The two checked GX contacts from the Llorens study now yield a separate represen
 ## Reference GX part numbers
 
 The Illumina Small RNA v1.5 guide 15002615 Rev. E identifies GX1 as part 1000591 and GX2 as part 1000592. The contemporaneous directional guide names both in its PCR mixture, and the independent sequence-bearing miRNA study documents matching reagent names. The preview identifies the reference stock numbers. The 2013 Aza-IP kit revision and native order provenance remain open.
+
+## Legacy single-read primer contact
+
+Illumina Directional mRNA-Seq Rev. A, p. 1, specifies single-read flow
+cells and the Small RNA sequencing primer. The Illumina legacy oligo
+table gives that primer’s order. The full primer pairs across the
+GX2-derived junction and the entire 5′ adapter on the reciprocal
+daughter in the conditional reference duplex. This places the next
+copied base at the RNA-derived insert. The 2013 study’s primer
+occupancy and exact kit revision remain open.
+[Historical guide](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=3) ·
+[Illumina legacy oligo orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 [Illumina v1.5 guide, pp. 8–9](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf#page=9)

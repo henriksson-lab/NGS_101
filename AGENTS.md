@@ -390,7 +390,10 @@ distinction does not waive source checks or establish that information is absent
   describing its material or purpose. Group related reference diagrams under
   one closed disclosure with separately labelled views inside. Check the
   visible disclosure labels for clutter and duplication as well as their
-  contents. Review the assembled page with all
+  contents. Keep the route between the readout and its molecular explanation
+  clear. Place optional settings and primer-site tables below the open route
+  when the visible diagram and summary already explain the read assignments.
+  Review the assembled page with all
   disclosures closed, including any sections added during the site build.
   Verify that a reader can explain what each reported read or index
   measures and how the retained molecule acquired the features that allow
@@ -398,7 +401,9 @@ distinction does not waive source checks or establish that information is absent
   retained endpoint and consequential uncertainty. A clean presentation
   score or earlier chemistry sign-off does not substitute for this review.
   Reopen presentation sign-off when a user reports a first-reading problem
-  or a change affects the assembled default view.
+  or a change affects the assembled default view. Before signing off, open
+  the supporting disclosures one at a time to verify that alternate outcomes,
+  written procedures and independent molecular views are still findable.
 - **Keep unrelated molecules visibly separate in reaction states.** Use one
   single strand, duplex or molecular complex as the main view of each state.
   Pair aligned strands through `chemdraw.Scene.anneal()`, including a short

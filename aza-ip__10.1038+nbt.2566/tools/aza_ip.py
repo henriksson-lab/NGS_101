@@ -12,6 +12,7 @@ from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from page import head,info
 from protocol_views import render_annotations, sequencing_limitation
+from seqprimers import ReadContent, read_spec_table
 PUBLISHED = ('https://go.gale.com/ps/i.do?id=GALE%7CA331007014&it=r&p=AONE')
 SOURCE = ('Khoddami and Cairns 2013, DOI 10.1038/nbt.2566, published Online Methods, '
           'hDNMT2 and hNSUN2 Aza-IP recovery and library preparation; ' + PUBLISHED)
@@ -310,6 +311,21 @@ def protocol_graph():
     g.annotate(DetailView('library_pcr', 'INFERRED — reference daughter duplex after both GX copies',
                           'The representative daughter derives from the two legacy primer contacts. '
                           'The study products and occupied sites remain unresolved.', state=daughter))
+    read_order = Construct([Segment(
+        'Legacy Small RNA sequencing primer', 'CGACAGGTTCAGAGTTCTACAGTCCGACGATC',
+        inferred=True,
+    )])
+    read_contact = PrimerExtension(
+        second_copy.product(), read_order, len(read_order),
+        'The vendor Read 1 primer covers the GX2-derived junction and the entire 5′ '
+        'adapter-derived interval. Its extension would enter the RNA-derived insert.',
+    )
+    g.annotate(DetailView(
+        'library_pcr', 'INFERRED — legacy Small RNA Read 1 contact',
+        read_contact.statement + ' Illumina 15018460 Rev. A lists single-read chemistry '
+        'with this primer family. The 2013 Aza-IP stock and occupied primer remain open.',
+        state=read_contact.rows(),
+    ))
     cleanup_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 24–26; study revision unassigned.'
     library = amplified
     for number, bead_id, step_id, output_id in (
@@ -360,6 +376,8 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        read_uses={'Read 1': 'Map to the human reference and candidate splice junctions '
+                            'to identify enriched RNAs and assess the C-to-G signal'},
         limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '
                    'SRR727006 reports SINGLE and a 50-base mean. The published analysis aligns '
                    'the sequenced reads to the human reference and candidate splice junctions '
@@ -386,13 +404,17 @@ TITLE = 'Aza-IP RNA recovery and directional library preparation'
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_aza_ip.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        '<p>Mapped reads identify RNA enriched by the methyltransferase pull-down. '
-        'The study evaluated C-to-G signal at candidate sites in transcript orientation.</p>',
-        sequencing_limitation(graph.sequencing['submitted_library']),
+        read_spec_table(
+            (ReadContent('Read 1', str(plan.read_lengths['Read 1']), 'Enriched human RNA-derived cDNA',
+                         plan.read_uses['Read 1']),),
+            'Single-end HiSeq 2000. The study evaluates the C-to-G signal in transcript orientation.',
+        ),
+        sequencing_limitation(plan),
         info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
@@ -411,7 +433,8 @@ def render_page():
                        reference=True),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Historical adapter, PCR and Read 1 primer comparisons</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',
     ))
 

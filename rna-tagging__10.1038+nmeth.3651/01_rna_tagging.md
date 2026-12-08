@@ -106,3 +106,11 @@ The preview separates retention and wash from the study-reported 28 µL
 water elution. The eluted RNA then enters the independent yeast
 RiboZeroGold depletion. Exact kit revision and RNA recovery remain open.
 [Dynabeads kit protocol](https://www.thermofisher.com/us/en/home/references/protocols/nucleic-acid-purification-and-analysis/mrna-protocols/dynabeads-mrna-purification-kit.html)
+
+The associated methods at lines 123, 133, 151 and 155 account for
+the graph’s RNA lysis and extraction, DNase digestion, GeneJET recovery,
+rRNA depletion, and the extraction and ethanol recovery after G/I tailing.
+The later authors’ chapter corroborates the order of those operations.
+The published Methods comparison and exact kit revisions remain open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/) ·
+[Authors’ later procedural chapter](https://wickenslab.biochem.wisc.edu/wp-content/uploads/sites/1534/2020/12/2017_Lapointe_Wickens.pdf)

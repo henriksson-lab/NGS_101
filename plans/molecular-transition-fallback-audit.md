@@ -8551,3 +8551,33 @@ In scEdU-seq, the printed adapter establishes an 18-base terminal
 match and two pre-existing 5′ bases outside that match. Keep the
 verified local end geometry while the full historical preparation
 remains open.
+
+### Checkpoint 14780 connect source evidence to the retained route
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-source-14780.tsv)
+records eight private reviews and two public first-reading revisions.
+For the matched RELACS deposit, separate the mate lengths recorded in
+the archive from the index carried by the molecule. Keep historical
+loading open. In CLAPS-seq, show one connected route from the selected
+extension through PCR. Its archive establishes paired layout and leaves
+the exact mate lengths open. In scComplete-seq, record the unassigned
+large-cDNA Chromium edition and associated adapter geometry even when
+the declared graph passes its native audit.
+
+### Recheck the sequencing-first pilot against the deployed page
+
+The deployed scMNase-seq page already opens with sequencing and six
+retained-route reactions. Move its optional settings and primer sites
+after the open workflow to keep the readout and its molecular explanation
+adjacent. Keep source limits that affect the interpretation next to the
+diagram. The full graph, its alternate material outcomes and the scoped
+adapter reference remain accessible in their respective disclosures.
+
+Keep the restarted presentation queue separate from source closure. Review
+reported pages first, then open secondary material and late readouts in
+ranked order. Compare the deployed page and assembled preview when a
+report may refer to a different revision. With disclosures closed, check
+what each read measures and trace the molecule that supplies it. Open each
+supporting disclosure to confirm its named content remains available.
+Record the displayed reaction route and unresolved read or construct
+assignments. Continue the existing 20-protocol push and CI cadence.

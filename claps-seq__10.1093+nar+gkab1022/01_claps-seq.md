@@ -152,3 +152,13 @@ same stock. Study-specific oligo kit selection, the selected index,
 and native PCR and sequencing contacts remain open. No reads were sampled.
 [Published CLAPS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
 [NEB M0544S Product Information](https://www.neb.com/en-us/products/m0544-nebnext-ultra-ii-q5-master-mix)
+
+The exact ENA and NCBI records for SRR15324464–SRR15324466 establish
+the native HeLa-S3 identities and paired NovaSeq acquisition. Their
+descriptors give no application-read start coordinates or fixed spot
+lengths. The 300 mean deposited bases per spot do not set per-mate
+cycles. The compact view now follows the continuous production graph
+from the retained extension reaction through release, adapter
+ligation and PCR, with unchanged recovery and wash views retained in
+the full preparation. Native PCR and read contacts remain unresolved.
+No reads were sampled.
