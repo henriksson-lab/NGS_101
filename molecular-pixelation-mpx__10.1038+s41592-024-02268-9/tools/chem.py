@@ -14,9 +14,18 @@ from pcr import PCRGeometry
 TITLE='Molecular Pixelation selected main-article route'
 AUTHORITY='PublishedPMC11166577 main85/183–239 and SI MOESM1 Steps1–4/Appendix1. Third original MOESM3 administrative header only; chemistry unused. Capped pass, not a complete source audit.'
 READOUT = ("The reported NextSeq 2000 run used 44 Read 1 cycles and 78 Read 2 cycles. "
-           "The PCR orders contain eight-base sample indexes. The index-read mask, "
-           "occupied sequencing primers and raw positions of all reporter fields remain unassigned.")
-SOURCE_DIFFERENCES='Publishedmain209/213/217 uses30min AOC staining,15000cells and30min USER; publishedSI1 Steps2/3 uses45min AOC staining,20000cells and15min USER. This graph selects main values; SI-only PCR cleanup allocation is separately identified. No claim of a corrected recipe or experimental equivalence.'
+           "Figure 1 establishes the reporter field order. The mate assignments are inferred "
+           "using the later Pixelgen kit comparison. The paper's exact primer contacts and "
+           "index acquisition remain open. Its PCR primers contain eight-base sample indexes.")
+READ_REFERENCE = 'https://software.pixelgen.com/datasets/technote-mpx-v1-vs-v2/#sequencing'
+REFERENCE_MATES = {
+    'Read 1': 'UPI-B, then 19 bases of BS2',
+    'Read 2': 'Protein barcode, UMI, BS1, UPI-A, then 13 bases of BS2',
+}
+SOURCE_DIFFERENCES = ('The main article specifies 30 min antibody staining, 15,000 cells and '
+                      '30 min USER treatment. Supplementary Protocol Steps 2–3 specify 45 min, '
+                      '20,000 cells and 15 min, respectively. The workflow follows the main article '
+                      'and uses the separately documented cleanup allocation from Step 4.')
 
 def unknown_state():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[source-known operation; molecular geometry unassembled]',placeholder=True)]);return sc
@@ -58,7 +67,10 @@ def protocol_graph():
         g.react(key,label,kind,inputs,(out,),**kw);x=out
     def wash(key,label):
         nonlocal x
-        c=g.input(key+'_buffer',label,K.CONDITION);out=g.product(key+'_kept','Physically retained cell-associated preparation, recovery/carryover unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual removed supernatants/washes, content not perfectly assigned',K.WASTE)
+        c=g.input(key+'_buffer',label,K.CONDITION)
+        out=g.product(key+'_kept','Physically retained cell-associated preparation, recovery/carryover unquantified',
+                      K.MOLECULAR,state=x.state)
+        w=g.product(key+'_waste','Actual removed supernatants/washes, content not perfectly assigned',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(out,w));g.discard(w,'Physical source workup; not complete molecular selectivity.');x=out
     def aliquot(key,label,remainder):
         nonlocal x
@@ -141,7 +153,7 @@ def protocol_graph():
                 reason='The intermediate follows the polymerase role. Gap length and occupancy remain open.')
         sealed = g.product(key + '_product',
                            'Selected UPI-bearing reporters and incomplete or unmodified classes',
-                           K.MOLECULAR)
+                           K.MOLECULAR, state=reporter_scene('a' if letter == 'a' else 'ab'))
         g.react(key, 'Seal a filled reporter nick in the same reaction',
                 S.NICK_SEALING, ((filled, R.TEMPLATE), (ligase, R.CATALYST),
                                  (nad, R.STRUCTURAL), (buffer, R.CONDITION)), (sealed,),
@@ -149,7 +161,9 @@ def protocol_graph():
         x = sealed
         wash(letter+'_gap_wash','Main one wash-buffer wash')
         if letter=='a':
-            op('user','MainA-pixel USER1U/50ulwashbuffer37C30min; SI15min not substituted',S.DIGESTION,'SourceUSER','SourceA-pixel cleavage products and A-UPI-bearingAOCreporters, not physically purified')
+            op('user','MainA-pixel USER1U/50ulwashbuffer37C30min; SI15min not substituted',S.DIGESTION,
+               'SourceUSER','SourceA-pixel cleavage products and A-UPI-bearingAOCreporters, not physically purified',
+               state=reporter_scene('released'))
             wash('user_wash','Mainonewash afterUSER; actualphysicalremoval followscleavage')
     qc('cell_count','Sourcehemocytometer analytical cell allocation')
     aliquot('ex_input','Mainfewerthan1000cells into15ulexonucleasereaction','Remaining pixelated cells outside selected PCR; not counted as sequenced')
@@ -192,7 +206,7 @@ def protocol_graph():
     g.react('interface','Source library interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                                   read_lengths={"Read 1": 44, "Read 2": 78},
-                                  read_uses={"Read 1": "include", "Read 2": "include"},
+                                  read_uses={"Read 1": "extract", "Read 2": "extract"},
                                   limitation=READOUT))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Sourcesreadwithin3originalcap; no complete source/absence review.'))
     g.add_source_item(SourceItem('differences',SOURCE_DIFFERENCES,'Publishedmain and SI differing instructions preserved explicitly.'))
@@ -350,47 +364,64 @@ def reporter_scene(stage):
 def reporter_rows(stage):
  return reporter_scene(stage).rows()
 
-def molecular_walkthroughs(graph):
+def pixel_walkthroughs():
  factories=[]
  for letter in ('A','B'):
   w=Workflow(MolecularState('Separate '+letter+' pixel reagents',tuple(pixel_rows(letter,'linear'))),track_graph=False)
-  w.react('1'+letter+' · Circularize the pixel template',pixel_rows(letter,'circle'),
-      note='300 nM template and 200 nM padlock, 400 U T4 DNA ligase, 50 µl, 37°C 30 min then 75°C 10 min. Source names and whole orders are shown separately; occupied splint geometry and closure yield remain unassembled.')
-  w.react('2'+letter+' · Exonuclease I / III, then allocate circle stock to RCA',pixel_rows(letter,'circle'),
+  w.react('The splint aligns the ends and ligation closes the pixel template',pixel_rows(letter,'circle'),
+      note='300 nM template and 200 nM padlock, 400 U T4 DNA ligase, 50 µl, 37°C 30 min then 75°C 10 min. The preceding view pairs the printed terminal windows to the splint.')
+  w.react('The circular template persists through the exonuclease treatment',pixel_rows(letter,'circle'),
       note='10 U ExoI and 20 U ExoIII, 37°C 30 min then 85°C 20 min. Linear substrates are enzymatically degraded, not physically removed by this arrow. Only an aliquot supplying 5 nM template enters 75 µl RCA; remaining stock and digestion products are not assumed absent.')
-  w.react('3'+letter+' · Phi29 rolling-circle amplification; rSAP treatment',pixel_rows(letter,'rca'),
+  w.react('Rolling-circle amplification produces repeated pixel identifiers',pixel_rows(letter,'rca'),
       note='7.5 U phi29, 0.75 mM source dAUGC or dNTP formulation, 37°C 4 min then 65°C 10 min. rSAP 1 U, 37°C 20 min then 65°C 5 min inactivates free nucleotides; it does not purify away DNA. The reverse-complement repeat excerpt illustrates copying direction, not whole pixel length or the per-pixel nucleotide formulation.')
   factories.append(w)
- assay=Workflow(MolecularState('Prepared antibody–oligo reporter stock and cells before staining',tuple(reporter_rows('aoc'))),track_graph=False)
- assay.react('4 · Fix, block, stain and stabilize bound AOCs',reporter_rows('aoc'),
-      note='Main-article route: 1% PFA 15 min at room temperature; blocking 15 min at 4°C; 80 AOCs each 5 µg/ml, 30 min at 4°C; secondary antibody 20 µg/ml, 30 min at 37°C. Wash between stages. The BC1 order is one published example, not the complete 80-reagent panel or perfect target occupancy.')
- assay.react('5 · A pixels hybridize; gap filling and ligation transfer A-UPIs',reporter_rows('a'),
-      note='15,000 stained cells, 1 nM A pixels and 2 µM A-GFP in 50 µl; 55°C 15 min then wash. T4 DNA polymerase 3 U, Taq ligase 40 U, 100 µM dNTPs and 0.5 mM NAD+, 37°C 20 min, then wash. A pixel can contact several nearby reporters. Inventory rows distinguish acquired UPI from a fully validated occupied junction.')
- assay.react('6 · USER degrades A pixels; wash before adding B pixels',reporter_rows('released'),
-      note='Main route: USER 1 U in 50 µl, 37°C 30 min, then wash. The copied A-neighborhood identifier remains on reporters; the large A-pixel scaffold is degraded. Cleavage and physical washing are distinct operations. The source nucleotide alternatives and exact uracil positions remain unassembled.')
- assay.react('7 · B-pixel hybridization and second gap-fill ligation',reporter_rows('ab'),
-      note='Use the corresponding B-pixel/B-GFP reaction, with the same reported hybridization and gap-fill conditions. Each intended reporter now records an A neighborhood and a B neighborhood, in addition to its antibody identity and molecular UMI. B-UPI is not a second sample index or predetermined cell label.')
- assay.react('8 · Allocate fewer than 1,000 cells; lambda exonuclease',graph.materials['lambda_product'].state.rows(),
-      note='15 µl reaction: lambda exonuclease 10 U, 100 µM dNTPs, 1 mM NAD+ in rCutSmart; 37°C 30 min then 75°C 10 min. This targets incomplete products with unprotected 5′ ends; it does not establish perfect removal or a pure intact reporter population.')
- assay.react('9 · Indexed Q5 PCR, two SPRI cleanups and sequencing',reporter_rows('library'),
-      note='40 µl PCR with the source ILM_p5_PCR / ILM_p7_PCR orders, each 0.4 µM, containing separate 8-nt sample indexes. SI supplies the 30-of-40-µl cleanup allocation. Quantify and load 0.65 nM with 15% PhiX on NextSeq2000: Read1 44 cycles, Read2 78. Exact amplicon junctions, read landing and index masks remain unassembled. Pixelator reconstructs neighborhood graphs computationally.')
- return (*factories,assay)
+ return factories
+
+
+def reporter_layout():
+    """Figure 1 order in the forward-end sense of the intended reporter."""
+    bs1, umi, protein, _ = reporter_parts()
+    scene = Scene()
+    scene.strand("reporter", (
+        pixel_parts("B")[1],
+        role("BS2", inferred=True),
+        pixel_parts("A")[1],
+        bs1, umi, protein,
+    ), label="INFERRED Figure 1 reporter order", mod5="…", mod3="…")
+    return scene
+
+
+def retained_reporter_workflow(graph):
+    workflow = Workflow(MolecularState(
+        "Cell-bound antibody reporter", tuple(reporter_rows("aoc"))), track_graph=False)
+    for endpoint, action, note in (
+        ("a_gap_fill_ligate_product", "The A-pixel contact adds the first neighborhood identifier",
+         "A reporter can receive the identifier shared by its neighboring reporters."),
+        ("user_wash_kept", "USER cleaves A-pixel scaffolds before the wash",
+         "The copied A identifier stays on the reporter. The wash removes released material."),
+        ("b_gap_fill_ligate_product", "The B-pixel contact adds a second neighborhood identifier",
+         "The A and B identifiers define the two ends of the edge in the analysis graph."),
+        ("lambda_product", "Exonuclease treats material with exposed 5′ ends",
+         "The source transfers the treated mixture to PCR. Recovery of incomplete molecules remains open."),
+        ("pcr_product", "PCR adds sample indexes and amplifies the reporter pool",
+         "The inventory shows retained region identities. Exact reporter joins and primer contacts remain open."),
+    ):
+        material = graph.materials[endpoint]
+        workflow.react(action, material.state.rows(), name=material.label, note=note)
+    return workflow_panel(workflow, cls="long")
+
 
 PAGE_FILE = 'molecular_pixelation.html'
 def render_page():
     import seqprimers as sp
-    from chemdraw import protocol_graph_panels
+    from chemdraw import panel, protocol_graph_panels
     from page import head, info, table
     from protocol_views import assemble_page
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing["library"]
-    references = molecular_walkthroughs(graph)
-    captions = (
-        "Independent A-pixel reagent factory",
-        "Independent B-pixel reagent factory",
-        "Conditional reporter intermediates and reaction conditions",
-    )
+    references = pixel_walkthroughs()
+    captions = ("A-pixel reagent preparation", "B-pixel reagent preparation")
     return assemble_page(graph, [
         head("Molecular pixelation"),
         '<div class="wrap" data-protocol-complete="true"><h1>Molecular pixelation</h1>',
@@ -398,21 +429,24 @@ def render_page():
         info('<a href="https://doi.org/10.1038/s41592-024-02268-9">Molecular pixelation: spatial proteomics of single cells by sequencing</a>. '
              'This page follows the main article’s fixed-cell assay.'),
         '<h2>Sequencing readout</h2>',
+        '<p>The two pixel barcodes link neighborhoods around a cell. The protein barcode identifies '
+        'the antibody and the UMI distinguishes individual reporters. Pixelator uses these '
+        'fields to reconstruct each cell’s neighborhood graph.</p>',
         sp.read_spec_table(
-            [sp.read_spec(role, plan.read_lengths[role],
-                          "One mate of the antibody reporter read pair. Field positions remain unassigned.",
-                          plan.read_uses[role]) for role in plan.acquired_roles],
+            [sp.read_spec(role, plan.read_lengths[role], REFERENCE_MATES[role], plan.read_uses[role])
+             for role in plan.acquired_roles],
             plan.limitation,
         ),
-        info("The antibody reporter supplies protein identity and a molecular UMI. The A and B "
-             "pixel UPIs connect neighboring reporters. Pixelator uses these relationships to reconstruct "
-             "molecular neighborhoods."),
-        '<h2>From the selected reporter pool to the library</h2>',
-        info("Two successive pixel reactions place A and B neighborhood identifiers on the "
-             "cell-bound reporters before the opening sample enters exonuclease treatment. "
-             "The molecule diagrams show represented components. Exact reporter joins remain unassigned."),
-        protocol_graph_panels(graph, first_view=(("ampure2_eluate", "ex_input_used"),)),
-        '<h2>Published instruction differences</h2>', info(SOURCE_DIFFERENCES),
+        panel(reporter_layout().rows(), cls="long",
+              caption="INFERRED — internal reporter order from Figure 1. Read 1 is assigned to the "
+                      "UPI-B end and Read 2 to the protein-barcode end in the kit reference."),
+        f'<p><a href="{READ_REFERENCE}">Pixelgen v1.0 and v2.0 kit comparison</a></p>',
+        '<h2>How the reporter acquires both neighborhood barcodes</h2>',
+        retained_reporter_workflow(graph),
+        '<p class="caveat">' + SOURCE_DIFFERENCES + '</p>',
+        '<details><summary>Full preparation, cleanup fractions and sequencing input</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</details>',
         *(f'<details><summary>{caption}</summary>{workflow_panel(workflow, caption=caption)}</details>'
           for workflow, caption in zip(references, captions, strict=True)),
         '<details><summary>Published gap-fill and indexing oligos</summary>',

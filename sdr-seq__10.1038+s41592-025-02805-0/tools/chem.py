@@ -6,7 +6,10 @@ from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 import seqprimers as sp
 TITLE='SDR-seq — source V2 matched DNA/RNA libraries'
 NOTES='01_sdr_seq.html'
-SOURCE='<a href="https://doi.org/10.1038/s41592-025-02805-0">Lindenhofer etal.,NatureMethods2025</a>; publishedMOESM3Tables1–3 and cited<a href="https://doi.org/10.17504/protocols.io.6qpvr9q43vmk/v1">detailedprotocolv1,August11,2025</a>.'
+SOURCE=('<a href="https://doi.org/10.1038/s41592-025-02805-0">'
+        'Lindenhofer et al., Nature Methods (2025)</a>, Supplementary Tables 1–3, and '
+        '<a href="https://doi.org/10.17504/protocols.io.6qpvr9q43vmk/v1">'
+        'detailed protocol v1 (11 August 2025)</a>.')
 SUMMARY='In situ barcoded RT precedes Tapestri v2 celllysis and mixed droplet multiplexPCR. The recoveredmixedDNA/cDNA population supplies both R2N-DNA and R2-RNA indexing reactions; aliquoting does not physicallypurify modalities.'
 CAVEAT='SelectedV2 source design, not V1proof-of-concept which usedR2N onbothbranches. PublishedTable3 usesV2RTprimer names forPOP althoughTable1 suppliesV1 sequences withoutGACACGTC; actualPOP sequence remains unresolved. Detailedv1 RNAindexPCR table labels reverseprimerR2N whileits narrative and publishedV2Table2 specifyRNA R2; thismodel usesR2. MainMethods RTmix says500mMdNTPs whiledetailedprotocol table states500µM perbase; selecteddetailed500µM. MainMethods namesMaximaHMinus EP0752 whiledetailedprotocolMaterials listsEP0751; enzymefamilyisretainedwithoutresolvingcatalogidentity. NativeTapestribead sequences/linker topology/PCRpolymerase and unreadv2guide workups stayunassigned. Readlengths beloware explicitdetailedv1recommendations, not inferred from physicalindices. No geneediting experiment is partofthislibrary graph.'
 CS='GTACTCGCAGTAGTC'
@@ -29,7 +32,11 @@ SHOW_READ_CONTENT=False
 SEQUENCING_ENDING='Detailedv1 recommendsDNA161/161/i5=8/i7=8 andRNA76/46/i5=8/i7=8; exactexperimentrunmask notuniversallyassigned. Gene/panelgenotype/qualityfilters arecomputational.'
 READ_SPECS=(sp.read_spec('Read 1','161DNA /76RNA','dna:cellbarcode+amplicon;RNA:cellbarcode,RTsamplebarcode,N8UMI','extract_then_include'),sp.read_spec('Read 2','161DNA /46RNA','dna/RNAamplicon','include'),sp.read_spec('Index 1 (i7)',8,'librarysampleindex bothlibraries','demultiplex'),sp.read_spec('Index 2 (i5)',8,'librarysampleindex bothlibraries','demultiplex'))
 def rt_parts():return [Segment('V2CS/amplificationhandle',RNA_FORWARD),Segment('sourceRTsamplebarcodeexample','TCGCCTTA',feature=RT_SAMPLE),Segment('N8UMI','N'*8,feature=UMI),Segment('dT16','T'*16),Segment('VNanchor','VN',placeholder=True)]
-def cell_parts():return [role('cellBC1; widthunassigned',molecular_feature=CELL1),role('variablelinker14–17bases; selectedmemberunassigned'),role('cellBC2; widthunassigned',molecular_feature=CELL2),role('source15bpconstantlinker; identitywithCSnotestablished',length_bp=15)]
+def cell_parts():
+ return [role('Cell barcode 1; width unassigned', molecular_feature=CELL1),
+         role('Variable linker, 14–17 bases'),
+         role('Cell barcode 2; width unassigned', molecular_feature=CELL2),
+         role('15-base constant linker; exact sequence unassigned', length_bp=15)]
 def ss(name,parts):
  sc=Scene();sc.strand(name,parts,label='source5′→3′DNAoligo');return sc
 
@@ -39,8 +46,12 @@ def mixture(stage):
  sc.strand('originalRNA',[role('originalpolyARNAwithphysicalU orretainedprocessingproducts; RNAfateunassigned')],label='independentRNA')
  if stage!='fixed':sc.strand('RTcDNA',[*rt_parts(),role('antisensetranscriptcDNA; actual firststrand')],label='originalRTprimer+newnormalDNAcDNA; possibleoriginal retained')
  if stage in ('dropletPCR','dnaindexed','rnaindexed'):
-  d=[*cell_parts(),role('nativecopiedCS/gDNA targetchain; primer/endgeometryunassigned'),Segment('Copied gDNA R2N overhang',revcomp(R2N),inferred=True)]
-  r=[*cell_parts(),role('nativecopiedCSjunction; relativeplacementbounded'),role('retainedRTsamplebarcode',length_bp=8,molecular_feature=RT_SAMPLE),role('retainedN8UMI',length_bp=8,molecular_feature=UMI),role('targetedcDNA'),Segment('Copied RNA R2 overhang',revcomp(R2),inferred=True)]
+  d=[*cell_parts(), role('Genomic target and adjoining capture region; ends unassigned'),
+     Segment('Copied gDNA R2N overhang', revcomp(R2N), inferred=True)]
+  r=[*cell_parts(), role('Copied capture junction; exact boundary open'),
+     role('Retained RT sample barcode', length_bp=8, molecular_feature=RT_SAMPLE),
+     role('Retained UMI', length_bp=8, molecular_feature=UMI), role('Targeted cDNA'),
+     Segment('Copied RNA R2 overhang', revcomp(R2), inferred=True)]
   if stage in ('dnaindexed','rnaindexed'):
    selected=d if stage=='dnaindexed' else r
    selected.insert(0, role('Installed i5 sample index', length_bp=8, molecular_feature=I5))
@@ -68,7 +79,7 @@ def protocol_graph():
  rtprimer=inp('rt_primer','sourceV2RT_primer1_8 representativefamily',M.OLIGO,ss('RTprimer',rt_parts()))
  rt=inp('rt_enzyme','MaximaHMinus;sourceprimaryEP0752; detailedmaterialsEP0751catalogdifference retainedunassigned',M.CATALYST)
  rtconditions=inp('rt_conditions','500µMdNTPeach;10min50°C,3cycles8/15/20/30/42/50°C,final50°C5min')
- x=op('rt','In situ barcodedpoly-dT reverse transcription',K.REVERSE_TRANSCRIPTION,cell,((rtprimer,I.STRUCTURAL),(rt,I.CATALYST),(rtconditions,I.CONDITION)),mixture('RT'))
+ x=op('rt','Copy RNA in situ with a barcoded poly(dT) primer',K.REVERSE_TRANSCRIPTION,cell,((rtprimer,I.STRUCTURAL),(rt,I.CATALYST),(rtconditions,I.CONDITION)),mixture('RT'))
  other=inp('other_rt_wells','independentRTwells pooledbeforeTapestri',M.MOLECULAR,mixture('RT'))
  pooled=g.product('pooled_rt','physicalpooledRTcells',M.MOLECULAR,state=x.state);g.react('pool_rt','PoolRTcells into10mlPBS/1%BSA',K.POOL,((x,I.TEMPLATE),(other,I.TEMPLATE)),(pooled,),changes_molecule=False)
  x=clean('rt_wash','500g5mincellpellet;resuspendMissionBioCellBuffer;count/dilute4000–8000cells/µl',pooled)
@@ -98,7 +109,7 @@ def protocol_graph():
                 'native sequence remain open, and no separate primer recovery is asserted.')
  x = released
  y=g.product('mixed_amplicons','jointcellbarcodedgDNA/cDNAamplicons pluspossibleoriginals',M.MOLECULAR,state=mixture('dropletPCR'))
- g.react('droplet_pcr','TargetedmultiplexPCR inactualmixedbarcodingdroplet',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(rf,I.STRUCTURAL),(dr,I.STRUCTURAL),(rr,I.STRUCTURAL),(barcode_primer,I.STRUCTURAL),(pcrpol,I.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The actual droplets contain genomic DNA, first-strand cDNA, RNA and released barcode primers. Panel-specific first copies and full primer contacts remain unassigned.'))
+ g.react('droplet_pcr','Add the cell barcode to DNA and cDNA by targeted droplet PCR',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(rf,I.STRUCTURAL),(dr,I.STRUCTURAL),(rr,I.STRUCTURAL),(barcode_primer,I.STRUCTURAL),(pcrpol,I.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The actual droplets contain genomic DNA, first-strand cDNA, RNA and released barcode primers. Panel-specific first copies and full primer contacts remain unassigned.'))
  breaker=inp('breaker','Emulsion-breaking condition; native workup details outside the modeled scope')
  y=op('break_emulsion','Break the emulsion to release the mixed PCR products',K.GENERIC,y,((breaker,I.CONDITION),),y.state)
  y=clean('recover_amplicons','Clean up the mixed PCR products (Tapestri v2 guide, step 6)',y)
@@ -133,7 +144,7 @@ def protocol_graph():
       'INFERRED — the printed reverse indexing arm pairs at the copied R2N/R2 tail of '
       'the selected amplicon class. The opposite site and population occupancy remain open.',
   )
-  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=local_geometry,source=index_source)
+  g.react(name+'_index_pcr',f'Index the {name.upper()} amplicon class in the mixed input',K.PCR,((input_,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=local_geometry,source=index_source)
   output=clean(name+'_cleanup','Clean up the indexed library (Tapestri v2 guide, step 7.7)',output)
   analytical=g.product(name+'_qc_sample','Analytical aliquot of the cleaned '+name+' library',M.QC)
   retained=g.product(name+'_qc_stock','Cleaned '+name+' library retained after QC sampling',M.MOLECULAR,state=output.state)

@@ -11,23 +11,30 @@ OUT=HERE.parent/"starmap.html"
 
 def render():
     graph = M.protocol_graph()
+    image = graph.materials["sedal_imaging_complex"]
+    plan = graph.sequencing[image.id]
     return "\n".join([
         head("STARmap chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>STARmap</h1>', '<p class="research-notes"><a href="01_starmap.html">Research notes</a></p>',
         info('Wang et al. use a padlock circle to encode the target gene and read the encoded '
              'sequence in the tissue. <a href="https://doi.org/10.1126/science.aat5691">Defining article</a>.'),
-        '<h2>In situ sequencing readout</h2>',
+        '<h2 id="sequencing-readout">In situ sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec("Sequencing output", "6 imaging cycles",
-            "A 5-base gene code decoded from spatial fluorescence at an anchored rolony", "include"),),
-            "The original mouse visual-cortex experiment uses SEDAL ligation imaging."),
-        sequencing_limitation(graph.sequencing["sedal_imaging_complex"]),
-        info('The supplement gives 20–25 nt target half-lengths in the probe-design methods '
-             'and 19–25 nt per probe arm in the Fig. S1A legend. Symbolic target arms preserve '
-             'the unassigned exact values. Original Tables S1 and S2 remain unresolved.'),
+            "Five-base gene code from fluorescence at an anchored rolony", "include"),),
+            "The mouse visual-cortex experiment used two-base SEDAL encoding across six ligation-imaging rounds."),
+        panel(image.state.rows(), cls="long",
+              caption="Cycle 4 reference. The reader chooses the position in the copied gene "
+                      "code. An adjacent fluorescent decoder ligates to report the matched bases."),
+        '<p>The image position locates the transcript. The code identifies which target '
+        'probe was copied. The original per-gene orders remain open.</p>',
         '<h2>From adjacent RNA-bound probes to an imaged rolony</h2>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("sedal_imaging_complex", "hybridized_probes"),)),
         '<details><summary>Paired SNAIL recognition and probe topology</summary>',
+        info('The probe-design methods give 20–25 nt target half-lengths; Fig. S1A '
+             'gives 19–25 nt per arm. The symbolic arms preserve the open lengths. '
+             'Original Tables S1 and S2 remain unresolved.'),
+        sequencing_limitation(plan),
         panel(graph.materials["hybridized_probes"].state.rows(), cls="long"),
         M.SNAIL_TOPOLOGY.folded_panel(
             'The same RNA-bound complex with the symbolic target and probe intervals. '

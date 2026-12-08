@@ -64,3 +64,21 @@ gap length, occupied reporter contacts and final junctions remain open.
 ## Two post-PCR bead cleanups
 
 Supplementary Information Step 4, pp. 25–26, follows the material from PCR through two AMPure XP cleanups. Each round discards the binding supernatant and ethanol washes while retaining the bead fraction. The first TE eluate supplies the second round, and the second TE eluate supplies the quantification and sequencing branch. Residual beads leave the production route after each transfer. Exact size selectivity and recovery remain unassigned. [Published Supplementary Information](https://pmc.ncbi.nlm.nih.gov/articles/PMC11166577/#Sec33)
+
+## Reporter order and paired reads
+
+Figure 1a orders the intended reporter from the forward end as UPI-B, BS2,
+UPI-A, BS1, UMI and protein barcode before the reverse end. The article
+reports 44 and 78 cycles for the two mates. Pixelator uses the binding sites
+for filtering and retains the protein barcode, UMI, UPI-A and UPI-B for
+the neighborhood graph. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11166577/)
+
+The later Pixelgen v1.0 versus v2.0 kit comparison reports the same mate
+lengths and names the fields read from each end. In that run, Read 1
+covers 25 bases of UPI-B and 19 of BS2. Read 2 starts with the 8-base
+protein barcode, then the 10-base UMI, 22 bases of BS1, 25 of UPI-A
+and 13 of BS2. The page labels this layout as an inference for the original
+paper. Exact original primer landings, sealed junctions and index
+acquisition remain open. The exact Pixelator 0.12.0 source was not located
+in the checked public release paths. No archived reads were sampled.
+[Pixelgen kit comparison](https://software.pixelgen.com/datasets/technote-mpx-v1-vs-v2/#sequencing)

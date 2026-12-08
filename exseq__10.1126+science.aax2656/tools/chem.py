@@ -449,11 +449,29 @@ def selftest():
     g.input('unreviewed_added_stock','Regression-only unreviewed input',K.CONDITION)
     c('Unreviewedadditioncannotautopublish',any('unreviewed_added_stock' in p and 'source-inventory' in p for p in g.publication_problems()),True);c.report()
 
+def library_walkthrough(graph):
+    from chemdraw import Workflow
+
+    states = graph.materials
+    workflow = Workflow(states['cdna'].state, track_graph=False)
+    for material, title in (
+        ('size_restrict_product', 'Anchor cDNA, restrict its length and remove RNA'),
+        ('circularize_product', 'Close the recovered single-stranded cDNA in the gel'),
+        ('ligate_fluorescent_probe_product', 'Amplify the circle and read a local ligation signal'),
+        ('ex_situ_amplicons', 'Recover the imaged amplicons from the gel'),
+        ('second_strand_product', 'Copy the recovered strands into duplex DNA'),
+        ('tagment_product', 'Fragment and tag the ex-situ duplexes'),
+        ('ex_situ_library_product', 'Index and amplify the ex-situ sequencing library'),
+    ):
+        workflow.react(title, states[material].state.rows())
+    return workflow
+
+
 PAGE_FILE = 'exseq.html'
 def render_page():
-    from chemdraw import panel, protocol_graph_panels
+    from chemdraw import panel, workflow_panel
     from page import head, info
-    from protocol_views import assemble_page, PlanLimitationSection
+    from protocol_views import assemble_page, WorkflowSection
     import seqprimers as sp
 
     graph = protocol_graph().require_publishable()
@@ -464,25 +482,28 @@ def render_page():
         '<div class="wrap" data-protocol-complete="true"><h1>ExSeq</h1>',
         info('Untargeted ExSeq of a 50 µm mouse hippocampal slice. '
              '<a href="https://doi.org/10.1126/science.aax2656">Alon et al.</a>.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>Seventeen in-situ ligation rounds read a spatial signal from gel-bound amplicons. '
-        'The ex-situ mates give longer sequences from recovered cDNA. The analysis searches '
-        'either mate for the in-situ primer landmark, then uses adjacent endogenous bases '
-        'to match the recovered amplicon to its tissue position.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
-            sp.read_spec(role, plan.read_lengths[role],
-                         'Paired-end sequence from the ex-situ cDNA library', 'include')
-            for role in plan.acquired_roles
-        ], 'Reported Illumina run for the 50 µm specimen.'),
-        panel(library.state.rows(), caption='INFERRED — retained ex-situ library before sequencing'),
-        PlanLimitationSection('library'),
+            sp.read_spec('Sequencing output', '17 imaging rounds (Fig. 1B)',
+                         'In situ SOLiD color-space signal from endogenous cDNA and its gel position', 'include'),
+            *(sp.read_spec(role, plan.read_lengths[role],
+                           'One mate from recovered amplicon DNA; either mate can contain the in-situ primer landmark',
+                           'include')
+              for role in plan.acquired_roles),
+        ], 'The 50 µm slice used an Illumina NextSeq 500 paired-end run after in-situ imaging. '
+           'Adjacent endogenous bases in the longer read are converted to color space '
+           'to match the sequence to the imaged punctum.'),
+        panel(graph.materials['ligate_fluorescent_probe_product'].state.rows(),
+              caption='In situ regional ligation contact. Fluorescence reports a gel-bound '
+                      'copy through the adjacent probe and primer. Exact bases remain open.'),
+        panel(library.state.rows(), caption='Separate inferred ex-situ library before paired sequencing. '
+                                             'Adapter bodies, index acquisition and primer landing remain open.'),
         '<h2>From anchored cDNA to the sequencing library</h2>',
-        '<p>Reverse transcription adds the known primer arm. The full route shows '
-        'size restriction, circularization, amplification and optical reading in the gel. '
-        'Recovered amplicons then pass through second-strand synthesis and Nextera XT library preparation.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ('cdna', 'dnase_washed_gel'), ('xt_purified', 'ex_situ_amplicons'),
-        )),
+        '<p>The same amplicon population supplies the in situ image series and the '
+        'recovered DNA library. Reverse transcription introduces the arm shown at the start.</p>',
+        workflow_panel(library_walkthrough(graph)),
+        '<details><summary>Full preparation, optical cycles and recovery workflow</summary>',
+        WorkflowSection('Untargeted 50 µm slice and ex-situ library'), '</details>',
         '<details><summary>Preparation scope and source notes</summary>',
         '<p>The selected untargeted slice is anchored with LabelX, expanded and passivated. '
         'Exact anchoring adducts and whole hydrogel products remain unassigned. '

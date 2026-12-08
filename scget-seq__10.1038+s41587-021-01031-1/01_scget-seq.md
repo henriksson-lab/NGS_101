@@ -23,3 +23,15 @@ Deferred: Defining full article methods; vendor gel-bead/SI-PCR originals and fu
 ## Chromium v1 index PCR follow-up
 
 The original study uses the v1 workflow downstream of its custom tagmentation. The gel-bead oligo contains P5, a 16-base cell barcode and the S5 landing region. Its linear extension produces the cell-barcoded first strand. The indexed P7 primer anneals on that strand through partial Read 2N, introducing the eight-base i7 index and P7 during copying. SI-PCR Primer B then binds the new P5 complement. The diagram distinguishes the single-stranded input from the PCR binding view and depicts both checked sites. [10x CG000168 Rev C, step 4.1 and Appendix](https://assets.ctfassets.net/an68im79xiti/15MiuzzCSwVZV6mTIYdMqi/ea4532b1685cca6cf6c31b1055f98223/CG000168_ChromiumSingleCell_ATAC_ReagentKits_UserGuide_RevC.pdf#page=49)
+
+## Later Index 2 primer and original run scope
+
+Cittaro et al. (2023), [STAR Protocols 102176](https://doi.org/10.1016/j.xpro.2023.102176),
+Key Resources and Step 21, print a dedicated Index 2 primer for their
+follow-up sequencing procedure. Its reported `5′-AGATCGGAGACGCTGCCAGCA-3′`
+sequence has no exact landing on the representative original-study library
+when checked with `seqprimers.locate`. The follow-up's TnHME-A.4 entry also
+differs in the S5 segment from the exact published Tedesco Supplementary
+Table 10 entry. The 2022 view retains Table 10 for that strand and leaves the
+original index primer and run mask unassigned. The follow-up is evidence of a
+later custom Index 2 practice, with transfer to the earlier run unresolved.

@@ -442,23 +442,28 @@ def render_page():
     return "\n".join((
         head('RAP-RNA'), '<main class="wrap" data-protocol-complete="true"><h1>RAP-RNA</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', None, 'One end of a fragment recovered with mouse U1 RNA',
+            read_spec('Read 1', '31 deposited', 'Other end of the captured RNA fragment',
                       plan.read_uses['Read 1']),
-            read_spec('Read 2', None, 'The mapped 5′ end reports the cDNA stop used to compare with annotated splice sites',
+            read_spec('Read 2', '31 deposited', 'Mapped 5′ base reports the RT stop used to locate nearby 5′ splice sites',
                       plan.read_uses['Read 2']),
-        ), 'Selected mouse U1 AMT library, paired HiSeq 2500.'),
+        ), 'Paired HiSeq 2500. Both mates are 31 bases in the previously checked '
+           '2,048 deposited pairs. Original acquisition cycles remain open.'),
         diagram(plan.library, plan.primers,
                 caption='INFERRED — U1 AMT library and paired read directions'),
-        sequencing_limitation(plan),
+        '<p>Canonical sequencing primers have checked contacts on the inferred duplex. '
+        'The loaded primer species and acquired index roles remain open. '
+        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR1193456">Deposited run SRR1193456</a></p>',
+        '<h2>How the captured RNA leaves a stop in the library</h2>',
+        '<p>The AMT crosslinks remain during reverse transcription. The library then '
+        'preserves the stop by attaching an adapter to the copied cDNA end.</p>',
+        workflow_panel(workflow),
+        '<details><summary>Full native U1 capture and preparation</summary>',
         info('The published AMT procedures specify RNase H release and silane RNA recovery. '
              'The cited 2013 method supplies RiL-19, AR17 and 3Tr3. Both printed PCR '
              'primer families have checked contacts on the selected molecular route.'),
-        '<h2>Copy captured U1-associated RNA and attach the second adapter</h2>',
-        workflow_panel(workflow),
-        '<details><summary>Full native U1 capture and preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        sequencing_limitation(plan), workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
         '<details><summary>U1 capture probe inventory</summary>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW), '</details>',
         '<details><summary>Reciprocal PCR contact</summary>',

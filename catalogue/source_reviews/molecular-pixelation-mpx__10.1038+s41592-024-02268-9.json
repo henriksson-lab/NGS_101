@@ -3,6 +3,23 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "kit_read_reference",
+      "role": "vendor",
+      "locator": "https://software.pixelgen.com/datasets/technote-mpx-v1-vs-v2/#sequencing",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Sequencing and Data Processing sections for the separate SCSP v1.0 versus v2.0 comparison. Both read lengths match the original main paper. The comparison used Pixelator v0.19.0 and supplies a compatible mate layout only."
+    },
+    {
+      "id": "pixelator_v012",
+      "role": "linked_material",
+      "locator": "https://github.com/PixelgenTechnologies/pixelator, Pixelator 0.12.0 as designated in the paper's reporting summary",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "reason": "The v0.12.0 and 0.12.0 GitHub tree references returned no matching tree, public tags gave no matching tag, and the checked PyPI revision path did not resolve. The exact original parsing configuration remains open."
+    },
+    {
       "id": "source1",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11166577.1/PMC11166577.1.xml",
@@ -29,6 +46,19 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-08-first-reading-14600",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Closed first view for the native fixed-cell reporter and paired-end readout.",
+      "locations": "Original Figure 1a (rendered PDF p. 3), Methods PCR/NGS and Pixelator analysis; Supplementary Protocol MOESM1 Steps 2–4; Pixelgen v1.0 versus v2.0 comparison, Sequencing and Data Processing. Mandatory bundle oligo scraper.",
+      "findings": "Show intended field order and the physical reporter route, maintaining separate A and B reagent preparations. The paper establishes 44/78 acquisition and field identity. The later kit comparison supports the inferred mate roles. Main-protocol versus supplement discrepancies remain visible.",
+      "deferred": [
+        "Exact Pixelator v0.12.0 parsing configuration, matching original archived reads, run-specific index acquisition, primer contacts, and sealed reporter joins. No reads sampled."
+      ],
+      "verification": "33 native checks including workbook transcription, graph publication, visible sequence and closed-view pairing passed."
+    },
     {
       "round": "2026-10-30-ngs-expansion-26",
       "reviewer": "bounded-source-model-pass",

@@ -8362,3 +8362,14 @@ comparison. Compute both local contacts from the vendor's printed sequence
 contexts, while retaining the actual sealed junction and motor-entry limits.
 The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14580.tsv)
 records the individual source scopes and changes.
+
+### Checkpoint 14600 keep the original readout separate from compatible references
+
+For Molecular Pixelation, show the reporter field order from the original
+figure and the reported mate lengths together. Label the per-mate field
+assignment inferred from the later compatible kit comparison. Follow
+the antibody reporter through the two neighborhood transfers and keep
+pixel-reagent production in its own closed disclosures. Use the same
+check for optical and ex situ readouts when the publication reports both.
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14600.tsv)
+records the individual scopes and evidence gaps.
