@@ -73,7 +73,15 @@ remain unresolved because the entire Tapestri barcoded primer is unassigned.
 barcodes are parsed from Read1, while antibody identity and UMI are extracted
 from Read2. The earlier three-cell control uses MiSeq 2×150 and is kept separate
 from the patient-run plan. Exact per-cycle barcode spans and complete terminal
-primer geometry remain unassigned; no sequencing platform defaults fill them.
+primer geometry remain unassigned. The authors’ final revision (release 1.2)
+trims the published tag handles before assigning the eight-base antibody
+identity to bases 6–13 of the retained fragment. Bases 1–5 and 14–18
+make up its UMI. The V1 cell parser takes two eight-base pieces from the
+ends of the trimmed Read 1 barcode region. These are software positions
+after trimming. The paper describes a minimum UMI base quality of Q20,
+while the release’s example configuration sets Q15. The exact patient
+configuration remains open.
+[Final analysis release](https://github.com/AbateLab/DAb-seq/tree/d6502b3b5c3634ce6f004d140c72d12c2e4e791f)
 
 Deferred: detailed protocol V2 chemistry; historical AML V1 guide and complete
 bead barcode/primer design; all source primer pools and patient index assignment;

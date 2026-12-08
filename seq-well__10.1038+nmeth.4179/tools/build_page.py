@@ -7,7 +7,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE)); sys.path.insert(0,str(HERE.parents[1]/"lib"))
 import seq_well as S
 import seqprimers as sp
-from chemdraw import Segment,oligo,protocol_graph_panels
+from chemdraw import Segment,duplex_rows,oligo,panel,protocol_graph_panels
 from page import head,info,table
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations
@@ -28,7 +28,17 @@ def oligos() -> tuple[str, str]:
 
 
 def construction(graph)->str:
-    return ('<h2>Library construction</h2>\n' + protocol_graph_panels(graph, cls="long", collapse_precursors=True)
+    return ('<h2>From bead capture to a barcode-bearing sequencing library</h2>\n'
+            + info('Poly(A) RNA hybridizes to the bead, and reverse transcription copies it '
+                   'behind a cell barcode and UMI. The template switch adds the SMART handle. '
+                   'After amplification and tagmentation, selective PCR retains fragments '
+                   'carrying the bead-derived end and finishes them with P5 and P7.')
+            + protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+                ('captured_rna', 'well_lysate'),
+                ('template_switched', 'recovered_beads'),
+                ('amplified_cdna', 'beads_for_wta'),
+                ('library', 'tagmentation_aliquot'),
+            ))
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True))
 
 
@@ -43,7 +53,7 @@ def primer_placement(plan) -> str:
 
 
 def main() -> None:
-    graph = S.protocol_graph()
+    graph = S.protocol_graph().require_publishable()
     plan = graph.sequencing["nextseq_library"]
     orders, discrepancy = oligos()
     page = "\n".join([
@@ -54,15 +64,23 @@ def main() -> None:
              'Gierahn et al., <i>Nature Methods</i> (2017)</a>. The inferred panels show one '
              'productive template switch and how the SMART primers copy its bead-bound product. '
              'The exact untemplated C count and efficiency remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<p class="research-notes"><a href="01_seq-well.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('The Master Protocol gives this layout for multiplexed MiSeq or NextSeq sequencing. '
              'Read 1 uses the custom primer and its length can vary with the bead lot. '
+             'It reads the cell barcode and UMI, and Read 2 reads transcript cDNA. '
              + plan.limitation),
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               plan.read_uses, plan.acquired_roles,
                               read_length_basis=plan.read_length_basis),
-        discrepancy,
+        panel(duplex_rows(plan.library, label="library"),
+              caption="Bead-derived barcode and UMI at the custom Read 1 end of the library"),
         construction(graph),
+        info('Supplementary Table 1 places two terminal phosphorothioate bonds in P5-SMART. '
+             'The detailed protocol exports differ in their formatting. The model follows '
+             'Supplementary Table 1.'),
+        '<details><summary>P5-SMART modification provenance</summary>',
+        discrepancy, '</details>',
         '<details><summary>Oligo orders and sequencing-primer placement</summary>',
         orders, primer_placement(plan), '</details>', '</div>',
     ])

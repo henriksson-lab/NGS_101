@@ -7805,3 +7805,20 @@ continuity and label the unobserved precursor as conditional.
 
 The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13880.tsv)
 records the ten pages and their remaining limits.
+
+### Checkpoint 13900 show which coordinates the source actually defines
+
+Keep a distinction between the physical library, the acquired read and
+a trimmed interval used by software. Match an author analysis file to
+the published release and verify both its configuration and how the
+implementation uses it. DAb-seq's final release assigns split UMI and
+antibody positions only after removing the tag handles. Its example
+quality threshold differs from the published Methods. Keep the
+acquisition and study-specific analysis settings scoped accordingly.
+
+For joint profiling, trace one selected molecular route and explain
+where the other retained library diverges. Fold the technical tube
+replicates, QC and separate sequencing contributions. Keep the
+representative final interval and selected sample or assay in view.
+The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13900.tsv)
+records the ten pages and their remaining source limits.

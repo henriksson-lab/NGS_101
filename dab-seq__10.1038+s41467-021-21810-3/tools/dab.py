@@ -4,13 +4,14 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 from chemdraw import (Construct, Scene, Segment, feature, complement_segments, revcomp,
-                     panel, protocol_graph_panels)
+                     panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head, info
 
 PAGE_FILE='dab.html'
 SOURCE='https://doi.org/10.1038/s41467-021-21810-3; published Methods and Supplementary Tables1/2/6'
+ANALYSIS_RELEASE='https://github.com/AbateLab/DAb-seq/tree/d6502b3b5c3634ce6f004d140c72d12c2e4e791f'
 TAG_PREFIX='GGCTTGTTGTGATTCGACGA'
 TAG_SITE='AAGCTTGTTTCTGTGCACTGAG'
 RUNX4_WRITTEN='CTCAGTGCACAGAAACAAG*C*T*T'
@@ -134,9 +135,9 @@ def protocol_graph():
                          K.OLIGO,state=runx_primer,source=runx_source)
         material=g.product(key+'_photoreleased','Copresent lysate/matrix material after primer release in '+key,
                            K.MOLECULAR,state=tag_template,source=runx_source)
-        g.react(key+'_photorelease','Photorelease source bead primers in technicaltube '+key,S.CHEMICAL_CONVERSION,((tubes[key],R.TEMPLATE),(uv,R.CONDITION)),(primer,material))
+        g.react(key+'_photorelease','Light releases the bead primers',S.CHEMICAL_CONVERSION,((tubes[key],R.TEMPLATE),(uv,R.CONDITION)),(primer,material))
         out=g.product(key+'_amplicons','Joint DNA/tag amplicon classes in technicaltube '+key,K.MOLECULAR)
-        g.react(key+'_joint_pcr','Source20cycle joint DNA/antibody barcodingPCR in '+key,S.PCR,
+        g.react(key+'_joint_pcr','Genomic amplicons and antibody-tag copies acquire the droplet barcode',S.PCR,
             ((material,R.TEMPLATE),(primer,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(joint_program,R.CONDITION)),(out,),
             source=runx_source,geometry=StrandPCRGeometry(
                 material.state, (PCRStrandContact('antibody reporter', primer.id, primer.state,
@@ -194,7 +195,7 @@ def protocol_graph():
         selection=g.input(pair+'_size_beads','Actual0.75xAMPureXP perrecoveredpair',K.SELECTION)
         dna=g.product(pair+'_dna_beads','SourceDNApanel fraction bound to beads',K.MOLECULAR)
         protein=g.product(pair+'_protein_supernatant','Source short antibody fraction retained in supernatant',K.MOLECULAR)
-        g.react(pair+'_size_split','Retain both source sizefractions',S.SPLIT,((rec,R.TEMPLATE),(selection,R.SELECTION)),(dna,protein))
+        g.react(pair+'_size_split','Genomic products bind beads and short tags remain in the supernatant',S.SPLIT,((rec,R.TEMPLATE),(selection,R.SELECTION)),(dna,protein))
         dna=_cleanup(g,pair+'_dna_wash',dna,'Source two80percentEtOHwashes, elute30uLwater','Source30uL DNApanel eluate')
         dna_qc_scope = ('DAb-seq detailed protocol v2, DOI 10.17504/protocols.io.bn4ymgxw, '
                         'step 27; published Methods, DNA-panel library PCR input')
@@ -235,13 +236,13 @@ def protocol_graph():
                 (single, heated_probe), source=capture_source)
         hybrid = g.product(pair + '_hybrid', 'Capture interface on complementary tag copy',
                            K.MOLECULAR, state=capture_binding())
-        g.react(pair + '_hybridize', 'Snap-cool for hybridization with the co-present capture probe',
+        g.react(pair + '_hybridize', 'The capture probe binds the complementary tag strand',
                 S.HYBRIDIZATION, ((single, R.TEMPLATE), (heated_probe, R.STRUCTURAL)),
                 (hybrid,), source=capture_source)
         bound=g.product(pair+'_captured', 'Magnetically isolated bead-bound antibody products',
                         K.MOLECULAR, state=hybrid.state)
         reject=g.product(pair+'_capture_waste', 'Unbound antibody-fraction liquid',K.WASTE)
-        g.react(pair+'_capture', 'Capture on streptavidin and isolate the beads',
+        g.react(pair+'_capture', 'Streptavidin beads retain the probe-bound antibody tags',
                 S.AFFINITY_CAPTURE,
                 ((hybrid,R.TEMPLATE),(streptavidin,R.SELECTION),(capture_condition,R.CONDITION)),
                 (bound,reject))
@@ -253,7 +254,7 @@ def protocol_graph():
         g.react(pair+'_wash_capture', 'Wash and resuspend the captured antibody products', S.CLEANUP,
                 ((bound,R.TEMPLATE),(wash,R.CONDITION)),(ab,wash_waste),changes_molecule=False)
         g.discard(wash_waste, 'Removed during the two PBS washes')
-        for assay,stock,primer,cycles,plan in (('dna',dna,dp7,10,dna_plan),('antibody',ab,ap7,20,ab_plan)):
+        for assay,stock,primer,plan in (('dna',dna,dp7,dna_plan),('antibody',ab,ap7,ab_plan)):
             key=pair+'_'+assay
             template=g.product(key+'_template','Selected4ngDNA; template+water15uL, sourceeluateallocationvolumeunassigned' if assay=='dna' else 'Actual15uL beadbound antibodytemplate selectedfrom30uL',K.MOLECULAR,
                                state=dna_library_template() if assay=='dna' else stock.state)
@@ -295,7 +296,7 @@ def protocol_graph():
                     'site. Its occupancy during PCR, the opposing P5 contact and the '
                     'selected index member remain open.',
                 )
-            g.react(key+'_library_pcr','Source'+str(cycles)+'cycle '+assay+'libraryPCR',S.PCR,
+            g.react(key+'_library_pcr',f'Library PCR adds sample indexes to the {assay} products',S.PCR,
                 ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(programs[assay],R.CONDITION)),(product,),
                 geometry=geometry)
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
@@ -349,59 +350,91 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry
+    from protocol_views import assemble_page, OligoSection, OligoEntry
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     dna_plan = graph.sequencing['p1_dna_loading']
     antibody_plan = graph.sequencing['p1_antibody_loading']
-    content = {'Read 1': 'First mate and cell barcode', 'Read 2': 'Second genomic mate',
-               'Index 1 (i7)': 'Sample indexing', 'Index 2 (i5)': 'Sample indexing'}
-    antibody_content = {**content, 'Read 1': 'Cell barcode',
-                        'Read 2': 'Antibody barcode and two blocks of one UMI'}
-    readouts = ''.join(
-        read_spec_table(
-            [read_spec(role, plan.read_lengths.get(role), roles[role], plan.read_uses[role])
-             for role in plan.acquired_roles],
-            label + '. Exact primer and index-cycle assignments remain unresolved.',
+    dna_content = {'Read 1': 'First mate and cell barcode', 'Read 2': 'Second genomic mate',
+                   'Index 1 (i7)': 'Sample indexing', 'Index 2 (i5)': 'Sample indexing'}
+    antibody_content = {**dna_content, 'Read 1': 'Cell barcode',
+                        'Read 2': 'Antibody identity between two halves of one UMI'}
+
+    def readout(plan, roles, instrument):
+        return read_spec_table(
+            (read_spec(role, plan.read_lengths.get(role), roles[role], plan.read_uses[role])
+             for role in plan.acquired_roles), instrument,
         )
-        for plan, roles, label in ((dna_plan, content, 'Patient DNA libraries'),
-                                   (antibody_plan, antibody_content, 'Patient antibody libraries'))
-    )
-    return assemble_page(graph,(head('DAb-seq — patient DNA and antibody tags'),'<div class="wrap" data-protocol-complete="true"><h1>DAb-seq</h1>',
-        '<p class="research-notes"><a href="01_dab_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1038/s41467-021-21810-3">Published DAb-seq patient preparation and SupplementaryTables1/2/6</a>'),
-        '<h2>Two encapsulations link genotype and protein measurements</h2>',
-        '<p>Stained patient cells first enter lysis droplets. After protease treatment and inactivation, lysed-cell droplets enter a second barcoding module with loaded beads, the modified reverseprimer pool and PCRsupplies. UV releases primers before joint DNA/tag amplification.</p>',
-        info('Source-qualified patient preparation. Full MissionBioAMLV1 bead handles, remaining whole primer pool, genomic amplicons and final library/primer coordinates are unassembled. Prepared antibody conjugates enter as source reagents; exact residual adduct/protein structures are not drawn. No current vendor recipe, assigned patient genotype or arbitrary barcode is borrowed.'),
+
+    antibody_library = graph.materials['p1_antibody_loading'].state
+    return assemble_page(graph, (
+        head('DAb-seq — patient DNA and antibody tags'),
+        '<div class="wrap" data-protocol-complete="true"><h1>DAb-seq</h1>',
+        '<p class="research-notes"><a href="01_dab_seq.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1038/s41467-021-21810-3">'
+             'Published DAb-seq patient preparation and Supplementary Tables 1, 2 and 6</a>'),
+        '<h2>Sequencing readout</h2>',
+        '<p>Separate DNA and antibody-tag libraries use the same droplet cell barcode '
+        'to connect genotypes and protein measurements in a cell.</p>',
+        '<h3>Genomic DNA library</h3>',
+        readout(dna_plan, dna_content, 'Patient DNA libraries on NovaSeq 6000 SP.'),
+        '<h3>Antibody-tag library</h3>',
+        readout(antibody_plan, antibody_content, 'Patient antibody-tag libraries on NextSeq 550.'),
+        panel(antibody_library.rows(), caption='INFERRED — reporter-derived interval in the selected antibody library'),
+        '<p>In the authors’ release, the antibody identity is at bases 6–13 of the '
+        'handle-trimmed DAb-seq tag. Bases 1–5 and 14–18 form one UMI. '
+        'The full library ends, exact raw-read offsets and index-cycle counts remain open. '
+        f'<a href="{ANALYSIS_RELEASE}">Authors’ final analysis release</a></p>',
+        '<h2>Shared barcoding, then separate library preparation</h2>',
+        '<p>Cells lyse in the first droplet. In the barcoding droplets, the released '
+        'RUNX1_4 forward primer can copy the antibody tag. Size selection places '
+        'genomic products on beads and short antibody tags in the supernatant.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'p1a_amplicons', stop_steps={'distribute_tubes'}),
+            caption='The shared droplet reaction in one representative technical tube'),
+        '<p>Two such tubes feed each recovery. After size selection, the retained '
+        'short-tag fraction supplies the capture reaction.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'p1_captured', stop_steps={'p1_denature'}),
+            caption='Capture of the complementary antibody-tag strand'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'p1_antibody_pcr_product', stop_steps={'p1_antibody_select_template'}),
+            caption='Indexed antibody-library PCR on the captured tag'),
+        '<details><summary>Genomic library from the bead-bound fraction</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'p1_dna_pcr_product', stop_steps={'p1_dna_select_template'})),
+        '</details>',
         info('The detailed protocol labels its Mission Bio attachment PN 3354A1. The linked PDF '
              'prints PN 3354 C1 on p. 2. This page uses the published article and oligo tables '
              'for its depicted reaction settings. The A1-specific instructions remain open.'),
-        '<h2>Sequencing readout</h2>',
-        readouts,
-        '<p>DNA libraries use NovaSeq 6000 SP. Antibody libraries use NextSeq 550. Both use dual indexing, '
-        'custom Read 1 and 20% PhiX. The eight terminal streams represent library contributions; the source '
-        'leaves their flow-cell grouping unassigned. The DNA and antibody assays are sequenced separately.</p>',
-        '<h2>Library preparation</h2>',
-        WorkflowSection('All eight tubes, four recoveries and library contributions'),
+        '<details><summary>Full preparation, technical tube recoveries and QC</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Tube allocation, reaction settings and read processing</summary>',
-        '<h2>Eight technical tubes become four paired recoveries</h2>',
-        '<p>The source distributes barcoded droplets into eight PCR tubes and pools them as pairs. The anonymous p1a/p1b through p4a/p4b slots below are named by that pair relation, not actual experimental IDs or eight cells. Four independent aqueous recoveries each retain DNA amplicons on0.75xbeads and short antibody products in supernatant. No all-eight pool followed by splitting is substituted.</p>',
-        '<p>The capture probe enters each antibodyfraction before95 °C denaturation/snapcool, then binds the copied complementary tag strand. Streptavidin selection/washes leave30 µLbeadsuspension;15 µL goes to20cycle antibodyPCR. The 30 µL DNA eluate supplies a Qubit aliquot before the DNA library PCR. The remaining eluate supplies 4 ng of template for ten cycles of PCR. The reported 15 µL template volume includes water. Untransferred stocks remain explicit.</p>',
+        '<p>The source distributes barcoded droplets into eight PCR tubes and pools them as '
+        'four independent pairs. Slot names indicate pair membership. The eight sequencing '
+        'contributions go to the two assays with the grouping of runs unassigned. Both assays '
+        'use dual indexing, the custom Read 1 primer and the reported PhiX spike-in.</p>',
+        '<p>A pre-PCR Qubit aliquot comes from each DNA eluate. The remaining eluate supplies '
+        '4 ng of template for ten cycles of PCR. The reported 15 µL template volume includes '
+        'water. The antibody PCR uses 15 µL of the bead-bound suspension and runs for twenty cycles.</p>',
         '<p>DNA analysis sorts the trimmed paired reads into per-cell FASTQs after barcode correction '
-        'and aligns those genomic mates. Antibody analysis extracts the antibody identifier and the '
-        'two parts of one UMI from Read 2, groups the identifiers by cell and antibody, and exports '
-        'UMI counts. Per-cell FASTQs and antibody-count rows are derived records.</p>',
-        '<p>Final BioAnalyzer/Qubit material, librarycontributions and final loading aliquots leave explicit stock remainders. Sequencing and drawn local pairing do not establish genotype fidelity, capture efficiency, purity or exact final molecules.</p>',
+        'and aligns the genomic mates. The V1 parser extracts two eight-base pieces from the ends '
+        'of the trimmed cell-barcode region. The published Methods specify Q20 for all UMI bases. '
+        'The release’s example configuration uses Q15. The patient-run setting is unverified.</p>',
         '</details>',
-        '<details><summary>Known source interfaces and primer references</summary>',
-        panel(runx_binding().rows(),caption='Source RUNX1_4 core binds tag 3′ site; whole cell-barcoded primer is unassembled. Source PS bonds remain in the recorded oligo; matching core does not establish full amplicon.'),
-        panel(capture_binding().rows(),caption='Source5biotin/3C6capture probe binds the complementary tagcopy. It is not a PCR primer and its blocking modification is preserved.'),
-        OligoSection('Printed library-primer Index1 references',(
-            OligoEntry('P5Index1 reference',(Segment('P5Index1',P5_INDEX1),)),
-            OligoEntry('AntibodyP7Index1 reference',(Segment('AbP7Index1',AB_P7_INDEX1,note=AB_P7_INDEX1_WRITTEN),),mods='source last three phosphorothioate bonds; raw ordering in notes'),
-            OligoEntry('CustomRead1',(Segment('CustomRead1',READ1),))),
-            note_html='These printed Index1 examples are not assigned to any patient or technical pool. Actual selected family members and whole genomic/bead primer designs remain unassigned. The tag contains one split 5+5 UMI around an8 bp antibody barcode.'),
-        '</details></div>'))
+        '<details><summary>Capture interfaces and source primer orders</summary>',
+        panel(runx_binding().rows(), caption='RUNX1_4 3′ arm paired to the antibody reporter'),
+        panel(capture_binding().rows(), caption='Biotinylated, C6-blocked probe bound to the copied tag'),
+        OligoSection('Printed library-primer Index 1 examples', (
+            OligoEntry('P5 Index 1 reference', (Segment('P5Index1', P5_INDEX1),)),
+            OligoEntry('Antibody P7 Index 1 reference',
+                       (Segment('AbP7Index1', AB_P7_INDEX1, note=AB_P7_INDEX1_WRITTEN),),
+                       mods='last three phosphorothioate bonds, source orders in the notes'),
+            OligoEntry('Custom Read 1', (Segment('CustomRead1', READ1),)),
+        ), note_html='The selected patient index members and complete genomic or bead-primer designs remain unassigned.'),
+        '</details></div>',
+    ))
 
 
 def selftest():

@@ -3,14 +3,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Segment, Scene, feature, revcomp, panel
+from chemdraw import Construct, Segment, Scene, feature, revcomp, panel, protocol_graph_panels, strand_row
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SourceDiscrepancy, SourceClaim, DetailView, Highlight
 from illumina import PE_PCR_PRIMER_2
 from circular import CircularizationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import Drawing
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 from protocol_graph import SequencingPlan,AnnotationSlot
 from spacer_backbone import DNA, VariableDNA, C18, Backbone, StopHypothesis, bind_suffix, extend_to_linker
@@ -487,15 +487,13 @@ ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditio
 def render_page():
     from seqprimers import read_spec, read_spec_table
 
-    g=protocol_graph()
+    g=protocol_graph().require_publishable()
     primer=rt_primer_backbone();circle=linear_cdna_backbone().close();first=conditional_first_extension(circle)
     _, p3_site = conditional_pcr1_landings(circle,first)
     return assemble_page(g,(head('irCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>irCLIP</h1>',
-      AnnotationSlot.INTRO,info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>. The adapter, ligation and library sections were checked in the publisher-formatted Online Methods and compared with PMC5477425.'),
-      '<p>A preadenylated, infrared-dye/biotin DNA adapter makes crosslinked RNA complexes visible and supports streptavidin capture after TGIRT reverse transcription. Source cDNA circularization and two PCR stages produce sequencing libraries. The graph starts from actual trimmed, dephosphorylated post-IP RNA; it does not invent an upstream RBP preparation.</p>',
-      info('INFERRED — RT landing and the conditional C18-stop calculation are sequence-derived hypotheses. The whole occupied cDNA, PCR populations, linker readthrough and exact acquired run geometry remain unassembled. The source describes the actual PCR finish; it does not establish a unique nucleotide-by-nucleotide product or the displayed first-extension mechanism.'),
-      '<p><a href="01_irclip.html">Source notes and limitations</a></p>',
-      '<h2>Sequencing readout</h2>',
+      info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>.'),
+      '<p class="research-notes"><a href="01_irclip.html">Research notes</a></p>',
+      '<h2 id="sequencing-readout">Sequencing readout</h2>',
       read_spec_table((
           read_spec('Sequencing output', 'unassigned',
                     'Source lists the custom P6 sequencing primer; native read placement unresolved',
@@ -503,8 +501,24 @@ def render_page():
       ), 'Read-end count, cycles, and pooling or loading amounts remain unassigned.'),
       '<p>The RT primer carries the inline ATCACG sample identifier. The W3/N3/N5 '
       'molecular-identifier role is inferred from duplicate processing.</p>',
-      '<h2>Library preparation</h2>',
-      WorkflowSection('Adapter activation, RNA ligation and cDNA library construction'),
+      panel([strand_row(g.materials['loading_selected'].state)],
+            caption='INFERRED — retained PCR2 interval compatible with the custom P6 primer. The primer faces the unresolved internal interval.'),
+      info('The complete occupied library and whether polymerase stops at or reads through '
+           'the C18 spacers remain unresolved. The C18-stop model is available below as a '
+           'conditional primer-contact view.'),
+      '<h2>From adapter-tagged RNA to the selected PCR2 library</h2>',
+      info('The preadenylated infrared/biotin adapter marks trimmed post-IP RNA. '
+           'Reverse transcription yields a hybrid captured via adapter biotin. Released cDNA '
+           'circularizes with its two C18 spacers and feeds PCR1. The selected PCR1 size fraction '
+           'is eluted into the PCR2 primer mix to make the final library.'),
+      AnnotationSlot.INTRO,
+      protocol_graph_panels(g, collapse_precursors=True, first_view=(
+          ('ligated_rna', 'rna_3oh'),
+          ('captured_hybrid', 'preincubated_rna'),
+          ('cdna_circle', 'captured_hybrid'),
+          ('pcr1_product', 'recovered_circle'),
+          ('pcr2_product', 'pcr1_size2_retained'),
+      )),
       '<details><summary>Source oligos and reaction settings</summary>',
       panel(primer.rows(),caption='Source barcode1 RT primer: both non-nucleotide C18 linkers retained; they are not DNA bases.'),
       '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq><br>Custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq></p>',

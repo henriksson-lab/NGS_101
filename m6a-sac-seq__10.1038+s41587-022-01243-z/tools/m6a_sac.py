@@ -329,24 +329,19 @@ iodine iodine_environment cyclize cyclize_product iodine_quencher quench_conditi
 def protocol_graph():return graph_for_control('FTO-')
 
 def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from seqprimers import read_spec, read_spec_table
 
-    graphs=tuple(graph_for_control(c)for c in ('input','FTO-','FTO+'))
-    plan, = graphs[1].sequencing.values()
+    graphs = tuple(graph_for_control(control) for control in ('input', 'FTO-', 'FTO+'))
+    selected_graph = graphs[1]
+    plan, = selected_graph.sequencing.values()
     pieces = [
         head('m6A-SAC-seq — RNA chemistry to library preparation'),
         '<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1>',
-        '<p>Selective RNA modification and reverse transcription produce a DNA library '
-        'for modification calling. The selected FTO− preparation is shown below. '
-        'Input and FTO+ are independently prepared controls.</p>',
-        info('<a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a>. '
-             'The copy tracks the published adapter and printed index example. '
-             'Actual study index assignment, whole library geometry and occupancy remain open.'),
-        '<p>The manuscript allows two readings of the fresh 20-minute labeling repeat. '
-        'The diagram shows six fresh rounds after the initial hour. It also retains '
-        'the printed quench formula Na2S2SO3 without assigning a replacement. '
-        'The later protocol’s qPCR volumes sum to 36.25 µL versus a printed 25 µL.</p>',
         '<p><a href="01_m6a_sac.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a>. '
+             'The selected FTO− preparation follows the accepted manuscript’s Methods '
+             'and published Supplementary Table 1. Input and FTO+ are separate controls.'),
         '<h2>Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'],
@@ -354,8 +349,25 @@ def render_page():
             read_spec('Read 2', plan.read_lengths['Read 2'],
                       'Acquired paired mate; role in modification calling unassigned', 'undetermined'),
         ), plan.limitation),
-        '<h2>Library preparation</h2>',
-        WorkflowSection('FTO− library preparation').render(graphs[1]),
+        panel(selected_graph.materials['pcr_template'].state.rows(),
+              caption='INFERRED — adapter-bearing cDNA entering production PCR. The printed '
+                      'stock index is an example, and the final library geometry remains open.'),
+        '<h2>Record the RNA modification in a cDNA copy</h2>',
+        info('The manuscript allows two readings of the fresh 20-minute labeling repeat. '
+             'The complete workflow shows six fresh rounds after the initial hour and retains '
+             'the printed quench formula Na2S2SO3.'),
+        workflow_panel(workflow_from_protocol_graph(
+            selected_graph, 'cyclize_product', stop_steps={'label_6_drain'}), cls='long'),
+        workflow_panel(workflow_from_protocol_graph(
+            selected_graph, 'rt_product', stop_steps={'iodine_wash'}), cls='long'),
+        '<h2>Attach the cDNA adapter and amplify the production library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            selected_graph, 'cdna_ligate_product', stop_steps={'cdna_cleanup'}), cls='long'),
+        workflow_panel(workflow_from_protocol_graph(
+            selected_graph, 'pcr_product', stop_steps={'aliquots'}), cls='long'),
+        '<details><summary>Full FTO− preparation, labeling repeats and analytical qPCR</summary>',
+        info('The later author protocol’s qPCR volumes sum to 36.25 µL versus a printed 25 µL.'),
+        WorkflowSection('FTO− library preparation').render(selected_graph), '</details>',
         '<details><summary>Adapter orders and conditional primer details</summary>',
         '<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p>',
         '<p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',

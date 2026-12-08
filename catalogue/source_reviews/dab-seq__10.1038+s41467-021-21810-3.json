@@ -24,7 +24,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_PMC7952600.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published Results72–80 and Methods138–176: conjugation/staining, AMLV1 capture/PCR, fractionation/probe capture, libraryPCR and run/read processing."
+      "inspection_scope": "Published Results72\u201380 and Methods138\u2013176: conjugation/staining, AMLV1 capture/PCR, fractionation/probe capture, libraryPCR and run/read processing."
     },
     {
       "id": "moesm1",
@@ -40,7 +40,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/protocolsio_dab-seq-single-cell-dna-and-antibody-sequencing-8epv5z96jv1b.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed Version 2, DOI 10.17504/protocols.io.bn4ymgxw, steps 26–40, pp. 8–13. Verified the retained DNA and antibody fractions, blocked capture probe, distinct PCR families, library cleanup, and custom Read 1 order. The exact delegated vendor revision remains open."
+      "inspection_scope": "Printed Version 2, DOI 10.17504/protocols.io.bn4ymgxw, steps 26\u201340, pp. 8\u201313. Verified the retained DNA and antibody fractions, blocked capture probe, distinct PCR families, library cleanup, and custom Read 1 order. The exact delegated vendor revision remains open."
     },
     {
       "id": "aml_v1",
@@ -49,7 +49,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Attachment metadata names PN 3354 A1, but the public object prints C1. The vendor-hosted distinct URL prints B1. Neither verifies the original A1 execution; no exact independent A1 locator surfaced.",
-      "inspection_scope": "Authors’ protocols.io protocol 43896 attachment 79241; printed linked PN 3354 C1 and separate vendor B1 rechecked"
+      "inspection_scope": "Authors\u2019 protocols.io protocol 43896 attachment 79241; printed linked PN 3354 C1 and separate vendor B1 rechecked"
     },
     {
       "id": "moesm2",
@@ -65,7 +65,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM3_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Peer-review responses to Reviewer 1 comments 2–4 (text lines 98–162). Confirms the author-added detailed protocol DOI and distinguishes in-droplet amplification from library amplification. Quantitative discussion is outside the model."
+      "inspection_scope": "Peer-review responses to Reviewer 1 comments 2\u20134 (text lines 98\u2013162). Confirms the author-added detailed protocol DOI and distinguishes in-droplet amplification from library amplification. Quantitative discussion is outside the model."
     },
     {
       "id": "source_data",
@@ -73,14 +73,23 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM4_ESM.zip",
       "availability": "read",
       "relevance": "not_relevant",
-      "inspection_scope": "Published MOESM4 ZIP; HDF5 dataset schema and x/obs/var groups across all six Figure 2–5 H5AD files",
+      "inspection_scope": "Published MOESM4 ZIP; HDF5 dataset schema and x/obs/var groups across all six Figure 2\u20135 H5AD files",
       "reason": "The archive consists of derived antibody/genotype matrices, observation annotations and figure-analysis groups. No sample values, sequences or raw reads were examined. The files cannot identify the original Tapestri V1 physical stocks.",
       "pass_1": {
         "reviewer": "checkpoint_7780_sources",
         "date": "2026-12-06",
-        "locations": "Published MOESM4 ZIP; HDF5 dataset schema and x/obs/var groups across all six Figure 2–5 H5AD files",
+        "locations": "Published MOESM4 ZIP; HDF5 dataset schema and x/obs/var groups across all six Figure 2\u20135 H5AD files",
         "finding": "The archive consists of derived antibody/genotype matrices, observation annotations and figure-analysis groups. No sample values, sequences or raw reads were examined. The files cannot identify the original Tapestri V1 physical stocks."
       }
+    },
+    {
+      "id": "final_analysis_1_2",
+      "role": "other",
+      "locator": "https://github.com/AbateLab/DAb-seq/tree/d6502b3b5c3634ce6f004d140c72d12c2e4e791f",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Final Nature Communications revision tag 1.2 and commit d6502b3b5c3634ce6f004d140c72d12c2e4e791f. cfg/dabseq.hg19.cfg Antibodies section, resources.py process_abs and trimmed barcode region extraction, dabseq_pipeline.py V1 chemistry branch and antibody processing call.",
+      "reason": "The example configuration establishes handle-trimmed extraction windows for the original DAb tag. TotalSeq alternatives are outside this model. The checked release does not establish exact raw-read offsets or selected patient-run settings."
     }
   ],
   "bounded_checks": [
@@ -104,7 +113,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Native analytical downstream V1 recovery boundary",
-      "locations": "Published PMC7952600 Methods lines 160–164; Mission Bio Tapestri Single-Cell DNA AML Panel data sheet ©2019, table 4 and pp. 1–2, https://support.missionbio.com/hc/en-us/article_attachments/360066105334",
+      "locations": "Published PMC7952600 Methods lines 160\u2013164; Mission Bio Tapestri Single-Cell DNA AML Panel data sheet \u00a92019, table 4 and pp. 1\u20132, https://support.missionbio.com/hc/en-us/article_attachments/360066105334",
       "findings": "Identified a same-era target-panel data sheet and separated panel content from V1 wet-lab workup. Published recovery explicitly retains beads on the DNA route and liquid on the antibody route.",
       "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
       "deferred": [
@@ -118,7 +127,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Bounded presentation repair and version check for the linked kit guide.",
-      "locations": "Printed protocols.io V2 steps 26–40 and attachment metadata; attached Mission Bio PN 3354 printed C1 p. 2 and sections 6–7.",
+      "locations": "Printed protocols.io V2 steps 26\u201340 and attachment metadata; attached Mission Bio PN 3354 printed C1 p. 2 and sections 6\u20137.",
       "findings": "The sequence-bearing reaction workflow now opens by default. Attachment metadata names A1, while the returned PDF identifies C1. The schematic records the mismatch and retains the defining DAb-seq settings.",
       "deferred": [
         "Applicable original Mission Bio A1 revision."
@@ -130,7 +139,7 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-28",
       "scope": "Published patient DNA/antibody branches with local source-derived binding states; detailed protocol identity only",
-      "locations": "Article72–80,138–176; supplementTables1/2/6 rendered PDF14/15/19; detailed protocolV2 printed cover",
+      "locations": "Article72\u201380,138\u2013176; supplementTables1/2/6 rendered PDF14/15/19; detailed protocolV2 printed cover",
       "findings": "5prime azide click-conjugated tag pattern; RUNX1_4 forward captures tag3prime while reverse omitted.0.75x retains DNA bead/protein supernatant branches; biotin/C6 probe binds copied complementary strand; streptavidin selection then10cycle DNA and20cycle antibodyPCR. SplitUMI5+5 has common feature identity. Patient runs differ from three-cell MiSeq control; no bead barcode or complete library invented.",
       "documents": 3,
       "deferred": [
@@ -163,7 +172,7 @@
       "date": "2026-10-30",
       "scope": "Bounded source-qualified public-page pass, not full chemistry or absence audit",
       "documents": 2,
-      "locations": "Two selected published originals: mainPMC7952600Methods138–176 and MOESM1Tables1/2/6, with actualTable2PDFp15/Table6p19 inspected in this pass. Local detailedprotocolV2/vendor/preprint bodies were not read or substituted; existing deferred source obligations remain. The source gap is whole intermediate geometry and further curation, not confirmed missing disclosure.",
+      "locations": "Two selected published originals: mainPMC7952600Methods138\u2013176 and MOESM1Tables1/2/6, with actualTable2PDFp15/Table6p19 inspected in this pass. Local detailedprotocolV2/vendor/preprint bodies were not read or substituted; existing deferred source obligations remain. The source gap is whole intermediate geometry and further curation, not confirmed missing disclosure.",
       "findings": "The public representation is **published_instance** for the selected patient preparation, with anonymous technical slots rather than assigned patient/barcode identities. Actual first-stage cell/lysis encapsulation precedes protease incubation/inactivation. A second module encapsulates lysed-cell droplets with the barcoding supplies. That emulsion is distributed into eight source PCRtubes, each with UV primer release and20cycle amplification; the tubes are pooled as four pairs before independent recoveries. Namesp1a/p1b throughp4a/p4b describe pair membership only, not actual tube labels or eight cells. Continuous emulsion phase stays in the physical transfer/distribution interfaces. Each of four recoveries retains both DNAbead and antibody-supernatant fractions, so there are eight subsequent library contributions. The full workflow stays available in a labelled expandable section; no all-eight pool/split or false joint DNA/antibody assay pool is substituted. Prepared antibodyconjugates are source inputs with whole residualadduct geometry unassembled. Actual Fcblock, dextransulfate, salmonDNA and PBS/FBS supplies remain separate from catalytic roles. Named source lysis/barcoding/LibraryMix components are views of the same actual supplies, not duplicate new stocks or an imported historical kit recipe. Source thermal programs are explicit. The captureprobe is added before95Cdenaturation/snapcool and reused as a copresent reagent at hybridization. Probe biotin/3C6, RUNX1_4/site specificity, sourcePSorders and one5+5splitUMI around the antibodybarcode remain preserved. The reversepool omission is explicit; the remaining whole reversepool and full beadbarcode handles are unexpanded in this capped model, not declared missing. Source DNA eluate is30uL, but the PCRtemplate is4ng in15uLwater: the consumed eluate volume is **unassigned**, not automatically15uL. Antibody template is explicitly15uL of30uL bead suspension, leaving an untransferred15uL class. DNA10cycles and antibody20cycles remain separate; both produce12uL eluates, with final BioAnalyzer/Qubit material selected separately. Sequencing contribution interfaces include actual source20percentPhiX, unassigned fraction convention/doses, and final loading/untransferred mixture stocks. Run-grouping of technical/patient libraries remains unassigned. DNA uses NovaSeq2x150, antibody NextSeq38/39; eight graph sequencing terminals are **contributions**, not a claim of eight independent runs. Printed Index1 examples are reference orders, not sample assignments; actual index-family members remain unknown in graph states.",
       "oligo_scraper": "/tmp/unlinked-dab6b-scraper.log; relevant original Table2/6 orders/modifications checked, no preprint substitution or absence inference.",
       "deferred": [
@@ -187,6 +196,20 @@
       ],
       "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "checkpoint-13900",
+      "reviewer": "checkpoint-13900-root",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Patient DAb library readout and implementation in the author repository; rechecked the defining Methods and reused source-qualified printed primer contacts.",
+      "locations": "PMC7952600 Methods lines 164\u2013176; final GitHub tag 1.2, cfg/dabseq.hg19.cfg lines 40\u201357, resources.py lines 88\u2013153 and 217\u2013277, dabseq_pipeline.py V1 branch and process_abs call.",
+      "findings": "The original handle-trimmed tag is 18 bases: UMI positions 1\u20135 and 14\u201318, antibody tag positions 6\u201313. The V1 cell parser takes 8 bases from each end of its trimmed Read 1 barcode region. The article specifies all UMI bases Q20 and the release example uses Q15; exact patient setting remains open. The public view shows the two separate sequencing assays, a regional reporter copy and selected capture and indexing transitions.",
+      "deferred": [
+        "The raw-read coordinates, original occupied primer spans, index-cycle mask and intended A1 guide remain unresolved. No public sequence reads sampled."
+      ],
+      "oligo_scraper": "Re-ran the published bundle scanner and rechecked the original tag and capture-probe orders against the native graph.",
+      "verification": "18 native checks, direct graph publication and build, structured read tables, visible sequence and pairing passed."
     }
   ],
   "linked_information": {
@@ -214,7 +237,7 @@
     "disposition": "The independently hosted PDF prints PN 3354 B1 on page 2. A verified locator for the cited A1 remains open. The protocol export and the B1/C1 documents do not establish A1-specific procedure."
   },
   "checkpoint_6360_analysis_readouts": {
-    "source_scope": "Demaree et al. 2021 PMC7952600 Methods lines 168–176, native patient DNA and antibody-tag scopes.",
+    "source_scope": "Demaree et al. 2021 PMC7952600 Methods lines 168\u2013176, native patient DNA and antibody-tag scopes.",
     "assessment": "Typed plans and two visible readout tables distinguish genomic Read 1 extraction followed by alignment, genomic Read 2 alignment, and antibody barcode plus split-UMI extraction. Per-cell FASTQs and antibody-count rows are derived outputs.",
     "open": "Instrument index-cycle lengths, exact primer footprints and multiple-stream grouping by flowcell remain unassigned.",
     "verification": "Focused selftest, protocol build and rendered readout inspection passed."

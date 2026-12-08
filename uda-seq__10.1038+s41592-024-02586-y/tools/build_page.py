@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -20,27 +20,46 @@ OUT = HERE.parent / "uda-seq.html"
 def render() -> str:
     graph = chem.protocol_graph()
     readouts = []
-    references = []
     for heading, library, _, caption, _ in chem.FINAL_LIBRARIES:
         unpaired = tuple(s.name + "'" for s in library if s.is_role_token())
-        readouts.extend((f"<h3>{heading}</h3>", sp.read_spec_table(chem.READ_SPECS[heading])))
-        references.extend((f"<h3>{heading}</h3>",
-                           panel(duplex_rows(library, label="library", unpaired=unpaired),
-                                 cls="long", caption=caption)))
+        readouts.extend((
+            f'<h3>{heading}</h3>', sp.read_spec_table(
+                chem.READ_SPECS[heading],
+                "Paired lengths are reported. The identifier positions are derived from the "
+                "library model and published post-index processing."),
+            panel(duplex_rows(library, label=heading, unpaired=unpaired), cls="long", caption=caption),
+        ))
     return assemble_page(graph, (
-        head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE), info(chem.SUMMARY),
+        head(chem.TITLE), '<main class="wrap" data-protocol-complete="true">',
+        f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
-        f'<div class="caveat">{chem.CAVEAT}</div>', AnnotationSlot.INTRO,
         '<h2>Sequencing readout</h2>', info(chem.SEQ_LIMIT), *readouts,
-        AnnotationSlot.SEQUENCING, AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, collapse_precursors=True),
-        '<details><summary>Bead oligo and supporting molecular diagrams</summary>',
-        AnnotationSlot.AFTER_WORKFLOW, *references, '</details>',
-        '<details><summary>Key oligo orders</summary><seq>',
-        *oligo_rows(chem.oligos()), '</seq></details>', '</div>',
-    ))
+        '<h2>Attach the first barcode inside each droplet</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "gem_cdna", stop_steps={"describe_gem_constituents"}), cls="long"),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "gem_barcoded_atac", stop_steps={"describe_gem_constituents"}), cls="long"),
+        '<h2>Add the second barcode after redistribution into wells</h2>',
+        info("The droplet barcode and the new well barcode jointly identify each cell. "
+             "After pooling, each modality has its own finishing workflow. The Methods "
+             "name Partial P5 during finishing and Supplementary Table 7 lists P5 primer. "
+             "Their relationship remains open."),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "well_indexed", stop_steps={"silane"}), cls="long"),
+        '<details><summary>Independent accessible DNA library finishing</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "atac_library", stop_steps={"split_modalities"}), cls="long"), '</details>',
+        '<details><summary>Independent cDNA capture and RNA library finishing</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "rna_library", stop_steps={"split_modalities"}), cls="long"), '</details>',
+        '<details><summary>Full preparation, pooling, and other material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Bead oligos, index primers and source evidence</summary>',
+        info(chem.CAVEAT), AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING,
+        AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
+        '<seq>', *oligo_rows(chem.oligos()), '</seq>', '</details>',
+        '</main>',
+    ), collapse_detail_views=True)
 
 
 if __name__ == "__main__":
