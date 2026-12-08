@@ -167,3 +167,20 @@ matching tract. The two 101-base genomic mate files can support the
 internal bridge, but this subset did not expose an outer read-through
 or an index context. The source-qualified adapter and primer candidates
 remain the basis for the inferred schematic. [ENA run SRR1248177](https://www.ebi.ac.uk/ena/browser/view/SRR1248177)
+
+## Capture beads and the eight-base index interval
+
+The published whole-genome method washes MyOne C1 beads in B&W buffer,
+then BSA, then B&W buffer again. The model now follows each retained bead
+fraction and the final resuspension before biotin-DNA capture. The already
+captured DNA remains on those beads through the subsequent washes and PCR
+allocation.
+
+All eight Table 23 orders place a distinct eight-base index between the
+same P7 block and the same reverse primer arm. The sheet reports the
+ordered index and its reverse complement. The legacy Illumina PE mate
+primers have conditional contacts on the reconstructed duplex. The legacy
+Multiplexing Index Read Sequencing Primer has no full match in either
+known strand interval of that reference. The study-selected index member,
+index primer and cycle mask remain unassigned. No additional reads were
+sampled. [Published whole-genome Online Methods](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf#page=10) · [Illumina Adapter Sequences, p. 30](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30)

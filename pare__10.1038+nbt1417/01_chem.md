@@ -82,3 +82,33 @@ The 2009 protocol's Materials section prints the final P5 and P7 primers.
 The reference view places their 3′ ends on the RNA-derived and DNA-derived
 adapter sequences, respectively. The exact final primers and sequencing
 configuration of the 2008 library remain open. [2009 detailed protocol](https://doi.org/10.1038/nprot.2009.8)
+
+## Wild-type inflorescence library and primer comparison
+
+The native route uses the wild-type Arabidopsis inflorescence sample
+GSM280226. Its GEO record names TRIzol extraction, oligo(dT) selection
+and the Illumina Genome Analyzer. GEO supplies processed tag counts and
+records that raw data were requested but never provided for this sample.
+The exact RunInfo query has no run rows. GSM280228 is a different
+wild-type small-RNA library from the same series. It cannot supply the
+PARE run mask.
+
+The 2008 advance-online Methods give the final 18-cycle amplification
+program. They leave the polymerase and the two final primer orders open.
+The 2009 protocol supplies a compatible final PCR primer pair. Li et al.
+(2019) prints a custom sequencing primer for the older library in its
+comparison with a later HiSeq PARE method. The tested complementary
+footprint spans the compatible 2009 forward-primer-derived region and
+the original 5′ RNA adapter sequence. Extension begins immediately
+before the published 20-base SBS tag. This supports a conditional
+5′ junction and read direction. The exact reagent on the 2008 Genome
+Analyzer and the final run geometry remain open.
+
+The Nature PDF URL returned HTML in the current check. The
+publisher-formatted advance-online copy was readable in the browser,
+while its direct retrieval returned HTTP 403. The final-paginated
+methods were therefore unavailable for comparison. No reads were sampled.
+[GEO GSM280226](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM280226) ·
+[German et al. advance-online Methods](https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends) ·
+[German et al. 2009](https://doi.org/10.1038/nprot.2009.8) ·
+[Li et al. 2019](https://doi.org/10.1186/s13007-019-0524-7)

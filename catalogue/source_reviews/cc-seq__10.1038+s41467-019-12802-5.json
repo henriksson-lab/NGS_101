@@ -180,6 +180,20 @@
       ],
       "oligo_scraper": "Ran the required source-bundle scraper and verified the custom P5 and P7 adapter orders in published Supplementary Table 5.",
       "verification": "19 native checks, direct private build, visible sequence and zero pairing findings. The source inventory findings were resolved and one study-specific assembly hold remains."
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint-13680-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Untreated asynchronous RPE-1 end preparation, ligation handoff and historical Ultra II revision",
+      "locations": "Published PMC6813358 Methods l. 217–225 and present Table 5 p. 17; NEB E7645/E7103 v6.1_5/20 §§1–2 and p. 14 revision history. The vendor original is cached in the TrAEL-seq source bundle.",
+      "findings": "The later same-kit guide corroborates separate end-preparation enzyme and buffer supplies and the later addition of ligation mix. The schematic now models those separate functions, retains the native post-TDP2 end as unassigned after P5, and leaves historical quantities and primer stocks open.",
+      "deferred": [
+        "Historical 2018 kit releases v4.0 and v5.0 are identified but their revision-specific originals and study applicability remain open. The older NEB protocol URL did not return the historical original. Native P5 acceptor, full library and instrument contacts remain unresolved. No reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle scraper and checked the four adapter strands in printed Supplementary Table 5.",
+      "verification": "20 native checks, direct private build, visible sequence and zero pairing findings. Sole remaining source hold is native_cc_library_geometry."
     }
   ],
   "independent_implementation_recheck": {

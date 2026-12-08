@@ -92,3 +92,20 @@ P5 end from the sheared P7 end of the untreated RPE-1 route. The historical
 Ultra II revision and PCR oligos, native P5 acceptor and whole seals, and
 the occupied sequencing sites and cycle masks remain open. No raw reads
 were sampled. [Published Methods and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
+
+## Separate Ultra II end-preparation and ligation supplies
+
+The E7645/E7103 guide v6.1 lists separate End Prep Enzyme Mix and End
+Prep Reaction Buffer supplies. It adds the Ligation Master Mix after end
+preparation. The CC-seq schematic uses that component boundary as a
+same-kit inference and carries the resulting DNA directly into the
+custom P7 ligation. The guide dates its v4.0 and v5.0 releases to April
+and June 2018. It identifies changes to the kit component presentation
+and PCR cycle recommendations between those versions. The study does
+not specify which release applied. The investigated older NEB protocol
+URL did not return the historical original.
+
+The P7-side local seal stays visible after TDP2 and P5 ligation, with the
+P5-side occupancy unassigned. The native P5 acceptor, historical PCR
+oligos and acquisition sites remain open. No reads were sampled.
+[Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [NEB E7645/E7103 manual, §§1–2 and p. 14](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)

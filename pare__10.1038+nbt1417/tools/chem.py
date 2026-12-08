@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Scene, Segment, complement_segments, revcomp, feature,
+from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp, feature,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_model import role
@@ -99,6 +99,8 @@ NATIVE_RT_ARM = 'CGAGCACAGAATTAATACGAC'
 
 # The 2009 Materials list supplies the distinct final primer orders.
 PARE_REFERENCE = 'https://doi.org/10.1038/nprot.2009.8'
+READ_REFERENCE = 'https://doi.org/10.1186/s13007-019-0524-7'
+REFERENCE_READ1 = 'CCACCGACAGGTTCAGAGTTCTACAGTCCGAC'
 REFERENCE_P5 = 'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA'
 REFERENCE_P7 = 'CAAGCAGAAGACGGCATACGA'
 
@@ -112,13 +114,21 @@ def later_pcr_contacts():
     sc.strand('P5 template', (p5_site,), label='Reference template strand at the RNA-derived adapter')
     sc.anneal('P5 primer', (p5_tail, forward_contact), to='P5 template',
               pair=(forward_contact.name, p5_site.name), label='Later source P5 primer')
-    sc.blank('P5 primer')
     p7_site = Segment('Reference 3′ DNA adapter body', DNA_ADAPTER)
     p7 = Segment('P7 primer 3′ contact', REFERENCE_P7)
     sc.strand('P7 template', (p7_site,), label='Separate reference strand at the DNA adapter')
+    sc.blank('P7 template')
     sc.anneal('P7 primer', (p7,), to='P7 template',
               pair=(p7.name, p7_site.name), label='Later source P7 primer')
     return sc
+
+
+def later_read_library(state):
+    """Use the retained 2008 tag for a conditional later primer comparison."""
+    return Construct([
+        Segment('Added end from the later P5 PCR primer', REFERENCE_P5[:-21], inferred=True),
+        *state.strands['top'].segs,
+    ], name='Conditional PARE comparison library')
 
 
 def _tag_core():
@@ -188,9 +198,9 @@ def _ligated_tag_scene(retained_tag=None):
 
 def protocol_graph():
     g=ProtocolGraph('PARE — sourceSupplementaryFig1end-taglibrary',authority=SOURCE,representation='published_instance')
-    x=g.input('rna','TRIzol-extracted Arabidopsis inflorescence RNA from the xrn4 preparation',
+    x=g.input('rna','TRIzol-extracted wild-type Arabidopsis inflorescence RNA, GSM280226',
               K.MOLECULAR, primary=True)
-    g.declare_reviewed_scope(('rna',), 'Author-deposited preparation GSM280227, Extraction protocol')
+    g.declare_reviewed_scope(('rna',), 'Author-deposited preparation GSM280226, Extraction protocol')
     decay = role('native polyadenylated RNA')
     substrate = Scene()
     substrate.strand('RNA template', [decay], mod5='p',
@@ -319,15 +329,27 @@ def protocol_graph():
     x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)
     copied_tag = deepcopy(x.state)
     copied_tag.note('top', 'The copied tag retains the selected junction. Exact final primer additions are unassigned.')
-    x=op(g,'final_pcr',x,'Amplify the ligated tag library for 18 cycles',S.PCR,
-         reagent='Historical final PCR mixture; reagent identity unassigned',
-         product='Amplified tag library with unquantified reaction companions',
-         state=copied_tag)
+    polymerase = g.input('final_pcr_reagent', 'Historical final PCR catalyst; identity unassigned',
+                         K.CATALYST, inferred=True, source=SOURCE)
+    programme = g.input('final_pcr_program', '18 cycles of 94 °C, 60 °C and 72 °C, 20 s each',
+                         K.CONDITION, source=SOURCE)
+    forward = g.input('final_pcr_primer_f', 'Native historical forward PCR primer; order unassigned', K.OLIGO)
+    reverse = g.input('final_pcr_primer_r', 'Native historical reverse PCR primer; order unassigned', K.OLIGO)
+    amplified = g.product('final_pcr_product', 'Amplified tag library and reaction companions',
+                          K.MOLECULAR, state=copied_tag)
+    g.react('final_pcr', 'Amplify the ligated tag library for 18 cycles', S.PCR,
+            ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST), (programme, R.CONDITION)), (amplified,),
+            geometry=PCRGeometry.unavailable(x.state,
+                reason='The 2008 Methods specify cycling. The exact primer orders and native '
+                       'occupied contacts remain open. The later primer geometry is a separate comparison.'),
+            source=SOURCE)
+    x = amplified
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
     sequencing_source = 'German et al. 2008 published Supplementary Figure 1, final library preparation and SBS'
-    platform_source = 'Author-deposited Arabidopsis xrn4 inflorescence record GSM280227'
-    instrument = g.input('sbs_instrument', 'Illumina Genome Analyzer for the matched xrn4 library',
+    platform_source = 'Author-deposited wild-type Arabidopsis inflorescence record GSM280226'
+    instrument = g.input('sbs_instrument', 'Illumina Genome Analyzer for the wild-type PARE library',
                          K.CONDITION, source=platform_source)
     loaded = g.product('sbs_library', 'Recovered PARE tag library presented for sequencing',
                        K.LIBRARY, state=x.state)
@@ -339,8 +361,10 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         acquisition='unspecified',
         limitation='Published Supplementary Figure 1 describes sequencing by synthesis. '
-                   'The matched plant xrn4 record GSM280227 names the Illumina Genome Analyzer '
-                   'and provides processed tag counts. Supplementary Figure 2 removes adapter '
+                   'The matched wild-type record GSM280226 names the Illumina Genome Analyzer '
+                   'and provides processed tag counts. GEO records that the raw data were '
+                   'requested but not supplied, and has no SRA run for this sample. '
+                   'Supplementary Figure 2 removes adapter '
                    'sequence before matching tags to the genome or cDNA. The subsequent '
                    '30-base target signature incorporates reference-derived flanks. Exact run '
                    'cycles, index acquisition and primer geometry remain open.',
@@ -357,13 +381,14 @@ def protocol_graph():
          'dna_adapter_reagent'),
         'German et al. 2008 published Supplementary Figures 1 and 2; native MmeI '
         'characterization PMC2582602 Figure 1. Regional register and compatible end only.')
-    g.declare_reviewed_scope(('final_pcr', 'final_pcr_reagent', 'final_pcr_primer_f',
+    g.declare_reviewed_scope(('final_pcr', 'final_pcr_reagent', 'final_pcr_program', 'final_pcr_primer_f',
                               'final_pcr_primer_r'),
                              SOURCE + '; the reported final PCR supports the roles only.')
     g.add_source_item(SourceItem('pending', '2008 native library and read geometry',
-        'The matched xrn4 record identifies the platform and processed tags. German et al. '
-        '2009, p. 358 Materials, supplies a later final primer and adapter reference. '
-        'Native 2008 stocks, occupied contacts, run geometry and final-version comparison remain open.'))
+        'The wild-type record identifies the platform and processed tags. The 2009 '
+        'PCR primers and the custom primer described for a later HiSeq PARE method give '
+        'compatible local references. Native 2008 stocks, occupied contacts, run geometry '
+        'and final-version comparison remain open.'))
     return g
 
 PAGE_FILE = 'pare.html'
@@ -375,6 +400,11 @@ def render_page():
 
     graph = protocol_graph()
     endpoint = 'sbs_library'
+    from seqprimers import SeqPrimer, diagram
+
+    reference = later_read_library(graph.materials[endpoint].state)
+    read_primer = SeqPrimer('Read 1', 'Later PARE custom primer', REFERENCE_READ1)
+
     return "\n".join((
         head("PARE"), '<main class="wrap"><h1>PARE</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -400,6 +430,12 @@ def render_page():
              'are inferred for that guide. The original 2008 library contacts remain open.'),
         panel(later_pcr_contacts().rows(), caption='INFERRED — two independent primer contacts from the 2009 protocol'),
         '</details>',
+        '<details><summary>Later PARE sequencing-primer comparison</summary>',
+        info(f'<a href="{READ_REFERENCE}">Li et al. 2019</a> prints this primer for a later PARE HiSeq method. '
+             'With the compatible 2009 PCR prefix it lands immediately before the representative 20-base tag. '
+             'The original 2008 instrument primer stock remains open.'),
+        diagram(reference, (read_primer,), caption='INFERRED — later primer at the published tag boundary'),
+        '</details>',
         '</main></body></html>',
     ))
 
@@ -416,6 +452,14 @@ def selftest():
     c('CannotinventRNA5endphosphorylation',bad,True)
     g=protocol_graph();c('MmeI digest initially carries both daughter classes', 'distalpolyA-endDNAproducts' in g.materials['mme_i_product'].label, True)
     c('QCassaydoesnotfeedSBSproduction','qc_retained' in g.materials and g.materials['qc_assay'].kind==K.QC,True)
+    from seqprimers import SeqPrimer, locate
+    primer = SeqPrimer('Read 1', 'Later PARE custom primer', REFERENCE_READ1)
+    reference = later_read_library(g.materials['sbs_library'].state)
+    landing = locate(reference, primer, n=len(SBS_TAG), min_anneal=len(REFERENCE_READ1))
+    c('Later PARE primer matches in full and reads directly into the 20-base tag',
+      landing.reads.startswith(SBS_TAG), True)
+    c('The selected library uses wild-type archive metadata',
+      'GSM280226' in g.sequencing['sbs_library'].limitation, True)
     p=Source(sources_root()/'pare__10.1038+nbt1417'/'nbt1417_41587_2008_BFnbt1417_MOESM9_ESM.pdf.txt','get_sources --slugs pare__10.1038+nbt1417; Fig1renderinspected')
     if have(c,p,label='publishedsupplement'):
         t=p.path.read_text();c('ActualcaptionestablishesMmeIthenoverhangadapterligation','digested with MmeI' in t and 'overhang region' in t,True)

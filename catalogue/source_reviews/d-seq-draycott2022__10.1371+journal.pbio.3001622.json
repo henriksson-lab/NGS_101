@@ -67,10 +67,14 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7945874/",
       "source_version": "Carlile et al., Methods in Enzymology 560, 2015",
       "discovered_from": "main",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Ref. 38 in 2022 Methods delegates the poly(A) RNA isolation. Read that original in a follow-up.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_13680",
+        "date": "2026-12-08",
+        "locations": "Cited Pseudo-Seq method §2.2 Poly(A) Selection. Compared D-seq Methods yeast RNA isolation.",
+        "finding": "The defining method specifies two rounds and explicitly delegates to this procedure. The first supernatant is reapplied in each round, each round yields two pooled eluates, and washed cellulose is reused for round two. The final pool is filtered and recovered. This inheritance ends before D-seq fragmentation."
+      },
       "pass_2": null
     }
   ],
@@ -186,6 +190,20 @@
       ],
       "verification": "Ten native checks, direct build and pairing passed. The source hold and visible-sequence gate remain open.",
       "oligo_scraper": "Reran defining source bundle, including the cached follow-up; verified the order in the original table."
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint_13680",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Wild-type yeast inherited poly(A) RNA isolation.",
+      "locations": "D-seq published Methods Yeast RNA isolation and cited Carlile et al. 2015 §2.2.",
+      "findings": "Track flowthrough reapplication, both eluates and retained cellulose, final particulate removal and recovered RNA.",
+      "deferred": [
+        "Exact 2022 library oligos, PCR contacts and selected read layout; no matched primary run located in checkpoint 13660. No reads sampled."
+      ],
+      "verification": "Eleven native checks pass. One graph source hold and no qualifying visible sequence.",
+      "oligo_scraper": "Mandatory defining-bundle scraper rerun; source evidence checked in originals."
     }
   ],
   "linked_information": {
@@ -195,7 +213,7 @@
     "notes": "MainidentifiesS1–S3figures,S1–S3datatableworkbooks,S1rawimagePDF;availablebutunread. Citedchemistry/validationmethods andhistoricalvendororiginsunreviewed, notclaimedinaccessible. Noacceptedabsence."
   },
   "missing_claims": [],
-  "conclusion": "The original Methods support the retained RNA-to-cDNA path and the stop-side junction class. The later chapter supports an inferred 5′ donor geometry, with exact study stocks and acquisition still open. No source-absence claim.",
+  "conclusion": "The cited capture workflow is accounted for. The original D-seq oligos, full library contacts and matched run layout remain open.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round29",
     "date": "2026-10-30",

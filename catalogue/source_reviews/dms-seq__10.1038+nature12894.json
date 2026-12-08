@@ -75,6 +75,53 @@
       "relevance": "relevant",
       "reason": "Paper names HiSeq 2000 but does not specify exact run reagent revision; original guide not checked.",
       "discovered_from": "article"
+    },
+    {
+      "id": "rouskin_final_reprint_2014",
+      "role": "defining",
+      "locator": "https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf",
+      "source_version": "Nature 505, 701–705, final reprint with DOI 10.1038/nature12894",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13680",
+        "date": "2026-12-08",
+        "locations": "Title page, Figure 1a, Methods Library Generation and Sequencing and sequence alignment",
+        "finding": "Final Methods give 60–70 nt RNA and 25–45 nt above the RT primer, matching the figure ranges. The wider associated-manuscript ranges are superseded."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "rouskin_native_vivo_rep1",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1115749",
+      "source_version": "GEO sample GSM1115749, Vivo rep1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13680",
+        "date": "2026-12-08",
+        "locations": "Sample identity, native yeast treatment and archive link",
+        "finding": "Identifies the selected in-vivo yeast replicate and separates processed tracks from the acquisition record."
+      },
+      "pass_2": null,
+      "discovered_from": "rouskin_final_reprint_2014"
+    },
+    {
+      "id": "rouskin_native_vivo_run",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR815612",
+      "source_version": "ENA SRR815612 / SRX261045, PRJNA196404",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13680",
+        "date": "2026-12-08",
+        "locations": "ENA run report for the matching GSM1115749 specimen",
+        "finding": "Single-end on HiSeq 2000, with 50 mean deposited bases per read. The archive leaves acquisition cycles, index read and occupied primer site open."
+      },
+      "pass_2": null,
+      "discovered_from": "rouskin_native_vivo_rep1"
     }
   ],
   "linked_information": {
@@ -99,7 +146,7 @@
       "evidence": "Defining paper prints linker but delegates modified workflow to Ingolia 2012, whose primer family is published. Which modifications DMS used and run primer remain unresolved."
     }
   ],
-  "conclusion": "Linked predecessor oligos recovered; DMS-specific usage and run kit remain blocked.",
+  "conclusion": "Final methods and matched run identity are now verified for the shown native yeast branch. The modified predecessor does not establish all selected oligos or read-cycle settings.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-04",
@@ -170,6 +217,20 @@
       "deferred": [
         "Exact DMS library RT and PCR oligo orders and occupied circular-template sites remain open."
       ]
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint_13680",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Final gel-selection ranges and native yeast sequencing readout.",
+      "locations": "MIT-hosted final Nature figure and methods; GEO GSM1115749; ENA run report PRJNA196404.",
+      "findings": "Apply final rather than associated-manuscript size windows. Show the RNA–linker and cDNA physical populations before gel selection and present the single-end matched archive readout.",
+      "deferred": [
+        "Exact full study-selected RT/PCR and sequencing footprints, native cycle schedule and index acquisition. No reads sampled."
+      ],
+      "verification": "Five native checks, direct build, source inventory, visible sequence and zero pairing findings.",
+      "oligo_scraper": "Mandatory defining-bundle scraper rerun; source evidence checked in originals."
     }
   ]
 }

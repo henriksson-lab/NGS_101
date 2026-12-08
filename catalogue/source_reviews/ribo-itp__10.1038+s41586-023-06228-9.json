@@ -440,6 +440,14 @@
       "relevance": "relevant",
       "source_version": "Author-deposited sample record released April 19, 2023; last updated April 20, 2023",
       "inspection_scope": "Selected Homo sapiens K562 single-cell replicate 5; treatment 13.33 gel-units MNase. Extraction protocol records D-Plex UDI and 183–217 bp BluePippin window for MNase. Instrument model is Illumina HiSeq 2500. Linked experiment SRX20001809; its independent RunInfo did not resolve in this pass."
+    },
+    {
+      "id": "srx20001809_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX20001809",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact match of GSM7182544 and SAMN34234173 to SRR24205228. The one RunInfo row reports single-end HiSeq 2500, 741441 spots, 74885541 bases and 0 mated spots, with 101 mean deposited bases per spot."
     }
   ],
   "linked_information": {
@@ -689,6 +697,20 @@
         "The March 2024 kit guide is later; the original kit revision, actual oligos, occupied sites, index identities and acquisition mask remain open. Direct attempt to reopen the manual returned an access error; use previously reviewed comparison scope. No reads sampled."
       ],
       "verification": "20 native checks, direct build, visible sequence and pairing passed. All previously unaccounted scoped input/step inventory now tracked. Audit retains only the original pending D-Plex assembly source hold."
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint_13680_native_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "The exact archived native single-cell K562 MNase replicate.",
+      "locations": "Archival SRX20001809 RunInfo; published Methods, Computational processing of ribosome profiling data; manufacturer C05030001 v2 March 2024 Figure 3.",
+      "findings": "The exact sample record has one deposited application read. Display the reported asymmetric UMI/TSM/footprint handling, including the 3′ trimming motif, and scope the later Figure 3 Read 1 direction as a comparator.",
+      "deferred": [
+        "Original study D-Plex manual revision and exact kit oligo orders remain open. The previously documented GB 2021 SDS endpoint returned HTTP 404 in this round. The later C05030001 Figure 3 cannot assign native contacts, index acquisition or original cycles. No reads sampled."
+      ],
+      "oligo_scraper": "Prior checkpoint 13660 defining-bundle scraper verified during this follow-up; no new native sequence attributed to this library.",
+      "verification": "21 native checks, direct build, visible sequence and pairing pass. Existing D-Plex assembly source hold remains."
     }
   ],
   "unlinked_page_adjudication": {

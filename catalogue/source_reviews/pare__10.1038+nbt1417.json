@@ -56,6 +56,22 @@
       "inspection_scope": "Defining Supplementary Figure 1 and later detailed protocol Figure 2 and pre-sequencing discussion. The later source explicitly distinguishes trimmed sequence tags from reference-derived target signatures and offers multiple acquisition modes for its protocol. That further bounds the generic later PCR-to-sequencing advice: it supplies no run mask or exact device-family choice for the defining xrn4 SBS preparation.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "native_wild_type_gsm280226",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE11nnn/GSE11094/soft/GSE11094_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSM280226 wild-type inflorescence PARE, TRIzol and poly(A) RNA, platform Illumina Genome Analyzer, BioSample SAMN02195358, processed counts and no supplied raw run. GSM280228 is a separate wild-type small-RNA sample."
+    },
+    {
+      "id": "li_2019_pare_comparison_primer",
+      "role": "other",
+      "locator": "https://doi.org/10.1186/s13007-019-0524-7",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Li et al. 2019 Methods comparison items 4–6 and cited prior PARE reference 18. The study reports a complete custom primer for later HiSeq PARE. Its tested contact applies to compatible 5′ geometry only; no donor or run details inherited."
     }
   ],
   "linked_information": {
@@ -206,6 +222,20 @@
       "deferred": [
         "Publisher PDF redirects to landing. Detailed defining original Methods, occupied primer geometry and exact acquisition remain open."
       ]
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint_13680_native_pare_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native wild-type Arabidopsis inflorescence GSM280226; defining advance-online Methods, exact GEO sample and the later Li et al. 5′ primer comparison.",
+      "locations": "PARE defining publisher-formatted advance-online Methods, Construction of libraries; exact GSM280226 GEO description and platform; Li et al. 2019 comparison items 4–6 and cited HiSeq context.",
+      "findings": "Set the selected wild-type Genome Analyzer specimen explicitly. Add the source-reported native 18-cycle final PCR program and checked full later primer footprint ending at the observed 20-base tag, with 2009 primer prefix used as a conditional geometry only.",
+      "deferred": [
+        "The DOI publisher PDF route returned HTTP 200 HTML and the advance-online direct download returned HTTP 403, while the browser could inspect its text. The exact 2008 native primer stocks, occupied contacts and sequencing mask remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 200 candidates from the original supplement text; biological signatures are not all reaction oligos.",
+      "verification": "9 native checks, direct build, visible sequence and pairing passed. The literal source guard cannot compare the five previously modeled 2008 adapter and primer strands using the local supplement-only bundle. The one historical source hold remains."
     }
   ]
 }

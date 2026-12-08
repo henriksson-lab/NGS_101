@@ -20,6 +20,10 @@ NOTICE = ('Published Figure 1D shows a 100–120 nt RNA selection, while the Met
           'state 70–80 nt. The diagram follows the Methods. The 90–100 nt full-length '
           'cDNA selection belongs to the separate RNA-seq control.')
 FOLLOW_UP = 'Draycott et al. 2023 authored D-seq chapter, Key resources table and §3.8'
+CAPTURE_SOURCE = (
+    'Draycott et al. 2022, yeast RNA isolation; Carlile et al. 2015, '
+    'cited reference 38, §2.2 Poly(A) Selection'
+)
 
 def selected_rna_acceptor():
     sc = Scene()
@@ -56,33 +60,102 @@ def linker_comparison():
                  label='INFERRED — 2023 comparison linker')
     return scene
 
+def select_polya(graph, total_rna):
+    """Track the inherited two-round capture, including rebinding and bead reuse."""
+    eluted = Scene()
+    tail = Segment('Local poly(A) binding window', 'AAAAAA',
+                   note='Total tail length and actual occupied register are unassigned.')
+    eluted.strand('selected RNA', [Segment('Source RNA body', '[RNA]', placeholder=True), tail],
+                  label='Representative poly(A)-enriched yeast RNA')
+    dT = Segment('Local oligo(dT) window', 'TTTTTT', inferred=True)
+    bead_view = Scene()
+    bead_view.strand('cellulose oligo', [dT], label='Regional oligo(dT) cellulose contact')
+    attached = deepcopy(eluted)
+    attached.anneal('cellulose oligo', [dT], to='selected RNA', pair=(dT.name, tail.name),
+                    label='INFERRED — local contact with bead-bound oligo(dT)')
+    beads = graph.input('polya_cellulose', 'Oligo(dT) cellulose from the cited procedure',
+                        K.SELECTION, state=bead_view, source=CAPTURE_SOURCE)
+    retained = total_rna
+    for round_number in (1, 2):
+        prefix = f'polya_round_{round_number}'
+        binding = graph.input(f'{prefix}_binding', 'Binding and reheating conditions',
+                              K.CONDITION, source=CAPTURE_SOURCE)
+        first_bound = graph.product(f'{prefix}_first_bound', 'First bound RNA on the capture cellulose',
+                                    K.SELECTION, state=attached)
+        flowthrough = graph.product(f'{prefix}_flowthrough', 'First supernatant for rebinding',
+                                     K.MOLECULAR)
+        graph.react(f'{prefix}_capture', 'Poly(A) RNA binds to the cellulose',
+                    S.AFFINITY_CAPTURE,
+                    ((retained, R.TEMPLATE), (beads, R.SELECTION), (binding, R.CONDITION)),
+                    (first_bound, flowthrough), source=CAPTURE_SOURCE)
+        rebound = graph.product(f'{prefix}_rebound', 'RNA retained on the same cellulose',
+                                 K.MOLECULAR, state=attached)
+        excluded = graph.product(f'{prefix}_unbound', 'Unbound supernatant after rebinding',
+                                  K.WASTE)
+        graph.react(f'{prefix}_rebind', 'The reheated supernatant returns to the same cellulose',
+                    S.AFFINITY_CAPTURE,
+                    ((flowthrough, R.TEMPLATE), (first_bound, R.SELECTION), (binding, R.CONDITION)),
+                    (rebound, excluded), source=CAPTURE_SOURCE)
+        graph.discard(excluded, 'Unbound RNA after the cited reapplication.')
+        wash_elute = graph.input(f'{prefix}_wash_elute', 'Wash and warm-water elution stocks',
+                                 K.CONDITION, source=CAPTURE_SOURCE)
+        first_eluate = graph.product(f'{prefix}_first_eluate', 'First recovered RNA eluate',
+                                      K.MOLECULAR, state=eluted)
+        after_first_elution = graph.product(f'{prefix}_after_first_elution',
+                                            'Cellulose-associated material after the first elution',
+                                            K.MOLECULAR, state=attached)
+        washes = graph.product(f'{prefix}_washes', 'Separated wash fractions', K.WASTE)
+        graph.react(f'{prefix}_elution', 'The washed cellulose supplies a first eluate',
+                    S.CLEANUP, ((rebound, R.TEMPLATE), (wash_elute, R.CONDITION)),
+                    (first_eluate, after_first_elution, washes), source=CAPTURE_SOURCE)
+        graph.discard(washes, 'The eluate pool excludes wash fractions.')
+        second_eluate = graph.product(f'{prefix}_second_eluate', 'Second recovered RNA eluate',
+                                       K.MOLECULAR, state=eluted)
+        beads = graph.product(f'{prefix}_cellulose', 'Retained cellulose after both elutions',
+                               K.SELECTION, state=bead_view)
+        graph.react(f'{prefix}_elute_again', 'The same cellulose supplies the second eluate',
+                    S.CLEANUP, ((after_first_elution, R.TEMPLATE), (wash_elute, R.CONDITION)),
+                    (second_eluate, beads), source=CAPTURE_SOURCE)
+        retained = graph.product(f'{prefix}_rna', 'Pooled recovered poly(A) RNA eluates',
+                                  K.MOLECULAR, state=eluted)
+        graph.react(f'{prefix}_pool_eluates', 'The two eluates are combined',
+                    S.POOL, ((first_eluate, R.TEMPLATE), (second_eluate, R.TEMPLATE)),
+                    (retained,), source=CAPTURE_SOURCE)
+        graph.declare_reviewed_scope(
+            (f'{prefix}_capture', f'{prefix}_rebind', f'{prefix}_elution',
+             f'{prefix}_elute_again', f'{prefix}_pool_eluates', binding.id, wash_elute.id),
+            CAPTURE_SOURCE)
+    graph.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
+                                 'Cellulose is separate from RNA; subsequent fate unassigned.'))
+    membrane = graph.input('polya_filter', 'Cited cellulose acetate particle filter',
+                           K.SELECTION, source=CAPTURE_SOURCE)
+    filtrate = graph.product('polya_filtered', 'Second-round RNA eluate after particulate removal',
+                              K.MOLECULAR, state=eluted)
+    residue = graph.product('polya_filter_residue', 'Filter and retained particles', K.WASTE)
+    graph.react('polya_filter_eluate', 'Residual cellulose particles are removed',
+                S.CLEANUP, ((retained, R.TEMPLATE), (membrane, R.SELECTION)),
+                (filtrate, residue), source=CAPTURE_SOURCE)
+    graph.discard(residue, 'The retained RNA is the filtrate.')
+    precipitant = graph.input('polya_recovery_reagents', 'Carrier and precipitation stocks',
+                               K.CONDITION, source=CAPTURE_SOURCE)
+    recovered = graph.product('polya_recovered', 'Recovered RNA for the defining D-seq fragmentation',
+                               K.MOLECULAR, state=eluted)
+    supernatant = graph.product('polya_recovery_waste', 'Separated supernatant and wash', K.WASTE)
+    graph.react('polya_recover', 'The filtered poly(A) RNA is recovered',
+                S.CLEANUP, ((filtrate, R.TEMPLATE), (precipitant, R.CONDITION)),
+                (recovered, supernatant), source=CAPTURE_SOURCE)
+    graph.discard(supernatant, 'Outside the recovered RNA preparation.')
+    graph.declare_reviewed_scope(
+        (total_rna.id, 'polya_cellulose', membrane.id, 'polya_filter_eluate',
+         precipitant.id, 'polya_recover'), CAPTURE_SOURCE)
+    return recovered
+
+
 def protocol_graph():
  g=ProtocolGraph('D-seq selectedWTmRNA borohydrideroute',authority=SOURCE,representation='published_instance')
  x=g.input('total_rna','WT yeast total RNA recovered before poly(A) selection',
            K.MOLECULAR,primary=True)
- tail_source = 'Published PLOS Biology D-seq Methods, yeast RNA isolation'
- polyadenylated = Scene()
- tail = Segment('Internal poly(A) binding window', 'AAAAAA',
-                note='Local bases only. Total tail length and binding register are unassigned.')
- polyadenylated.strand('selected RNA', [Segment('Source RNA body', '[RNA]', placeholder=True), tail],
-                       label='Representative poly(A)-enriched yeast RNA')
- dT_contact = Segment('Local oligo(dT) window', 'TTTTTT', inferred=True)
- capture_view = Scene()
- capture_view.strand('oligo(dT) cellulose contact', [dT_contact],
-                     label='Regional capture oligo, complete order and tether unassigned')
- for repeat in (1, 2):
-  beads=g.input(f'polya_beads_{repeat}',f'Source oligo-dT cellulose for round {repeat}',K.SELECTION,
-               state=capture_view, source=tail_source)
-  selected=g.product(f'polya_selected_{repeat}',f'Poly(A)-enriched RNA after selection {repeat}',
-                     K.MOLECULAR, state=polyadenylated, source=tail_source)
-  rejected=g.product(f'polya_rejected_{repeat}','Nonretained selection and wash fractions',K.WASTE)
-  g.react(f'polya_capture_{repeat}',f'Recover poly(A)-enriched RNA by oligo-dT selection {repeat}',
-          S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(selected,rejected))
-  g.discard(rejected,'Physical selection fractions; recovery by species is unassigned.')
-  x=selected
- g.declare_reviewed_scope(
-     ('total_rna', 'polya_beads_1', 'polya_capture_1', 'polya_beads_2', 'polya_capture_2'),
-     tail_source + '; both selection rounds are stated. The delegated capture recipe remains open.')
+ x=select_polya(g, x)
  def op(key,label,kind,items,product,geometry=None,reason=None,extra=(),state=None):
   nonlocal x
   ins=[(x,R.TEMPLATE)]
@@ -277,7 +350,7 @@ def protocol_graph():
  )
  g.add_source_item(SourceItem('pending', 'Whole adapter/RT/PCR ends, junctions, purification and read layout',
                               'Published Methods and processed dataset GSE175549 identify the route. '
-                              'Poly(A)-capture method reference 38, original adapter orders/contacts '
+                              'Reference 38 accounts for poly(A) capture. Original adapter orders/contacts '
                               'and matched run layout remain open. The later authors’ method uses '
                               'a different RT program and cannot identify the original stocks.'))
  return g
@@ -328,6 +401,9 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph()
+ c('The second selection uses RNA and cellulose recovered from the first round',
+   tuple(port.material for port in g.steps['polya_round_2_capture'].inputs[:2]),
+   ('polya_round_1_rna', 'polya_round_1_cellulose'))
  c('NoTAPorDUSgeneticconstructioninvented',not any('tap'in s or'dus'in s for s in g.steps),True)
  c('RNAendrepairkeepsbothsourceenzymes',[i.material for i in g.steps['end_process'].inputs if i.role==R.CATALYST],['cip','pnk'])
  c('Firstligationconsumesactualsourceadapter','three_adapter'in[i.material for i in g.steps['rna_ligate'].inputs if i.role==R.STRUCTURAL],True)

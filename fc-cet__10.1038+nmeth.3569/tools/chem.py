@@ -32,7 +32,7 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>',
-        info('Private preview of the genome-wide mouse embryonic stem-cell library.'),
+        info('Private preview of wild-type-designated mESC replicate 1.'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', None,
                                         'Genomic sequence with 5fC-derived C-to-T calls', 'include'),),
@@ -40,7 +40,7 @@ def render_page():
         info('The AI cyclized adduct remains on the original DNA. The T call comes from copying. '
              'The associated Methods print 400 mM DBCO and the final Methods unit remains open.'),
         '<h2>Prepare the enriched strand for sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'amp_output', stop_steps={'desalt_step'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_output', stop_steps={'desalt_step'})),
         '<details><summary>Full genome-wide capture library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_output')), '</details>',
         '<details><summary>Separate pre-AI input library</summary>',
@@ -98,6 +98,12 @@ class CyclizedDNA:
 TELP_SOURCE = ('Peng et al., TELP, doi:10.1093/nar/gku818, Materials and Methods '
                'and Figure 1. fC-CET Methods ref. 23 delegates library construction to TELP.')
 ANCHOR_G_COUNT = 9
+WT1_RUNS = {
+    'preai': ('GSM1615112', 'SRR1812043'),
+    'ai': ('GSM1615110', 'SRR1812041'),
+    'output': ('GSM1615111', 'SRR1812042'),
+}
+
 
 
 def telp_anchor_contact():
@@ -136,15 +142,15 @@ def telp_tail(g, branch, current):
                        K.MOLECULAR, state=tail_state)
     step = 'telp_tail_' + branch
     g.react(step, 'Add a 3′ poly(C) tail for TELP anchoring', S.TAILING,
-            ((current, R.TEMPLATE), (polymerase, R.CATALYST), (nucleotide, R.STRUCTURAL)),
+            ((current, R.TEMPLATE), (polymerase, R.CATALYST), (nucleotide, R.NUCLEOTIDES)),
             (tailed,), source=TELP_SOURCE)
     g.declare_reviewed_scope((polymerase.id, nucleotide.id, step), TELP_SOURCE)
-    return tailed
+    return tailed, tail_region
 
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    dna=g.input('dna','Source mESC DNA-containing biological preparations; genotypes and biologicalreplicates separate, notalready-purifiedDNA',K.BIOLOGICAL,state=pop('sourcegenomicDNAwithnative5fC/othermodifiedcytosines'),primary=True)
+    dna=g.input('dna','Source mESC biological material from the study’s wild-type-designated cohort',K.BIOLOGICAL,state=pop('sourcegenomicDNAwithnative5fC/othermodifiedcytosines'),primary=True)
     pk=g.input('extract_pk','ActualsourceproteinaseK',K.CATALYST);sds=g.input('extract_sds','ActualsourceSDS extractionreagent',K.MOLECULAR)
     x = g.product('extract_product', 'Lysate with DNA and cellular digestion products',
                   K.MOLECULAR, state=pop('DNA, RNA and proteolytic remnants before extraction'))
@@ -217,19 +223,33 @@ def protocol_graph():
     g.react('collect','SourcephysicallycollectDTTsupernatant',S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(released,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Sourceultimatebeaddisposalunassigned.'))
     output=cleanup(g,'desalt','SourceMicroBioSpinP6removesDTTfromcollectedsupernatant',released,released.state)
     for branch,current in (('preai',preai),('ai',ai_input),('output',output)):
-        current = telp_tail(g, branch, current)
+        current, tail = telp_tail(g, branch, current)
+        finish_source = 'Published fC-CET library preparation Methods, PMC4626315 lines 127–131'
         stock=g.input('telp_supplies_'+branch,'Remaining source TELP/MightyAmp adaptation supplies; stock packaging and internal order unassigned',K.MOLECULAR)
         mighty=g.product('mighty_'+branch,'ActualcopresentMightyAmp primer-extensioncatalyst',K.CATALYST);oligos=g.product('telp_oligos_'+branch,'ActualsourceTELP primer/adaptor functionalinventory; exactwholebodies/species unreviewed',K.OLIGO);other=g.product('telp_other_'+branch,'OtheractualsourceTELP supplies includingextensionnucleotidefunctions; identities/doses unassembled',K.MOLECULAR)
         g.react('telp_components_'+branch,'ActualTELPsupplycomponents, notnew independentdoses orpremixclaim',S.GENERIC,((stock,R.TEMPLATE),),(mighty,oligos,other),changes_molecule=False)
-        installed=g.product('telp_'+branch+'_product','Sourceadaptor-installed/copy-containingpreparation; occupiedstrands/ligatedjunctions/internalorderunassembled',K.MOLECULAR,state=pop('SourceTELP/MightyAmpadaptation withoriginalDNA/remnants retained'))
+        installed=g.product('telp_'+branch+'_product','Sourceadaptor-installed/copy-containingpreparation; occupiedstrands/ligatedjunctions/internalorderunassembled',K.MOLECULAR,state=current.state)
         g.react('telp_'+branch,'SourceTELPcontinuationwithoneMightyAmpon-beadextensionbeforePCR; internalgeometryunassembled',S.MAGIC,((current,R.TEMPLATE),(mighty,R.CATALYST),(oligos,R.STRUCTURAL),(other,R.STRUCTURAL)),(installed,),reason='The source specifies one on-bead MightyAmp extension before indexed PCR. The relative order of this extension and ligation, exact primer bodies and bead/recovery operations are not assigned.');current=installed
         f=g.input('forward_'+branch,'SourceNEBindexedPCRprimer,wholepolymer/memberunreviewed',K.OLIGO);r=g.input('reverse_'+branch,'SourceNEBpairedPCRprimer,wholepolymerunreviewed',K.OLIGO)
         mix=g.input('pcr_mix_'+branch,'ActualsourceNEBNext2xPCRMasterMix',K.MOLECULAR)
         cat=g.product('enzyme_'+branch,'CopresentactualNEBNextmixpolymerase',K.CATALYST);nt=g.product('nt_'+branch,'CopresentactualNEBNextmixnucleotidecomponent',K.MOLECULAR);buf=g.product('pcr_buffer_'+branch,'CopresentactualNEBNextmixbuffer',K.CONDITION)
         g.react('pcr_components_'+branch,'OneactualsourcePCRmixcomponents, noextrafreshstockadditions',S.GENERIC,((mix,R.TEMPLATE),),(cat,nt,buf),changes_molecule=False)
-        lib=g.product('amp_'+branch,'Source'+branch+'PCRDNApreparation;originaltemplates/adductDNA/remnantsnotassumedabsent',K.MOLECULAR,state=pop('PCRcopiedDNA plusoriginaltemplates; modification-dependentcopyclasses unquantified'))
-        g.react('pcr_'+branch,'SourceNEBNextindexedPCRafterTELPadaptation',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),(lib,),geometry=PCRGeometry.unavailable(current.state,reason='The actual incoming preparation has undergone TELP adapter installation and the study-specific MightyAmp extension. The linked TELP protocol alone cannot assign this modified precursor’s occupied primer contacts or which end is created on a first PCR daughter.'))
-        finish_source = 'Published fC-CET library preparation Methods, PMC4626315 lines 127–131'
+        region = Scene.duplex([
+            Segment('Copied genomic interval', 'N' * 12, placeholder=True),
+            tail,
+            Segment('Open distal tail and library region', 'N' * 8, placeholder=True),
+        ], label='INFERRED — selected PCR duplex with the TELP tail interval')
+        region.note('top', 'The archive processing description trims terminal poly(C) from '
+                           'sequencing reads. The exact length of the tail, end junction, '
+                           'and original molecules remaining in this preparation are open.')
+        lib=g.product('amp_'+branch, 'Amplified regional library and possible original templates',
+                      K.MOLECULAR, state=region, inferred=True)
+        g.react('pcr_'+branch,'SourceNEBNextindexedPCRafterTELPadaptation',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.NUCLEOTIDES),(buf,R.CONDITION)),(lib,),geometry=PCRGeometry.unavailable(current.state,reason='The actual incoming preparation has undergone TELP adapter installation and the study-specific MightyAmp extension. The linked TELP protocol alone cannot assign this modified precursor’s occupied primer contacts or which end is created on a first PCR daughter.'))
+        g.declare_reviewed_scope(
+            tuple(prefix + branch for prefix in (
+                'telp_supplies_', 'telp_components_', 'telp_', 'forward_', 'reverse_',
+                'pcr_mix_', 'pcr_components_', 'pcr_')),
+            finish_source + '; reagent classes and declared adapters only. Historical orders remain open.')
         qa = g.product('bioanalyzer_'+branch, 'Agilent 2100 Bioanalyzer aliquot',
                        K.QC, state=lib.state, source=finish_source)
         retained = g.product('checked_'+branch, 'Library stock outside the analytical allocation',
@@ -255,18 +275,22 @@ def protocol_graph():
                 changes_molecule=False, source=finish_source)
         g.declare_reviewed_scope(('qa_'+branch, analyzer.id, assay, sequencer.id,
                                   'load_'+branch, loaded.id), finish_source)
+        sample, run = WT1_RUNS[branch]
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
-            limitation='Methods recommend single-end reads of at least 100 bases. GSE66144 '
-                       'contains single-end HiSeq 2500 runs for the genome-wide mESC libraries, '
-                       'with 151 mean deposited bases per spot. The archive processing '
-                       'description removes terminal poly(C) before alignment. Instrument cycle allocation '
-                       'and occupied primer geometry remain open.'))
+            limitation=f'Wild-type-designated mESC replicate 1 links {sample} to {run}, '
+                       'single-end on HiSeq 2500 with 151 mean deposited bases per spot. '
+                       'The archive processing description removes terminal poly(C) before alignment. '
+                       'Instrument cycle allocation and occupied primer geometry remain open.'))
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
                                  TELP_SOURCE))
     g.cover_source_item(SourceCoverage('telp_original', 'modelled', 'telp_tail_output'))
-    g.add_source_item(SourceItem('unresolved_telp_assembly', 'Study-specific TELP finishing order and '
-                                 'historical primer/kit geometry', SOURCE))
+    g.add_source_item(SourceItem(
+        'unresolved_telp_assembly', 'Study-specific TELP finishing order and historical primer geometry',
+        'The cited TELP method establishes a compatible tail and anchor footprint. The defining '
+        'fC-CET Methods name one on-bead MightyAmp extension before indexed NEBNext PCR. '
+        'The relative placement of ligation, occupied primers, actual adapter and index orders, '
+        'and instrument cycles remain open.'))
     return g
 
 def selftest():
@@ -283,6 +307,12 @@ def selftest():
     c('ActualBioanalyzer analyticalfractionretained',g.terminals['bioanalyzer_measured_output'].disposition,Disposition.QC)
     c('The retained library enters HiSeq submission after the analytical split',
       g._consumers['checked_output'], ['load_output'])
+    c('The selected TELP anchor interval survives through the library submission',
+      g.materials['library_output'].state.strands['top'].segs[1],
+      g.materials['telp_tailed_output'].state.strands['s0'].segs[1])
+    c('The enriched output and the two inputs use separate matched archive runs',
+      tuple((run in g.sequencing['library_' + branch].limitation)
+            for branch, (sample, run) in WT1_RUNS.items()), (True, True, True))
     c('Geometrylimitsremainexplicit',bool(g.publication_problems()))
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

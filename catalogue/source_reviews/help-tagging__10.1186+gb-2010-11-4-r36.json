@@ -150,6 +150,20 @@
       ],
       "oligo_scraper": "Ran the required defining bundle scraper and verified the AE, AS, PS, PE and PSeq orders against published Table S9.",
       "verification": "13 native checks, direct build, visible sequence, both channels, scoped source checks and zero pairing findings. One graph source/assembly hold remains."
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint-13680-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human HELP-tagging conditional RT and sequencing-primer register",
+      "locations": "Published PMC2884539 Figure 1, Results l. 43 and Methods l. 109–119, original Table S9 p. 218, and period Invitrogen 18080051.pps pp. 1–2, Primers",
+      "findings": "The author's two primer orders share the 33-base interval represented by PSeq and the PS suffix. PS can be placed as a conditional sequence-specific RT primer on the AS-bearing RNA, and PSeq pairs to the complement of the PS-derived arm in the conditional library. The 112-base reference cannot explain the 125-bp reported band with only the stated symbolic tag length.",
+      "deferred": [
+        "Native RT primer and start, end-preparation stocks, complete band structure and instrument placement remain unassigned. No reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle scraper and checked AS, PS, PE and PSeq against the published Table S9 order rows.",
+      "verification": "14 native checks, direct private build, visible sequence and zero pairing findings. Both channels retain the help_rt_and_library_geometry source hold."
     }
   ],
   "independent_implementation_review": {

@@ -4,10 +4,17 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (
+    Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature,
+    workflow_from_protocol_graph, workflow_panel,
+)
 from page import head, info
 from protocol_model import role
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_graph import (
+    AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+    StepKind as S, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem,
+    SequencingPlan, Terminal, Disposition,
+)
 from protocol_views import render_annotations
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -78,41 +85,52 @@ TITLE = '3′READS — poly(A) selection and sequencing'
 
 def render_page():
     graph = protocol_graph()
-    forward_graph = graph_for_direction('forward')
-    reverse_plan = graph.sequencing['sequencing_input']
-    forward_plan = forward_graph.sequencing['sequencing_input']
+    reverse_graph = graph_for_direction('reverse')
+    forward_plan = graph.sequencing['sequencing_input']
+    reverse_plan = reverse_graph.sequencing['sequencing_input']
+    starting_rna = graph.materials['washed_capture'].state
+    workflow = Workflow(MolecularState('RNA retained on the CU₅T₄₅ capture oligo',
+                                       tuple(starting_rna.rows())), track_graph=False)
+    for material, title in (
+        ('released', 'RNase H releases the captured RNA fragments'),
+        ('three_ligated', 'The recovered RNA gains a 3′ adapter'),
+        ('five_ligated', 'The phosphorylated RNA gains a 5′ adapter'),
+        ('rt_product', 'INFERRED — the tagged RNA is copied to cDNA'),
+        ('library', 'INFERRED — PCR amplifies the adapter-bearing DNA'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec(
-            'Read 1', reverse_plan.read_lengths['Read 1'],
-            'Reverse route: four random identifier bases, variable poly(T), '
-            'then transcript-derived sequence', 'extract_then_include'),),
-            'Genome Analyzer IIx, reverse sequencing from the RNA 3′ end.'),
-        info(reverse_plan.read_uses['Read 1']),
-        '<h3>Separate forward sequencing route</h3>',
-        sp.read_spec_table((sp.read_spec(
             'Read 1', forward_plan.read_lengths['Read 1'],
             'Forward route: transcript-derived sequence toward the RNA 3′ end',
-            'include'),), 'Genome Analyzer IIx, forward sequencing from the RNA 5′ end.'),
+            'include'),), 'Mouse CU₅T₄₅ cell line mix, Genome Analyzer IIx. '
+                           'GEO sample GSM1039195 explicitly identifies forward sequencing.'),
         info(forward_plan.read_uses['Read 1'] + ' Exact loaded primer and index '
-             'acquisition remain open for both preparations.'),
+             'acquisition remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         info('The RT primer labelled reverse in Supplementary Table 1 matches the '
              'forward 3′ adapter, including its terminal ddC base. The actual branch '
              'assignments and reciprocal PCR contacts remain open.'),
-        '<h2>From the selected RNA fraction to the reverse-route library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'sequencing_input', stop_steps={'capture_wash'})),
-        '<details><summary>Full reverse-route capture and library workflow</summary>',
+        '<h2>From the captured RNA to the forward-route library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full forward-route capture and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         '</details>',
-        '<details><summary>Reverse-route primer and PCR comparisons</summary>',
+        '<details><summary>Forward-route primer and PCR comparisons</summary>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
-        '<details><summary>Forward-route primer and PCR comparisons</summary>',
-        render_annotations(forward_graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Separate reverse-route reads and preparation</summary>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', reverse_plan.read_lengths['Read 1'],
+            'Four random identifier bases, variable poly(T), then transcript-derived sequence',
+            'extract_then_include'),), 'The associated Methods describe sequencing from the RNA 3′ end.'),
+        info(reverse_plan.read_uses['Read 1']),
+        workflow_panel(workflow_from_protocol_graph(reverse_graph, 'sequencing_input')),
+        render_annotations(reverse_graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
         '</main>',
     ))
@@ -462,6 +480,8 @@ def graph_for_direction(direction='reverse'):
             reason='Selected amplified DNA view. The source does not specify a post-PCR '
                    'separation or the fate of carried RNA-derived material.')
     sequencing_source = 'Associated 3′READS manuscript PMC3560312, JATS Methods line 131'
+    if direction == 'forward':
+        sequencing_source += '; GEO GSM1039195 and ENA SRX205309 / SRR618488'
     machine = g.input('gaiix', 'Illumina Genome Analyzer GAIIx', K.CONDITION,
                       source=sequencing_source)
     loaded = g.product('sequencing_input', '3′READS library submitted for single-end acquisition',
@@ -484,6 +504,17 @@ def graph_for_direction(direction='reverse'):
         limitation='Associated Methods report GAIIx single-end 72 bases. Published Table 1 '
                    'forward and reverse oligo inventories are retained, with complete RT/PCR landing '
                    'open. PASS classification applies to acquired reads.'))
+    if direction == 'forward':
+        g.annotate(SourceDiscrepancy(
+            loaded.id, 'Reported acquisition and deposited read length differ',
+            (SourceClaim('GEO GSM1039195 sample protocol and associated Methods',
+                         'The source reports 1 × 72 on Genome Analyzer IIx.'),
+             SourceClaim('ENA SRR618488, matched CU₅T₄₅ forward sample',
+                         'Single-end Genome Analyzer IIx, with 80 mean deposited bases per read.')),
+            'The read table uses the reported acquisition length.',
+            'The sample description identifies the original forward route; the archive reports '
+            'aggregate base and read counts.',
+            'The cause of the length difference and actual cycle schedule remain open.'))
     g.declare_reviewed_scope((
         'total_rna', 'poly_a_reagent', 'poly_a', 'poly_a_recovery_condition',
         'poly_a_recovery', 'fragment_reagent', 'fragment',
@@ -503,7 +534,8 @@ def graph_for_direction(direction='reverse'):
                                  'PMC3560312 Methods and AM1922 manufacturer manual §§II.E–F.'))
     g.cover_source_item(SourceCoverage('kit_manual', 'modelled', 'resuspend_poly_a'))
     return g
-def protocol_graph():return graph_for_direction()
+def protocol_graph():
+    return graph_for_direction('forward')
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

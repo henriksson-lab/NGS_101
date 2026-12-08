@@ -1,15 +1,29 @@
 # DMS-seq
 
 **Defining source:** Rouskin *et al.*, *Nature* (2014), doi:10.1038/nature12894.
-The PMC full text and Methods were read.
+The [MIT-hosted final Nature reprint](https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf)
+and associated manuscript were checked against one another.
 
 ## Evidence used
 
 - 🟢 DMS modifies solvent-accessible A and C and blocks reverse transcription.
-- 🟢 Methods specify Zn²⁺ fragmentation, 60–80-nt RNA selection, PNK end repair,
-  modified linker-1, 25–50-nt stopped-cDNA selection, CircLigase, 8–10 PCR cycles and HiSeq 2000.
+- 🟢 The final Methods specify Zn²⁺ fragmentation, 60–70-nt RNA selection, PNK
+  end repair, linker-1, and recovery of cDNA extensions 25–45 nt above the
+  RT primer. CircLigase closure and PCR precede HiSeq 2000 sequencing.
 - 🟢 In-vivo, refolded in-vitro and denatured controls distinguish cellular structure and bias.
 - 🟡 Selected study-specific PCR and sequencing-primer geometry remain unassigned; the modified predecessor does not establish those choices.
+
+The final Methods agree with Figure 1a on both size windows. The
+associated PMC3966492 manuscript instead says 60–80 nt and 25–50 nt.
+The updated schematic follows the final Methods and shows the original
+RNA–linker template alongside the new cDNA until cDNA gel selection.
+
+Read 1 in the matched in-vivo yeast replicate GSM1115749 (SRX261045,
+SRR815612) is single-end on HiSeq 2000. ENA reports a mean of 50
+deposited bases per read. The cycle schedule, physical primer register
+and index acquisition remain open. No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1115749) ·
+[ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR815612)
 
 ## Cited library-primer source
 
@@ -38,8 +52,8 @@ Deferred: Original predecessor library protocol and source primer list, explicit
 
 Re-read PMC3966492 Methods text lines 48–58 and ran the source-bundle oligo
 scraper. The graph follows the in-vivo 30 °C yeast branch: DMS treatment now precedes
-quenching, RNA extraction and poly(A) selection. It explicitly retains the 60–80-nt
-RNA gel selection, post-ligation gel purification and stopped-cDNA band 25–50 nt
+quenching, RNA extraction and poly(A) selection. That earlier graph used the
+associated manuscript's 60–80-nt RNA gel selection and stopped-cDNA band 25–50 nt
 above RT-primer size, with their physically excluded fractions.
 
 The linker reagent includes its terminal dideoxyC nucleotide as well as the printed
@@ -58,7 +72,10 @@ the remaining source targets open; it is not a full chemistry or absence audit.
 
 The original Fig. 1a (PMC PDF, page 12) and Library Generation Methods show the selected first-strand DNA closing before PCR. The delegated Ingolia Methods identify a phosphorylated RT primer in Reagents and direct first-strand CircLigase closure in steps 45–46. The graph now joins the selected strand’s 3′ hydroxyl to its 5′ phosphate and passes that same ssDNA circle to PCR. The reviewed sources leave its terminal base identities and the DMS-seq-specific PCR sites open. [Defining paper](https://doi.org/10.1038/nature12894) · [Cited procedural original](https://doi.org/10.1038/nprot.2012.086)
 
-Fig. 1a labels the two gel selections as 60–70 bp for fragments and 25–45 bp for inserts. Library Generation gives 60–80 nt for RNA fragments and 25–50 nt above the RT primer for cDNA. The graph uses the detailed Methods ranges. The effective gel-selection boundaries remain uncertain. [Defining paper](https://doi.org/10.1038/nature12894)
+Figure 1a labels the windows as 60–70 bp and 25–45 bp. The final
+Library Generation Methods specify the RNA and cDNA-extension windows
+in nucleotides and supersede the wider ranges in the associated
+manuscript. [Final paper](https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf)
 
 ## RNA gel recovery follow-up
 

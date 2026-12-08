@@ -7577,3 +7577,27 @@ include RAP-RNA’s original Extended Experimental Procedures and the
 direct probe-order workbook in the next source review before considering
 a read subset. The completed checkpoint and 13640 give twenty protocols
 for this push.
+
+### Checkpoint 13680 retain the selected route from source to readout
+
+The [source and molecular ledger](../catalogue/curation_rounds/2026-12-08-source-13680.tsv)
+records ten updated protocols. RAP-RNA’s final U1 AMT procedures,
+ordered U1 probes and original 2013 library delegate now support a
+continuous selected route. Both primer sites are computed on the
+inferred library. The matched archive subset supports the deposited mate
+lengths while leaving original cycles and physical occupancy open.
+
+Compare recovered versions of record against any manuscript-derived
+windows before reusing prior graph parameters. For DMS-seq, the final
+Methods and Figure 1a agree on narrower RNA and cDNA selection windows
+than the associated manuscript. Preserve that discrepancy beside the
+workflow. Choose the graph entry point and the default reading view from
+the same archive-matched route. The original 3′READS CU₅T₄₅ deposit
+identifies forward sequencing and leaves the separately described
+reverse workflow as a comparison.
+
+The [first-reading record](../catalogue/curation_rounds/2026-12-08-first-reading-13680.tsv)
+records restored RAP-RNA and the recheck of DMS-seq. First-reading
+coverage is 471 of 511. Continue with the remaining native-source
+holds, including primary run identity or oligo provenance where the
+current publication checks depend on them.

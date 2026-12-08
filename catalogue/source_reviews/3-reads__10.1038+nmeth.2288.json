@@ -88,6 +88,38 @@
       "inspection_scope": "Associated publication PMC3560312 Methods Library preparation l. 131 and AM1922 manual §§II.E–F.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_cu5t45_forward",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1039195",
+      "source_version": "Original sample GSM1039195 / SRX205309",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13680",
+        "date": "2026-12-08",
+        "locations": "Sample characteristics, extraction, instrument, and processing",
+        "finding": "Identifies the selected native mouse CU5T45 mix as forward, reports 72-base GAIIx sequencing and gives the PASS processing rule."
+      },
+      "pass_2": null,
+      "discovered_from": "source_3"
+    },
+    {
+      "id": "ena_cu5t45_forward_run",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/SRR618488",
+      "source_version": "SRP017249 SRX205309 / SRR618488",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13680",
+        "date": "2026-12-08",
+        "locations": "ENA file report rows for GSM1039195",
+        "finding": "Single-end GAIIx, with 2373718880 bases over 29671486 deposited reads, a mean of 80 bases. The aggregate does not establish cycles."
+      },
+      "pass_2": null,
+      "discovered_from": "geo_cu5t45_forward"
     }
   ],
   "linked_information": {
@@ -225,6 +257,20 @@
       ],
       "oligo_scraper": "Mandatory defining bundle scraper run. Primer orders and table labels were checked against the original.",
       "verification": "16 native checks, direct build, visible sequence and pairing pass. Two existing graph holds remain."
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint_13680",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native CU5T45 original forward archive route.",
+      "locations": "Publisher response for nmeth.2288, GEO GSM1039195 sample protocol, ENA SRP017249 run report. Checked the public EPO document-list route for the cited copy.",
+      "findings": "Select the original forward library as the main graph and preview. Preserve the reported 72-base acquisition and independent 80-base deposited mean. Fold the separate reverse workflow.",
+      "deferred": [
+        "Publisher PDF returned the same subscription-gated HTML; EPO document list returned HTTP 403. The final Methods, reciprocal PCR contacts and occupied RT stock remain open. No reads sampled."
+      ],
+      "verification": "Sixteen native checks, direct build, visible sequence and pairing passed. Two named graph holds remain.",
+      "oligo_scraper": "Mandatory defining-bundle scraper rerun; source evidence checked in originals."
     }
   ],
   "source_oligo_exemption_review": {

@@ -91,3 +91,19 @@ Invitrogen SuperScript III first-strand manual 18080051.pps, dated 3 October
 and no catalog or primer assignment. The native RT initiation, the exact
 end-repair treatment, and the complete library remain unassigned. No raw
 reads were sampled. [Defining article, Figure 1 and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/) · [Invitrogen first-strand manual, pp. 1–2](https://www.patellab.net/wp-content/uploads/2014/02/Invitrogen-SuperScript-III.pdf)
+
+## Conditional PS and PSeq registers
+
+The 3′ end of the printed PS primer pairs across 33 bases of the inferred
+AS-bearing RNA, including the RNA base copied from the added dA. The period
+SuperScript III manual includes a PCR primer as one option for sequence-specific
+RT. This supports checking PS as a candidate. The study leaves its actual RT
+primer unassigned. On the computed library reference, the printed PSeq order
+pairs to the complementary PS-derived interval and reads into the genomic tag.
+
+The conditional model uses the 58-base PS, a 27-base genomic insert and the
+27-base PE primer. It therefore spans 112 bases. If the reported 125-bp band
+has both whole primer bodies at its ends, it would require 40 bases between
+them. The reported size does not locate the difference or identify the loaded
+PSeq register or RT primer. The mapped 27-base window remains a separate
+analysis setting. No reads were sampled. [Published Figure 1, Methods and Table S9](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/) · [Invitrogen kit-family guide, Primers](https://www.patellab.net/wp-content/uploads/2014/02/Invitrogen-SuperScript-III.pdf#page=2)

@@ -72,8 +72,9 @@ SOURCE='<a href="https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf">Ma
 CAVEAT='Selected K562 whole-genome route. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. The adapter-ligated contact and PCR copying path are representative and inferred. The study index member remains unresolved.'
 READOUT=('The library preparation Methods specify 101-base HiSeq 2000 mates. The mapping '
          'Methods report 150 bases. Deposited SRR1248177 and SRR1248178 subsets support 101 bases '
-         'for the selected K562 example. The Table 23 PCR order carries an eight-base sample '
-         'index. Its acquisition and the selected index member remain open.')
+         'for the selected K562 example. The eight-base sample index sits between the P7 block '
+         'and the common reverse PCR arm. Table 23 lists both orientations for each member. '
+         'Its acquisition and the selected index member remain open.')
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
 BLOCK_TOP='GCTGAGGGAC'
@@ -359,7 +360,7 @@ def protocol_graph():
                          K.MOLECULAR, state=recovered.state)
     g.react('dangling_treatment', 'Treat dangling ends with T4 DNA polymerase, dATP and dGTP',
             S.END_REPAIR, ((recovered, R.TEMPLATE), (polymerase, R.CATALYST),
-                           (nucleotides, R.STRUCTURAL)), (dangling,), source=dangling_source)
+                           (nucleotides, R.NUCLEOTIDES)), (dangling,), source=dangling_source)
     stopped=treatment(g,'stop_dangling','EDTA stop',S.QUENCHING,dangling,'25µL0.5MEDTA',K.CONDITION,R.CONDITION,dangling.state)
     concentrated = cleanup(g, 'dangling_concentrate', 'Concentrate DNA with a 30 kDa Amicon Ultra-0.5 filter',
                            stopped, stopped.state)
@@ -415,13 +416,21 @@ def protocol_graph():
     g.declare_reviewed_scope((adapter_incubation.id, 'stop_library_ligation_reagent', 'stop_library_ligation',
                               'elute_adapted_library_condition', 'elute_adapted_library_step'),
                              library_scope)
-    beads=g.input('raw_beads','25µL MyOneC1 streptavidin beads before source washing',K.MOLECULAR)
-    bw=g.input('bead_wash_condition','B&W wash,1xBSA wash,1xB&W wash; resuspend200µL2xB&W',K.CONDITION)
-    washed_beads=g.product('washed_beads','physically washed streptavidin beads',K.SELECTION)
-    bead_waste=g.product('bead_waste','removed bead-preparation wash fractions',K.WASTE)
-    g.react('wash_beads','Prepare capture beads by source physical washes',S.CLEANUP,((beads,R.TEMPLATE),(bw,R.CONDITION)),(washed_beads,bead_waste));g.discard(bead_waste,'Source bead-preparation wash occurs before adding DNA.')
-    capture_source = ('PMC4281301 accepted manuscript, Online Methods: Biotin pull-down, '
+    capture_source = ('Published Nature Methods version of record, Online Methods: Biotin pulldown, '
                       'whole-genome chromatin interaction library amplification and purification')
+    beads = g.input('raw_beads', 'MyOne C1 streptavidin beads', K.MOLECULAR, source=capture_source)
+    first_bw = cleanup(g, 'prepare_beads_bw', 'Wash the streptavidin beads in B&W buffer', beads, None)
+    bsa = cleanup(g, 'prepare_beads_bsa', 'Wash the retained beads with BSA', first_bw, None)
+    final_bw = cleanup(g, 'prepare_beads_final_bw', 'Wash the BSA-treated beads in B&W buffer', bsa, None)
+    bw = g.input('bead_resuspend_buffer', '2× B&W buffer for capture', K.CONDITION, source=capture_source)
+    washed_beads = g.product('washed_beads', 'Washed streptavidin beads resuspended for DNA capture', K.SELECTION)
+    g.react('resuspend_capture_beads', 'Resuspend the washed beads in binding buffer', S.GENERIC,
+            ((final_bw, R.TEMPLATE), (bw, R.CONDITION)), (washed_beads,),
+            changes_molecule=False, source=capture_source)
+    g.declare_reviewed_scope(
+        (beads.id, 'prepare_beads_bw_condition', 'prepare_beads_bw_step',
+         'prepare_beads_bsa_condition', 'prepare_beads_bsa_step', 'prepare_beads_final_bw_condition',
+         'prepare_beads_final_bw_step', bw.id, 'resuspend_capture_beads'), capture_source)
     captured = g.product('captured', 'Streptavidin beads with biotin-enriched DNA',
                          K.MOLECULAR, state=recovered.state)
     flow = g.product('capture_flow', 'Physically removed binding supernatant', K.WASTE)
@@ -586,10 +595,10 @@ def protocol_graph():
                    'establish the deposited mate lengths shown here. The published mapping method assigns demultiplexing and '
                    'adapter-fragment extraction to analysis of the acquired pairs. The retained '
                    '25–80-base intervals are mapping inputs. Physical primer and index geometry remain unresolved.'))
-    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_ampure','mix_digest_beads','allocate_digest_tubes','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail_datp','library_a_tail_buffer','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_ampure','mix_digest_beads','allocate_digest_tubes','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail_datp','library_a_tail_buffer','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dangling_dntps', 'shear_buffer', 'prepare_shear'), dangling_source)
     g.declare_reviewed_scope(('sequencing_library',), g.authority)
-    g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Remaining native strand and index assembly',
+    g.add_source_item(SourceItem('native_bridge_and_index_geometry','Remaining native strand and index assembly',
                                  'The published whole-genome Methods and Supplementary Table 23 establish '
                                  'separate bridge/blocker and sequencing-adapter stocks and the universal and '
                                  'indexed library PCR orders. The K562 replicate SRX520273 establishes its '
@@ -622,6 +631,10 @@ def selftest():
     g=protocol_graph();c('Private source boundary blocks finished publication',bool(g.publication_problems()))
     c('No finished marker','data-protocol-complete=' not in render_page())
     c('Capture uses physically washed beads',[port.material for port in g.steps['capture'].inputs if port.role is R.SELECTION],['washed_beads'])
+    c('BSA is followed by a separate B&W wash before capture resuspension',
+      (g.steps['prepare_beads_final_bw_step'].inputs[0].material,
+       g.steps['resuspend_capture_beads'].inputs[0].material),
+      ('prepare_beads_bsa', 'prepare_beads_final_bw'))
     c('Washes process transferred DNA-bound beads',
       g.steps['capture_bw_step'].inputs[0].material, 'transferred_capture')
     c('Parallel PCR allocation receives the washed bead preparation',

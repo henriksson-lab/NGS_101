@@ -118,3 +118,20 @@ comparison and occupied RT/PCR sites remain open.
 🟡 Each branch carries a reference first PCR copy into its library view. The forward-labelled example uses the printed reverse RT primer, which pairs to the full 3′ adapter including its terminal ddC base. On the resulting inferred cDNA, the reverse PCR primer founds a copy from the complementary 5′ adapter. The known sequence on that daughter lacks the full reciprocal contact for the printed P5 forward PCR primer. The illustrated copy therefore establishes one local continuation and leaves the full paired library unresolved.
 
 The publisher’s main article page supplied citation and accession information in this pass. Its final protocol text remains inaccessible. The publicly available alternate PDF identifies itself as the accepted manuscript. The published supplement supplies the written oligos. No public sequencing reads were sampled while the defining source comparison remains open. [Published article](https://www.nature.com/articles/nmeth.2288) · [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/)
+## Matched original forward library
+
+GEO GSM1039195 explicitly identifies forward sequencing of the mouse
+CU₅T₄₅ cell-line mix. The readout and open schematic follow this selected
+route. The alternate reverse route has its own disclosure. The sample
+protocol and associated Methods report a 72-base GAIIx acquisition.
+The linked ENA run SRR618488 is single-end on the same instrument and
+has 80 mean deposited bases per read. The underlying cycle schedule
+and reason for the difference remain open. The record leaves actual
+primer assignments and reciprocal PCR contacts unverified.
+
+The selected sample metadata do not replace the version-of-record
+Methods. The publisher PDF route returned the subscription page. The
+patent register route to a cited copy of the exact article returned
+HTTP 403. No reads were sampled.
+[Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1039195) ·
+[Matched ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR618488)

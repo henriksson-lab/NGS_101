@@ -5,10 +5,11 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import AnnotationSlot, DetailView, SourceCoverage, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
+from seqprimers import TRUSEQ
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -59,105 +60,126 @@ SOURCE = 'Engreitz et al., Cell 159:188–199, Figure 1A, RAP with AMT Crosslink
 AMT_SCOPE = 'Published Cell Extended Experimental Procedures, RAP-RNA with AMT Crosslinking, p. S2'
 RNA_LIBRARY_SCOPE = 'Published Cell Extended Experimental Procedures pp. S1–S2, RNA sequencing'
 RUN_SCOPE = 'GEO GSM1348348 / ENA SRX490377 / SRR1193456, U1-RAP-RNA-AMT-131108'
-RNA_LIBRARY_GUIDE = 'Authors’ 141018 RAP protocol, §§8.1.1 and 8.1.4–8.1.6'
+PREDECESSOR = 'Engreitz et al. 2013, Science 341:1237973, Supplementary Methods p. 7 and Table S5'
+U1_PROBE_SOURCE = 'Engreitz et al. 2014, published Table S4, Sheet1 U1 rows'
+U1_PROBES = (
+    'CAGGGGAGAGCGCGAACGCAGTCCCCCACTACCACAAATTATGCAGTCGA',
+    'GTTTCCCGCATTTGGGGAAATCGCAGGGGTCAGCACACCCCAAAGTGCAA',
+    'TGGGTGAGCCTCGCCCTGGGAAAACCACCTTCATGATCATGGTATCTCCC',
+)
+FIRST_ADAPTER_BODY = 'AGAUCGGAAGAGCGUCGUG'
+RT_PRIMER = 'ACACGACGCTCTTCCGA'
 SECOND_ADAPTER_BODY = 'AGATCGGAAGAGCACACGTCTG'
-GUIDE_PCR_SOURCE = 'Authors’ 141018 RAP protocol, §§8.1.1 and 8.1.7, pp. 29 and 31–32'
-GUIDE_UNIVERSAL_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
-GUIDE_INDEXED_PRIMER = 'CAAGCAGAAGACGGCATACGAGATCCTGGTAGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
+UNIVERSAL_PCR_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
+INDEX_ARM = 'CAAGCAGAAGACGGCATACGAGAT'
+INDEX_SUFFIX = 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
 
 def second_adapter_parts():
     return [Segment('3Tr3 adapter', SECOND_ADAPTER_BODY, inferred=True),
             Segment('Terminal ddC', 'C', inferred=True)]
 
 def ligate_second_adapter(g, copied):
-    """Source-guide local route for adapting the selected AMT cDNA 3′ end."""
-    guide = g.input('cdna_preligation_supplies', 'Guide’s excess-primer/probe removal and cDNA recovery supplies',
-                    K.CONDITION, source=RNA_LIBRARY_GUIDE)
+    """Adapt the selected cDNA 3′ end using the cited strand-specific method."""
+    base = g.input('cdna_hydrolysis_base', 'Sodium hydroxide for RNA hydrolysis',
+                   K.CONDITION, source=PREDECESSOR)
+    acid = g.input('cdna_neutralization_acid', 'Acetic acid for neutralization',
+                   K.CONDITION, source=PREDECESSOR)
     acceptor = Scene()
     retained_strand = copied.state.strands['selected cDNA'].segs
     acceptor.strand('cDNA', retained_strand, mod3='OH')
-    recovered = g.product('cdna_ligation_input', 'Guide-scoped single-stranded cDNA after probe and RNA removal',
-                          K.MOLECULAR, state=acceptor, inferred=True)
-    g.react('cdna_preligation_workup', 'INFERRED — guide’s pre-ligation cDNA workup', S.MAGIC,
-            ((copied, R.TEMPLATE), (guide, R.CONDITION)), (recovered,),
-            reason='The author guide describes primer digestion, probe removal and RNA hydrolysis before cDNA adapter ligation. '
-                   'This inferred recovery hands the cDNA to the ligation. Which companion species '
-                   'persist in the selected study preparation remains unassigned.',
-            source=RNA_LIBRARY_GUIDE)
+    hydrolyzed_view = Scene()
+    hydrolyzed_view.strand('cDNA', retained_strand, mod3='OH')
+    hydrolyzed_view.strand('RNA products', [role('RNA fragments and possible other carryover')])
+    hydrolyzed = g.product('cdna_hydrolyzed', 'cDNA with RNA hydrolysis products',
+                            K.MOLECULAR, state=hydrolyzed_view)
+    g.react('cdna_hydrolysis','Hydrolyze the retained RNA after RT',S.CHEMICAL_CONVERSION,
+            ((copied,R.TEMPLATE),(base,R.CONDITION)),(hydrolyzed,),source=PREDECESSOR)
+    neutral = g.product('cdna_neutralized', 'Neutralized cDNA preparation',
+                        K.MOLECULAR, state=hydrolyzed_view)
+    g.react('cdna_neutralize','Neutralize the hydrolyzed preparation',S.QUENCHING,
+            ((hydrolyzed,R.TEMPLATE),(acid,R.CONDITION)),(neutral,),source=PREDECESSOR)
+    recovered = clean(g,'cdna_preligation_workup',neutral,
+                      'Recover the cDNA on silane beads before second adapter ligation',state=acceptor)
     adapter_scene = Scene()
     adapter_scene.strand('adapter', second_adapter_parts(), mod5='p', mod3='ddC:no3OH')
     adapter_scene.ligation_end('adapter', '3Tr3 adapter', through='Terminal ddC',
                                kind='single-strand', owner='adapter', polarity='5-prime')
-    adapter = g.input('cdna_adapter_adapter', 'Guide 5′-phosphorylated, 3′-ddC-blocked 3Tr3 adapter',
-                      K.ADAPTER, state=adapter_scene, source=RNA_LIBRARY_GUIDE, inferred=True)
-    ligase = g.input('cdna_ligase', 'Guide T4 RNA ligase 1', K.CATALYST, source=RNA_LIBRARY_GUIDE)
-    conditions = g.input('cdna_ligase_conditions', 'Guide 3Tr3 ligation reaction supplies',
-                         K.CONDITION, source=RNA_LIBRARY_GUIDE)
+    adapter = g.input('cdna_adapter_adapter', '5′-phosphorylated, 3′-ddC-blocked 3Tr3 adapter',
+                      K.ADAPTER, state=adapter_scene, source=PREDECESSOR, inferred=True)
+    ligase = g.input('cdna_ligase', 'T4 RNA ligase 1', K.CATALYST, source=PREDECESSOR)
     product_state = Scene()
     product_state.strand('cDNA', [*retained_strand, *second_adapter_parts()],
                          mod3='ddC')
     product_state.junction('cDNA', retained_strand[-1].name, '3Tr3 adapter')
-    product = g.product('cdna_adapter_product', 'Selected cDNA bearing the guide’s 3′ adapter, with reaction companions',
+    product = g.product('cdna_adapter_product', 'Selected cDNA bearing 3Tr3, with reaction companions',
                         K.MOLECULAR, state=product_state, inferred=True)
-    g.react('cdna_adapter', 'INFERRED — ligate the guide’s 3Tr3 adapter to a cDNA 3′ hydroxyl',
+    g.react('cdna_adapter', 'INFERRED — ligate 3Tr3 to a cDNA 3′ hydroxyl',
             S.LIGATION, ((recovered, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                         (ligase, R.CATALYST), (conditions, R.CONDITION)), (product,),
+                         (ligase, R.CATALYST)), (product,),
             geometry=AdapterLigationGeometry.known(
                 'single-strand', acceptor, adapter_scene,
-                statement='Figure 1A specifies the 3′ cDNA ligation. The author guide supplies the selected donor and acceptor geometry.'),
-            source=RNA_LIBRARY_GUIDE)
+                statement='Figure 1A specifies the 3′ cDNA ligation. The cited procedure supplies the selected donor and acceptor geometry.'),
+            source=PREDECESSOR)
     g.declare_reviewed_scope((
-        'cdna_preligation_supplies', 'cdna_preligation_workup', 'cdna_adapter_adapter',
-        'cdna_ligase', 'cdna_ligase_conditions', 'cdna_adapter',
-    ), RNA_LIBRARY_GUIDE + '; conditional later-guide reference')
+        base.id, acid.id,'cdna_hydrolysis','cdna_neutralize','cdna_preligation_workup',
+        'cdna_preligation_workup_condition','cdna_adapter_adapter','cdna_ligase','cdna_adapter',
+    ), PREDECESSOR)
     return product
 
 
-def finish_guide_library(graph, adapted):
-    """Follow the guide's final stages without assigning native study primer occupancy."""
-    recovered = clean(graph, 'guide_adapter_cleanup', adapted, 'INFERRED — recover the ligated cDNA',
+def finish_library(graph, adapted):
+    """Compute both PCR extensions of the selected library-forming class."""
+    recovered = clean(graph, 'adapter_cleanup', adapted, 'Recover the ligated cDNA on silane beads',
                       state=adapted.state)
-    universal = graph.input('guide_universal_primer', 'Guide universal PCR primer', K.OLIGO,
-                            state=Construct([Segment('Universal primer', GUIDE_UNIVERSAL_PRIMER)]),
-                            inferred=True, source=GUIDE_PCR_SOURCE)
-    example = Construct([Segment('Guide barcoded primer example', GUIDE_INDEXED_PRIMER)])
-    indexed = graph.input('guide_indexed_primer', 'Guide example barcoded PCR primer', K.OLIGO,
-                          state=example, inferred=True, source=GUIDE_PCR_SOURCE)
-    polymerase = graph.input('guide_pcr_polymerase', 'Polymerase in the guide NEBNext HiFi mix',
-                             K.CATALYST, inferred=True, source=GUIDE_PCR_SOURCE)
+    universal_ref = Construct([Segment('Universal PCR primer', UNIVERSAL_PCR_PRIMER)])
+    universal = graph.input('universal_primer', 'Table S5 universal PCR primer', K.OLIGO,
+                            state=universal_ref, inferred=True, source=PREDECESSOR)
+    indexed_ref = Construct([
+        Segment('Outer P7 arm', INDEX_ARM),
+        Segment('Unassigned eight-base sample index', 'N' * 8, placeholder=True,
+                feature=feature('rap.sample.index', 'sample_index', 'unknown')),
+        Segment('Fixed inner arm of the indexed PCR primer', INDEX_SUFFIX),
+    ])
+    indexed = graph.input('indexed_primer', 'Table S5 indexed PCR primer family', K.OLIGO,
+                          state=indexed_ref, inferred=True, source=PREDECESSOR)
+    polymerase = graph.input('library_polymerase', 'DNA polymerase for the reported library PCR',
+                             K.CATALYST, source=PREDECESSOR)
+    first = PrimerExtension(Construct(recovered.state.strands['cDNA'].segs),
+                            indexed_ref, len(SECOND_ADAPTER_BODY),
+                            'The indexed primer pairs to the 3Tr3 DNA adapter.')
+    second = PrimerExtension(first.product('Indexed-primer daughter'), universal_ref,
+                             len(FIRST_ADAPTER_BODY) + 1,
+                             'The universal primer pairs to the RiL-19 region and copied AR17 5′ base.')
     geometry = StrandPCRGeometry(
         recovered.state,
-        (PCRStrandContact('cDNA', indexed.id, example, len(SECOND_ADAPTER_BODY)),),
-        'The barcoded primer’s 3′ end is complementary to the 3Tr3 body. The remaining '
-        'adapter end and universal primer contact on the actual library remain open.',
+        (PCRStrandContact('cDNA', indexed.id, indexed_ref, first.anneal_nt),),
+        'The indexed primer pairs to the retained 3Tr3 end. The universal primer pairs '
+        'to the computed first daughter.',
     )
     product_state = Scene.duplex(
-        [*recovered.state.strands['cDNA'].segs[:-2],
-         Segment('Copied 3Tr3 interval', SECOND_ADAPTER_BODY, inferred=True),
-         Segment('Outer library end; physical sequence unresolved', 'N' * 8, placeholder=True)],
-        label='INFERRED — paired cDNA and 3Tr3 interval of the amplified library',
+        second.product().segments,
+        label='INFERRED — selected paired cDNA library from the two printed primer families',
     )
-    amplified = graph.product('guide_pcr_product', 'Guide-scoped amplified cDNA library',
+    amplified = graph.product('library_pcr_product', 'Amplified cDNA library',
                               K.MOLECULAR, state=product_state, inferred=True)
-    graph.react('guide_library_pcr', 'INFERRED — amplify the 3Tr3-ligated cDNA',
+    graph.react('library_pcr', 'INFERRED — amplify the adapter-flanked cDNA',
                 S.PCR, ((recovered, R.TEMPLATE), (universal, R.STRUCTURAL),
                         (indexed, R.STRUCTURAL), (polymerase, R.CATALYST)),
-                (amplified,), geometry=geometry, source=GUIDE_PCR_SOURCE)
-    once = clean(graph, 'guide_first_post_pcr_cleanup', amplified,
-                 'INFERRED — first SPRI cleanup of the amplified library', state=product_state)
-    twice = clean(graph, 'guide_second_post_pcr_cleanup', once,
-                  'INFERRED — second SPRI cleanup and recovery', state=product_state)
+                (amplified,), geometry=geometry, source=PREDECESSOR)
+    graph.annotate(DetailView('library_pcr', 'INFERRED — reciprocal PCR contact',
+                              second.statement, state=second))
+    purified = clean(graph, 'post_pcr_cleanup', amplified,
+                     'Recover the amplified library using AMPure XP beads', state=product_state)
     library = graph.product('library_finish_product', 'Recovered RAP-RNA library for paired acquisition',
                             K.LIBRARY, state=product_state, inferred=True)
-    graph.react('library_finish', 'Present the recovered guide-scoped library for paired sequencing',
-                S.GENERIC, ((twice, R.TEMPLATE),), (library,), changes_molecule=False,
-                source=GUIDE_PCR_SOURCE)
+    graph.react('library_finish', 'Present the recovered library for paired sequencing',
+                S.GENERIC, ((purified, R.TEMPLATE),), (library,), changes_molecule=False,
+                source=PREDECESSOR)
     graph.declare_reviewed_scope((
-        'guide_adapter_cleanup_condition', 'guide_adapter_cleanup', universal.id, indexed.id,
-        polymerase.id, 'guide_library_pcr', 'guide_first_post_pcr_cleanup_condition',
-        'guide_first_post_pcr_cleanup', 'guide_second_post_pcr_cleanup_condition',
-        'guide_second_post_pcr_cleanup', 'library_finish', library.id,
-    ), GUIDE_PCR_SOURCE)
+        'adapter_cleanup_condition', 'adapter_cleanup', universal.id, indexed.id,
+        polymerase.id, 'library_pcr', 'post_pcr_cleanup_condition', 'post_pcr_cleanup',
+        'library_finish', library.id,
+    ), PREDECESSOR)
     return library
 
 @dataclass(frozen=True)
@@ -186,9 +208,15 @@ def graph_for_branch(branch='amt',short_target=True):
     x=g.input('cells',selected_cells,K.MOLECULAR,primary=True)
     if branch in {'amt','minus_amt'}:
         x=op(g,'photo',x,'Source0.5mg/mlAMT(orPBSminusAMTcontrol),longwaveUV7min',S.CROSS_LINKING,reagent='AMT+UV' if branch=='amt' else 'SourcePBS+UVcontrol; noAMTintroduced',molecular=True,product='SourceAMT RNAcrosslinkpopulation withunreactedRNA andcellcompanions retained' if branch=='amt' else 'SourceUVcontrolcellpopulation; noinstalledAMTadductasserted')
-        x=op(g,'nuclear_enrich',x,'Enrich nuclei before TRIzol isolation',S.EXTRACTION,
-             reagent='Nuclear-enrichment conditions delegated to the Extended Experimental Procedures',
-             product='Nuclear-enriched preparation retained for TRIzol isolation')
+        enriched = g.product('nuclear_enriched','Nuclear-enriched material retained for TRIzol isolation',
+                              K.MOLECULAR)
+        excluded = g.product('nuclear_enrichment_other','Material outside the retained nuclear fraction',
+                              K.MOLECULAR)
+        g.react('nuclear_enrich','Enrich nuclei before TRIzol isolation',S.SPLIT,
+                ((x,R.TEMPLATE),),(enriched,excluded),source=SOURCE)
+        g.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,
+                                 'Exact enrichment conditions and excluded material fate remain open.'))
+        x = enriched
         x=op(g,'trizol',x,'SourceAMTTRIzol isolation removesprotein/DNAassociation beforeRNAcapture',S.EXTRACTION,reagent='SourceTRIzolworkup',molecular=True)
         x=clean(g,'trizol_recover',x,'SourceAMTnucleicacidextraction/recovery')
         x=op(g,'fragment',x,'Fragment the extracted RNA to a median near 100 nt',
@@ -213,13 +241,20 @@ def graph_for_branch(branch='amt',short_target=True):
         x=op(g,'solubilize',x,'SourceFAstrongsonication orFA-DSGlightsonication',S.FRAGMENTATION,reagent='Sourcechosenbranchsonication; captureinputworkupgeometryunassembled')
         if branch=='fa_dsg':x=op(g,'dsg_dnase',x,'SourceFA-DSGDNaseI afterlights sonication',S.DIGESTION,reagent='SourceDNaseI',product='SourceRNA/proteincomplexes plusDNAcleavageproducts untilactualworkup')
     if short_target:
-        probe_label = ('Three ordered 50 nt 5′-biotinylated U1 probes; exact Table S4 orders deferred'
-                       if branch in {'amt','minus_amt'} else
-                       'Ordered 50 nt 5′-biotinylated probes for the selected short RNA')
-        probe=g.input('antisense_probe',probe_label,
-                      K.OLIGO,state=scene('biotin_probe','[5′-biotinylated antisense DNA probe]'))
         if branch in {'amt','minus_amt'}:
-            g.declare_reviewed_scope((probe.id,), AMT_SCOPE + '; see Probe Design and Generation p. S1')
+            probe_state = Scene()
+            for number, sequence in enumerate(U1_PROBES, start=1):
+                probe_state.strand(f'U1 probe {number}',
+                                   [Segment(f'Ordered U1 probe {number}', sequence)], mod5='biotin')
+            probe=g.input('antisense_probe','Three ordered 50 nt 5′-biotinylated U1 probes',
+                          K.OLIGO,state=probe_state,source=U1_PROBE_SOURCE)
+            g.annotate(DetailView(probe.id,'Three ordered U1 capture probes',
+                                  'Each probe is a separate 5′-biotinylated DNA strand.',
+                                  slot=AnnotationSlot.BEFORE_WORKFLOW))
+            g.declare_reviewed_scope((probe.id,), U1_PROBE_SOURCE)
+        else:
+            probe=g.input('antisense_probe','Ordered 50 nt 5′-biotinylated probes for the selected short RNA',
+                          K.OLIGO,state=scene('biotin_probe','[5′-biotinylated antisense DNA probe]'))
     else:
         precursor=g.input('probe_templates','Source tiled probe pool with 120-nt targets and terminal PCR tags',
                           K.MOLECULAR,state=probe_pool_member(),
@@ -258,22 +293,33 @@ def graph_for_branch(branch='amt',short_target=True):
                 (repaired,),source=RNA_LIBRARY_SCOPE)
         x = repaired
         x = clean(g,'amt_library_end_recovery',x,'Recover the RNA for 3′ adapter ligation',state=seal_ready)
-        first_adapter = g.input('amt_rna_adapter','RNA 3′ ligation adapter; study order unassigned',
-                                K.ADAPTER, source=RNA_LIBRARY_SCOPE)
-        ligase = g.input('amt_rna_ligase','RNA 3′ adapter ligation reagent; study stock unassigned',
-                         K.CATALYST, source=RNA_LIBRARY_SCOPE)
+        adapter_prefix = Segment('RiL-19 bases before the RT contact', FIRST_ADAPTER_BODY[:3])
+        adapter_bind = Segment('RiL-19 RT footprint', FIRST_ADAPTER_BODY[3:])
+        terminal_ddc = Segment('RiL-19 terminal ddC', 'C')
+        adapter_parts = [adapter_prefix, adapter_bind, terminal_ddc]
+        first_adapter_view = Scene()
+        first_adapter_view.strand('RiL-19', adapter_parts, mod5='P', mod3='ddC')
+        first_adapter_view.ligation_end('RiL-19', adapter_prefix.name, kind='single-strand',
+                                       polarity='5-prime')
+        seal_ready.ligation_end('captured RNA','Recovered RNA interval',kind='single-strand',
+                                polarity='3-prime',owner='substrate')
+        first_adapter = g.input('amt_rna_adapter','RiL-19 RNA adapter, 5′ phosphate and 3′ ddC',
+                                K.ADAPTER,state=first_adapter_view,source=PREDECESSOR,inferred=True)
+        ligase = g.input('amt_rna_ligase','T4 RNA ligase 1',K.CATALYST,source=PREDECESSOR)
         adapted = Scene()
-        adapted.strand('captured RNA', [*seal_ready.strands['captured RNA'].segs,
-                                         role('Attached 3′ adapter, order unresolved')])
+        adapted_parts = [*seal_ready.strands['captured RNA'].segs,*adapter_parts]
+        adapted.strand('captured RNA', adapted_parts,mod3='ddC')
+        adapted.junction('captured RNA','Recovered RNA interval',adapter_prefix.name)
         ligated = g.product('amt_library_entry_product','3′-adapted RNA and reaction companions',
                             K.MOLECULAR,state=adapted,inferred=True)
         g.react('amt_library_entry','Attach a 3′ adapter before reverse transcription',S.LIGATION,
                 ((x,R.TEMPLATE),(first_adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    'The published procedure enters the RNA sequencing method at 3′ ligation. '
-                    'The study donor order and exact join remain open.', seal_ready),
-                source=RNA_LIBRARY_SCOPE)
-        x = ligated
+                geometry=AdapterLigationGeometry.known(
+                    'single-strand',seal_ready,first_adapter_view,
+                    statement='The selected RNA 3′ hydroxyl joins the 5′ phosphate of RiL-19.'),
+                source=PREDECESSOR)
+        x = clean(g,'amt_first_adapter_recovery',ligated,
+                  'Recover RiL-19-adapted RNA on silane beads',state=adapted)
         g.declare_reviewed_scope((
             'photo_environment', 'trizol_environment', 'trizol_recover_condition',
             'fragment_reagent', 'dnase_reagent', 'capture_input_condition', 'hyb_conditions',
@@ -283,28 +329,34 @@ def graph_for_branch(branch='amt',short_target=True):
         ), AMT_SCOPE)
         g.declare_reviewed_scope((
             'amt_library_end_prep','amt_fastap','amt_pnk','amt_end_dnase','amt_exoi',
-            'amt_library_end_recovery','amt_library_end_recovery_condition','amt_rna_adapter',
-            'amt_rna_ligase','amt_library_entry',
+            'amt_library_end_recovery','amt_library_end_recovery_condition',
         ), RNA_LIBRARY_SCOPE)
-        rt_supplies=g.input('rt_supplies','Actual RT supplies; packaging and identities unassembled',K.MOLECULAR)
-        rt_cat=g.product('rt_catalyst','Reverse transcriptase functional class; identity/dose unreviewed',K.CATALYST)
-        rt_nt=g.product('rt_nts','RT nucleotide substrates; identities/doses unreviewed',K.MOLECULAR)
-        rt_primer=g.product('rt_primer','RT priming oligo class; source body/end geometry unreviewed',K.OLIGO)
-        rt_buffer=g.product('rt_buffer','RT reaction buffer components; recipe unreviewed',K.CONDITION)
-        g.react('rt_inventory','Bookkeeping of actual RT supplies; no master-stock packaging asserted',S.GENERIC,((rt_supplies,R.STRUCTURAL),),(rt_cat,rt_nt,rt_primer,rt_buffer),changes_molecule=False)
+        rt_cat=g.input('rt_catalyst','AffinityScript Reverse Transcriptase',K.CATALYST,source=PREDECESSOR)
+        rt_primer_ref = Construct([Segment('AR17 5′ overhang',RT_PRIMER[:1]),
+                                   Segment('AR17 paired 3′ tract',RT_PRIMER[1:])])
+        rt_primer=g.input('rt_primer','AR17 RT primer',K.OLIGO,
+                          state=rt_primer_ref,source=PREDECESSOR)
+        template_ref = Construct([
+            Segment(part.name,part.top.replace('U','T'),placeholder=part.placeholder)
+            for part in adapted_parts
+        ])
+        rt_copy = PrimerExtension(template_ref,rt_primer_ref,len(adapter_bind.top),
+                                  'AR17 matches the RiL-19 body. Its 5′ A remains unpaired at the ddC end.')
         rt_state = Scene()
-        rt_state.strand('selected cDNA',[
-            Segment('RNA-derived cDNA with an unassigned stop', 'N' * 24, placeholder=True),
-        ],mod3='OH')
-        rt_state.strand('retained RNA', x.state.strands['captured RNA'].segs)
+        rt_state.strand('retained RNA',x.state.strands['captured RNA'].segs,mod3='ddC')
+        rt_state.anneal('selected cDNA',rt_copy.product().segments,to='retained RNA',
+                        pair=('AR17 paired 3′ tract',adapter_bind.name),mod3='OH',
+                        unpaired=('AR17 5′ overhang',),
+                        label='INFERRED — cDNA with unassigned stop position')
         copied=g.product('rt_product','Stopped/runoff cDNA with original RNA/crosslinks/primers and companions; no deletion of RNA',K.MOLECULAR,state=rt_state)
         g.react('rt', 'Reverse-transcribe the captured AMT-crosslinked RNA',
                 S.REVERSE_TRANSCRIPTION,
-                ((x, R.TEMPLATE), (rt_cat, R.CATALYST), (rt_nt, R.NUCLEOTIDES),
-                 (rt_primer, R.STRUCTURAL), (rt_buffer, R.CONDITION)),
-                (copied,), source='Published Cell Figure 1A. Crosslinks remain during RT. '
-                                  'Exact primer binding and stop locations are unassigned.')
-        g.declare_reviewed_scope(('rt',), 'Published Cell Figure 1A, cDNA stops at retained AMT crosslinks.')
+                ((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_primer,R.STRUCTURAL)),
+                (copied,),source=PREDECESSOR + '; crosslinks are retained per published Cell Figure 1A.')
+        g.declare_reviewed_scope((
+            'amt_rna_adapter','amt_rna_ligase','amt_library_entry','amt_first_adapter_recovery',
+            'amt_first_adapter_recovery_condition','rt_catalyst','rt_primer','rt',
+        ), PREDECESSOR)
         x=copied
         x=ligate_second_adapter(g,x)
     else:
@@ -314,7 +366,7 @@ def graph_for_branch(branch='amt',short_target=True):
         x=clean(g,'recover_rna',x,'Sourceisolationofnucleicacids afterRNaseH/ProteinaseK')
     library_scope = 'Engreitz et al., published Cell Figure 1A, Sequencing and Alignment, and Extended Experimental Procedures'
     if branch in {'amt', 'minus_amt'}:
-        library = finish_guide_library(g, x)
+        library = finish_library(g, x)
     else:
         finishing = g.input('library_finish_reagent', 'Study-specific downstream library assembly supplies',
                             K.CONDITION, source=library_scope)
@@ -326,12 +378,7 @@ def graph_for_branch(branch='amt',short_target=True):
                        'the reagent identity remain open.',
                 source=library_scope)
         g.declare_reviewed_scope(('library_finish', library.id), library_scope)
-    paired_alignment = ('Filter reads aligning to abundant transcripts and repeat elements. Align '
-                        'remaining RNA-library reads to mouse RefSeq and mm9 with TopHat.')
-    mate_uses = {'Read 1': paired_alignment, 'Read 2': paired_alignment}
-    if branch == 'amt':
-        mate_uses['Read 2'] += (' The 5′ mapped base of the second mate is the cDNA stop landmark '
-                                'used to compare with annotated 5′ splice sites.')
+    mate_uses = {'Read 1': 'include', 'Read 2': 'include'}
     matched = branch == 'amt' and short_target
     if matched:
         instrument = g.input('u1_amt_hiseq', 'Illumina HiSeq 2500 for the selected U1 AMT library',
@@ -344,18 +391,28 @@ def graph_for_branch(branch='amt',short_target=True):
         g.declare_reviewed_scope((instrument.id,'submit_amt_library',submitted.id),RUN_SCOPE)
         library = submitted
         acquisition = ('GSM1348348 / SRR1193456 is the matched paired HiSeq 2500 U1 AMT library. '
-                       'The archive reports 62 deposited bases per spot in aggregate. Individual '
-                       'mate lengths, acquisition cycles, index read and occupied primers remain open.')
+                       'The first 2,048 deposited pairs contain 31 bases per mate. Canonical '
+                       'Illumina Read 1 and Read 2 sites pair in full on the inferred duplex. '
+                       'Exact acquisition cycles, index acquisition and native occupancy remain open.')
     else:
         acquisition = ('The article reports read pairs. Sequencer, individual cycles, and '
                        'primer assignments for this preparation remain open.')
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        read_uses=mate_uses, limitation=acquisition))
-    g.add_source_item(SourceItem(
-        'pending', 'Direct U1 probe orders and the original strand-specific library geometry',
-        'Published Supplemental Experimental Procedures support the AMT wash, RNase H release '
-        'and silane recovery. Table S4 supplies the direct U1 probes. The referred Engreitz 2013 '
-        'library protocol, exact RT primer and reciprocal PCR/read-primer contacts remain open.'))
+    library_ref = (Construct(library.state.strands['top'].segs, name='Inferred paired U1 library')
+                   if matched else None)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1','Read 2'), read_uses=mate_uses, limitation=acquisition,
+        library=library_ref,primers=(TRUSEQ['R1'],TRUSEQ['R2']) if matched else ()))
+    if matched:
+        g.add_source_item(SourceItem(
+            'u1_library_contacts', SOURCE + '; ' + PREDECESSOR,
+            'Reported U1 probe and library oligos and checked contacts for the selected inferred route.',
+        ))
+        g.cover_source_item(SourceCoverage(
+            'u1_library_contacts', 'modelled', 'submit_amt_library',
+            'The U1 pool is transcribed from Table S4. The referred 2013 Table S5 orders '
+            'supply RT and both PCR contacts. Canonical sequencing primer footprints pair '
+            'on the loaded inferred product. Exact occupancies and acquisition cycles remain open.',
+        ))
     return g
 
 def protocol_graph():
@@ -366,11 +423,12 @@ PAGE_FILE = 'rap-rna.html'
 
 
 def render_page():
-    from page import table
-    from protocol_views import sequencing_limitation
+    from protocol_views import render_annotations, sequencing_limitation
+    from seqprimers import diagram, read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     endpoint = 'amt_library_submitted'
+    plan = graph.sequencing[endpoint]
     recovered = graph.materials['amt_silane_recovery_kept']
     workflow = Workflow(MolecularState('Recovered U1-associated RNA',
                                        tuple(recovered.state.rows())), track_graph=False)
@@ -382,21 +440,29 @@ def render_page():
     ):
         workflow.react(title, graph.materials[material].state.rows())
     return "\n".join((
-        head('RAP-RNA'), '<main class="wrap"><h1>RAP-RNA</h1>',
+        head('RAP-RNA'), '<main class="wrap" data-protocol-complete="true"><h1>RAP-RNA</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Mapped read', 'Reported use'), (
-            ('Paired HiSeq 2500 reads', 'Identify mouse RNA regions recovered with the selected U1 RNA.'),
-            ('Read 2 mapped 5′ end', 'Locate the cDNA stop for comparison with annotated 5′ splice sites in the AMT experiment.'),
-        )),
-        sequencing_limitation(graph.sequencing[endpoint]),
+        read_spec_table((
+            read_spec('Read 1', None, 'One end of a fragment recovered with mouse U1 RNA',
+                      plan.read_uses['Read 1']),
+            read_spec('Read 2', None, 'The mapped 5′ end reports the cDNA stop used to compare with annotated splice sites',
+                      plan.read_uses['Read 2']),
+        ), 'Selected mouse U1 AMT library, paired HiSeq 2500.'),
+        diagram(plan.library, plan.primers,
+                caption='INFERRED — U1 AMT library and paired read directions'),
+        sequencing_limitation(plan),
         info('The published AMT procedures specify RNase H release and silane RNA recovery. '
-             'The authors’ later guide supplies a conditional second-adapter and PCR reference. '
-             'Study-specific primer contacts remain open.'),
+             'The cited 2013 method supplies RiL-19, AR17 and 3Tr3. Both printed PCR '
+             'primer families have checked contacts on the selected molecular route.'),
         '<h2>Copy captured U1-associated RNA and attach the second adapter</h2>',
         workflow_panel(workflow),
         '<details><summary>Full native U1 capture and preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<details><summary>U1 capture probe inventory</summary>',
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW), '</details>',
+        '<details><summary>Reciprocal PCR contact</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         "</main>",
     ))
 
@@ -421,13 +487,21 @@ def selftest():
     c('Actual capture allocation follows recovery',a.producer_of('capture_rna_2ug').id,'capture_allocate')
     c('Untransferred capture stock does not feed hybridization','capture_rna_remainder' not in tuple(z.material for z in a.steps['hybridize'].inputs),True)
     c('AMT physical reagent is molecular',a.materials['photo_reagent'].kind,K.MOLECULAR)
-    c('RT consumes its actual supply-derived catalyst',a.producer_of('rt_catalyst').id=='rt_inventory' and 'rt_catalyst' in tuple(z.material for z in a.steps['rt'].inputs),True)
+    c('RT consumes the referred AffinityScript catalyst',
+      (a.materials['rt_catalyst'].label,'rt_catalyst' in tuple(z.material for z in a.steps['rt'].inputs)),
+      ('AffinityScript Reverse Transcriptase',True))
     c('TRIzol physical workup reagent is molecular',a.materials['trizol_reagent'].kind,K.MOLECULAR)
     c('AMT silane recovery follows RNase H release',
       a.steps['amt_silane_recovery'].inputs[0].material,'amt_release_product')
     c('The modeled RNA adapter ligation precedes RT',
-      a.steps['rt'].inputs[0].material,'amt_library_entry_product')
+      a.steps['rt'].inputs[0].material,'amt_first_adapter_recovery_kept')
     c('Matched archive describes two acquired mates',
       a.sequencing['amt_library_submitted'].acquired_roles,('Read 1','Read 2'))
+    c('The three U1 probes are separate strands and biotinylated',
+      [(len(strand.segs[0].top),strand.mod5) for strand in a.materials['antisense_probe'].state.strands.values()],
+      [(50,'biotin')] * 3)
+    rt_binding = a.materials['rt_product'].state.strands['selected cDNA']
+    c('AR17 5′ base is explicitly unpaired',rt_binding.unpaired,('AR17 5′ overhang',))
+    c('The recovered U1 route meets the graph gate',a.publication_problems(),[])
     c.report()
 if __name__=='__main__':selftest()

@@ -73,3 +73,23 @@ The associated manuscript, Methods, “AI-mediated enrichment of 5fC-containing 
 ### Checkpoint 3740 source follow-up
 
 The author-deposited GSE66144 records link this genome-wide mouse preparation to 12 single-end HiSeq 2500 runs with 151 mean deposited bases per spot. The model declares the deposited R1 role. Mean deposited length leaves instrument cycles and index acquisition open. Author-deposited sample processing describes removal of terminal poly(C) from reads. This is separate from molecular primer geometry, which remains open. [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE66144) [GEO sample processing](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1615104)
+
+## Matched wild-type-designated mESC library branches
+
+The defining Methods delegate genome-wide library construction to TELP
+and name one on-bead MightyAmp extension before indexed NEBNext PCR.
+TELP describes a 3′ poly(C) tail. The model now retains the inferred
+local tail interval through the finishing preparation, selected PCR
+duplex, the Bioanalyzer allocation and submission. The data-processing
+Methods trim terminal poly(C) before alignment. The exact modified
+ligation and extension order and occupied primer sites remain open.
+
+GEO titles match the wild-type-designated replicate 1 pre-AI input
+GSM1615112 to SRR1812043, the AI-treated input GSM1615110 to SRR1812041,
+and the enriched output GSM1615111 to SRR1812042. All three are single-end
+HiSeq 2500 runs with 151 mean deposited bases per spot. The archive
+averages leave original instrument cycles open. No reads were sampled.
+[Defining fC-CET Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/) ·
+[Original TELP method](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381050/) ·
+[GEO series GSE66144](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66144) ·
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE66144)

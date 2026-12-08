@@ -78,6 +78,14 @@
         "finding": "The twelve genome-wide mouse libraries are single-end HiSeq 2500, averaging 151 deposited bases per spot. The archive documents poly(C) trimming for the inspected sample records. Raw sequence and physical primer geometry were not examined."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse66144_wt1_family_source",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE66nnn/GSE66144/soft/GSE66144_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GEO author submission sample titles WT1_preAI GSM1615112, WT1_AI GSM1615110 and WT1_Output GSM1615111, matched to the reviewed official GSE66144 RunInfo metadata."
     }
   ],
   "linked_information": {
@@ -134,6 +142,20 @@
       ],
       "scope": "Bounded library front-end repair; does not establish a complete published schematic or missing-information conclusion.",
       "verification": "Mandatory bundle scraper, 12 local tests, private build, sequence gate, pairing lint and source schema checked."
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint_13680_native_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Wild-type-designated mESC replicate 1 genomic fC-CET, restricted to its three published comparison libraries.",
+      "locations": "Defining published associated Methods 127–139; original Peng TELP Methods and Figure 1; GEO GSE66144 author sample titles, matched to existing RunInfo source.",
+      "findings": "Account for the source-defined library finishing/PCR reagent roles and show the inferred local TELP tail interval from template preparation through selected PCR duplex to HiSeq submission. Link each WT1 branch to its matching single-end HiSeq 2500 archive accession with mean 151 deposited bases per spot.",
+      "deferred": [
+        "The study-specific MightyAmp/ligation order, native primer ends and contacts, and run cycles remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Mandatory defining-bundle scraper returned 114 hits in two text files. Original TELP local tail evidence was checked separately.",
+      "verification": "14 native checks, direct build, visible sequence and pairing pass. Only the original adapted TELP assembly source hold remains."
     }
   ]
 }

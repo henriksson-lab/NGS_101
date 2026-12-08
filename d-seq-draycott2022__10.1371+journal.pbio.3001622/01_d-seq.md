@@ -75,3 +75,16 @@ sampled. The depicted RT-stop library follows the fragmentation and
 selection order in the 2022 paper.
 [Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468) ·
 [Authors’ 2023 methods chapter](https://austindraycott.com/wp-content/uploads/2023/11/Draycott_D-seq_MIE_2023.pdf)
+## Cited poly(A) capture original
+
+The 2022 source specifies two poly(A) selection rounds and delegates
+their procedure to Carlile et al. 2015. That original explains the
+reapplication of each first supernatant to its own RNA-bearing
+oligo(dT) cellulose and how the first eluate pool is recovered and
+applied to the same washed cellulose for the second selection. The
+graph now follows both elutions and pools for each round, along with
+the second filtrate and the recovered RNA entering D-seq
+fragmentation. The shown poly(A) contact is a local representative
+interval. Exact native library orders, primer contacts, and run layout
+remain open. No reads were sampled.
+[Cited procedure, §2.2](https://pmc.ncbi.nlm.nih.gov/articles/PMC7945874/)

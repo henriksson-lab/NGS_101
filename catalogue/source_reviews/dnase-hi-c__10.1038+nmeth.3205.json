@@ -229,6 +229,20 @@
       "deferred": [
         "The source’s ordered oligos do not assign sample index member or occupancy on each native contact. Index acquisition and complete native assembly remain open."
       ]
+    },
+    {
+      "round": "13680",
+      "reviewer": "checkpoint-13680-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native K562 whole-genome capture reagent and eight-base index interval",
+      "locations": "Laboratory-hosted published Online Methods p. 10, Biotin pulldown and whole-genome amplification; published Supplementary Table 23 sequencing adaptors and primers sheet rows 8–20; Illumina 1000000002694 v00 pp. 30–31, PE and multiplex primer sections",
+      "findings": "Models the B&W, BSA and second B&W bead washes and the separate resuspension before capture. The published eight index orders use one fixed position between P7 and the common reverse PCR arm. The printed legacy index primer has no full complement in either known interval of the conditional library, leaving native index acquisition unassigned.",
+      "deferred": [
+        "Native bridge and insert strand geometry, study-selected index member, loaded sequencing and index primers, and physical index acquisition remain open. No additional reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle scraper and checked the Table 23 order rows in the published workbook extraction.",
+      "verification": "12 native checks, direct private build, visible sequence and zero pairing findings. One source obligation native_bridge_and_index_geometry remains."
     }
   ],
   "integration_verification": {

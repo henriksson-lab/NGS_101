@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -142,6 +142,28 @@ def opposite_pcr_contact_reference():
         first.product("Conditional first PCR copy from PE"), ps, len(AS1),
         "PS pairs across the copied AS-side interval, including the base opposite "
         "the added dA. The actual RT primer and its retained AS-side endpoint remain open.")
+
+
+def conditional_as_rt_contact(recovered_rna):
+    """Check an AS-specific RT candidate on the graph's retained RNA intervals."""
+    *upstream, adenylate, as_arm, end = recovered_rna.strands['T7 RNA'].segs
+    site = Segment('AS-side RNA contact', adenylate.top + as_arm.top, inferred=True)
+    matched_ps = Segment('PS terminal contact', PS[-len(site):])
+    ps_handle = Segment('PS unpaired 5′ handle', PS[:-len(site)])
+    reference = Scene()
+    reference.strand('T7 RNA', (*upstream, site, end), label='Conditional AS-bearing transcript')
+    reference.anneal('PS', (ps_handle, matched_ps), to='T7 RNA', pair=(matched_ps.name, site.name),
+                     unpaired=(ps_handle.name,), label='Table S9 PS as a possible RT primer')
+    return reference
+
+
+def conditional_pseq_contact(pcr_copy):
+    """Check PSeq's placement on the complement of the conditional PS copy."""
+    template = Construct(complement_segments(pcr_copy.segments),
+                         name='Conditional strand complementary to the PS-founded copy')
+    pseq = source_oligo('pseq').sequence
+    return PrimerExtension(template, Construct([Segment('Table S9 PSeq', pseq)]), len(pseq),
+                           'PSeq pairs across the terminal PS interval and points into the genomic tag.')
 
 
 def graph_for_channel(channel='hpaii'):
@@ -288,8 +310,8 @@ def graph_for_channel(channel='hpaii'):
         'help_rt_and_library_geometry', 'Native HELP-tagging cDNA priming and library assembly',
         'The published Methods do not identify the SuperScript III kit catalog or the RT primer. '
         'The period Invitrogen 18080051.pps guide leaves multiple priming modes. The native '
-        'AS-side initiation, end-preparation stocks and full PCR and PSeq placements remain open. The reported 125-bp '
-        'band is a library measurement distinct from the 27-base genomic analysis window.'))
+        'AS-side initiation, end-preparation stocks and occupied PCR and PSeq placements remain open. '
+        'Conditional PS priming and PSeq contacts do not establish the structure of the reported 125-bp band.'))
     return g
 
 
@@ -297,7 +319,8 @@ PAGE_FILE = 'help-tagging.html'
 
 
 def render_page():
-    reference_length = len(opposite_pcr_contact_reference().product())
+    ps_copy = opposite_pcr_contact_reference().product()
+    pseq = conditional_pseq_contact(ps_copy)
     parts = [
         head('HELP-tagging — private source-qualified preview'),
         '<main class="wrap"><h1>HELP-tagging</h1>',
@@ -312,8 +335,9 @@ def render_page():
              'show the 5′ CG and 3′ dA/dT contacts while the complete sealed junctions '
              'and historical RT and PCR geometry remain unresolved.'),
         info(f'The authors report a 125-bp library band. The conditional two-primer '
-             f'example with a 27-base genomic insert spans {reference_length} bases. '
-             'The full study library and the occupied PSeq site remain unresolved.'),
+             f'example with a 27-base genomic insert spans {len(ps_copy)} bases. '
+             'The printed PSeq order points from the AS side into the tag on this reference. '
+             'The full study library and loaded primer register remain unresolved.'),
     ]
     for channel, label in (('hpaii', 'HpaII channel'), ('mspi', 'MspI channel')):
         graph = graph_for_channel(channel)
@@ -322,6 +346,13 @@ def render_page():
                 '<h2>From the recovered HpaII digest to the sequencing library</h2>',
                 workflow_panel(workflow_from_protocol_graph(
                     graph, 'library', stop_steps=frozenset({'digest_workup'}))),
+                '<details><summary>Conditional AS-side RT and PSeq contacts</summary>',
+                panel(conditional_as_rt_contact(graph.materials['rneasy_kept'].state).rows(),
+                      caption='INFERRED — the PS suffix is compatible with the AS-side RNA interval. '
+                              'The study does not identify its RT primer.'),
+                panel(pseq.rows(), caption='INFERRED — ' + pseq.statement +
+                                          ' The native loaded register remains open.'),
+                '</details>',
             ])
         parts.extend([
             f'<details><summary>Full {label} preparation</summary>',
@@ -348,6 +379,11 @@ def selftest():
     c('RT receives the retained AS-bearing RNA after the cleanup',
       (g.steps['rt'].inputs[0].material, g.materials['rneasy_kept'].state.strands['T7 RNA'].segs[-2].top),
       ('rneasy_kept', AS2.replace('T', 'U')))
+    rt_contact = conditional_as_rt_contact(g.materials['rneasy_kept'].state)
+    seq_contact = conditional_pseq_contact(opposite_pcr_contact_reference().product())
+    c('The conditional PS and PSeq contacts span the expected AS-derived tract',
+      (rt_contact.strands['PS'].segs[-1].top, seq_contact.anneal_nt, seq_contact.product().segments[1].placeholder),
+      (AS1, len(AS1), True))
     c('NoRNAhydrolysisinvented','rnase_h' not in g.steps,True)
     c('BothsourcechannelsretainIVTselection','ivt' in h.steps,True)
     c('Sourcegeometrylimitpreventsfinishedmarker',bool(g.publication_problems()),True)

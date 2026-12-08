@@ -122,7 +122,8 @@ def sealed_p7_reference(sheared, *, tdp2_unmasked=False, after_p5=False):
     view = Scene()
     view.strand('sealed strand', (*sheared.strands['Tailed strand'].segs, *donor.strands['top'].segs),
                 label='INFERRED — P7 sealed to the sheared end',
-                mod5='' if after_p5 else ('P after TDP2' if tdp2_unmasked else 'Top2-linked end'),
+                mod5=('P5-side occupancy unassigned' if after_p5 else
+                      'P after TDP2' if tdp2_unmasked else 'Top2-linked end'),
                 mod3=donor.strands['top'].mod3)
     genomic_partner = sheared.strands["Companion strand"].segs[0]
     genomic_interval = sheared.strands["Tailed strand"].segs[0]
@@ -239,8 +240,19 @@ def protocol_graph():
     b.clean('precipitate','Source20,000g1h4C/1.5ml70percentethanol/airdry10min/resuspend52ulTris')
     b.qubit('qubit1', 'Withdraw 2 µL from the 52 µL recovered stock', '50 µL end-prep input',
             'Qubit with High Sensitivity reagents')
-    # A single opaque source kitpreparation contributes molecular and catalytic components; no extra fresh doses inferred.
-    st=g.input('kit_stock','HistoricalUltraII endprep/ligation preparation; actualcomposition/aliquotsunassembled',K.MOLECULAR);cat=g.product('kit_endprep_enzyme','Endprep catalyst component of source preparedreaction',K.CATALYST);nt=g.product('kit_nucleotides','Source endprep nucleotide component includingdATP; actualamountsunassembled',K.MOLECULAR);lg=g.product('kit_ligase','Ligase component allocated fromsource preparation',K.CATALYST);g.react('kit_components','Represent components ofsource preparation, not separateinventedstock additions',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,lg),changes_molecule=False)
+    kit_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, §§1–2 and revision history'
+    kit = g.input('kit_stock', 'Ultra II end-preparation reagents', K.MOLECULAR,
+                  source=kit_source, inferred=True)
+    cat = g.product('kit_endprep_enzyme', 'Reference End Prep Enzyme Mix', K.CATALYST, inferred=True)
+    nt = g.product('kit_nucleotides', 'Nucleotide contribution including dATP', K.MOLECULAR,
+                   inferred=True)
+    prep_buffer = g.product('kit_prep_buffer', 'Reference End Prep Reaction Buffer', K.CONDITION,
+                            inferred=True)
+    g.react('kit_components', 'Identify the end-preparation supplies and nucleotide contribution',
+            S.GENERIC, ((kit, R.TEMPLATE),), (cat, nt, prep_buffer),
+            changes_molecule=False, source=kit_source)
+    ligase = g.input('kit_ligase', 'Reference Ultra II Ligation Master Mix, added after end preparation',
+                     K.CATALYST, source=kit_source, inferred=True)
     sheared_end = Scene()
     insert = Segment('Unassigned insert interval near the sheared end', 'XXXXXXXX', placeholder=True)
     sheared_end.strand('Tailed strand', [insert, Segment('Sheared-end dA', 'A')],
@@ -251,9 +263,9 @@ def protocol_graph():
     sheared_end.overhang('Tailed strand', 'Sheared-end dA', polarity='3-prime', owner='substrate')
     sheared_end.note('Tailed strand', 'The Top2-side end is outside this view and remains unresolved.')
     b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
-         ((cat, R.CATALYST), (nt, R.NUCLEOTIDES)), state=sheared_end)
+         ((cat, R.CATALYST), (nt, R.NUCLEOTIDES), (prep_buffer, R.CONDITION)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
-    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
+    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(ligase,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
     unmasked_end = sealed_p7_reference(sheared_end, tdp2_unmasked=True)
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
@@ -264,13 +276,15 @@ def protocol_graph():
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     g.declare_reviewed_scope(
         ('pk', 'proteinase', 'glycogen', 'precip_conditions', 'carrier', 'precipitate_condition',
-         'precipitate', 'kit_stock', 'kit_components', 'endprep', 'p7', 'ligate_p7',
+         'precipitate', 'endprep', 'p7', 'ligate_p7',
          'p7_clean_condition', 'p7_clean', 'tdp2_enzyme', 'tdp2_buffer', 'bsa', 'tdp2',
          'tdp2_clean_condition', 'tdp2_clean', 'p5', 'p5_ligase', 'ligate_p5',
          'p5_clean_condition', 'p5_clean'),
         'Published CC-seq, DNA end repair and adapter ligation, PMC6813358 line 217 and '
         'Supplementary Table 5. The paper names the initial kit and the later reaction classes. '
         'Exact historical kit and second ligation stocks remain unassigned.')
+    g.declare_reviewed_scope((kit.id, 'kit_components', ligase.id),
+                             kit_source + '; same-kit comparison without assigning the study revision.')
     b.qubit('qubit2', 'Withdraw 2 µL from the 17 µL P5-ligated stock', '15 µL PCR input',
             'Qubit; assay kit unassigned')
     pcr_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, p. 7; historical study formulation unresolved'
@@ -352,6 +366,10 @@ def selftest():
       [(g.steps[key + 'reapply_flowthrough'].inputs[0].material,
         g.steps[key + 'wash'].inputs[0].material) for key in ('', 'peer_')],
       [('silica_flowthrough', 'silica_bound'), ('peer_silica_flowthrough', 'peer_silica_bound')])
+    c('Separate ligation supply enters after the Ultra II end-prep contributions',
+      (tuple(port.material for port in g.steps['endprep'].inputs[1:]),
+       g.steps['ligate_p7'].inputs[-1].material),
+      (('kit_endprep_enzyme', 'kit_nucleotides', 'kit_prep_buffer'), 'kit_ligase'))
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-019-12802-5_supp_41467_2019_12802_MOESM1_ESM.pdf.txt'
     if have(c,Source(path,'https://doi.org/10.1038/s41467-019-12802-5')):
         text=re.sub(r'\s+','',path.read_text())

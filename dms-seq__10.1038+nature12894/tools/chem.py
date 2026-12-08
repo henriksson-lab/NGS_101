@@ -21,9 +21,9 @@ SUMMARY = 'DMS marks solvent-accessible A and C in living cells; reverse-transcr
 CAVEAT = ("The graph follows the source yeast in-vivo 30 °C branch: DMS probing precedes "
           "quenching, RNA extraction and poly(A) selection. Refolded/denatured controls and "
           "mammalian preparations are separate source conditions. Figure 1a labels the selections "
-          "60–70 bp for fragments and 25–45 bp for inserts. The graph follows the explicit Library "
-          "Generation Methods ranges of 60–80 nt and 25–50 nt above the RT primer. The effective "
-          "gel boundaries remain uncertain. Exact RT/PCR primer sequences and run layout remain unassigned.")
+          "60–70 bp for fragments and 25–45 bp for inserts. The final published Library Generation "
+          "Methods specify the same ranges in nucleotides, with the cDNA size measured above the RT "
+          "primer. The associated manuscript gives wider intervals. Exact RT/PCR primer orders remain open.")
 FINAL_LIBRARY = Construct((role('P5'), role('DMS-stop cDNA'), role('indexing status unassigned'), role('P7')), name='DMS-seq library')
 FINAL_CAPTION = 'Role-level PCR product; linker-1 is source-published; selected PCR and sequencing-primer geometry remains unverified.'
 SEQ_PRIMERS = ()
@@ -45,8 +45,8 @@ def workflow() -> Workflow:
         ("Quench and extract poly(A)-selected DMS-modified RNA",
          molecule("DMS-modified mRNA", (role("poly(A)-selected modified RNA"),)),
          "In-vivo probing occurs before RNA extraction; in-vitro controls are separate preparations."),
-        ("Fragment with Zn²⁺, select 60–80 nt, and repair 3′ phosphates",
-         molecule("end-repaired DMS RNA fragment", (role("60–80-nt modified RNA"), role("3-prime hydroxyl"))),
+        ("Fragment with Zn²⁺, select 60–70 nt, and repair 3′ phosphates",
+         molecule("end-repaired DMS RNA fragment", (role("60–70-nt modified RNA"), role("3-prime hydroxyl"))),
          "T4 PNK resolves the 3′ phosphates left by chemical fragmentation."),
         ("Ligate preadenylated cloning linker-1",
          molecule("linker-ligated DMS RNA", (role("modified RNA fragment"), DMS_LINKER, DMS_BLOCK),
@@ -54,7 +54,7 @@ def workflow() -> Workflow:
          "The linker is 5′ preadenylated and 3′ ddC-blocked, so ligation proceeds without ATP."),
         ("Reverse-transcribe and isolate prematurely terminated cDNA",
          molecule("DMS-stop cDNA", (role("adapter-primed cDNA ending before modified A/C"),)),
-         "A gel band 25–50 nt above RT-primer size enriches SuperScript III termination products."),
+         "A gel band 25–45 nt above RT-primer size enriches SuperScript III termination products."),
         ("Circularize cDNA and add Illumina adapters by PCR",
          molecule("DMS-seq library", tuple(FINAL_LIBRARY)),
          "CircLigase precedes eight to ten PCR cycles and HiSeq 2000 sequencing."),
@@ -62,7 +62,10 @@ def workflow() -> Workflow:
 
 
 
-DMS_METHODS = "Rouskin2014 PMC3966492 Methods DMS Modification and Library Generation, lines50–58"
+DMS_METHODS = (
+    "Rouskin et al. 2014 final Nature reprint, Methods: DMS Modifications and Library "
+    "Generation; associated manuscript PMC3966492 for source comparison"
+)
 
 
 def _gel(graph, identifier, template, label, retained_state, excluded_label):
@@ -148,8 +151,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("stop_fragmentation", "Stop RNA fragmentation and chill", StepKind.QUENCHING,
                 ((fragments, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,),
                 changes_molecule=False, source=DMS_METHODS)
-    rna_band = _gel(graph, "rna_size", stopped, "10% TBU PAGE: select 60–80-nt RNA",
-                    stopped.state, "RNA outside the 60–80-nt gel fraction")
+    rna_band = _gel(graph, "rna_size", stopped, "10% TBU PAGE: select 60–70-nt RNA",
+                    stopped.state, "RNA outside the 60–70-nt gel fraction")
     selected = _recover_rna_band(graph, "rna_size", rna_band)
     pnk = graph.input("repair_enzyme", "T4 PNK in 1× PNK buffer, 37 °C 1 h, no ATP addition specified",
                        MaterialKind.CATALYST, source=DMS_METHODS)
@@ -187,7 +190,7 @@ def protocol_graph() -> ProtocolGraph:
                   linker_contact,
                   Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * 24,
                           placeholder=True, note="Known strand role, schematic width. "
-                          "The selected extension spans 25–50 nt above the primer."))
+                          "The selected extension spans 25–45 nt above the primer."))
     cdna_state = Scene()
     cdna_state.strand("cdna", cdna_parts, label="stop-defined single-strand cDNA", mod5="P", mod3="OH")
     rt_mixture = deepcopy(purified.state)
@@ -202,7 +205,7 @@ def protocol_graph() -> ProtocolGraph:
                              "The cited Ingolia primer ends with this complement to the same "
                              "published linker. This local reference leaves the selected "
                              "Rouskin primer order and its extent open.", state=reference))
-    short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–50 nt above RT-primer size",
+    short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–45 nt above RT-primer size",
                   cdna_state, "Template and other material outside the recovered cDNA fraction")
     recovery = graph.input("cdna_recovery_condition", "Recovery from the selected cDNA gel band",
                            MaterialKind.SELECTION, source=DMS_METHODS)
@@ -245,11 +248,21 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(circle.state,
                     reason="The study-specific RT and PCR primer sequences and landing sites remain unassigned "
                            "on the depicted DMS-seq circle."))
-    graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
-                    " GEO GSM1115749/SRX261045 identifies a corresponding native yeast "
-                    "in vivo sample. The processed strand-specific wiggle tracks are alignment "
-                    "outputs. Instrument read roles, index cycles and physical primer contacts "
-                    "remain unassigned."))
+    run_source = "Rouskin final Sequencing and sequence alignment; GEO GSM1115749; ENA SRX261045/SRR815612"
+    platform = graph.input("hiseq_2000", "Illumina HiSeq 2000", MaterialKind.CONDITION,
+                           source=run_source)
+    loaded = graph.product("library_submitted", "In-vivo yeast library at acquisition",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "The retained library reaches HiSeq 2000", StepKind.GENERIC,
+                ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)), (loaded,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", loaded.id), run_source)
+    graph.sequence(loaded, SequencingPlan(
+        acquired_roles=("Read 1",), read_uses={"Read 1": "include"},
+        limitation="Matched native yeast in-vivo replicate GSM1115749 / SRR815612 is "
+                   "single-end on HiSeq 2000, with 50 mean deposited bases per read. "
+                   "The original acquisition cycles, index read and occupied primer site remain open. "
+                   "The strand-specific deposited wiggle tracks are alignment outputs."))
     graph.declare_reviewed_scope(("input", "probe_condition", "probe", "rna_recovery", "recover_rna", "fragment_condition", "fragment",
         "fragment_stop_solution", "stop_fragmentation", "rna_size_gel", "rna_size",
         "rna_size_elution_buffer", "rna_size_elute", "rna_size_precipitation_reagents", "rna_size_precipitate",

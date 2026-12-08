@@ -1,6 +1,6 @@
 # RAP-RNA
 
-Engreitz et al.2014, DOI https://doi.org/10.1016/j.cell.2014.08.018 . Private selected-source notes; no finished page or accepted missing-information claim.
+Engreitz et al. (2014), *RNA-RNA Interactions Enable Specific Targeting of Noncoding RNAs to Nascent Pre-mRNAs and Chromatin Sites*. [Defining article](https://doi.org/10.1016/j.cell.2014.08.018)
 
 ## Selected native mouse U1 AMT preparation
 
@@ -10,24 +10,39 @@ the AMT capture. RNase H then releases the captured RNA, which is
 recovered on silane-coated beads. The reported RNA library route
 prepares ends and starts with a 3′ adapter before reverse transcription.
 Figure 1A explicitly retains the AMT crosslinks during reverse
-transcription. The model carries the same cDNA interval into the
-second adapter ligation at its 3′ end. The later authors' guide
-supports a conditional second-adapter and PCR reference.
+transcription. Table S4 gives three separately ordered, 50-base
+5′-biotinylated U1 probes. The probe inventory shows their complete
+orders. The published Methods report nuclear enrichment before
+TRIzol isolation. The exact enrichment conditions remain open.
 [Published article, Figure 1A and Experimental Procedures](https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1-s2.0-S0092867414010502-main_Engreitz.pdf)
 [Published Extended Experimental Procedures, pp. S1–S2](https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc6.pdf?download=1)
 
 GSM1348348 identifies the native U1 AMT sample. Its paired HiSeq 2500
 run SRR1193456 contains 832,883,572 deposited bases across 13,433,606
-spots, exactly 62 bases per spot in aggregate. The aggregate leaves
-individual mate lengths and original acquisition cycles open. The
-study uses the mapped 5′ end of Read 2 as the cDNA stop landmark.
-The exact U1 probe orders in Table S4, the delegated Engreitz 2013
-library protocol and the native primer and index assignments remain
-open. Table S5 supplies long-probe generation orders. No reads were
-sampled.
+spots, exactly 62 bases per spot in aggregate. The first 2,048 complete
+FASTQ records from each ENA mate file contain 31 bases per mate, with
+matching spot identifiers. The check used compressed bytes 0–1,048,575
+of each file. The sampled record lengths leave original instrument
+cycles open. The study uses the mapped 5′ end of Read 2 as the cDNA stop landmark.
+Table S5 from the 2014 study supplies long-probe generation orders.
+The selected short U1 route uses the directly ordered probes in Table S4.
 [GEO GSM1348348](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1348348)
 [ENA SRR1193456](https://www.ebi.ac.uk/ena/browser/view/SRR1193456)
 [CaltechAUTHORS supplemental files](https://authors.library.caltech.edu/records/mkv0b-w5q77)
+
+The cited 2013 procedure supplies the RiL-19 RNA adapter, the AR17
+primer and AffinityScript for RT, and the 3Tr3 DNA adapter for the
+stopped cDNA. AR17 has a 16-base exact contact on the RiL-19 body.
+Its 5′ A remains unpaired next to the ddC. The inferred PCR product
+follows the indexed primer on 3Tr3 and the universal primer on the
+resulting daughter. The canonical Illumina Read 1 and Read 2 primers
+pair in full on this modeled product. The selected native route
+uses the local 2014 DNase/exonuclease workup for residual DNA probes.
+The separate 2013 removal of biotinylated RNA probe hybrids belongs
+to the earlier Xist preparation. The study index member and native
+primer occupancy remain unassigned.
+[2013 Supplementary Methods, p. 7](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1)
+[2013 Supplemental Table S5](https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s5.xlsx?download=1)
 
 ## Earlier source audits
 

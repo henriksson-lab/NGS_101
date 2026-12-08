@@ -8,11 +8,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-1.docx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-1.docx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_2",
@@ -20,11 +21,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-10.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-10.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_3",
@@ -32,11 +34,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-2.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-2.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_4",
@@ -44,11 +47,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-3.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-3.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_5",
@@ -56,11 +60,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-4.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-4.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_6",
@@ -68,11 +73,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-5.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-5.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_7",
@@ -80,11 +86,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-6.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-6.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_8",
@@ -92,11 +99,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-7.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-7.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_9",
@@ -104,11 +112,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-8.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-8.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_10",
@@ -116,11 +125,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/rap-rna__10.1016+j.cell.2014.08.018/(manual) j.cell.2014.08.018_supp_NIHMS625961-supplement-9.xlsx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-9.xlsx",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+      "reason": "Superseded manuscript attachment from an unavailable PMC route. Its chemistry is not used to establish the selected published U1 workflow.",
+      "inspection_scope": "PMC4177037 associated NIHMS625961 supplementary inventory, verified by JATS attachment IDs SD1–SD10. The selected route follows the published Cell reprint, published Extended Experimental Procedures mmc6 and U1 orders in Table S4, rather than supplement chemistry from the superseded accepted manuscript."
     },
     {
       "id": "source_11",
@@ -166,11 +176,11 @@
       "role": "supplement",
       "locator": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc4.xlsx?download=1",
       "original": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc4.xlsx?download=1",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Published Table S4 attachment, CaltechAUTHORS mmc4.xlsx MD5 f4f214c167dff8745f176ed82f007ceb",
-      "inspection_scope": "Downloaded and matched MD5. Exact U1 ordered probe rows deferred to the next capped pass.",
-      "reason": "Downloaded and matched MD5. Exact U1 ordered probe rows deferred to the next capped pass."
+      "inspection_scope": "Sheet1 rows 3–5 in the extracted text. All three native U1 rows have 50 bases and the exact printed 5′ biotin ordering prefix.",
+      "reason": "MD5 matches CaltechAUTHORS and the defining procedures assign the U1 probes to Table S4."
     },
     {
       "id": "caltech_mmc5_tags",
@@ -194,33 +204,44 @@
       "inspection_scope": "Experiment identity, paired layout, custom strand-specific RNA-seq delegation and HiSeq 2500. The ENA PRJNA241313 run report gives 832,883,572 deposited bases in 13,433,606 spots. Neither record specifies individual mate lengths or instrument cycles.",
       "reason": "Experiment identity, paired layout, custom strand-specific RNA-seq delegation and HiSeq 2500. The ENA PRJNA241313 run report gives 832,883,572 deposited bases in 13,433,606 spots. Neither record specifies individual mate lengths or instrument cycles.",
       "discovered_from": "typeset_main"
+    },
+    {
+      "id": "engreitz2013_rna_methods",
+      "role": "linked_material",
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1",
+      "source_version": "Original Science 341:1237973 Supplementary Methods, c7710038957b55715100779b5901e34e",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "caltech_mmc6_procedures",
+      "inspection_scope": "Pages 6–7, RAP RNA sequencing. The 2014 supplement enters at 3′ adapter ligation. RiL-19/AR17/AffinityScript, RNA hydrolysis and silane workup, 3Tr3, PCR and AMPure apply to that inherited route. Earlier Xist RNA capture, crosslink reversal, and depletion of biotinylated RNA probes are outside the 2014 U1 AMT DNA-probe preparation."
+    },
+    {
+      "id": "engreitz2013_table_s5",
+      "role": "linked_material",
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s5.xlsx?download=1",
+      "source_version": "Original Science 341:1237973 Table S5, 772436bd9890ab25bac53473f388ebdc",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "engreitz2013_rna_methods",
+      "inspection_scope": "RNA-sequencing rows 16–20. Exact primer/adapter orders and eight-base barcode window. The universal and indexed printed primer families support successive complementary extension on the retained inferred molecule."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
-      "reviewer": "round16_source_reader",
-      "date": "2026-10-29",
-      "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69–91/Methods137–163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
-      "finding": "Actualdirecttargets enumerated; deferatcap orrecordactualaccessbarrier. No absenceverdict."
+      "reviewer": "checkpoint_13680_source_reader",
+      "date": "2026-12-08",
+      "locations": "2014 published Cell mmc6 pp. S1–S2; 2013 Supplementary Methods pp. 6–7 and Table S5; 2014 Table S4 U1 rows",
+      "finding": "The source references explicitly connect the original U1 AMT library to the 2013 strand-specific method starting at RNA 3′ adapter ligation. Specific 2013 Xist RNA-probe handling is outside the U1 DNA-probe route."
     },
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc4.xlsx?download=1",
-      "scope": "Read exact ordered short U1 probe rows in the validated Table S4 download."
-    },
-    {
-      "locator": "Engreitz2013RAPpredecessor citedMethods147/151",
-      "scope": "Explicitcomponentancestor, originalnotfollowed/imported."
-    }
-  ],
+  "pending_linked_targets": [],
   "open_questions": [
-    "Complete Engreitz 2013 first-adapter, RT and reciprocal PCR contacts. Check direct short U1 probe order from Table S4. Individual mate lengths, cycles and indexes remain unassigned."
+    "Exact nuclear enrichment conditions, the study index member, acquisition cycles and physical primer occupancy remain unassigned for the selected U1 run."
   ],
-  "conclusion": "Sourcequalifiedprivateincompletegraph; nofinishedpublication oracceptedabsence.",
+  "conclusion": "The selected native U1 AMT RNA workflow has a continuous inferred library schematic with verified published orders and local contacts. No accepted source-absence claim.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-16",
@@ -291,6 +312,20 @@
       ],
       "oligo_scraper": "Ran mandatory source scraper against the final article and recovered cap-scoped supplement texts. Findings checked in originals.",
       "verification": "16 native checks, direct build, early readout and visible sequence pass. Zero pairing findings, four graph findings remain."
+    },
+    {
+      "round": "post-13680",
+      "reviewer": "checkpoint_13680_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Direct U1 probe orders and the explicitly delegated predecessor RNA sequencing method.",
+      "locations": "2014 Table S4 Sheet1 U1 rows; original 2013 Supplementary Methods pp. 6–7 and original 2013 Table S5 RNA-sequencing rows 16–20. Prior verified 2014 Cell mmc6 pp. S1–S2 retained for local changes.",
+      "findings": "The three separately ordered U1 probes and inherited RiL-19, AR17 and 3Tr3 are now explicit. The validated 16-base AR17 contact and two reciprocal PCR contacts lead to an inferred loaded duplex with full canonical read-primer sites. After checking procedural delegation, examined the first 2048 complete records per mate from ENA SRR1193456 by retrieving HTTP bytes 0–1048575 of each gzip. Both mate files had identical accession spot IDs for the subset and all reads were 31 bases long.",
+      "deferred": [
+        "Native primer occupancy, actual index member, acquisition cycle schedule and exact nuclear enrichment conditions stay unassigned. Deposited lengths do not assign cycles. The 2013 Xist RNA-probe workup is outside the selected U1 route."
+      ],
+      "oligo_scraper": "Required defining bundle and delegated table scraper run. Exact orders verified against originals.",
+      "verification": "19 native checks, direct build and graph audit pass. Visible sequence present and zero pairing or graph findings."
     }
   ],
   "unlinked_page_adjudication": {
@@ -301,5 +336,6 @@
     "findings": "The required `pending` source item is unchanged and uncovered: associated-manuscript applicability to the final publication, full procedures/probe tables, author protocol/predecessor and full library/read assembly remain unresolved. No public page or missing-information claim follows from these contributor corrections.",
     "original_required_item": "pending; unchanged and uncovered",
     "verification": "Affected focused suites/source guard/chemistry and review schema recorded in /tmp/unlinked-multi40.json."
-  }
+  },
+  "selected_published_scope": "Final article Experimental Procedures and Figure 1A, published mmc6 AMT/RNA-sequencing procedures, Table S4 direct U1 probes, and exact 2013 RNA library delegates. The final main text identifies Tables S1–S3 as interaction/results tables and Table S5 as the long-probe pool selection. Those tables do not supply procedural details for the selected direct U1 capture."
 }

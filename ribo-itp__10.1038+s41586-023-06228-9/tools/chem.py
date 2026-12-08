@@ -356,7 +356,7 @@ def graph_for_mode(mode='single_cell_mnase'):
     sequencing_source = 'Published Ribo-ITP Methods, library preparation, PMC10307641'
     platform = 'Illumina HiSeq 2500' if selected_human_mnase else 'Illumina NovaSeq 6000'
     if selected_human_mnase:
-        sequencing_source = human_mnase_source
+        sequencing_source = human_mnase_source + '; matched NCBI RunInfo for SRX20001809'
     device = g.input('sequencing_platform', platform, K.CONDITION, source=sequencing_source)
     x = g.product('sequencing_submission', 'Size-selected Ribo-ITP library submitted for sequencing',
                   K.LIBRARY, state=selected.state, source=sequencing_source)
@@ -368,17 +368,20 @@ def graph_for_mode(mode='single_cell_mnase'):
                   'RT-derived bases 13–16 and trims the reported 3′ adapter motif. Downstream '
                   'analysis uses 29–35 nt footprints after processing. Physical index, priming '
                   'and junction geometry remain open.')
-    if mode == '100_cell_mnase':
+    if selected_human_mnase:
+        g.sequence(x, SequencingPlan(
+            acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
+            limitation=limitation+' RunInfo for the exact GSM7182544 link SRX20001809 lists '
+                       'SRR24205228 as single-end on HiSeq 2500, with 101 mean bases per deposited '
+                       'spot. The article names NovaSeq 6000 at study scope. A deposited application '
+                       'read does not supply instrument cycles or index acquisition.'))
+    elif mode == '100_cell_mnase':
         g.sequence(x, SequencingPlan(
             acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
             limitation=limitation+' GEO GSM5622911 identifies the 100-cell K562 preparation. Its '
                        'SRX12578706 runs SRR16299886 and SRR16299887 are listed as single-end '
                        'with 100 mean bases per deposited spot. The instrument cycle mask remains open.'))
     else:
-        if selected_human_mnase:
-            limitation += (' The study Methods name NovaSeq 6000 at study scope. The author’s '
-                           'GEO entry GSM7182544 assigns HiSeq 2500 and UDI to this exact '
-                           'single-cell MNase replicate. Acquired index reads and cycles remain open.')
         g.sequence(x, SequencingPlan(acquisition='unspecified', limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Historical D-Plex kit revision and native library geometry',
@@ -423,6 +426,10 @@ def selftest():
       ('unique dual-index' in g.materials['pcr_primer_stock'].label,
        '183–217' in g.steps['size_select'].label, g.materials['sequencing_platform'].label),
       (True, True, 'Illumina HiSeq 2500'))
+    c('Matched archive declares one application read without assigning run cycles',
+      (g.sequencing['sequencing_submission'].acquired_roles,
+       g.sequencing['sequencing_submission'].read_lengths),
+      (('Read 1',), {}))
     c('PCR retains the selected first-copy intervals',
       g.materials['pcr_product'].state.strands['top'].segs,
       g.materials['cdna_for_pcr'].state.strands['first cDNA'].segs)
@@ -449,14 +456,16 @@ def render_page():
         head('Ribo-ITP'), '<main class="wrap"><h1>Ribo-ITP</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Interval in the sequenced strand', 'Use in the published analysis'), (
+        table(('Interval in Read 1', 'Use in the published analysis'), (
             ('Bases 1–12', 'Extract the UMI.'),
             ('Bases 13–16', 'Discard four bases introduced during reverse transcription.'),
-            ('Insert after 3′ adapter trimming', 'Retain the 29–35 nt footprint window for downstream analysis.'),
+            ('Footprint followed by tail and 3′ sequence',
+             'Trim using <code>AAAAAAAAAACAAAAAAAAAA</code>, then retain 29–35 nt footprints.'),
         )),
         sequencing_limitation(graph.sequencing[endpoint]),
-        info('The 100-cell K562 reference has separate archived single-end runs with a mean of 100 bases per spot. '
-             'The selected single-cell instrument mask remains open.'),
+        info('The later D-Plex v2 UDI schematic places Read 1 inward from the P5 side, '
+             'through UMI, template-switch motif, footprint and tail. The study’s exact '
+             'primer contacts remain open.'),
         info('Selected single-cell MNase replicate GSM7182544. The author’s sample submission reports '
              'D-Plex UDI and a 183–217 bp BluePippin window. Supplementary Table 7 in the main article '
              'links to the MOESM9 workbook titled Supplementary Table 5. The model uses '

@@ -132,3 +132,18 @@ remain open. No reads were sampled.
 [Author's GEO sample GSM7182544](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7182544) ·
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10307641/) ·
 [Cenik lab Ribo-ITP v1 §4.10](https://ceniklab.github.io/ribo_itp/)
+
+## Exact single-cell archive readout
+
+NCBI RunInfo matches SRX20001809, GSM7182544 and SAMN34234173 to
+SRR24205228. It lists a single-end HiSeq 2500 run with no mated spots and
+a mean of 101 deposited bases per spot. The plan declares the one
+application read. Instrument cycles and any index reads remain open.
+The study trims Read 1 using the reported 3′ motif
+`AAAAAAAAAACAAAAAAAAAA`. The March 2024 D-Plex UDI schematic shows Read 1
+starting before the UMI and proceeding across the template-switch motif,
+insert and poly(A) tail. This is a comparator for the compatible
+read direction. The exact study-era oligo sequences and physical
+adapter boundary remain open. No reads were sampled.
+[NCBI RunInfo for SRX20001809](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX20001809) ·
+[Diagenode D-Plex v2, Figure 3](https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf#page=30)
