@@ -1,11 +1,73 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
-H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
+
 import hichip as M
-from batch_page import render
-OUT = H.parent / "hichip.html"
+import seqprimers as sp
+from batch_page import oligo_rows
+from chemdraw import duplex_rows, panel, protocol_graph_panels
+from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import handoff_section, render_annotations, sequencing_limitation
+
+OUT = HERE.parent / "hichip.html"
+
+
+def render() -> str:
+    graph = M.protocol_graph()
+    graph.require_publishable()
+    plan, = graph.sequencing.values()
+    return "\n".join((
+        head(M.TITLE), '<main class="wrap" data-protocol-complete="true">',
+        f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The two 75-base mates map opposite genomic arms of a contact enriched '
+        'for the target protein. The internal MboI <code>GATCGATC</code> scar '
+        'records the proximity join. The illustrated Ad2 index labels the sample '
+        'library. Its native acquisition recipe remains open.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
+        panel(duplex_rows(plan.library, label="sequencing library"), cls="long",
+              caption="Representative single-i7 Nextera-compatible library with source-printed "
+                      "Ad1_noMX and Ad2.1. The source named multiple Ad2 members."),
+        sequencing_limitation(plan),
+        render_annotations(graph, AnnotationSlot.SEQUENCING),
+        '<h2>From the protein-associated contact to the indexed library</h2>',
+        '<p>Filled MboI ends record in situ contacts. After shearing, ChIP '
+        'enriches fragments associated with the antibody target. DNA is released '
+        'from the ChIP material and purified before binding to streptavidin. '
+        'Tn5 acts on that bead-retained DNA. Fill-in and indexed PCR create the '
+        'library that is recovered by size selection.</p>',
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("contacts", "digested_chromatin"),
+            ("sheared_contacts", "contacts"),
+            ("protein_contacts", "precleared_chromatin"),
+            ("reverse_crosslinked_dna", "combined_ip_eluate"),
+            ("captured_contacts", "post_chip_capture_input"),
+            ("amplified_library", "captured_contacts"),
+            ("page_selected_library", "page_input"),
+        )),
+        '<details><summary>Primer placement, oligo orders and processing variants</summary>',
+        sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
+                   read_lengths=plan.read_lengths, unassigned_roles=plan.unassigned_roles,
+                   show_read_content=False),
+        '<seq>', *oligo_rows(M.oligos()), '</seq>',
+        '<p>The displayed product follows the conventional PCR and PAGE route. '
+        'The Methods also describe optional post-pooling amplification using short '
+        'primers on libraries that already carry their indexes.</p>',
+        info(M.CAVEAT), handoff_section(graph),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
+        '</main>',
+    ))
+
+
 if __name__ == "__main__":
-    OUT.write_text(render(M, compact_first_view=True, link_readout=True,
-                          collapse_precursors=True), encoding="utf-8")
+    OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}")

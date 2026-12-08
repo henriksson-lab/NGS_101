@@ -54,7 +54,8 @@ DECODING_MISMATCHES = _recessed_series_mismatches()
 TITLE="Slide-seq v1 — native Sequence2 bead chemistry"
 NOTES="01_slide_seq.html"
 SOURCE='<a href="https://doi.org/10.1126/science.aaw1219">Rodriques et al., Science2019</a>; PMC6927209 original author-manuscript supplement.'
-SUMMARY="Sequence2beads retain their source5′linker/T8 prefix through RT and bead recovery. Source-known SOLiD decoding, template switching, bead-bound preamplification and NexteraXT tagmentation precede native mixed-handle library PCR."
+SUMMARY = ("Spatially decoded Sequence2 beads capture tissue mRNA. The retained library "
+           "pairs bead identity and a molecular tag with transcript sequence.")
 CAVEAT="Selected native branch is source BeadSequence2 (J8+J7,UMI8,T30). Sequence1 is an independently manufactured PC/T7/J6+J7 bead variant, not an aliquot physically split from Sequence2 and not a reason to invent photorelease here. Optical decoding reports14bases whereas Sequence2physicalbarcode has15; exact optical coverage is unassigned. The published author-manuscript supplement is readable; identity with the gated Science-hostedPDF remains unchecked. Printed TSO/SMART and decoderTruseq-1 discrepancies stay public. Native NexteraXT adapter/primer-member geometry and molecular N700index extent remain unassigned;8acquiredindexcycles do not supply those strands."
 BARCODE=feature("slide.bead","spatial_barcode","whitelist",group="slide.bead",whitelist="decoded Slide-seq beadpool")
 UMI=feature("slide.umi","umi","random")
@@ -131,9 +132,18 @@ def library_forward_region():
  return sc
 
 FINAL_LIBRARY=Construct([role("Truseq5-derived native Read1 end"),*tag_parts()[1:],role("native transcript fragment"),role("N700indexed opposite end; native extent unassigned",molecular_feature=INDEX)],name="Slide-seq source-limited native endpoint")
-SEQ_PRIMERS=();FINAL_CAPTION="Sequence2physicalJ8/linker18/J7/UMI8/T30; native outer/index ends unassigned."
-SEQUENCING_ENDING="Published supplement NovaSeqS2:R1=42,I1=8,R2=50. The sequencing bead barcode has 15 positions; optical decoding supplies a separate 14-position bead record for matching. Raw Read 1 supplies the bead barcode and UMI, and Read 2 supplies transcript sequence; index member/strand extent/primer entry unassigned."
-READ_SPECS=(sp.read_spec("Read 1",42,"Sequence2beadbarcode blocks/linker and UMI; physical41bases before firstT","extract"),sp.read_spec("Index 1 (i7)",8,"N700sample index; native member/extent unassigned","demultiplex"),sp.read_spec("Read 2",50,"transcript","include"),sp.read_spec("Index 2 (i5)",None,"not assigned in inspected run recipe","undetermined"))
+SEQ_PRIMERS = ()
+FINAL_CAPTION = ("Sequence2 library model. The two barcode blocks contain 8 and 7 bases, "
+                 "with an 18-base linker and an 8-base UMI. The outer and index ends remain open.")
+SEQUENCING_ENDING = ("The published supplement specifies the NovaSeq S2 run. "
+                     "The exact N700 member, molecular index extent and native primer entry remain open.")
+READ_SPECS = (
+    sp.read_spec("Read 1", 42, "Sequence2 barcode blocks, linker and UMI. "
+                 "The represented physical region contains 41 bases before oligo(dT).", "extract"),
+    sp.read_spec("Index 1 (i7)", 8, "N700 sample index", "demultiplex"),
+    sp.read_spec("Read 2", 50, "Transcript-derived sequence", "include"),
+    sp.read_spec("Index 2 (i5)", None, "Unassigned in the inspected run recipe", "undetermined"),
+)
 def oligos():
  yield oligo("Sequence2native bead DNA",bead_parts(),mods="native5′linker")
  yield "Printed TSO:5′-"+TSO_WRITTEN+"-3′ (2RNA G,middleLNA G; no repair)"

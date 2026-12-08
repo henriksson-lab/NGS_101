@@ -3,13 +3,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels, revcomp
 import illumina as il
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
                             Terminal, Disposition, SequencingPlan, DetailView, AnnotationSlot)
-from protocol_views import assemble_page, WorkflowSection
+from protocol_views import assemble_page
 from page import head, info
 PAGE_FILE="arm-seq.html"
 SOURCE = 'Cozen et al. 2015 doi:10.1038/nmeth.3508, Methods Treatment of RNA with AlkB; library preparation'
@@ -343,30 +343,42 @@ SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop
 def render_page():
     import seqprimers as sp
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["treated_loading"]
     return assemble_page(graph, (
         head("ARM-seq — modification-sensitive RNA recovery"),
         '<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1>',
-        '<p>AlkB treatment reduces reverse-transcription blocks in cellular RNA. '
-        'Treated RNA and the storage-buffer control produce separate small-RNA libraries.</p>',
-        info('<a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a>. '
-             'The inferred NEBNext 3′ adapter and RT-primer bodies come from the '
-             'named kit family. Exact historical stocks and primer sites remain open.'),
-        '<h2>Sequencing readout</h2>',
+        info('<a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a>.'),
+        '<p class="research-notes"><a href="01_arm_seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             [sp.read_spec(role, None, "RNA-derived mate. " + plan.read_uses[role] + ".",
                           "include") for role in plan.acquired_roles],
             "Both treated and control libraries use this paired MiSeq readout. " + plan.limitation),
+        panel(graph.materials["treated_loading"].state.rows(),
+              caption="INFERRED — regional small-RNA library from the AlkB-treated arm"),
+        info("The paired mates are trimmed and merged to recover RNA insert sequence. "
+             "The analysis compares insert abundance between the treated and storage-buffer "
+             "control libraries to detect modification-sensitive recovery."),
+        '<h2>From matched RNA inputs to separate small-RNA libraries</h2>',
+        info("AlkB treatment reduces reverse-transcription blocks in the treated sample. "
+             "The matched preparations remain separate. The treated library diagrams "
+             "illustrate the shared adapter order, reverse transcription, indexing and "
+             "gel selection. Historical kit stocks and primer sites remain open."),
         AnnotationSlot.BEFORE_WORKFLOW,
-        WorkflowSection("Matched library preparations"),
-        '<details><summary>Conditional PCR contacts and preparation sources</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("treated_demethylate_product", "treated_input"),
+            ("control_incubate_product", "control_input"),
+            ("treated_mirvana_kept", "treated_resuspend_product"),
+            ("treated_kit_cdna", "treated_kit_input"),
+            ("treated_egel_kept", "treated_kit_rt_inactivated"),
+        )),
+        '<details><summary>Inferred NEBNext stocks and conditional PCR contacts</summary>',
         info(BOUNDARY),
         AnnotationSlot.AFTER_WORKFLOW,
         '<p>The E-Gel selection corresponds to 18–120 nt RNA inserts. Separate '
         'BioAnalyzer aliquots are analyzed before the retained stock is loaded.</p>',
-        '</details>',
-        '<p><a href="01_arm_seq.html">Research notes</a></p></main>',
+        '</details></main>',
     ))
 
 

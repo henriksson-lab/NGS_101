@@ -98,3 +98,17 @@ ADT-Rev-AMP contact on the copied antibody-tag handle. The ADT index-PCR
 check verifies that the modeled product preserves the cell barcode, UMI,
 and antibody identifier from that precursor and installs the sample index
 from the ADT-i7 primer.
+
+## Local contact for Multiome ATAC indexing
+
+The cited CG000338 Rev A pp. 17–19 and 80 describe the bead-derived
+P5–N16–spacer region on barcoded transposed DNA and its preamplification.
+Step 5.1 names SI-PCR Primer B as PN-2000128. The appendix of 10x Single
+Cell ATAC CG000168 Rev A prints the 22-base primer under that same part
+number. The model uses that part-specific sequence to infer a contact on
+the copied P5 region of the ATAC aliquot. The full opposite end, selected
+sample-index primer and complete native duplex remain open.
+
+The three molecular routes keep the cell-barcode identity shared. The
+ATAC library acquires that barcode in forward Index 2. The transcript
+and antibody-tag libraries acquire it in Read 1 alongside their UMIs.

@@ -31,7 +31,7 @@ Article PROCEDURE step numbers (PMC6044726 JATS lines 306–601):
 
 ## 3. Final library and reads
 
-🟢 These are conventional dual-indexed Illumina genomic libraries. Step 81: sequence the pool on a HiSeq; "Generally, 50bp single-end reads is sufficient", and longer reads may be needed for SNP phasing. The analysis pipeline accepts single- or paired-end data. The model records Read 1 = 50 cycles plus both index reads. 🟡 Both index reads are required by the unique-i5/i7 design (Step 57); their acquired cycle counts are not printed, although the Supplementary Data 1 indexes are 8 nt.
+🟢 These are conventional dual-indexed Illumina genomic libraries. Step 81 recommends 50-base single-end reads on HiSeq and allows longer reads for SNP phasing. The analysis pipeline accepts single- or paired-end data. Step 57 assigns each library a unique i5/i7 pair, and Supplementary Data 1 prints eight-base index members. The acquired index roles and cycle counts remain open.
 
 🟢 Supplementary Data 1 prints the NEBNext Adaptor for Illumina as `5′-/5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′`, with an internal deoxyU and terminal phosphorothioate bond. It lists i5 (i501–i508) and i7 (i701–i712) index-primer families. Supplementary Methods 1 and Step 56 print BrdU-IP adaptor qPCR primers `ACACTCTTTCCCTACACGACGC` and `GACTGGAGTTCAGACGTGTGC`; Supplementary Data 2 prints the two short re-amplification oligos.
 

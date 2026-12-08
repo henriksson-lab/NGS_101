@@ -24,16 +24,33 @@ def render():
     )
     parts=[head(K.TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{K.TITLE}</h1>',
            '<p class="research-notes"><a href="01_kinnex-full-length-rna.html">Research notes</a></p>',
-           info(K.SOURCE),info(K.SUMMARY),f'<div class="caveat">{K.CAVEAT}</div>']
-    parts.extend(['<h2>HiFi sequencing and segmentation</h2>',
+           info(K.SOURCE),info(K.SUMMARY)]
+    parts.extend(['<h2>Sequencing readout</h2>',
                   sp.read_spec_table([acquired_read],
                       'The number of polymerase passes depends on the molecule and recording time.'),
                   '<p>HiFi consensus is formed before segmentation. Seven ordered junctions '
-                  'delimit eight original cDNAs. The exact native primer site and extension '
+                  'delimit eight cDNA inserts. The exact native primer site and extension '
                   'direction remain unresolved.</p>',
-                  '<h2>Library preparation</h2>',
-                  protocol_graph_panels(graph, cls="long", collapse_precursors=True),
-                  '<details><summary>Source-known analysis references</summary>',
+                  panel(dumbbell_rows(K.SMRTBELL), cls="long",
+                        caption="INFERRED — eight-cDNA SMRTbell array with matching terminal barcodes"),
+                  '<p>One six-base index identifies the library at both terminal adapters. '
+                  'The named internal motifs guide segmentation; they do not assign complete '
+                  'physical primer orders or exact ligating ends.</p>',
+                  '<h2>From full-length cDNA to the retained eight-insert array</h2>',
+                  '<p>Template switching installs a distal PCR handle. Eight parallel '
+                  'Kinnex PCRs add distinct segmentation ends. Digestion exposes complementary '
+                  'ends for ordered assembly and terminal-adapter ligation. '
+                  'Nuclease treatment enriches complete arrays.</p>',
+                  protocol_graph_panels(
+                      graph, cls="long", collapse_precursors=True,
+                      first_view=(("full_length_cdna", "first_strand"),
+                                  ("amplified_cdna", "full_length_clean"),
+                                  ("oriented_1", "tube_1_template"),
+                                  ("closed_array", "array_input"),
+                                  ("digested", "repaired_clean")),
+                  ),
+                  '<details><summary>Source-known index, segmentation and trimming references</summary>',
+                  info(K.CAVEAT),
                   '<p>PacBio’s <a href="https://www.pacb.com/wp-content/uploads/Kinnex_barcoded_adapter_indexes.fasta_.zip">Kinnex index FASTA</a> prints the four terminal-adapter barcode cores: '
                   + ', '.join(f'{name} <code>{bases}</code>' for name,bases in K.KINNEX_TERMINAL_BARCODES.items()) + '. '
                   'Its <a href="https://downloads.pacbcloud.com/public/dataset/Kinnex-full-length-RNA/REF-MAS_adapters/MAS-Seq_Adapter_v3/mas8_primers.fasta">MAS8 FASTA</a> '
@@ -45,10 +62,8 @@ def render():
     parts.extend(['</details>',
         '<details><summary>Supporting molecular diagrams</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Sequencing-primer and polymerase binding</h2>',
-        panel(dumbbell_rows(K.SMRTBELL), cls="long",
-              caption="INFERRED — the Kinnex sequencing primer (103-238-700 Rev09 section 7) "
-                      "anneals in a terminal adapter with unverified bases."),
+        '<p>Rev09 section 7 names the Kinnex sequencing primer. Its bases and its exact '
+        'terminal-adapter binding site remain unresolved.</p>',
         '<h2>Illustrative polymerase circuit</h2>',
         panel([strand_row(cycle), *annotation_rows(cycle)], cls="long",
               caption="INFERRED — one schematic polymerase circuit traverses the eight-insert "

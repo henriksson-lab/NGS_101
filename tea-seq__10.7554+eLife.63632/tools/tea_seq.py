@@ -1,17 +1,18 @@
 """TEA-seq molecular model."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
-from protocol_model import molecule, role
+from protocol_model import role
 CELL=feature("tea_cell","cell_barcode","whitelist",whitelist="10x Multiome bead barcode")
 RNA_I5=feature("tea_rna_i5","sample_index","unknown")
 RNA_I7=feature("tea_rna_i7","sample_index","unknown")
@@ -22,6 +23,9 @@ ADT_UMI=feature("tea_adt_umi","umi","random")
 ANTIBODY=feature("tea_antibody","feature_barcode","whitelist",whitelist="TotalSeq-A antibody-tag panel")
 PARTIAL_R1=il.TRUSEQ_READ1[11:]
 ATAC_SPACER="CGCGTCTG"
+# CG000338 Rev A §5.1 names PN-2000128. CG000168 Rev A appendix
+# prints the same part's bases in its Single Cell ATAC workflow.
+ATAC_PRIMER_B = il.P5[:22]
 # Table 5 supplies this complete 3-prime arm, including terminal phosphorothioate A.
 ADT_I7_ARM="GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"
 ADT_CAPTURE=ADT_I7_ARM[12:]
@@ -33,6 +37,13 @@ def rna_bead_primer():
         Segment("cell barcode","N"*16,"cbc",placeholder=True,feature=CELL),
         Segment("RNA UMI","N"*12,"umi",placeholder=True,feature=RNA_UMI),
         Segment("poly(dT)","T"*30),Segment("VN anchor","VN",placeholder=True,bottom="BN",length_bp=2)])
+
+
+def cell_contents(*components):
+    scene = Scene()
+    for component in components:
+        scene.strand(component, [role(component)])
+    return scene
 
 
 def rna_library():
@@ -94,20 +105,26 @@ NOTES="01_tea-seq.html"
 SOURCE='<a href="https://doi.org/10.7554/eLife.63632">Swanson et al., <i>eLife</i> (2021)</a>.'
 MULTIOME_GUIDE='<a href="https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf">10x CG000338 Rev A, Sequences appendix, p. 80</a>'
 SUMMARY="Oligo-tagged antibodies are combined with a 10x Single Cell Multiome workflow so RNA, surface epitopes and accessible chromatin share one cell identity but become three sequencing libraries."
-CAVEAT="The cited "+MULTIOME_GUIDE+" prints both gel-bead scaffolds and complete GEX/ATAC library layouts. The authors' forward-indexing joint run acquires 50/10/16/90 cycles; the per-library tables below use their demultiplexing masks. This workflow is confirmed by their bench protocol step 80 and 10x CG000373 Rev A. The GEX adaptor and TT primer footprints use the catalog-linked 10x CG000317 Rev B p. 70 geometry. The ADT endpoint is derived from the original Table 5 PCR primers; exact loaded ADT Read 2 and Index 1 oligos are not established here. Individual barcode members and selected TotalSeq-A tag sequences remain unresolved."
-CAVEAT += (" <strong>Apparent vendor-guide inconsistency:</strong> CG000338 Rev A p.80 prints "
-           "the GEX P5-side prefix AATGATACGGCGACCACCGAGATCT (25 bases) before i5. "
-           "<a href='https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000317_ChromiumNextGEMSingleCell3_v3.1_CellSurfaceProtein_RevE.pdf'>CG000317 Rev E p.72</a> "
-           "prints AATGATACGGCGACCACCGAGATCTACAC (29 bases) in both the TT forward primer and GEX product. "
-           "Both guides name TT kit PN-1000215 and plate PN-3000431. This model follows the cited Multiome Rev A layout; "
-           "the actual historical TEA-seq prefix remains unverified. The difference does not establish a reagent variant.")
-CAVEAT += (" <strong>Article vs bench protocol:</strong> the article Methods (TEA-seq library preparation) use "
-           "5 µL Pre-Amp Primers per 100 µL preamplification; the authors' protocols.io TEA-seq V.2 step 46 lists 4 µL. "
-           "The model does not depend on the volume and does not choose between them. The article calls the final ADT cleanup "
-           "a \"dual-sided 1.6×\" SPRIselect cleanup but gives one ratio; protocols.io step 64 gives a single 1.6× cleanup, "
-           "which the model labels.")
+LIBRARY_EVIDENCE = (
+    "The gene-expression and ATAC endpoint structures come from " + MULTIOME_GUIDE +
+    ". CG000317 Rev B p. 70 gives the GEX ligation and TT contact geometry for the catalog-linked stock. "
+    "The bench protocol step 80 and CG000373 Rev A describe forward indexing. "
+    "Supplementary file 5 gives the ADT PCR primers. Individual bead barcodes and antibody tags remain unassigned."
+)
+GEX_PREFIX_NOTE = (
+    "CG000338 Rev A p. 80 gives a 25-base P5-side flank before i5. "
+    "CG000317 Rev E p. 72 gives a 29-base flank with four extra bases (ACAC) for the same TT kit "
+    "(PN-1000215, plate PN-3000431). The RNA panel uses the cited Rev A layout. "
+    "The flank in the study library remains unverified."
+)
+PREAMP_AND_CLEANUP_NOTE = (
+    "The article gives 5 µL of Pre-Amp Primers per 100 µL reaction and describes the final ADT cleanup "
+    "as dual-sided at 1.6×. The authors’ TEA-seq V.2 bench protocol gives 4 µL in step 46 and one 1.6× "
+    "cleanup in step 64. The workflow shows the bench protocol’s ADT cleanup. Preamplification volume "
+    "does not enter the molecular model."
+)
 
-FINAL_LIBRARIES=(("RNA library",RNA,SEQ_PRIMERS,"Poly(A) RNA captured by the Multiome bead.","Read 1 carries cell barcode and UMI; Read 2 reports cDNA."),("ATAC library",ATAC,ATAC_P,"Tagmented accessible chromatin carrying the same cell identity.","Paired genomic reads use Nextera sites."),("Antibody-tag library",ADT,ADT_P,"Polyadenylated antibody tags selectively amplified from the shared product.","Barcode and UMI identify the epitope observation."))
+FINAL_LIBRARIES=(("RNA library",RNA,SEQ_PRIMERS,"Poly(A) RNA captured by the Multiome bead.","Read 1 carries cell barcode and UMI; Read 2 reports cDNA."),("ATAC library",ATAC,ATAC_P,"Tagmented accessible chromatin carrying the same cell identity.","Paired genomic reads use Nextera sites."),("Antibody-tag library",ADT,ADT_P,"INFERRED — antibody-tag endpoint reconstructed from the printed PCR primers and bead scaffold.","Barcode and UMI identify the epitope observation."))
 # Swanson et al., published v2 Methods, Sequencing: all three libraries
 # share these instrument reads. The datatype-specific masks are applied later.
 RUN_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 10, "Index 2 (i5)": 16, "Read 2": 90}
@@ -265,16 +282,20 @@ def _index_library(g,prefix,template,final,primers,reviewed,*,geometry,
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- cells=g.input("cells","permeabilized cells containing RNA, chromatin and surface epitopes",MaterialKind.BIOLOGICAL,state=molecule("TEA-seq cells",(role("poly(A) RNA"),role("accessible chromatin"),role("surface epitopes"))),primary=True)
+ cells=g.input("cells","permeabilized cells containing RNA, chromatin and surface epitopes",MaterialKind.BIOLOGICAL,state=cell_contents("poly(A) RNA","accessible chromatin","surface epitopes"),primary=True)
  antibodies=g.input("antibodies","poly(A)-tailed TotalSeq-A antibodies",MaterialKind.SELECTION,inferred=True,source=SOURCE+" (selected antibody-tag member sequences unverified)")
- stained=g.product("stained","cells retaining epitope-specific antibody tags",MaterialKind.MOLECULAR,state=molecule("stained cells",(role("poly(A) RNA"),role("accessible chromatin"),role("antibody tags"))))
+ stained=g.product("stained","cells retaining epitope-specific antibody tags",MaterialKind.MOLECULAR,state=cell_contents("poly(A) RNA","accessible chromatin","cell-associated antibody tags"))
  unbound=g.product("unbound","unbound antibody tags",MaterialKind.WASTE)
  g.react("stain","Stain permeabilized cells with oligo-tagged antibodies",StepKind.BINDING,((cells,InputRole.TEMPLATE),(antibodies,InputRole.SELECTION)),(stained,unbound)); g.discard(unbound,"does not report a cell-associated epitope")
  transposome=g.input("transposome","ATAC Enzyme B PN-2000265 loaded transposome",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (source names the Multiome reagent; its loaded-end molecular state is undeclared in this model)")
  tn5=g.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
- tagged=g.product("tagged","stained cells retaining tagmented chromatin and RNA",MaterialKind.MOLECULAR,state=stained.state)
- twaste=g.product("tn5_waste","non-library tagmentation products",MaterialKind.WASTE)
- g.react("tagment","Tagment accessible chromatin",StepKind.TAGMENTATION,((stained,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,twaste)); g.discard(twaste,"does not retain an amplifiable accessibility fragment")
+ tagged=g.product("tagged","stained cells retaining tagmented chromatin and RNA",MaterialKind.MOLECULAR,
+                  state=cell_contents("poly(A) RNA","transposed accessible DNA; adapter ends unassigned",
+                                      "cell-associated antibody tags"))
+ other_atac=g.product("tn5_waste","Other tagmentation product classes",MaterialKind.MOLECULAR)
+ g.react("tagment","Tagment accessible chromatin",StepKind.TAGMENTATION,((stained,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,other_atac))
+ g.mark_terminal(Terminal(other_atac.id, Disposition.UNRESOLVED,
+                         "Recovery and amplification by tagmentation product class are unassigned."))
  droplets=g.input("droplets","10x Multiome GEM partitioning condition",MaterialKind.CONDITION)
  occupied=g.product("occupied","shared GEM contents before RT and barcoding",MaterialKind.MOLECULAR,state=tagged.state)
  failed=g.product("failed","empty or unresolved GEM products",MaterialKind.WASTE)
@@ -287,18 +308,20 @@ def protocol_graph():
      state=Construct([Segment("P5",il.P5),Segment("cell barcode","N"*16,placeholder=True,feature=CELL),Segment("ATAC spacer",ATAC_SPACER)]),source=MULTIOME_GUIDE)
  barcoding=g.input("barcoding_enzyme","Multiome Barcoding Enzyme Mix PN-2000266",MaterialKind.CATALYST)
  gex_interval = [*bead.state, role("transcript cDNA; distal end unresolved")]
- pool_state=Scene()
- pool_state.strand("transcript cDNA", gex_interval)
- pool_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
- pool_state.strand("ADT cDNA", list(adt_precursor()),
-                   label="Selected carried ADT strand; complete co-amplified population open")
+ atac_interval = tuple(atac_bead.state)
  barcoded_state = Scene()
  barcoded_state.strand("transcript cDNA", gex_interval)
- barcoded_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
+ barcoded_state.strand("ATAC DNA", [*atac_interval, role("transposed DNA; local join and distal end unassigned")],
+                       label="Bead-derived barcode region on the selected ATAC class")
  barcoded_state.strand("ADT cDNA", list(adt_precursor()),
                         label="Representative cell-barcoded ADT cDNA strand")
+ pool_state = deepcopy(barcoded_state)
+ atac_copy = [replace(seg, inferred=True) for seg in complement_segments(atac_interval)]
+ pool_state.anneal("ATAC P5-side copy", atac_copy, to="ATAC DNA",
+                   pair=(atac_copy[-1].name, atac_interval[0].name), mod5="…",
+                   label="INFERRED — local preamplified P5 and barcode complement")
  barcoded=g.product("barcoded_pool","barcoded GEX, ATAC and ADT molecules in one pool",MaterialKind.MOLECULAR,state=barcoded_state)
- g.react("reverse_transcribe","GEM reverse transcription, template switching and ATAC barcoding (37°C 45 min, 25°C 30 min)",StepKind.REVERSE_TRANSCRIPTION,
+ g.react("reverse_transcribe","Gel-bead primers install the shared cell barcode during the GEM reaction",StepKind.REVERSE_TRANSCRIPTION,
      ((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(atac_bead,InputRole.STRUCTURAL),
       (tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(barcoding,InputRole.CATALYST)),(barcoded,))
  quench = g.input("gem_quench_agent", "5 µL Quenching Agent PN-2000269", MaterialKind.CONDITION)
@@ -420,7 +443,7 @@ def protocol_graph():
      name="Representative selected GEX fragment"), inferred=True)
  tailed = g.product("rna_tailed", "A-tailed GEX fragments", MaterialKind.MOLECULAR,
                     state=dA_tailed_scene(prepared), chemical_state=prepared, inferred=True)
- g.react("rna_fragment", "Fragment, end-repair and A-tail cDNA in the joint reaction (32 °C for 5 min, 65 °C for 30 min)",
+ g.react("rna_fragment", "The joint reaction fragments cDNA, repairs the ends and adds 3′ A",
          StepKind.FRAGMENTATION, ((gex_aliquot, InputRole.TEMPLATE), (dilution, InputRole.CONDITION),
                                   (fragmentation, InputRole.CATALYST), (prep_buffer, InputRole.CONDITION)),
          (tailed,), source=prep_source)
@@ -439,7 +462,7 @@ def protocol_graph():
  geometry, sealed, reference = gex_ligation(selected.state, adapter.state)
  adapted=g.product("rna_adapted","INFERRED adapter-ligated GEX fragments",MaterialKind.MOLECULAR,
                    state=sealed, chemical_state=reference, inferred=True)
- g.react("rna_ligate","Ligate the GEX sequencing adapter (20°C 15 min)",StepKind.LIGATION,
+ g.react("rna_ligate","The GEX sequencing adapter joins the A-tailed cDNA",StepKind.LIGATION,
          ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
          (adapted,), geometry=geometry)
  gex_input = g.product("rna_index_input", "Cleaned adaptor-ligated GEX fragments",
@@ -459,10 +482,18 @@ def protocol_graph():
      limitation=_run_note("RNA library"),
      conditions="Dual Index TT Set A, 14 cycles", cleanup="0.6×/0.8× SPRIselect",
      geometry=gex_geometry)
+ atac_forward = Construct([Segment("SI-PCR Primer B", ATAC_PRIMER_B, inferred=True)],
+                           name="SI-PCR Primer B PN-2000128")
  _index_library(g,"atac",atac,ATAC,ATAC_P,reviewed,
      limitation=_run_note("ATAC library"),
      conditions="SI-PCR Primer B + Sample Index Plate N Set A, 9 cycles", cleanup="0.6×/1.6× SPRIselect",
-     geometry=PCRGeometry.unavailable(atac.state,reason="The completed ATAC product is printed in CG000338 Rev A; the barcoded pre-index duplex and selected sample-index primer pair are not yet assembled in this graph."))
+     forward_state=atac_forward,
+     geometry=StrandPCRGeometry(
+         atac.state,
+         (PCRStrandContact("ATAC P5-side copy", "atac_forward", atac_forward, len(atac_forward)),),
+         "CG000338 Rev A places a copy of the barcode region in the preamplification product. "
+         "The 22-base Primer B printed under the same part number in CG000168 Rev A pairs to its P5 region. "
+         "The original distal end, the selected index primer and the complete native product relation remain open."))
  adt_forward=PCRPrimer("SI-PCR-Oligo",ADT_P5_PRIMER,anneal_nt=13)
  adt_reverse=PCRPrimer("ADT-i7 primer",il.P7+"N"*8+ADT_I7_ARM,anneal_nt=len(ADT_CAPTURE))
  _index_library(g,"adt",copied,ADT,ADT_P,reviewed,

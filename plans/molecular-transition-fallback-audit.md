@@ -7841,6 +7841,20 @@ structure it represents. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13920.tsv)
 records the checks across ten pages.
 
+### Checkpoint 14000 retain the shared identity through separate libraries
+
+Place each modality's endpoint beside its actual read assignments.
+Show the handoff that gives each library its shared identifier,
+including an index read that measures a cell barcode. When vendor
+originals establish the same primer part number, test the supported
+local contact on the retained precursor and label the inference.
+TEA-seq's Primer B contact leaves the distal ATAC contact open.
+
+Apply the same distinction when an optical decode or computational
+segmentation provides the identifier. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14000.tsv)
+records the checks across ten pages.
+
 ### Checkpoint 13940 separate sequential readouts and physical handoffs
 
 Put each acquisition purpose beside its measured features. For

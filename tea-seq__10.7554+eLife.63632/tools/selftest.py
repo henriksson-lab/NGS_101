@@ -51,6 +51,15 @@ if have(c, adapter_guide, label="catalog-linked GEX adapter and TT primer arms")
     c("p. 70 prints the TT forward arm", "N10-" + M.GEX_TT_FORWARD_ARM + "-3" in guide_text)
     c("p. 70 prints the TT reverse arm", "N10-" + M.GEX_TT_REVERSE_ARM + "-3" in guide_text)
 
+primer_b_guide = Source(data_root() / "sources" / "10x-chromium-single-cell-atac" /
+    "CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf.txt",
+    "10x CG000168 Rev A Appendix Step 4.1")
+if have(c, primer_b_guide, label="same-part SI-PCR Primer B order"):
+    appendix = primer_b_guide.path.read_text().split("Protocol Step 4.1 – Sample Index PCR", 1)[-1]
+    printed = re.search(r"SI-PCR Primer B\s+PN-2000128\b.*?5['’′]-([ACGT]+)-3", appendix, re.S)
+    c("CG000168 prints the bases used for the matched Primer B part",
+      printed.group(1) if printed else None, M.ATAC_PRIMER_B)
+
 graph = M.protocol_graph()
 geometry = graph.steps["rna_pcr"].geometry
 precursor = graph.materials["rna_index_input"]

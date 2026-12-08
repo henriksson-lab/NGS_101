@@ -425,6 +425,20 @@
       "deferred": [
         "Exact historical adapter occupancy and chemistry outside the selected GEX junction remain open; the ATAC and ADT branches were outside this pass."
       ]
+    },
+    {
+      "round": "14000",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native TEA-seq retained library presentation and the ATAC P5-side indexing contact.",
+      "locations": "Swanson published PMC8034981 Methods, TEA-seq library preparation and sequencing/data processing lines 745–774; CG000338 Rev A pp. 17–19, §5.1, p. 80; original vendor CG000168 Rev A appendix step 4.1, text lines 3399–3414, cached in the Single Cell ATAC v1 source bundle.",
+      "oligo_scraper": "Scanned the three selected originals and checked the reported PN and Primer B bases in the original source text.",
+      "findings": "The original Multiome guide gives P5–N16–spacer bead attachment, subsequent preamplification and PN-2000128 in ATAC indexing. The vendor ATAC guide prints the same part's 22-base primer, supporting an inferred contact on the copied P5 side of the actual preamp aliquot. The public page shows the three structures next to their own read tables and keeps the published source differences visible.",
+      "deferred": [
+        "Distal ATAC contact and exact selected index order, exact loaded ADT Read 2 and Index 1 primers, historical GEX prefix.",
+        "No raw reads analyzed."
+      ]
     }
   ],
   "checkpoint_5360_scope": "Show separate final bead recoveries and withdraw concentration and sizing samples for each library. Study-specific analytical amounts and pooling allocations remain open."
