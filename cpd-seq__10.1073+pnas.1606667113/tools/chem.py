@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, feature, revcomp, oligo, complement_segments, duplex_rows, panel, protocol_graph_panels
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      duplex_rows, feature, oligo, panel, revcomp, workflow_panel)
 from protocol_model import role, molecule
 from protocol_handoff import declare_input_origin
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
@@ -12,7 +13,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
-from protocol_views import PlanLimitationSection, assemble_page
+from protocol_views import PlanLimitationSection, WorkflowSection, assemble_page
 import seqprimers as sp
 
 def mixture(*species):
@@ -29,6 +30,31 @@ def cleanup(g, ident, source, template, state):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
+
+def retained_route(graph, library_rows):
+    states = graph.materials
+    route = Workflow(MolecularState("Fragmented yeast genomic DNA",
+                                    tuple(states["fragment_clean"].state.rows())),
+                     track_graph=False)
+    route.react("Install trP1 and block pre-existing free 3′ ends",
+                states["blocked"].state.rows(), name="Background ends blocked with ddA",
+                note="Pre-existing free 3′ hydroxyls are capped before lesion cleavage. "
+                     "Incomplete blocking can contribute background.")
+    route.react("Make a new ligatable end at a lesion",
+                states["hydroxyl"].state.rows(), name="Lesion-associated 3′ hydroxyl",
+                note="T4 endonuclease V incision and APE1 treatment expose a 3′ hydroxyl "
+                     "at the lesion boundary.")
+    route.react("Attach A1 and recover the tagged genomic strand",
+                states["released"].state.rows(), name="Recovered nonbiotin strand with A1 barcode",
+                note="A1-top joins the lesion-associated end. Streptavidin captures the biotinylated "
+                     "splint, and alkali releases the tagged genomic strand.")
+    route.react("Copy and amplify the A1 library",
+                library_rows, name="A1 library contribution to the Ion Proton pool",
+                note="Primer A initiates copying. The recovered amplicons retain the inline "
+                     "sample code when pooled with independently barcoded libraries.")
+    return workflow_panel(route, cls="long")
+
+
 def render_page():
     import html
     g = protocol_graph().require_publishable()
@@ -40,37 +66,29 @@ def render_page():
     contact = sp.locate(plan.library, ion_reference, min_anneal=len(PRIMER_A))
     if contact is None:
         raise ValueError('The Ion Proton reference primer must fully pair with the selected library')
+    library_rows = duplex_rows(
+        plan.library, label="A1 library",
+        unpaired=tuple(segment.name + "'" for segment in plan.library if segment.is_role_token()),
+    )
     return assemble_page(g, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
-        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>', info(SOURCE),
+        '<p>Map cyclobutane pyrimidine dimers in yeast DNA by sequencing fragments '
+        'that acquire an adapter at a lesion-associated cut.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.read_spec(role, plan.read_lengths.get(role), 'Inline sample identifier and genomic DNA',
                          plan.read_uses[role]) for role in plan.acquired_roles
         ]),
-        panel(duplex_rows(plan.library, label="A1 library",
-                          unpaired=tuple(segment.name + "'" for segment in plan.library
-                                         if segment.is_role_token())),
+        panel(library_rows,
               caption="Derived A1 amplicon; independently prepared A2 and A3 libraries supply alternate sample codes"),
-        PlanLimitationSection('loaded_library'),
-        info("The lesion-directed reaction creates the genomic 3′ hydroxyl that receives "
-             "A1-top. The reported CPD is inferred from the opposite strand next to "
-             "the mapped read start. Reads can also reflect background ends or offsets."),
-        '<h2>From the lesion-derived DNA end to the barcoded pool</h2>',
-        info("The workflow adds trP1 and blocks pre-existing free 3′ ends before "
-             "T4 endonuclease V and APE1 expose the lesion-associated end. After "
-             "A1 ligation and streptavidin capture, alkali releases the genomic "
-             "strand while the biotinylated splint stays on the beads. Primer A "
-             "copies the released strand, and the final A1 amplicon joins the A2 and A3 libraries."),
-        protocol_graph_panels(g, collapse_precursors=True, first_view=(
-            ('trp1_ligated', 'fragment_clean'),
-            ('blocked', 'trp1_clean'),
-            ('endov_cut', 'block_clean'),
-            ('hydroxyl', 'endov_clean'),
-            ('dephosphorylated', 'ape_clean'),
-            ('copied', 'sap_clean'),
-            ('amplified', 'production_template'),
-        )),
+        '<p>The inline barcode identifies the sample. After trimming it, the analysis maps '
+        'the genomic read and calls a candidate CPD at the dinucleotide immediately adjacent to '
+        'the read’s 5′ end on the opposite strand. Background ends and cleavage offsets can '
+        'also generate reads. The exact Ion Proton read length and loaded primer remain open.</p>',
+        '<h2>Retained molecular route</h2>',
+        retained_route(g, library_rows),
+        '<details><summary>Full lesion-end preparation, strand recovery and pooling</summary>',
+        WorkflowSection("Complete molecular preparation"), '</details>',
         '<details><summary>Conditional Ion Proton primer contact</summary>',
         sp.diagram(plan.library, (ion_reference,), caption='INFERRED — Ion Proton primer compatibility'),
         info(f'The conditional primer contact reads {len(A1_FIXED.top)} fixed bases before the '
@@ -78,9 +96,10 @@ def render_page():
              'trimming remain unassigned.'),
         '</details>',
         '<details><summary>A1 source scope, end geometry and background</summary>',
-        info(CAVEAT), '</details>',
+        info(SOURCE), PlanLimitationSection('loaded_library'), info(CAVEAT), '</details>',
         '<details><summary>Source oligo orders</summary>', *oligos(), '</details>',
-        '</main>'))
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+        '</main>'), collapse_detail_views=True)
 
 PAGE_FILE = 'cpd-seq.html'
 TITLE = 'CPD-seq — lesion-derived 3-prime ends with nonbiotin strand release'

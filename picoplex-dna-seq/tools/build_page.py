@@ -25,9 +25,17 @@ def render():
         f'<div class="wrap" data-protocol-complete="true"><h1>{spec.TITLE}</h1>',
         f'<p class="research-notes"><a href="{spec.NOTES}">Research notes</a></p>',
         info(spec.SOURCE),
-        '<p>PicoPLEX preamplifies genomic DNA and adds dual sample indexes for '
-        'Illumina sequencing.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> map opposite ends of genomic DNA after '
+        'trimming the primer-derived prefix. The physical <strong>i7 and i5</strong> '
+        'tags identify the sample library. Acquired index cycles remain unassigned.</p>',
+        '<p>The manual describes 11 quasi-random cycles in each mate and instructs '
+        'trimming 14 bases for alignment. The identity of the three additional bases '
+        'removed remains open.</p>',
+        panel([strand_row(library), *annotation_rows(library)], cls="long",
+              caption="Representative A1 indexed strand, with inferred index orientation "
+                      "and unresolved common handles."),
+        '<details><summary>Expected read content and instrument example</summary>',
         sp.read_spec_table([
             sp.read_spec("Read 1", None, "Quasi-random prefix and genomic sequence from one end", "include"),
             sp.read_spec("Index 1 (i7)", None, "Physical eight-base i7 sample index (D701–D706)", "demultiplex"),
@@ -35,12 +43,7 @@ def render():
             sp.read_spec("Read 2", None, "Quasi-random prefix and genomic sequence from the opposite end", "include"),
         ], "The guide cites MiSeq v3 as an example. Executed cycles and sequencing primer "
            "contacts remain open."),
-        '<p>The manual describes 11 quasi-random cycles in each mate and instructs '
-        'trimming 14 bases for alignment. The identity of the three additional bases '
-        'removed remains open.</p>',
-        panel([strand_row(library), *annotation_rows(library)], cls="long",
-              caption="Representative A1 indexed strand, with inferred index orientation "
-                      "and unresolved common handles."),
+        '</details>',
         '<h2>How the preamplified genome acquires both sample indexes</h2>',
         '<p>Quasi-random priming creates copies bearing primer-derived ends. '
         'The two index primers from the same well contribute separate i5 and i7 '

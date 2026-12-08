@@ -81,7 +81,7 @@ def ivt_state(template_state):
  transcript = rna_parts(template)
  start = Construct(template).span("T7 promoter")[1] - len(transcript[0].top)
  sc.strand("aRNA", transcript, at=start,
-           label="Released antisense RNA (U); same 5′→3′ register as coding DNA")
+           label="Released antisense RNA (U), aligned by transcript start")
  sc.note("aRNA", "The released RNA is drawn over the copied interval for comparison. "
                  "The upper DNA strand runs in the same direction. Only the two DNA strands are paired.")
  add_duplex(sc,"original promoter DNA",template,

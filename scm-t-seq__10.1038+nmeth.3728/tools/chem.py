@@ -35,7 +35,19 @@ DNA=Construct([Segment('source PE1.0',DNA_PE1),Segment('oligo1 random hexamer','
 RP=();DP=()
 FINAL_LIBRARIES=(('RNA library',RNA,RP,'INFERRED native XT end roles — transcriptome endpoint; no default completed XT shell.','Published125bp paired-end reads.'),('DNA methylome library',DNA,DP,'INFERRED native opposite end — PE1 and random-hexamer components are source-qualified; native iPCRTag assembly unassigned.','Published125bp paired-end reads; index acquisition unassigned.'))
 SEQUENCING_UNAVAILABLE='Physical native sequencing-primer sites and selected iPCRTag/index species remain unassigned within this capped reconstruction. Canonical arm compatibility is not proof of acquired index reads.'
-READ_SPECS={name:(sp.read_spec('Read 1',125,'transcript cDNA' if name=='RNA library' else 'DNA-copy methylation signal; random-hexamer read prefix','include'),sp.read_spec('Read 2',125,'opposite insert end','include'),sp.read_spec('Index 1 (i7)','unassigned','Index acquisition and cycles unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Index acquisition and cycles unassigned','undetermined')) for name,*_ in FINAL_LIBRARIES}
+READ_SPECS = {
+    library: (
+        sp.read_spec('Read 1', 125, first, 'include'),
+        sp.read_spec('Read 2', 125, second, 'include'),
+        sp.read_spec('Index 1 (i7)', 'unassigned', 'Index acquisition and cycles unassigned', 'undetermined'),
+        sp.read_spec('Index 2 (i5)', 'unassigned', 'Index acquisition and cycles unassigned', 'undetermined'),
+    )
+    for library, first, second in (
+        ('RNA library', 'Transcript-derived cDNA', 'Opposite end of the transcript-derived insert'),
+        ('DNA methylome library', 'DNA methylation signal after trimming the six-base random-priming prefix',
+         'Opposite end of the bisulfite-derived insert after trimming its six-base random-priming prefix'),
+    )
+}
 
 
 def oligos():

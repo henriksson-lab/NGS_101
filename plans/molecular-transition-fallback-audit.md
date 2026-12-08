@@ -8476,3 +8476,20 @@ possible. In ChRO-seq, the read start reports the nascent RNA end, while
 read-through supports only the observed VRA5-derived interval. In EM-seq,
 the original unmodified C becomes U and the corresponding library base
 reports T. Keep the two controls visually separate from the sample.
+
+### Checkpoint 14700 keep released strands and read roles distinct
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-sequencing-first-14700.tsv)
+continues first-reading review of transcript, DNA and joint readouts.
+In original CEL-Seq, the released antisense RNA starts at the copied
+position on the coding DNA and stays physically separate from the retained
+duplex. Test the visible gap and the copied interval. In CEL-Seq2, give each
+sequenced mate its own reference view and keep the seven acquired i7 cycles
+and six-base representative index together in the visible explanation.
+
+For joint profiles, identify the material that supplies each signal and
+the identifier that links samples or cells. Keep the independently prepared
+library in a labelled disclosure. In scRICA-seq, preserve the published
+barcode-length disagreement next to the read it affects. For the next
+source round, continue from recorded precise blockers, including the
+2012 CEL-Seq kit revision and the 2019 original Adaptase documentation.

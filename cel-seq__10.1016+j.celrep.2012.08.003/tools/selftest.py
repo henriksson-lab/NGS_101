@@ -22,6 +22,11 @@ copied = "".join(segment.top for segment in rna.segs if not segment.is_role_toke
 coding_interval = coding.text()[rna.col - coding.col:rna.col - coding.col + len(copied)]
 c("released IVT RNA is displayed over the copied DNA interval",
   (copied, rna.partner), (coding_interval.replace("T", "U"), None))
+rows = [row.plain().strip() for row in scene.rows()]
+rna_row = next(i for i, row in enumerate(rows) if row.startswith(rna.label))
+dna_row = next(i for i, row in enumerate(rows) if row.startswith(coding.label))
+c("the released RNA and retained template duplex have a visible gap",
+  rna_row < dna_row and "" in rows[rna_row + 1:dna_row], True)
 c("the retained DNA in the IVT product carries the incoming cassette",
   coding.segs, incoming.strands["T7 DNA template"].segs)
 c("ERCC template DNA is carried through independently of new ERCC RNA",

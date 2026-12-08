@@ -90,16 +90,21 @@ def render_page(protocol: str, **kw):
         f'<h1>{native.TITLE}</h1>', info(native.SOURCE),
         f'<p class="research-notes"><a href="{native.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(native.READ_SPECS, native.READ_SPECS_NOTE),
-        '<p>HiSeq 2000 Read 1 enters from the RA5 side and reads the well barcode. '
-        'Read 2 enters from the opposite side and reads the transcript’s 3′ tag.</p>',
+        '<p><strong>Read 1</strong> starts on the RA5 side and identifies the cell '
+        'by its well barcode. <strong>Read 2</strong> starts on the opposite side '
+        'and reads the transcript’s 3′ tag. <strong>Index 1</strong> can identify '
+        'the pooled library when acquired.</p>',
         panel(duplex_rows(library, label='library', unpaired=unpaired),
               cls='long', caption=native.FINAL_CAPTION),
+        '<details><summary>HiSeq read lengths and optional library index</summary>',
+        sp.read_spec_table(native.READ_SPECS, native.READ_SPECS_NOTE),
+        '</details>',
         '<h2>From the barcoded T7 template to the 3′ tag library</h2>',
         info(native.CAVEAT),
         '<p>Second-strand synthesis pairs the T7 promoter before the wells are pooled. '
-        'The released antisense RNA carries the barcode and poly(U) in the same 5′→3′ '
-        'register as the retained coding DNA. Fragmentation produces the tag-bearing '
+        'The released antisense RNA carries the barcode and poly(U). Its copied '
+        'interval lines up with the coding DNA for comparison, with a gap between '
+        'the released strand and the retained duplex. Fragmentation produces the tag-bearing '
         'RNA that acquires RA3. Reverse transcription from RTP copies the fragment for indexed PCR.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("second_strand_out", "reverse_transcription_out"),

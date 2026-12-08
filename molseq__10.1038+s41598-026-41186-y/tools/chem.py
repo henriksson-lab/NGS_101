@@ -453,11 +453,15 @@ def render_page():
         '<p>Light-controlled DNA-letter ligation records spatial selections on cDNA before transcriptome library preparation.</p>'
         '<p><a href="https://doi.org/10.1038/s41598-026-41186-y">Defining published article</a> · <a href="01_molseq.html">Research note</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        readout,
-        '<p>The Methods name a 150-cycle MiSeq kit and describe “150 paired-end reads.” '
-        'Neither statement establishes per-mate cycles. Read 1 filters the barcode and only the matched Read 2 is aligned. '
-        'The source leaves the N20 window in the RT primer without an assigned function.</p>',
+        '<p><strong>Read 1</strong> selects pairs carrying the spatial letter barcode. '
+        '<strong>Read 2</strong> identifies the transcript from each selected pair. '
+        'The study aligns Read 2 separately to the mouse and human references.</p>',
         panel(g.materials['library'].state.rows(), caption='INFERRED — representative recovered library with unassigned outer index sequences and occupied read contacts'),
+        '<p>The Methods name a 150-cycle MiSeq kit and describe “150 paired-end reads.” '
+        'The cycles acquired for each mate remain unassigned.</p>',
+        '<details><summary>Read settings and interpretation</summary>',
+        readout,
+        '</details>',
         caveat('The Methods give 132 nM Tris-HCl for the 2× ligation buffer. The original PDF gives the same value and the intended concentration remains unresolved.'),
         '<h2>Barcoded cDNA to recovered library</h2>',
         workflow_panel(walkthrough(g)),

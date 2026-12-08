@@ -41,29 +41,42 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>', readouts,
-        '<p>In the inferred Read 2 layouts, TSS reads tag1, UMI and N6 in that order. '
-        'TES reads N6, UMI and tag1. Both pools retain separate long and short fractions. '
-        'The exact Read 2 trimming coordinates remain open.</p>',
+        '<p>Read 1 maps cDNA-derived sequence. Read 2 supplies the cell barcode and '
+        'molecule UMI used to group cDNA fragments from the same original transcript. '
+        'In the inferred start-site (TSS) layout, Read 2 encounters tag1, UMI and '
+        'N6 in that order. In the end-site (TES) layout it encounters N6, UMI and tag1. '
+        'The physical i7 and i5 sample indexes are separate from those identifiers. '
+        'Their acquisition cycles and the exact Read 2 trimming coordinates remain open.</p>',
+        info('The low-throughput diagram in Supplementary Fig. 3 labels N6 as a '
+             'six-base cell barcode, and the Supplementary Data 2 oligo row prints N6. '
+             'The accompanying workbook footnote gives 16 bases. The layouts below '
+             'use six bases for the low-throughput library.'),
         *endpoints,
         AnnotationSlot.INTRO,
         '<h3>Low-throughput accessibility library</h3>',
         '<p>The nucleus supplies the accessibility library paired with the RNA from the same cell. '
         'Its native library assembly and sequencing layout remain unassigned.</p>',
         '<h2>From labelled cDNA to transcript-end reads</h2>',
-        '<p>Both ends of the full-length cDNA meet at the circle junction. Rolling-circle amplification '
-        'repeats the labelled molecule before Tn5 fragments it. Supplementary Fig. 3 supports the '
-        'S5/mosaic-end arm. The full TTE Mix adapter and the opposite ends of the selected fragments '
-        'remain unresolved.</p>',
+        '<p>Circularization places the original cDNA ends next to each other. '
+        'Rolling-circle amplification repeats the labelled cDNA, preserving its '
+        'identifiers in each repeat. Fragmentation then samples different '
+        'intervals from those repeats. Supplementary Fig. 3 supports the '
+        'S5/mosaic-end arm. The full TTE Mix adapter and the opposite ends of '
+        'the selected fragments remain unresolved.</p>',
         panel(linker.rows(), cls="long",
               caption="INFERRED — The printed linker pairs with both cDNA ends. "
                       "The windows show sequence compatibility; the strand processing during assembly is unassigned."),
-        '<p>The open route follows TSS fragments through tag1 selection, sample indexing and size selection. '
-        'The separate TES aliquot uses anti-TSO primers in place of anti-tag1 primers.</p>',
+        '<p>The open route follows TSS fragments through tag1 selection and '
+        'sample indexing to the long size fraction. The separate TES aliquot '
+        'selects fragments using the TSO-derived end. Both pools retain separate '
+        'long and short fractions.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("assembled", "labelled"),
             ("concatemer", "circle"),
             ("rna_template", "purify_rca_recovered"),
-            ("tss_long", "tss_fragments"),
+            ("tss_first", "tss_fragments"),
+            ("tss_second", "purify_tss_pcr1_recovered"),
+            ("tss_long", "purify_tss_pcr2_recovered"),
         )),
         '<details><summary>Read processing examples, sequencing primer maps and oligo orders</summary>',
         info(M.READ_SPECS_NOTE), info(accessibility.limitation),

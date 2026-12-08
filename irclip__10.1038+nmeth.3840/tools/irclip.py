@@ -499,18 +499,24 @@ def render_page():
                     'Source lists the custom P6 sequencing primer; native read placement unresolved',
                     'include'),
       ), 'Read-end count, cycles, and pooling or loading amounts remain unassigned.'),
-      '<p>The RT primer carries the inline ATCACG sample identifier. The W3/N3/N5 '
-      'molecular-identifier role is inferred from duplicate processing.</p>',
+      '<p>The sequence copied from captured RNA provides the genomic alignment '
+      'used to call RT-stop clusters. The published analysis collapses duplicate '
+      'reads before trimming 5′ barcodes and 3′ adapters. The displayed barcode1 '
+      'RT primer carries inline <code>ATCACG</code>. The molecular-identifier '
+      'role of its W3/N3/N5 blocks is inferred from the degenerate barcode and '
+      'duplicate processing.</p>',
       panel([strand_row(g.materials['loading_selected'].state)],
             caption='INFERRED — retained PCR2 interval compatible with the custom P6 primer. The primer faces the unresolved internal interval.'),
       info('The complete occupied library and whether polymerase stops at or reads through '
            'the C18 spacers remain unresolved. The C18-stop model is available below as a '
            'conditional primer-contact view.'),
-      '<h2>From adapter-tagged RNA to the selected PCR2 library</h2>',
-      info('The preadenylated infrared/biotin adapter marks trimmed post-IP RNA. '
-           'Reverse transcription yields a hybrid captured via adapter biotin. Released cDNA '
-           'circularizes with its two C18 spacers and feeds PCR1. The selected PCR1 size fraction '
-           'is eluted into the PCR2 primer mix to make the final library.'),
+      '<h2>From recovered RNA to the selected PCR2 library</h2>',
+      '<p>The infrared/biotin adapter ligates to the trimmed post-IP RNA. '
+      'Reverse transcription copies that RNA and adds the inline barcode carried '
+      'by the primer. Adapter biotin lets streptavidin retain the RNA–cDNA hybrid. '
+      'The released cDNA closes into a circle with both C18 spacers still in its '
+      'backbone. PCR1 uses the circle, and PCR2 adds the sequencing arms to '
+      'the selected PCR1 size fraction.</p>',
       AnnotationSlot.INTRO,
       protocol_graph_panels(g, collapse_precursors=True, first_view=(
           ('ligated_rna', 'rna_3oh'),
@@ -519,7 +525,7 @@ def render_page():
           ('pcr1_product', 'recovered_circle'),
           ('pcr2_product', 'pcr1_size2_retained'),
       )),
-      '<details><summary>Source oligos and reaction settings</summary>',
+      '<details><summary>Modified RT primer, PCR oligos and reaction settings</summary>',
       panel(primer.rows(),caption='Source barcode1 RT primer: both non-nucleotide C18 linkers retained; they are not DNA bases.'),
       '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq><br>Custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq></p>',
       '<p>PCR1 is monitored in real time and stopped at the exponential-growth knee within the programmed 15 cycles. Two bead size selections precede elution into the actual PCR2 primer mix, addition of fresh master mix and three PCR2 cycles. The conditional first-copy panel below is an analytical reference, not an extra physical aliquot or PCR reaction.</p>',

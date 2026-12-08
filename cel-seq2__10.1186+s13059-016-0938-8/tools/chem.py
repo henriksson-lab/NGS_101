@@ -595,7 +595,13 @@ def readout() -> str:
           Segment("cell barcode", "N" * DESIGN.barcode_nt, "cbc", placeholder=True),
           Segment("poly(T)", "T" * READ1_T_NT)]
     r2 = [Segment("transcript", "XXXXXXXX...", placeholder=True)]
-    return f"""<h2>Sequencing readout</h2>
+    return f"""<h2 id="sequencing-readout">Sequencing readout</h2>
+<p><strong>Read 1</strong> supplies the UMI and cell barcode. <strong>Read 2</strong> reads
+the transcript from the random-primed end. <strong>Index 1</strong> identifies the
+indexed library.</p>
+<p>The reported HiSeq 2500 recipe uses seven i7 cycles. The representative RPI1 oligo
+contains a six-base index. The index member sequenced in the study remains unassigned.</p>
+<details><summary>Read lengths, read structure and primer positions</summary>
 {sp.read_spec_table([
     sp.read_spec("Read 1", READ1_CYCLES,
                  f"{DESIGN.umi_nt}-nt UMI, {DESIGN.barcode_nt}-nt cell barcode, then three T", "extract"),
@@ -605,11 +611,11 @@ def readout() -> str:
 ], "The reported HiSeq 2500 rapid-mode recipe includes seven i7 cycles. "
    "The representative RPI1 oligo has a six-base index; the exact index member "
    "and sequencing-primer positions remain open.")}
-<details><summary>Read structure and sequencing-primer limits</summary>
 {sp.unavailable_diagram(FINAL_LIBRARY, "PCR primer positions are source-backed; exact sequencing-primer placement is not yet declared")}
-{panel([strand_row(Construct(r1), prefix="Read 1  ", suffix=""),
-        strand_row(Construct(r2), prefix="Read 2  ", suffix="")],
-       cls="small", caption="Paired-end sequencing keeps cell identity in Read 1 and transcript sequence in Read 2.")}
+{panel([strand_row(Construct(r1), prefix="Read 1  ", suffix="")],
+       cls="small", caption="UMI and cell barcode")}
+{panel([strand_row(Construct(r2), prefix="Read 2  ", suffix="")],
+       cls="small", caption="Transcript sequence")}
 </details>"""
 
 
