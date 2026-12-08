@@ -102,10 +102,31 @@
       "id": "v_c_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1126/scitranslmed.aac5624",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article cites ref. 21 for V/C primer basis; DOI/oligo table must be independently verified.",
+      "pass_1": {
+        "reviewer": "bounded-first-view-14620",
+        "date": "2026-12-08",
+        "locations": "Corrected original article, Methods ‘Amplification of cognate pairs’, pp. 6–7, read in publisher PDF mirrored at https://www.therenegadecell.com/wiki/images/c/cb/High-throughput_pairing_of_TCR_alpha_and_beta_sequences.pdf",
+        "finding": "PairSEQ uses V and C multiplex primers followed by a well-barcoding PCR and single-direction sequencing. It does not define the TIRTL tails or observed read setup. Separate supplementary primer tables remain open."
+      },
       "discovered_from": "original"
+    },
+    {
+      "id": "pairseq_v_c_tables",
+      "role": "supplement",
+      "locator": "Howie et al. 2015 supplementary materials, Tables S1–S2, https://www.science.org/doi/suppl/10.1126/scitranslmed.aac5624",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "v_c_predecessor"
+    },
+    {
+      "id": "archive_384_read_metadata",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX28791663, SRR33561548, PRJNA1256512; corresponding NCBI SRA EFetch record 38640824",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Experiment Design and Library plus EFetch RUN Statistics. A pool of six automated 384-well healthy-donor PBMC plates. Both read slots have count 3864176, length average 151, and standard deviation 0. No read sequences sampled."
     },
     {
       "id": "s41592_025_02907_9_supp_41592_2025_2907_moesm1_esm_pdf_txt",
@@ -240,6 +261,19 @@
   ],
   "conclusion": "Published primer family and dual-index workflow independently checked. Linked 96-well manual names further primer workbooks and Smart-seq3xpress index predecessor not yet obtained; review remains blocked.",
   "bounded_checks": [
+    {
+      "round": "2026-12-08-first-reading-14620",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Closed first view for the published 384-well human TCR analytical preparation. Run metadata checked separately without sampling reads.",
+      "locations": "Published TIRTL Methods on library preparation, raw-data processing and data availability; published Supplementary Data 1 C/V primer rows and A1 i5/i7 orders; corrected original PairSEQ Methods pp. 6–7. Mandatory scraper. Official EFetch Statistics and experiment-design cross-check for the matching archive record.",
+      "findings": "Show two cDNA classes, the plate-marking and well-marking PCRs, inferred complementary Nextera read starts, and the matching archive's two 151-base mate lengths. Keep the index-read mask and the relative scope of the separate 96-well recommendation open.",
+      "deferred": [
+        "PairSEQ Supplementary Tables S1–S2, historical loaded primer and instrument cycle recipe, index-read masking and exact plate-barcode boundaries."
+      ],
+      "verification": "Two read-start checks, validated graph, visible sequence and closed-view pairing passed."
+    },
     {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",

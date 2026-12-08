@@ -316,7 +316,7 @@ def reagent_walkthrough():
 
 def render_page():
     import seqprimers as sp
-    from page import head, caveat
+    from page import head
     from chemdraw import panel
     from protocol_views import assemble_page, WorkflowSection
 
@@ -339,9 +339,8 @@ def render_page():
         '<main class="wrap" data-protocol-complete="true"><h1>Proximity barcoding assay</h1>'
         '<p>Antibody–DNA reporters on captured exosomes copy a shared DNA tag from an RCA '
         'product. This links different protein signals from the same complex.</p>'
-        '<p><a href="https://doi.org/10.1038/s41467-019-11486-1">Defining article</a> · '
-        '<a href="01_chem.html">Research note</a></p>',
-        '<h2>Reporter readout</h2>',
+        '<p><a href="https://doi.org/10.1038/s41467-019-11486-1">Defining article</a></p>',
+        '<section id="sequencing-readout"><h2>Reporter readout</h2>',
         sp.read_spec_table((
             sp.read_spec('Read 1', '75 (kit)', 'NextSeq single-end reporter read', 'extract'),
             sp.read_spec('Sequencing output', 'Unassigned',
@@ -351,11 +350,17 @@ def render_page():
            'masks and exact primer landing remain unassigned.'),
         panel(materials['library'].state.rows(),
               caption='INFERRED — internal reporter interval in the recovered library. '
-                      'Outer arms and sample-index positions remain unresolved.'),
-        caveat('This route starts from isolated exosomes and prepared antibody–DNA conjugates. '
-               'The local RCA template and reporter contacts are inferred from the source orders. '
-               'Whole occupied products and extension stop positions remain unresolved.'),
-        '<h2>From a captured reporter to the sequencing library</h2>',
+                      'The proteinTag identifies the antibody target, the moleculeTag '
+                      'supports deduplication, and the shared complexTag groups nearby '
+                      'reporters. Outer arms and sample-index positions remain unresolved.'),
+        '<p>The source analysis extracts the three tags from fixed read intervals after '
+        'sample demultiplexing with paired indexes. Exact index cycles and full primer '
+        'coordinates remain open.</p>',
+        '</section>', '<h2>Retained molecular route</h2>',
+        '<p>The illustrated route starts from exosomes with captured antibody reporters. '
+        'A shared DNA repeat supplies the copied complexTag. Uracil-DNA glycosylase '
+        'acts on the uracil-containing RCA template, and PCR amplifies and indexes the reporter. Exact '
+        'template occupancy and extension stops remain open.</p>',
         workflow_panel(assay, caption='Selected exosome reporter route'),
         '<details><summary>Independent RCA reagent preparation</summary>',
         workflow_panel(reagent), '</details>',

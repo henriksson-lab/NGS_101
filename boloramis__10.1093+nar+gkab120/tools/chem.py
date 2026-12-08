@@ -252,23 +252,26 @@ def render_page():
         '<div class="wrap" data-protocol-complete="true"><h1>BOLORAMIS</h1>',
         info('Liu et al., <a href="https://doi.org/10.1093/nar/gkab120">NAR 2021</a>. '
              'The diagrams follow one ACTN1 probe in a multiplexed cellular sample.'),
-        '<h2>Optical sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Optical sequencing readout</h2>',
         read_spec_table((read_spec('Sequencing output', f'{rounds} optical rounds',
-                                   'An eight-base target barcode per localized amplicon',
+                                   'An eight-base target barcode per localized amplicon. '
+                                   f'The source codebook assigns {CODE} to ACTN1.',
                                    'extract'),), plan.limitation),
-        '<p>Fresh anchors and fluorescent nonamers are used for each round. '
-        'The images identify RNA targets in place by matching barcode calls to the probe list.</p>',
-        '<h2>How the amplicon is made</h2>',
+        panel(ligated_read_scene().rows(),
+              caption='Inferred plus-side contact in one localized RCA repeat. A fluorescent '
+                      'nonamer ligates beside the anchor. Its exact acquisition cycle remains open.'),
+        '<p>The decoded barcode identifies a probe target and the image locates its amplicon. '
+        'The four-base copy duplicates positions 5–8 of the same target code.</p>',
+        '<h2>How the RNA-bound padlock produces the imaged code</h2>',
         '<p>INFERRED — the local RNA match comes from perfect complementarity to the '
         'published ACTN1 probe arms. The two displayed DNA ends belong to one padlock.</p>',
         workflow_panel(molecular_walkthrough(graph)),
         '<details><summary>Source oligos and barcode organization</summary>',
-        '<p>The four-base copy duplicates the last four bases of the eight-base target code. '
-        'Both code intervals identify the probe’s RNA target. The analysis excludes miRNA '
-        'reads downstream, while the actual reagent pool includes those probes and anchors.</p>',
+        '<p>The four-base copy lies on the opposite side of the universal anchor from '
+        'the full target code. The analysis excludes miRNA reads downstream, while the '
+        'reagent pool includes those probes and anchors.</p>',
         OligoSection('Source oligos', tuple(entries)), '</details>',
-        '<details><summary>Conditional nonamer ligation contacts</summary>',
-        panel(ligated_read_scene().rows(), caption='INFERRED — plus-side ligation on one RCA repeat.'),
+        '<details><summary>Conditional minus-side nonamer ligation</summary>',
         panel(ligated_read_scene(True).rows(), caption='INFERRED — minus-side ligation on one RCA repeat.'),
         '</details>',
         '<details><summary>Full preparation and all eight optical rounds</summary>',

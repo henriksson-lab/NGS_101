@@ -352,21 +352,25 @@ def walkthrough(graph):
     initial.strand('rna', [role('RNA in the prepared tissue section')], label='E16.5 brain section')
     workflow = Workflow(MolecularState('Prepared tissue section', tuple(initial.rows())),
                         track_graph=False)
-    for action, material, label in (
+    for action, material, label, note in (
         ('Make cDNA with a photocaged ligation root', 'rt_switch_product',
-         'INFERRED — caged cDNA prefixes'),
-        ('Uncage the SVZ root', 'svz_uncage_product', 'INFERRED — SVZ root exposes its 5′ phosphate'),
-        ('Ligate the SVZ index duplex', 'svz_lig_wash_kept', 'INFERRED — SVZ code and UMI added'),
-        ('Uncage the cortex root', 'cortex_uncage_product',
-         'INFERRED — cortex root exposed while the SVZ code stays attached'),
-        ('Ligate the cortex index duplex', 'cortex_lig_wash_kept',
-         'INFERRED — separately coded SVZ and cortex cDNA'),
+         'INFERRED — caged cDNA prefixes',
+         'Reverse transcription copies the RNA and template switching adds the opposite amplification region.'),
+        ('Expose the SVZ ligation end and add its spatial code', 'svz_lig_wash_kept',
+         'INFERRED — SVZ code and terminal UMI added',
+         'Illumination exposes the 5′ phosphate for ligation. The cortex root is still caged.'),
+        ('Expose the cortex ligation end and add its spatial code', 'cortex_lig_wash_kept',
+         'INFERRED — separately coded SVZ and cortex cDNA',
+         'The second illumination and ligation add a different spatial code and terminal UMI. '
+         'The first regional code stays attached.'),
         ('Recover the cDNA from the section', 'minelute_kept',
-         'Recovered cDNA with possible co-recovered material'),
+         'Recovered cDNA with possible co-recovered material',
+         'Tissue lysis and column cleanup release and recover tagged cDNA for production PCR.'),
         ('Amplify the selected cDNA and recover the library', 'library',
-         'INFERRED — indexed library classes carried into the sequencing pool'),
+         'INFERRED — indexed library classes carried into the sequencing pool',
+         'Production PCR introduces the sample-index region before cleanup and pooling.'),
     ):
-        workflow.react(action, graph.materials[material].state.rows(), name=label)
+        workflow.react(action, graph.materials[material].state.rows(), name=label, note=note)
     return workflow
 
 
@@ -430,21 +434,23 @@ def render_page():
       '<p>Light exposes a ligatable phosphate in selected tissue regions so a spatial barcode can be added to cDNA.</p>',
       info('<a href="https://doi.org/10.1073/pnas.2527896123">Published BALI study, 2026</a>. '
            'This page follows the single-digit RNA demonstration in E16.5 brain, where the SVZ and cortex receive distinct codes.'),
-      '<h2>Sequencing readout</h2>',
+      '<h2 id="sequencing-readout">Sequencing readout</h2>',
       sp.read_spec_table([
           sp.read_spec('Read 1', plan.read_lengths['Read 1'], 'Transcript-derived sequence', 'include'),
           sp.read_spec('Read 2', plan.read_lengths['Read 2'], 'Spatial barcode and terminal UMI', 'extract'),
       ], 'The selected RNA preparation was sequenced on NovaSeq. Read 1 supplies transcript sequence for mapping. '
          'Read 2 supplies the spatial identifier and UMI for decoding.'),
-      caveat('INFERRED — the walkthrough shows representative cDNA classes. Complete primer landing, '
-             'sample-index acquisition and occupied RT and ligation products remain unresolved. '
-             'The terminal UMI, spatial barcode and PCR sample index have different roles. '
-             'The RT primer’s N8 window remains unassigned.'),
-      '<h2>From tissue RNA to a spatially tagged cDNA library</h2>',
-      workflow_panel(walkthrough(g)),
-      info('The RNA SI gives 0.8 U/ml in RIPA for overnight lysis with the active component unnamed. '
-           'The selected Table S2 RNA pair has a 7-nt overhang. The main text describes a generic 6-nt root '
-           'and allows either 6- or 7-nt ligation interfaces.'),
+      panel(g.materials['library'].state.rows(),
+            caption='INFERRED — SVZ and cortex library duplexes with distinct regional barcode sequences.'),
+      '<p>Read 1 approaches cDNA from the template-switch end. Read 2 approaches the spatial code '
+      'from the opposite end and supplies the six-base terminal UMI. The PCR sample index '
+      'identifies the pooled library. The RT primer’s N8 window remains unassigned.</p>',
+      caveat('Complete sequencing-primer landing sites, sample-index acquisition and occupied '
+             'RT and ligation products remain unresolved. The selected RNA pairs in Table S2 have '
+             'a seven-base overhang. The main text describes a generic six-base root and allows '
+             'either six- or seven-base ligation interfaces.'),
+      '<h2>Retained molecular route</h2>',
+      workflow_panel(walkthrough(g), cls='long'),
       '<details><summary>Published oligos and conditional molecular contacts</summary>',
       '<p>BL621 contains an internal photocleavable linker after its first three bases. '
       'BL617 has three terminal RNA guanosines. The selected terminal index strands carry '
@@ -459,8 +465,10 @@ def render_page():
     parts += [
       '</details>',
       '<details><summary>Full preparation, analytical aliquots and chemistry warnings</summary>',
+      info('The RNA supplement specifies 0.8 U/mL in RIPA for overnight lysis and leaves the '
+           'active component unnamed in this workflow.'),
       WorkflowSection('Selected spatial RNA demonstration'), '</details>',
       '<p><a href="01_bali.html">Source notes and model limits</a></p></div>',
     ]
-    return assemble_page(g,parts)
+    return assemble_page(g, parts, collapse_detail_views=True)
 if __name__=='__main__':selftest()

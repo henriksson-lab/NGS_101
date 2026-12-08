@@ -242,7 +242,9 @@ def protocol_graph():
     i7 = g.input('xt_i7', 'Nextera XT i7 primer class; specific member open', K.OLIGO)
     pcr_mix = g.input('xt_pcr_mix', 'Nextera PCR Master Mix polymerase contribution', K.CATALYST)
     indexed = Scene()
-    indexed.strand('library', [role('kit arm, copied cellular RNA and indexed opposite arm', inferred=True)],
+    indexed.strand('library', [role('Nextera XT library arm; native contacts open', inferred=True),
+                               role('Fragment of cell-derived cDNA', inferred=True),
+                               role('Opposite indexed library arm; members open', inferred=True)],
                    label='INFERRED — indexed cDNA class')
     x = g.product('xt_indexed', 'Indexed host cDNA library before source SPRI recovery', K.MOLECULAR,
                   state=indexed)
@@ -305,7 +307,7 @@ def _publication_coverage(g):
 
 def render_page():
     from html import escape
-    from page import head, caveat, table
+    from page import head, table
     from chemdraw import panel
     from protocol_views import assemble_page, WorkflowSection
     import seqprimers as sp
@@ -315,19 +317,27 @@ def render_page():
     content = [
         head('PHOTON'),
         '<main class="wrap" data-protocol-complete="true"><h1>PHOTON</h1>',
-        '<p>Illumination of selected cellular regions uncages the cDNA handle. '
-        'Splinted ligation and template switching supply the arms used to amplify the selected cDNA.</p>',
-        '<p><a href="https://doi.org/10.1038/s41467-025-59801-3">Defining published article</a> · '
-        '<a href="01_chem.html">Research note and source scope</a></p>',
-        '<h2>Sequencing readout</h2><p>The retained post-cleanup library is sequenced on NextSeq 2000 or NovaSeq X Plus.</p>',
+        '<p>PHOTON sequences cDNA from illuminated cellular regions. '
+        'The illuminated region supplies the spatial assignment.</p>',
+        '<p><a href="https://doi.org/10.1038/s41467-025-59801-3">Defining published article</a></p>',
+        '<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+        '<p>The selected post-cleanup library is sequenced in paired reads on '
+        'NextSeq 2000 or NovaSeq X Plus. Alignment identifies the transcript.</p>',
         sp.read_spec_table(
             [sp.ReadContent(role, 'unassigned', 'Cell-derived cDNA from the selected preparation',
                             plan.read_uses[role]) for role in plan.acquired_roles],
             'The Methods describe paired reads. Cycle and index masks, read entry and full kit geometry remain open.',
         ),
-        caveat('INFERRED — local cDNA references use source ends with unassigned RNA and switch intervals. '
-               'The source assigns the random RT N6 to priming.'),
-        '<h2>From the selected cDNA to the indexed library</h2>',
+        panel(g.materials['xt_indexed'].state.rows(), cls='long',
+              caption='INFERRED — indexed cDNA region before DASH selection. '
+                      'The reported paired reads sample the cDNA insert. The exact '
+                      'library-arm sequence, index members and read-entry coordinates '
+                      'remain open. The random RT N6 is a priming tract.'),
+        '</section>', '<h2>Retained molecular route</h2>',
+        '<p>Illumination exposes the handle on the selected cDNA. Splinted ligation '
+        'and template switching provide opposite amplification arms. Whole-transcriptome '
+        'amplification supplies cDNA for Nextera XT indexing. The selected route depletes '
+        'abundant unwanted library sequences before readout.</p>',
         workflow_panel(walkthrough(g)),
         '<details><summary>Supported splint and WTA primer contacts</summary>',
         panel(local_interface().rows(), caption='Source-known local splinted-handle interface'),

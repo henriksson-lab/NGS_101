@@ -27,13 +27,10 @@ TARGET_CAPTION = ("A gene-specific set contains 20–40 adjacent probe pairs (20
                   "are diluted 1:20 and hybridized for 2 h at 40 °C, then washed (guide and "
                   "Porichis et al. Methods). Porichis et al. disclose the target regions used in "
                   "their sets, but not the universal tails or amplification-tree oligos.")
-SEQUENCE_BOUNDARY = ("Porichis et al. Supplementary Table 1 publishes the target-RNA "
-                     "intervals and sequences used to design its IL-2, IL-21, IFN-γ, IDO, "
-                     "HMBS and miRNA probe sets. The article's Methods says probe "
-                     "sequences are detailed there, but the table columns contain target "
-                     "regions and coordinates. These "
-                     "support inferred complementary "
-                     "target-binding arms. The manufactured probes' universal tails, "
+SEQUENCE_BOUNDARY = ("Porichis et al. Supplementary Table 1 gives labelled probe-binding "
+                     "intervals and sequences. The two displayed strings are antisense to "
+                     "the matching IL21 reference RNA and support the inferred binding arms. "
+                     "The manufactured probes' universal tails, "
                      "including their lengths and docking bases, and the preamplifier, "
                      "amplifier and label-probe sequences are not given in the reviewed "
                      "table or 2022 vendor guide. Linked ViewRNA sources remain under review. "
@@ -42,12 +39,10 @@ SEQUENCE_BOUNDARY = ("Porichis et al. Supplementary Table 1 publishes the target
                      "PrimeFlow user guide (2022, probe-type table), which lists four "
                      "types (1, 4, 6 and 10). This is a product-version difference, not "
                      "evidence that the 2014 experiment used Type 10. "
-                     "The same 2022 guide is internally inconsistent about structures: its "
-                     "product description (p.5) says “three different amplification structures” "
-                     "allow up to four RNA targets, whereas its assay guidelines (p.9) and "
-                     "workflow figure list four probe types (1, 4, 6 and 10), each with its own "
-                     "dye. The model shows four types and does not claim how many distinct "
-                     "amplification structures underlie them. The guide states 400 label-probe "
+                     "The 2022 guide's product description (p.5) reports three amplification "
+                     "structures for up to four targets. Its assay guidelines (p.9) list four "
+                     "probe types (1, 4, 6 and 10), each with its own dye. The guide leaves the "
+                     "mapping from structure to dye open. It states 400 label-probe "
                      "sites per complete tree but not how they divide between amplifiers and "
                      "label probes; step 3 therefore models only the total and draws "
                      "representative arms without per-level counts.")
@@ -58,41 +53,43 @@ DETECTION_CAPTION = ("PreAmp Mix and Amp Mix are each hybridized for 1.5 h at 40
                      "flow-cytometric compensation and analysis.")
 READOUT = "PrimeFlow produces per-cell fluorescence measured by a flow cytometer, not a sequencing library. There are therefore no sequencing adapters, indices, sequencing-primer sites or base-call reads."
 
-# Porichis et al. Supplementary Table 1, human IL-2 NM_021803 bases 2–24 and
-# 25–52. The table reports target regions, not complete manufactured oligos.
-IL2_TARGET_2_24 = "CCTTGGTCTCGTTTTCACTTCAG"
-IL2_TARGET_25_52 = "TCTCATAAGTACCAACAGTAGAGCTAGA"
+# Porichis et al. Supplementary Table 1, rows labelled human IL-2, 2–24 and
+# 25–52. Its printed accession NM_021803 is assigned to IL21 in RefSeq.
+# Both strings are antisense to adjacent regions of NM_021803.4.
+TABLE_PROBE_2_24 = "CCTTGGTCTCGTTTTCACTTCAG"
+TABLE_PROBE_25_52 = "TCTCATAAGTACCAACAGTAGAGCTAGA"
 
 
 def target_hybridization() -> Workflow:
     target_parts = (
-        Segment("IL-2 bases 2–24", IL2_TARGET_2_24.replace("T", "U"), "me"),
-        Segment("IL-2 bases 25–52", IL2_TARGET_25_52.replace("T", "U"), "me"),
+        Segment("IL21 NM_021803.4 positions 11–33", revcomp(TABLE_PROBE_2_24).replace("T", "U"), "me"),
+        Segment("IL21 NM_021803.4 positions 34–61", revcomp(TABLE_PROBE_25_52).replace("T", "U"), "me"),
     )
-    left_arm = Segment("derived left binding arm", revcomp(IL2_TARGET_2_24),
+    left_arm = Segment("left binding region from the table", TABLE_PROBE_2_24,
                        "r1", inferred=True)
-    right_arm = Segment("derived right binding arm", revcomp(IL2_TARGET_25_52),
+    right_arm = Segment("right binding region from the table", TABLE_PROBE_25_52,
                         "r2", inferred=True)
     left_tail = Segment("left probe tail", "[unresolved tail]", placeholder=True)
     right_tail = Segment("right probe tail", "[unresolved tail]", placeholder=True)
     left_parts = (left_tail, left_arm)
     right_parts = (right_arm, right_tail)
     free = Scene()
-    free.strand("target", target_parts, label="Target IL-2 RNA")
+    free.strand("target", target_parts, label="RefSeq IL21 target window")
     free.strand("left", left_parts, label="Left probe region")
     free.strand("right", right_parts, label="Right probe region")
     bound = Scene()
-    bound.strand("target", target_parts, label="Target IL-2 RNA")
+    bound.strand("target", target_parts, label="RefSeq IL21 target window")
     bound.anneal("left", left_parts, to="target",
                  pair=(left_arm.name, target_parts[0].name), above=True,
                  unpaired=(left_tail.name,), label="Left probe region")
     bound.anneal("right", right_parts, to="target",
                  pair=(right_arm.name, target_parts[1].name), above=True,
                  unpaired=(right_tail.name,), label="Right probe region")
-    workflow = Workflow(MolecularState("IL-2 and targeting probes", tuple(free.rows())),
+    workflow = Workflow(MolecularState("IL21 RNA and separate probe regions", tuple(free.rows())),
                         track_graph=False)
-    workflow.react("INFERRED probe arms — hybridize adjacent probes to human IL-2 RNA",
-                   bound.rows(), name="Adjacent IL-2 probe pair",
-                   note="The 2014 Table 1 bases are shown with U in the target RNA. "
-                        "Arm sequences are computed complements. Tail bases and lengths stay unresolved.")
+    workflow.react("INFERRED — pair complementary probe arms on the two table intervals",
+                   bound.rows(), name="Adjacent source-table probe pair",
+                   note="Both printed sequences are complementary to adjacent IL21 regions. "
+                        "Their use as the binding arms is inferred from this orientation. "
+                        "The full commercial probe sequences and tails remain open.")
     return workflow

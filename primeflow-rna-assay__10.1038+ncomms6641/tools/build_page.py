@@ -19,21 +19,20 @@ def render() -> str:
     return "\n".join([
         head(M.TITLE), '<div class="wrap">', f'<h1>{M.TITLE}</h1>',
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        info(M.SOURCE), info(M.SUMMARY),
-        '<h2>Flow cytometry readout</h2>',
-        '<p>Measure RNA-target fluorescence in each cell. The 2022 guide assigns four dyes '
-        'to four probe types. Antibody staining can identify the cell population carrying '
-        'the RNA signal.</p>',
+        info(M.SOURCE),
+        '<h2 id="assay-readout">Flow cytometry readout</h2>',
+        '<p>Fluorescence in each cell reports RNA detected by a gene-specific probe set. '
+        'Antibody channels can identify the cell population carrying the RNA signal. '
+        'The 2022 guide lists Alexa Fluor 647, 488, 750 and 568 as probe dyes.</p>',
+        tree_panel(M.MODEL, "A docked preamplifier recruits amplifiers and fluorescent "
+                   "label probes. Each tree amplifies the signal at the bound RNA."),
         '<h2>How adjacent probes create a signal</h2>',
-        '<p>Two neighboring probes on human IL-2 RNA provide the docking site for the '
-        'preamplifier. Their binding arms are inferred from the source target sequence. '
-        'The tail and tree oligos remain unresolved.</p>',
+        '<p>Adjacent probe pairs provide the preamplifier docking site. '
+        'The published table labels two rows human IL-2 and gives accession NM_021803. '
+        'Both printed sequences pair to adjacent regions of '
+        '<a href="https://www.ncbi.nlm.nih.gov/nuccore/NM_021803.4">IL21 RefSeq NM_021803.4</a>. '
+        'The drawing uses the matched IL21 target and leaves the complete probe tails open.</p>',
         workflow_panel(M.target_hybridization(), cls="small"),
-        tree_panel(M.MODEL, "Each docked preamplifier recruits amplifier strands, "
-                   "which in turn bind fluorescent label probes."),
-        '<p><strong>Source discrepancy.</strong> Page 5 of the 2022 guide describes three '
-        'amplification structures. Page 9 lists four probe types, one per dye. The number '
-        'of distinct physical tree structures remains unassigned.</p>',
         '<details><summary>Specimen preparation, hybridization and detection conditions</summary>',
         info(M.PREPARATION_CAPTION), info(M.TARGET_CAPTION), info(M.DETECTION_CAPTION),
         '</details>',

@@ -8373,3 +8373,20 @@ pixel-reagent production in its own closed disclosures. Use the same
 check for optical and ex situ readouts when the publication reports both.
 The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14600.tsv)
 records the individual scopes and evidence gaps.
+
+### Checkpoint 14620 show physical identifier roles and archived read lengths
+
+For TIRTL-seq, show how PCR I adds the inline plate identifier and PCR II
+adds the well identifier. The complementary read directions come from the
+published arms. Keep both 151-base mate lengths scoped to the matching
+384-well archive record and leave instrument cycles and index acquisition
+open. Show separate TCR cDNA classes so the molecular view matches the
+computational chain-pairing assay. Apply the same distinction between physical
+reporter and observed readout to the optical assays in the
+[checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14620.tsv).
+
+In PrimeFlow, compare the printed sequence in both orientations against
+pinned reference transcripts. The two strings printed under IL-2 match
+adjacent IL21 intervals in the antisense orientation. Keep the printed
+gene label beside the corrected reference assignment and leave commercial
+probe tails open.

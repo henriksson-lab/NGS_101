@@ -3,6 +3,14 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "refseq_primeflow_reference",
+      "role": "other",
+      "locator": "NCBI RefSeq NM_021803.4 (https://www.ncbi.nlm.nih.gov/nuccore/NM_021803.4) and NM_000586.4 (https://www.ncbi.nlm.nih.gov/nuccore/NM_000586.4)",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NCBI EFetch FASTA records; official identifiers and sequence comparison. Both table strings match the reverse complements of adjacent IL21 coordinates 11–33 and 34–61. Neither orientation gives an exact match to the tested IL2 RefSeq version."
+    },
+    {
       "id": "porichis_2014_original",
       "role": "defining",
       "locator": "Porichis et al. 2014, DOI 10.1038/ncomms6641; original author-manuscript JATS ncomms6641_PMC4256720.xml.txt and PDF in local source bundle",
@@ -181,6 +189,17 @@
   ],
   "conclusion": "Original 2014 article, its source PDF supplement and the 2022 PrimeFlow guide were read; the article/table description and 2014/2022 probe-type differences are displayed on the page. No missing-information claim is accepted while linked historical documents remain under review.",
   "bounded_checks": [
+    {
+      "round": "2026-12-08-first-reading-14620-refseq",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Independent pinned-reference comparison for the two published probe windows already read from the original supplement.",
+      "locations": "NCBI RefSeq FASTA NM_021803.4 and NM_000586.4, both orientations of the two published strings.",
+      "findings": "Use the matched IL21 target in the model and the reported antisense strings as inferred binding arms. Preserve the published IL-2 label and original coordinates beside the corrected reference assignment.",
+      "deferred": ["Commercial tails, other probe and amplifier sequences, and exact original coordinate convention."],
+      "verification": "Exact contiguous RefSeq matches at one-based intervals 11–33 and 34–61, 98 native checks, visible sequence and closed-view pairing passed."
+    },
     {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",

@@ -44,3 +44,23 @@ suggest adding gene-specific primers during PCR I to phenotype or genotype a
 single sorted cell. They do not give a tested primer panel or construct for that
 extension. It is a proposed extension, not part of the one-cell TCR assay modeled
 here.
+
+## Read starts and a matching archival library
+
+Standard Nextera Read 1 and Read 2 primer sequences both fit the representative
+published A1 amplicon. The computed Read 1 start is at the inline plate barcode
+on the C side, and the computed Read 2 start is on the V side. The two PCR II
+indexes identify the well. This describes the compatibility of the printed
+library arms. The historical loaded primers and index-read cycle allocation
+remain open.
+
+SRX28791663 describes a pool of six automated 384-well TIRTL-seq plates from
+healthy-donor PBMCs. For SRR33561548, the SRA metadata list two reads per spot,
+each averaging 151 bases with zero reported standard deviation. These are
+deposited mate lengths. The 96-well protocol recommendation has a separate
+scope. [SRA experiment and run record](https://www.ncbi.nlm.nih.gov/sra/SRX28791663)
+
+Howie et al.'s PairSEQ Methods use multiplex V primers, C reverse primers and
+second-PCR well barcoding. Its single-direction sequencing differs from this
+paired-read deposit. Supplementary Tables S1–S2 remain open for a target-arm
+comparison. No public read sequences were sampled. [PairSEQ paper](https://doi.org/10.1126/scitranslmed.aac5624)

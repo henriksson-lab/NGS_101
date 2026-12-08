@@ -1,10 +1,9 @@
-from types import SimpleNamespace
-from chemdraw import Segment, feature, revcomp
+from chemdraw import Scene, Segment, feature, revcomp
 import illumina as il
 import nextera as nx
 from pcr import PCRGeometry, PCRPrimer
 import seqprimers as sp
-from protocol_model import chain
+from protocol_graph import DepositedReadLayout
 
 from readout_protocols import Construct, Definition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, _authority, _unavailable, molecule, role
 DEFINITION = Definition("TIRTL-seq — throughput-intensive rapid TCR library sequencing",
@@ -35,10 +34,12 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
     reverse_transcriptase = graph.input("reverse_transcriptase",
                                        "Maxima H Minus reverse transcriptase",
                                        MaterialKind.CATALYST, source=f"{source}; {METHODS}")
+    receptor_cdna = Scene()
+    receptor_cdna.strand("alpha", (role("TCR-alpha cDNA"),), label="TCR α cDNA")
+    receptor_cdna.strand("beta", (role("TCR-beta cDNA"),), label="TCR β cDNA")
     cdna = graph.product(
         "tcr_cdna", "first-strand cDNA including TCR alpha/beta",
-        MaterialKind.MOLECULAR,
-        state=molecule("TCR cDNA", (role("TCR-alpha cDNA"), role("TCR-beta cDNA"))))
+        MaterialKind.MOLECULAR, state=receptor_cdna)
     graph.react(
         "reverse_transcription",
         "Lyse and reverse-transcribe in each well (42 C 5 min, 25 C 10 min, 50 C 60 min, 94 C 5 min)",
@@ -61,7 +62,7 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
         MaterialKind.MOLECULAR,
         state=PCR1_AMPLICON)
     graph.react(
-        "pcr1", "Multiplex PCR I in the RT well (20 cycles, 59 C anneal)",
+        "pcr1", "PCR I adds the plate barcode and partial Nextera arms",
         StepKind.PCR,
         ((cdna, InputRole.TEMPLATE), (vc_forward, InputRole.STRUCTURAL),
          (vc_reverse, InputRole.STRUCTURAL), (pcr1_polymerase, InputRole.CATALYST)),
@@ -88,7 +89,7 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 ((pcr1, InputRole.TEMPLATE), (water, InputRole.CONDITION)), (diluted,),
                 changes_molecule=False)
     graph.react(
-        "pcr2", "Indexing PCR II on transferred diluted PCR I product (15 cycles)",
+        "pcr2", "PCR II completes the adapters and adds both well indexes",
         StepKind.PCR,
         ((diluted, InputRole.TEMPLATE), (pcr2_forward, InputRole.STRUCTURAL),
          (pcr2_reverse, InputRole.STRUCTURAL), (pcr2_polymerase, InputRole.CATALYST)),
@@ -114,7 +115,13 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, waste), changes_molecule=False, source=f"{source}; {METHODS}")
     graph.discard(waste, "AMPure XP supernatant")
-    graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_LIMITATION))
+    graph.sequence(library, SequencingPlan(
+        library=final, primers=tuple(sp.NEXTERA.values()),
+        acquisition="unspecified", limitation=SEQUENCING_LIMITATION,
+        deposited_reads=(DepositedReadLayout(
+            "SRR33561548", (("Read 1", 151), ("Read 2", 151)),
+            "https://trace.ncbi.nlm.nih.gov/Traces/?view=run_browser&acc=SRR33561548"),),
+    ))
     graph.declare_reviewed_scope((
         "replicate_well_cells", "lysis_condition", "rt_primer_pool",
         "reverse_transcriptase", "reverse_transcription", "vc_forward_pool",
@@ -156,50 +163,19 @@ PCR1_AMPLICON = Construct(PCR1_PARTS, name="PCR-I product with shared Nextera ta
 FINAL_PARTS = (Segment("P5", il.P5, "p5"), WELL_I5, *PCR1_PARTS,
                WELL_I7, Segment("P7 (reverse complement)", il.P7_RC, "p7"))
 SEQUENCING_LIMITATION = (
-    "The selected 384-well library was sequenced on NovaSeq. Its run cycles "
-    "and loaded primers remain unassigned. The separate manual 96-well v2 "
-    "protocol (protocols.io, step 50) recommends 2 × 150 bases.")
+    "The selected 384-well library was sequenced on NovaSeq. The primer sites show "
+    "compatibility with the published arms. Instrument cycles, loaded primers and "
+    "index-read acquisition remain open.")
 
-def _tirtl():
-    return chain(molecule("cells distributed across replicate wells", (
-        role("T-cell RNA"),)), (
-        ("Lyse and reverse-transcribe in each well (Maxima H Minus, random hexamer + oligo(dT))",
-         molecule("TCR cDNA", (role("TCR-alpha cDNA"), role("TCR-beta cDNA"))),
-         "Alpha/beta pairing is reconstructed from shared occurrence patterns across replicate wells."),
-        ("Multiplex PCR I with V-segment (Read 2 arm) and plate-barcoded C-segment (Read 1 arm) primers",
-         molecule("PCR-I products", PCR1_PARTS),
-         "KAPA2G Fast Multiplex, 20 cycles, in the RT well; alpha and beta primer pools are amplified together."),
-        ("Dilute ~1:10 and run indexing PCR II with a well-specific i5/i7 UDI pair",
-         molecule("PCR-II products", FINAL_PARTS),
-         "Q5 Hot Start, 15 cycles; each of 384 wells receives its own i5 and i7 index."),
-        ("Pool the plate and purify with 1X AMPure XP",
-         molecule("TIRTL-seq library", FINAL_PARTS),
-         "The pooled library is sequenced on Illumina NovaSeq."),
-    ))
-
-d = DEFINITION
 FINAL_LIBRARY = Construct(FINAL_PARTS, name="TIRTL-seq final library, well A1 example")
-SPEC = SimpleNamespace(
-    TITLE=d.title, NOTES=d.notes,
-    SOURCE=f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>.',
-    SUMMARY=d.summary, CAVEAT="The indexing reaction shows the published well A1 primer pair. The plate barcode and receptor-specific C/V regions vary with the plate and transcript.", FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(),
-    FINAL_CAPTION=d.endpoint, SEQUENCING_INTRO=d.endpoint, READ_LENGTHS=None,
-    SEQUENCING_ENDING=d.endpoint + " " + SEQUENCING_LIMITATION,
-    READ_SPECS=(sp.read_spec("Sequencing output", "Run cycles unassigned",
-                            "TCR insert, inline plate barcode and dual well indexes",
-                            "undetermined"),),
-    READ_SPECS_NOTE=("The open library is the 384-well example. The plate barcode and "
-                     "well indexes identify aliquots; co-occurrence across wells supports "
-                     "computational chain pairing."),
 
-    workflow=_tirtl, oligos=lambda: (
+
+def oligos():
+    return (
         "<p>Published Supplementary Data 1, representative PCR I primers (5′→3′):</p>",
         "<p>P7_TRAV01-1: GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTCATTCCTTAGTCGCTCTGATAGTTATGGTTA</p>",
         "<p>TIRTL_alpha_P5_ID01: TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG<cbc>TCCTTCG</cbc>AGCTGGTACACGGCAGGGTC</p>",
         "<p>The marked window is positions 34&ndash;40, the bases that differ among the 12 alpha (and 12 beta) plate-ID rows. The Methods describe 6- or 8-nt plate barcodes; the supplement does not mark the barcode boundary.</p>",
         f"<p>Published Supplementary Data 1, example well A1 i5 PCR II primer: {il.P5}<cbc>{A1_I5}</cbc>{nx.S5}</p>",
         f"<p>Published Supplementary Data 1, example well A1 i7 PCR II primer: {il.P7}<cbc>{A1_I7}</cbc>{nx.S7}</p>",
-    ),
-)
-SPEC.protocol_graph = protocol_graph
-globals().update(vars(SPEC))
+    )

@@ -5,9 +5,22 @@ HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1
 import rnascope as M
 import seqprimers as sp
 from branched_dna import tree_panel
-from chemdraw import MolecularState, Scene, Segment, Workflow, oligo, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, oligo, panel, workflow_panel
 from page import head, info
 OUT=HERE.parent/"rnascope.html"
+
+
+def patent_target_contacts():
+    topology = M.SEQUENCE_TOPOLOGY
+    scene = Scene()
+    scene.strand("target", [
+        Segment("GAPD217 RNA interval", topology.left_target.replace("T", "U"), inferred=True),
+        Segment("GAPD218 RNA interval", topology.right_target.replace("T", "U"), inferred=True),
+    ], label="Complementary GAPD RNA window")
+    for probe, arm in (("GAPD217", M.GAPD217_TARGET), ("GAPD218", M.GAPD218_TARGET)):
+        scene.anneal(probe, [Segment("target arm", arm)], to="target",
+                     pair=("target arm", f"{probe} RNA interval"), label=f"{probe} binding arm")
+    return scene
 
 
 def patent_docking_workflow():
@@ -43,22 +56,27 @@ def render_page():
     example = M.sequence_example()
     return "\n".join((
         head(M.TITLE), '<div class="wrap">', f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
-        '<h2>Microscopy readout</h2>',
-        '<p>Target RNA appears as fluorescent puncta or chromogenic dots in the specimen. '
-        'The assay counts spots per cell and preserves their spatial positions.</p>',
+        '<h2 id="assay-readout">Microscopy readout</h2>',
+        '<p>Fluorescent label probes give puncta in fluorescence microscopy. '
+        'Enzyme-linked probes produce colored dots for bright-field microscopy. '
+        'Spot positions and counts per cell report the RNA signal in the tissue.</p>',
+        panel(patent_target_contacts().rows(),
+              caption="Historical human GAPD example. Two patent-disclosed probe arms "
+                      "bind complementary RNA intervals inferred from the orders."),
         '<h2>How adjacent probes create a signal</h2>',
-        '<p>Two probes bind neighboring sites on one RNA. Their separate Z tails form '
-        'a single docking site for the preamplifier. The exact docking example shows '
-        'the patent-disclosed human GAPD reagents. Current kit oligos remain unassigned.</p>',
+        '<p>Two adjacent 14-base Z tails form a 28-base docking site for '
+        'one preamplifier in the patent GAPD example. The amplifier and label '
+        'probes multiply the signal at that site. Current kit sequences remain unassigned.</p>',
         patent_docking_workflow(),
         tree_panel(M.MODEL, "The docked preamplifier recruits amplifier strands, which "
                    "recruit fluorescent or enzyme-linked label probes."),
-        '<details><summary>Full GAPD probe fold and published oligos</summary>',
-        M.SEQUENCE_TOPOLOGY.folded_panel("Two distinct probes link the target RNA to one preamplifier."),
+        '<details><summary>Patent GAPD probe and preamplifier orders</summary>',
+        M.SEQUENCE_TOPOLOGY.folded_panel(
+            "Full probe topology with DNA letters for the target in this reference view."),
         '<seq>', *(oligo(name, segs) for name, segs in example.oligos), '</seq></details>',
-        '<p><strong>Source discrepancy.</strong> The paper prints 10 nmol/L for the citrate '
-        'retrieval buffer. The intended concentration remains unverified.</p>',
         '<details><summary>Specimen handling and hybridization conditions</summary>',
+        '<p>The paper prints 10 nmol/L for the citrate retrieval buffer. '
+        'The intended concentration remains unverified.</p>',
         info(M.PREPARATION_CAPTION), info(M.TARGET_CAPTION), info(M.HYBRIDIZATION_SERIES),
         info(M.DETECTION_CAPTION), '</details>',
         '<details><summary>Assay classification</summary>',

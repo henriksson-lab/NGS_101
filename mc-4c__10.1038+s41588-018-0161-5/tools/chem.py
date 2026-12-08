@@ -267,9 +267,10 @@ def render_page():
     g = protocol_graph()
     materials = g.materials
     workflow = Workflow(MolecularState(
-        'Primary DpnII contact concatemer',
-        tuple(materials['first_ligation_product'].state.rows())), track_graph=False)
+        'Prepared DpnII-cut chromatin fragments',
+        tuple(materials['first_digest_product'].state.rows())), track_graph=False)
     for title, material in (
+        ('Join nearby fragments into a primary contact concatemer', 'first_ligation_product'),
         ('Digest with HindIII to create the secondary ends', 'hindiii_product'),
         ('Circularize the multi-contact fragment', 'circularize_product'),
         ('Recover the treated template after Cas9 cleavage', 'cas9_clean_kept'),
@@ -281,17 +282,24 @@ def render_page():
         head('MC-4C'),
         '<main class="wrap" data-protocol-complete="true"><h1>MC-4C</h1>'
         '<p>Read successive chromatin contacts on a long DNA molecule anchored at the HS2 viewpoint.</p>'
-        '<p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining article</a> · '
-        '<a href="01_mc-4c.html">Research note</a></p>',
-        '<h2>MinION readout</h2>',
+        '<p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining article</a></p>',
+        '<section id="sequencing-readout"><h2>MinION readout</h2>',
         sp.read_spec_table((sp.read_spec('Sequencing output', 'Variable',
             'Several ligated contact fragments in one HS2-anchored long read', 'include'),),
             'Read analysis classifies junctions and uses far-cis or trans fragment combinations '
             'as duplicate fingerprints. No synthetic UMI is assigned.'),
+        panel(materials['pippin_product'].state.rows(), cls='long',
+              caption='INFERRED — size-selected HS2 amplicon before historical ONT '
+                      'preparation. A long read can span several joined contact fragments. '
+                      'The exact genomic segments, ONT ends and read-entry direction remain open.'),
         caveat('The selected fetal-liver HS2 route yields a size-selected PCR pool before '
-               'historical ONT preparation. Exact ONT ends, kit–flow-cell assignment, occupied '
-               'genomic contacts and whole PCR products remain unresolved.'),
-        '<h2>From the primary contact concatemer to long DNA</h2>',
+               'historical ONT preparation. The original source reports multiple historical '
+               'kits and flow cells. The assignment for this library remains unresolved.'),
+        '</section>', '<h2>Retained molecular route</h2>',
+        '<p>Joining nearby fragments records the contacts. Secondary digest and '
+        'circularization retain a multi-contact template. After in vitro template '
+        'processing, HS2 viewpoint PCR bounds the products and size selection keeps '
+        'the long amplicons for MinION sequencing.</p>',
         workflow_panel(workflow, caption='Selected fetal-liver HS2 route'),
         '<details><summary>HS2 primer contact and published DNA orders</summary>',
         '<p>The reverse primer matches a contiguous mouse reference window in the '
