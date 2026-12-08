@@ -59,14 +59,32 @@ qPCR aliquots and the explicitly stored post-IVT protein backup. Antibody-tag
 identity, UMI/cell-barcode structure, complete bead-primer/promoter geometry,
 full gene templates and per-cycle sequencing layouts remain unassigned.
 Sequence-known individual primers do not establish an entire final library.
-NextSeq500 output is source-supported; this pass does not invent read lengths
-or exact priming sites.
+NextSeq 500 output is source-supported. The matched GEO records assign
+read file contents while exact instrument cycles and priming sites remain open.
 
 Deferred: remainder of article/supplement including full antibody dictionary;
 exact bead-primer and protein RT oligo designs; full inDrop protocol version and
 vendor source; complete transcription substrates/promoter geometry; source
 reconciliation of PE2-N6; read-cycle declarations and final QC details;
 independent source review. None is declared confirmed missing.
+
+### Matched BJAB readout
+
+The GEO family file identifies GSM4952447 and GSM4952455 as the RNA and
+reporter libraries from the same 0-minute BJAB condition. Both records
+describe biological Read 1 and a 51-base Read 2 with two cell barcode
+parts, an intervening adapter and a UMI. Read 1 reports transcript
+sequence or the antibody reporter, respectively. The reporter description
+mentions 35 bases with a random tract and a Nextera-derived interval.
+The same processing record describes an 8-base sequence retained for
+counting. The raw read coordinates of this processed segment remain open.
+[GEO family metadata](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162461/soft/GSE162461_family.soft.gz)
+
+The printed PE2 PCR primer has an 18-base 3′ match to the complement
+of the fixed RNA RT arm. The regional extension calculation reconstructs
+the complete custom Read 1 sequence if that intervening copy exists.
+The other primer contact, the occupied native duplex and the index-read
+cycle schedule remain unassigned.
 
 ## Lineage
 

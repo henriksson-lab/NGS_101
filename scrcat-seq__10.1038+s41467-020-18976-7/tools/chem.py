@@ -282,6 +282,7 @@ def protocol_graph():
     g.sequence(pool, SequencingPlan(
         library=TES_LIBRARY, primers=TES_PRIMERS,
         acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS,
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="Illumina X Ten PE150 (Methods); loaded primer identities and index acquisition are unassigned, "
                    "so standard Nextera primer landing is computed on the representative TES class in the pooled library."))
 

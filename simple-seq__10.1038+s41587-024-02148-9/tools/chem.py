@@ -404,16 +404,14 @@ if __name__=='__main__':selftest()
 PAGE_FILE='simple_seq.html'
 def render_page():
  from page import head,info,caveat,table
- from chemdraw import panel
- from protocol_views import assemble_page,WorkflowSection
+ from chemdraw import duplex_rows,panel,protocol_graph_panels,workflow_from_protocol_graph,workflow_panel
  from seqprimers import read_spec, read_spec_table
  from chemistry_validation import check_graph,Status
  g=protocol_graph();g.require_publishable()
- start='<div class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1><p>Measure 5mC and 5hmC from the same nucleus using combinatorial barcoding and sequential chemical recording.</p>'
- start+=info('Source: <a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, published online9February2024. Published Methods and original SupplementaryTable1 govern this page. The authors’ bench-protocol and GEO alternatives are not substituted.')
- start+=caveat('The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins and the bridge ligation. The selected bridge junction uses a compatible but unknown genomic end. The final PCR view shows the source primer-derived ends on a successful product class. Individual occupied genomic molecules, conversion fractions, complete PCR products and sequencing-primer landings remain open. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays.')
- start+='<p><a href="01_simple-seq.html">Research note and source differences</a></p>'
- start+=caveat('Published Methods print5Phos on barcoded Tn5 DNA, while the workbook barcode rows omit that modification. The model uses the explicit Methods5′P and retains the difference. Methods specify KAPA2GRobustHS,48wells and~2,000nuclei/sub-library; the authors’ separately dated bench protocol uses KAPAHiFi,96wells and5,000–10,000nuclei. These documents are not treated as equivalent versions. Historical GEO protocols give MGI150+8+150; the published layouts above govern this page, but individual deposited-run assignment remains unresolved. The source6ntP7index versus8index cycles and index-free Universal primer versus NovaSeqIndex2 are not silently repaired.')
+ start=('<main class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1>'
+        '<p><a href="01_simple-seq.html">Research notes</a></p>')
+ start+=info('<a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, '
+             'published Methods and Supplementary Table 1.')
  readout = '<h2>Sequencing readout</h2>'
  for label, r1, i7, i5, r2 in (('Published MGISEQ 2000', 200, 6, None, 100),
                                ('Published NovaSeq', 150, 8, 8, 150)):
@@ -424,7 +422,20 @@ def render_page():
   rows.append(read_spec('Read 2', r2, 'First 10 bases are the UMI', 'extract_then_include'))
   readout += f'<h3>{label}</h3>' + read_spec_table(
       rows, 'Published workflow settings. The exact run and sample assignment remain open.')
- readout += '<p>Three barcode components jointly identify cells. Their complete read positions remain open.</p>'
+ readout += info('The published processing uses Read 2 bases 1–10 as the UMI. Linkers locate the '
+                 'three cell-barcode windows at bases 11–15, 48–52 and 79–83. Their combined '
+                 'sequence identifies the cell.')
+ readout += info('The original strand carries the 5mC signal. The indicator-primed copy carries '
+                 'the 5hmC signal. The analysis uses the indicator bases to distinguish the two classes.')
+ readout += caveat('The ordered P7 primer contains a six-base index region. The NovaSeq schedule '
+                   'reports eight i7 cycles and eight i5 cycles, although the ordered universal primer '
+                   'has no assigned i5 region. The extra i7 cycles, i5 content and exact physical primer '
+                   'landings remain open.')
+ final = g.materials['library'].state
+ final_view = panel(duplex_rows(final, label='representative PCR product',
+                                unpaired=tuple(seg.name + "'" for seg in final if seg.is_role_token())),
+                    cls='long', caption='INFERRED — the successful product class carries the '
+                                        'source primer-derived ends. The converted core is unresolved.')
  details='<details><summary>Written preparation and local oligo references</summary><h2>Preparation</h2>'+table(('Stage','Published route'),(
  ('Barcode nuclei','Fix/isolate nuclei; load12barcoded Tn5stocks; tagment48wells (fourwells/barcode), pool, then perform two ligation-barcode rounds with blocking. Select~2,000nuclei per sublibrary.'),
  ('Tag genomic DNA','ProteinaseK lysis and cleanup; ExonucleaseI workup; denature and ligate the source5′-phosphorylated bridge with a randomN6 capture overhang and3′-amine-blocked partner.'),
@@ -435,6 +446,27 @@ def render_page():
  details+=table(('Component','Source ordering'),tuple(RAW_ORDERINGS.items()))
  claims=check_graph(g)
  details+='<h2>Validation scope</h2>'+table(('Molecular claim','Count'),tuple((x.value,str(sum(c.status==x for c in claims)))for x in Status))+'</details>'
- return assemble_page(g,[head('SIMPLE-seq — joint 5mC/5hmC preparation'),start,readout,
-                         '<h2>Library preparation</h2>', WorkflowSection('Reaction workflow'),
-                         details,'</div>'])
+ return '\n'.join((
+     head('SIMPLE-seq — joint 5mC/5hmC preparation'), start, readout, final_view,
+     '<h2>Join the last cell barcode and install the bridge</h2>',
+     info('The selected R01-bearing strand already has the tagmentation barcode. The published '
+          'Methods specify a 5′ phosphate on the barcoded Tn5 DNA. The workbook omits that modification. '
+          'The bridge drawing uses a compatible genomic end whose exact sequence remains open.'),
+     workflow_panel(workflow_from_protocol_graph(g, 'barcode2_product', stop_steps={'pool1'})),
+     workflow_panel(workflow_from_protocol_graph(g, 'bridge_ligate_product', stop_steps={'denature2'})),
+     '<h2>Record the two modification signals and amplify the library</h2>',
+     workflow_panel(workflow_from_protocol_graph(g, 'record_hmc_product',
+                                                stop_steps={'label_hmc'})),
+     info('After indicator extension, TET oxidation and pic-borane treatment record the original-strand '
+          '5mC signal. The indicator-derived copy remains physically distinct at this stage.'),
+     workflow_panel(workflow_from_protocol_graph(g, 'index_pcr_product',
+                                                stop_steps={'tet_clean'})),
+     '<details><summary>Full barcode preparation, conversion and other material outcomes</summary>',
+     protocol_graph_panels(g, collapse_precursors=True), '</details>',
+     '<details><summary>Protocol revisions and archived sequencing scope</summary>',
+     info('The published Methods use KAPA2G Robust HS, 48 wells and about 2,000 nuclei per sublibrary. '
+          'The separately dated bench protocol uses KAPA HiFi, 96 wells and 5,000–10,000 nuclei. '
+          'GEO protocols describe an MGI 150/8/150 schedule. The published layouts govern '
+          'this page, and the per-sample deposited-run assignments remain unresolved.'),
+     '</details>', details, '</main>',
+ ))

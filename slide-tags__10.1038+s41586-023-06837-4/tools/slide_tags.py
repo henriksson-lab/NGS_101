@@ -283,11 +283,14 @@ def protocol_graph():
   freed_sc=Scene();freed_sc.strand("tag",_tag_parts(design),label="released tags; cleavage-terminalchemistry unassigned")
   freed=g.product(design+"_freed","photoreleased spatialoligos",MaterialKind.MOLECULAR,state=freed_sc)
   remnant=g.product(design+"_array_remnant","post-cleavage bead/tether remnant",MaterialKind.MOLECULAR)
-  g.react(design+"_photocleave","Photorelease "+design+" tags and diffuse into tissue",StepKind.CHEMICAL_CONVERSION,((array,InputRole.TEMPLATE),(uv,InputRole.CONDITION)),(freed,remnant))
+  g.react(design+"_photocleave", "Light releases spatial barcodes from the array",
+          StepKind.CHEMICAL_CONVERSION, ((array, InputRole.TEMPLATE), (uv, InputRole.CONDITION)),
+          (freed, remnant))
   g.mark_terminal(Terminal(remnant.id,Disposition.UNRESOLVED,"Arrayremnant not recovered as nuclear library substrate; disposal notassigned."))
   tissue=tissues[design]
   tagged=g.product(design+"_tagged","tagged tissue/nuclear mixture including possible free spatialtags",MaterialKind.MOLECULAR,state=mixed(design,"initial"))
-  g.react(design+"_transfer","Transfer local spatialtags into tissue nuclei",StepKind.BINDING,((tissue,InputRole.TEMPLATE),(freed,InputRole.ANALYTE)),(tagged,))
+  g.react(design+"_transfer", "Local spatial tags enter tissue nuclei", StepKind.BINDING,
+          ((tissue, InputRole.TEMPLATE), (freed, InputRole.STRUCTURAL)), (tagged,))
   tube_a=g.product(design+"_tube_a","Tagged nuclear suspension in first recovery tube",
                    MaterialKind.MOLECULAR,state=tagged.state)
   tube_b=g.product(design+"_tube_b","Tagged nuclear suspension in second recovery tube",
@@ -320,7 +323,10 @@ def protocol_graph():
   feature=g.input(design+"_feature_bead","historicalCG317RevC featurebead scaffold reference",MaterialKind.OLIGO,state=GEM_FEATURE_PRIMER)
   rt=g.input(design+"_rt","native3′GEM RT/extension mix; identities unassigned",MaterialKind.CATALYST)
   copied=g.product(design+"_rt_mixture","mixedss nuclearcDNA/spatialcopy reaction",MaterialKind.MOLECULAR,state=mixed(design,"rt"))
-  g.react(design+"_rt_capture","Capture RNA andspatialtags in mixed3′RT reaction",StepKind.REVERSE_TRANSCRIPTION,((gem,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(feature,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(copied,))
+  g.react(design+"_rt_capture", "RNA and spatial-tag copies acquire the droplet barcode",
+          StepKind.REVERSE_TRANSCRIPTION,
+          ((gem, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+           (feature, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (copied,))
   broken = _clean(g, design+"_gem_break", copied,
                   "CG000317 Rev C §2.1: break GEMs with Recovery Agent and remove the oil phase")
   recovered = _clean(g, design+"_gem_recovery", broken,
@@ -329,7 +335,9 @@ def protocol_graph():
   spri=g.input(design+"_spri","source3′SPRI separation at§2.3; native ratio unassigned",MaterialKind.SELECTION)
   cdna=g.product(design+"_cdna_fraction","retained cDNA-size fraction; class-specific purity unassigned",MaterialKind.MOLECULAR,state=amplified.state)
   short=g.product(design+"_tag_supernatant","retained short spatialcopy-containing SPRIsupernatant§2.3",MaterialKind.MOLECULAR,state=amplified.state)
-  g.react(design+"_spri_split","Physically retain cDNA fraction andspatialtag supernatant",StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(cdna,short),changes_molecule=False)
+  g.react(design+"_spri_split", "Long cDNA and short spatial tags enter distinct retained fractions",
+          StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+          (cdna, short), changes_molecule=False)
   prefix = design+"_gex"
   end_prep = g.input(prefix+"_end_prep_mix", "CG000317 Rev C §3.1 Fragmentation Mix",
                      MaterialKind.CATALYST)
@@ -365,7 +373,8 @@ def protocol_graph():
   else:
    f=g.input("tags_tag_forward","nativeCG317CSPindexPCRprimerA; memberunassigned",MaterialKind.OLIGO)
    r=g.input("tags_tag_reverse","nativeCG317CSPindexPCRprimerB; memberunassigned",MaterialKind.OLIGO)
-   product=_pcr(g,"tags_tag_pcr",short,TAG,"TAGS spatialCSPindexPCR:7cycles5.5mmpuck /9cycles3mmpuck",f,r)
+   product=_pcr(g,"tags_tag_pcr",short,TAG,
+                "PCR adds sample indexes to the TAGS spatial library",f,r)
    _library(g,"tags_tag_library",product,TAG,TAG_P)
  # Multiome nativeCG338RevF order is positively read, includingmixedpreamp fractionation.
  transposition_source = "CG000338 Rev F, §1.1 Prepare Transposition Mix"

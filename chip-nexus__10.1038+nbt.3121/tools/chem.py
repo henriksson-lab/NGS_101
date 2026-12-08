@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, panel, protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, panel, protocol_graph_panels
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -402,21 +402,36 @@ def render_page():
     plan = graph.sequencing["library"]
     return '\n'.join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', '<h1>ChIP-nexus</h1>',
-        '<p><a href="https://doi.org/10.1038/nbt.3121">He et al. (2015)</a> · '
-        '<a href="01_chemistry.html">Research notes</a></p>',
-        '<p>Part C of the published December 2014 protocol starts with bead-bound ChIP '
-        'chromatin. This page follows one selected library strand through exonuclease '
-        'treatment, circularization, BamHI reopening, and amplification.</p>',
-        caveat('INFERRED: the retained dA and selected first-copy register are derived '
-               'from the printed oligos. The B01 index is a table example. Native genomic '
-               'bases and alternative product classes remain variable.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>On the selected construct, Read 1 traverses the five-base UMI and four-base '
-        'fixed barcode before reaching the inferred Lambda stop base at cycle 10.</p>',
+        '<p><a href="https://doi.org/10.1038/nbt.3121">He et al. (2015)</a>, '
+        'published detailed protocol, December 2014, Parts C–E.</p>',
+        '<p class="research-notes"><a href="01_chemistry.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The published HiSeq run has one 50-cycle biological read. Read 1 starts '
+        'with the five-base UMI and fixed CTGA barcode. Its genomic sequence begins '
+        'at the inferred lambda exonuclease stop at cycle 10 on the selected molecule. '
+        'The stop position reports the protein-protected boundary.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, collapse_precursors=True),
+        panel(duplex_rows(plan.library, label="gel-selected library",
+                          unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())),
+              caption="INFERRED — representative B01 library. The UMI precedes CTGA "
+                      "in Read 1. B01 is a published index example with no sample assignment."),
+        caveat('The retained genomic-side dA and first-copy register are inferred from the '
+               'printed oligos. Actual genomic ends and physical index acquisition remain open.'),
+        '<h2>From the on-bead genomic duplex to the gel-selected library</h2>',
+        '<p>The Nexus adapter joins a dA-tailed end and its 5′ extension is copied. '
+        'Exonuclease treatment defines the protected genomic boundary. The recovered '
+        'strand closes into a circle, and a cut oligo restores the local BamHI site for '
+        'reopening. PCR completes the library ends before gel selection.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("a_tail_product", "wash_repair_kept"),
+            ("ligated", "wash_tail_kept"),
+            ("fill_product", "wash_ligate_kept"),
+            ("lambda_product", "wash_trim_kept"),
+            ("recj_product", "wash_lambda_kept"),
+            ("bamhi_product", "circle_input"),
+            ("gel_kept", "postcut_resuspend_product"),
+        )),
         '<details><summary>Primer placement and precursor detail</summary>',
         '<h2>Primer binding after BamHI reopening</h2>',
         panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),

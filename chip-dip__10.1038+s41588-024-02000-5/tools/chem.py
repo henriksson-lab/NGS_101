@@ -379,42 +379,58 @@ def protocol_graph():
 def render_page():
     import seqprimers as sp
     from page import head, info
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from protocol_views import assemble_page, PlanLimitationSection, WorkflowSection
+    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from protocol_views import assemble_page, PlanLimitationSection
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing["joint_library"]
     return assemble_page(graph, [
         head('ChIP-DIP — multiplexed chromatin immunoprecipitation'),
         '<main class="wrap" data-protocol-complete="true"><h1>ChIP-DIP</h1>',
-        '<p>ChIP-DIP pools beads linked to different antibodies. Genomic DNA and '
-        'antibody-ID oligos on the same bead acquire matching split-pool barcodes '
-        'and enter the library as separate molecules.</p>',
+        '<p class="research-notes"><a href="01_chip-dip.html">Research notes</a></p>',
         info('Source: <a href="https://doi.org/10.1038/s41588-024-02000-5">Pérez-Goronzy et al. '
              '(2024)</a>, Methods and Supplementary Information. This view follows the '
              'equal-bead-pool preparation and its reported 100/200-cycle Illumina branch.'),
-        '<h2>Read layout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 distinguishes a genomic fragment from an antibody-ID molecule. '
+        'Genomic reads are deduplicated by alignment position. The reporter sequence '
+        'identifies the antibody and carries its own deduplication UMI. Read 2 gives the split-pool '
+        'barcode that links the two separate molecule classes from the same bead.</p>',
         sp.unresolved_read_content_table(
             None, plan.limitation, read_lengths=plan.read_lengths,
             acquired_roles=plan.acquired_roles, read_uses=plan.read_uses,
             declared_only=True),
         PlanLimitationSection('joint_library'),
+        panel(graph.materials["joint_library"].state.rows(),
+              caption="Regional readout of the two library molecules. Shared barcode "
+                      "membership links the reads. Exact primer footprints and study tag members remain open."),
+        '<h2>From the on-bead genomic duplex to the shared-barcode library</h2>',
+        '<p>On antibody beads, genomic ends are repaired and dA-tailed. A DPM tag '
+        'gives genomic DNA a ligatable handle for the same split-pool tags captured '
+        'by the antibody reporter. The recovered DNA classes enter one indexing '
+        'PCR and are size-selected together.</p>',
+        AnnotationSlot.INTRO,
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("end_repair_product", "ip_washes_kept"),
+            ("da_tail_product", "repair_stop_kept"),
+            ("split_pool_product", "tail_stop_kept"),
+            ("pcr_product", "dna_isolate_kept"),
+            ("library_gel_eluate", "library_clean_kept"),
+        )),
         '<details><summary>Column workup</summary>',
         info('The Zymo-Spin workup uses the D4014 vendor guide for the column wash. '
              'The study specifies six volumes of binding buffer and a 21 µL water eluate. '
              'The study wash settings and recovery of individual DNA species remain open.'),
         '</details>',
-        AnnotationSlot.INTRO,
         '<details><summary>Ordered antibody-ID oligo</summary>',
         AnnotationSlot.BEFORE_WORKFLOW, '</details>',
-        WorkflowSection('Antibody bead preparation, immunoprecipitation and library construction'),
         '<details><summary>Oligo load on a representative bead well</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'oligo_qc_result', stop_steps={'oligo_qc'})),
         '</details>',
         '<details><summary>Conditional contacts and library reference</summary>',
         AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING, '</details>',
-        '<p><a href="01_chip-dip.html">Research notes and source scope</a></p></main>',
+        '</main>',
     ])
 
 

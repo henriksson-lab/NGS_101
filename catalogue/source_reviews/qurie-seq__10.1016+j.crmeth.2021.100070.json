@@ -64,6 +64,14 @@
         "locations": "QuRIE published PDF lines 84\u201392; published RAID PMC6365588 Results lines 122\u2013126",
         "finding": "The defining Introduction cites RAID as earlier plate-based intracellular measurement. RAID Results identify a modified plate SORT-seq/CEL-Seq2 readout, while the defining QuRIE Methods explicitly use droplet inDrop adaptations. The citation supplies background and does not establish a delegated native QuRIE library stock or material."
       }
+    },
+    {
+      "id": "matched_bjab_geo_readout",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162461/soft/GSE162461_family.soft.gz",
+      "inspection_scope": "Original GEO family file, matched BJAB 0-minute RNA GSM4952447 and reporter GSM4952455 sample titles and processing fields. Documents transcript or tag read content in Read 1 and two barcode parts, adapter and UMI in Read 2."
     }
   ],
   "bounded_checks": [
@@ -146,6 +154,20 @@
       "deferred": [
         "Cycle lengths, occupied primer contacts and exact library structures"
       ]
+    },
+    {
+      "round": "checkpoint-13880",
+      "reviewer": "checkpoint-13880-root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native BJAB readout, source-defined local PE2 arm and assembled first reading.",
+      "locations": "GSE162461 GEO family metadata sample blocks GSM4952447/SRX9615573 and GSM4952455/SRX9615581. Published STAR Methods library preparation/FASTQ processing and Table S3, printed p. 13.",
+      "findings": "The paired file descriptions distinguish transcript or tag Read 1 from 51-base barcode/UMI Read 2. Reporter Read 1 is described as 35 bases and processed to an 8-base tag. The printed PE2 extends across a hypothetical complementary copy of the fixed RNA-branch RT arm and retains the complete custom Read 1 tract in that regional calculation. The occupied native duplex remains open.",
+      "deferred": [
+        "Reporter primer orders and exact tag coordinates, native library geometries, index acquisition and instrument cycle counts. No public sequence reads analyzed."
+      ],
+      "oligo_scraper": "Re-ran bundle oligo scraper and verified the PE2, PE2-N6 arm and custom Read 1 orders at published Table S3.",
+      "verification": "Native suite with both matched metadata cases, regional PE2 product invariant, publication check, visible sequence and pairing passed."
     }
   ],
   "linked_information": {

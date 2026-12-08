@@ -7786,3 +7786,22 @@ shared preparation through molecular separation and show the retained
 branches with a meaningful endpoint. Fold the bench procedure and QC.
 The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13860.tsv)
 records the ten pages and their remaining limits.
+
+### Checkpoint 13880 review long routes after the readout
+
+Prioritize pages that still expose long bench or QC routes after an
+early readout. Open a retained reaction only when it explains a
+molecular change relevant to the readout. For QuRIE-seq, show where
+the shared bead-primer supply copies mRNA and tagged antibodies, then
+identify how library selection and finishing differ by branch. Keep
+the original reporter procedure and full graph available in disclosures.
+
+Check published read assignments against the matched sample metadata.
+QuRIE-seq GEO describes separate biological and identifier reads for
+both libraries. Preserve the distinction between the reported archive
+read length, the processed tag and the original cycle mask. Where a
+printed oligo supports a local extension, verify the sequence
+continuity and label the unobserved precursor as conditional.
+
+The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13880.tsv)
+records the ten pages and their remaining limits.

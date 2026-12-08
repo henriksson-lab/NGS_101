@@ -4,6 +4,7 @@ import sys
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import slide_tags as M
 from checks import Check
+from protocol_graph import InputRole
 
 
 def ancestors(graph, material_id):
@@ -32,6 +33,10 @@ c("Multiome ATAC follows tagmentation","multi_transpose" in ancestors(g,"multi_a
 c("3′spatialtagPCR follows actual cDNA/SPRI stages",{"tags_cdna_pcr","tags_spri_split"}.issubset(ancestors(g,"tags_tag_library")),True)
 c("Multiome spatialtagPCR follows mixed preamp/SPRI without GEXindexPCR",("multi_preamp_spri" in ancestors(g,"multi_tag_library"),"multi_gex_index_pcr" in ancestors(g,"multi_tag_library")),(True,False))
 for design in ("tags", "slac", "multi"):
+    transfer = g.steps[design+"_transfer"]
+    c(design+" released puck oligo contributes to the library preparation",
+      [port.role for port in transfer.inputs if port.material == design+"_freed"],
+      [InputRole.STRUCTURAL])
     ligation = g.steps[design+"_gex_ligate"]
     c(design+" GEX ligation uses checked cohesive geometry", ligation.geometry.kind, "cohesive")
     c(design+" GEX indexing inherits the ligated precursor",

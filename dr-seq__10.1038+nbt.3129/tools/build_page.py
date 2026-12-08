@@ -9,10 +9,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "dr-seq.html"
 
@@ -38,17 +38,33 @@ def render() -> str:
             info(intro),
         ))
     return assemble_page(graph, (
-        head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{M.TITLE}</h1>', info(M.SOURCE), info(M.SUMMARY),
+        head(M.TITLE), '<main class="wrap" data-protocol-complete="true">',
+        f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        f'<div class="caveat">{M.CAVEAT}</div>', AnnotationSlot.INTRO,
-        '<p>The published P3 and P2 orders differ. The model retains both as printed.</p>',
         '<h2>Sequencing readout</h2>', *readouts,
-        '<h2>Library preparation</h2>', WorkflowSection('DR-seq library preparation'),
-        '<details><summary>Full oligo orders and supporting molecular views</summary>',
-        '<seq>', *oligo_rows(M.oligos()), '</seq>',
-        AnnotationSlot.AFTER_WORKFLOW, *references, '</details></div>',
-    ))
+        info("The transcriptome product retains the 8-base Ad-1x cell barcode. Exact native "
+             "read allocation for that barcode remains unassigned."),
+        panel(M.arna_rows(), cls="long",
+              caption="Barcoded antisense RNA intermediate, before the final sequencing adapters."),
+        '<h2>Co-amplify genomic DNA and transcript-derived cDNA before splitting</h2>',
+        info("The main text gives eight random bases in Ad-2. The supplement specifies "
+             "a terminal GGG or TTT. The modeled variable region retains eight positions."),
+        workflow_panel(workflow_from_protocol_graph(graph, "dna_branch"), cls="long"),
+        '<h2>Recover DNA from the depletion step and index the genome library</h2>',
+        info("The biotinylated P3 and P2 orders differ as printed. The genome route retains "
+             "the saved supernatant and bead washes after magnetic depletion."),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "dna_library", stop_steps={"pool_depletion_liquids"}), cls="long"),
+        '<details><summary>Independent CEL-Seq-derived transcriptome finishing</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "rna_library", stop_steps={"split"}), cls="long"), '</details>',
+        '<details><summary>Full shared preparation, branch workups and other material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Final library regions, oligo orders and source evidence</summary>',
+        info(M.CAVEAT), '<seq>', *oligo_rows(M.oligos()), '</seq>',
+        AnnotationSlot.INTRO, AnnotationSlot.AFTER_WORKFLOW, *references, '</details>',
+        '</main>',
+    ), collapse_detail_views=True)
 
 
 if __name__ == "__main__":

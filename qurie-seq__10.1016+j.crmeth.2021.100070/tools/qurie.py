@@ -3,15 +3,17 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct, Scene, Segment, feature, protocol_graph_panels
-from pcr import PCRGeometry
+from chemdraw import (Construct, Scene, Segment, feature, protocol_graph_panels, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     SequencingPlan, Terminal, Disposition, SourceDiscrepancy, SourceClaim, AnnotationSlot)
-from protocol_views import render_annotations
 from page import head, info
 
 PAGE_FILE='qurie.html'
 SOURCE='https://doi.org/10.1016/j.crmeth.2021.100070; published STAR Methods and Supplementary Table S3'
+RNA_GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4952447'
+PROTEIN_GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4952455'
 PE2_N6_AS_WRITTEN=il.PE_READ2_ARM+'NNNNN'
 PE2_N6_ARM = Segment('PE2-N6 arm', il.PE_READ2_ARM)
 PE2=il.P5+il.PE_READ2_PRIMER[1:23]
@@ -42,6 +44,18 @@ def rna_rt_product():
         Segment('copied IVT RNA', '[cDNA insert]', placeholder=True),
     ], label='RNA-branch cDNA with source-defined PE2-N6 arm')
     return view
+
+
+def rna_pe2_reference():
+    """Local primer contact if the fixed RNA-branch RT arm has been copied."""
+    template = Construct([Segment('Complement of the fixed RNA-branch RT arm',
+                                  revcomp(PE2_N6_ARM.top), inferred=True)])
+    primer = Construct([Segment('PE2 PCR primer', PE2)], name='Published PE2 PCR primer')
+    extension = PrimerExtension(template, primer, 18,
+                               'Conditional PE2 footprint on the complement of the printed RT arm.')
+    if not extension.product().top().endswith(CUSTOM_READ1):
+        raise ValueError('The regional PE2 product must retain the printed custom Read 1 tract.')
+    return extension
 
 
 def bead_primer_parts():
@@ -276,20 +290,20 @@ def protocol_graph():
                          K.OLIGO, state=primer_state)
     photo_material = g.product('photoreleased_material', 'Co-present droplet cell and bead material',
                                K.MOLECULAR)
-    g.react('release_primers', 'Photorelease bead primers within droplets',
+    g.react('release_primers', 'Light releases bead primers within each droplet',
             S.CHEMICAL_CONVERSION, ((reduced, R.TEMPLATE), (uv, R.CONDITION)),
             (primers, photo_material), source=barcoding_source)
     primed = g.product('barcode_primed_mix', 'Droplet material with selected primed RNA and DNA '
                        'templates; regional views shown', K.MOLECULAR, state=barcode_views())
     carried_primer = g.product('barcode_carried_primer', 'Same bead primers carried through annealing',
                                K.OLIGO, state=primers.state)
-    g.react('anneal_barcode_primers', 'Pair released bead primers with mRNA and antibody tags',
+    g.react('anneal_barcode_primers', 'Released bead primers pair with mRNA and antibody tags',
             S.HYBRIDIZATION, ((photo_material, R.TEMPLATE), (primers, R.STRUCTURAL)),
             (primed, carried_primer), source=barcoding_source)
     copied = g.product('barcoded_mix', 'Barcoded RNA-derived cDNA and antibody-tag DNA copies '
                        'in the same droplet preparation', K.MOLECULAR,
                        state=barcode_views(copied=True))
-    g.react('barcode', 'Extend the bead primers on the primed RNA and DNA templates',
+    g.react('barcode', 'Bead-primer extension copies the RNA and DNA tags',
             S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (carried_primer, R.STRUCTURAL),
                                        (rt, R.CATALYST), (rnaseout, R.CATALYST),
                                        (rt_buffer, R.CONDITION)), (copied,), source=barcoding_source)
@@ -362,7 +376,7 @@ def protocol_graph():
             changes_molecule=False, source=preheat_source)
     rna_cdna=g.product('rna_cdna','Random-primed cDNA from amplified RNA',K.MOLECULAR,
                        state=rna_rt_product())
-    g.react('rna_rt','INFERRED random-tract length — RNA-branch RT retains the PE2-N6 arm',S.REVERSE_TRANSCRIPTION,
+    g.react('rna_rt','INFERRED — the fixed PE2 arm precedes the random tract and copied cDNA',S.REVERSE_TRANSCRIPTION,
         ((rna_priming,R.TEMPLATE),(rna_heated_primer,R.STRUCTURAL),(prime,R.CATALYST),(rna_heated_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(rna_cdna,))
     rna_rt_clean=_cleanup(g,'rna_rt_cleanup',rna_cdna,'1.2× AMPure XP')
     rna_contribution=_branch_finish(g,'rna',rna_rt_clean,p1,p2)
@@ -411,11 +425,11 @@ def protocol_graph():
     g.react('select_loading','Select joint sequencing loading aliquot',S.SPLIT,((pooled,R.TEMPLATE),),(loading,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Sequencing does not imply consumption of the entire library pool.'))
     g.sequence(loading, SequencingPlan(
-        acquisition='unspecified',
+        acquired_roles=('Read 1', 'Read 2'),
         limitation='Qualified RNA and protein libraries were sequenced together on a NextSeq 500. '
-                   'Table S3 lists custom Read 1, index and Read 2 primers. Demultiplexing produced '
-                   'separate RNA and protein FASTQ files. Exact cycle counts, library strands and '
-                   'run-primer landing remain unassigned.'))
+                   'GSE162461 reports biological Read 1 and identifier Read 2 files for both '
+                   'branches. Table S3 lists a custom index primer. Instrument cycles, '
+                   'index acquisition and exact native primer sites remain open.'))
     g.declare_reviewed_scope((
         'reduce_conditions','fix_conditions','fix_reagent_components','blocking_supply','cell_suspension_supply','resuspend_cells','singlet_gate','sort_singlets','optiprep','prepare_cells','droplet_oil','partition','superscript_components','rna_ivt_reagent_components','protein_ivt_reagent_components','primescript_enzyme','primescript_nt','primescript_buffer','primescript_rnaseout','rna_sss_buffer','blocking_supply_components','cell_suspension_supply_components',
         'rna_qc_split','rna_final_qc','rna_select_pool','rna_library_remainder',
@@ -450,16 +464,20 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    from protocol_views import assemble_page, WorkflowSection, OligoSection, OligoEntry
+    from chemdraw import panel
+    from protocol_views import assemble_page, OligoSection, OligoEntry
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['loading_aliquot']
+    reference = rna_pe2_reference()
     readout = read_spec_table((
-        read_spec('Read 1', 'unassigned', 'Custom primer listed; read content unassigned', 'undetermined'),
-        read_spec('Index 1 (i7)', 'unassigned', 'PE1 sample index; member unassigned', 'demultiplex'),
-        read_spec('Read 2', 'unassigned', 'Custom primer listed; read content unassigned', 'undetermined'),
-    ), plan.limitation)
+        read_spec('Read 1', 'unassigned', 'Transcript sequence in the RNA library. '
+                  'Antibody tag in the reporter library (35 bases reported in GEO).', 'include'),
+        read_spec('Index 1 (i7)', 'unassigned', 'PE1 library index; separate index acquisition is open', 'undetermined'),
+        read_spec('Read 2', 'unassigned', 'Two cell barcode parts with an intervening adapter '
+                  'and a UMI (51 bases reported in GEO).', 'extract'),
+    ), 'Read file descriptions for the matching 0-minute BJAB RNA and reporter samples.')
     return assemble_page(graph, [
         head('QuRIE-seq — intracellular protein and RNA'),
         '<div class="wrap" data-protocol-complete="true"><h1>QuRIE-seq</h1>',
@@ -471,13 +489,40 @@ def render_page():
              'Local repeat contacts are inferred. Full reporter, bead and library '
              'strand sequences and native occupancy remain unassigned.'),
         '<p><a href="01_qurie_seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>', readout,
+        info(plan.limitation + f' <a href="{RNA_GEO}">RNA sample</a> · '
+             f'<a href="{PROTEIN_GEO}">Reporter sample</a>'),
+        '<p>The reporter metadata describes random and Nextera-derived sequence with the '
+        'barcode in Read 1. Its processing entry describes an 8-base sequence retained for '
+        'counting. The exact raw-read barcode coordinates remain open.</p>',
+        '<h2>Shared droplet barcoding and separate library branches</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'barcoded_mix', stop_steps={'reduce'}),
+            caption='The same bead-primer supply copies mRNA and antibody-tag DNA'),
+        '<p>Size selection retains the long RNA-derived fraction on beads and the short '
+        'antibody-tag fraction in the supernatant. Both branches use T7 amplification '
+        'and go into separate reverse transcription and PCR. Their selected libraries '
+        'join for sequencing as separate molecules.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'rna_cdna', stop_steps={'rna_preheat_rt'}),
+            caption='The retained RNA-library cDNA region'),
         AnnotationSlot.BEFORE_WORKFLOW,
+        '<details><summary>Reporter library from the short DNA-tag fraction</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'protein_library', stop_steps={'fractionate'})),
         '<p>The protein-IVT Methods call the supply dNTPs but list ATP, CTP, GTP '
         'and UTP. The model uses the listed ribonucleotides. The printed 10 nM '
         'per dNTP in the RT description remains unresolved.</p>',
-        '<h2>Sequencing readout</h2>', readout,
-        '<h2>Library preparation</h2>', WorkflowSection('RNA and protein library preparation'),
-        '<details><summary>Full primer orders and branch procedure</summary>',
+        '</details>',
+        '<details><summary>Full droplet preparation, library branches and QC</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Conditional PE2 contact in the RNA library</summary>',
+        panel(reference.rows(), caption='INFERRED — PE2 matches a local copy of the fixed RT arm'),
+        '<p>The 3′ end of PE2 matches an 18-base interval if the RT arm is copied. '
+        'Extension across the remaining arm would preserve the custom Read 1 interval. '
+        'The other PCR contact and the native duplex remain unassigned.</p>',
+        '</details>',
+        '<details><summary>Printed primer orders and branch notes</summary>',
         OligoSection('Printed primer orders', (
             OligoEntry('PE1 index pattern', tuple(pe1())),
             OligoEntry('PE2', (Segment('PE2', PE2),)),
@@ -496,6 +541,7 @@ def render_page():
 
 
 def selftest():
+    import gzip
     from checks import Check
     c=Check();g=protocol_graph()
     c('Both source library contributions reach a joint sequencing pool',len(g.sequencing),1)
@@ -510,6 +556,19 @@ def selftest():
         row=f.read_text().split('PE2-N6',1)[1].split('PE1',1)[0]
         c('Source PE2-N6 arm and printed five-N line',il.PE_READ2_ARM in row and 'NNNNN' in row.splitlines())
     else:c.skip('Published primer transcription','External supplement unavailable')
+    metadata = f.parent / 'GSE162461_family.soft.gz'
+    if metadata.exists():
+        with gzip.open(metadata, 'rt') as handle:
+            samples = {entry.splitlines()[0]: entry for entry in handle.read().split('^SAMPLE = ')[1:]}
+        for accession, suffix in (('GSM4952447', 'RNA'), ('GSM4952455', 'PROT')):
+            entry = samples[accession]
+            c(f'{accession} read-role statements on the matched 0-minute library',
+              (f'!Sample_title = BJABs 0 min aIg {suffix}' in entry,
+               'R1 biological read and R2 metadata read' in entry,
+               'R2 includes barcode1+adaptor+barcode2+UMI and it is 51 bp' in entry),
+              (True, True, True))
+    else:
+        c.skip('Matched BJAB read-role metadata', 'External GEO SOFT file unavailable')
     c('uncertain manufactured PE2-N6 tract defaults to inferred',list(random_primer())[-1].inferred,True)
     c('DTT reduction follows physical encapsulation',g._producer[g.steps['reduce'].inputs[0].material],'partition')
     c('protein backup cannot be pooled',g._consumers['protein_backup'],[])
