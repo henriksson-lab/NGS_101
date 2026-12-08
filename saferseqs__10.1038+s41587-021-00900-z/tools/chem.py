@@ -456,6 +456,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
             library=library_state if seq_primers else None, primers=seq_primers,
             acquired_roles=(("Read 1", "Index 1 (i7)", "Read 2") if prefix == "watson"
                             else ("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2")),
+            read_lengths={primer.role: 8 for primer in seq_primers
+                          if primer.role in ("Index 1 (i7)", "Index 2 (i5)")},
             read_uses=uses or {},
             unplaced_reads=((WATSON_I5_READ,) if prefix == "watson" and seq_primers else ()),
             limitation=(limitation + " " + WATSON_I5_LIMITATION if prefix == "watson"

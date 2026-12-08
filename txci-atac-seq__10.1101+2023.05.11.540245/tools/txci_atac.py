@@ -14,16 +14,14 @@ def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
     return Segment(name=name, top=top, tag=tag, **kw)
 
 
-def kit_boundary(name: str, top: str, tag: str | None = None, **kw) -> Segment:
-    """10x-kit sequence known here only through the secondary reconstruction."""
-    return seg(name, top, tag, inferred=True, **kw)
-
-
 TN5_BARCODE = "GAACCGCG"       # representative A1 well, Supplementary Table S5
 I7_OLIGO_INDEX = "TCGCCTTA"    # P7.S701, Supplementary Table S7
 SHORT_SBS = il.TRUSEQ_READ2[-18:]
 I7_FEATURE = feature("sample_i7", "sample_index", "whitelist", whitelist="published P7 index set")
 TN5_FEATURE = feature("cell_tn5", "cell_barcode", "combinatorial", group="cell_id", part="Tn5")
+GEL_BEAD_SOURCE = "10x CG000209 Rev D Appendix, Protocol Step 2.5, Gel Bead Oligo Primer PN-2000210"
+SI_PCR_SOURCE = "10x CG000209 Rev D Appendix, Protocol Step 4.1, SI-PCR Primer B PN-2000128"
+SI_PCR_FORWARD = "AATGATACGGCGACCACCGAGA"
 
 
 def tn5_a() -> list[Segment]:
@@ -51,10 +49,11 @@ def transposome_scene(which: str = "A") -> Scene:
 
 
 def bead_oligo() -> list[Segment]:
-    return [kit_boundary("P5", il.P5, "p5"),
-            kit_boundary("GEM barcode", "N" * 16, "cbc", placeholder=True,
-                         feature=feature("cell_gem", "cell_barcode", "whitelist", whitelist="10x ATAC whitelist", group="cell_id", part="GEM")),
-            kit_boundary("s5", nx.S5, "s5")]
+    return [seg("P5", il.P5, "p5"),
+            seg("GEM barcode", "N" * 16, "cbc", placeholder=True,
+                feature=feature("cell_gem", "cell_barcode", "whitelist",
+                                whitelist="10x ATAC whitelist", group="cell_id", part="GEM")),
+            seg("s5", nx.S5, "s5")]
 
 
 def p7_primer() -> list[Segment]:
@@ -159,7 +158,7 @@ SEQUENCING_NOTE = (
 def protocol_graph() -> ProtocolGraph:
     source="Defining source: https://doi.org/10.1186/s13059-023-03150-1"
     bench=source+"; authors' protocols.io dx.doi.org/10.17504/protocols.io.dm6gp3o68vzp/v1"
-    kit_source=source+" (stock 10x gel-bead oligo follows the marked secondary reconstruction)"
+    kit_source=source+"; cited 10x Chromium ATAC v1.1 user guide CG000209 Rev D"
     graph=ProtocolGraph("txci-ATAC-seq",authority=source)
     tn5_a_oligo=graph.input("tn5me_a","Tn5ME-A (Table S4)",MaterialKind.OLIGO,state=tuple(tn5_a()))
     tn5_b_oligo=graph.input("tn5me_b","Tn5ME-B, 96 barcoded versions (Tables S4/S5)",
@@ -255,32 +254,35 @@ def protocol_graph() -> ProtocolGraph:
                 (load, remainder), changes_molecule=False, source=bench)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "The article follows the selected 15 µL load."))
-    gems = graph.product("productive_gems", "GEMs containing pre-indexed nuclei and gel beads",
+    gems = graph.product("productive_gems", "GEMs containing the representative pre-indexed nuclei and beads",
                          MaterialKind.MOLECULAR)
-    excluded = graph.product("excluded_gems", "empty or multiplet GEMs", MaterialKind.WASTE)
+    other_gems = graph.product("other_gem_classes", "Other GEM classes co-carried in the emulsion",
+                               MaterialKind.MOLECULAR)
     graph.react("partition", "Partition the prepared nuclei load into Chromium GEMs (CG000209 Rev D step 2)",
-                StepKind.PARTITION, ((load, InputRole.TEMPLATE),), (gems, excluded))
-    graph.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
-        "Empty-GEM and multiplet barcodes are filtered in analysis. Their DNA remains a possible co-carried population."))
+                StepKind.PARTITION, ((load, InputRole.TEMPLATE),), (gems, other_gems),
+                reason="The collected emulsion includes empty GEMs and GEMs with multiple nuclei. "
+                       "The analysis uses both barcode levels to resolve cells sharing a GEM.")
     bead=graph.input("bead_oligo","P5-GEM-barcode-s5 gel-bead oligo",MaterialKind.OLIGO,
-                     state=tuple(bead_oligo()),inferred=True,source=kit_source)
+                     state=tuple(bead_oligo()),source=GEL_BEAD_SOURCE)
     short=graph.input("short_sbs","Short SBS B-end primer (Table S8)",MaterialKind.OLIGO,
                       state=tuple(short_sbs()))
     polymerase=graph.input("polymerase","GEM and library PCR polymerase",MaterialKind.CATALYST)
     filled = filled_ab_reference()
     filled_view = Scene.duplex(list(filled), label="INFERRED — representative A/B fragment after opening hold")
-    gem_filled = graph.product("gem_filled", "representative filled A/B class within GEM PCR",
+    gem_filled = graph.product("gem_filled", "GEM pool at the opening hold; representative filled A/B class",
                                MaterialKind.MOLECULAR,state=filled_view,chemical_state=filled,inferred=True)
-    graph.react("gem_gap_fill","INFERRED — fill the selected A/B gaps in the 72 °C 5-minute GEM hold",
-                StepKind.EXTENSION,((gems,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
-                (gem_filled,),source=bench)
+    graph.react("gem_gap_fill","INFERRED — fill the selected A/B fragment gaps",
+                StepKind.EXTENSION, ((gems, InputRole.TEMPLATE), (other_gems, InputRole.TEMPLATE),
+                                    (polymerase, InputRole.CATALYST)),
+                (gem_filled,), source=bench,
+                reason="The A/B duplex illustrates the selected class in the common "
+                       "reaction. Products of the other GEM classes remain unassigned.")
     gem_reference = filled_ab_reference(gem_barcoded=True)
     gem_view = Scene.duplex(list(gem_reference),label="INFERRED — GEM-barcoded class before sample-index PCR")
     barcoded=graph.product("gem_barcoded","GEM-barcoded A/B tagmentation products",
                            MaterialKind.MOLECULAR,state=gem_view,chemical_state=gem_reference,
                            inferred=True,source=kit_source)
-    graph.react("gem_pcr","Copy the GEM barcode and amplify A/B fragments in droplets "
-                "(after the opening hold; 98 °C 30 s; 8 × 98 °C 10 s / 59 °C 30 s / 72 °C 1 min)",
+    graph.react("gem_pcr","Add the GEM barcode to A/B fragments by droplet PCR",
                 StepKind.PCR,
                 ((gem_filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (short,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(barcoded,),
@@ -300,16 +302,16 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False,source=kit_source)
     graph.discard(gem_waste,"removed by the kit's post-GEM cleanup")
     primer_b = graph.input("sample_index_primer_b", "SI-PCR Primer B in the 10x sample-index PCR",
-                           MaterialKind.OLIGO, inferred=True,
-                           source="Methods: inherits CG000209 Rev D Step 4.1, with only the i7 substitution")
+                           MaterialKind.OLIGO,
+                           state=Construct([seg("Partial P5", SI_PCR_FORWARD, "p5")]),
+                           source=SI_PCR_SOURCE + "; published Methods replace only the index primer")
     graph.declare_reviewed_scope((primer_b.id,), bench)
     p7=graph.input("p7_primer","published indexed P7.S701 primer (2.5 µL 25 µM)",MaterialKind.OLIGO,
                    state=tuple(p7_primer()))
     final=final_library()
     amplified=graph.product("amplified_library","sample-indexed library before size selection",
                             MaterialKind.MOLECULAR,state=final,inferred=True,source=kit_source)
-    graph.react("library_pcr","Add the lane index and complete flow-cell ends "
-                "(98 °C 45 s; 5 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s; 72 °C 1 min)",StepKind.PCR,
+    graph.react("library_pcr","Add the sample index and complete the flow-cell ends",StepKind.PCR,
                 ((cleaned,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.single_contact(
@@ -321,9 +323,15 @@ def protocol_graph() -> ProtocolGraph:
                 source=bench)
     graph.annotate(DetailView("gem_pcr","Short SBS contact in the A/B precursor",
         "The printed Short SBS anneals to its filled B-end complement.",state=b_side_landing(filled,short_sbs(),"Short SBS")))
-    graph.annotate(DetailView("library_pcr","P7.S701 contact before sample indexing",
-        "The printed P7.S701 has a paired 3′ arm and a free 5′ tail here.",
-        state=b_side_landing(gem_reference,p7_primer(),"P7.S701")))
+    reference_contacts = PCRGeometry.exact(
+        gem_reference, PCRPrimer("SI-PCR Primer B", SI_PCR_FORWARD),
+        PCRPrimer("P7.S701", Construct(p7_primer()).top(), len(SHORT_SBS)),
+        statement="The Rev D forward primer and published P7.S701 fit the inferred "
+                  "A/B duplex. The production precursor's complete structure and "
+                  "its primer occupancy remain unassigned.",
+    )
+    graph.annotate(DetailView("library_pcr","INFERRED — index PCR contacts on the A/B reference",
+        reference_contacts.statement, state=reference_contacts))
     size_source = ("Published txci-ATAC-seq Methods, 10× library generation; "
                    "10x CG000209 Rev D §4.2, p. 38")
     spri=graph.input("size_selection", "SPRIselect for the two successive additions",

@@ -231,6 +231,7 @@ s3-atac__10.1038+s41587-021-00962-z	protocolsio:10.17504/protocols.io.bd6wi9fe	s
 s3-wgs__10.1038+s41587-021-00962-z	protocolsio:10.17504/protocols.io.beb3jaqn	s3 protocols.io protocol	cited by the paper
 s3-wgs__10.1038+s41587-021-00962-z	protocolsio:10.17504/protocols.io.beb4jaqw	s3 protocols.io protocol	cited by the paper
 txci-atac-seq__10.1101+2023.05.11.540245	https://www.protocols.io/view/ten-10-x-compatible-combinatorial-indexing-atac-se-c3urynv6	txci-ATAC-seq protocols.io protocol	bench protocol
+txci-atac-seq__10.1101+2023.05.11.540245	https://assets.ctfassets.net/an68im79xiti/7L2MU4QSWfrEgd2h13Efac/d5326fcdc6363aa04e4fdf11b2a1f2f8/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf	10x CG000209 Rev D Chromium Next GEM Single Cell ATAC v1.1 original	Exact guide cited for TXCI GEM barcoding, sample-index PCR and double-sided size selection.
 hydrop-atac__10.7554+eLife.73971	https://www.protocols.io/view/hydrop-atac-v1-0-bxsbpnan	HyDrop-ATAC v1.0 protocols.io protocol	bulk PCR cycle number
 hydrop-atac__10.7554+eLife.73971	protocolsio:10.17504/protocols.io.b4cyqsxw	HyDrop bead synthesis protocols.io protocol	bead oligo synthesis
 hydrop-rna__10.7554+eLife.73971	protocolsio:10.17504/protocols.io.b4cyqsxw	HyDrop bead synthesis protocols.io protocol	bead oligo synthesis
@@ -2493,3 +2494,4 @@ micro-c__10.1016+j.cell.2015.05.048	https://support-docs.illumina.com/SHARE/Adap
 umi-4c__10.1038+nmeth.3922	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2037356&targ=self&form=text&view=full	Defining UMI-4C study sample GSM2037356	GSE76763 G1_165kb DND41 sample SOFT extraction protocol and platform; metadata only.
 find-seq__10.1038+s41596-024-01021-y	https://escholarship.org/content/qt1g5914gs/qt1g5914gs.pdf	Clark et al. 2023 cited primary scFIND-seq author manuscript	Native astrocyte readout and analysis for the original scFIND-seq example.
 strt-c1__10.1038+nmeth.2772	https://linnarssonlab.org/pdf/Nature%20Methods%202013.pdf	Author-lab copy of the published STRT-C1 paper	Online Methods verifies native single-strand preparation, comparison and read acquisition.
+maester__10.1038+s41587-022-01210-8	pdf:https://duncanmorgan.github.io/files/s41587-022-01210-8.pdf	Typeset 2022 Nature Biotechnology MAESTER article	Reprint includes the final 10x 3′ v3 Methods, read processing and reporting summary.

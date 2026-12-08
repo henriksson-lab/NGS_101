@@ -606,46 +606,53 @@ def render_page():
     workflow = Workflow(MolecularState('Recovered polyadenylated RNA',
                                        tuple(graph.materials['poly_a_precipitate_kept'].state.rows())),
                         track_graph=False)
-    for material, title in (
-        ('ligated', 'The biotinylated adapter attaches through its splint'),
-        ('tail_hybrid', 'Tagged RNA is retained and its poly(A) tail copied'),
-        ('released', 'RNase H releases RNA with a terminal A'),
-        ('second_ligated', 'The released RNA gains a 3′ DNA adapter'),
-        ('finishing_five_prime_product', 'The phosphorylated RNA gains a 5′ RNA adapter'),
-        ('finishing_rt_product', 'INFERRED — cDNA extends through both adapters'),
-        ('finishing_hydrolysis_product', 'The original RNA is hydrolyzed'),
-        ('submitted_library', 'INFERRED — the amplified library is size selected'),
+    for material, title, note in (
+        ('ligated', 'Mark the original poly(A) RNA end',
+         'The splint aligns the biotinylated adapter with the poly(A) tail for ligation.'),
+        ('released', 'Recover a selected RNA 3′ end from the captured tail',
+         'After tag selection and tail copying, RNase H releases the selected RNA class with a terminal A.'),
+        ('second_ligated', 'Add the 3′ DNA adapter',
+         'The selected released RNA receives the separately prepared, preadenylated adapter.'),
+        ('finishing_five_prime_product', 'Add the opposite RNA adapter',
+         'The 5′ adapter and the previous 3′ adapter delimit the template copied into the library.'),
+        ('finishing_hydrolysis_product', 'Copy the adapted RNA and recover cDNA',
+         'After reverse transcription, the original RNA is hydrolyzed and the cDNA is retained.'),
+        ('submitted_library', 'Amplify and size-select the inferred library',
+         'The modeled sequencing primer points from the copied RNA 3′ end into the transcript.'),
     ):
-        workflow.react(title, graph.materials[material].state.rows())
+        workflow.react(title, graph.materials[material].state.rows(), note=note)
     return '\n'.join((
         head('3P-seq'), '<main class="wrap" data-protocol-complete="true"><h1>3P-seq</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<p>Map native <i>C. elegans</i> RNA cleavage and polyadenylation sites. '
+        '<a href="https://doi.org/10.1038/nature09616">Jan et al. (2011)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', None, 'Antisense sequence starting '
                                    'at the RNA 3′ end and proceeding into the transcript',
                                    'include'),), 'Selected Genome Analyzer II run.'),
-        deposited_read_layouts(plan),
         diagram(plan.library, plan.primers, caption='INFERRED — final library and Read 1 direction'),
         info(f'The inferred read starts with <code>{first_base}</code>, the complement of the '
              'terminal RNA adenylate. In a bounded check of deposit SRR070087, T was the most '
              'frequent first base.'),
         info(READ_PROCESSING),
         sequencing_limitation(plan),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>From poly(A) RNA to the 3P library</h2>',
+        '<details><summary>Stored read length for the selected run</summary>',
+        deposited_read_layouts(plan),
+        '</details>',
+        '<h2>Retained molecular route</h2>',
         workflow_panel(workflow),
-        info('Bartel Lab protocol step 5d prints 17 µL of 10× dNTPs in its materials '
-             'list and 7 µL in the RT instructions. The graph shows the documented '
-             'RT nucleotide stock without choosing between those volumes.'),
-        '<details><summary>Full capture and library workflow</summary>',
+        '<p>The Bartel Lab protocol gives two different 10× nucleotide-stock volumes '
+        'for the finishing RT. The retained route uses the reported stock with its volume open.</p>',
+        '<details><summary>Full capture, release and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         '</details>',
         '<details><summary>Independent preparation of the preadenylated adapter</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'second_adapter'), reference=True),
         '</details>',
         '<details><summary>Conditional adapter, PCR and sequencing contacts</summary>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
         '</main>',
     ))
 

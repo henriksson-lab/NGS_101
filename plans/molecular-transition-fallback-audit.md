@@ -8238,3 +8238,19 @@ review preserves the paper’s cycle schedule and shows the separate
 linked-protocol value. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14420.tsv)
 records the ten pages and their verification.
+
+### Checkpoint 14440 carry a published example through a pooled route
+
+A reaction pool can contain multiple target products with the same
+sequencing layout. Use a published, named example where available and
+follow that same molecule from its original mix through the pool to the
+indexed library. The MAESTER panel now follows MT-CO1_6547 from mix 4,
+using the final article and its figure and primer workbook. Its acquired
+mitochondrial mate remains in the sequencing plan while the exact
+occupied sequencing-primer site stays open.
+
+Keep sample indexes, cell or molecule identifiers and specimen labels
+separate. Report donor geometry or sequencing cycle limits only for
+the route that supports them. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14440.tsv)
+records the ten pages and their verification.

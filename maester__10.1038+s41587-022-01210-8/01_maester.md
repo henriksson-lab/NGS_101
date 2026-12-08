@@ -2,6 +2,12 @@
 
 Defining source: Miller *et al.*, “Mitochondrial variant enrichment from high-throughput single-cell RNA sequencing resolves clonal populations”, *Nature Biotechnology* 40:1030–1034 (2022), [10.1038/s41587-022-01210-8](https://doi.org/10.1038/s41587-022-01210-8). The bioRxiv preprint (10.1101/2021.03.08.434450) is superseded and not used.
 
+## Final article and the MT-CO1 example
+
+The typeset 2022 paper confirms that 10x 3′ v3 cDNA enters MAESTER before the separate expression-library fragmentation and indexing. Its MAESTER library uses 28/8/8/256 cycles. Read 1 supplies the cell barcode and UMI. Read 2 starts with the mitochondrial primer sequence, then reads toward the transcript poly(A) end. The first 24 Read 2 bases are trimmed before alignment. The occupied Read 2 primer and exact historical 10x user-guide revision remain open. [Final article, Methods](https://duncanmorgan.github.io/files/s41587-022-01210-8.pdf#page=7)
+
+Supplementary Figure 3 follows MT-CO1_6547. The published Supplementary Table 3, 10x sheet row 46, gives the 20-base targeting interval `TCAACACCACCTTCTTCGACC` in mix 4. The diagram carries that primer-derived interval into PCR1 and onward through pooling and PCR2. It shows one daughter from the pool of 12 reactions. Other targets and their first-cycle contact geometries vary. Table 3 supplies the GoT primer orders, while the figure uses the XV names. The original source for the separately attributed P5-generic oligo (Nam and Landau et al., 2019, Supplementary Table S5) remains a linked-source follow-up. The series lists GSM5534703 for the 10x mitochondrial-enrichment library from the human cell-line mix; no public reads were sampled in this pass. [Supplementary Figure 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01210-8/MediaObjects/41587_2022_1210_MOESM1_ESM.pdf#page=3) · [Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01210-8/MediaObjects/41587_2022_1210_MOESM5_ESM.xlsx) · [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE182685)
+
 ## Sources read (bounded pass 2026-10-17)
 
 - 🟢 Published article, PMC9288977 author-manuscript JATS (`s41587-022-01210-8_PMC9288977.xml.txt`): Methods 10x library and sequencing (line 133), Seq-Well MAESTER (lines 139–153), MAESTER for 10x 3′ v3 (lines 157–171), MAESTER data processing (line 193).

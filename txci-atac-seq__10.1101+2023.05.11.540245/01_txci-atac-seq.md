@@ -40,7 +40,8 @@ Sources read (in `$CHEM_DATA/sources/txci-atac-seq__10.1101+2023.05.11.540245/`,
 | `upstream_txci-ATAC-seq.html.txt` | scg_lib_structs page | second source, checked below |
 | `upstream_Tn5ME-B_barcode.xlsx.txt` | upstream's copy of the Tn5 barcode plate | compared with Table S5 |
 | `protocolsio_ten-10-x-compatible-combinatorial-indexing-atac-se-c3urynv6.pdf.txt` | authors' protocols.io procedure, dated 24 October 2023 | independently confirms short SBS sequence and concentration; gives GEM and index-PCR thermocycler programmes |
-| `../10x-chromium-single-cell-atac/10x_CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf.txt` | later 10x v1.1 kit guide, Appendix A1 | SI-PCR Primer B is `AATGATACGGCGACCACCGAGA`; continuity with the authors' cited Rev D is not independently confirmed |
+| `CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf.txt` | cited 10x v1.1 kit guide, Appendix protocol steps 2.5 and 4.1 | directly establishes gel-bead oligo PN-2000210 and SI-PCR Primer B PN-2000128 |
+| `../10x-chromium-single-cell-atac/10x_CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf.txt` | later 10x v1.1 kit guide, Appendix A1 | same printed SI-PCR Primer B sequence as the cited Rev D |
 
 Additional files 2–4 (differential peaks,
 motifs, KEGG) were not needed — no chemistry.
@@ -116,9 +117,13 @@ The 96 Tn5 barcodes (Table S5, well 1 = A1 … well 96 = H12, row-major) run fro
 `GAACCGCG` (A1) to `ATTGTGAA` (H12) 🟢; the full list is in the source file and is not
 copied here.
 
-Not given by the paper (from the 10x kit, 🟡 via upstream): the gel-bead oligo
-`P5 · <16-nt GEM barcode> · TCGTCGGCAGCGTC` (s5) and the kit's P5-side Sample Index PCR
-primer (upstream writes it as bare `illumina.P5`; the 10x kit sequence itself 🔴 here).
+🟢 The cited 10x CG000209 Rev D Appendix prints the gel-bead oligo PN-2000210
+in Step 2.5 as `P5 · <16-nt GEM barcode> · TCGTCGGCAGCGTC` and the P5-side
+SI-PCR Primer B PN-2000128 in Step 4.1 as `AATGATACGGCGACCACCGAGA`. The paper
+replaces the opposing index primer with the custom i7 primer. The displayed
+forward-primer contact is compatible with the representative A/B duplex;
+the complete physical precursor geometry and occupancy remain unassigned.
+[10x CG000209 Rev D](https://assets.ctfassets.net/an68im79xiti/7L2MU4QSWfrEgd2h13Efac/d5326fcdc6363aa04e4fdf11b2a1f2f8/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf)
 
 ### How they interlock — 🟡 (computed with `lib/`)
 
@@ -274,7 +279,7 @@ model uses was re-read in the published article, Additional file 5 or protocols.
 | Final structure and read lengths 51/8/16/78 | 51/10/16/78 (8 i7 cycles suffice) | agree |
 | R2 = 8 bp Tn5 barcode + 19 ME + 51 gDNA | first 8 bp barcode, 27 trimmed | agree |
 | "custom sequencing primers are not needed" | stated rationale | agree |
-| Bead oligo, sequencing primers | not in paper | 🟡 from upstream / 10x |
+| Bead oligo and forward index-PCR primer | delegated to 10x CG000209 Rev D | 🟢 verified directly in Rev D |
 | Tn5 stop, GEM cycle numbers, Phased variant, 10 %/90 % split | in paper | not on the upstream page |
 
 ## 8. Open questions
@@ -282,8 +287,8 @@ model uses was re-read in the published article, Additional file 5 or protocols.
 - 🔴 Why the Decoy DNA carries pairs of deoxyuridines.
 - 🔴 The blocking oligo's barcode `CTATGATG` — a deliberate non-barcode, or a leftover
   from another plate?
-- 🟡 Whether the P5-side SI-PCR Primer B in the authors' CG000209 Rev D
-  was identical to `AATGATACGGCGACCACCGAGA` in the later Rev G guide.
+- 🟡 The cited Rev D and later Rev G print the same SI-PCR Primer B sequence.
+  Complete native pre-index geometry and occupancy in the study remain unassigned.
 - 🟡 Why exponential PCR helps: the paper argues it outcompetes swapping; the mechanism
   of swapping (free Tn5ME-B priming on other fragments in the droplet vs. something else)
   is only sketched in Fig. S1c.
@@ -317,7 +322,7 @@ are explicit; A/A·B/B and empty/multiplet-GEM fates are described as non-separa
 (non-amplified or computationally filtered) rather than physically discarded. The
 published iTSM plate was pre-loaded by Illumina; the protocols.io loading recipe is the
 authors' own substitute.
-Deferred: 10x CG000209 Rev D (bead oligo, kit SI-PCR P5 primer, cleanup and size
+Deferred in that pass: 10x CG000209 Rev D (bead oligo, kit SI-PCR P5 primer, cleanup and size
 selection details); Fig. S1c swapping mechanism; brain/pilot/blocking/Phased branches not
 drawn; Decoy dU purpose and blocking-oligo `CTATGATG` remain open.
 

@@ -1,9 +1,8 @@
 """MAESTER 10x Genomics 3' v3 branch: source-owned declarations and reaction graph.
 
-Source passages (published article, PMC9288977 author manuscript JATS text twin
-``s41587-022-01210-8_PMC9288977.xml.txt``): Methods "10x Genomics" library
-line 133, "MAESTER for 10x Genomics 3' v3" lines 157-171, MAESTER data
-processing line 193.  Supplementary Table 3 (MOESM5 workbook, sheet
+Sources: typeset 2022 article, Methods "10x Genomics" library,
+"Mitochondrial alteration enrichment for MAESTER from 10x Genomics" and
+"MAESTER read processing." Supplementary Table 3 (MOESM5 workbook, sheet
 "MAESTER 10x", text lines 4-8, 11-77 primer mixes, 78-125 sample-index primers
 and footnotes).  Supplementary Figure 3 (MOESM1 PDF p. 3, rendered) draws the
 final 10x product.
@@ -18,22 +17,13 @@ import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_handoff import declare_input_origin
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 TITLE = "MAESTER — mitochondrial variant enrichment from scRNA-seq"
 NOTES = "01_maester.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-022-01210-8">'
           'Miller et al., <i>Nature Biotechnology</i> (2022)</a>.')
-SUMMARY = ("In the selected 10x 3′ v3 cDNA branch, the 28-cycle Read 1 retains the "
-           "16-base cell barcode and 12-base UMI. The 256-cycle Read 2 covers a targeted "
-           "mitochondrial transcript, with the first 24 bases trimmed before alignment. "
-           "Both sample indexes use eight cycles. Twelve PCR mixtures enrich different "
-           "mitochondrial targets before their products are pooled. The Seq-Well and Drop-seq "
-           "routes use a different preparation.")
-CAVEAT = ("The mitochondrial primer panel (65 primers in 12 mixes, Supplementary Table 3) is drawn as one "
-          "named target-site region, not a single amplicon. The Read 2 sequencing primer is not printed; "
-          "the Methods state only that no custom primer is needed on the NovaSeq forward-strand workflow.")
 
 # Supplementary Table 3 (MOESM5, sheet "MAESTER 10x"), verbatim 5'->3'.
 PARTIAL_READ1 = "CTACACGACGCTCTTCCGATCT"      # line 4, optional cDNA amplification primer
@@ -42,6 +32,7 @@ CI7P = "TGGAATTCTCGGGTGCCAAGGAACTCCAGTCAC"    # line 7, Index 1 spike-in (revers
 CI5P = "AGATCGGAAGAGCGTCGTGTAGGGAAAGA"        # line 8, Index 2 spike-in (reverse-complement workflow)
 HANDLE = "CACCCGAGAATTCCA"                   # common 5' part of every mitochondrial primer
 ND1_4009 = HANDLE + "AACACCCTCACCACTACAATCT"  # line 11, PvG1218_MT-ND1_4009 (representative)
+CO1_6547_TARGET = "TCAACACCACCTTCTTCGACC"    # line 46, PvG1227_MT-CO1_6547 (mix 4, Fig. 3)
 GOT_P5_TAIL = "TCTTTCCCTACACGACGCTC"          # GoT-P5-i5-BCXX after P5 + 8-nt i5 (lines 101-124)
 GOT_P7_ARM = "GTGACTGGAGTTCCTTGG" + HANDLE    # GoT-P7-i7-BCXX after P7 + 8-nt i7 (lines 78-100)
 GOT_P5 = P5_GENERIC + "N" * 8 + GOT_P5_TAIL
@@ -73,6 +64,10 @@ def _cell_core():
 
 MT_SITES = "mitochondrial target-primer sites"
 
+def co1_primer_copy():
+    return Segment("MT-CO1_6547 primer copy", revcomp(CO1_6547_TARGET))
+
+
 def cdna_template():
     return Construct([Segment("10x partial Read 1", PARTIAL_READ1, "r1"), *_cell_core(),
                       Segment("transcript 3′ portion (antisense)", "X" * 20, placeholder=True),
@@ -81,12 +76,14 @@ def cdna_template():
                      name="10x 3′ v3 full-length cDNA")
 
 
-def pcr1_product():
+def pcr1_product(*, show_co1=False):
+    target = (co1_primer_copy() if show_co1 else
+              Segment("target-primer site (reverse complement)", "X" * 22, placeholder=True))
     return Construct([Segment("P5", P5_GENERIC, "p5"),
                       Segment("i5", "N" * 8, "cbc", placeholder=True, feature=I5),
                       Segment("Read 1 arm", READ1_ARM, "r1"), *_cell_core(),
                       Segment("transcript 3′ portion (antisense)", "X" * 20, placeholder=True),
-                      Segment("target-primer site (reverse complement)", "X" * 22, placeholder=True),
+                      target,
                       Segment("handle reverse complement", revcomp(HANDLE), "r2")],
                      name="PCR1 mitochondrial amplicon")
 
@@ -96,7 +93,7 @@ FINAL_LIBRARY = Construct([
     Segment("i5", "N" * 8, "cbc", placeholder=True, feature=I5),
     Segment("Read 1 arm", READ1_ARM, "r1"), *_cell_core(),
     Segment("mitochondrial transcript (antisense)", "X" * 20, placeholder=True),
-    Segment("target-primer site (reverse complement)", "X" * 22, placeholder=True),
+    co1_primer_copy(),
     Segment("GoT-P7 arm reverse complement", revcomp(GOT_P7_ARM), "r2"),
     Segment("i7 reverse complement", "N" * 8, "cbc", placeholder=True, feature=I7),
     Segment("P7 reverse complement", il.P7_RC, "p7")], name="MAESTER 10x library")
@@ -110,38 +107,24 @@ SEQ_PRIMERS = (
               "Printed for the NovaSeq reverse-complement workflow; forward-strand runs use standard primers."),
 )
 READ_LENGTHS = {"Read 1": 28, "Index 1 (i7)": 8, "Index 2 (i5)": 8}
-SEQUENCING_INTRO = ("NovaSeq SP 300-cycle kit: 28 cycles Read 1, 256 cycles Read 2 and 2 × 8 index cycles "
-                    "(Methods). Read 2 starts at the mitochondrial primer's target sequence.")
-FINAL_CAPTION = ("Supplementary Figure 3 final product, drawn here from the P5 end. The P7 arm is the "
-                 "GoT-P7-i7 primer's small-RNA-type arm and handle, not the TruSeq Read 2 arm of the parent 10x library.")
-SHOW_READ_CONTENT = False
-SEQUENCING_UNAVAILABLE = ("The Read 2 primer that anneals to the GoT-P7 arm is not printed; the Methods say only that no "
-                          "custom sequencing primers are required on the NovaSeq forward-strand workflow.")
-READ_SPECS = (
-    sp.read_spec("Read 1", 28, "16-nt 10x cell barcode, then 12-nt UMI (Methods line 193: CB + UMI)",
-                 "extract"),
-    sp.read_spec("Index 1 (i7)", 8, "GoT-P7-i7 sample index (demultiplex with its reverse complement)",
-                 "demultiplex"),
-    sp.read_spec("Index 2 (i5)", 8, "GoT-P5-i5 sample index (orientation depends on forward-strand vs reverse-complement workflow)",
-                 "demultiplex"),
-    sp.read_spec("Read 2", 256, "Mitochondrial primer target sequence, then mitochondrial transcript toward the poly(A); "
-                 "the first 24 bp are trimmed before alignment (Methods line 193)", "include"),
+READ_2 = sp.read_spec(
+    "Read 2", 256,
+    "Mitochondrial primer target sequence, then the mitochondrial transcript toward its poly(A) end. "
+    "The first 24 bases are trimmed before alignment.",
+    "include",
 )
 
 
 def oligos():
     rows = (("PartialRead1 (optional cDNA amplification)", PARTIAL_READ1),
-            ("PvG1218_MT-ND1_4009 (one of 65 mitochondrial primers)", ND1_4009),
+            ("PvG1227_MT-CO1_6547 (Figure 3 example from mix 4)", HANDLE + CO1_6547_TARGET),
+            ("PvG1218_MT-ND1_4009 (mix 1)", ND1_4009),
             ("GoT-P5-i5-BCXX (PCR1; N = 8-nt i5)", GOT_P5),
             ("P5-generic (PCR2)", P5_GENERIC),
             ("GoT-P7-i7-BCXX (PCR2; N = 8-nt i7)", GOT_P7),
             ("10x-Ci7P (Index 1, reverse-complement workflow)", CI7P),
             ("10x-Ci5P (Index 2, reverse-complement workflow)", CI5P))
     return [f"<b>{name}</b> (Supplementary Table 3, 5′→3′): <code>{seq}</code>" for name, seq in rows]
-
-
-def sections():
-    return []
 
 
 def protocol_graph():
@@ -170,7 +153,8 @@ def protocol_graph():
         mt = graph.input(f"mt_primers_{mix.lower()}", f"Mix {mix}, {count} handle-tailed mitochondrial primers",
                          MaterialKind.OLIGO, source=mix_source)
         pcr1 = graph.product(f"pcr1_{mix.lower()}", f"PCR1 products of mix {mix}",
-                             MaterialKind.MOLECULAR, state=pcr1_product(), inferred=True)
+                             MaterialKind.MOLECULAR, state=pcr1_product(show_co1=mix == "4"),
+                             inferred=True)
         pcr_id = f"pcr1_multiplex_{mix.lower()}"
         graph.react(pcr_id, f"PCR1 with mitochondrial primer mix {mix}", StepKind.PCR,
                     ((aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
@@ -195,13 +179,14 @@ def protocol_graph():
         graph.declare_reviewed_scope((mt.id, pcr_id, transfer_id), mix_source)
         shares.append(share)
 
+    co1_share = graph.materials["pcr1_share_4"]
     mixture = graph.product("pcr1_mixture", "Combined PCR1 products", MaterialKind.MOLECULAR,
-                            state=shares[0].state)
+                            state=co1_share.state)
     graph.react("pool_pcr1", "Pool contributions from the 12 PCR1 reactions",
                 StepKind.POOL, tuple((share, InputRole.TEMPLATE) for share in shares),
                 (mixture,), changes_molecule=False, source=mix_source,
-                reason="The representative duplex shows the common amplicon ends. "
-                       "The distinct mitochondrial target intervals from each mix remain symbolic.")
+                reason="The duplex follows the Figure 3 MT-CO1 example from mix 4 through the pool. "
+                       "The other mixtures contribute amplicons covering additional target intervals.")
     ampure1 = graph.input("ampure_1x", "1× AMPure XP; elute 20 µl H2O",
                           MaterialKind.SELECTION)
     pooled = graph.product("pooled_pcr1", "pooled, purified PCR1 amplicons", MaterialKind.MOLECULAR,
@@ -239,11 +224,16 @@ def protocol_graph():
     graph.react("final_cleanup", "Purify the library", StepKind.CLEANUP,
                 ((library, InputRole.TEMPLATE), (ampure2, InputRole.SELECTION)), (clean, waste2))
     graph.discard(waste2, "is removed by 0.8× AMPure XP")
-    graph.sequence(clean, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
-                                         read_lengths=READ_LENGTHS))
+    graph.sequence(clean, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        read_lengths=READ_LENGTHS, unplaced_reads=(READ_2,),
+        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="The Methods specify the Read 2 direction and cycles. "
+                   "The exact occupied Read 2 sequencing primer remains open.",
+    ))
     graph.annotate(SourceDiscrepancy(
         "library", "Published primer names differ",
-        (SourceClaim("Methods, 10x PCR1/PCR2 (PMC9288977 lines 161, 169)",
+        (SourceClaim("Final Methods, MAESTER from 10x Genomics, PCR1/PCR2",
                      "PCR1 uses GoT-P5-i5-BCXX; PCR2 uses P5-generic and XV-P7-i7-BCXX"),
          SourceClaim("Supplementary Figure 3 (MOESM1 p. 3)",
                      "PCR1 drawn with XV-P5-i5-BCXX; PCR2 with XV-P7-i7-BCXX"),
@@ -251,14 +241,21 @@ def protocol_graph():
                      "only GoT-P7-i7-BC01–24 and GoT-P5-i5-BC01–24 are printed; PCR2 footnote uses GoT-P7-i7-BCXX")),
         "The model uses the Supplementary Table 3 names and sequences.",
         "The final product drawn in Supplementary Figure 3 matches the Table 3 GoT-P5-i5 and GoT-P7-i7 sequences.",
-        "No separate XV-series sequence is printed; the XV names are treated as aliases, not distinct oligos."))
+        "The model treats XV as an alias. A distinct XV oligo assignment remains open.",
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
     graph.declare_reviewed_scope((
         "cdna", "pcr1_dilution", "prepare_pcr1_template", "got_p5", "pcr1_polymerase", "pool_pcr1", "ampure_1x", "pool_cleanup",
         "allocate_pcr2",
         "p5_generic", "got_p7", "pcr2_polymerase", "pcr2_index", "ampure_08x", "final_cleanup", "library"),
         SOURCE)
-    declare_input_origin(graph,'cdna',protocol='10x-chromium-single-cell-3-ge-v3',stage='Full-length amplified cDNA pooled by sample before fragmentation and sample indexing',page='10x-3prime-v3.html',source='Associated author manuscript PMC9288977 Methods, 10x Genomics 3′ v3 and MAESTER 10x 3′ v3 (text133/157–163); Supplementary Table 3 and Figure 3.',limitation='The inspected associated author manuscript identifies 3′ v3 cDNA, not a specific revision of the linked guide; final-publication equivalence remains unverified. CG000183 Rev A §2.3 produces a stage-matched purified stock, but neither an exact guide revision nor the sampled fraction of that guide’s stock is identified by the study. Mitochondrial target occupancy and complete first-cycle products are not established by the platform name; this is a source-named link without state inheritance.')
+    declare_input_origin(
+        graph, "cdna", protocol="10x-chromium-single-cell-3-ge-v3",
+        stage="Full-length amplified cDNA pooled by sample before fragmentation and sample indexing",
+        page="10x-3prime-v3.html",
+        source="Miller et al., final 2022 10x Genomics and MAESTER from 10x Genomics Methods; "
+               "Supplementary Table 3 and Figure 3.",
+        limitation="CG000183 Rev A §2.3 supplies a stage-matched purified stock. The study guide "
+                   "revision, sampled fraction, mitochondrial target occupancy and first-cycle "
+                   "products remain open. The handoff is a source-named link.",
+    )
     return graph.require_publishable()
-
-
-SPEC = sys.modules[__name__]

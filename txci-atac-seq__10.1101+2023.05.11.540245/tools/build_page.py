@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import txci_atac as T
 import seqprimers as sp
-from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels
+from chemdraw import oligo, panel, protocol_graph_panels
 from page import head, info, table
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations
@@ -24,7 +24,6 @@ def render() -> str:
     graph = T.protocol_graph()
     plan = graph.sequencing["library"]
     lib = plan.library
-    duplex = Scene.duplex(list(lib), label="library")
     landings = [(html.escape(p.role), html.escape(p.name),
                  html.escape(", ".join(hit.covers)),
                  f"<code>{html.escape(hit.reads)}</code>&hellip;")
@@ -36,37 +35,48 @@ def render() -> str:
         oligo("Tn5MErev", T.tn5_bottom(), mods="/5Phos/"),
         oligo("10x bead oligo", T.bead_oligo()),
         oligo("Short SBS", [T.seg("partial TruSeq Read 2", T.SHORT_SBS, "r2")]),
+        oligo("SI-PCR Primer B (CG000209 Rev D)", [T.seg("Partial P5", T.SI_PCR_FORWARD, "p5")]),
         oligo("P7.S701", T.p7_primer()),
     ])
     return "\n".join([
         head("txci-ATAC-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>txci-ATAC-seq</h1>',
         info('Defining source: <a href="https://doi.org/10.1186/s13059-023-03150-1">Zhang et al., <i>Genome Biology</i> (2024)</a>; first described in the linked preprint.'),
-        '<div class="caveat"><b>10x kit boundary.</b> The paper publishes the custom Tn5 and i7 oligos, but not the stock gel-bead oligo. Its dotted P5&ndash;GEM&ndash;s5 structure follows the secondary reconstruction pending the cited 10x/protocols.io source.</div>',
         '<h2>Sequencing readout</h2>',
-        render_annotations(graph, AnnotationSlot.SEQUENCING),
-        '<h3>Read 2 before genomic DNA</h3>',
-        table(("Cycles", "Content"), T.read2_layout(), scroll=False),
+        '<p>Read 1 maps accessible genomic DNA. Read 2 starts with the eight-base '
+        'Tn5 well barcode, passes through the mosaic end and reaches DNA at cycle '
+        '28. The i5 read supplies the 16-base GEM barcode. Together those two '
+        'barcodes distinguish nuclei sharing a GEM. The i7 read identifies the sample.</p>',
         sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
             acquired_roles=plan.required_roles, unplaced_reads=plan.unplaced_reads,
             acquisition_unspecified=plan.acquisition_unspecified,
             unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis),
-        '<h2>From the gap-filled A/B fragment to the sequencing library</h2>',
-        info("Before GEM PCR, the indexed Tn5 B adaptor installs the well barcode "
-             "read in Read 2. Adaptor A supplies the s5 end used for GEM-barcode "
-             "addition. The opening state shows those ends after the inferred gap fill. "
-             "Both indexed wells and their pooled input are shown in the full preparation."),
+        sp.diagram(lib, plan.primers, caption="Representative indexed A/B duplex"),
+        '<p>The table gives the authors’ recommended cycles. The reported lung and '
+        'liver run used 10 i7 cycles for a co-pooled bulk library; txci’s i7 tag occupies '
+        'eight bases.</p>',
+        '<h2>How the reads are built</h2>',
+        '<p>Indexed tagmentation installs the Tn5 well barcode. Adaptor A '
+        'supplies the s5 end where the bead oligo adds the GEM barcode after gap '
+        'fill. PCR adds the sample index before final size selection. The cited '
+        '10x Rev D guide prints the bead oligo and forward index-PCR primer; '
+        'complete precursor geometry remains unresolved.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("library", "gem_filled"),)),
+                              first_view=(("tagged_a", "tn5_well_a"),
+                                          ("gem_barcoded", "productive_gems"),
+                                          ("amplified_library", "gem_cleaned"),
+                                          ("size_selected", "amplified_library"))),
+        '<details><summary>Run variants and Read 2 positions</summary>',
+        table(("Cycles", "Content"), T.read2_layout(), scroll=False),
+        render_annotations(graph, AnnotationSlot.SEQUENCING),
+        '</details>',
         '<details><summary>Oligo orders and molecular reference diagrams</summary>',
-        '<seq>', oligos, '</seq>', sp.diagram(lib, plan.primers),
+        '<seq>', oligos, '</seq>',
         panel(T.transposome_scene("A").rows(), cls="small",
               caption="Adaptor A supplies the s5 end recognized by the 10x bead oligo."),
         panel(T.transposome_scene("B").rows(), cls="small",
               caption="Adaptor B supplies a plate barcode and the partial TruSeq Read 2 site."),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        panel([*duplex.rows(), *annotation_rows(lib)], cls="small",
-              caption="INFERRED — final library with the dotted 10x bead-derived end."),
         table(("Read", "Standard primer", "Primer site", "First bases"), landings),
         '</details>',
         '</div>'

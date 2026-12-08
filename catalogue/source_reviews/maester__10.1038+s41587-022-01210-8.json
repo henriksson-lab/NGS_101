@@ -172,6 +172,29 @@
         "locations": "CG000183 Rev A, §§2.2–2.3 and §3.1",
         "finding": "Historical manufacturer original distinguishes cDNA amplification and cleanup from later fragmentation. The MAESTER sample-specific guide revision is unspecified."
       }
+    },
+    {
+      "id": "maester_typeset_2022",
+      "role": "defining",
+      "locator": "https://duncanmorgan.github.io/files/s41587-022-01210-8.pdf",
+      "source_version": "Nature Biotechnology 40, 1030–1034 (2022), DOI 10.1038/s41587-022-01210-8, typeset PDF source_pdf_fa638a4c97dcca207a48.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Paper identity and PDF pp. 6–7, 10x Genomics, Mitochondrial alteration enrichment for MAESTER from 10x Genomics, MAESTER read processing.",
+        "finding": "Final article confirms the 10x 3′ v3 pre-fragmentation input, the separate PCR1 and PCR2 allocations, full paired acquisition and the exact trimming distinction."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "got_p5_generic_source",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41586-019-1367-0, Supplementary Table S5",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "The 10x sheet prints the complete P5-generic sequence and credits Nam/Landau et al. Table S5. Verify the cited original row in a follow-up separately from the native MAESTER PCR2 recipe."
     }
   ],
   "linked_information": {
@@ -196,7 +219,7 @@
       "evidence": "Source-positive MAESTER primer families are available, but inherited cDNA shells and the image-only supplement remain unreviewed."
     }
   ],
-  "conclusion": "Source-positive MAESTER primer families are available, but inherited cDNA shells and the image-only supplement remain unreviewed.",
+  "conclusion": "The typeset paper, panel and table support the selected 10x readout and representative target. The study guide revision, occupied Read 2 primer and cited P5-generic source check remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -229,6 +252,20 @@
       ],
       "scope": "Bounded molecular transition review of the displayed amplification path.",
       "verification": "Local suite, build and pairing passed; source guard 3 checked, 0 failed"
+    },
+    {
+      "round": "2026-12-08-first-reading-14440",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human mitochondrial enrichment from full-length 10x 3′ v3 cDNA. No public sequencing reads sampled.",
+      "locations": "Final typeset paper PDF pp. 6–7; published Supplementary Figure 3 rendered MOESM1 PDF p. 3; published Supplementary Table 3 MOESM5 10x sheet rows 4–8, 46, 78–125. GEO GSE182685 gives GSM5534703 as a matched sample pointer.",
+      "oligo_scraper": "Mandatory source bundle scraper ran. Relevant Figure 3 and Table 3 source rows were inspected.",
+      "findings": "The final-library panel follows the published MT-CO1_6547 example from mix 4 through the shared pool, index PCR and cleanup. Read 2 is captured as an acquired graph read with unassigned exact primer geometry. Figure 3 and the final text retain XV naming where the workbook gives GoT.",
+      "deferred": [
+        "GoT original Supplementary Table S5 P5-generic attribution before any read analysis. Exact occupied Read 2 primer, sample-specific guide revision and first-cycle geometry."
+      ],
+      "verification": "Four targeted checks, direct build, source inventory (three exact), visible sequence, zero pairing, closed first view and link checks."
     }
   ],
   "checkpoint_5180_scope": "Count reads of the two historical precursor originals within their handoff scope only. Keep exact MAESTER sample guide revision and sequence-level equivalent state transfer unresolved."

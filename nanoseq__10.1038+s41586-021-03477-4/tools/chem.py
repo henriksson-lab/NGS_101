@@ -46,7 +46,7 @@ READ_SPECS = (
                  "NNN barcode, adapter T, HpyCH4V CA then genomic sequence; optional spacer in the alternative route",
                  "extract_then_include"),
     sp.read_spec("Read 2", READ_LENGTHS["Read 2"],
-                 "Opposite duplex barcode and genomic end; optional spacer in the alternative route",
+                 "Opposite NNN barcode, adapter T, HpyCH4V CA then genomic sequence; optional spacer in the alternative route",
                  "extract_then_include"),
 )
 
@@ -92,13 +92,13 @@ def nanoseq_oligos():
 def final_library():
     return Construct([
         Segment("i5-derived P5", il.P5, inferred=True),
-        role("i5 member and width unassigned", molecular_feature=I5),
+        role("unassigned i5", molecular_feature=I5),
         Segment("i5-derived constant arm", il.TRUSEQ_READ1, inferred=True),
-        role("unassigned span from primer-defined end to left barcode"),
+        role("left unresolved span"),
         *core_parts(),
-        role("unassigned span from right barcode to primer-defined end"),
+        role("right unresolved span"),
         Segment("i7-derived constant arm complement", revcomp(il.TRUSEQ_READ2), inferred=True),
-        role("i7 member and width unassigned", molecular_feature=I7),
+        role("unassigned i7", molecular_feature=I7),
         Segment("i7-derived P7 complement", il.P7_RC, inferred=True),
     ], name="NanoSeq HpyCH4V final target library"), ()
 

@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 from pathlib import Path
-from page_parts import render_page, protocol_graph as sci_atac_graph
+from page_parts import preamble, protocol_graph as sci_atac_graph, two_oligos
+from chemdraw import protocol_graph_panels
+from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import PrimerBindingSection, assemble_page
 import sciatac
+import seqprimers as sp
 
 OUT = Path(__file__).resolve().parents[1] / "sci-atac-seq.html"
 
@@ -10,6 +15,54 @@ def protocol_graph():
     return sci_atac_graph(sciatac.SCI15)
 
 
+def render() -> str:
+    graph = protocol_graph()
+    plan = graph.sequencing["sequencing_library"]
+    return assemble_page(graph, [
+        head("Original sci-ATAC-seq library chemistry"),
+        preamble(sciatac.SCI15, complete=True, caveat=""),
+        '<h2>Sequencing readout</h2>',
+        '<p>Both 51-base mates report genomic DNA. The two index reads carry '
+        'barcodes from both plates. Index 1 starts with the Tn5 i7 barcode '
+        'before crossing 27 fixed bases to the PCR i7 barcode. The inferred '
+        'Index 2 path starts with PCR i5 and crosses 21 fixed bases to the '
+        'Tn5 i5 barcode.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
+        sp.diagram(plan.library, plan.primers,
+                   caption="Representative early 8-base PCR-index library with "
+                           "conditional Index 2 entry from the flow-cell P5 oligo"),
+        '<p>The example uses the standard Nextera PCR barcode layout from the first '
+        'three experiments. Total index cycles and the exact Index 2 primer remain '
+        'unassigned. Later experiments used 10-base PCR barcodes.</p>',
+        AnnotationSlot.INTRO,
+        '<h2>How the reads are built</h2>',
+        '<p>Indexed tagmentation adds the first-well barcode pair. Nuclei are '
+        'then pooled and redistributed. Gap fill prepares the ends, and '
+        'second-well PCR adds the other barcode pair.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("tagmented_fragments", "nuclei"),
+                        ("library", "released_fragments")),
+        ),
+        '<details><summary>Oligo orders, delegated chemistry and source correction</summary>',
+        two_oligos(sciatac.SCI15),
+        info('Amini et al. 2014 supplies the Tn5 architecture and delegated '
+             'Tn5 release, gap fill and PCR mix. The '
+             '<a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx">corrected Supplementary Table 4</a> '
+             'restores the first five indexed Tn5 oligos. The experiment-specific '
+             'members are unassigned. Adey et al. and Amini et al. supply the '
+             'referenced custom sequencing setup.'),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<details><summary>Detailed sequencing-primer placement</summary>',
+        PrimerBindingSection("sequencing_library", "Sequencing", "MiSeq v2 custom readout",
+                             show_read_content=False),
+        '</details></div>',
+    ])
+
+
 if __name__ == "__main__":
-    render_page(sciatac.SCI15, OUT, graph_factory=protocol_graph)
+    OUT.write_text(render(), encoding="utf-8")
+    print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
