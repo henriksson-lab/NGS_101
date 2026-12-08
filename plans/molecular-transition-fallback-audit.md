@@ -7856,3 +7856,19 @@ compatibility drawing near the diagram. Keep the platform handoff
 visible when it changes the retained molecule. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13940.tsv)
 records the ten pages and their remaining boundaries.
+
+### Checkpoint 13960 show the probe or primer evidence behind the read
+
+When a named historical kit and its archived guide agree on stock
+roles, use the matching vendor sequence as an explicit inference if
+the studied edition is still open. Follow the inferred segment
+through the retained product and show the checked contact. For
+original CEL-Seq, the RA3–RTP contact supplies the cDNA while the
+adapter modifications and historical indexed PCR order remain open.
+
+Distinguish a reported lesion or contact coordinate from the base the
+instrument directly acquires. Give each mate or index its role in
+the method, and show samples, variants and platform comparators under
+their own labels. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13960.tsv)
+records the evidence and verification for ten pages.

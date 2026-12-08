@@ -46,12 +46,8 @@ def render() -> str:
             tuple(sp.read_spec(role, cycles[role], content[role], plan.read_uses[role])
                   for role in plan.acquired_roles), note)
 
-    library_views = []
-    for terminal, title in (
-        ("atac_sequencing_pool", "ATAC library"),
-        ("hash_sequencing_pool", "Hash library"),
-    ):
-        library_views.append(panel(graph.materials[terminal].state.rows(), cls="long", caption=title))
+    atac_library = graph.materials["atac_sequencing_pool"].state
+    hash_library = graph.materials["hash_sequencing_pool"].state
 
     return assemble_page(graph, (
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
@@ -61,18 +57,32 @@ def render() -> str:
         '<h3>ATAC library · custom Illumina recipe</h3>',
         read_table(atac, atac_cycles, atac_content,
                    "Each index read acquires 18 bases. Complete primer landing is unresolved."),
+        panel(atac_library.rows(), cls="long", caption="ATAC library from the genomic gel fraction"),
         '<h3>Hash library · standard Illumina recipe</h3>',
         read_table(hashes, hash_cycles, hash_content,
                    "The published Read 1 and Index 2 barcode assignments conflict with the "
                    "compatible layout inferred from the printed capture oligo."),
-        AnnotationSlot.SEQUENCING, f'<div class="caveat">{chem.CAVEAT}</div>',
-        AnnotationSlot.BEFORE_WORKFLOW, '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph),
-        '<details><summary>Supporting molecular views and final libraries</summary>',
-        AnnotationSlot.AFTER_WORKFLOW, *library_views, '</details>',
+        panel(hash_library.rows(), cls="long", caption="Hash library from the separate short gel band"),
+        AnnotationSlot.SEQUENCING,
+        AnnotationSlot.BEFORE_WORKFLOW, '<h2>From indexed wells to separate ATAC and hash libraries</h2>',
+        '<p>The first well tags genomic DNA through the loaded Tn5 adapters and tags '
+        'sample hashes through a separate capture oligo. The second PCR well supplies '
+        'indexes to both library types. After PCR, separate gel fractions recover the '
+        'genomic ATAC library and the short hash library.</p>',
+        '<p>The two-level model uses the published LNA capture oligo and gel windows. '
+        'The linked author protocol reports a different capture formulation and size '
+        'selection.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("tagged", "firstwell_out"),
+                        ("amplified", "initial_extension_out"),
+                        ("atac_gel_slice", "gel_run_out")),
+        ),
+        '<details><summary>Source differences and inferred primer contacts</summary>',
+        info(chem.CAVEAT), AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Oligo orders and reported sequencing primers</summary><seq>',
         *oligo_rows(chem.oligos()), '</seq></details>', '</div>',
-    ))
+    ), collapse_detail_views=True)
 
 
 if __name__ == "__main__":

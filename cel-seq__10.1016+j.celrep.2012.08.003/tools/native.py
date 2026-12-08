@@ -140,32 +140,33 @@ def ra3_state():
                  text="RA3 5′ joining end; activation unassigned")
  return sc
 
+def anneal_rtp(scene, name, template, adapter_name, arm):
+ overhang = replace(arm, name="Vendor RTP 5′ G", top=arm.top[:1])
+ contact = replace(arm, name="Vendor RTP contact", top=arm.top[1:])
+ scene.anneal(name, (overhang, contact), to=template, pair=(contact.name, adapter_name),
+              label="INFERRED — RTP contact with an unpaired 5′ G", unpaired=(overhang.name,))
+
 def vendor_rt_contact():
- ra3=Segment("Vendor RA3",TRUSEQ_SMALL_RNA_RA3,inferred=True)
- rtp=Segment("Vendor RTP contact","CCTTGGCACCCGAGAATTCCA",inferred=True)
- overhang=Segment("Vendor RTP 5′ G","G",inferred=True)
- scene=Scene()
- scene.strand("vendor RA3",(ra3,),label="RA3 adapter sequence in the Illumina reference")
- scene.anneal("vendor RTP",(overhang,rtp),to="vendor RA3",
-              pair=(rtp.name,ra3.name),label="RTP primer with an unpaired 5′ G",
-              unpaired=(overhang.name,))
+ ra3 = replace(adapter_parts()[0], name="Vendor RA3")
+ scene = Scene()
+ scene.strand("vendor RA3", (ra3,), label="RA3 adapter sequence in the Illumina reference")
+ anneal_rtp(scene, "vendor RTP", "vendor RA3", ra3.name, rtp_arm())
  return scene
 
-def ligated_state(prepared):
+def ligated_state(prepared, adapter):
  transcript=prepared.strands["aRNA"].segs
- adapter=adapter_parts()
- sc=Scene();sc.strand("tagged RNA",[*transcript,*adapter],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
+ sc=Scene();sc.strand("tagged RNA",[*transcript,*adapter],mod3=ADAPTER_MOD3,label="Tag-retaining aRNA with the inferred RA3 sequence")
  sc.junction("tagged RNA",transcript[-1].name,adapter[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
  for name in ("ERCC aRNA", "peer aRNA"):
   fragment = prepared.strands[name]
   sc.strand(name, fragment.segs, label=fragment.label + "; ligation occupancy unassigned")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
-def rt2_state(primed):
+def rt2_state(primed, primer):
  template = primed.strands["tagged RNA"]
  fragment = template.segs[:-len(adapter_parts())]
  sc = Scene()
- sc.strand("second RT cDNA", [*rt2_head(), *rc_parts(fragment)], label=RT2_LABEL)
+ sc.strand("second RT cDNA", [*primer, *rc_parts(fragment)], label=RT2_LABEL)
  sc.strand("RNA template", template.segs, mod3=template.mod3,
            label="Original RNA–adapter template carried through reverse transcription")
  companions = primed.strands["other populations"]
@@ -202,18 +203,14 @@ def vendor_pcr_copies(rt_reaction):
  rp1 = Construct([Segment("Reference RP1 flow-cell tail", P5, inferred=True),
                   Segment("Reference RP1 annealing arm", rp1_arm, inferred=True)], name="Reference RP1")
  actual_template = Construct(native_copy.segs, name=native_copy.label)
- native_contact = PrimerExtension(actual_template, rp1, len(rp1_arm),
-                                  "The reference RP1 binds the complementary study RA5 interval.")
- reference = Construct([Segment("Reference RTP", "G" + rtp_contact, inferred=True),
-                        *native_copy.segs[len(rt2_head()):]],
-                       name="RTP-based comparison using the retained cDNA interior")
- first = PrimerExtension(reference, rp1, len(rp1_arm), native_contact.statement)
+ first = PrimerExtension(actual_template, rp1, len(rp1_arm),
+                         "The reference RP1 binds the complementary study RA5 interval.")
  rpi = Construct([Segment("Reference RPI flow-cell tail", P7, inferred=True),
                   Segment("Reference index", "N" * 6, placeholder=True, inferred=True, feature=INDEX),
                   Segment("Reference RPI arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True)], name="Reference RPI")
  second = PrimerExtension(first.product("Reference RP1-initiated strand"), rpi, len(rtp_contact),
                           "The reference RPI binds the copied RTP interval of the RP1 daughter.")
- return Drawing(tuple(native_contact.rows() + second.rows()))
+ return Drawing(tuple(first.rows() + second.rows()))
 
 def graph_tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None): return g.input(i,label,kind,state=state)
@@ -229,10 +226,10 @@ def graph_tools(g):
  return inp,out,op,clean
 TITLE="CEL-seq — native barcoded T7 linear amplification"
 NOTES="01_cel-seq.html"
-SOURCE='<a href="https://doi.org/10.1016/j.celrep.2012.08.003">Hashimshony et al., Cell Reports2012</a>; original mmc4 CEL-Seq Protocol2012-07-16 and mmc5 article/S1.'
+SOURCE='<a href="https://doi.org/10.1016/j.celrep.2012.08.003">Hashimshony et al., Cell Reports (2012)</a>, with the original CEL-Seq protocol and supplemental methods.'
 SUMMARY="Per-cell RT and second-strand synthesis precede pooling. A paired T7 promoter produces antisense RNA, whose tag-retaining fragments acquire the native RA3 adapter, a second RT copy and indexed PCR."
-CAVEAT="This represents the original2012 protocol, including independent ERCC RNA. TruSeq SmallRNA RA3/RTP/RP1/RPIX are named in the detailed protocol; their ordered sequences, modifications, revision and full native end geometry remain unassigned within this capped pass. These open assignments do not establish source absence. IVT preserves its DNA template; RNaseH processing and physical column recoveries are separate. Internal RNA fragments are not physically discarded merely because they lack both PCR handles."
-RT2_LABEL="actual single-stranded RTP-derived cDNA; native primer footprint unassigned"
+CAVEAT="INFERRED — The RA3 adapter and RTP primer are modeled using Illumina’s TruSeq Small RNA sequences and the archived Rev C guide for the named kit. The edition used by the study, the adapter’s end modifications and the selected RPIX order remain open."
+RT2_LABEL="INFERRED — RTP-derived single-stranded cDNA"
 ADAPTER_MOD3="native RA3 terminal modification unassigned"
 INDEX=feature("cel_library_index","sample_index","unknown")
 def rt_parts():
@@ -241,8 +238,11 @@ def rt_parts():
   if part.name == "V anchor" else part
   for part in C.rt_primer_segments("CEL-Seq")
  ]
-def adapter_parts(): return [role("native RA3 RNA3′ adapter; sequence/modifications unassigned")]
-def rt2_head(): return [role("native RTP primer-derived end; full strand unassigned")]
+def adapter_parts():
+ return [Segment("RA3 adapter arm", TRUSEQ_SMALL_RNA_RA3, inferred=True)]
+
+def rtp_arm():
+ return Segment("RTP primer-derived arm", "G" + revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True)
 FINAL_LIBRARY=Construct([role("native RP1-derived end"),Segment("RA5 source handle",C.CEL1_RA5,"r1"),Segment("cell barcode","N"*8,"cbc",placeholder=True,feature=C.CELL_BARCODE),Segment("copied oligo(dT)","T"*24),Segment("source V anchor",C.ANCHOR,bottom=iupac_complement(C.ANCHOR),placeholder=True),role("native tag insert"),role("RA3/RPIX-derived indexed end",molecular_feature=INDEX)],name="CEL-seq native library boundary")
 SEQ_PRIMERS=()
 FINAL_CAPTION="Source-positive barcode8 and tag insert; native outer arms/index extent unassigned."
@@ -324,10 +324,10 @@ def protocol_graph():
  geom=AdapterLigationGeometry.known(
   "single-strand",arna.state,adapter.state,
   statement="The 2012 protocol joins the fragmented RNA 3′ end to RA3. "
-            "The adapter bases, activation and distal modification remain unassigned.")
- ligated=op("ligate_adapter","Ligate native RA3 to treated RNA 3′ ends at 28 °C",
+            "The RA3 sequence is inferred from the Illumina kit. Activation and distal modification remain unassigned.")
+ ligated=op("ligate_adapter","RA3 joins the prepared RNA 3′ end",
             StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-            (lig,InputRole.CATALYST),(hml,InputRole.CONDITION)),ligated_state(arna.state),geometry=geom)
+            (lig,InputRole.CATALYST),(hml,InputRole.CONDITION)),ligated_state(arna.state, adapter.state.strands["RA3"].segs), geometry=geom)
  stop=inp("stp","Illumina Stop Solution (STP)",MaterialKind.CONDITION)
  stopped=op("stop_ligation","Add STP, incubate at 28 °C and chill",StepKind.QUENCHING,
             ((ligated,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),ligated.state)
@@ -344,18 +344,16 @@ def protocol_graph():
   reserve.id,Disposition.UNRESOLVED,
   "The original protocol permits storage at −80 °C. Actual later use is unassigned.",
  ))
- rtp=inp("rtp","TruSeq RNA RT primer RTP; full native sequence unassigned",MaterialKind.OLIGO)
+ rtp=inp("rtp","TruSeq RNA RT primer RTP; inferred vendor sequence",MaterialKind.OLIGO,
+         Construct([rtp_arm()]))
  rt_heat = inp("rtp_anneal_conditions", "70 °C incubation followed by immediate chilling",
                MaterialKind.CONDITION)
  primed_view = deepcopy(rt_aliquot.state)
- primed_view.strand("RTP", [role("RTP with unassigned sequence")],
-                    label="Primer added to the RA3-bearing preparation")
- primed_view.note("RTP", "The source directs annealing before SuperScript II addition. "
-                         "The exact occupied RA3 interval remains unassigned.")
+ anneal_rtp(primed_view, "RTP", "tagged RNA", adapter_parts()[0].name, rtp.state.segments[0])
  primed = out("anneal_rtp_out", "Adapter-ligated RNA after RTP annealing", primed_view)
  carried_rtp = out("carried_rtp", "RTP already added to the adapter-ligated RNA",
                    rtp.state, MaterialKind.OLIGO)
- g.react("anneal_rtp", "Anneal the supplied RTP primer to adapter-ligated RNA",
+ g.react("anneal_rtp", "INFERRED — RTP pairs with the RA3 arm",
          StepKind.HYBRIDIZATION,
          ((rt_aliquot, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
           (rt_heat, InputRole.CONDITION)), (primed, carried_rtp))
@@ -374,7 +372,7 @@ def protocol_graph():
              StepKind.REVERSE_TRANSCRIPTION,
              ((primed, InputRole.TEMPLATE), (carried_rtp, InputRole.STRUCTURAL),
               (rt2, InputRole.CATALYST), (rt_dntp, InputRole.STRUCTURAL),
-              (rt_buffer, InputRole.CONDITION)), rt2_state(primed.state))
+              (rt_buffer, InputRole.CONDITION)), rt2_state(primed.state, carried_rtp.state.segments))
  pcr_source = SOURCE + " Supplementary Protocol, PCR amplification"
  pcr_mix = inp("rtp_cdna_pcr_premix", "35.5 µL premix containing PML, RP1 and water",
                MaterialKind.MOLECULAR)
@@ -403,9 +401,9 @@ def protocol_graph():
                                   "remain unresolved."),
          source=SOURCE + " Supplementary Protocol, PCR Amplification")
  g.annotate(DetailView("library_pcr", "INFERRED — two successive copies with the Illumina reference primers",
-  "Reference RP1 pairs to the copied study RA5 region on the retained cDNA with its native "
-  "RTP portion unassigned. The RPI view uses an RP1 daughter generated from a comparison "
-  "template with reference RTP substituted into that portion. The oligos are from Illumina's current sequence reference. "
+  "Reference RP1 pairs to the copied study RA5 region on the cDNA. "
+  "The reference RPI then pairs with the copy of the inferred RTP segment. "
+  "The primer sequences come from Illumina's sequence reference. "
   "The study's historical kit revision and selected RPIX member remain open.",
   state=vendor_pcr_copies(copied.state)))
  cleanup_source = SOURCE + " Supplementary Protocol, Bead Cleanup of PCR Products"

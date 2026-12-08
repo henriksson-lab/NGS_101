@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
-from chemdraw import Construct, Scene, Segment, feature, protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -285,24 +285,49 @@ def protocol_graph():
 
 def render_page():
     import seqprimers as sp
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["library"]
     return "\n".join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', f'<h1>{TITLE}</h1>',
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
         info('<a href="https://doi.org/10.1126/sciadv.abi6508">Jin et al., Science Advances (2021)</a>. '
-             'Selected human genomic CPD route. The separate deaminated-CPD and DpnI '
-             'pilot routes are described in the notes. Native genomic positions and occupied '
-             'adapter and index primer geometry remain open. Both printed adapter variants are retained.'),
-        '<h2>Read layout</h2>',
+             'Selected human genomic CPD route.'),
+        '<h2 id="sequencing-readout">Read layout</h2>',
         sp.read_spec_table(
             [sp.read_spec(role, plan.read_lengths[role],
                           "Genomic mate. " + plan.read_uses[role], "include")
              for role in plan.acquired_roles],
             plan.limitation),
-        '<h2>Reaction workflow</h2>',
-        protocol_graph_panels(graph, annotations=True, collapse_precursors=True),
+        panel(graph.materials["library"].state.rows(),
+              caption="INFERRED — regional indexed library; exact adapter, index and primer geometry remains open"),
+        info("The two mates map outward on opposite strands around the lesion-derived break. "
+             "The analysis selects divergent pairs with a one-base gap. The reference base "
+             "in that gap identifies the candidate 5′ pyrimidine of the dimer. "
+             "That position is inferred from alignment."),
+        '<h2>From circularized human DNA to a library of lesion-derived ends</h2>',
+        info("The workflow closes end-repaired DNA and removes linear material. "
+             "After CPD-directed incision and photorepair, S1 creates a ligatable double-strand "
+             "break at the opened site. The selected DNA acquires sequencing adapters and "
+             "sample indexes. The dA:dT contact uses the T-ended adapter; the C-ended "
+             "variant remains documented in the input."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("repair_product", "shear_clean_kept"),
+            ("circle_product", "dna_quant_retained"),
+            ("linear_digest_product", "circle_clean_kept"),
+            ("lesion_open_product", "linear_clean_kept"),
+            ("photorepair_product", "open_clean_kept"),
+            ("s1_product", "photo_clean_kept"),
+            ("user_product", "s1_clean_kept"),
+            ("pcr_product", "adapter_clean_kept"),
+        )),
+        info("The paper gives totals for adapter ligation and PCR that differ from "
+             "the sums of their stated additions."),
+        '<details><summary>Published ligation and PCR volume discrepancies</summary>',
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '</details>',
         '</main>',
     ))
 

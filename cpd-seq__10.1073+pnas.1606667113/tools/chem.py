@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, feature, revcomp, oligo, complement_segments
+from chemdraw import Scene, Segment, Construct, MolecularState, feature, revcomp, oligo, complement_segments, duplex_rows, panel, protocol_graph_panels
 from protocol_model import role, molecule
 from protocol_handoff import declare_input_origin
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
@@ -12,7 +12,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
-from protocol_views import PlanLimitationSection, WorkflowSection, assemble_page
+from protocol_views import PlanLimitationSection, assemble_page
 import seqprimers as sp
 
 def mixture(*species):
@@ -31,7 +31,7 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
-    g = protocol_graph()
+    g = protocol_graph().require_publishable()
     ion_reference = sp.SeqPrimer(
         'Read 1', 'Ion Proton standard-primer reference', PRIMER_A,
         'Life Technologies US20190048335A1, Example 1, SEQ ID 7',
@@ -42,19 +42,43 @@ def render_page():
         raise ValueError('The Ion Proton reference primer must fully pair with the selected library')
     return assemble_page(g, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
-        '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE), info(CAVEAT),
-        '<h2>Sequencing readout</h2>', PlanLimitationSection('loaded_library'),
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>', info(SOURCE),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.read_spec(role, plan.read_lengths.get(role), 'Inline sample identifier and genomic DNA',
                          plan.read_uses[role]) for role in plan.acquired_roles
         ]),
+        panel(duplex_rows(plan.library, label="A1 library",
+                          unpaired=tuple(segment.name + "'" for segment in plan.library
+                                         if segment.is_role_token())),
+              caption="Derived A1 amplicon; independently prepared A2 and A3 libraries supply alternate sample codes"),
+        PlanLimitationSection('loaded_library'),
+        info("The lesion-directed reaction creates the genomic 3′ hydroxyl that receives "
+             "A1-top. The reported CPD is inferred from the opposite strand next to "
+             "the mapped read start. Reads can also reflect background ends or offsets."),
+        '<h2>From the lesion-derived DNA end to the barcoded pool</h2>',
+        info("The workflow adds trP1 and blocks pre-existing free 3′ ends before "
+             "T4 endonuclease V and APE1 expose the lesion-associated end. After "
+             "A1 ligation and streptavidin capture, alkali releases the genomic "
+             "strand while the biotinylated splint stays on the beads. Primer A "
+             "copies the released strand, and the final A1 amplicon joins the A2 and A3 libraries."),
+        protocol_graph_panels(g, collapse_precursors=True, first_view=(
+            ('trp1_ligated', 'fragment_clean'),
+            ('blocked', 'trp1_clean'),
+            ('endov_cut', 'block_clean'),
+            ('hydroxyl', 'endov_clean'),
+            ('dephosphorylated', 'ape_clean'),
+            ('copied', 'sap_clean'),
+            ('amplified', 'production_template'),
+        )),
         '<details><summary>Conditional Ion Proton primer contact</summary>',
         sp.diagram(plan.library, (ion_reference,), caption='INFERRED — Ion Proton primer compatibility'),
         info(f'The conditional primer contact reads {len(A1_FIXED.top)} fixed bases before the '
              f'{len(A1_CODE)}-base A1 sample code and genomic insert. Native primer loading and '
              'trimming remain unassigned.'),
         '</details>',
-        WorkflowSection('Selected A1 library preparation'),
+        '<details><summary>A1 source scope, end geometry and background</summary>',
+        info(CAVEAT), '</details>',
         '<details><summary>Source oligo orders</summary>', *oligos(), '</details>',
         '</main>'))
 

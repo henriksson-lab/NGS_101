@@ -225,14 +225,14 @@ def protocol_graph():
     g.react('rt_carryover', 'Identify RNA and HZG883 in the same transferred aliquot',
             S.GENERIC, ((x, R.TEMPLATE),), (fragmented_rna, carried_primer), changes_molecule=False)
     x = fragmented_rna
-    op('reverse_transcribe', 'Source10ulRT:6.5ulcarryover+1water+.25DTT+1dNTP+.25inhibitor+1SmartScribe;23C10min/42C30min', S.REVERSE_TRANSCRIPTION,
+    op('reverse_transcribe', 'Copy RNA fragments with the carried HZG883 primer', S.REVERSE_TRANSCRIPTION,
        ((carried_primer, R.STRUCTURAL), reagent('smartscribe', 'Source1ul SmartScribe RT100U', K.CATALYST, R.CATALYST),
         reagent('rt_nts', 'Source1ul10mM-each dNTP', K.MOLECULAR, R.STRUCTURAL),
         reagent('rt_additives', 'Source water/DTT/RNase inhibitor; no fresh primer addition')),
        product='RT mixture: cDNA/RNA hybrids, free RNA, retained HZG883 and unreacted/copied classes, not pure cDNA')
     ss_cdna = intended_acceptor_scene()
     ss_cdna.note('intended cDNA', 'Transcript sequence, occupied hexamer and cDNA length remain unassigned.')
-    op('remove_rna', 'Source+.5ulRNaseH+.5ulRNaseA→11ul;37C15min/95C5min', S.DIGESTION,
+    op('remove_rna', 'Digest the RNA to expose single-stranded cDNA', S.DIGESTION,
        (reagent('rnases', 'Source RNaseA/H catalysts', K.CATALYST, R.CATALYST),
         reagent('rnase_conditions', 'Source11ulRNA digestion/heating conditions')),
        state=ss_cdna, product='Single-stranded cDNA with RNA digestion products and residual reagents')
@@ -250,7 +250,7 @@ def protocol_graph():
     )
     ligated_view.junction('candidate ligated cDNA', 'copied transcript',
                           'ligated donor body', 'Conditional donor attachment')
-    op('ligate', 'Source30ul:10cDNA/3buffer/9.5PEG50/3ATP10mM/1.5donor/3RNA1;22C12–16h', S.LIGATION,
+    op('ligate', 'INFERRED direction — join the blocked HZG885 adapter to cDNA', S.LIGATION,
        ((donor, R.STRUCTURAL), reagent('rna_ligase1', 'Source3ul T4RNA ligase1 stock10000Uml', K.CATALYST, R.CATALYST),
         reagent('ligation_atp', 'Source3ul10mM ATP', K.MOLECULAR, R.STRUCTURAL),
         reagent('ligation_conditions', 'Source3ul10xbuffer/9.5ul50percentPEG8000')),
@@ -301,7 +301,7 @@ def protocol_graph():
         unpaired=tuple(part.name + "'" for part in duplex if part.is_role_token()))
     selected_library.note('top', 'Tracked compatible class only. Actual sample index, '
                                  'occupied founders and full mixture remain unresolved.')
-    op('pcr', 'Source60.1ulFailSafePCR;95C1min/18cycles95C10s55C10s68C3min/68C7min', S.PCR,
+    op('pcr', 'Amplify with LC056 and add a 10-base sample index', S.PCR,
        ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
         reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),
         (premix_nts, R.STRUCTURAL), (premix_buffer, R.CONDITION),
@@ -359,34 +359,45 @@ def protocol_graph():
 
 def render_page():
     import seqprimers as sp
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import assemble_page
     from protocol_graph import AnnotationSlot
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing["library"]
-    return '\n'.join((
+    return assemble_page(graph, (
         head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>LM-Seq</h1>',
+        info('Single-end transcript sequencing from randomly primed poly(A) RNA. '
+             'Shown here is the published overnight ligation branch.'),
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
-        '<h2>Read layout</h2>',
+        '<h2>Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                          'Transcript-derived insert', 'include'),
             sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1'],
                          'Sample index', 'demultiplex'),
         ), plan.limitation),
-        info('The selected branch uses 100 ng total RNA and overnight ligation. '
-             'LM-Seq specifies one wash without identifying which wash series it changes.'),
-        '<details><summary>Historical poly(A) capture instructions</summary>',
+        panel(graph.materials["library"].state.rows(), cls="long",
+              caption="INFERRED — representative indexed duplex; occupied sequencer contacts are open"),
+        '<h2>From random priming to an indexed library</h2>',
+        '<p>HZG883 adds a handle during reverse transcription. The HZG885 donor makes '
+        'the opposite end available to LC056. Copying that strand exposes the site '
+        'for the index primer. The donor’s terminal ddC remains on the original donor.</p>',
+        AnnotationSlot.INTRO,
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("remove_rna_product", "carried_rna"),
+                        ("ligate_product", "cdna_transfer_used"),
+                        ("pcr_product", "ligation_transfer2_used")),
+        ),
+        '<details><summary>Historical poly(A) capture and inferred primer contacts</summary>',
         info(f'The <a href="{POLYA_PROTOCOL}">August 2012 NEB E7490 v1.1 manual</a> '
-             'supports the two capture rounds shown.'),
-        '</details>',
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Reaction workflow</h2>', workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '</div>',
-    ))
+             'supports the two capture rounds shown. LM-Seq specifies one wash '
+             'without identifying which wash series it changes.'),
+        info('The modeled branch uses 100 ng total RNA; the full conditions are in the research notes.'),
+        AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
+    ), collapse_detail_views=True)
 
 
 def selftest():

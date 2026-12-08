@@ -424,6 +424,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked the defining supplemental primer and reaction passages.",
       "verification": "13 CEL-Seq checks, actual page build, pairing lint with zero problems, scoped source-review check and diff check passed."
+    },
+    {
+      "round": "13960",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native CEL-Seq readout, retained T7 route and qualified inference of the named RA3 and RTP stock sequences.",
+      "locations": "Published CEL-Seq Protocol mmc4: named kit and primer design pp. 1–2; RA3, RTP, and PCR pp. 7–8; sequencing p. 9. Illumina 15004197 Rev C inventory lines 385–431. Illumina TruSeq Small RNA Adapter Sequences web original, RA3 and RTP entries lines 158–176 of locally extracted text.",
+      "oligo_scraper": "Ran the bundle scraper and checked relevant named kit and oligo rows in the originals.",
+      "findings": "The kit-family guide identifies RA3 15013207 and RTP 15013981. The Illumina sequence reference has one exact 20-base reverse-complement contact and one RTP 5′ G outside the paired region. The inferred assignment is now on the local ligation, annealing and cDNA states. The open molecular route shows the independently released RNA alongside the retained T7 duplex before the tag-bearing fragment is ligated.",
+      "deferred": [
+        "Study kit revision and historical Rev D guide access; preactivation and distal RA3 modification; exact historical RP1 and selected RPIX order, index extent and cycle acquisition.",
+        "No raw reads analyzed."
+      ]
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

@@ -80,23 +80,35 @@ def render_page(protocol: str, **kw):
     from batch_page import oligo_rows
     from chemdraw import duplex_rows
     from protocol_graph import AnnotationSlot
-    from protocol_views import WorkflowSection, assemble_page
+    from protocol_views import assemble_page
 
     graph = native.protocol_graph()
     library = native.FINAL_LIBRARY
     unpaired = tuple(s.name + "'" for s in library if s.is_role_token())
     return assemble_page(graph, (
         head(native.TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{native.TITLE}</h1>', info(native.SOURCE), info(native.SUMMARY),
+        f'<h1>{native.TITLE}</h1>', info(native.SOURCE),
         f'<p class="research-notes"><a href="{native.NOTES}">Research notes</a></p>',
-        f'<div class="caveat">{native.CAVEAT}</div>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(native.READ_SPECS, native.READ_SPECS_NOTE),
-        info('The original HiSeq 2000 run reads the well barcode and transcript tag on separate mates.'),
-        '<h2>Library preparation</h2>', WorkflowSection('Original CEL-Seq library preparation'),
-        '<details><summary>Oligo orders and supporting molecular views</summary>',
-        '<seq>', *oligo_rows(native.oligos()), '</seq>',
+        '<p>HiSeq 2000 Read 1 enters from the RA5 side and reads the well barcode. '
+        'Read 2 enters from the opposite side and reads the transcript’s 3′ tag.</p>',
         panel(duplex_rows(library, label='library', unpaired=unpaired),
               cls='long', caption=native.FINAL_CAPTION),
-        AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
-    ))
+        '<h2>From the barcoded T7 template to the 3′ tag library</h2>',
+        info(native.CAVEAT),
+        '<p>Second-strand synthesis pairs the T7 promoter before the wells are pooled. '
+        'The released antisense RNA carries the barcode and poly(U) in the same 5′→3′ '
+        'register as the retained coding DNA. Fragmentation produces the tag-bearing '
+        'RNA that acquires RA3. Reverse transcription from RTP copies the fragment for indexed PCR.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("second_strand_out", "reverse_transcription_out"),
+            ("fragment_arna_out", "cdna_column_out"),
+            ("ligate_adapter_out", "arna_after_qc"),
+            ("library_reverse_transcription_out", "ligation_rt_aliquot"),
+            ("library", "library_reverse_transcription_out"),
+        )),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Original CEL-Seq RT primer</summary>',
+        '<seq>', *oligo_rows(native.oligos()), '</seq></details></div>',
+    ), collapse_detail_views=True)

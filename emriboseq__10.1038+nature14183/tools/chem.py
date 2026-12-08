@@ -241,24 +241,38 @@ def protocol_graph():
                            'nick_inactivation'),RNASE_H2_SOURCE)
  return g.require_publishable()
 def render_page():
- from page import head,caveat
- from protocol_views import assemble_page,WorkflowSection
- from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
- g=protocol_graph()
- return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_emriboseq.html">Research note and source boundaries</a></p>',
- caveat('<strong>INFERRED — strand assembly and genomic context.</strong> This page follows the associated accepted manuscript, not a fully verified final-version recipe. The printed original Ion adapters are retained; captured genomic sequence, complete strand assembly and run primers remain unassigned. Random N6 is splint degeneracy, not a UMI. No library-PCR series is inserted before second-strand synthesis; platform OneTouch emPCR remains separate.'),
- '<h2>Read layout</h2>',
+ from page import head,info
+ from protocol_views import assemble_page
+ from chemdraw import panel, protocol_graph_panels, strand_row
+ g=protocol_graph().require_publishable()
+ plan=g.sequencing['ion_library']
+ return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+ info(SOURCE), f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+ '<h2 id="sequencing-readout">Read layout</h2>',
  sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
- '<p>Supplementary Table 2 identifies Ion Torrent PGM 318 and Proton PI. The selected '
- 'library goes through OneTouch emulsion PCR. Exact flow, cycle and loaded-primer '
- 'choices remain unassigned. The inferred ribonucleotide coordinate is distinct '
- 'from the captured genomic DNA 3′ end.</p>',
- WorkflowSection('Preparation, molecule by molecule'),
- AnnotationSlot.AFTER_WORKFLOW,
- '<details><summary>Library quality and quantity check</summary>',
- workflow_panel(workflow_from_protocol_graph(
-     g, 'library_qc_measured', stop_steps={'bioanalyzer_qc'})),
- '</details><details><summary>Known adapter geometry</summary>',panel(trp1_scene().rows(),caption='Source printed trP1 pair: terminal T and blocked bottom C retained; the terminal C outside the maximal paired core is not silently removed'),panel(a_scene().rows(),caption='Source A adapter and noncovalent biotinylated random splint; whole occupied genomic binding context remains inferred'),
+ panel([strand_row(plan.library)], caption=FINAL_CAPTION),
+ info(plan.limitation),
+ info("RNase H2 leaves a 3′ hydroxyl on the upstream DNA. The embedded ribonucleotide "
+      "stays on the downstream product, while the upstream strand is captured for "
+      "copying. The read-to-reference offset reports the ribonucleotide separately."),
+ '<h2>From an RNase H2 nick to the Ion library</h2>',
+ info(SUMMARY),
+ info("This route follows the associated accepted manuscript. The six random bases "
+      "provide splint degeneracy. No deduplication identifier is assigned."),
+ protocol_graph_panels(g, collapse_precursors=True, first_view=(
+     ('endprep_dna', 'endprep_input_selected'),
+     ('block_dna', 'endprep_cleanup_retained'),
+     ('nick_dna', 'block_cleanup_retained'),
+     ('sap_dna', 'nick_cleanup_retained'),
+     ('released', 'sap_cleanup_retained'),
+     ('gel_retained', 'release_cleanup_retained'),
+     ('ion_library', 'em_pcr_input_selected'),
+ )),
+ '<details><summary>Primer A contact on the retained captured strand</summary>',
+ AnnotationSlot.AFTER_WORKFLOW, '</details>',
+ '<details><summary>Printed trP1 and A adapter geometry</summary>',
+ panel(trp1_scene().rows(),caption='Source printed trP1 pair: terminal T and unpaired blocked bottom C retained'),
+ panel(a_scene().rows(),caption='Source A adapter and noncovalent biotinylated random splint; occupied genomic binding remains inferred'),
  '</details><details><summary>Detailed source scope</summary><p>The original trP1 bottom strand contains a blocked terminal base outside its maximal exact duplex. This page keeps that printed base and its separate unpaired position. Modifications on the original adapter/template are not copied onto newly synthesized DNA. The <a href="'+RNASE_H2_PREPARATION+'">cited RNase H2 preparation</a> identifies a purified human heterotrimer. The emRiboSeq manuscript supplies its library digestion and heat inactivation. The full methods of the 2015 Nature article remain under review. The later <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4876909/">Ding et al. protocol</a> describes a separate aliquot for verification PCR and a Bioanalyzer check before OneTouch (steps 79–84). Those later QC details remain a reference because the accepted study manuscript directly identifies Bioanalyzer QC without assigning that verification PCR to the selected preparation.</p>',
  '</details></main>'))
 def selftest():

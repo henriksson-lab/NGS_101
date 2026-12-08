@@ -4,7 +4,7 @@
 
 Source scope: Published CellReports original+S1 j.celrep.2012.08.003_mmc5.pdf.txt Results75–100 and ExperimentalProcedures450–493; original detailed CEL-Seq Protocol2012-07-16 j.celrep.2012.08.003_mmc4.pdf.txt primer design38–85, amplification93–214, fragmentation216–248, library259–429.
 
-The2012 original protocol now owns its preparation graph in tools/native.py. Per-cell ArrayScript RT and DNApolymerase/RNaseH second-strand synthesis precede pooling and Ambion cDNA-column recovery. The physical paired T7 promoter is drawn before13h IVT. The released antisense RNA is aligned to the copied DNA interval, starting at the first G after the T7 core promoter. Three G bases at the end of the promoter segment and the first G of the adjacent adapter handle give four initial G bases. The copied RNA uses U, including the poly(U) tract from the primer’s oligo(dT). ERCC and original endogenous RNA are independent populations. IVT does not consume promoter DNA; no uninspected DNase step is invented. RNA fragmentation, Ambion recovery, phosphatase, PNK, RNeasy recovery, native RA3 ligation, STP treatment and dilution, RTP/SuperScriptII RT, RP1/RPIX PCR and two final AMPure recoveries remain explicit. The 2012 detailed protocol specifies the RNA 3′–RA3 5′ join. The ligation view uses the recovered, phosphatase- and PNK-treated RNA and the separately declared RA3 stock. It marks the RNA 3′ hydroxyl as the acceptor and the RA3 5′ end as the joining end. The joined mixture proceeds through STP treatment and water dilution into RTP/SuperScript II RT. Native RP1/RPIX sequence/index extent, RA3 activation and distal modification, and RTP landing geometry remain open assignments. Actual RTP-derived ssDNA feeds PCR, with possible original RNA/DNA, RT copies and nonamplifying fragments retained as unresolved co-carried populations. HiSeq2000 Read1≥15,Read2=50 and conditional library-index acquisition are distinct from the physical barcode8/T24V primer. No UMI is invented.
+The2012 original protocol now owns its preparation graph in tools/native.py. Per-cell ArrayScript RT and DNApolymerase/RNaseH second-strand synthesis precede pooling and Ambion cDNA-column recovery. The physical paired T7 promoter is drawn before13h IVT. The released antisense RNA is aligned to the copied DNA interval, starting at the first G after the T7 core promoter. Three G bases at the end of the promoter segment and the first G of the adjacent adapter handle give four initial G bases. The copied RNA uses U, including the poly(U) tract from the primer’s oligo(dT). ERCC and original endogenous RNA are independent populations. IVT does not consume promoter DNA; no uninspected DNase step is invented. RNA fragmentation, Ambion recovery, phosphatase, PNK, RNeasy recovery, native RA3 ligation, STP treatment and dilution, RTP/SuperScriptII RT, RP1/RPIX PCR and two final AMPure recoveries remain explicit. The 2012 detailed protocol specifies the RNA 3′–RA3 5′ join. The ligation view uses the recovered, phosphatase- and PNK-treated RNA and the separately declared RA3 stock. It marks the RNA 3′ hydroxyl as the acceptor and the RA3 5′ end as the joining end. The joined mixture proceeds through STP treatment and water dilution into RTP/SuperScript II RT. The model uses a qualified Illumina reference for the RA3/RTP contact. Native RP1/RPIX sequence and index extent, RA3 activation and distal modification, and the study kit revision remain open. Actual RTP-derived ssDNA feeds PCR, with possible original RNA/DNA, RT copies and nonamplifying fragments retained as unresolved co-carried populations. HiSeq2000 Read1≥15,Read2=50 and conditional library-index acquisition are distinct from the physical barcode8/T24V primer. No UMI is invented.
 
 This capped pass establishes no confirmed absence or complete chemistry review. Historical observations and audits below retain their original scope. Current source-owned declarations replace the earlier shared endpoint and IVT recipes; molecular hydrolysis, nonamplification and computational filtering are distinct from physical discard.
 
@@ -37,6 +37,18 @@ doi:[10.1186/s13059-016-0938-8](https://doi.org/10.1186/s13059-016-0938-8), PMC4
 This one note covers the whole family: original CEL-Seq, the intermediate "CEL-Seq + UMI"
 primer that the CEL-Seq2 paper uses as its baseline, CEL-Seq2 in tubes or plates, and
 CEL-Seq2 on the Fluidigm C1.
+
+### Inferred RA3 and RTP contact
+
+The published July 2012 protocol names RA3 and RTP from the TruSeq Small
+RNA kit and specifies their use on the tag-bearing fragment. Illumina's
+archived 15004197 Rev C guide lists RA3 (15013207) and RTP (15013981) for
+the named kit family. Illumina's adapter-sequence reference provides a
+20-base RA3 arm and an RTP order with an unpaired 5′ G and a 20-base
+complementary span. The modeled adapter, ligation product, annealed RTP
+and cDNA carry this inferred assignment. The edition used by the study
+and the native adapter end modifications remain open.
+
 
 ## Sources
 
