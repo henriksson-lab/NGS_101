@@ -6,7 +6,8 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Construct, MolecularState, Segment, Scene, Workflow, panel, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
@@ -18,6 +19,8 @@ FWD=il.P5[:20]
 REV=il.P7[:21]
 MURATA_3_LINKER_DOWN = 'CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGA'
 MURATA_3_LINKER_UP = 'NNNAGAUCGGAAGAGCGGUUCAGCAGGAAUGCCGAGACCGAUCUCGUAUGCCGUCUUCUGCUUG'
+RT_ANCHOR = Segment('RT primer 5′ anchor', 'TCT')
+RT_RANDOM = Segment('Random RT primer hexamer', 'NNNNNN', placeholder=True)
 
 
 def murata_three_prime_donor():
@@ -91,7 +94,8 @@ def retained_linker_reference():
     view = Scene()
     view.strand('linker-ligated cDNA', [
         Segment('Retained distal linker interval', MURATA_3_LINKER_DOWN, inferred=True),
-        Segment('cDNA, barcode and linker junctions', 'X' * 24, placeholder=True),
+        RT_ANCHOR, RT_RANDOM,
+        Segment('cDNA, barcode and linker junctions', 'X' * 15, placeholder=True),
         Segment('Common 5′-linker target', 'AGATCGGAAGAGCGTCG', inferred=True),
     ], label='INFERRED — regional first strand remaining after USER')
     return view
@@ -111,7 +115,9 @@ def second_strand_contact(retained, *, extended=False):
     extension = []
     if extended:
         extension = [
-            Segment('Copied cDNA and linker junction', 'X' * 24, placeholder=True, inferred=True),
+            Segment('Copied cDNA and linker junction', 'X' * 15, placeholder=True, inferred=True),
+            Segment('Copied random RT primer hexamer', revcomp(RT_RANDOM.top), placeholder=True),
+            Segment('Copied RT anchor', revcomp(RT_ANCHOR.top), inferred=True),
             Segment('Copied distal linker interval', revcomp(template.segs[0].top), inferred=True),
         ]
     view.anneal('second strand', [tail, contact, *extension], to='linker-ligated cDNA',
@@ -195,25 +201,29 @@ def graph_for_cleanup(short_fragments=None):
     x=g.product('mixed_rna','Physical target+manufactured carrier RNA, not a covalent assembly',K.MOLECULAR)
     g.react('mix','Source10ng+4990ng illustrative input recipe',S.POOL,((target,R.TEMPLATE),(carrier,R.TEMPLATE)),(x,))
     linker_source = 'Murata et al. 2014 Fig. 1 and §§3.15–3.18 as delegated in SLIC-CAGE Methods'
-    cdna = Segment('cDNA interval', '[cDNA interval]', placeholder=True)
+    cdna = Segment('cDNA interval', 'XXXXXXXX', placeholder=True)
     released_cdna = Scene()
-    released_cdna.strand('selected first-strand cDNA', [cdna],
-                         label='Released single-stranded cDNA entering first linker ligation')
+    released_cdna.strand('selected first-strand cDNA', [RT_ANCHOR, RT_RANDOM, cdna],
+                         label='Released single-stranded cDNA entering first linker ligation', mod5='P')
     capture_source = ('SLIC-CAGE Methods line 185 delegates Murata et al. 2014 '
                       '§§3.1–3.13, pp. 73–77; sample separation and no complete drying')
-    rna_window = Segment('Retained RNA interval', 'XXXX', placeholder=True)
-    cdna_window = Segment('Retained cDNA interval', 'XXXX', placeholder=True)
+    rna_window = Segment('Retained RNA interval', 'XXXXXXXX', placeholder=True)
+    site = Segment('RNA site selected by the random hexamer', 'XXXXXX', placeholder=True)
 
     def hybrid_view(rna_label):
         scene = Scene()
-        scene.strand('RNA', [rna_window], label=rna_label)
-        scene.anneal('cDNA', [cdna_window], to='RNA', pair=(cdna_window.name, rna_window.name),
-                     label='Paired first-strand cDNA; ends unassigned')
+        scene.strand('RNA', [rna_window, site], label=rna_label)
+        scene.anneal('cDNA', [RT_ANCHOR, RT_RANDOM, cdna], to='RNA',
+                     pair=(RT_RANDOM.name, site.name), unpaired=(RT_ANCHOR.name,),
+                     label='First-strand cDNA with retained primer', mod5='P')
         return scene
 
     hybrid_state = hybrid_view('RNA paired to the newly copied cDNA')
-    rt_primer = g.input('cage_rt_primer', 'Murata reverse-transcription primer contribution',
-                        K.OLIGO, source=capture_source)
+    rt_primer_view = Scene()
+    rt_primer_view.strand('RT primer', [RT_ANCHOR, RT_RANDOM], mod5='P')
+    rt_primer = g.input('cage_rt_primer', 'Murata 5′-phosphorylated random-anchor RT primer',
+                        K.OLIGO, state=rt_primer_view,
+                        source='Murata et al. 2014, §2.3 pp. 72–73 and §3.1 p. 74; SLIC-CAGE Methods line 185')
     rt_enzyme = g.input('cage_rt_enzyme', 'SuperScript III in the Murata RT mixture',
                         K.CATALYST, source=capture_source)
     rt_mix = g.input('cage_rt_conditions', 'Murata first-strand buffer, DTT, dNTPs and trehalose/sorbitol',
@@ -325,12 +335,15 @@ def graph_for_cleanup(short_fragments=None):
         ligase = g.input(key + '_ligase', 'DNA Ligation Mighty Mix aliquot for this linker', K.CATALYST,
                          source=linker_source)
         sealed = Scene()
-        parts = [cdna, five_linker] if side == '5' else [three_linker, cdna, five_linker]
-        sealed.strand('selected first-strand cDNA', parts, label='Selected linker-bearing first-strand cDNA')
+        parts = [RT_ANCHOR, RT_RANDOM, cdna, five_linker]
+        if side == '3':
+            parts.insert(0, three_linker)
+        sealed.strand('selected first-strand cDNA', parts,
+                      label='Selected linker-bearing first-strand cDNA', mod5='P' if side == '5' else '')
         sealed.junction('selected first-strand cDNA', cdna.name, five_linker.name,
                         'Cap-proximal linker junction')
         if side == '3':
-            sealed.junction('selected first-strand cDNA', three_linker.name, cdna.name,
+            sealed.junction('selected first-strand cDNA', three_linker.name, RT_ANCHOR.name,
                             'Opposite-end linker junction')
         ligated = g.product(key + '_product',
                             f'cDNA bearing the {side}′ CAGE linker and residual reagents',
@@ -531,7 +544,9 @@ def graph_for_cleanup(short_fragments=None):
         x = concentrated
         x=diagnostic(g,'repeat_bioanalyzer',x,'Source repeatBioanalyzer analytical aliquot after optional size selection')
     elif short_fragments is None:
-        x=opaque(g,'optional_size',x,'Source conditional0.8xAMPure/repeatBioanalyzer if<300bp DNA present; actual QC outcome and intervening fractions unassigned', measurement)
+        x = opaque(g, 'optional_size', x,
+                   'Conditional AMPure size selection and Bioanalyzer recheck if short fragments are present; '
+                   'the QC decision and fraction recovery remain unassigned', measurement, state=x.state)
     final_source = 'SLIC-CAGE final carrier assessment in Methods and Supplemental Fig. S20'
     retained = g.product('final_qc_production', 'Production stock after final analytical allocation',
                          K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
@@ -625,8 +640,9 @@ def graph_for_cleanup(short_fragments=None):
     g.add_source_item(SourceItem(
         'pending', 'Native carrier, cap, RT and library geometry',
         'Murata et al. 2014 §§3.9–3.14 establish cap-capture workup and the two '
-        'successive RNA digestions before linker ligation. The selected carrier production, '
-        'RT and linker contact geometry and acquisition primer remain open. The Murata '
+        'successive RNA digestions before linker ligation. The RT primer order and its retained '
+        'anchor are known. The selected carrier production, specific RT register, full linker '
+        'contact geometry and acquisition primer remain open. The Murata '
         'precursor QC assay and drying instructions are outside the modeled release steps.'))
     return g
 def protocol_graph():return graph_for_cleanup()
@@ -638,18 +654,40 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import assemble_page
+    from seqprimers import read_spec, read_spec_table
 
     title = 'SLIC-CAGE — yeast library'
     graph = protocol_graph()
+    plan = graph.sequencing['loaded_pool']
+    states = graph.materials
+    route = Workflow(MolecularState('First-strand cDNA paired to RNA',
+                                   tuple(states['cage_first_strand'].state.rows())), track_graph=False)
+    route.react('Select cap-associated hybrids and release first-strand cDNA',
+                states['cage_ligation_recovery_kept'].state.rows(), name='Recovered first-strand cDNA',
+                note='Cap tagging and affinity selection favor cDNA that reaches the transcript’s cap. '
+                     'Two RNA digestions precede the selected single-strand handoff.')
+    route.react('Ligate linkers and copy the second strand', states['cage_duplex'].state.rows(),
+                name='INFERRED — linker-bearing library precursor',
+                note='Both linkers are added before the second-strand oligo copies the inherited '
+                     'linker interval and the first-strand RT anchor.')
+    route.react('Deplete the carrier around preparative PCR and recover the sequencing pool',
+                states['loaded_pool'].state.rows(), name='Selected contribution to the sequencing pool',
+                note='The first carrier digest precedes PCR. A second digest removes further carrier '
+                     'after PCR. Independently prepared libraries are pooled after QC.')
     return assemble_page(graph, (
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_slic_cage.html">Research notes</a></p>',
-        info('Private schematic. Inferred sequence shows the retained second-strand oligo from the '
-             'delegated nAnT-iCAGE method. The study library and primer geometry remain open.'),
-        '<h2>Sequencing readout</h2>',
-        info(graph.sequencing['loaded_pool'].limitation),
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
+        info('Private schematic of the native yeast library after carrier depletion.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                                   'Cap-proximal cDNA for transcription start site mapping', 'include'),),
+                        plan.limitation),
+        panel(states['loaded_pool'].state.rows(), caption='Regional library material submitted from '
+              'the selected yeast preparation. Exact run-primer geometry remains open.'),
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(route),
+        '<details><summary>Full cap trapping, library preparation and carrier depletion</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')), '</details>',
         '<details><summary>Cycle-selection qPCR</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'whole_assay',
                                                     stop_steps={'diagnostic_allocate'}), reference=True),
@@ -682,6 +720,16 @@ def selftest():
     c.raises('Terminal cuts cannot create nominal empty fragments',lambda:SelectedCuts('ACGT',(0,)))
     g=protocol_graph()
     c('Biological RNA distinct from independent carrier stock',{i.material for i in g.steps['mix'].inputs},{'target_rna','carrier_rna'})
+    ordered = g.materials['cage_rt_primer'].state.strands['RT primer']
+    c('RT primer matches the published phosphate, anchor and random hexamer',
+      (ordered.mod5, ''.join(seg.top for seg in ordered.segs)), ('P', 'TCTNNNNNN'))
+    c('First-strand phosphate remains free until the distal linker joins',
+      tuple(g.materials[key].state.strands['selected first-strand cDNA'].mod5
+            for key in ('cage_ligation_recovery_kept', 'cage_linker_5_product', 'cage_linker_3_product')),
+      ('P', 'P', ''))
+    c('Copied RT anchor is complementary to the inherited primer',
+      next(segment.top for segment in g.materials['cage_duplex'].state.strands['second strand'].segs
+           if segment.name == 'Copied RT anchor'), 'AGA')
     c('Production PCR excludes analytical qPCR DNA',g.steps['pcr'].inputs[0].material,'pcr_input')
     c('Whole and carrier qPCR have separate physical templates',(g.steps['whole_qpcr'].inputs[0].material,g.steps['carrier_qpcr'].inputs[0].material),('whole_input','carrier_input'))
     c('Carrier fragments remain through first heat treatment',g.steps['digest1_heat'].inputs[0].material,'digest1_mixture')

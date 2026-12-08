@@ -48,10 +48,10 @@ def switched_reference():
     handle = ORDERED_OLIGOS[0].split("Xn")[0]
     return Construct([
         Segment("RT-primer handle", ORDERED_OLIGOS[1][:-2]),
-        role("random-priming N6", length_bp=6),
-        role("transcript cDNA"),
-        role("template-switch junction"),
-        role("inline DNA barcode, three or six bases",
+        role("random N6", length_bp=6),
+        role("cDNA"),
+        role("TS junction"),
+        role("inline barcode",
              molecular_feature=feature("cagescan_sample_barcode", "sample_index", "unknown")),
         Segment("copied TSO handle", revcomp(handle), inferred=True),
     ], name="INFERRED selected template-switched first strand")
@@ -82,10 +82,10 @@ CAVEAT = ("All eight source oligos, including custom paired-end sequencing prime
           "A representative semi-suppressive PCR path is derived from these oligos. "
           "The adapter-replacement PCR and final sequencing sites remain unassigned. The barcode is an inline three- "
           "or six-base DNA sequence in the template-switch oligo, not a generic eight-base instrument index.")
-FINAL_LIBRARY = Construct([role("unassembled TSO-derived library end"),
-                           role("inline TSO barcode, source three or six bases", molecular_feature=feature("cagescan_sample_barcode", "sample_index", "unknown")),
-                           role("cap-linked transcript cDNA"), role("random-priming-defined downstream end"),
-                           role("unassembled opposite library end")], name="CAGEscan library roles")
+FINAL_LIBRARY = Construct([role("TSO end unresolved"),
+                           role("inline barcode", molecular_feature=feature("cagescan_sample_barcode", "sample_index", "unknown")),
+                           role("cap-linked cDNA"), role("random-primed end"),
+                           role("opposite end unresolved")], name="CAGEscan library roles")
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 ACQUIRED_ROLES = ("Read 1", "Read 2")

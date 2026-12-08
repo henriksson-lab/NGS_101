@@ -406,10 +406,12 @@ def render_page():
         'published detailed protocol, December 2014, Parts C–E.</p>',
         '<p class="research-notes"><a href="01_chemistry.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The published HiSeq run has one 50-cycle biological read. Read 1 starts '
-        'with the five-base UMI and fixed CTGA barcode. Its genomic sequence begins '
-        'at the inferred lambda exonuclease stop at cycle 10 on the selected molecule. '
-        'The stop position reports the protein-protected boundary.</p>',
+        '<p>The published HiSeq run has one 50-cycle biological read. Read 1 '
+        'starts with a five-base UMI and the fixed <code>CTGA</code> sequence '
+        'used to filter reads. On the representative molecule, genomic sequence '
+        'begins at cycle 10. After trimming the nine-base prefix, the oriented '
+        'alignment start estimates the lambda exonuclease stop. The analysis '
+        'uses the UMI with the mapped start and strand to flag duplicates.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
         panel(duplex_rows(plan.library, label="gel-selected library",
@@ -420,19 +422,21 @@ def render_page():
                'printed oligos. Actual genomic ends and physical index acquisition remain open.'),
         '<h2>From the on-bead genomic duplex to the gel-selected library</h2>',
         '<p>The Nexus adapter joins a dA-tailed end and its 5′ extension is copied. '
-        'Exonuclease treatment defines the protected genomic boundary. The recovered '
-        'strand closes into a circle, and a cut oligo restores the local BamHI site for '
-        'reopening. PCR completes the library ends before gel selection.</p>',
+        'After end trimming, lambda exonuclease resects DNA to the protected '
+        'boundary in the representative molecule. RecJf treats accessible '
+        'single-stranded DNA before recovery. The retained strand circularizes '
+        'and the cut oligo supplies a complementary BamHI strand for reopening. '
+        'PCR copies the boundary into the library whose target band is '
+        'recovered from the gel.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("a_tail_product", "wash_repair_kept"),
             ("ligated", "wash_tail_kept"),
             ("fill_product", "wash_ligate_kept"),
             ("lambda_product", "wash_trim_kept"),
-            ("recj_product", "wash_lambda_kept"),
             ("bamhi_product", "circle_input"),
             ("gel_kept", "postcut_resuspend_product"),
         )),
-        '<details><summary>Primer placement and precursor detail</summary>',
+        '<details><summary>PCR contacts after BamHI reopening and computed Read 1 landing</summary>',
         '<h2>Primer binding after BamHI reopening</h2>',
         panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,

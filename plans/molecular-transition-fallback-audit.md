@@ -8581,3 +8581,22 @@ what each read measures and trace the molecule that supplies it. Open each
 supporting disclosure to confirm its named content remains available.
 Record the displayed reaction route and unresolved read or construct
 assignments. Continue the existing 20-protocol push and CI cadence.
+
+### Checkpoint 14800 keep independent library formats separate in the default view
+
+Start the next audit of multi-library pages by checking each readout beside
+its corresponding final construct. Label the preparation followed in the
+open route, and give any independent workflow a disclosure named for its
+library. Preserve the structured read tables and check the visible read
+summary against them. Do not equate archived or inferred read geometry
+with an occupied site.
+
+For directional contact assays, name both mapped flanks beside their
+read assignments. Introduce a recovered contact as the starting material
+when preparing it takes several separate molecular or bench views. Keep
+the relevant contact provenance visible and preserve the full native
+graph. In ChAR-seq one read crosses the junction. In iMARGI, separate
+mates identify the RNA-derived and genomic DNA ends.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14800.tsv)
+records the individual presentations and private source reviews.

@@ -320,7 +320,9 @@ def protocol_graph():
     graph.react('bamhi_relinearize', 'Relinearize the circle with BamHI, splitting the linker', StepKind.DIGESTION, ((annealed, InputRole.TEMPLATE), (bamhi, InputRole.CATALYST)), (linear,))
     recovered_linear=graph.product('recovered_linear','SILANE-recovered relinearizedSS plus possibleco-recoveredclasses',MaterialKind.MOLECULAR,state=linear.state, chemical_state=linear.chemical_state)
     digest_waste=graph.product('post_bamhi_waste','SILANEflowthrough/washfractions',MaterialKind.WASTE)
-    graph.react('post_bamhi_silane','Purify BamHIdigest onSILANE beforepilot/finalPCR',StepKind.CLEANUP,((linear,InputRole.TEMPLATE),),(recovered_linear,digest_waste));graph.discard(digest_waste,'Physicalnonretained fractions; no classpurity assumed.')
+    graph.react('post_bamhi_silane', 'The relinearized contact strand is recovered for PCR',
+                StepKind.CLEANUP, ((linear, InputRole.TEMPLATE),), (recovered_linear, digest_waste))
+    graph.discard(digest_waste, 'Nonretained fractions with unassigned composition.')
     p5 = graph.input('p5_primer', 'NEBNext Universal PCR primer', MaterialKind.OLIGO, state=primer('universal', UNIVERSAL),
                      chemical_state=Construct([Segment('universal', UNIVERSAL)],
                                               name='NEBNext Universal PCR primer'))
@@ -330,7 +332,9 @@ def protocol_graph():
     polymerase = graph.input('polymerase', 'NEBNext High-Fidelity 2× PCR Master Mix; finalcycles selected by pilot minus one, not fixed12', MaterialKind.CATALYST)
     pilot = graph.product('pilot_aliquot', '5µl relinearized product for pilotPCR', MaterialKind.MOLECULAR, state=tuple(linear.state.rows()), chemical_state=linear_reference)
     production = graph.product('production_aliquot', 'remaining actual relinearized ssDNA for finalPCR', MaterialKind.MOLECULAR, state=tuple(linear.state.rows()), chemical_state=linear_reference)
-    graph.react('pilot_split', 'Allocate 5µl to pilot PCR; retain production template', StepKind.PARTITION, ((recovered_linear, InputRole.TEMPLATE),), (pilot, production), changes_molecule=False)
+    graph.react('pilot_split', 'The production template stays separate from the pilot PCR aliquot',
+                StepKind.PARTITION, ((recovered_linear, InputRole.TEMPLATE),),
+                (pilot, production), changes_molecule=False)
     pilot_duplex, pilot_geometry = staged_amplification(graph, "pilot", pilot, p5, p7, polymerase)
     pilot_product = graph.product('pilot_pcr_product', 'pilot amplified DNA for cycle titration', MaterialKind.QC, state=native_state('library'))
     graph.react('pilot_pcr', 'Pilot amplification: sample at 10/13/15/18/22 cycles',

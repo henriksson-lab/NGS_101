@@ -27,22 +27,24 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS, M.SEQUENCING_ENDING),
+        '<p><strong>Read 1</strong> identifies the RNA end after trimming two linker bases. '
+        '<strong>Read 2</strong> identifies the nearby genomic DNA end after checking for '
+        'the expected CT. The library carries a six-base index. Index acquisition is unassigned.</p>',
         sequencing_limitation(plan),
         panel(duplex_rows(library, label="library", unpaired=unpaired),
               cls="long", caption=M.FINAL_CAPTION),
-        '<h2>From the RNA–DNA contact to the indexed chimera</h2>', info(M.SUMMARY),
+        '<h2>From the recovered contact strand to the indexed library</h2>',
+        '<p>The linker joins RNA to nearby DNA. Reverse transcription copies the RNA side, '
+        'and the single strand released from the affinity beads carries both parts of the contact. '
+        'The workflow follows that strand through circularization, opening and indexing.</p>',
         info("The iMARGI-specific protocol prints a linker phosphorothioate absent from the "
              "original MARGI printed oligo. This model follows the iMARGI oligo. The dATP "
              "and High-Fidelity PCR mix assignments follow the detailed reaction tables."),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("contact_chimera", "rna_3oh"),
-            ("cdna_chimera", "biotin_removed"),
-            ("released_ssdna", "washed_phos"),
-            ("relinearized_ssdna", "purified_ssdna"),
-            ("amplified_library", "production_aliquot"),
-            ("library", "purified_pcr"),
+            ("library", "purified_ssdna"),
         )),
+        '<details><summary>Read lengths, index status and processing</summary>',
+        sp.read_spec_table(M.READ_SPECS, M.SEQUENCING_ENDING), '</details>',
         '<details><summary>Linker, dATP and PCR source conflicts</summary>',
         info(f'Published citation discrepancy:{discrepancies}'), info(note), '</details>',
         '<details><summary>iMARGI linker, cut oligo and PCR primer orders</summary><seq>',

@@ -84,3 +84,7 @@ are expandable. The 2011 article establishes the order and reagent roles.
 The exact historical oligos, loaded sites and cycle settings remain open
 pending the extended methods and matched run evidence. No reads were
 sampled. [Published Figure 1 and Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf#page=10)
+
+## Native Reb1 sequence through library preparation
+
+The private preview follows the `TTACCCG` site shown for native yeast Reb1 in Figure 1B. Figure 2A–B places the motif in the interval between opposing peaks. The drawing preserves that representative interval through λ resection, release from resin and protein removal, then shows its complementary copy in the P1/P2 library. Flank lengths and the distance from the illustrated ends to the motif remain schematic. The library readout reports genomic tags from the exonuclease boundary. Their paired peak calls come from alignment and strand-specific analysis. The exact Extended Experimental Procedures attachment is still inaccessible through the checked routes. The 2011 P1/P2 oligo orders, occupied primer sites and run cycles remain open. [Published Figures 1 and 2](https://www.cell.com/article/S0092867411013511/pdf#page=2) [Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf#page=10) [Extended Experimental Procedures attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc)
