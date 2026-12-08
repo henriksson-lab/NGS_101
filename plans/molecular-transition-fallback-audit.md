@@ -7822,3 +7822,21 @@ replicates, QC and separate sequencing contributions. Keep the
 representative final interval and selected sample or assay in view.
 The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13900.tsv)
 records the ten pages and their remaining source limits.
+
+### Checkpoint 13920 show which retained ends meet
+
+When a circle or concatemer explains the readout, keep it in the first
+view. Show the terminal contacts on the retained precursor when the
+sequence supports them, and state the scope of any inferred alignment.
+For scRICA-seq the printed linker checks against both cDNA ends. The
+assembly intermediates and complete Tn5 ends remain open. The
+representative TSS path explains the Read 2 tags and identifiers, with
+the TES endpoint and paired accessibility boundary visible beside the
+readout.
+
+When the same paper runs independent preparations or instruments, name
+each readout with its own source scope. A compatible endpoint diagram
+can sit beside the study readout if the caption identifies whose
+structure it represents. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13920.tsv)
+records the checks across ten pages.

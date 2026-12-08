@@ -561,6 +561,22 @@
       "deferred": [
         "Actual first-round opposite ends and occupied TTE contacts remain unresolved."
       ]
+    },
+    {
+      "round": "13920",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "scope": "Sequencing-first presentation and native low-throughput cDNA circle junction",
+      "documents": 3,
+      "locations": "Jiang et al. published PMC11399327 Methods, low-throughput route, text lines 152–162. Published Supplementary Fig. 3, MOESM1 PDF p. 4, inspected in the rendered original. Published Supplementary Data 2, MOESM5 low-throughput linker and index primer rows.",
+      "oligo_scraper": "Ran the bundle scraper and checked relevant hits in the published oligo workbook.",
+      "findings": "The printed linker is antiparallel to the terminal TSO complement and proximal oligo(dT) handle on the amplified cDNA. The diagram checks both contacts against the retained cDNA state and keeps the inferred alignment distinct from closure. The selected RNA libraries have published 150-cycle paired-end acquisition. Their two physical N8 indexes are printed and their acquisition cycles remain open.",
+      "deferred": [
+        "Native resection, repair and closure intermediates.",
+        "Occupied TTE contacts and opposite ends of primary enriched fragments.",
+        "Exact low-throughput R2 preprocessing and index acquisition.",
+        "Paired accessibility assembly and acquisition."
+      ]
     }
   ]
 }

@@ -9,42 +9,65 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel
+from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "scrica-seq.html"
 
 
 def render() -> str:
     graph = M.protocol_graph()
-    references = []
+    endpoints = []
+    primer_maps = []
     for heading, library, primers, caption, intro in M.FINAL_LIBRARIES:
-        unpaired = tuple(s.name + "'" for s in library if s.is_role_token())
-        references.extend((
-            f'<h3>{heading}</h3>',
-            panel(duplex_rows(library, label="library", unpaired=unpaired),
-                  cls="long", caption=caption),
-            sp.section(library, primers, intro=intro, required_roles=(),
-                       acquisition_unspecified=True, show_read_content=False)
-            if primers else info(intro),
-        ))
-    readouts = sp.read_spec_table(M.READ_SPECS["TSS long-fragment library"], M.READ_SPECS_NOTE)
+        if "long-fragment" in heading:
+            endpoints.extend((f'<h3>{heading}</h3>',
+                              panel(duplex_rows(library, label="library"),
+                                    cls="long", caption=f"INFERRED — {caption}")))
+        if primers:
+            primer_maps.extend((f'<h3>{heading}</h3>',
+                                sp.section(library, primers, intro=intro,
+                                           required_roles=("Read 1", "Read 2"),
+                                           unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+                                           show_read_content=False)))
+    readouts = sp.read_spec_table(M.READ_SPECS["TSS long-fragment library"],
+                                  "Low-throughput isoform libraries, NovaSeq 6000 PE150.")
     accessibility = graph.sequencing["atac_library"]
+    linker = M.linker_contacts(graph.materials["labelled"].state, graph.materials["linker"].state)
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{M.TITLE}</h1>', info(M.SOURCE), info(M.SUMMARY),
+        f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        AnnotationSlot.INTRO,
-        '<h2>Sequencing readout</h2>',
-        '<h3>Low-throughput TSS and TES isoform libraries</h3>', readouts,
+        '<h2 id="sequencing-readout">Sequencing readout</h2>', readouts,
         '<p>In the inferred Read 2 layouts, TSS reads tag1, UMI and N6 in that order. '
-        'TES reads N6, UMI and tag1. Both pools retain separate long and short fractions.</p>',
-        '<h3>Low-throughput accessibility library</h3>', info(accessibility.limitation),
-        '<h2>Library preparation</h2>', WorkflowSection('scRICA-seq library preparation'),
-        '<details><summary>Endpoint, primer and oligo reference views</summary>',
-        info(M.CAVEAT), *references, '<seq>', *oligo_rows(M.oligos()), '</seq>',
+        'TES reads N6, UMI and tag1. Both pools retain separate long and short fractions. '
+        'The exact Read 2 trimming coordinates remain open.</p>',
+        *endpoints,
+        AnnotationSlot.INTRO,
+        '<h3>Low-throughput accessibility library</h3>',
+        '<p>The nucleus supplies the accessibility library paired with the RNA from the same cell. '
+        'Its native library assembly and sequencing layout remain unassigned.</p>',
+        '<h2>From labelled cDNA to transcript-end reads</h2>',
+        '<p>Both ends of the full-length cDNA meet at the circle junction. Rolling-circle amplification '
+        'repeats the labelled molecule before Tn5 fragments it. Supplementary Fig. 3 supports the '
+        'S5/mosaic-end arm. The full TTE Mix adapter and the opposite ends of the selected fragments '
+        'remain unresolved.</p>',
+        panel(linker.rows(), cls="long",
+              caption="INFERRED — The printed linker pairs with both cDNA ends. "
+                      "The windows show sequence compatibility; the strand processing during assembly is unassigned."),
+        '<p>The open route follows TSS fragments through tag1 selection, sample indexing and size selection. '
+        'The separate TES aliquot uses anti-TSO primers in place of anti-tag1 primers.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("assembled", "labelled"),
+            ("concatemer", "circle"),
+            ("rna_template", "purify_rca_recovered"),
+            ("tss_long", "tss_fragments"),
+        )),
+        '<details><summary>Read processing examples, sequencing primer maps and oligo orders</summary>',
+        info(M.READ_SPECS_NOTE), info(accessibility.limitation),
+        *primer_maps, '<seq>', *oligo_rows(M.oligos()), '</seq>',
         '</details></div>',
     ))
 

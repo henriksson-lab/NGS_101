@@ -56,6 +56,25 @@ if LINKER!=revcomp(LABELLED_CDNA.get("TSO complement").top+LABELLED_CDNA.get("ol
 CIRCLE=ClosedCircle(LABELLED_CDNA,"TSO complement","oligo(dT) handle")
 RCA=rolling_circle(CIRCLE,PHI29_PRIMER,copies=3)
 
+def linker_contacts(cdna, linker):
+    tso_end = cdna.get("TSO complement")
+    handle_end = cdna.get("oligo(dT) handle")
+    if linker != revcomp(tso_end.top + handle_end.top):
+        raise ValueError("the linker must span the two retained cDNA ends")
+    split = len(handle_end)
+    scene = Scene()
+    scene.strand("linker", [
+        Segment("handle contact", linker[:split], inferred=True),
+        Segment("TSO contact", linker[split:], inferred=True),
+    ], label="printed linker", rev=True)
+    scene.anneal("tso_end", [tso_end], to="linker",
+                 pair=(tso_end.name, "TSO contact"), above=True,
+                 label="cDNA 3′ end")
+    scene.anneal("handle_end", [handle_end], to="linker",
+                 pair=(handle_end.name, "handle contact"), above=True,
+                 label="cDNA 5′ end")
+    return scene
+
 # Supplementary Fig. 3 steps 4-5: anti-tag1 copies from tag1 through the UMI, cell
 # barcode, handle and TSO into the 5' (TSS) end; anti-TSO copies from the TSO through
 # the handle, barcode, UMI, tag1 and T30 into the 3' (TES) end.  Libraries are drawn
@@ -225,7 +244,7 @@ def protocol_graph():
     linker=g.input("linker","printed linker primer (reverse complement of the oligo(dT) handle followed by the TSO)",MaterialKind.OLIGO,state=LINKER)
     assembly_mix=g.input("assembly_mix","NEBuilder HiFi DNA Assembly Master Mix",MaterialKind.CATALYST)
     assembled=g.product("assembled","assembly mixture containing closed cDNA circles",MaterialKind.MOLECULAR,state=CIRCLE)
-    g.react("circularize","Circularize 200 ng cDNA with 0.04 µM linker in NEBuilder HiFi (55 °C 60 min)",StepKind.CIRCULARIZATION,((labelled,InputRole.TEMPLATE),(linker,InputRole.STRUCTURAL),(assembly_mix,InputRole.CATALYST)),(assembled,),geometry=CircularizationGeometry.known("overlap assembly",statement="The printed linker is the reverse complement of the TSO-complement/oligo(dT)-handle junction; the Methods specify NEBuilder HiFi assembly."))
+    g.react("circularize","The linker brings the two cDNA ends together at the circle junction",StepKind.CIRCULARIZATION,((labelled,InputRole.TEMPLATE),(linker,InputRole.STRUCTURAL),(assembly_mix,InputRole.CATALYST)),(assembled,),geometry=CircularizationGeometry.known("overlap assembly",statement="The printed linker is the reverse complement of the TSO-complement/oligo(dT)-handle junction; the Methods specify NEBuilder HiFi assembly."))
     linear_exo=g.input("linear_exo","Exonuclease I plus Exonuclease III:Lambda exonuclease (1:10) in NEB Buffer 1",MaterialKind.CATALYST)
     circle_beads=g.input("circle_beads","1.8x AMPure XP beads",MaterialKind.SELECTION)
     digested_circle=g.product("digested_circle","circle-containing exonuclease-treated material",MaterialKind.MOLECULAR,state=CIRCLE)
@@ -239,7 +258,7 @@ def protocol_graph():
     rca_polymerase=g.input("rca_polymerase","phi29 DNA polymerase",MaterialKind.CATALYST)
     rca_primer=g.input("rca_primer","printed Phi29 primer",MaterialKind.OLIGO,state=PHI29_PRIMER)
     concatemer=g.product("concatemer","rolling-circle copies of full-length cDNA",MaterialKind.MOLECULAR,state=RCA)
-    g.react("rolling_circle","Denature with Phi29 primer (95 °C 5 min, ice), extend with phi29 polymerase (37 °C 16 h, 65 °C 10 min)",StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(rca_primer,InputRole.STRUCTURAL),(rca_polymerase,InputRole.CATALYST)),(concatemer,))
+    g.react("rolling_circle","Rolling-circle amplification repeats the labelled cDNA",StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(rca_primer,InputRole.STRUCTURAL),(rca_polymerase,InputRole.CATALYST)),(concatemer,))
 
     concatemer=_cleanup(g,"purify_rca",concatemer,"0.6x AMPure XP after phi29 RCA",RCA)
 
@@ -327,7 +346,8 @@ def protocol_graph():
         g.mark_terminal(Terminal(qc.id,Disposition.QC,"Analytical sample; volume and instrument choice unassigned."))
         qc_reviewed.extend((step,retained.id))
         g.sequence(retained,SequencingPlan(library=construct,primers=tuple(primers),
-                   acquired_roles=(),acquisition="unspecified",read_lengths=PE150,
+                   acquired_roles=("Read 1", "Read 2"), read_lengths=PE150,
+                   unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
                    limitation=READ_SPECS_NOTE))
     g.declare_reviewed_scope(qc_reviewed,qc_source)
 

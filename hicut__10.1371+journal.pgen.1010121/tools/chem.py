@@ -358,9 +358,10 @@ PAGE_FILE = 'hicut.html'
 
 
 def render_page():
+    from chemdraw import panel, protocol_graph_panels
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import WorkflowSection, assemble_page
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -373,13 +374,32 @@ def render_page():
     return assemble_page(graph, (
         head('HiCuT'),
         '<main class="wrap" data-protocol-complete="true"><h1>HiCuT</h1>',
-        '<p><a href="01_hicut.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_hicut.html">Research notes</a></p>',
+        info('Source: <a href="https://doi.org/10.1371/journal.pgen.1010121">published '
+             'HiCuT Methods and Supplementary Table S4</a>. Selected CTCF-directed branch.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both 75-base mates are genomic. Their independent alignments identify '
+        'the two contact loci in the CTCF-directed library. Table S4 supplies a '
+        'universal i5 primer and a family of barcoded i7 primers. The selected i7 '
+        'member and index acquisition remain open.</p>',
+        readout,
+        panel(graph.materials["library"].state.rows(),
+              caption="INFERRED regional library view. The printed universal i5 arm is "
+                      "shown beside a retained genomic interval. The joining span, "
+                      "opposing library arm and occupied primer sites remain open."),
+        '<h2>From the ligated chromatin contact to the indexed library</h2>',
+        '<p>Restriction ends are filled and ligated in nuclei. Antibody-directed '
+        'pAG–Tn5 tags the CTCF-associated chromatin. The retained material enters '
+        'DNA release, and the newly collected release supernatant supplies PCR. '
+        'The same indexing primer stocks remain present through fill-in and cycling.</p>',
         AnnotationSlot.INTRO,
-        info('The printed indexing primer stocks carry through fill-in and '
-             'cycling in the same mixture. Their occupied sites and the complete library '
-             'remain unresolved.'),
-        '<h2>Sequencing readout</h2>', readout,
-        '<h2>Library preparation</h2>', WorkflowSection('HiCuT library preparation'),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("contact_ligate_product", "inactivate_digest_product"),
+            ("tagment_product", "pag_wash_kept"),
+            ("release_supernatant", "tagment_supernatant_kept"),
+            ("pcr_product", "dna_clean_kept"),
+            ("selected_library_eluate", "pcr_product"),
+        )),
         '<details><summary>Supporting adapter and primer diagrams</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details></main>',
     ))

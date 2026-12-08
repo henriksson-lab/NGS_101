@@ -35,7 +35,10 @@ followed by 1x AMPure, Exonuclease I, 1x AMPure and KAPA PCR with the oligo prim
 plus TSO ISPCR primer (18–25 cycles). The amplified strand reads
 handle–N6–N12–tag1–T30VN–cDNA–CCC–TSO complement. NEBuilder (55 °C, 60 min) joins
 the TSO-complement end directly to the handle end; the linker is computed as the
-reverse complement of exactly that junction. Exonuclease I plus Exonuclease
+reverse complement of exactly that junction. 🟡 The junction view checks two
+antiparallel contacts on the retained cDNA, using the printed linker. The cutback,
+fill-in and strand-specific sealing during assembly remain unassigned.
+Exonuclease I plus Exonuclease
 III:Lambda degrade linear DNA before 1.8x AMPure; phi29 RCA uses the Phi29 (TSO)
 primer; TTE Mix with Tagment Buffer L tagments 50 ng (55 °C, 10 min).
 
@@ -53,8 +56,9 @@ complement with the cDNA between the TSO complement and the handle, and placed t
 cell barcode and UMI directly after the Read 1 mosaic end. Both were repository
 modelling errors, not source discrepancies. The TTE Mix Tn5 adapter oligos are not
 printed (Supplementary Data 3 lists Vazyme Hyperactive pG-Tn5, S602-01), and the
-low-throughput ATAC library construction is delegated to the cited
-nuclear-separation method (ref. 11, Hu et al. 2016 *Genome Biol.*); TTE native ends remain inferred; the low-throughput ATAC assembly is now explicitly unassigned rather than drawn with a generic Nextera shell.
+low-throughput method cites Hu et al. 2016 (*Genome Biol.*, ref. 11) for
+nuclear/cytoplasmic separation. TTE native ends remain inferred, and the assembly of
+the low-throughput ATAC library from the separated nucleus remains unassigned.
 
 🟡 The public page uses the low-throughput route as the sequence-explicit
 representative. The high-throughput route begins from 10x Multiome cDNA and has its own
