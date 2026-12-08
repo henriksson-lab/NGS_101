@@ -65,12 +65,15 @@ the main Methods’ PNK formulation open.
 ## Klenow reconstitution primer contact
 
 The Methods specify annealing the reconstitution primer to a constant
-adapter region on the released strand. Supplementary Table 2 prints
-the complementary region on the adapter top strand. The private
-workflow checks all 19 primer bases against the corresponding
-released-strand window and displays the printed adjacent bases.
-The complete released strand, annealing occupancy and copy endpoint
-remain open.
+adapter region on the released strand. The printed 20-base primer matches
+the Table 2 A1 bottom-adapter strand over its terminal 18 bases. Its two
+5′ bases are outside that exact match and are drawn unpaired in the
+conditional view. The earlier view derived a perfect contact from the
+opposite adapter order. The revised view uses the printed bottom order
+and carries its locally extended duplex through bead recovery into IVT.
+The full released strand, annealing occupancy and final copy endpoint
+remain open. The Methods/Results PNK discrepancy still leaves the native
+5′ phosphorylation state unassigned.
 [Published article and Supplementary Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/)
 
 

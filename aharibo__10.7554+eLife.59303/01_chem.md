@@ -156,3 +156,12 @@ uses commercial RiboLace module 2 for library preparation. The 2018
 preparation establishes the predecessor's procedure, while the actual
 module 2 instructions and AHARIBO library orders remain open.
 [Clamer et al., STAR Methods](https://www.pure.ed.ac.uk/ws/portalfiles/portal/76585519/1_s2.0_S2211124718315444_main.pdf)
+
+The compact associated-RNA diagram now follows the production graph from
+the selected RNA aliquot to the final AMPure recovery. It preserves the
+handoff from the first indexed cDNA to the transferred depletion reaction
+and the subsequent second PCR. Two cleanup steps with identical drawn
+states remain in the full preparation. The matched ENA experiment
+SRX9865045 identifies the single-end SMART-Seq Stranded RNA library but
+does not specify spot coordinates. The deposit includes processed BAM and
+BAI files. Exact instrument cycles remain open. No reads were sampled.

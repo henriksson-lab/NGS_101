@@ -24,7 +24,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
-from chemdraw import Construct,Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -74,22 +75,37 @@ def t7_local_join(tailed):
     return geometry, product
 
 
-TABLE2_T7_REGION = 'GGTGATGCCGGTAATACGACTCACTATAGGG'
+TABLE2_BOTTOM_WINDOW = 'GATCGTCGGACTGTAGAACTCCCTATAGTGAGTCGTATTACCGGCGAGCTT'
+KLENOW_FOOTPRINT = 18
 
 
-def reconstitution_contact():
-    """Check the ordered primer against the local complement of the Table 2 arm."""
+def reconstitution_geometry():
+    """The printed bottom adapter supports only the primer's terminal contact."""
     primer, = OLIGOS['Source Klenow reconstitution primer']['segments']()
-    start = TABLE2_T7_REGION.index(primer.top)
-    end = start + len(primer)
+    footprint = revcomp(primer.top[-KLENOW_FOOTPRINT:])
+    start = TABLE2_BOTTOM_WINDOW.index(footprint)
+    end = start + len(footprint)
+    template = Construct([
+        Segment('Adapter sequence copied after extension', TABLE2_BOTTOM_WINDOW[:start]),
+        Segment('Terminal primer contact', footprint),
+        Segment('Remaining adapter strand', TABLE2_BOTTOM_WINDOW[end:]),
+    ], name='Conditional released bottom-adapter interval')
+    return PrimerExtension(template, Construct([primer]), KLENOW_FOOTPRINT,
+                           'Supplementary Table 2 bottom adapter supports an 18-base 3′ contact. '
+                           'The two 5′ primer bases are outside this exact match.')
+
+
+def reconstituted_window(geometry):
+    template = geometry.template.segments
+    primer = geometry.primer.segments[0]
+    head = Segment('Unpaired primer 5′ end', primer.top[:-geometry.anneal_nt])
+    footprint = Segment('Paired primer bases', primer.top[-geometry.anneal_nt:])
+    copied = Segment('Copied toward adapter interior', revcomp(template[0].top), inferred=True)
     local = Scene()
-    local.strand('released adapter window', [
-        Segment('Adjacent adapter region', revcomp(TABLE2_T7_REGION[end:]), inferred=True),
-        Segment('Adapter primer contact', revcomp(TABLE2_T7_REGION[start:end]), inferred=True),
-        Segment('Flank toward released strand end', revcomp(TABLE2_T7_REGION[:start]), inferred=True),
-    ], label='INFERRED — local contact on the released strand')
-    local.anneal('reconstitution primer', (primer,), to='released adapter window',
-                  pair=(primer.name, 'Adapter primer contact'))
+    local.strand('released adapter window', template, label='Conditional released strand interval')
+    local.anneal('new DNA copy', [head, footprint, copied], to='released adapter window',
+                 pair=(footprint.name, template[1].name), unpaired=(head.name,),
+                 label='INFERRED — locally reconstituted DNA before transcription')
     return local
 
 
@@ -98,27 +114,51 @@ PAGE_FILE = 'scedu-seq.html'
 
 def render_page():
     from page import head, info
-    from protocol_views import PlanLimitationSection, render_annotations
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    states = graph.materials
+    plan = graph.sequencing['library']
+    library_rows = states['library'].state.rows()
+    route = Workflow(MolecularState('Recovered nonbiotin complementary strand',
+                                    tuple(states['complement_strand'].state.rows())),
+                     track_graph=False)
+    route.react('Reconstitute the adapter-bearing DNA duplex',
+                states['reconstitute_product'].state.rows(), name='INFERRED — local Klenow product',
+                note='The printed Table 2 bottom strand supports the primer’s terminal 18-base match. '
+                     'Two bases at the primer’s 5′ end are outside this exact match.')
+    route.react('Transcribe the recovered DNA and copy the fragmented RNA',
+                states['rnase_product'].state.rows(), name='Recovered cDNA',
+                note='The random hexamer primes cDNA synthesis and adds its fixed arm.')
+    route.react('Amplify and recover the indexed sequencing library',
+                library_rows, name='Selected library contribution from the pooled cells',
+                note='RP1 and an RPIx primer supply the sequencing arms and sample-index region. '
+                     'The exact native end assembly remains open.')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_scedu-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<p>Private preview of the nascent DNA readout from a single pulse in RPE-1 cells.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', '100 (reported)', 'Cell index, UMI and genomic information',
+                      'extract_then_include'),
+            read_spec('Read 2', '100 (reported)', 'Genomic mate. Methods associate this read with sample index.',
+                      'include'),
+        ), plan.limitation),
+        panel(library_rows, cls='long', caption='Selected genomic amplicon interval with unresolved sequencing ends.'),
         '<p>Mapped pairs identify recovered human genomic fragments. The analysis assigns '
         'molecules by cell barcode, UMI, library, strand and restriction-site position.</p>',
-        PlanLimitationSection('library').render(graph),
         info('Private schematic. Methods list PNK buffer twice while the Results name '
              'polynucleotide kinase. The intended mix remains open.'),
-        '<h2>From the recovered DNA complement to the sequenced library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'library', stop_steps=frozenset({'complement_release'}))),
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(route, cls='long'),
         '<details><summary>Full single-pulse preparation and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>Conditional PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
+        '<p><a href="01_scedu-seq.html">Research notes</a></p>',
         '</main>',
     ))
 
@@ -141,18 +181,18 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    def external_anneal(key,primer,label,enzyme,programme,product,rt=False,*,contact=None):
+    def external_anneal(key,primer,label,enzyme,programme,product,rt=False,*,contact=None,state=None):
         nonlocal x
         p=stock(key+'_primer',primer);c=g.input(key+'_anneal_condition',label,K.CONDITION)
         t=g.product(key+'_template','Same-tube template component after annealing; external primer tracked separately, not an isolated fraction',K.MOLECULAR,state=contact)
         retained=g.product(key+'_retained_primer','Same-tube co-retained external primer component, not a second stock addition or intramolecular geometry',K.OLIGO,state=scene(primer),chemical_state=chemistry(primer))
         g.react(key+'_anneal',label,S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(c,R.CONDITION)),(t,retained))
-        e=g.input(key+'_enzyme',enzyme,K.CATALYST);y=g.product(key+'_product',product,K.MOLECULAR)
+        e=g.input(key+'_enzyme',enzyme,K.CATALYST);y=g.product(key+'_product',product,K.MOLECULAR,state=state)
         g.react(key,programme,S.REVERSE_TRANSCRIPTION if rt else S.EXTENSION,((t,R.TEMPLATE),(retained,R.STRUCTURAL),(e,R.CATALYST)),(y,));x=y
 
     op('edu','Source10uM EdU15min',S.MAGIC,'Source in-cell nucleotide incorporation; replication chemistry unassembled','Source pulse-labeled cells; label occupancy and repair incorporation unassigned')
@@ -180,7 +220,7 @@ def protocol_graph():
        'Klenow large fragment and end-repair mix, 37 °C for 30 min then 75 °C for 20 min. '
        'The Results name PNK, while Methods list PNK buffer twice.',
        'Selected end-repaired fragments and other reaction material', state=blunt, inferred=True)
-    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=None,
                                              overhang_inferred=True),
                              label='Selected dA-tailed genomic fragment')
     op('atail', 'INFERRED — opposing 3′ dA overhangs after A-tailing', S.TAILING,
@@ -203,9 +243,14 @@ def protocol_graph():
     c=g.input('streptavidin','Source MyOne StreptavidinC1 beads; historicalworkup unreviewed',K.SELECTION)
     bound=g.product('edu_bound','Physical source bead-associated EdU-biotin DNA preparation; nonspecific carryover unassigned',K.MOLECULAR);unbound=g.product('edu_unbound','Source noncaptured DNA/reagents; exact fate unassigned in selected main',K.MOLECULAR)
     g.react('edu_capture','Source affinity purification of EdU-biotin DNA',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(c,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'No ideal perfect biotin capture or unreported discard asserted.'))
-    heat=g.input('release_heat','Source95C denaturation',K.CONDITION);free=g.product('complement_strand','Source retrieved non-EdU complementary DNA strand preparation; not the biotinylated strand',K.MOLECULAR);beads=g.product('released_beads','Co-separated bead-associated EdU-biotin strands and residualDNA/reagents; exact laterfate unassigned',K.MOLECULAR)
+    reconstitution = reconstitution_geometry()
+    released_window = Scene()
+    released_window.strand('released adapter window', reconstitution.template.segments,
+                           label='Conditional released bottom-adapter interval')
+    heat=g.input('release_heat','Source95C denaturation',K.CONDITION);free=g.product('complement_strand','Source retrieved non-EdU complementary DNA strand preparation; not the biotinylated strand',K.MOLECULAR,state=released_window);beads=g.product('released_beads','Co-separated bead-associated EdU-biotin strands and residualDNA/reagents; exact laterfate unassigned',K.MOLECULAR)
     g.react('complement_release','Source heat release complementary strand95C; physical fraction boundary explicit',S.STRAND_SEPARATION,((bound,R.TEMPLATE),(heat,R.CONDITION)),(free,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Bound EdU strands are not silently sequenced.'));x=free
-    external_anneal('reconstitute','Source Klenow reconstitution primer','INFERRED contact — anneal while cooling from 95 °C to 20 °C at 0.1 °C/s in 20 mM Tris pH 8, 1 mM MgCl₂ and 100 mM NaCl','Source0.5UKlenowlargefragment/NEBuffer2/50mMdNTP literal','Source25C45min75C20min','Source rebuilt complementary DNA duplex classes; exact ends and annealing occupancy open',contact=reconstitution_contact())
+    external_anneal('reconstitute','Source Klenow reconstitution primer','INFERRED contact — anneal while cooling from 95 °C to 20 °C at 0.1 °C/s in 20 mM Tris pH 8, 1 mM MgCl₂ and 100 mM NaCl','Source0.5UKlenowlargefragment/NEBuffer2/50mMdNTP literal','Source25C45min75C20min','Source rebuilt complementary DNA duplex classes; exact ends and annealing occupancy open',
+                    contact=reconstitution.rows(), state=reconstituted_window(reconstitution))
     clean('dna_clean','Source1:1 sample:AMPure/elute7ulwater')
     op('ivt','Source MEGAscriptT7 IVT37C12h',S.TRANSCRIPTION,'Source MEGAscriptT7 kit','Source amplified RNA plus templateDNA/reagents; no exact yield assumption')
     op('dnase','Source2ulTurboDNase37C15min',S.DIGESTION,'Source TurboDNase','Source RNA and DNA digestion products; no physical DNA disappearance')
@@ -344,6 +389,22 @@ def selftest():
         c(key+' uses produced external primer as STRUCTURAL',[(p.material,p.role)for p in g.steps[key].inputs if p.role in {R.STRUCTURAL,R.SELF_PRIMER}],[(key+'_retained_primer',R.STRUCTURAL)])
         c(key+' stock added once',sum(p.material==key+'_primer'for st in g.steps.values()for p in st.inputs),1)
     c('Reconstitution source primer transcription',''.join(s.top for s in scene('Source Klenow reconstitution primer').strands['oligo'].segs),'ATGCCGGTAATACGACTCAC')
+    contact = reconstitution_geometry()
+    c('Exact Table 2 primer match leaves two 5′ bases unpaired',
+      (contact.anneal_nt, contact.primer.top()[:-contact.anneal_nt]), (18, 'AT'))
+    table2 = Source(sources_root() / 'scedu-seq__10.1038+s41592-024-02308-4'
+                    / 's41592-024-02308-4_supp_41592_2024_2308_MOESM4_ESM.xlsx.txt',
+                    'Published Supplementary Table 2, Bottom primer sheet')
+    if have(c, table2):
+        ordering = next(line.rsplit('	', 1)[-1] for line in table2.path.read_text().splitlines()
+                        if line.startswith('A1	A/T_IVT_forked_bottom_1	'))
+        source_bases = ''.join(ordering.removeprefix('/5Phos/').split())
+        c('Representative reconstitution window is the printed bottom order suffix',
+          source_bases.endswith(TABLE2_BOTTOM_WINDOW), True)
+    c('Recovered reconstituted window feeds IVT',
+      g.materials['dna_clean_kept'].state is g.materials['reconstitute_product'].state, True)
+    c('Indexed library state survives both final cleanups and QC allocation',
+      g.materials['library'].state is g.materials['pcr_product'].state, True)
     c('RT full primer pattern transcription',''.join(s.top for s in scene('Source random-hexamer RT primer').strands['oligo'].segs),'GCCTTGGCACCCGAGAATTCCANNNNNN')
     c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
     c.report()

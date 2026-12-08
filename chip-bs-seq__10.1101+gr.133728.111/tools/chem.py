@@ -1,5 +1,6 @@
 """Source-owned ChIP-BS-seq operational graph; unresolved molecular geometry is explicit."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -155,6 +156,16 @@ def protocol_graph():
     )
     after_conversion.junction('retained converted strand', paired_tail.name, adapter_stem.name,
                               'Retained ligation boundary in this surviving strand')
+    opposite_adapter, opposite_tail, _ = local_seal.strands['bottom'].segs
+    opposite_tail = replace(opposite_tail, name='Adapter terminal dT retained at the seal')
+    opposite_strand = 'reciprocal converted strand'
+    opposite_genome = role('Converted genomic interval on the reciprocal strand')
+    after_conversion.strand(
+        opposite_strand, (opposite_adapter, opposite_tail, opposite_genome),
+        label='INFERRED — reciprocal surviving strand across the adapter-to-genomic seal',
+    )
+    after_conversion.junction(opposite_strand, opposite_tail.name, opposite_genome.name,
+                              'Retained reciprocal ligation boundary')
     after_conversion.strand('carrier and degradation products',
                             (role('Possible carrier DNA and conversion degradation products'),))
     low = g.product('low', 'Excised low-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
@@ -404,7 +415,9 @@ def render_page():
         '<p><a href="01_chip_bs.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>', info(g.sequencing['low_submitted'].limitation),
         info('The alignment compares C and T calls at reference cytosine sites on '
-             'H3K27me3-enriched fragments. Bisulfite conversion precedes copying and sequencing.'),
+             'H3K27me3-enriched fragments. Bisulfite separates the two parental '
+             'sequence histories before PCR. The schematic shows both surviving '
+             'strand classes and one representative copied interval.'),
         '<h2>From the low-size gel slice to the retained library</h2>',
         info('The private diagram follows the retained low-size branch. '
              'The terminal EpiTect workup is inferred from the 09/2009 FFPE handbook. '

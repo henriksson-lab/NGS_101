@@ -136,3 +136,14 @@ wild-type mouse ES cell run SRR6936912. It matches the start of the
 inferred vendor-reference 3′ adapter. It establishes the motif used in
 processing and leaves the full adapter order and original stock open.
 [TRAC-seq protocol, steps 62 and 65](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/)
+
+## SR primer contact on the modeled RT product
+
+The dataset-linked procedure adds the SR and indexed PCR primers to the
+first-strand mixture. The E7300 v5.0 printed SR primer supports a checked
+local contact on the modeled cDNA copy of the 5′ adapter. The graph
+shows the carried RNA separately and leaves its occupancy open. The
+Index 1 return contact is a conditional comparison on the daughter
+strand, and the 2018 study index and full PCR geometry remain open.
+[Dataset-linked procedure, steps 57–59](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/) ·
+[NEB E7300 v5.0 manual, p. 18](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)

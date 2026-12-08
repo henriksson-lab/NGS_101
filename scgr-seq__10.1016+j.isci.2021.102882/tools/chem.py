@@ -58,15 +58,19 @@ def index_primer(which):
     raise ValueError(which)
 
 def analytical_allocation(g, key, material, label):
-    analytical = g.product(key+'_analytical', 'Actual '+label+' analytical allocation; amount unassembled', K.QC)
-    production = g.product(key+'_production', 'Production DNA library retained separately from '+label+' assay; whole molecules unassembled', K.LIBRARY)
+    analytical = g.product(key+'_analytical', 'Actual '+label+' analytical allocation; amount unassembled',
+                           K.QC, state=material.state)
+    production = g.product(key+'_production', 'Production DNA library retained separately from '+label+' assay',
+                           K.LIBRARY, state=material.state)
     g.react(key+'_allocation', 'Separate source '+label+' analytical material from production library', S.SPLIT, ((material, R.TEMPLATE),), (analytical, production))
     return analytical, production
 
 
 def library_loading(g, key, material, concentration, *, quantification=None):
-    loading = g.product(key+'_loading', 'Source library material allocated for '+concentration+' sequencing preparation; dilution and volume unassembled', K.LIBRARY)
-    stock = g.product(key+'_stock', 'Untransferred source DNA library stock; quantity and later use unassembled', K.LIBRARY)
+    loading = g.product(key+'_loading', 'Source library material allocated for '+concentration+' sequencing preparation; dilution and volume unassembled',
+                        K.LIBRARY, state=material.state)
+    stock = g.product(key+'_stock', 'Untransferred source DNA library stock; quantity and later use unassembled',
+                      K.LIBRARY, state=material.state)
     inputs = [(material, R.TEMPLATE)]
     if quantification is not None:
         inputs.append((quantification, R.CONDITION))
@@ -301,15 +305,19 @@ def protocol_graph():
         'Published Table S15 i7 pairs to the released Table S1 reporter. The opposing '
         'i5 site is shown on a derived copy rather than on this incoming strand.',
     )
+    indexed = second_copy.product('Representative indexed rPVL strand')
+    product = Scene.duplex(list(indexed), label='INFERRED — indexed rPVL PCR daughter')
+    product.note('top', 'Representative fully copied daughter. The original reporter end remnant stays on the original strand.')
     pcr=g.product('barcode_pcr','Indexed reporter products with reaction companions',
-                  K.MOLECULAR,state=second_copy.product('Representative indexed rPVL strand'))
+                  K.MOLECULAR,state=product, inferred=True)
     g.react('barcode_pcr_step','INFERRED — first copy and tag amplification in the same 20-cycle PCR',
             S.PCR,((sup,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),
             (pcr,),geometry=geometry)
     barcode_source = 'Published scGR-seq STAR Methods, PMC8349903 lines 338–340; Tables S1 and S15'
     g.declare_reviewed_scope(('spin_condition', 'separate', f.id, r.id, enzyme.id,
                               'barcode_pcr_step'), barcode_source)
-    lib=clean('barcode_cleanup',pcr,'Source AMPure XP purification; ratio/historical vendor protocol unreviewed')
+    lib=clean('barcode_cleanup',pcr,'Source AMPure XP purification; ratio/historical vendor protocol unreviewed',
+              state=pcr.state)
     g.declare_reviewed_scope(('barcode_cleanup_selection', 'barcode_cleanup'), barcode_source)
     qa,lib=analytical_allocation(g,'barcode_qa',lib,'MultiNA size and quantity assessment')
     multina_source = 'Published scGR-seq Methods, Single-cell lectin barcode sequencing, PMC8349903'
@@ -368,17 +376,19 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_scgr.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('Paired MiSeq reads identify the released lectin tags for glycan analysis. '
              'The cell identities originate in the barcode PCR indexing primers. '
              'Paired NovaSeq reads from the corresponding cell pellet supply transcript alignments.'),
-        info(g.sequencing['barcode_at_acquisition'].limitation),
-        info(g.sequencing['rna_at_acquisition'].limitation),
         '<h2>Recovered lectin tags to the barcode library</h2>',
         info('The Results specify a photocleavable linker and the Methods abbreviate the '
              'reagent as DBCO-NHS. The released tag has an unresolved 5′ remnant.'),
         workflow_panel(workflow_from_protocol_graph(
-            g, 'barcode_at_acquisition', stop_steps=frozenset({'separate'}))),
+            g, 'barcode_cleanup_kept', stop_steps={'separate'})),
+        '<details><summary>Read settings for the barcode and RNA libraries</summary>',
+        info(g.sequencing['barcode_at_acquisition'].limitation),
+        info(g.sequencing['rna_at_acquisition'].limitation),
+        '</details>',
         '<details><summary>Full lectin-tag preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'barcode_at_acquisition')),
         '</details>',
@@ -402,6 +412,11 @@ def selftest():
     c('RNA qPCR allocation follows library purification',
       g.steps['rna_qa_allocation'].inputs[0].material, 'ramda_library_cleanup_kept')
     c('Released DNA tags feed a PCR reaction',g.steps['barcode_pcr_step'].kind,S.PCR)
+    daughter = g.materials['barcode_pcr'].state
+    c('Purification, sizing allocation and loading retain the indexed tag duplex',
+      all(g.materials[name].state is daughter for name in (
+          'barcode_cleanup_kept', 'barcode_qa_production', 'barcode_loading', 'barcode_at_acquisition',
+      )), True)
     c('Production RNA library is not the sample qPCR output',g.steps['rna_loading_allocation'].inputs[0].material,'rna_qa_production')
     c('MultiNA analytical material has QC fate',g.terminals['barcode_qa_spent'].disposition,Disposition.QC)
     c('DNA standards never join sample qPCR',any(p.material=='dna_standards' for p in g.steps['rna_qa'].inputs),False)

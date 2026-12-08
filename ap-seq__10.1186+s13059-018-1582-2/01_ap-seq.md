@@ -96,3 +96,12 @@ already support cluster amplification and sequencing. The amplification
 option requires the corresponding PCR sites, and the stock in KK8504 is for
 full-length adapters. The specific study adapters and use of PCR remain open.
 [KAPA Hyper Prep guide](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+### Capture bead allocation
+
+The genomic extraction and AP-seq Methods describe washing a 120 µL stock of
+capture beads and report 10 µL per sample. The graph allocates separate
+prepared aliquots to the DirectAP and OGG1-AP branches before either sees
+DNA. Other aliquots or remaining stock stay separate. The 10 µL statement
+does not establish the resuspended volume entering either depicted branch.
+The historical adapter bodies remain open and are shown without a numerical
+width. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/) · [Matched DirectAP GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3428234)

@@ -163,3 +163,12 @@ study supplies the H3K27me3 antibody. Denissov’s exact settings were reported
 for U2OS and anti-TBP, so this graph carries the operation order and leaves
 study-specific harvest settings open. The subsequent TBP serial IP and cloning
 are specific to Denissov’s assay. [Brinkman Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/) · [Denissov Methods, p. 952](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1038/sj.emboj.7601550#page=9)
+## Reciprocal strands after bisulfite treatment
+
+Figure 1A depicts the two converted parental strands and separate PCR product
+classes. The graph shows two distinct possible surviving strands from the
+previously modelled dA/dT adapter junction, with their inherited seals in
+opposite directions. The displayed preparative PCR interval follows one of
+these strands. The figure's separated base symbols illustrate conversion and
+copying; they do not supply a continuous study adapter or genomic oligo
+sequence. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)

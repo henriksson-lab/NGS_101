@@ -441,13 +441,19 @@ def render_page():
         '<p>The poly(I) branch directly sequences 4sU-selected chromatin RNA.</p>'
         '<p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">Drexler et al. (2020)</a> '
         '· <a href="01_nano_cop.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The pore reads the <strong>native RNA</strong> from its 3′ end toward its 5′ end. '
+        'In the nascent reads, the mapped RNA 3′ end estimates the polymerase position '
+        'and the read records which upstream introns have been spliced. '
+        'The cDNA is a support strand.</p>',
+        panel(final.rows(), cls="long", caption="Native RNA and its sequencing complex"),
+        '<details><summary>Run settings and the native read start</summary>',
         read_spec_table((
             read_spec('Sequencing output', 'variable', plan.read_uses["Read 1"], 'include'),
         ), 'FLO-MIN106 records native RNA during the reported 48-hour run. '
            'The supportive cDNA remains a separate strand. Exact native '
            'read-start chemistry is open.'),
-        panel(final.rows(), cls="long", caption="Native RNA and its sequencing complex"),
+        '</details>',
         '<h2>From the RNA 3′ end to the motor-bearing complex</h2>',
         '<p>Affinity selection retains RNA carrying the 4sU mark. The artificial poly(I) '
         'tail provides a contact for the C10 splint, which brings the custom '

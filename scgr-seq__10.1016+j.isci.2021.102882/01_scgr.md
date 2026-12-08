@@ -79,3 +79,12 @@ and the native RamDA primer contacts unassigned. No reads were sampled.
 ## Selected archive metadata
 
 STAR Methods report paired MiSeq reads for the released tags and paired NovaSeq reads for the separate same-cell RNA library. Barcode analysis describes trimming three leading bases before matching lectin tags without assigning that operation to one mate. GSE151642 lists the RNA runs only for this comparison. iPS A03/A04 (GSM4587397/8) match SRR11907647/8, both paired NovaSeq deposits with an average of 302 bases per spot. That aggregate supports the pairing; the individual 151-base read settings come from the Methods. Glycan counts are distributed in supporting tables and these runs do not establish the MiSeq index mask. [GEO RNA series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151642)
+
+The private lectin-tag view derives a representative indexed PCR duplex
+from the two local copy steps supported by the published rPVL reporter
+and Table S15 primer families. The 5′ photorelease remnant belongs to
+the original reporter. The same indexed daughter view carries through
+AMPure purification, separate MultiNA allocation and MiSeq submission.
+The model leaves exact well assignments and acquired index roles open.
+The separate RNA preparation is still bounded by the historical
+GenNext RamDA kit and its occupied contacts.

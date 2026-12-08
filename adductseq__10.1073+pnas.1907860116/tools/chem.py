@@ -4,8 +4,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from chemdraw import (MolecularState, Scene, Segment, Workflow, panel, workflow_from_protocol_graph,
+                      workflow_panel)
 from pcr import PCRGeometry
 from page import head, info
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
@@ -14,6 +15,7 @@ from protocol_model import molecule, role
 PAGE_FILE = "adductseq.html"
 TITLE = "adductSeq — lesion-derived DNA ends"
 SOURCE = "Premi et al., PNAS 2019, Figure 1B–E and Methods, doi:10.1073/pnas.1907860116"
+LESION_BASE = "Former 3′ pyrimidine of the CPD"
 
 
 def material_state(label):
@@ -22,13 +24,16 @@ def material_state(label):
 
 def copied_end(*, tailed=False):
     paired_region = Segment("lesion-adjacent duplex", "XXXX", placeholder=True)
+    opposite_region = Segment("native genomic continuation", "xxxx", placeholder=True)
+    pyrimidine = Segment(LESION_BASE, "Y", placeholder=True, inferred=True,
+                         note="Pyrimidine class from Figure 1B")
+    copied_base = Segment("Copied complement of the pyrimidine", "R", placeholder=True, inferred=True)
     extension = Segment("terminal A extension", "A")
     scene = Scene()
-    copied = [paired_region, extension] if tailed else [paired_region]
+    copied = [paired_region, copied_base, extension] if tailed else [paired_region, copied_base]
     scene.strand("copied strand", copied, label="Local copied end")
-    opposite = complement_segments((paired_region,))
-    scene.anneal("opposite strand", opposite, to="copied strand",
-                 pair=(opposite[0].name, paired_region.name), mod5="p",
+    scene.anneal("opposite strand", [pyrimidine, opposite_region], to="copied strand",
+                 pair=(pyrimidine.name, copied_base.name), mod5="p",
                  label="Native strand, lesion-derived 5′ phosphate")
     if tailed:
         scene.overhang("copied strand", extension.name, polarity="3-prime", owner="substrate",
@@ -36,6 +41,42 @@ def copied_end(*, tailed=False):
     scene.note("copied strand", "The selected lesion end is shown. "
                "The duplex length and opposite end remain open.")
     return scene
+
+
+def tagged_end(tailed):
+    copied = tailed.strands["copied strand"].segs
+    lesion = tailed.strands["opposite strand"].segs
+    linker = role("Biotinylated linker arm, complete order unassigned")
+    tip = Segment("Linker T at the recovered junction", "T", inferred=True)
+    scene = Scene()
+    scene.strand("copied strand", copied, label="Copied genomic end")
+    scene.anneal("tagged native strand", [linker, tip, *lesion], to="copied strand",
+                 pair=(tip.name, copied[-1].name), unpaired=(linker.name,),
+                 label="INFERRED — linker joined to the lesion-derived 5′ end")
+    scene.junction("tagged native strand", tip.name, lesion[0].name,
+                   "Inferred seal at the phosphorylated native strand")
+    scene.note("copied strand", "Figure 1D depicts a blocked opposing linker end. "
+               "The depicted seal is assigned to the native genomic strand.")
+    return scene
+
+
+def retained_lesion_boundary(tagged, *, amplified=False):
+    view = Scene()
+    strands = tagged.strands["tagged native strand"].segs
+    if amplified:
+        daughter = [role("Copied linker-derived interval"),
+                    Segment("Copy of the linker junction T", strands[1].top, inferred=True),
+                    *strands[2:]]
+        view.strand("PCR daughter", daughter, label="INFERRED — sequence copied from the original tag boundary")
+        view.junction("PCR daughter", daughter[1].name, LESION_BASE, "Copied lesion boundary")
+    view.strand("tagged native strand", strands,
+                label="Possible original tagged template carryover" if amplified
+                else "Lesion-end sequence retained from the tagged native strand")
+    view.junction("tagged native strand", strands[1].name, LESION_BASE,
+                  "Tag boundary used to locate the first native pyrimidine")
+    view.note("PCR daughter" if amplified else "tagged native strand",
+              "Sequencing-adapter junctions and the full amplicon remain unresolved.")
+    return view
 
 
 def protocol_graph():
@@ -87,31 +128,32 @@ def protocol_graph():
     graph.react("add_a_extension", "Add the ligation A extension at the copied lesion end",
                 StepKind.TAILING, ((duplex, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
                 (tailed,), source=SOURCE)
-    linker_view = molecule("Biotinylated linker stock", (role("strand composition and joining end open"),))
+    linker_geometry = reported_adapter_end(
+        "Biotinylated lesion linker", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(tailed.state,), inferred=True,
+        statement="Published Figure 1C–D depicts a copied genomic 3′ A and the opposing linker T. "
+                  "The native 5′ phosphate supports one seal. Complete linker strands and the "
+                  "blocked opposing end chemistry remain open.",
+    )
+    linker_view = linker_geometry.scenes[0]
     linker = graph.input("linker", "Biotinylated linker L17 in the selected fibroblast deposits",
                          MaterialKind.ADAPTER, state=linker_view,
                          source="GEO GSM4073616 and GSM4073634, sample characteristics")
     ligation = graph.input("ligase", "Source linker ligation reagents", MaterialKind.CATALYST)
     tagged = graph.product("tagged", "Linker-bearing DNA with other DNA products",
-                           MaterialKind.MOLECULAR, state=material_state("Linker-tagged lesion-derived ends"))
+                           MaterialKind.MOLECULAR, state=tagged_end(tailed.state), inferred=True, source=SOURCE)
     graph.react("mark", "Mark the copied end before shearing", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL),
                  (ligation, InputRole.CATALYST)), (tagged,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "Figure 1C–D and Methods establish the A-extended duplex and biotinylated linker. "
-                    "The stock strands, joining end and sealed junction remain open.",
-                    tailed.state, linker.state))
+                geometry=linker_geometry)
     covaris = graph.input("covaris", "Covaris shearing", MaterialKind.CONDITION)
     sheared = graph.product("sheared", "Sheared tagged and untagged DNA",
-                            MaterialKind.MOLECULAR, state=material_state("Sheared fragments"))
+                            MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("shear", "Fragment DNA after the source linker attachment", StepKind.FRAGMENTATION,
                 ((tagged, InputRole.TEMPLATE), (covaris, InputRole.CONDITION)), (sheared,))
     beads = graph.input("capture", "Biotin affinity purification", MaterialKind.SELECTION)
     kept = graph.product("recovered", "Linker-enriched DNA for library preparation",
-                         MaterialKind.MOLECULAR, state=molecule("Recovered linker-bearing fragments", (
-                             role("Biotinylated lesion-end tag retained for mapping"),
-                             role("Sheared genomic DNA fragment; distal end geometry unassigned"),
-                         )))
+                         MaterialKind.MOLECULAR, state=retained_lesion_boundary(sheared.state))
     removed = graph.product("removed", "Unretained fraction", MaterialKind.WASTE)
     graph.react("recover", "Enrich the post-shear linker-bearing fragments", StepKind.AFFINITY_CAPTURE,
                 ((sheared, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed))
@@ -145,7 +187,7 @@ def protocol_graph():
     end_repair = graph.input("end_repair_enzyme", "Reported end-repair enzyme contribution",
                              MaterialKind.CATALYST, source=archive)
     repaired = graph.product("repaired", "End-repaired genomic fragments",
-                             MaterialKind.MOLECULAR, state=material_state("Library ends unassigned"))
+                             MaterialKind.MOLECULAR, state=selected.state)
     graph.react("repair_library_ends", "Prepare the selected DNA ends for library ligation",
                 StepKind.END_REPAIR, ((selected, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)),
                 (repaired,), source=archive)
@@ -154,7 +196,7 @@ def protocol_graph():
     ligase = graph.input("library_ligase", "Sequencing adapter ligation activity",
                          MaterialKind.CATALYST, source=archive)
     adapted = graph.product("adapted", "Adapter-ligated genomic fragments",
-                            MaterialKind.MOLECULAR, state=material_state("Adapter junctions unassigned"))
+                            MaterialKind.MOLECULAR, state=repaired.state)
     graph.react("ligate_library_adapters", "Ligate the reported barcoded sequencing adapters",
                 StepKind.LIGATION, ((repaired, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)), (adapted,),
@@ -169,7 +211,7 @@ def protocol_graph():
     reverse = graph.input("library_pcr_reverse", "Primer role at the opposite library end",
                           MaterialKind.OLIGO, inferred=True, source=archive)
     library = graph.product("library", "Amplified Illumina library from the selected human fragments",
-                            MaterialKind.LIBRARY, state=adapted.state)
+                            MaterialKind.LIBRARY, state=retained_lesion_boundary(adapted.state, amplified=True))
     graph.react("library_pcr", "Amplify the source adapter-bearing library",
                 StepKind.PCR, ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                                (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -195,19 +237,41 @@ def protocol_graph():
 
 
 def render_page():
-    from protocol_views import PlanLimitationSection
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    states = graph.materials
+    plan = graph.sequencing["library"]
+    route = Workflow(MolecularState("Selected lesion-associated duplex before linker ligation",
+                                    tuple(states["duplex_end"].state.rows())),
+                     track_graph=False)
+    route.react("Add the complementary A/T ligation contact",
+                states["tailed_end"].state.rows(), name="Copied lesion end with a 3′ A extension")
+    route.react("Join the linker to the lesion-derived 5′ phosphate",
+                states["tagged"].state.rows(), name="INFERRED — linker-marked native strand",
+                note="Figure 1D depicts a linker T opposite the copied A and a blocked opposing linker end.")
+    route.react("Shear and enrich for linker-bearing fragments",
+                states["recovered"].state.rows(), name="Recovered lesion-associated tag boundary")
+    route.react("Prepare the recovered DNA for paired sequencing",
+                states["library"].state.rows(), name="Retained tag boundary in the library",
+                note="Archive preparation describes size selection, sequencing adapter ligation and PCR. "
+                     "Complete adapter and primer positions remain open.")
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-                    info(SOURCE), '<p><a href="01_adductseq.html">Research notes</a></p>',
-                    '<h2>Sequencing readout</h2>',
-                    PlanLimitationSection("library").render(graph),
-                    '<h2>From the copied lesion end to the sequenced library</h2>',
-                    workflow_panel(workflow_from_protocol_graph(
-                        graph, "library", stop_steps=frozenset({"copy_end"}))),
+                    '<p>Private preview of the human fibroblast genomic DNA lesion readout.</p>',
+                    '<h2 id="sequencing-readout">Sequencing readout</h2>',
+                    read_spec_table((read_spec("Read 1", None, "First acquired genomic mate", "include"),
+                                     read_spec("Read 2", None, "Second acquired genomic mate", "include")),
+                                    plan.limitation),
+                    panel(states["library"].state.rows(), cls="long",
+                          caption="Regional native DNA and linker boundary in the selected library."),
+                    '<p>The processed lesion-end mate begins at the restored 3′ pyrimidine. '
+                    'The adjacent 5′ pyrimidine is assigned from the aligned reference. '
+                    'These processed read names do not establish the order of the acquired mates.</p>',
+                    '<h2>Retained molecular route</h2>',
+                    workflow_panel(route, cls="long"),
                     '<details><summary>Full lesion detection and library preparation</summary>',
                     workflow_panel(workflow_from_protocol_graph(graph, "library")),
-                    '</details></main>'))
+                    '</details><p><a href="01_adductseq.html">Research notes</a></p></main>'))
 
 
 def selftest():
@@ -223,4 +287,15 @@ def selftest():
           ("recovered", "assessed"))
     check("Library PCR consumes the sequencing-adapter product",
           graph.steps["library_pcr"].inputs[0].material, "adapted")
+    linker = graph.materials["tagged"].state.strands["tagged native strand"].segs
+    check("The inferred linker T is joined to the surviving pyrimidine class",
+          (linker[1].top, linker[2].top), ("T", "Y"))
+    final = graph.materials["library"].state
+    daughter = final.strands["PCR daughter"].segs
+    original = final.strands["tagged native strand"].segs
+    check("PCR preserves the local sequence boundary with a separate parental tag",
+          ([part.top for part in daughter[1:]], [part.top for part in original[1:]],
+           daughter[0].name, original[0].name),
+          (["T", "Y", "xxxx"], ["T", "Y", "xxxx"],
+           "Copied linker-derived interval", "Biotinylated linker arm, complete order unassigned"))
     check.report()

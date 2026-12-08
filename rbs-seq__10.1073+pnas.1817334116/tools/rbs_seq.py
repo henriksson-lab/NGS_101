@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import MolecularState, Scene,Segment,complement_segments,revcomp,workflow_from_protocol_graph,workflow_panel
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
-from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import SourceClaim, SourceCoverage, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
 from seqprimers import ReadContent, read_spec_table
 from adapter_ligation import AdapterLigationGeometry
@@ -409,10 +409,10 @@ def graph_for_sample(fraction='polyA',bs=True):
                  source=rt_source)
     rt_view = Scene()
     rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
-    rt_view.strand("RNA template class", [
-        FIVE_PRIME_ADAPTER, Segment("original RNA", "[retained RNA template]", placeholder=True),
-        Segment("3′ adapter region", "[3′ adapter identity unresolved]", placeholder=True),
-    ])
+    rna_strand = rt_input.state.strands['Selected ligated RNA']
+    rt_view.strand("RNA template class", rna_strand.segs)
+    rt_view.junction("RNA template class", rna_strand.segs[0].name, rna_strand.segs[1].name,
+                     '5′ adapter junction retained')
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((rt_input,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,),source=rt_source);scope+=['rt_primer','ssii','rt']
@@ -601,6 +601,12 @@ def graph_for_sample(fraction='polyA',bs=True):
         'uses the manufacturer procedure with a barcoded primer on adapter-ligated RNA. Page 7 uses it '
         'with random hexamers for targeted validation. The insert establishes neither the historical '
         'revision nor the barcode, pairing site or exact recipe of the selected library. '))
+    g.cover_source_item(SourceCoverage(
+        'superscript_ii_validation_reference', 'modelled', 'rt',
+        'The reference establishes the enzyme family and generic first-strand synthesis. '
+        'SI Appendix pp. 6–7 assigns the study-specific primer class: barcoded Illumina '
+        'primer for the library and random hexamers for separate validation.',
+    ))
     g.add_source_item(SourceItem(
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',
         'The legacy Illumina table and SI processing strings support selected candidate '
@@ -643,6 +649,9 @@ def selftest():
     c('Mg is supplied only after the RNA and 3′ adapter heat step',
       (g.steps['ligate3'].inputs[0].material, g.steps['ligate3'].inputs[3].material),
       ('adapter3_prepared', 'ligase2_mg'))
+    c('RT retains the same adapted RNA intervals as the selected input',
+      g.materials['hybrid'].state.strands['RNA template class'].segs,
+      g.materials['selected_rt_input'].state.strands['Selected ligated RNA'].segs)
     c('Actual full geometry source item remains uncovered','unreviewed_library_geometry' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

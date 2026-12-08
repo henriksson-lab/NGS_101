@@ -31,7 +31,7 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
              '<p>The reported 125-base mates map genomic fragments from the enriched and matched input '
              'libraries. Regional coverage relative to input gives the enrichment signal. '
              'The OGG1-treated branch includes signal from native AP sites.</p>',
@@ -43,7 +43,7 @@ def render_page():
         '<a href="https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html">'
         'Illumina high-output kit reference</a>.'),
              info('Private incomplete model. ' + CAVEAT),
-             '<h2>DirectAP enriched preparation</h2>',
+             '<h2>Recombined DirectAP DNA to the paired-end library</h2>',
              workflow_panel(workflow_from_protocol_graph(
                  g, 'direct_submitted', stop_steps=frozenset({'direct_recombine'})))]
     for label, terminal in PREVIEWS:
@@ -107,7 +107,7 @@ class DamageHistory:
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Published PMC6284305 Methods171–183,source directAP andOGG1-AP branches; publisherFigureS1 chemical classes')
     capture_source = "Published AP-seq, DNA extraction and AP-Seq, PMC6284305 Methods line 177"
-    raw = g.input('raw_beads', 'MyOne streptavidin Dynabeads', K.MOLECULAR)
+    raw = g.input('raw_beads', 'MyOne streptavidin Dynabeads, source 120 µL stock for sample allocation', K.MOLECULAR)
     buffer = g.input('bead_buffer', '1 M NaCl in TE', K.CONDITION)
     prewashed = g.product('prewashed_beads', 'Streptavidin beads after three washes', K.MOLECULAR)
     bead_waste = g.product('bead_waste', 'Removed bead prewash liquid', K.WASTE)
@@ -116,10 +116,22 @@ def protocol_graph():
             (prewashed, bead_waste), source=capture_source)
     g.discard(bead_waste, 'Removed before genomic DNA is added.')
     binding_buffer = g.input('bead_binding_buffer', '2 M NaCl in TE', K.CONDITION)
-    beads = g.product('washed_beads', 'Washed beads suspended in binding buffer', K.SELECTION)
+    beads = g.product('washed_beads', 'Washed bead stock suspended in binding buffer', K.MOLECULAR)
     g.react('resuspend_capture_beads', 'Suspend the prewashed beads in binding buffer',
             S.GENERIC, ((prewashed, R.TEMPLATE), (binding_buffer, R.CONDITION)),
             (beads,), changes_molecule=False, source=capture_source)
+    capture_beads = {
+        branch: g.product(branch + '_bead_aliquot', 'Prepared bead aliquot for ' + label,
+                          K.SELECTION, source=capture_source)
+        for branch, label in (('direct', 'DirectAP'), ('ogg', 'OGG1-AP'))
+    }
+    other_beads = g.product('other_bead_aliquots', 'Other sample bead aliquots or unassigned stock',
+                            K.MOLECULAR, source=capture_source)
+    g.react('allocate_capture_beads', 'Allocate aliquots from the prepared capture-bead stock',
+            S.SPLIT, ((beads, R.TEMPLATE),), (*capture_beads.values(), other_beads),
+            changes_molecule=False, source=capture_source)
+    g.mark_terminal(Terminal(other_beads.id, Disposition.UNRESOLVED,
+                             'Other allocations and residual prepared stock remain outside the selected two routes.'))
     recovery_buffer = g.input('capture_recovery_te', 'TE buffer for the DNA-bound bead suspension',
                               K.CONDITION)
     arp=g.input('arp','Aldehyde Reactive Probe with biotin',K.MOLECULAR)
@@ -181,7 +193,7 @@ def protocol_graph():
         capture_cond=g.input(prefix+'_capture_condition','source10h rotation room temperature',K.CONDITION)
         captured=g.product(prefix+'_captured','source bead-associated enriched DNA population',K.MOLECULAR,state=DamageHistory('captured',exposed))
         flow=g.product(prefix+'_flow','physically removed capture supernatant',K.WASTE)
-        g.react(prefix+'_capture','Capture ARP-biotin DNA with prewashed beads',S.AFFINITY_CAPTURE,((enrich,R.TEMPLATE),(beads,R.SELECTION),(capture_cond,R.CONDITION)),(captured,flow));g.discard(flow,'Source capture separation; no complete purity/specificity asserted.')
+        g.react(prefix+'_capture','Capture ARP-biotin DNA with prewashed beads',S.AFFINITY_CAPTURE,((enrich,R.TEMPLATE),(capture_beads[prefix],R.SELECTION),(capture_cond,R.CONDITION)),(captured,flow));g.discard(flow,'Source capture separation; no complete purity/specificity asserted.')
         washed = g.product(prefix + '_capture_wash', 'Washed DNA-bound beads',
                            K.MOLECULAR, state=captured.state)
         wash_waste = g.product(prefix + '_capture_wash_waste', 'Removed bead washes', K.WASTE)
@@ -258,9 +270,9 @@ def protocol_graph():
                           'The study-supplied adapter body and stock identity remain open. The product shows the guide-compatible local contact.')
             adapter = g.input(branch + '_adapter', 'Separately supplied adapter for this library',
                               K.ADAPTER, state=geometry.scenes[0], inferred=True, source=KAPA_GUIDE)
-            adapter_left = Segment('Left adapter duplex window', 'X' * 8, placeholder=True,
+            adapter_left = Segment('Left adapter duplex window', 'XXX...XXX', placeholder=True,
                                    inferred=True)
-            adapter_right = Segment('Right adapter duplex window', 'X' * 8, placeholder=True,
+            adapter_right = Segment('Right adapter duplex window', 'XXX...XXX', placeholder=True,
                                     inferred=True)
             donor = adapter.state.overhangs[0]
             geometry = replace(geometry,
@@ -342,7 +354,8 @@ def protocol_graph():
                            'sequencing primer contacts and physical index acquisition remain open.' +
                            control_metadata))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
-    g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),
+    g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads',
+                              'allocate_capture_beads', 'capture_recovery_te'),
                              capture_source)
     g.declare_reviewed_scope(reviewed,g.authority)
     g.add_source_item(SourceItem('historical_reagent_and_library_assembly',

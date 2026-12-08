@@ -174,3 +174,16 @@ The defining paper, Bioinformatics Methods, describes adapter trimming and Novoa
 ### Checkpoint 13380
 
 The SI Appendix supplies paired 101-cycle acquisition and distinguishes the primary library from separate analytical measurements. The private page now puts the acquired reads before the library reactions and moves the two Bioanalyzer views under a separate disclosure. The author-linked RBSSeqTools root lists a utilities directory, but its source listing could not be retrieved. No native adapter assignment follows from that inventory. [Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) · [Author repository](https://github.com/HuntsmanCancerInstitute/RBSSeqTools)
+
+## SuperScript II source scope
+
+The historical Invitrogen insert MAN0001342 (20 May 2010), pp. 2–3,
+describes generic first-strand synthesis and treats RNA removal as
+conditional. The published SI Appendix distinguishes the barcoded
+Illumina primer for the sequencing library from the random hexamers for
+targeted validation. The library graph retains the adapted RNA as an
+independent molecule through RT and carries its depicted 5′ junction
+forward. The actual barcoded primer, enzyme insert revision and occupied
+primer geometry remain open.
+[Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) ·
+[Invitrogen insert](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptII_pps.pdf)

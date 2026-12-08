@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import MolecularState, Scene, Segment, Workflow, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7_RC
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -367,7 +367,7 @@ def stranded_library(g, rna):
     first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template',
                       K.MOLECULAR, state=first_view)
     carried_tso = g.product('stranded_carried_sctso', 'TSO in the same first-strand reaction', K.OLIGO)
-    g.react('stranded_rt', 'Random-prime first-strand synthesis with the TSO already present',
+    g.react('stranded_rt', 'Random priming produces the first cDNA with the TSO already present',
             S.REVERSE_TRANSCRIPTION,
             ((rna,R.TEMPLATE), (n6,R.STRUCTURAL), (tso,R.STRUCTURAL), (rt,R.CATALYST)),
             (first,carried_tso), source=guide)
@@ -379,7 +379,7 @@ def stranded_library(g, rna):
     tailed_view.strand('source RNA', first_view.strands['source RNA'].segs)
     tailed = g.product('stranded_tailed_cdna', 'First strand with nontemplated 3′ bases',
                        K.MOLECULAR, state=tailed_view, inferred=True)
-    g.react('stranded_tail', 'Add nontemplated 3′ bases in the same SMARTScribe reaction',
+    g.react('stranded_tail', 'The new cDNA gains nontemplated 3′ bases',
             S.TAILING, ((first,R.TEMPLATE), (rt,R.CATALYST)), (tailed,), source=guide)
     switched_view = Scene()
     switched_view.strand('cDNA', (*tailed_view.strands['cDNA'].segs,
@@ -434,7 +434,7 @@ def stranded_library(g, rna):
     carried_probes = g.product('stranded_zapr_probes', 'scR-Probes present in the transferred mix',
                                K.OLIGO)
     carried_zap = g.product('stranded_zapr_enzyme', 'scZapR present in the transferred mix', K.CATALYST)
-    g.react('stranded_zapr_elution', 'Resuspend beads in the scZapR mix and transfer the supernatant',
+    g.react('stranded_zapr_elution', 'Indexed cDNA moves from the beads into the scZapR preparation',
             S.CLEANUP, ((rebound, R.TEMPLATE), (probes, R.STRUCTURAL), (zap, R.CATALYST),
                         (zap_buffer, R.CONDITION)), (eluted, beads, carried_probes, carried_zap),
             source=guide)
@@ -445,7 +445,7 @@ def stranded_library(g, rna):
     ], label='Separate fragment class; cleavage sites and remaining ends are unassigned.')
     depleted = g.product('stranded_depleted', 'Indexed cDNA with ribosomal cDNA cleavage products',
                           K.MOLECULAR, state=depletion_products)
-    g.react('stranded_ribo_depletion', 'Cleave susceptible ribosomal cDNA in the transferred liquid',
+    g.react('stranded_ribo_depletion', 'Susceptible ribosomal cDNA is cleaved in the transferred liquid',
             S.DIGESTION, ((eluted, R.TEMPLATE), (carried_probes, R.STRUCTURAL),
                           (carried_zap, R.CATALYST)), (depleted,), source=guide)
     g.declare_reviewed_scope(
@@ -457,7 +457,7 @@ def stranded_library(g, rna):
                        K.CONDITION, source=guide)
     heated = g.product('stranded_zapr_heated', 'Heat-treated Zap reaction with cleaved and intact DNA',
                        K.MOLECULAR, state=depleted.state)
-    g.react('stranded_zapr_inactivation', 'Heat the transferred Zap reaction before PCR2',
+    g.react('stranded_zapr_inactivation', 'Heat inactivates the depletion reaction before PCR2',
             S.THERMAL_TREATMENT, ((depleted, R.TEMPLATE), (zap_heat, R.CONDITION)),
             (heated,), changes_molecule=False, source=guide)
     g.declare_reviewed_scope(('stranded_zapr_heat', 'stranded_zapr_inactivation'),
@@ -505,22 +505,14 @@ def render_page():
     footprints = graph_for_scope(footprints=True)
     rna_endpoint = 'rna_library_submitted'
     footprint_endpoint = 'footprint_submission'
-    workflow = Workflow(MolecularState('Recovered associated RNA',
-                                       tuple(rna.materials['library_rna_5ng'].state.rows())),
-                        track_graph=False)
-    for material, title in (
-        ('stranded_first_copy', 'Random-prime and copy the recovered RNA'),
-        ('stranded_tailed_cdna', 'INFERRED — add nontemplated 3′ bases'),
-        ('stranded_switched', 'INFERRED — copy the SMART template-switching handle'),
-        ('stranded_indexed', 'Add flow-cell adapters and sample indexes by PCR'),
-        ('stranded_depleted', 'Deplete susceptible ribosomal cDNA'),
-        (rna_endpoint, 'Amplify and recover the associated RNA sequencing library'),
-    ):
-        workflow.react(title, rna.materials[material].state.rows())
+    workflow = workflow_from_protocol_graph(
+        rna, 'stranded_final_cleanup_kept', stop_steps={'library_allocate'},
+        omit_unchanged={'stranded_pcr1_cleanup', 'stranded_second_bead_cleanup'},
+    )
     return '\n'.join((
         head('AHARIBO'), '<main class="wrap"><h1>AHARIBO</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         table(('Library', 'Reported use'), (
             ('Associated RNA library, single-end Read 1',
              rna.sequencing[rna_endpoint].read_uses['Read 1']),
@@ -534,6 +526,8 @@ def render_page():
              'in Takara manual 022819 Figure 3. Exact ordered oligos, study indexes and primer '
              'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
+        '<p>The recovered RNA supplies the first cDNA. PCR1 adds library ends. '
+        'The retained cDNA enters ribosomal depletion before PCR2 and final recovery.</p>',
         workflow_panel(workflow),
         '<details><summary>Full associated RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(rna, rna_endpoint)), '</details>',

@@ -8527,3 +8527,27 @@ registered as a direct source. Inspect the panel and carry its unresolved
 contacts forward. Keep an instrument-loading dependency open when that
 step remains in the retained graph and the applicable historical
 instructions have yet to be verified, as in RELACS.
+
+### Checkpoint 14760 retain library molecules through handling
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-source-14760.tsv)
+records eight private reviews and two public readout revisions.
+Carry a resolved representative molecule through purification and
+allocation when the original gives no molecular change. The scGR-seq
+lectin reporter now reaches sequencing as the indexed duplex derived
+from the printed reporter and verified local copy contacts. Its RNA
+library remains a separate route.
+
+Use graph traversal to expose consequential physical handoffs. The
+AHARIBO view now shows the transferred depletion reaction between
+the two PCR stages. A source comparison can establish the kit-family
+path while leaving the exact study primer occupancy open. The
+footprint preparation retains its own readout and disclosure.
+
+The recovered adductSeq paper supplies the local linker T and copied
+genomic A contact. Keep the clicked or ligated marker on the original
+substrate when the sequenced daughter copies only the base register.
+In scEdU-seq, the printed adapter establishes an 18-base terminal
+match and two pre-existing 5′ bases outside that match. Keep the
+verified local end geometry while the full historical preparation
+remains open.

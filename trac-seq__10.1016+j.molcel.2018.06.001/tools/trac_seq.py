@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, TRIM_SEEN_IN_READ1, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import (
     AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
@@ -78,7 +78,8 @@ def render_page():
              'The full stock order and run-specific index and primer remain open.'),
         '<h2>Selected library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Vendor primer and index comparisons</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',
     ))
 
@@ -156,8 +157,12 @@ def inferred_library(g, rna):
         Segment('Copy of the 5′ SR RNA adapter', revcomp(ADAPTER_5.top.replace('U', 'T')),
                 inferred=True),
     ], name='Selected first-strand cDNA')
+    rt_view = Scene()
+    rt_view.strand('selected first-strand cDNA', cDNA_view.segments, label=cDNA_view.name)
+    rt_view.strand('carried RNA', ligated.state.strands['selected RNA'].segs,
+                   label='Adapter-bearing RNA retained; occupancy after RT unassigned')
     cdna = g.product('cdna', 'First-strand cDNA reaction preparation',
-                     K.MOLECULAR, state=cDNA_view)
+                     K.MOLECULAR, state=rt_view, chemical_state=cDNA_view, inferred=True)
     # The primer port refers to the same annealed reagent, with no second addition.
     g.react('reverse_transcribe', 'INFERRED — reverse transcribe adaptor-bearing RNA at 60 °C',
             S.REVERSE_TRANSCRIPTION, ((ligated, R.TEMPLATE), (ligated, R.SELF_PRIMER), (rt, R.CATALYST)),
@@ -167,13 +172,16 @@ def inferred_library(g, rna):
         Segment('P5', P5, inferred=True),
         Segment('SR primer contact arm', sr_contact, inferred=True),
     ], name='NEBNext SR primer reference')
-    first_contact = PrimerExtension(
-        cdna.state, sr_primer, len(sr_contact),
-        'The v5.0 SR primer can extend a selected fully copied first strand. '
-        'The primer has a terminal phosphorothioate bond.',
-    )
     forward = g.input('sr_pcr_primer', sr_primer.name, K.OLIGO, state=sr_primer,
                       source=KIT_REFERENCE, inferred=True)
+    first_geometry = StrandPCRGeometry(
+        cdna.state,
+        (PCRStrandContact('selected first-strand cDNA', forward.id, sr_primer, len(sr_contact)),),
+        'The E7300 v5.0 SR primer can found a copy on the selected first strand shown here. '
+        'Its terminal internucleotide bond is phosphorothioate. The actual 2018 stock '
+        'and opposite contact remain open.',
+    )
+    first_contact, = first_geometry.bindings()
     index = g.input('index_primer', 'One NEBNext index primer; study member unassigned', K.OLIGO,
                     chemical_state={'index_primer_species_in_reaction': 1},
                     source=LIBRARY_SOURCE)
@@ -197,15 +205,14 @@ def inferred_library(g, rna):
     amplification_mix = deepcopy(reference)
     amplification_mix.strand('possible original first-strand cDNA', cDNA_view.segments,
                              label='Possible original template in the vendor-reference PCR')
+    amplification_mix.strand('possible RNA-derived material', rt_view.strands['carried RNA'].segs,
+                             label='Possible RNA or RNA-derived fragments before cleanup')
     amplified = g.product('amplified_library', 'Indexed double-stranded DNA library preparation',
                           K.LIBRARY, state=amplification_mix, inferred=True)
     g.react('pcr', 'INFERRED — PCR with SR and index primers', S.PCR,
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(
-                cdna.state, reason='The associated manuscript lists E7330S in its resource table and does not assign that kit to the selected TRAC branch. The dataset-linked '
-                'detailed protocol reports one index oligo per PCR. The drawn Index 1 is an E7300 '
-                'comparison; the historical study member and complete occupied geometry remain unresolved.'))
+            geometry=first_geometry)
     g.annotate(DetailView(
         'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
         first_contact.statement + ' The E7300 kit geometry comes from the dataset-linked follow-up and its vendor reference. The 2018 TRAC kit lot remains open.',
@@ -336,6 +343,12 @@ def selftest():
     try:SelectedSite('ACGUA',2,False).reduce();bad=False
     except ValueError:bad=True
     c('sequenceG alone does not imply reactive methylation',bad,True)
+    graph = protocol_graph()
+    geometry = graph.steps['pcr'].geometry
+    c('The reference SR contact is on the PCR input strand with the copied 5′ adapter',
+      (geometry.template is graph.materials['cdna'].state,
+       tuple((contact.strand, contact.primer_id, contact.anneal_nt) for contact in geometry.contacts)),
+      (True, (('selected first-strand cDNA', 'sr_pcr_primer', 21),)))
     original=Source(sources_root()/'trac-seq__10.1016+j.molcel.2018.06.001'/'j.molcel.2018.06.001_PMC6086580.xml.txt','accepted manuscript Methods353')
     if have(c,original,label='source freecarrier/cleavage check'):
         text=' '.join(original.path.read_text().split());c('source explicitly identifies free m7GTP carrier','1 mM free m7GTP' in text,True)

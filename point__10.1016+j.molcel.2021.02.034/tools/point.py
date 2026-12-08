@@ -479,19 +479,24 @@ def render_page():
         info('<a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a>'),
         '<p class="research-notes"><a href="01_point.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> map directional cDNA made from '
+        'Pol-II-associated RNA. Together they report which fragments of nascent '
+        'transcripts reached the library. Initiation-site calls belong to the separately '
+        'prepared POINT-5 assay.</p>',
+        panel(g.materials['loaded_library'].state.rows(),
+              caption='INFERRED — regional NEBNext adapter arm and paired cDNA interior. Native complete adapter and read geometry remain open.'),
+        '<details><summary>Run fields and paired-read trimming</summary>',
         read_spec_table(tuple(
             read_spec(role, 'unassigned', 'Mate from the directional nascent RNA cDNA library',
                       plan.read_uses[role])
             for role in plan.acquired_roles
         ), READOUT_DESCRIPTION),
-        panel(g.materials['loaded_library'].state.rows(),
-              caption='INFERRED — regional NEBNext adapter arm and paired cDNA interior. Native complete adapter and read geometry remain open.'),
+        '</details>',
         '<h2>From Pol-II-associated RNA to directional cDNA</h2>',
         info('Pol-II affinity capture enriches polymerase-associated nascent RNA. After '
              'RNA recovery, the selected POINT-seq preparation fragments it before '
              'cDNA synthesis. The dated NEBNext kit supports an inferred directional '
-             'adapter and PCR route. The TapeStation size measurement uses a separate '
-             'aliquot of the isolated RNA.'),
+             'adapter and PCR route.'),
         protocol_graph_panels(g, collapse_precursors=True, first_view=(
             ('captured', 'dilute_product'),
             ('fragment_product', 'kit_input'),
@@ -503,6 +508,7 @@ def render_page():
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
         '<details><summary>Method boundary and other POINT branches</summary>',
+        '<p>The TapeStation size measurement uses a separate aliquot of the isolated RNA.</p>',
         '<p>Initial crude-nuclear isolation follows the cited mNET-seq protocol. The April 2017 '
         'E7760S manual supports library preparation and PCR. The vendor-reference PCR cleanup '
         'is a separate handoff before loading. The guide adds USER directly to the ligation. '
