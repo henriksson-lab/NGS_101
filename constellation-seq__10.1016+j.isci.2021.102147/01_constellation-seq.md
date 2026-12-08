@@ -6,7 +6,7 @@ Defining paper: Vallejo et al., *Resolving cellular systems by ultra-sensitive a
 
 🟢 Transparent Methods761–813 adds the last14bases of the SMART primer, `TATCAACGCAGAGT`, to each target-specific primer. The whole published TableS2 rows are declared by `chem.SOURCE_PRIMERS`; representative LDHB ordering is `TATCAACGCAGAGTGGTGTGAATGTGGCAGGTGTT`. Actual table orderings are retained, including repeated rows; general design-length guidance is not used to truncate them.
 
-🟢 Selected operations: prepared no-TSO RT bead stock → aliquot2000beads(~100STAMPs) →50ul KAPA reaction with hybrid-primer pool →20rounds60°C linear extension → standard Drop-seq PCR/library continuation →two1:0.6AMPure purifications →analytical Bioanalyser →tagmentation/library preparation →NextSeq500 paired20×50bp. The source's10uM pool wording does not establish a different stock/final dosing convention. One actual ReadyMix addition supplies co-present enzyme, structural nucleotide and buffer components.
+🟢 Selected operations: prepared no-TSO RT bead stock → aliquot2000beads(~100STAMPs) →50ul KAPA reaction with hybrid-primer pool →20rounds60°C linear extension → standard Drop-seq PCR/library continuation →two1:0.6AMPure purifications →analytical Bioanalyser →Nextera XT library preparation →NextSeq sequencing. The source's10uM pool wording does not establish a different stock/final dosing convention. One actual ReadyMix addition supplies co-present enzyme, structural nucleotide and buffer components.
 
 🟡 Prior bead/cDNA construction, target binding sites, full products, historical PCR/tagmentation stocks and read landings are unassembled. A single known common handle does not authorize inheriting the whole Drop-seq construct. The aliquot remainder and analytical material have separate fates. No source absence, complete chemistry validation or public schematic readiness is claimed.
 
@@ -61,3 +61,16 @@ targeting-primer tract on a complementary copy. Both views
 depend on the indicated copies being present. Actual dual-site
 occupancy and the full no-TSO PCR product remain open.
 [Macosko et al., 2015](https://doi.org/10.1016/j.cell.2015.05.002)
+
+## Targeted human archive records
+
+PRJEB41830 records ERR5295457 and ERR5295458 identify human
+Constellation-Seq libraries with 20 and 50 targets, respectively.
+Both NextSeq 500 deposits have fixed 20-base Read 1 and 50-base Read 2
+lengths with zero standard deviation. The cited Drop-seq readout
+establishes the paired identifier and transcript roles. The selected
+Table S2 inventory has 52 rows. The archive leaves the exact row-to-run
+mapping, original read cycles and the indexed library contacts open.
+No reads were sampled.
+[20-target SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR5295457&rettype=full&retmode=xml) ·
+[50-target SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR5295458&rettype=full&retmode=xml)

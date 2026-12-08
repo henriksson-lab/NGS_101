@@ -76,18 +76,29 @@ def render_page():
     title = 'MSCC — HpaII restriction-tag library'
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_chemistry.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_chemistry.html">Research notes</a></p>',
         info('Private preview of the HpaII channel from PGP1 lymphocyte DNA.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Sequencing output', None,
-                                        'Adapter-derived sequence and an 18–19-base genomic tag',
-                                        'include'),), plan.limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The Genome Analyzer read contains adapter sequence and an '
+        '18–19-base genomic tag. Matching the tag to a candidate genomic CCGG '
+        'site counts molecules cut by HpaII, which reports the unmethylated '
+        'fraction qualitatively. The sequenced span, mate layout and exact '
+        'primer position remain open.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — retained 18- and 19-base library tag classes'),
         '<h2>Make the genomic tag and attach the second adapter</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'ligate_b_product',
                                                     stop_steps={'ligate_a'})),
         info('The article reports an Adapter B 3′ NN overhang. The patent prose says 5′, '
              'while its ordered strands and drawing place NN at 3′. The schematic '
              'uses the article polarity. The occupied junction and exact stock remain open.'),
+        '<details><summary>Genomic tag placement and acquisition scope</summary>',
+        sp.read_spec_table((sp.read_spec('Sequencing output', None,
+                                        'Adapter-derived sequence and an 18–19-base genomic tag',
+                                        'include'),), plan.limitation),
+        '<p>The source compares reads against the candidate tags around hg18 CCGG '
+        'sites and restricts counts to unique assignments.</p>',
+        '</details>',
         '<details><summary>Full HpaII library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '<details><summary>Conditional Adapter B patent reference</summary>',

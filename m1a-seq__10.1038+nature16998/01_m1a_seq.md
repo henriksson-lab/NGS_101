@@ -142,7 +142,7 @@ Publisher workbooks MOESM121–123 distinguish the yeast outputs, the human HeLa
 
 ### Checkpoint 3760 source follow-up
 
-NCBI RunInfo links the published series GSE70485 to the HeLa mRNA IP and input replicate B runs, SRR2086046 and SRR2086047. Both list single-end HiSeq 2000 and 50 mean deposited bases per spot. The deposited read length leaves the study’s actual cycle settings and occupied primer open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE70485)
+NCBI RunInfo links the published series GSE70485 to the HeLa mRNA IP and input replicate B runs, SRR2086046 and SRR2086047. Both list single-end HiSeq 2000. Per-read statistics show one fixed 50-base deposited read per spot for both. The archive descriptions name competitive elution, Dimroth rearrangement and kit 7530. The study's original cycles and occupied sequencing primer remain open. No reads were sampled. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE70485) · [IP archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2086046&rettype=full&retmode=xml) · [Input archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2086047&rettype=full&retmode=xml)
 
 ### Checkpoint 3780 source follow-up
 

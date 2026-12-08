@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from page import head,info
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
@@ -34,6 +34,11 @@ TITLE='Constellation-Seq: selected published Drop-seq library branch'
 AUTHORITY='Published mainPMC7900351 Results91/97/111; transparentMethods mmc1 lines761–813; published TableS2 mmc3 CDS52 whole orderings. The Drop-seq reference supplies the conditional SMART PCR continuation.'
 HANDLE='TATCAACGCAGAGT'
 DROPSEQ_SMART = 'AAGCAGTGGTATCAACGCAGAGT'  # McCarroll Lab protocol v3.1, p. 3.
+CONSTELLATION_DEPOSITS = tuple(
+    DepositedReadLayout(run, (('Read 1', 20), ('Read 2', 50)),
+        f'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={run}&rettype=full&retmode=xml')
+    for run in ('ERR5295457', 'ERR5295458')
+)
 SOURCE_PRIMERS=[('LDHB', 'TATCAACGCAGAGTGGTGTGAATGTGGCAGGTGTT'), ('IL7R', 'TATCAACGCAGAGTTGTCTGAGCCTCTGTCTGTTACTG'), ('S100A9', 'TATCAACGCAGAGTGCAACATAGAGACCATCATCAACA'), ('LYZ', 'TATCAACGCAGAGTGATGTCCGTCAGTATGTTCAAGGT'), ('CD79A', 'TATCAACGCAGAGTGAAACGATGGCAGAACGA'), ('MS4A1', 'TATCAACGCAGAGTTGAACGGTGAGGTGTCAGGTC'), ('CCL5', 'TATCAACGCAGAGTGAGAAGAAATGGGTTCGGGAGTA'), ('GZMK', 'TATCAACGCAGAGTAGTTACTACAACGGCGACCCTTT'), ('FCGR3A', 'TATCAACGCAGAGTAGCCGTAGTGGAATTAACAGGAA'), ('LST1', 'TATCAACGCAGAGTTCCCTGATCCCTGACCTAATGTT'), ('GZMB', 'TATCAACGCAGAGTGAGCCGACCCAGCAGTTTATC'), ('PRF1', 'TATCAACGCAGAGTCCAACGCAAATTCGCAAACTTTCT'), ('FCER1A', 'TATCAACGCAGAGTAGTGAACCTGTGTACCTGGAAGTC'), ('CLEC10A', 'TATCAACGCAGAGTTCACGACCTCCTCGCAAGAC'), ('CD207', 'TATCAACGCAGAGTCATCAGAACCGTGACAGGACAG'), ('CD1A', 'TATCAACGCAGAGTGCCTCCTCGTCACCCTTCTC'), ('HLA-DRB1', 'TATCAACGCAGAGTTGGAATGGAGAGCACGGTCT'), ('CD74', 'TATCAACGCAGAGTGGCTCTTTCGTCACCCTTGGA'), ('CD86', 'TATCAACGCAGAGTGGATGAATGGAAGGAGGCTTAGGA'), ('CD274', 'TATCAACGCAGAGTGTCATCACTACACAGCCCTCCTAA'), ('PSME1', 'TATCAACGCAGAGTAGCAGGAGAAGGAAGACAAGGA'), ('STAT3', 'TATCAACGCAGAGTACAGGTGAGGCAGAACAGC'), ('SQSTM1', 'TATCAACGCAGAGTCCCTGTCCCTCCTAACAAGTGTA'), ('NFKB1', 'TATCAACGCAGAGTGCTCCGAGACAGTGACAGTG'), ('SOCS5', 'TATCAACGCAGAGTGCAAAATGGGGATTGAAGGGACTT'), ('IRF4', 'TATCAACGCAGAGTAGTGAAATGAGCAGCCCTTACAG'), ('SOCS1', 'TATCAACGCAGAGTACGCACTTCCGCACATTCC'), ('SOCS3', 'TATCAACGCAGAGTGGAGGAGACGGGACATCTTTCA'), ('SOCS6', 'TATCAACGCAGAGTTCACACTACCAGCAATAGACAGTT'), ('IDO1', 'TATCAACGCAGAGTGCCAGCAGCCAAAGGAGAA'), ('MYC', 'TATCAACGCAGAGTTCTCAGACGACGGTAGGAATCAG'), ('CCL22', 'TATCAACGCAGAGTAGGAGGCAAAGAGTAGGGTGTAAT'), ('IL10RA', 'TATCAACGCAGAGTTGCCAAGACAGTATCAGACACAGC'), ('CD80', 'TATCAACGCAGAGTAAAGCAGTAGTCAAGGAGGAAAGG'), ('CD70', 'TATCAACGCAGAGTGCAAGTAGACGCCCAGGAG'), ('IRF1', 'TATCAACGCAGAGTATCACGAGGTCAGGAGATCAAGA'), ('CYBB', 'TATCAACGCAGAGTACTTAGGTCCAGCCTGTTCACA'), ('CD207', 'TATCAACGCAGAGTCATCAGAACCGTGACAGGACAG'), ('CD1A', 'TATCAACGCAGAGTGCCTCCTCGTCACCCTTCTC'), ('HLA-DRB1', 'TATCAACGCAGAGTTGGAATGGAGAGCACGGTCT'), ('CD74', 'TATCAACGCAGAGTGGCTCTTTCGTCACCCTTGGA'), ('CD86', 'TATCAACGCAGAGTGGATGAATGGAAGGAGGCTTAGGA'), ('CD274', 'TATCAACGCAGAGTGTCATCACTACACAGCCCTCCTAA'), ('LYN', 'TATCAACGCAGAGTTGATTGCCTGAACACCTGAACATC'), ('MALT1', 'TATCAACGCAGAGTAAGCAGGAAGGCAGAGCATCA'), ('BIRC2', 'TATCAACGCAGAGTCCTTGTGGTCATCTGGTAGTATGC'), ('HLA-DQA1', 'TATCAACGCAGAGTATCGCCATCTACAGGAGCAGAAG'), ('HLA-DPA1', 'TATCAACGCAGAGTATCGCCATCTACAGGAGCAGAAG'), ('NFKBIZ', 'TATCAACGCAGAGTTGATCCTCCTACCTGAGCCTTCT'), ('MLANA', 'TATCAACGCAGAGTCGAACCTTGACCGACATGAACT'), ('TYRP1', 'TATCAACGCAGAGTAGTCTCAGGTTCAAGGCTACAACA'), ('IGFBP7', 'TATCAACGCAGAGTGCTGTGAGGTCATCGGAATCC')]
 def primer_inventory():
     sc=Scene()
@@ -70,17 +75,32 @@ def smart_contact(*, bead_side=False):
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_constellation-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', None, 'Drop-seq cell barcode and molecular identifier', 'extract'),
+            read_spec('Read 2', None, 'Transcript-derived sequence for targeted expression counts', 'include'),
+        ), plan.limitation),
         info('Private preview of the source no-TSO Drop-seq branch. The intended '
              'linear extension product shows the 5′ end contributed by one Table S2 '
              'primer. INFERRED — the reference PCR contact requires a copy containing '
              'the complementary handle. Exact occupied sites and complete read geometry remain open.'),
+        '<h2>Copy the selected transcript interval from bead cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'linear_extension_product',
+                                                    stop_steps={'bead_aliquot'})),
+        '<details><summary>Conditional SMART primer contacts</summary>',
         panel(smart_contact(bead_side=True).rows(), caption='INFERRED — SMART binding to a copied bead-side tract'),
         panel(smart_contact().rows(), caption='INFERRED — SMART binding to a copied targeting-primer tract'),
+        '</details>',
+        '<details><summary>Full selected library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         '</main>',
     ))
 
@@ -117,8 +137,20 @@ def protocol_graph():
                        'Both occupied sites and the complete library remain unassigned.'))
     x = amplified
     x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)
-    finish_source = 'Published Constellation-Seq Methods, DropSeq and no-TSO DropSeq sections'
-    loaded = g.input('tagment_preparation', 'Nextera tagmentation reagent; exact kit edition unassigned',
+    g.declare_reviewed_scope((
+        'bead_stock', 'bead_aliquot', 'target_primers', 'linear_ready_mix', 'linear_mix_components',
+        'linear_water', 'linear_extension', 'ampure1', 'ampure1_condition', 'ampure2',
+        'ampure2_condition', 'bioanalyzer',
+    ), 'Published Transparent Methods, Constellation-Seq of DropSeq libraries, and Table S2. '
+       'The starting bead stock remains a source-defined boundary.')
+    g.declare_reviewed_scope(
+        ('smart_pcr_mix', 'smart_pcr_primer', 'standard_pcr'),
+        'Published Transparent Methods refer to the standard Drop-seq continuation. ' + guide
+        + ' supplies the conditional single-primer reference.',
+    )
+    finish_source = ('Published PMC7900351 Results and Transparent Methods, DropSeq and '
+                     'Constellation-Seq of DropSeq libraries')
+    loaded = g.input('tagment_preparation', 'Nextera XT library preparation family; exact revision unassigned',
                      K.MOLECULAR, source=finish_source)
     transposase = g.product('tagmentase_component', 'Transposase in the loaded reagent', K.CATALYST)
     adapter = g.product('loaded_adapter_component', 'Adapter contribution of the loaded reagent',
@@ -132,7 +164,7 @@ def protocol_graph():
             ((x,R.TEMPLATE),(transposase,R.CATALYST),(adapter,R.STRUCTURAL)), (tagged,),
             source=finish_source)
     finishing_stock = g.input(
-        'library_amplification_stock', 'Nextera library PCR supplies with unresolved kit edition',
+        'library_amplification_stock', 'Nextera XT library PCR supplies with unresolved revision',
         K.MOLECULAR, source=finish_source)
     polymerase = g.product('finishing_polymerase', 'Source library amplification catalyst', K.CATALYST)
     forward = g.product('finishing_forward', 'Primer contribution for one tagmented end', K.OLIGO)
@@ -146,8 +178,8 @@ def protocol_graph():
             S.PCR, ((tagged, R.TEMPLATE), (polymerase, R.CATALYST),
                     (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)), (x,),
             geometry=PCRGeometry.unavailable(
-                tagged.state, reason='The Methods identify Nextera finishing. '
-                'The edition, primer orders and occupied contacts on the tagmented DNA remain open.'),
+                tagged.state, reason='The Results identify Nextera XT finishing. '
+                'The revision, primer orders and occupied contacts on the tagmented DNA remain open.'),
             source=finish_source)
     g.declare_reviewed_scope((loaded.id, 'tagment_inventory', 'tagmentation',
                               'library_amplification_stock', 'library_pcr_inventory', 'library_finishing'), finish_source)
@@ -161,10 +193,14 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'loading', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
-        limitation='The selected Constellation Drop-seq subsection reports NextSeq sequencing. '
-                   'The adjacent standard DropSeq subsection specifies NextSeq 500 with 20 × 50 '
-                   'paired-end reads. Its run program remains a reference for the targeted branch. '
-                   'The selected acquisition layout and exact library geometry remain open.'))
+        acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'extract', 'Read 2': 'include'},
+        deposited_reads=CONSTELLATION_DEPOSITS,
+        limitation='The native human targeted records ERR5295457 and ERR5295458 store '
+                   'fixed 20- and 50-base NextSeq 500 mates, respectively first and second. '
+                   'The Drop-seq reference supplies the identifier and transcript read roles. '
+                   'The exact Table S2 panel-to-run correspondence, acquisition cycles, '
+                   'index reads and occupied library contacts remain open.'))
     g.add_source_item(SourceItem('unassembled','The reference SMART primer is identified. Its selected occupancy, full precursor, kit version and whole library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
 
 def selftest():

@@ -72,7 +72,9 @@ The Methyl-CODEC article specifies 25 µL for NEB M0515. The [NEB M0515 instruct
 ## Native NA12878 archive status
 
 For the selected hydroxy-dCTP preparation, SRR32914310 metadata identify
-a paired NovaSeq 6000 record, with zero spots and bases reported. The
+a paired NovaSeq 6000 record. The current [exact SRA record](https://www.ncbi.nlm.nih.gov/sra/SRR32914310)
+reports zero spots and bases at its run-set level, and the individual run
+has no stored counts or per-read statistics. The
 separate 5mC preparation SRR32914307 reports 166,089,466 paired spots and
 56,138,239,508 bases, a mean of 338 bases per spot. This is compatible
 with the Methods’ two 169-base mates across the NA12878 group. The

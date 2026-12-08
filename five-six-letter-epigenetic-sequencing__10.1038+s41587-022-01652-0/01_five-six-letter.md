@@ -86,3 +86,21 @@ variable. This representation continues through cleanup, QC allocation and
 sequencing submission. The incoming i7 boundary and the full ligated product
 remain open. GSE208549 is the source deposit, with read-level investigation
 deferred pending review of the remaining library method dependencies.
+
+
+## Deposited five-letter runs and computational trimming
+
+The published Illumina sequencing and Data Processing sections describe
+acquired PE151 five-letter data trimmed to PE111 for comparison. The
+[GSE208549 family archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208549)
+assigns replicate 1 GSM6348303 to SRX16351681 and replicate 2 GSM6348304
+to SRX16351682. The exact SRA records
+[SRR23360431](https://www.ncbi.nlm.nih.gov/sra/SRR23360431) and
+[SRR23360433](https://www.ncbi.nlm.nih.gov/sra/SRR23360433) each specify
+two per-spot biological reads of 151 bases with SD zero and 137,500,000
+counts for each read. The [ENA project report](https://www.ebi.ac.uk/ena/browser/view/PRJNA860202)
+labels the run layout SINGLE while giving 302 bases per spot. The schematic
+uses the SRA per-read layout for the two named accessions and retains the
+ENA label discrepancy. Neither deposit assigns the study index members,
+native adapter junctions or primer contacts. No reads were sampled.
+[Published article](https://doi.org/10.1038/s41587-022-01652-0)

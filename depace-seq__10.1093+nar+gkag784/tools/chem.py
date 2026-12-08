@@ -53,10 +53,20 @@ def render_page():
                   'selects its forward group by the mate-reverse flag. The diagram follows the '
                   'Methods for the coordinate interpretation. The effect of that filter difference '
                   'on the reported calls remains open.'),
+             panel(g.materials['l_library'].state.rows(),
+                   caption='Left library recovered from the alkaline eluate. Index roles are known; '
+                           'their native contacts remain unassigned.'),
+             panel(g.materials['r_library'].state.rows(),
+                   caption='Right library recovered from the residual pellet. The native '
+                           'cleavage-proximal adapter junction remains unresolved.'),
+             '<h2>Release Left DNA and add its terminal adapter</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'left', stop_steps={'capture'})),
+             workflow_panel(workflow_from_protocol_graph(g, 'l_p7_product',
+                                                         stop_steps={'l_denature'})),
+             '<h2>Right extension from the residual pellet</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'r_extended', stop_steps={'l_release'})),
+             '<details><summary>Full Left and Right preparations and oligo orders</summary>',
              info('Private incomplete model. ' + CAVEAT),
-             '<h2>Left library: from enriched DNA to the first released fraction</h2>',
-             workflow_panel(workflow_from_protocol_graph(g, 'l_library', stop_steps={'capture'})),
-             '<details><summary>Full Left preparation, residual-pellet Right route and oligo orders</summary>',
              info(f'<a href="{ND607_URL}">Vazyme ND607 manual</a>. {ND607_SCOPE}.')]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
@@ -93,7 +103,8 @@ TITLE='DEPACE-seq'
 NOTES='01_depace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18. Conditional cleavage chemistry from <a href="https://doi.org/10.1186/1472-6750-11-80">Dobosy et al., Figure 1</a>.'
 CAVEAT='INFERRED — ND607 end preparation and the printed adapters support the selected P5 junction. The local rhP5 alignment and products after a compatible RNase H2 cut are shown. Actual occupancy and cleavage on the R-library preparation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
-READOUT = ('The analysis pairs Left-forward with Right-reverse alignments for negative-strand '
+READOUT = ('The AP coordinate is inferred from the reference base adjacent to the cleavage-proximal '
+           'Read 1 alignment boundary. The analysis pairs Left-forward with Right-reverse alignments for negative-strand '
            'AP calls and Left-reverse with Right-forward for positive-strand calls. '
            'One-library putative calls have a separate analysis path.')
 PREVIEWS=(("L-library route","l_library"),("Sequential residual-pellet R-library route","r_library"))

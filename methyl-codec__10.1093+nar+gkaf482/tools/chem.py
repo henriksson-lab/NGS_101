@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceClaim,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P5, P5_RC, P7, P7_RC
 from page import head, info
@@ -17,7 +18,7 @@ AUTHORITY='Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirs
 INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydroxymethyl-dCTP-copy route, otheranalogues/HCT116controls independent'
 READOUT = ('The NA12878 Methods report two 169-base mates with no index cycles. '
            'Read classification and adapter UMIs support duplex calls and deduplication. '
-           'The selected hydroxy-dCTP record SRR32914310 currently reports no deposited bases. '
+           'The paired SRR32914310 record for the selected hydroxy-dCTP preparation has no per-read statistics, and the enclosing run set reports zero spots and bases. '
            'The separately archived 5mC library confirms a compatible read length and supports '
            'a candidate three-base UMI interval. Exact UMI placement in the '
            'selected preparation remains open.')
@@ -52,15 +53,40 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    states = graph.materials
+    copied = states['copy_product']
+    retained = Workflow(MolecularState(copied.label, tuple(copied.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('protect_product', 'Protect the copies and modified cytosines',
+         'Each carried molecule still links a native strand to the reverse copy of the other strand.'),
+        ('converted_pcr_template', 'Convert and recover the native intervals',
+         'The two source product orientations remain separate. The reported eluate and PCR input differ in volume.'),
+        ('library', 'Amplify and submit the retained library',
+         'The displayed T is copied from template uracil. Actual amplification and sequencing-primer sites remain open.'),
+    ):
+        material = states[key]
+        retained.react(action, material.state.rows(), name=material.label, note=note)
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
-        '<p><a href="01_methyl-codec.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_methyl-codec.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The NA12878 library reports two 169-base mates with no index cycles. '
+        'In product 1, Read 1 supplies the protected sequence and Read 2 the converted '
+        'sequence. Product 2 swaps those roles. Each valid pair reports opposing '
+        'strands of one original duplex. The linked copies make that comparison possible.</p>',
+        panel(states['library'].state.rows(), cls='long',
+              caption='INFERRED — two independent library product classes after amplification'),
         info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The "
              "converted strands carry the Figure S1A flow-cell arms. The full quadruplex fold, USER cleavage and final library geometry remain unresolved."),
-        '<h2>Sequencing readout for NA12878</h2>',
+        '<h2>From the linked copies to the sequenced pair</h2>',
+        workflow_panel(retained, cls='long'),
+        '<p>Supplementary Methods give 16 µL of converted eluate. Main Methods '
+        'give 20 µL into PCR. The intervening transfer remains unresolved.</p>',
+        '<details><summary>Mate assignments and archive scope</summary>',
         unresolved_read_content_table(plan.library, plan.limitation, plan.read_lengths,
                                       plan.acquired_roles, declared_only=True,
                                       read_uses=plan.read_uses),
+        '</details>',
         '<details><summary>Candidate UMI position in the separate 5mC preparation</summary>',
         '<p>RunInfo assigns the separate NA12878 5mC library to SRR32914307, '
         'with 338 mean deposited bases per paired spot. The earlier 2,000-spot '
@@ -70,23 +96,18 @@ def render_page():
         'at the same cycles (1,496 exact matches). The variable preceding bases '
         'were mostly A, C or T, consistent with the complementary HHH of the '
         'Table S1 DDD UMI. This supports a candidate UMI at cycles 1–3 on each '
-        'mate of the 5mC preparation. The selected hydroxy-dCTP archive SRR32914310 '
-        'did not return reads. Exact loaded sequencing primers and covalent adapter '
+        'mate of the 5mC preparation. The current <a href="https://www.ncbi.nlm.nih.gov/sra/SRR32914310">SRR32914310 record</a> '
+        'for the selected hydroxy-dCTP preparation supplies no per-read statistics. Exact loaded sequencing primers and covalent adapter '
         'geometry remain open.</p>',
         '</details>',
-        '<h2>Selected library preparation</h2>',
         info('The article reports 25 µL of Q5U and cites NEB M0515. The manufacturer '
              '<a href="https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515">'
              'lists M0515 as an enzyme supplied with a separate buffer</a>. '
              'The formulation and transfer used in the study remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'copy_product', stop_steps={'end_clean'})),
-        '<h2>Convert the native strand and recover both read orientations</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'pcr_product', stop_steps={'copy_clean'})),
         '<details><summary>Full library preparation and quantitative checks</summary>',
-        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")), '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True), "</main>",
+        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details></main>',
     ))
 
 

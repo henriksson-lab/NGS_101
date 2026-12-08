@@ -93,22 +93,48 @@ def trueprep_reference_contacts():
 
 
 def render_page():
+    import seqprimers as sp
+    from chemdraw import panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>FOODIE</h1>',
-        info("Private bulk FOODIE schematic for endogenous chromatin DNA. "
-             "The TruePrep example shows primer contacts on a separate reference duplex."),
+        '<p><a href="01_foodie.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both 150-base mates report genomic sequence from the selected bulk '
+        'chromatin library. Deaminated cytosines become uracils in the original '
+        'DNA and are read as thymine in amplified DNA. Lower conversion relative '
+        'to flanking sequence supports a footprint. The footprint alone leaves '
+        'the bound protein identity open.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='Bulk regional library model. The adapter bodies, index '
+                      'and occupied primer sites remain open.'),
+        '<h2>From the recovered DNA to the bulk sequencing library</h2>',
+        '<p>The separate qPCR aliquot informs when to stop amplifying the '
+        'remaining production material. The retained library is the '
+        'size-selected fraction above 200 bp.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'complete_pcr_product', stop_steps={'remaining_components'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'size_select_kept', stop_steps={'complete_pcr'})),
+        '<details><summary>Read table and bulk acquisition limits</summary>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'Genomic sequence and mapped cytosine conversion calls', 'include')
+             for role in plan.acquired_roles), plan.limitation),
+        '</details>',
+        '<details><summary>Full bulk preparation and separate component references</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "bulk_transposome")),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        "<h2>High-throughput single-cell FOODIE adapter loading</h2>",
-        workflow_panel(workflow_from_protocol_graph(single_cell_loading_graph(), "loaded_well")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        f'<p><a href="{TRUEPREP_REFERENCE}">TruePrep reference</a> · '
-        '<a href="01_foodie.html">Research notes</a></p></main>',
+        '<h3>Separate single-cell adapter loading</h3>',
+        workflow_panel(workflow_from_protocol_graph(single_cell_loading_graph(), "loaded_well"),
+                       reference=True),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        f'<p><a href="{TRUEPREP_REFERENCE}">TruePrep reference</a></p></details></main>',
     ))
 
 
@@ -229,6 +255,12 @@ def protocol_graph():
          'size_select_conditions', 'size_select'), size_source,
     )
     run_source = 'Published FOODIE Methods line 294, Library amplification'
+    g.declare_reviewed_scope(
+        ('dna_clean', 'dna_clean_conditions', 'pcr_mix', 'pcr_components', 'preamp',
+         'qpcr_split', 'qpcr', 'qpcr_forward', 'qpcr_reverse', 'qpcr_mix',
+         'assess_qpcr', 'remaining_components', 'complete_pcr'),
+        run_source + '. Stock classes, separate analytical qPCR and same-reaction '
+                     'retentate only. Exact bulk primer orders and binding sites remain open.')
     platform = g.input('bulk_illumina_platform', 'Illumina paired-end platform, model unassigned',
                        K.CONDITION, source=run_source)
     lib = g.product('library', 'Size-selected ordinary bulk FOODIE library at submission',

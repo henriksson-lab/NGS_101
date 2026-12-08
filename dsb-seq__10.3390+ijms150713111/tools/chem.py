@@ -153,7 +153,17 @@ def protocol_graph():
     g.react('load', 'Submit the recovered library aliquot for Genome Analyzer cluster generation',
             S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
             source='Published Methods §3.5, Template Preparation for Sequencing Analysis')
-    g.declare_reviewed_scope(('load', lib.id), 'Published Methods §3.5, final purified DNA and sequencing')
+    g.declare_reviewed_scope(
+        ('end_repair', 'end_enzymes', 'end_dntps', 'end_atp', 'end_buffer',
+         'end_clean', 'end_clean_condition', 'a_tail', 'klenow', 'datp',
+         'atail_conditions', 'adapter_ligate', 'adapters', 'ligase', 'ligation_conditions',
+         'postligation', 'postligation_condition', 'pre_pcr_gel', 'pre_pcr_gel_matrix',
+         'pre_pcr_gel_excise', 'pre_pcr_gel_extraction', 'pcr_stock', 'pcr_components', 'pcr',
+         'post_pcr_gel', 'post_pcr_gel_matrix', 'post_pcr_gel_excise',
+         'post_pcr_gel_extraction', 'load_aliquot', 'load', lib.id),
+        'JATS PMC4139894 §3.5, Template Preparation for Sequencing Analysis. '
+        'The stock classes, named PCR primers and excised bands are source-scoped. '
+        'Complete sequence, occupied adapter and PCR contacts remain open.')
     g.sequence(lib, SequencingPlan(
         acquisition='unspecified',
         limitation='The published Methods specify Illumina Genome Analyzer sequencing and '
@@ -165,29 +175,50 @@ PAGE_FILE = 'dsb-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import PlanLimitationSection
+    import seqprimers as sp
 
     graph = protocol_graph()
     title = 'DSB-seq library preparation'
-    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'s1_clean'})
+    plan = graph.sequencing['library']
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_dsb-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The mapped fragments report enrichment near recovered DNA break regions. '
-        'The analytical negative-label control is a separate preparation.</p>',
-        PlanLimitationSection('library').render(graph),
-        info('This preview starts with purified human DNA after S1 treatment. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The published analysis aligns 36-base reads to the human genome '
+        'and removes redundant reads. Enrichment of recovered fragments marks '
+        'break-associated regions. The negative-label recovery measurement is '
+        'a separate control. The original acquisition layout, cycles and primer '
+        'sites remain open.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — the printed PCR primer-derived ends bound '
+                      'a selected product; native historical adapter strands '
+                      'and precursor contacts remain open.'),
         info('Methods §3.4 prints 200 mL for TE resuspension. The intended volume remains open. '
              'Methods §3.1 reports 20 minutes of etoposide exposure, and Figure 5 reports 5 minutes. '
              'The exposure applicable to the selected library remains open.'),
         '<h2>From the recovered DNA to the selected library</h2>',
-        workflow_panel(workflow),
+        '<p>The post-S1 DNA receives adapters. The first gel retains library '
+        'fragments around 200–400 bp for amplification. The second gel '
+        'recovers the 220–500 bp PCR products for sequencing.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'adapter_ligate_product', stop_steps={'end_clean'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'pre_pcr_gel_kept', stop_steps={'postligation'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'post_pcr_gel_kept', stop_steps={'pre_pcr_gel'})),
+        '<details><summary>Read table and acquisition limits</summary>',
+        sp.read_spec_table(
+            (sp.read_spec('Sequencing output', None, '36-base genomic reads in the reported alignment',
+                          'include'),), plan.limitation),
+        '</details>',
         '<details><summary>Full DSB preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Independent negative-label recovery control</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'control_measured'), reference=True),
         '</details>',
         '</main>',
     ))

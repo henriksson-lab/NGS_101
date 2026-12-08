@@ -5,10 +5,12 @@ One protocol, two explicit preparation branches. No MASD constructor inheritance
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -194,8 +196,42 @@ def graph_for_letters(letters=5):
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope(('loading_condition', 'dilute', phix.id, 'phix',
                               instrument.id, 'submit_library', submitted.id), sequencing_source)
+    figure_one = 'Published PMC10567558 Fig. 1d–f and Laboratory processing Methods'
+    g.declare_reviewed_scope(
+        ('input', 'sonicate', 'sonicate_condition', 'spike', 'spike_stock',
+         'endprep', 'endprep_enz', 'endprep_condition', 'adapter1', 'ligase1',
+         'ligation1_condition', 'ligate1', 'ligate1_clean', 'ligate1_clean_condition'),
+        figure_one + '; sample, named controls and first ligation input inventory',
+    )
+    g.declare_reviewed_scope(
+        ('user', 'user_enzyme', 'user_condition', 'user_clean', 'user_clean_condition',
+         'copy', 'copy_condition', 'copy_nts', 'klenow', 'pnk',
+         'denature_before_reanneal', 'reanneal_heat', 'reanneal', 'cool_condition',
+         'adapter2', 'ligase2', 'ligation2_condition', 'ligate2',
+         'ligate2_clean', 'ligate2_clean_condition'),
+        figure_one + '; regional copy and Y-adapter handoff only; exact junctions remain open',
+    )
+    g.declare_reviewed_scope(
+        ('protect', 'tet2', 'protect_bgt', 'protect_udp', 'protection_condition',
+         'protect_clean', 'protect_clean_condition', 'deaminate', 'apobec', 'uvrd',
+         'deam_condition', 'deam_clean', 'deam_clean_condition', 'udi_pair',
+         'udi_components', 'pcr', 'pcr_kapa', 'pcr_clean', 'pcr_clean_condition',
+         'tapestation'),
+        figure_one + '; named protection, conversion, amplification and library preparation roles',
+    )
+    deposited = tuple(
+        DepositedReadLayout(run, (('Read 1', 151), ('Read 2', 151)),
+                            'https://www.ncbi.nlm.nih.gov/sra/' + run)
+        for run in ('SRR23360431', 'SRR23360433')
+    ) if letters == 5 else ()
     g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
-        read_lengths={'Index 1': 8, 'Index 2': 8}, limitation='Source111/8/8/111 or151/8/8/151 run alternatives; selected run unassigned. R1 P7-primed original; R2 P5-primed newly synthesized copy. Whole primer/cycle geometry unassembled. ComputationalNmask/filtering is not physical DNA loss; chemicalU vs reportedT distinct.'))
+        read_lengths={'Index 1': 8, 'Index 2': 8},
+        deposited_reads=deposited,
+        read_uses={'Read 1': 'P7-primed read of the original strand.',
+                   'Read 2': 'P5-primed read of its complementary copy.'},
+        limitation='Study-wide 111/8/8/111 or 151/8/8/151 alternatives. The Methods identify '
+                   'PE151 five-letter data trimmed to PE111 for comparison. Native primer '
+                   'contacts, actual study index members and exact run programming remain open.'))
     g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
     return g
 def protocol_graph():return graph_for_letters(5)
@@ -206,15 +242,56 @@ PAGE_FILE = 'five-six-letter-epigenetic-sequencing.html'
 
 
 def render_page():
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
+    states = graph.materials
+    precursor = states['copy_product']
+    retained = Workflow(MolecularState('Linked original DNA and representative copy interval',
+                                       tuple(precursor.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('ligate2_product', 'Add the outside Y-adapter ends',
+         'The original strand and its complementary copy remain connected by the hairpin.'),
+        ('deaminate_product', 'Convert unprotected cytosines',
+         'Uracil at a converted position can be reported as T after amplification.'),
+        ('submitted_library', 'Copy and recover the paired-read library',
+         'The pictured index-primer arms remain representative and the native sites unassembled.'),
+    ):
+        material = states[key]
+        retained.react(action, material.state.rows(), name=material.label, note=note)
     return "\n".join((
         head('Five-letter epigenetic sequencing'), '<main class="wrap"><h1>Five-letter epigenetic sequencing</h1>',
-        info(
-            'Private preview of the endogenous NA12878 five-letter preparation. The study reports '
-            'two NovaSeq run configurations. Exact linkage, index members and assignment of a '
-            'specific run configuration remain open.'
-        ),
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
+        '<p class="research-notes"><a href="01_five-six-letter.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 enters from the P7 side and reports the original DNA strand. '
+        'Read 2 enters from the P5 side and reports its complementary copy. '
+        'At a five-letter cytosine call, T/G represents an unmodified C and '
+        'C/G represents 5mC or 5hmC. The copy supplies the underlying genetic base.</p>',
+        panel(states['submitted_library'].state.rows(), cls='long',
+              caption='INFERRED — regional sequencing-library arms of the native NA12878 preparation'),
+        '<p>Both NA12878 five-letter replicates have a verified SRA run with '
+        'paired 151-base deposits. The study trimmed five-letter PE151 reads '
+        'to PE111 for comparison. Eight-base i7 and i5 reads supply sample '
+        'identity. The exact study index members and instrument program remain open.</p>',
+        '<h2>From the copied fragment to the reported base pair</h2>',
+        workflow_panel(retained, cls='long'),
+        '<details><summary>Mate assignments, cycle configurations and archive scope</summary>',
+        read_spec_table((
+            read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
+            read_spec('Index 1 (i7)', 8, 'Sample index', 'demultiplex'),
+            read_spec('Index 2 (i5)', 8, 'Sample index', 'demultiplex'),
+            read_spec('Read 2', None, plan.read_uses['Read 2'], 'include'),
+        ), plan.limitation),
+        deposited_read_layouts(plan),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208549">GSE208549</a> '
+        'links replicate 1 (GSM6348303) to SRX16351681 and replicate 2 (GSM6348304) '
+        'to SRX16351682. The linked SRA records distinguish two reads per spot. '
+        'The ENA run summary labels the same runs SINGLE and reports 302 bases per spot.</p>',
+        '</details>',
+        '<details><summary>Complete five-letter preparation and source-qualified intermediates</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
         "</main>",
     ))
 

@@ -91,3 +91,15 @@ E7300. Both are comparisons for the named kit family. The study's
 kit catalogue number, revision and index acquisition remain open.
 [NEB Expressions 2018, p. 14](https://www.neb.com/-/media/nebus/files/expressions/nebexpressions_issuei_2018.pdf#page=14)
 [NEB Cappable-seq procedure, PDF export p. 3](https://www.neb.com/en-au/protocols/2018/01/19/cappable-seq-for-prokaryotic-transcription-start-site-determination?pdf=true#page=3)
+
+## Deposited MG1655 read lengths
+
+The original project contains two enriched MG1655 MiSeq runs, ERR930221
+and ERR930222. Their SRA records each report one populated read per spot,
+with a mean of 101 bases and zero length standard deviation. The paper
+describes 100-base single-end sequencing. The native cycle mask and index
+acquisition remain unassigned. ERR930223 is the separate non-enriched
+MG1655 control.
+[Study archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB9717) ·
+[ERR930221 run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR930221&rettype=full&retmode=xml) ·
+[ERR930222 run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR930222&rettype=full&retmode=xml)

@@ -4,11 +4,11 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceClaim,SourceDiscrepancy
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceClaim,SourceDiscrepancy
 from protocol_views import render_annotations
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P7, NEBNEXT_UNIVERSAL_PRIMER, NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, TRUSEQ_READ2
@@ -22,6 +22,11 @@ def clean(g,key,current,procedure):
     waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
 SOURCE='Dominissini et al.2016 DOI10.1038/nature16998; published SI Note2/3; associated accepted-manuscript PMC4842015 Methods144/160, final-VOR procedure applicability unverified.'
+HELA_REPLICATE_B_DEPOSITS = tuple(
+    DepositedReadLayout(run, (('Read 1', 50),),
+        f'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={run}&rettype=full&retmode=xml')
+    for run in ('SRR2086046', 'SRR2086047')
+)
 PAGE_FILE = 'm1a-seq.html'
 @dataclass(frozen=True)
 class SelectedRNA:
@@ -315,7 +320,8 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                              'enrichment_reverse', 'enrichment_mix', 'library_prep',
                              'library_cleanup_beads', 'library_cleanup'), finish_source)
     loading_source = 'Associated accepted manuscript PMC4842015 m1A-seq Methods line 160'
-    if elution_method == 'competitive':
+    matched_hela_deposit = elution_method == 'competitive' and rearranged
+    if matched_hela_deposit:
         cluster_label = 'Single-end cluster loading, exact reagents and concentration unassigned for the archive run'
         cluster_source = 'HeLa mRNA IP/input replicate B archive records SRR2086046 and SRR2086047'
     else:
@@ -332,15 +338,15 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                  'TruSeq Multiplex Sequencing Primer Kit. The Methods trim adapter and low-quality '
                  'bases before comparing immunoprecipitation and input alignments. The original '
                  'cycle mask, primer/index geometry and final Methods applicability remain open.')
-    if elution_method == 'competitive':
+    if matched_hela_deposit:
         run_limit += (' The deposited HeLa mRNA IP and input replicate B records list HiSeq 2000, '
                       'and explicitly name kit 7530. The matched runs SRR2086046 and SRR2086047 '
-                      'are single-end with 50 mean deposited bases per spot. Their correspondence to '
+                      'each store one fixed 50-base read per spot. Their correspondence to '
                       'the manuscript cluster recipe remains open. The historical kit '
                       'revision, occupied primer and instrument cycle allocation remain open.')
     run_input = g.product('run_input', 'Cluster-prepared library entering single-read acquisition',
                           K.LIBRARY, state=loaded.state, inferred=loaded.inferred)
-    if elution_method == 'competitive':
+    if matched_hela_deposit:
         run_source = 'HeLa mRNA IP/input replicate B archive records SRR2086046 and SRR2086047'
         device = g.input('acquisition_instrument', 'Illumina HiSeq 2000',
                          K.CONDITION, source=run_source)
@@ -374,6 +380,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     g.declare_reviewed_scope((*run_scope, 'submit_for_sequencing', run_input.id), run_source)
     g.sequence(run_input, SequencingPlan(
         acquired_roles=('Read 1',),
+        deposited_reads=HELA_REPLICATE_B_DEPOSITS if matched_hela_deposit else (),
         read_uses={'Read 1': 'Trim adapter and low-quality bases, then align for peak calling'},
         limitation=run_limit + ' The reported cutadapt filtering and peak calling follow acquisition.'))
     g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), cluster_source)
@@ -405,8 +412,13 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', None,
-                          'RNA-derived cDNA for comparison of immunoprecipitated and input alignments',
+                          'RNA-derived cDNA. Compare immunoprecipitation and input coverage '
+                          'to identify enriched regions.',
                           'include'),), plan.limitation),
+        panel(graph.materials['run_input'].state.rows(),
+              caption='INFERRED — representative HeLa library after the conditional '
+                      'NEBNext enrichment. Study-specific indexed ends and primer occupancy '
+                      'remain unresolved.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<h2>Prepare the cDNA ends and open the adapter</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'opened_cdna',
@@ -429,5 +441,9 @@ def selftest():
     except ValueError:bad=True
     c('native m1A copying choice remains explicit',bad,True)
     c('partial rearrangement does not mutate untreated RNA',x.residues,('C','m1A','G','U'))
+    c('HeLa archive metadata remains scoped to the rearranged comparison',
+      (protocol_graph().sequencing['run_input'].deposited_reads,
+       graph_for_branch(False).sequencing['run_input'].deposited_reads),
+      (HELA_REPLICATE_B_DEPOSITS, ()))
     c('both source comparison graphs retain publication boundaries',all(graph_for_branch(v).publication_problems() for v in (False,True)),True);c('Competitiveelution usesmolecular freecompetitor',graph_for_branch().materials['competitor'].kind,K.MOLECULAR);c.report()
 if __name__=='__main__':selftest()

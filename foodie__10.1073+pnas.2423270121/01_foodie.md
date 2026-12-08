@@ -45,6 +45,16 @@ The bulk PCR starts from cleaned adapter-bearing DNA. The graph shows the origin
 
 ## TruePrep comparison
 
+The bulk readout uses paired genomic reads and extracts cytosine conversion
+calls after alignment. Footprints are regions with lower conversion than
+their flanks. Chang and Ren's linked commentary confirms the uracil-to-thymine
+readout and discusses the limits of assigning a specific protein from the
+footprint alone. It provides no procedural instructions for the bulk library.
+The separate Table S2 single-cell adapter remains a reference and does not
+supply known sequence to the bulk production steps.
+[Defining PNAS article](https://doi.org/10.1073/pnas.2423270121) ·
+[Chang and Ren commentary, pp. 1–3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11804588/)
+
 The published “DNA Deamination Activity Assays” Methods direct readers to the TruePrep DNA Library Prep Kit V2 manual for a separate purified-DNA preparation and specify a replacement polymerase mix. The [Vazyme manufacturer manual v6.2](https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf), “Library Structure” and §2.2, supplies the adapter-facing regions and names the N5/N7 index-primer families. The private bulk diagram adds a conditional view that checks both 3′ footprints on an end-completed TruePrep reference duplex. The actual bulk S111 oligos, primer choices and end-completion state remain open. The TruePrep programme and the custom single-cell oligos do not establish those assignments. No public reads were sampled.
 
 ## Ordinary bulk sequencing

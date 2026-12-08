@@ -82,9 +82,10 @@ blocking-oligo modifications are inherited from Meyer and Kircher.
 synthesis](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0096793)
 explicitly describes riboguanine tailing and reports a 15 µM P2 stock
 for its own workflow. hyRAD reports 15 mM with a different P2 oligo.
-The hyRAD literal is retained. The Tin study supports the interpretation
-of the GTP as riboguanosine, while the actual hyRAD tail length and
-chemistry remain unverified. The actual per-sample index, occupied contacts and full amplicon remain open.
+The hyRAD 15 mM value is retained. The private regional tail model now
+labels the GTP-derived bases as inferred riboguanosine. The displayed
+five-base tract represents the P2 footprint. The actual tail length,
+per-sample index, occupied contacts and full amplicon remain open.
 
 ## Conditional butterfly capture read layouts
 

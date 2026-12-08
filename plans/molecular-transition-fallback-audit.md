@@ -8828,3 +8828,18 @@ Keep the recovered substrate visible before a downstream library reaction
 that depends on cleanup or size selection. Where the source provides no
 raw run or exact primer contact, record the remaining evidence alongside
 the preview. Keep the publication gate tied to the native library.
+
+### Checkpoint 15080 revalidate sequence after choosing the primary route
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-15080.tsv)
+records ten updated private previews and their restoration holds. After
+folding a reference workflow, apply the visible-sequence check to the
+selected library. In FOODIE, the bulk preparation still needs a
+source-backed sequence interval on its own reaction path.
+
+Use the per-read archive records when a project summary and a paper
+describe different layouts. The matched five-letter SRA records contain
+two fixed deposited mates while the ENA project summary labels the
+records SINGLE. Cappable-seq's 101-base enriched deposits likewise
+describe stored reads. The publication's 100-base acquisition statement
+and unresolved instrument cycle mask keep their own scope.

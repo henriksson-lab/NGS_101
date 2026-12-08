@@ -116,3 +116,13 @@ native molecules support that activation remains unresolved.
 ### Read selection and strand-filter discrepancy
 
 The published genomic caller uses filtered Read 1 alignments from each library. Its text defines forward alignments by the absence of the read-reverse flag (16). The [archived v2 analysis script](https://doi.org/10.5281/zenodo.21493391), `Upstreamanalysis-v2/step1-9_UpstreamAnalysis_v1120.sh` lines 185–187 and 498–500, uses the mate-reverse flag (32) to select its forward Read 1 groups. The resulting difference in selected alignments remains unquantified. The preview follows the Methods for the coordinate interpretation. No raw reads were sampled.
+
+The readout shows the separately recovered Left and Right library
+classes. The selected Right route begins with the pellet retained from
+Left elution. The AP site is inferred at a reference base adjacent to
+the cleavage-proximal Read 1 alignment. Complementary orientation
+groups from the two libraries support the final candidate call. The defining
+Data Availability statement links the analysis scripts and supporting
+supplementary information. This pass did not identify a study
+sequencing accession that distinguishes the published platform alternatives.
+[Published analysis and data availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/)

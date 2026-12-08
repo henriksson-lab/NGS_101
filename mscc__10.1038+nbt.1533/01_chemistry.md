@@ -66,3 +66,11 @@ channel assignments for that legacy submission. The 18–19-base value
 describes the genomic tag within a read. Raw cycle count and read-primer
 placement remain open. No reads were sampled.
 [Published article, p. 367](https://arep.med.harvard.edu/pdf/Ball_09r.pdf#page=7)
+
+
+Figure 3 defines the native PGP1 channel by HpaII cutting at unmethylated
+CCGG sites. The published Methods report adapter-derived bases followed by
+an 18–19-base genomic tag assigned to a candidate genomic CCGG site.
+The tag describes the reported insert interval. The acquired cycle count
+and mate allocation remain open for the original Genome Analyzer run.
+[Published Fig. 3 and Methods](https://arep.med.harvard.edu/pdf/Ball_09r.pdf)

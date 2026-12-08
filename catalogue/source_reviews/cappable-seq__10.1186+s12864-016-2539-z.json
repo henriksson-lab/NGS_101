@@ -99,6 +99,32 @@
         "finding": "Supports conditional donor and acceptor geometry, 3′ adapter and SR RT contact, 5′ RNA adapter and first-strand copying. Exact study stock and index member remain unresolved. The printed universal SR primer contains a phosphorothioate bond before its terminal A. A conditional 3′ contact can be derived from its match to the modeled cDNA adapter copy."
       },
       "pass_2": null
+    },
+    {
+      "id": "mg1655_enriched_deposit_1",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR930221&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "ERX1009492 and ERR930221 sample, platform and Statistics/Read fields",
+        "finding": "The enriched MG1655 MiSeq record contains one populated fixed 101-base read at each of 24,341,563 spots. It records deposited length. Instrument cycles and index acquisition remain open."
+      }
+    },
+    {
+      "id": "mg1655_enriched_deposit_2",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR930222&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "ERX1009493 and ERR930222 sample, platform and Statistics/Read fields",
+        "finding": "The second enriched MG1655 MiSeq record contains one populated fixed 101-base read at each of 12,439,940 spots. Read statistics for the two enriched samples were inspected without obtaining raw reads."
+      }
     }
   ],
   "linked_information": {

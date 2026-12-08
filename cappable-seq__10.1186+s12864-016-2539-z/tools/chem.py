@@ -4,7 +4,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
+from protocol_graph import (
+    AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
+    InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
+    SourceItem, StepKind as S, Terminal,
+)
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -45,7 +49,13 @@ def aliquot(g,key,x,label):
     take=g.product(key+'_used',label,K.MOLECULAR);rest=g.product(key+'_rest','Physical unused remainder; no downstream assignment',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
-def finish(g, x):
+CAPPABLE_DEPOSITS = tuple(
+    DepositedReadLayout(run, (("Read 1", 101),), f"https://www.ebi.ac.uk/ena/browser/view/{run}")
+    for run in ("ERR930221", "ERR930222")
+)
+
+
+def finish(g, x, *, enriched):
     indexed_strand = x.state.strands['indexed daughter']
     retained_duplex = Scene.duplex(
         list(indexed_strand.segs),
@@ -66,6 +76,7 @@ def finish(g, x):
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'include'},
+        deposited_reads=CAPPABLE_DEPOSITS if enriched else (),
         limitation='Published E. coli MG1655 MiSeq v3 single-end acquisition. '
                    'PRJEB9717 also contains the separate mouse microbiome library; the '
                    'E. coli platform and read length apply only to the MG1655 route. '
@@ -376,7 +387,7 @@ def protocol_graph_for(enriched=True):
     g.declare_reviewed_scope(('pcr_forward', 'sr_forward_extension'), SR_FORWARD_SOURCE)
     g.declare_reviewed_scope(('pcr_reverse', 'sr_index_extension'), reverse_source)
     g.declare_reviewed_scope(('pcr_reagent', 'pcr'), SOURCE)
-    return finish(g, x)
+    return finish(g, x, enriched=enriched)
 PAGE_FILE = 'cappable-seq.html'
 
 
@@ -385,13 +396,14 @@ def protocol_graph():
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    retained = workflow_from_protocol_graph(graph, 'library', stop_steps={'rpph_clean'})
     return ''.join((
         head('Cappable-seq — E. coli enriched library'),
         '<main class="wrap"><h1>Cappable-seq — E. coli enriched library</h1>',
@@ -399,14 +411,28 @@ def render_page():
         info('Private schematic of the enriched E. coli branch. The November 2015 NEB manual '
              'supports the inferred adapter and RT-primer views. The study kit revision, '
              'PCR primer assignment and complete sequencing construct remain unresolved.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The first aligned base of Read 1 supplies a candidate RNA 5′ start '
+        'after adapter trimming. The paper describes 100-base single-end MiSeq sequencing. '
+        'Each of the two enriched MG1655 archive runs contains one fixed 101-base deposited '
+        'read per spot. The index acquisition and instrument cycle mask remain unassigned.</p>',
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — indexed library built from the historical kit reference'),
+        '<h2>From the recovered decapped RNA to the library</h2>',
+        '<p>The enriched RNA is decapped before it enters the reference small-RNA library '
+        'route. The selected RNA 5′ end becomes the start of the genomic read.</p>',
+        workflow_panel(retained),
+        '<details><summary>Read assignments and deposited lengths</summary>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'],
                       'Map the retained RNA 5′ end to identify the transcription start site.',
                       'include'),
         ), plan.limitation),
-        '<h2>Library preparation</h2>',
+        deposited_read_layouts(plan),
+        '</details>',
+        '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))

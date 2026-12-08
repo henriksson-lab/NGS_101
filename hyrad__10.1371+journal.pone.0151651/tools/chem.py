@@ -49,14 +49,17 @@ def adapter_scene(which='rad_p1'):
         sc.ligation_end('top','barcode',kind='blunt',text='Sourceadapterpairedbluntclass; sourceDNA5P/bluntpreparationknown, wholeendmods/productunassembled')
     else:raise ValueError('Selectsourceadapter')
     return sc
-def p2_tail_window():
+def p2_tail_window(*, anneal_primer=True):
     body, footprint = ORDERS['P2'][:-5], ORDERS['P2'][-5:]
     scene = Scene()
-    scene.strand('target',[Segment('G-rich tail window',revcomp(footprint),inferred=True)],
-                 label='INFERRED representative five-base tail window')
-    scene.anneal('P2',[Segment('P2 arm',body),Segment('P2 C footprint',footprint)],to='target',
-                 pair=('P2 C footprint','G-rich tail window'))
-    scene.note('target','Guanine base identities are shown. The source prints GTP; tail sugar and full length remain unassigned.')
+    region = Segment('riboguanosine tail window', revcomp(footprint), inferred=True)
+    scene.strand('target', [Segment('Genomic DNA', 'XXXXXXXX', placeholder=True), region],
+                 label='INFERRED genomic strand with a regional rG tail')
+    if anneal_primer:
+        scene.anneal('P2', [Segment('P2 arm', body), Segment('P2 C footprint', footprint)],
+                     to='target', pair=('P2 C footprint', region.name))
+    scene.note('target', 'The cited Tin shotgun method assigns riboguanosine. '
+                         'The five-base window reflects the P2 footprint. The full tail length is open.')
     return scene
 
 
@@ -205,7 +208,7 @@ def protocol_graph():
        (inp('target_pnk_stop_conditions', 'Source 65 °C treatment for 20 min'),),
        kind=S.THERMAL_TREATMENT, product='Heat-stopped mixture retaining phosphorylated DNA')
     clean('pnk_clean','Source2xAMPure/elute10ulTris')
-    op('tail','Source95C10minice/20ulTdT10U/4mMGTP/.25mMCoCl2/NEB4/37C30min70C10min',(inp('tdt','Actual10UTdT',K.CATALYST,R.CATALYST),inp('gtp','Actual4mMGTPASPRINTED; tailribose/deoxyriboseformunassembled, nodGTPsubstitution',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','ActualNEB4/cobaltconditions')),kind=S.TAILING,product='Sourceguanine-tailedDNAclassinCARRIED20ulTdTmix; exacttailresidues/sugar/lengthunassembled')
+    op('tail','Source95C10minice/20ulTdT10U/4mMGTP/.25mMCoCl2/NEB4/37C30min70C10min',(inp('tdt','Actual10UTdT',K.CATALYST,R.CATALYST),inp('gtp','INFERRED riboguanosine triphosphate (GTP), following the cited Tin shotgun method',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','ActualNEB4/cobaltconditions')),kind=S.TAILING,product='Inferred rG-tailed genomic strand class in the retained mixture; tail length and occupancy open',state=p2_tail_window(anneal_primer=False))
     g.annotate(DetailView(x.id,'INFERRED — P2 on the guanine-tail window',
                           'The five 3′ cytosines in the ordered P2 primer pair to a representative local window.',
                           state=p2_tail_window()))
@@ -308,7 +311,8 @@ def protocol_graph():
         ('tdt', 'gtp', 'tail_conditions', 'tail', 'second_mix', 'second_mix_components', 'second_strand',
          'blunt_mix', 'blunt_mix_components', 'blunt', 'blunt_clean_conditions', 'blunt_clean'),
         'Published hyRAD Methods, PMC4801390 lines 234–236 and Table 3, '
-        'tailing, second-strand reaction and blunt-end workup; actual GTP interpretation remains open.')
+        'tailing, second-strand reaction and blunt-end workup. Tin et al. 2014, Genomic shotgun '
+        'library preparation and Second strand synthesis, support inferred riboguanosine.')
     g.declare_reviewed_scope(
         ('target_p1_a', 'target_p1_b', 'target_ligase', 'target_lig_buffer', 'target_ligate',
          'target_lig_clean_conditions', 'target_lig_clean', 'bst', 'bst_nts', 'bst_conditions', 'bst_fill'),
@@ -333,7 +337,10 @@ def protocol_graph():
          'capture_pcr', 'capture_pcr_clean_conditions', 'capture_pcr_clean',
          'final_pool_allocation', 'other_capture_libraries', 'final_pooling'),
         'Published hyRAD Methods, PMC4801390 line 246, post-capture Q5 amplification and pooling.')
-    g.add_source_item(SourceItem('source_literals','Main234/PDFp8prints4mMGTP;main236/PDFp8printsP2primer15mM;Table3wholeILLPCR1asprinted.','SourcevaluesretainedwithoutdGTP/uM/canonicalprimersubstitution; tailactualsugar/concentrationinterpretation/wholeprimerlandingunassembled.'))
+    g.add_source_item(SourceItem('source_literals', 'P2 concentration, tail distribution and native primer landing',
+                                 'The 2016 Methods print GTP and 15 mM P2. The directly cited Tin shotgun '
+                                 'method supports a riboguanosine tail. The actual hyRAD tail distribution, '
+                                 'P2 concentration interpretation and full primer landing remain open.'))
     g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick reagent classes are documented. Other RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g
 
@@ -353,26 +360,43 @@ def render_page():
         info('Private preview of the selected intact butterfly target library. '
              'Inferred diagrams show local geometry and a conditional filled PCR template. '
              'The occupied products and full read geometry remain unresolved.'),
-        '<h2>Butterfly capture library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'captured_library')),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The butterfly capture library uses two 150-base reads. On the '
+        'conditional reference, Read 1 begins at the inline sample barcode '
+        'and Read 2 begins in the genomic insert. The separate RAD library '
+        'uses one 300-base read to provide reference sequences. The capture '
+        'primer stocks and actual sample index acquisition remain open.</p>',
+        sp.diagram(conditional_capture_amplicon(), (sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
+                   caption='INFERRED — candidate Read 1 and Read 2 sites on the butterfly capture product.'),
+        '<h2>From the butterfly library to the retained capture fraction</h2>',
+        '<p>The target-library copy receives its barcode and copied P2 arm. '
+        'The RAD-probe capture keeps complementary molecules. Target DNA '
+        'is released from the probes, amplified, cleaned and pooled for sequencing.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'target_ligate_product', stop_steps={'blunt_clean'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'target_eluate', stop_steps={'capture_wash'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'capture_pcr_clean_kept', stop_steps={'capture_pcr_input'})),
+        '<details><summary>Capture and RAD reference read tables</summary>',
         sequencing_limitation(capture),
         sp.unresolved_read_content_table(
             capture.library, capture.limitation, capture.read_lengths, capture.acquired_roles,
             declared_only=True, read_uses=capture.read_uses),
-        '<h2>Separate butterfly RAD reference acquisition</h2>',
+        '<h3>Separate butterfly RAD reference acquisition</h3>',
         '<p>The RAD pool contributes a separate reference sequencing aliquot. '
         'The retained portion supplies the capture probes.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'rad_reference_library', stop_steps={'rad_branches'})),
         sequencing_limitation(reference),
         sp.unresolved_read_content_table(
             reference.library, reference.limitation, reference.read_lengths, reference.acquired_roles,
             declared_only=True, read_uses=reference.read_uses),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        sp.diagram(conditional_capture_amplicon(), (sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
-                   caption='INFERRED — candidate Read 1 and Read 2 sites on the butterfly capture product.'),
-        info('On the selected reference, Read 1 starts with the inline barcode and Read 2 starts '
-             'within the insert. The actual sequencing primer stocks and sample index assignments remain open.'),
+        '</details>',
+        '<details><summary>Full butterfly preparation and separate RAD aliquot</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'captured_library')),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'rad_reference_library', stop_steps={'rad_branches'})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '</main>',
     ))
 
