@@ -427,43 +427,47 @@ def selected_graph():
     return g.require_publishable()
 
 def render_page():
-    from chemdraw import panel
+    from chemdraw import panel, protocol_graph_panels
     from page import head, info
-    from protocol_views import assemble_page, WorkflowSection
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
-    g = protocol_graph()
-    def state_panel(identifier, caption):
-        return panel(g.materials[identifier].state.rows(), caption=caption)
-
-    return assemble_page(g, (
+    graph = protocol_graph()
+    plan = graph.sequencing["sequencing_rna"]
+    final = graph.materials["sequencing_rna"].state
+    return assemble_page(graph, (
         head('nano-COP'),
         '<main class="wrap" data-protocol-complete="true"><h1>nano-COP</h1>'
-        '<p>4sU-selected chromatin RNA receives a poly(I) tail and custom C10 adapter, '
-        'supportive cDNA, and a preloaded-motor sequencing adapter. The prepared native RNA '
-        'is sequenced directly.</p><p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">'
-        'Drexler et al. (2020)</a> · <a href="01_nano_cop.html">Research notes</a></p>',
-        info('The accepted manuscript and published STAR Methods agree on the selected poly(I) '
-             'library-preparation steps. The <a href="https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44">'
-             'published Table S4</a> gives the oligo orders and calls the splint '
-             'ONT_oligoC_C10. STAR Methods calls it ONT_oligoB_C10. The model uses '
-             'the printed sequence and shows an INFERRED local ligation register. '
-             'Sample-specific kit assignments and motor-adapter ends remain open.'),
+        '<p>The poly(I) branch directly sequences 4sU-selected chromatin RNA.</p>'
+        '<p><a href="https://doi.org/10.1016/j.molcel.2019.11.017">Drexler et al. (2020)</a> '
+        '· <a href="01_nano_cop.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Sequencing output', 'variable',
-                      'Native RNA read from the RNA 3′ end toward its 5′ end', 'include'),
+            read_spec('Sequencing output', 'variable', plan.read_uses["Read 1"], 'include'),
         ), 'FLO-MIN106 records native RNA during the reported 48-hour run. '
-           'The supportive cDNA remains a separate strand. Exact native read-start chemistry is open.'),
-        '<h2>Library preparation</h2>',
-        WorkflowSection('Poly(I) native-RNA library preparation'),
-        '<details><summary>Selected ligation and hybrid states</summary>',
-        state_panel('adapter_rna', 'INFERRED — RNA 3′ end joined to oligo A in a selected C10 complex.'),
-        state_panel('supported_rna', 'SuperScript III copies RNA into a supportive cDNA strand. '
-                    'The priming position and copied span remain unassigned. RNAClean XP cleanup follows.'),
-        state_panel('motor_rna', 'Ligate the sequencing adapter with its preloaded motor to the '
-                    'cleaned preparation. The reactive ends remain unassigned.'),
-        '</details></main>'))
+           'The supportive cDNA remains a separate strand. Exact native '
+           'read-start chemistry is open.'),
+        panel(final.rows(), cls="long", caption="Native RNA and its sequencing complex"),
+        '<h2>From the RNA 3′ end to the motor-bearing complex</h2>',
+        '<p>Affinity selection retains RNA carrying the 4sU mark. The artificial poly(I) '
+        'tail provides a contact for the C10 splint, which brings the custom '
+        'oligo to the tailed RNA’s 3′ end.</p>',
+        '<p>Table S4 names the splint ONT_oligoC_C10. STAR Methods calls it '
+        'ONT_oligoB_C10. The local ligation register is inferred from the printed order.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("tailed", "purified"),
+                        ("supported_rna", "ligation_input"),
+                        ("motor_rna", "support_clean_kept")),
+        ),
+        '<details><summary>Published oligo table and historical kit scope</summary>',
+        info('The accepted manuscript and published STAR Methods agree on the selected poly(I) '
+             'library-preparation steps. The <a href="https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44">'
+             'published Table S4</a> gives the oligo orders. Sample-specific kit assignments, '
+             'supportive-cDNA priming and motor-adapter reactive ends remain open. The production '
+             'route shown uses poly(I); alternatives are documented in the research notes.'),
+        '</details></main>',
+    ))
 
 
 _prefix_selftest=selftest

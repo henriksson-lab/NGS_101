@@ -1,5 +1,4 @@
 """Build the GAM workflow and the shared readout of its two lanes."""
-import html
 import sys
 from pathlib import Path
 
@@ -17,7 +16,7 @@ OUT = HERE.parent / "gam.html"
 
 
 def render() -> str:
-    graph = chem.protocol_graph()
+    graph = chem.protocol_graph().require_publishable()
     first, second = graph.sequencing
     supporting = (
         ('wga_forward', ()),
@@ -26,37 +25,40 @@ def render() -> str:
         ('indexed_concentration', ('indexed_allocate_qc',)),
     )
     paths = ((first, ()), (second, ('allocate_hiseq_lanes',)), *supporting)
-    # The explicit paths validate coverage of both lanes and all support steps.
-    rendered = protocol_graph_panels(graph, paths=paths)
-    support_label = html.escape(graph.materials[supporting[0][0]].label)
-    main, support_heading, supporting_markup = rendered.partition(f"<h3>{support_label}</h3>")
-    if not support_heading:
-        raise ValueError("GAM support workflows were omitted")
     library = graph.sequencing[first].library
     unpaired = tuple(part.name + "'" for part in library if part.is_role_token())
     return assemble_page(graph, [
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
-        '<p>Sequence separate nuclear profiles and infer spatial association '
-        'from the co-segregation of genomic regions across profiles.</p>',
-        '<p class="caveat">The published isolation method names E14 mESC DNA as the '
-        'positive control. The whole-genome amplification method names human genomic DNA.</p>',
-        AnnotationSlot.INTRO,
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Each pool was sequenced across two HiSeq rapid-run lanes. The paper reports '
         '100-base single-end reads and 30 initial dark cycles. Whether those cycles count '
         'toward the 100 bases remains unresolved. Exact read-primer sites and index acquisition '
         'are unassigned.</p>',
         sp.read_spec_table(chem.READ_SPECS), AnnotationSlot.SEQUENCING,
-        '<h2>Library preparation</h2>', AnnotationSlot.BEFORE_WORKFLOW,
-        main,
-        '<details><summary>Supporting reactions, materials and index-arm reference</summary>',
-        '<h2>Final sequencing library</h2>',
         panel(duplex_rows(library, label="F5C2 library", unpaired=unpaired), caption=chem.FINAL_CAPTION),
-        support_heading, supporting_markup, AnnotationSlot.AFTER_WORKFLOW,
-        '<p>The displayed TruSeq HT branch uses the F5C2 index pair and inferred outer arms. '
-        'Exact WGA4 adapter and primer sequences and the retention of original ends remain open.</p>',
+        info("The F5C2 i7/i5 pair identifies one nuclear-profile library. Read 1 supplies "
+             "genomic sequence for that profile. Spatial association is inferred from "
+             "co-segregation across independently collected profiles."),
+        '<h2>From one nuclear profile to an indexed library</h2>',
+        info("Each thin nuclear profile yields one whole-genome-amplified DNA stock. "
+             "The selected TruSeq HT route adds the profile indexes and size-selects "
+             "the library. A pool of indexed profiles is divided across the two HiSeq lanes."),
+        info("The published isolation method names E14 mESC DNA as the positive control. "
+             "The whole-genome amplification section names human genomic DNA."),
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, paths=paths, first_view=(
+            ("isolated", "nucleus"),
+            ("prepared", "wga_denatured"),
+            ("amplified", "wga_spun_precursor"),
+            ("ht_adapted", "ht_input"),
+            ("selected_profile_library", "ht_recovered"),
+            ("first_pooled_lane", "indexed_pool_contribution"),
+        )),
+        '<details><summary>F5C2 index-arm reference and WGA4 boundaries</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        info(chem.CAVEAT),
         '</details>',
         '</div>',
     ])

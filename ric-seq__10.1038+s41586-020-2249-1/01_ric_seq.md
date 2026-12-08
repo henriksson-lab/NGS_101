@@ -98,3 +98,24 @@ interval that survives USER treatment, including the copied internal
 labelled cytidine as G. The diagram shows one compatible orientation
 between the published PE1.0 and index-primer ends. The native orientation,
 initial primer contacts and separate singleton geometry are unassigned.
+
+## Selected archived HeLa run
+
+[SRR8632820 run XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR8632820)
+links to the rRNA-depleted HeLa replicate GSM3629915 and gives a 300-base spot
+with forward and reverse application reads starting at coordinates 1 and 151.
+The deposited mates are 150 bases each. The index member and index acquisition
+remain unassigned.
+
+The [SRX5431514 experiment XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRX5431514)
+describes Ribo-Zero depletion, dUTP replacement without specifying the
+fraction, USER treatment before PCR setup, and a 200–500 bp gel window.
+The published Methods (text lines 2133–2191) give Vazyme Ribo-off,
+80% dTTP replacement, USER in the assembled PCR mixture, and a
+200–450 bp gel window. The molecular walkthrough follows the published
+Methods and the archive layout applies to this deposited sample.
+
+The representative RNA join uses the two separate inputs in the
+phosphorylated neighbourhood. It carries the upstream pCp–biotin
+cytidine through fragmentation and affinity selection. The cDNA and
+its second strand derive their junction base from that retained interval.

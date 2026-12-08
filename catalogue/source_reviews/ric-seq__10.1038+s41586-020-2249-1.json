@@ -436,6 +436,20 @@
         "Exact 2020 Y-adaptor order, terminal assignment and complete acquisition settings. No source-absence assertion accepted."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "13980",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native HeLa RNA junction lineage, selected archive layout, and article/experiment discrepancies.",
+      "locations": "Published Nature 2020 Methods PDF extracted lines 2082–2191 and 2372–2408. ENA run XML SRR8632820 SPOT_DECODE_SPEC (https://www.ebi.ac.uk/ena/browser/api/xml/SRR8632820). ENA experiment XML SRX5431514 LIBRARY_CONSTRUCTION_PROTOCOL (https://www.ebi.ac.uk/ena/browser/api/xml/SRX5431514). Previously reviewed GSM3629915 names the sample and links the experiment.",
+      "oligo_scraper": "Bundle scraper run. Existing published Table 9 primer transcriptions rechecked by the protocol source fixture.",
+      "findings": "Run XML links the selected rRNA-depleted HeLa replicate and gives application starts 1 and 151 with spot length 300 (two deposited 150-base mates). Experiment XML names different rRNA depletion, dUTP and USER procedures, and a different gel window; the schematic follows the published Methods and cites the archive for the run layout. The internal labelled cytidine now derives from the actual joining and fragmented source states and supplies the copied sequence.",
+      "deferred": [
+        "Y adapter orders and native PCR initiation, RPIX member and acquisition, run-wide generalization and preparation differences in the selected deposit.",
+        "No raw reads analyzed."
+      ]
     }
   ],
   "checkpoint_6900_copy_templates": {

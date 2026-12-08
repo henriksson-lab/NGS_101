@@ -1,21 +1,18 @@
 """Native2020 RIC-seq molecular populations, labelled junction and USER precursor."""
 from dataclasses import replace
-from types import SimpleNamespace
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import DetailView,ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,
+                            InputRole, MaterialKind, SourceClaim, SourceDiscrepancy,
+                            StepKind, SequencingPlan, Terminal, Disposition)
 import illumina as il
 import seqprimers as sp
 TITLE='RIC-seq — RNA in situ conformation sequencing'
-SOURCE='Cai et al., Nature(2020), <a href="https://doi.org/10.1038/s41586-020-2249-1">doi:10.1038/s41586-020-2249-1</a>; original Methods2067–2195, published SupplementaryTable9, GEO GSM3629915.'
+SOURCE='<a href="https://doi.org/10.1038/s41586-020-2249-1">Cai et al., Nature (2020)</a>, Methods and Supplementary Table 9.'
 NOTES='01_ric_seq.html'
-SUMMARY=('Paired-end HiSeq X Ten reads report RNA-derived DNA. The selected RNA pool includes '
-         'chimeras and labelled singletons. The published sample-primer family has six- and '
-         'eight-base indexes; the selected member and acquired cycles remain open.')
-CAVEAT='Selected rRNA-depleted2020 route; totalRNA without depletion is a separate source option. Biotin selection retains both chimeras and labelled singletons, not only contacts.2021 PEI adapter sequences are not substituted. Successful PCR products carry the source primer-derived ends; initial Y-adapter occupancy and read/index acquisition remain unassigned. Table 9 preserves its7 eight-base and5 six-base index members.'
 PE1='AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 INDEXES=('AACGTGAT','ACAGGAGC','ACCGAGCT','ACCTTGAA','ACACATCG','ACGCCTAA','ACTGGTCA','CGAAAC','GATCTG','TTGACT','GGAACT','TGACAT')
 INDEX_FEATURE=feature('ric_sample','sample_index','whitelist',whitelist='2020Table9 indexprimers1–12;7x8nt/5x6nt;selectedmemberunassigned')
@@ -36,15 +33,22 @@ FINAL_LIBRARY = Construct([
          molecular_feature=INDEX_FEATURE),
     Segment("P7 reverse complement", il.P7_RC, inferred=True),
 ], name="RIC-seq 2020 successful PCR product class")
-SEQ_PRIMERS=()
-READ_LENGTHS=None
-SEQUENCING_ENDING='2020 source HiSeqXTen paired-end; biological read lengths and index acquisition remain unassigned.'
-SEQUENCING_INTRO=SEQUENCING_ENDING
-SEQUENCING_UNAVAILABLE='Native2020 Y-adapter/strand occupancy and exact sequencing-primer sites are not reconstructed.'
-READ_SPECS=(sp.read_spec('Read 1',None,'RNA-derived sequence; exact primer geometry unassigned','include'),sp.read_spec('Read 2',None,'opposite end; exact primer geometry unassigned','include'),sp.read_spec('Index 1 (i7)',None,'selected6/8nt physical index family; acquired cycles unassigned','undetermined'))
+SEQUENCING_LIMITATION = (
+    'The 2020 article gives paired-end HiSeq X Ten. Run SRR8632820 supplies the deposited HeLa mate lengths. '
+    'Study-wide cycle settings, index acquisition and exact sites on the original Y adapter remain unassigned.'
+)
+READ_SPECS = (
+    sp.read_spec('Read 1', None, 'RNA-derived sequence from one end of the insert', 'include'),
+    sp.read_spec('Read 2', None, 'RNA-derived sequence from the opposite end', 'include'),
+    sp.read_spec('Index 1 (i7)', None, 'Six- or eight-base sample index in the printed primer family',
+                 'undetermined'),
+)
+HELA_DEPOSIT = DepositedReadLayout(
+    'SRR8632820', (('Read 1', 150), ('Read 2', 150)),
+    'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8632820')
 FINAL_CAPTION=('INFERRED — a compatible PCR copy incorporates the PE1.0 and index-primer '
                'ends around the retained chimera interval. Native insert orientation, '
-               'index member, initial Y-adapter contacts and read cycles remain open.')
+               'index member and initial Y-adapter contacts remain open.')
 def oligos():return (oligo('2020Table9 PE1.0',[Segment('PE1.0',PE1)]),*(oligo(x.name,list(x)) for x in map(reverse_primer,INDEXES)))
 def rnp_scene(stage='native'):
  sc=Scene()
@@ -55,26 +59,59 @@ def rnp_scene(stage='native'):
   sc.note('RNA'+name,'Shared formaldehyde-fixed RNP neighbourhood; proximity does not establish RNA–RNA base pairing.')
  return sc
 
-def labelled_products():
- sc=Scene();parts=[role('RNA A fragment'),Segment('internal biotinC at ligation junction','C',note='retained pCp–biotin junction base'),role('RNA B fragment'),Segment('terminal biotinC','C',note='labelled fragmentB terminalC before further fragmentation')]
- sc.strand('chimera',parts,label='proximity-ligated RNA chimera',mod5='P',mod3='OH');sc.junction('chimera',parts[1].name,parts[2].name,'RNA proximity ligation');sc.mark('chimera',parts[1].name,'covalent biotin label; affinity handle')
- sc.strand('singleton',[role('unligated labelled RNA'),Segment('singleton biotinC','C')],label='independent labelled singleton',mod3='OH')
- return sc
+def labelled_products(kinased):
+    a = kinased.strands['RNAA']
+    b = kinased.strands['RNAB']
+    if (a.mod3, b.mod5) != ('OH', 'P'):
+        raise ValueError('The representative RNA join needs a 3′ hydroxyl and 5′ phosphate')
+    junction = a.segs[-1]
+    sc = Scene()
+    sc.strand('chimera', [*a.segs, *b.segs], label='Proximity-ligated RNA chimera',
+              mod5=a.mod5, mod3=b.mod3)
+    sc.junction('chimera', junction.name, b.segs[0].name, 'RNA proximity ligation')
+    sc.mark('chimera', junction.name, 'Internal pCp–biotin affinity label')
+    sc.strand('singleton', a.segs, label='Separate labelled RNA that did not ligate',
+              mod5=a.mod5, mod3=a.mod3)
+    return sc
 
-def fragmented_products():
- sc=Scene();sc.strand('chimera',[role('fragmented RNA A interval'),Segment('retained internal biotinC','C'),role('fragmented RNA B interval')],label='labelled junction-bearing target; ends variable')
- sc.strand('singleton',[role('fragmented labelled singleton RNA'),Segment('retained singleton biotinC','C')],label='independent terminal-labelled singleton; source may lose terminalC later',mod3='P/OH/cyclicP; heterogeneous')
- return sc
 
-def dna_parts():return [Segment('randomN6 primer','N'*6,placeholder=True,length_bp=6),role('RNA B-derived cDNA interval'),Segment('copied internalC complement',revcomp('C')),role('RNA A-derived cDNA interval')]
-def dna_scene(*, duplex=False):
- sc=Scene()
- for name,parts in [('chimera',dna_parts()),('singleton',[Segment('singleton randomN6','N'*6,placeholder=True,length_bp=6),role('singleton RNA-derived cDNA')])]:
-  sc.strand(name,parts,label=name+' first-strand target',mod3='OH')
-  if duplex:
-   bottom=complement_segments(parts);sc.anneal(name+'_second',bottom,to=name,pair=(bottom[-1].name,parts[0].name),unpaired=tuple(s.name for s in bottom if s.is_role_token()),label='dUTP-marked second-strand population')
-   sc.note(name+'_second','80%dTTP replacement by dUTP; exact uracil positions unassigned.')
- return sc
+def fragmented_products(joined):
+    _, junction, _, _ = joined.strands['chimera'].segs
+    singleton_end = joined.strands['singleton'].segs[-1]
+    sc = Scene()
+    sc.strand('chimera', [role('fragmented RNA A interval'), junction,
+                          role('fragmented RNA B interval')],
+              label='Labelled junction-bearing target; fragment ends vary')
+    sc.strand('singleton', [role('fragmented labelled singleton RNA'), singleton_end],
+              label='Independent terminal-labelled singleton', mod3='P/OH/cyclicP; heterogeneous')
+    return sc
+
+
+def first_strand_dna(enriched, primer):
+    junction = enriched.strands['chimera'].segs[1]
+    sc = Scene()
+    sc.strand('chimera', [replace(primer, name='random N6 primer'),
+                          role('RNA B-derived cDNA interval'),
+                          Segment('copied internal cytidine complement', revcomp(junction.top)),
+                          role('RNA A-derived cDNA interval')],
+              label='First-strand chimera crossing the junction', mod3='OH')
+    sc.strand('singleton', [replace(primer, name='singleton random N6 primer'),
+                            role('singleton RNA-derived cDNA')],
+              label='Independent singleton first-strand target', mod3='OH')
+    return sc
+
+
+def second_strand_dna(template):
+    sc = Scene()
+    for name, strand in template.strands.items():
+        parts = strand.segs
+        sc.strand(name, parts, label=strand.label, mod3=strand.mod3)
+        bottom = complement_segments(parts)
+        sc.anneal(name + '_second', bottom, to=name, pair=(bottom[-1].name, parts[0].name),
+                  unpaired=tuple(seg.name for seg in bottom if seg.is_role_token()),
+                  label='dUTP-marked second-strand population')
+        sc.note(name + '_second', 'Exact uracil positions remain unassigned.')
+    return sc
 
 
 def a_tailed_scenes(paired):
@@ -169,7 +206,7 @@ def protocol_graph():
                              f"15% PEG 20000, overnight 16 °C; PNK washes ({meth})", MaterialKind.CATALYST)
     labelled = graph.product("labelled", "fixed RNA fragments with 3′-terminal pCp–biotin (3′ phosphate)",
                              MaterialKind.MOLECULAR, state=rnp_scene("labelled"))
-    graph.react("label_ends", "Ligate pCp–biotin to RNA 3′ ends in situ (omitted in −pCp controls, ED Fig. 1b,c)",
+    graph.react("label_ends", "pCp–biotin joins the RNA 3′ end",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (pcp, InputRole.STRUCTURAL), (pcp_ligase, InputRole.CATALYST)),
                 (labelled,), geometry=pcp_geometry(dephos.state, pcp.state))
@@ -188,8 +225,8 @@ def protocol_graph():
     ligase = graph.input("proximity_ligase", f"T4 RNA ligase 100 U (Thermo Fisher EL0021), RNA ligase buffer, "
                          f"RNase inhibitor, 0.1 mg/ml BSA in 200 µl, overnight 16 °C ({meth})", MaterialKind.CATALYST)
     chimera = graph.product("chimera", "in-situ proximity-ligated RNA chimera with internal C–biotin at the junction",
-                            MaterialKind.MOLECULAR, state=labelled_products())
-    graph.react("ligate", "Proximity-ligate labelled RNA ends in situ",
+                            MaterialKind.MOLECULAR, state=labelled_products(kinased.state))
+    graph.react("ligate", "Proximal RNAs join and carry the first biotin label at the junction",
                 StepKind.PROXIMITY_LIGATION,
                 ((kinased, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (chimera,))
     reversal = graph.input("reversal", "proteinase K in 0.5% SDS buffer, 37 °C 60 min then 56 °C 15 min; "
@@ -203,7 +240,7 @@ def protocol_graph():
     dnase = graph.input("dnase", "RQ1 DNase I, 37 °C 20 min; acid phenol:chloroform, ethanol "
                         "precipitation (GEO GSE127188 GSM3629915 extract protocol)", MaterialKind.CATALYST)
     dnased = graph.product("dnase_treated", "DNase-treated total RNA including chimeras",
-                           MaterialKind.MOLECULAR, state=labelled_products())
+                           MaterialKind.MOLECULAR, state=purified.state)
     dna_waste = graph.product("dna_digested", "digested DNA, including RNA–DNA ligation by-products",
                               MaterialKind.MOLECULAR)
     graph.react("dnase_digest", "Digest DNA and RNA–DNA ligation by-products", StepKind.DIGESTION,
@@ -213,7 +250,7 @@ def protocol_graph():
                             "per GEO — GSE127188 holds rRNA_depleted and Total libraries",
                             MaterialKind.SELECTION)
     depleted = graph.product("depleted", "rRNA-depleted total RNA including chimeras",
-                             MaterialKind.MOLECULAR, state=labelled_products())
+                             MaterialKind.MOLECULAR, state=dnased.state)
     rrna = graph.product("rrna_removed", "depleted rRNA", MaterialKind.WASTE)
     graph.react("deplete_rrna", "Optionally deplete rRNA (ED Fig. 1a, top; GEO extract protocol)",
                 StepKind.SELECTION,
@@ -222,8 +259,8 @@ def protocol_graph():
     refrag = graph.input("rna_fragmentation", "94 °C for 5 min in 1× first-strand buffer (Mg2+), then ice "
                          "(GEO GSE127188 GSM3629915 extract protocol)", MaterialKind.CONDITION)
     sized = graph.product("sized", "fragmented rRNA-depleted RNA", MaterialKind.MOLECULAR,
-                          state=fragmented_products())
-    graph.react("fragment_rna", "Fragment the recovered RNA (ED Fig. 1a, middle)",
+                          state=fragmented_products(depleted.state))
+    graph.react("fragment_rna", "Fragmentation produces shorter RNA with the retained label",
                 StepKind.FRAGMENTATION,
                 ((depleted, InputRole.TEMPLATE), (refrag, InputRole.CONDITION)), (sized,))
     beads = graph.input("c1_beads", "MyOne Streptavidin C1 beads in TWB, 30 min room temperature; "
@@ -233,7 +270,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=sized.state)
     unbound = graph.product("unbound", "unlabelled RNA fragments in C1 flow-through",
                             MaterialKind.WASTE)
-    graph.react("c1_pulldown", "Enrich biotin-labelled RNA on C1 beads (ED Fig. 1a, bottom)",
+    graph.react("c1_pulldown", "Streptavidin retains labelled chimeras and singletons",
                 StepKind.AFFINITY_CAPTURE,
                 ((sized, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (enriched, unbound))
     graph.discard(unbound, "not retained by streptavidin C1 beads")
@@ -241,9 +278,9 @@ def protocol_graph():
                             MaterialKind.OLIGO,state=molecule("randomN6 primer",(Segment("N6","N"*6,placeholder=True,length_bp=6),)))
     rt = graph.input("library_rt_enzyme", "SuperScript II reverse transcriptase", MaterialKind.CATALYST)
     cdna = graph.product("library_cdna", "RIC-seq chimera cDNA", MaterialKind.MOLECULAR,
-                         state=dna_scene())
-    rt_rna=graph.product("rt_template_rna","RNA templates after RT",MaterialKind.MOLECULAR,state=fragmented_products())
-    graph.react("library_rt", "Reverse-transcribe the enriched RNA", StepKind.REVERSE_TRANSCRIPTION,
+                         state=first_strand_dna(enriched.state, rt_primer.state.strands["molecule"].segs[0]))
+    rt_rna=graph.product("rt_template_rna","RNA templates after RT",MaterialKind.MOLECULAR,state=enriched.state)
+    graph.react("library_rt", "The first cDNA copies the RNA junction cytidine as G", StepKind.REVERSE_TRANSCRIPTION,
                 ((enriched, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,rt_rna))
     second_source = "Cai et al. 2020, Methods, second-strand synthesis, and GEO GSM3629915"
@@ -263,7 +300,7 @@ def protocol_graph():
                                      (rnase_h, InputRole.CATALYST)), (copy_template, priming_rna),
                 source=second_source)
     ds = graph.product("library_ds_cdna", "double-stranded cDNA with dUTP-marked second strand",
-                       MaterialKind.MOLECULAR, state=dna_scene(duplex=True))
+                       MaterialKind.MOLECULAR, state=second_strand_dna(copy_template.state))
     rna_debris = graph.product("rt_rna_debris", "Remaining RNA and RNA hydrolysis products",
                                MaterialKind.MOLECULAR)
     graph.react("library_second_strand_synthesis", "Copy the retained cDNA in the same dUTP second-strand reaction",
@@ -384,7 +421,7 @@ def protocol_graph():
         name="INFERRED — chimera PCR copy in one compatible adapter orientation")
     amplified = graph.product("library_amplified", "PCR-amplified RIC-seq library",
                               MaterialKind.MOLECULAR, state=final, inferred=True)
-    graph.react("library_pcr", "Amplify surviving first-strand targets for 11–13 cycles",
+    graph.react("library_pcr", "PCR copies the surviving first-strand targets with indexed ends",
                 StepKind.PCR, ((surviving, InputRole.TEMPLATE), *carried), (amplified,),
                 geometry=PCRGeometry.unavailable(surviving.state,
                     reason="The original 2020 primer pair is specified. Native Y-end and first-copy "
@@ -397,11 +434,29 @@ def protocol_graph():
                             state=final)
     off_size = graph.product("gel_excluded", "library fragments outside the excised gel region",
                              MaterialKind.WASTE)
-    graph.react("gel_purify", "Gel-purify the library (ED Fig. 1b,c)", StepKind.SELECTION,
+    graph.react("gel_purify", "The published gel window retains the selected library",
+                StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (library, off_size))
     graph.discard(off_size, "outside excised gel region")
-    graph.sequence(library,SequencingPlan(library=library.state,acquired_roles=('Read 1','Read 2'),limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+    graph.sequence(library, SequencingPlan(library=library.state,
+                                           acquired_roles=('Read 1', 'Read 2'),
+                                           read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                                           limitation=SEQUENCING_LIMITATION,
+                                           deposited_reads=(HELA_DEPOSIT,)))
+    graph.annotate(SourceDiscrepancy(
+        "gel_purify", "The article and the archived HeLa library protocol give different preparation details",
+        (
+            SourceClaim("Cai et al. 2020, Methods, RNA fragmentation and strand-specific library preparation",
+                        "Vazyme Ribo-off for optional rRNA depletion, 80% replacement of dTTP in the second-strand mix, "
+                        "USER in the assembled PCR mixture and a 200–450 bp gel window."),
+            SourceClaim("SRX5431514, ENA experiment XML, library construction protocol",
+                        "Illumina Ribo-Zero, dUTP replacement without a stated fraction, USER followed by PCR "
+                        "setup and a 200–500 bp gel window."),
+        ),
+        model_choice="The molecular route follows the published Methods; run SRR8632820 supplies the archived read layout.",
+        evidence="The article gives the displayed wet-preparation sequence. The run XML links to the HeLa GEO sample "
+                 "and contains two application reads with start coordinates.",
+        uncertainty="The exact implementation for the deposited replicate remains open.",
+        slot=AnnotationSlot.INTRO))
     graph.declare_reviewed_scope(('cells','crosslinker','crosslink','permeabilization','permeabilize','mnase','fragment','fastap_1','dephosphorylate_3p','pcp_biotin','pcp_ligase','label_ends','fastap_2','dephosphorylate_pcp','pnk','phosphorylate_5p','proximity_ligase','ligate','reversal','reverse_crosslinks','dnase','dnase_digest','rrna_depletion','deplete_rrna','rna_fragmentation','fragment_rna','c1_beads','c1_pulldown','library_rt_primer','library_rt_enzyme','library_rt','library_second_strand','library_second_strand_synthesis','ds_clean_rule','ds_clean_step','library_end_repair','library_end_repair_step','repair_clean_rule','repair_clean_step','library_a_tailing','library_a_tail','library_adapters','library_adapter_ligase','library_adapter_install','library_user','user_digest','library_forward','library_reverse','library_polymerase','library_pcr','gel','gel_purify','library_library'),SOURCE)
     return graph.require_publishable()
-
-SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

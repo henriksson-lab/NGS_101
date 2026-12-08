@@ -5,10 +5,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, protocol_graph_panels, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
+from chemdraw import Construct, Scene, Segment, panel, protocol_graph_panels, revcomp
 from illumina import P5, TRUSEQ_READ1
-from page import head, caveat
+from page import head, info
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from endprep import dA_tail_only, dA_tailed_scene
@@ -333,28 +332,39 @@ def protocol_graph():
 
 
 def render_page():
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan, = graph.sequencing.values()
     return "\n".join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
-        '<p><a href="https://doi.org/10.1016/j.molcel.2011.08.027">Chu et al. (2011)</a> · '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM820431">Deposited TERC odd sample</a> · '
-        '<a href="01_chem.html">Research notes</a></p>',
-        '<p>TERC-complementary probes retrieve chromatin via RNA. RNase elution releases '
-        'associated DNA into an Illumina DNA-library workflow.</p>',
-        caveat("The displayed preparation is the glutaraldehyde-crosslinked TERC odd-pool sample. "
-               "The historical 0801-0303 kit documents the primer family and supports the inferred primer bodies. "
-               "Probe pool members, exact native adapter junctions and first-copy pairing remain open. "
-               "The even pool was captured independently and compared after sequencing."),
-        '<h2>Sequencing readout</h2>',
+        info('<a href="https://doi.org/10.1016/j.molcel.2011.08.027">Chu et al. (2011)</a> · '
+             '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM820431">Deposited TERC odd sample</a>'),
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec("Read 1", plan.read_lengths.get("Read 1"),
                          "DNA recovered from TERC-associated chromatin", "include"),)),
         f"<p>{plan.limitation}</p>",
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, collapse_precursors=True),
-        '<details><summary>Prepare the capture beads</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'capture_bead_aliquot')),
+        panel(graph.materials["library"].state.rows(),
+              caption="INFERRED — regional DNA library from the glutaraldehyde-crosslinked HeLa TERC odd capture"),
+        info("Read 1 maps chromatin DNA recovered through TERC. The odd and even probe "
+             "pools were captured separately, and their sequencing results were compared."),
+        '<h2>From the TERC capture to a chromatin DNA library</h2>',
+        info("Biotinylated antisense probes capture TERC-associated chromatin through RNA. "
+             "RNase digestion releases associated DNA, and both DNA eluates enter the "
+             "selected preparation. Recovered DNA receives adapter ends, is amplified "
+             "and supplies the gel-selected library."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("bound", "diluted_chromatin"),
+            ("pooled_eluate", "wash_kept"),
+            ("blunt_dna", "organic_recover_kept"),
+            ("tailed_dna", "end_repair_cleanup_eluate"),
+            ("adapted_dna", "a_tail_cleanup_eluate"),
+            ("amplified_library", "ligation_cleanup_eluate"),
+            ("library_gel_slice", "pcr_cleanup_eluate"),
+        )),
+        '<details><summary>TERC probe pools and historical Illumina kit scope</summary>',
+        info("The historical 0801-0303 kit supports the inferred primer families. "
+             "Probe pool members, exact adapter junctions and native first-copy pairing remain open."),
         '</details></main>',
     ))
 def selftest():

@@ -7872,3 +7872,18 @@ the method, and show samples, variants and platform comparators under
 their own labels. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13960.tsv)
 records the evidence and verification for ten pages.
+
+### Checkpoint 13980 match archived mate lengths to the selected run
+
+Use the read starts and spot length in archive metadata when they
+give both mate boundaries. Scope the result to the deposited run.
+Where the archive's experiment record and the article describe
+different preparations, document the differences and give each
+record its own scope. RIC-seq now connects the selected RNA join to
+the junction copied in cDNA and shows the separate labelled singleton
+class through affinity selection.
+
+For joint profiles and separate controls, keep each readout beside
+the molecular route that explains it. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13980.tsv)
+records the checks across ten pages.
