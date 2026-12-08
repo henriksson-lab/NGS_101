@@ -434,6 +434,19 @@
         "Exact native tagmented ends and first-cycle footprints, study index and terminal archive read boundary."
       ],
       "verification": "Original source review, exact archive relationship comparison, scoped suite, page build and pairing lint. No raw reads sampled in this pass."
+    },
+    {
+      "round": "14060",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native H3K4me1 duplex recovery and the selected deposited readout.",
+      "locations": "Published PMC4589892 JATS, ChIPmentation/amplification and read processing, lines 72–84; Supplementary Table 2, K562 H3K4me1 entries 23–26; original ENA SRR2085879 XML TITLE, EXPERIMENT_REF and SPOT_DECODE_SPEC.",
+      "oligo_scraper": "Scanned the Methods and cited oligo family bundle. Existing ATAC primer assignments and their separate reference scope were retained.",
+      "findings": "Tagged strand segments retain their identity through proteinase treatment, physical transfer and the analytical/production split. Archive descriptor gives a single forward application read beginning at base 1 in a 50-base spot, linked to GSM1782725, matching the table's selected single-read entry. The separate paired-end entries remain scoped in the early readout.",
+      "deferred": [
+        "Native loaded transposome arms, nick-translation and PCR register, selected index and acquired index cycles. No raw reads analyzed in this pass."
+      ]
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",

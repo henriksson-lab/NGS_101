@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys,re
+from xml.etree import ElementTree
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chipmentation as M
 from checks import Check,Source,have
@@ -14,6 +15,14 @@ if have(c,s):
  match=re.search(r"(24) cycles of 98°C",text)
  c("analyticalqPCR cyclecount",M.QPCR_CYCLES,int(match.group(1)))
 graph = M.protocol_graph()
+descriptor = Source(sources_root() / H.parent.name / "SRR2085879.xml",
+                    "ENA SRR2085879 run metadata")
+if have(c, descriptor, label="Deposited single-end run layout"):
+ spot = ElementTree.parse(descriptor.path).find("./RUN/SPOT_DESCRIPTOR/SPOT_DECODE_SPEC")
+ c("The selected read length follows the deposited forward application read",
+   (spot.findtext("SPOT_LENGTH"),
+    [(read.findtext("READ_TYPE"), read.findtext("BASE_COORD")) for read in spot.findall("READ_SPEC")]),
+   (str(dict(M.DEPOSIT.reads)["Read 1"]), [("Forward", "1")]))
 c('Immunoprecipitation uses the clarified chromatin supernatant',
   graph.steps['chip'].inputs[0].material, 'sonicated_supernatant')
 for key in ('q_nick', 'main_nick'):
@@ -25,6 +34,12 @@ for key in ('q_nick', 'main_nick'):
  c(key + ' retains the paired genomic register',
    (product.strands['B'].partner, product.strands['B'].rev, product.strands['B'].col),
    ('A', True, incoming.strands['B'].col))
+tagged = graph.materials['tagment_out'].state
+recovered = graph.materials['tagged_eluate'].state
+c('Transferred DNA preserves the tagged strand segments through crosslink reversal',
+  all(before is after for name in ('A', 'B')
+      for before, after in zip(tagged.strands[name].segs, recovered.strands[name].segs, strict=True)),
+  True)
 cycling_dye = graph.materials['q_nick_dye']
 c('Analytical cycling uses SYBR carried from the nick-translation tube',
   (graph.producer_of(cycling_dye.id).id,

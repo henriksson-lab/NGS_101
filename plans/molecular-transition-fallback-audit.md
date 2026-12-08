@@ -7929,3 +7929,17 @@ libraries. Keep later kit and processing variants separate from the
 prototype. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14040.tsv)
 records the ten pages and their remaining boundaries.
+
+### Checkpoint 14060 preserve tagged strand identity across recovery
+
+Follow both strands of the selected duplex through tagmentation,
+crosslink reversal and physical transfer. Preserve its paired
+interior when the native transferred ends and fill tract remain
+unassigned. ChIPmentation now shows the retained H3K4me1 route next
+to the selected single-read deposit, with the conditional ATAC
+primer reference available separately.
+
+Keep run-specific read lengths distinct from instrument setup and
+from separate library entries. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14060.tsv)
+records the ten pages and their remaining boundaries.

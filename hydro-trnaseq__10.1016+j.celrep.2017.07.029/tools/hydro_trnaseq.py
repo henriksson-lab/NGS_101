@@ -135,12 +135,12 @@ PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a 
 # Source-owned common-core inheritance only. No study barcode/variant/run defaults.
 # References are inferred by constructor: target-study exact applicability remains open.
 import illumina as il
-from chemdraw import Scene,revcomp,panel
+from chemdraw import Scene,revcomp,panel,protocol_graph_panels
 from protocol_model import Drawing, role
 from protocol_graph import AnnotationSlot, DetailView, MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_views import assemble_page,WorkflowSection
+from protocol_views import assemble_page
 from page import head,info
 from seqprimers import read_spec, read_spec_table
 RA5=il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')
@@ -371,13 +371,30 @@ def render_page():
     plan = g.sequencing['library_loaded']
     return assemble_page(g, (
         head(PAGE_TITLE), '<div class="wrap" data-protocol-complete="true"><h1>' + PAGE_TITLE + '</h1>',
-        info(PAGE_SOURCE), '<p>' + PAGE_SUMMARY + '</p>',
-        '<h2>Sequencing readout</h2>',
+        info(PAGE_SOURCE),
+        f'<p class="research-notes"><a href="{NOTE_FILE}">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table([read_spec("Sequencing output", None, "cDNA copies of hydrolysed tRNA fragments", "include")],
                         plan.limitation),
+        panel(g.materials["library_loaded"].state.rows(),
+              caption="INFERRED — regional cDNA library from the selected HEK293 replicate 1 preparation"),
         info('The deposited 3′ adapter sequence is known. The conditional PCR copy uses the cited '
              'historical primer references. Native primer placement and exact fragment sequence remain open.'),
-        WorkflowSection('RNA preparation and DNA library construction'),
+        '<h2>From size-enriched tRNA to a fragment cDNA library</h2>',
+        info('Overlapping cDNA fragments support tRNA and precursor annotation. The selected '
+             'replicate uses partial alkaline hydrolysis before phosphatase and kinase treatment. '
+             'The retained RNA receives both adapters, is copied into cDNA, and supplies the '
+             'insert-bearing PCR band. The multiplexed replicate 4 record assigns an inline prefix to that preparation.'),
+        protocol_graph_panels(g, collapse_precursors=True, first_view=(
+            ("enriched_rna", "total_rna"),
+            ("hydrolysis_mixture", "enriched_rna"),
+            ("rephosphorylated", "hydrolysis_mixture"),
+            ("rna_three_adapter", "rephosphorylated"),
+            ("rna_two_adapters", "recover_three_rna"),
+            ("library_cdna", "recover_five_rna"),
+            ("library_amplified", "pcr_template"),
+            ("library_insert_band", "library_pellet"),
+        )),
         '<details><summary>Adapter orders and source limits</summary>',
         f'<p>The submitter lists <code>{COMMON3}</code> for the replicate 1 3′ adapter without '
         'an inline prefix. Activation and terminal blocking follow a conditional historical reference.</p>',
@@ -386,8 +403,7 @@ def render_page():
         info(PAGE_LIMITS),
         '<p>The historical final gel separates insert-bearing DNA from adapter-only DNA. Marker use, '
         'PmeI digestion, band boundaries, control schedule and the study pool remain unassigned.</p>',
-        AnnotationSlot.AFTER_WORKFLOW, '</details>',
-        '<p><a href="' + NOTE_FILE + '">Research notes</a></p></div>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
     ))
 
 if __name__=='__main__':selftest()

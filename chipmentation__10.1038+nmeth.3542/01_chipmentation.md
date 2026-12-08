@@ -175,3 +175,19 @@ duplex alongside the conditional daughter. This preserves the paired
 genomic interior while leaving both native primer footprints unassigned.
 The fully filled Nextera duplex remains a reference for the cited primer
 family. [Published ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)
+
+### Retained paired DNA and selected run
+
+Both tagged strand regions now retain their original segment identity
+through proteinase treatment, supernatant recovery and the separate
+nick-translation inputs. The paired genomic core remains visible with
+symbolic ends. The production library and the compatible ATAC-family
+reference have separate evidence scopes.
+
+The SRR2085879 run XML specifies a 50-base spot containing one forward
+application read beginning at base 1. This agrees with the single-read
+Supplementary Table 2 entry 24 for K562 H3K4me1 replicate 1. The table
+also lists paired-end H3K4me1 entries 23 and 26. The selected run's
+index acquisition, native adapters and nick-translation register
+remain open.
+[ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879)

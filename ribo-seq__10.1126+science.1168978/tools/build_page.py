@@ -1,21 +1,59 @@
 #!/usr/bin/env python3
+"""Build the original poly(A)-tail ribosome-footprint library."""
 from pathlib import Path
 import sys
-H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
-import ribo_seq as M
-from batch_page import render
-from seqprimers import diagram
 
-OUT=H.parent/"ribo-seq.html"
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
+
+import ribo_seq as M
+import seqprimers as sp
+from batch_page import oligo_rows
+from chemdraw import duplex_rows, panel, protocol_graph_panels
+from page import head, info
+
+OUT = HERE.parent / "ribo-seq.html"
+
+
+def render(protocol) -> str:
+    graph = protocol.protocol_graph().require_publishable()
+    plan = graph.sequencing["ga2_configured_library"]
+    library = plan.library
+    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+    return "\n".join((
+        head(protocol.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        f'<h1>{protocol.TITLE}</h1>', info(protocol.SOURCE),
+        f'<p class="research-notes"><a href="{protocol.NOTES}">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table(protocol.READ_SPECS),
+        panel(duplex_rows(library, label="2009 footprint library", unpaired=unpaired),
+              caption=protocol.FINAL_CAPTION),
+        info(protocol.SEQUENCING_ENDING),
+        info("The two recorded supplement primer orders differ by one A. Only the "
+             "oNTI202 order fully matches the calculated site. The loaded primer remains open."),
+        '<h2>From a protected RNA footprint to the original poly(A)-tail library</h2>',
+        info("Monosome-associated RNA yields protected footprints. The original workflow "
+             "adds poly(A) before reverse transcription. The cDNA forms a circle, which "
+             "is opened at the abasic spacer. The relinearized DNA supplies the template "
+             "for amplification and final band recovery."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("monosome_rna", "translated_mrna"),
+            ("footprint", "monosome_rna"),
+            ("cdna", "footprint"),
+            ("circle", "purified_cdna"),
+            ("reopened", "inactivated_circle"),
+            ("library", "selected_reopened_cdna"),
+        )),
+        '<details><summary>Alternate printed sequencing primer on the library</summary>',
+        sp.diagram(library, (protocol.ALTERNATE_READ_PRIMER,),
+                   caption="INFERRED — the alternate supplement order matches the representative library. The loaded primer remains unresolved."),
+        '</details>',
+        '<details><summary>Original oligo orders and later linker workflow scope</summary><seq>',
+        *oligo_rows(protocol.oligos()), '</seq>', info(protocol.CAVEAT), '</details>',
+        '</div>',
+    ))
+
 
 if __name__ == "__main__":
-    conditional_diagram = diagram(
-        M.FINAL_LIBRARY, (M.ALTERNATE_READ_PRIMER,),
-        caption="INFERRED — the alternate supplement order matches the representative library. The loaded primer remains unresolved.",
-    )
-    supporting = ("<details><summary>Alternate printed sequencing primer on the library</summary>"
-                  + conditional_diagram + "</details>")
-    OUT.write_text(render(M, compact_first_view=True, link_readout=True,
-                          collapse_precursors=True, supporting_sections=(supporting,)),
-                   encoding="utf-8")
+    OUT.write_text(render(M), encoding="utf-8")
     print(f"wrote {OUT}")

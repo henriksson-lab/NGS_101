@@ -55,25 +55,45 @@ def sequencing(graph) -> str:
         read_length_basis=plan.read_length_basis)
 
 
-def main() -> None:
+def render() -> str:
     graph = C.protocol_graph()
     plan, = graph.sequencing.values()
-    page = "\n".join([head("10x Chromium Single Cell ATAC chemistry"), '<div class="wrap" data-protocol-complete="true">',
+    return "\n".join([head("10x Chromium Single Cell ATAC chemistry"), '<main class="wrap" data-protocol-complete="true">',
         '<h1>10x Chromium Single Cell ATAC v1</h1>',
         info('Authoritative source: 10x Genomics <a href="https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry">CG000168 Rev A user guide</a>.'),
+        '<p><a href="01_10x-scatac.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both 50-base mates read accessible genomic DNA from opposite ends '
+        'of a tagmented fragment. Index 1 identifies the sample and Index 2 '
+        'carries the 16-base gel-bead barcode that identifies the nucleus. '
+        'The instrument’s i5 workflow determines the reported barcode orientation.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
+        panel([*C.final_scene().rows(), *annotation_rows(plan.library)], cls="long",
+              caption="Standalone v1 Nextera library. The Set A well supplies a mixture "
+                      "of four 8-base i7 sample-index words."),
+        info(plan.limitation),
+        '<h2>From accessible chromatin to a cell-barcoded library</h2>',
+        '<p>Tagmentation precedes partitioning. Inside the GEM, a gel-bead '
+        'primer creates a copy carrying P5 and the cell barcode. After recovery, '
+        'sample-index PCR completes the opposite end and double-sided selection '
+        'determines which fragment sizes enter the library.</p>',
         info('Inferred step: the purpose of the first 72 °C, 5 min GEM step (gap fill-in) and the '
              'mechanism releasing Tn5 inside GEMs are not stated in CG000168. Same-adaptor '
              '(s5/s5, s7/s7) tagmentation products are drawn as candidate classes with an '
              'unassigned physical fate.'),
-        '<p><a href="01_10x-scatac.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
-        info(plan.limitation),
-        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("tagged", "nuclei"), ("occupied", "tagged"),
+            ("barcoded", "transferred_gems"),
+            ("index_pcr_product", "spri_cleanup_retained"),
+            ("selected_library", "index_pcr_product"),
+        )),
         '<details><summary>Oligo orders, supporting reactions and primer sites</summary>',
-        oligos(), construction(), sequencing(graph), '</details></div>'])
-    OUT.write_text(page, encoding="utf-8")
+        oligos(), construction(), sequencing(graph), '</details></main>'])
+
+
+def main() -> None:
+    OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

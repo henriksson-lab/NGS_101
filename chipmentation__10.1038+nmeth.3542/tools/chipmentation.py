@@ -7,13 +7,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan,DetailView
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, InputRole as I, MaterialKind as M,
+                            StepKind as K, Terminal, Disposition, SequencingPlan, DetailView)
 import seqprimers as sp
 import nextera as nx
 from illumina import P5, P7
 TITLE='ChIPmentation — bead-bound ChIP DNA tagmentation'
 NOTES='01_chipmentation.html'
-SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods2015</a>, ChIPmentation and amplification Methods, Supplementary Note ChIP version 2, and Supplementary Table 2.'
+SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods (2015)</a>, ChIPmentation Methods, ChIP version 2 and Supplementary Table 2.'
 TDE_GUIDE = 'https://abcdocz.com/doc/262800/nextera-dna-sample-preparation-guide-%C2%AE'
 SUMMARY=('The selected K562 H3K4me1 sample has a single 50-base genomic read on HiSeq 2000. '
          'ChIP version 2 tags the bead-bound chromatin before recovering DNA for indexed PCR. '
@@ -90,10 +91,11 @@ SEQUENCING_ENDING = (
     "describe separate 100-base paired-end runs. The selected run’s index acquisition remains unassigned."
 )
 SHOW_READ_CONTENT = False
-READ_LENGTHS = {"Read 1": 50}
+DEPOSIT = DepositedReadLayout("SRR2085879", (("Read 1", 50),),
+                             "https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879")
 READ_USES = {"Read 1": "include"}
 READ_SPECS = (
-    sp.read_spec("Read 1", READ_LENGTHS["Read 1"], "Target-selected genomic insert in SRR2085879",
+    sp.read_spec("Read 1", f"{DEPOSIT.reads[0][1]} deposited bases", "Target-selected genomic insert",
                  READ_USES["Read 1"]),
     sp.read_spec("Index 1 (i7)", "unassigned", "Selected index acquisition unassigned", "undetermined"),
     sp.read_spec("Index 2 (i5)", "unassigned", "Selected index acquisition unassigned", "undetermined"),
@@ -102,28 +104,28 @@ READ_SPECS = (
 READ_SPECS_NOTE = (
     "After trimming, alignment and duplicate removal, the authors estimated the transposition "
     "center by shifting mapped 5′ starts by +4 reference bases on the plus strand and −5 "
-    "on the minus strand. These shifts affect mapped positions, leaving acquisition at 50 bases."
+    "on the minus strand. The shifts apply to mapped positions."
 )
 TAG_MINUTES=10
 TAG_TEMP=37
 QPCR_CYCLES=24
 
-def chromatin_scene(tagged=False, *, context=True):
- sc=Scene()
- core=Segment('paired genomic interior; native modifications retained', 'XXX...XXX', placeholder=True)
- complement, = complement_segments((core,))
- top, bottom = [core], [complement]
- if tagged:
-  top = [role('native transferred end A; exact structure unassigned'), core,
-         role('opposite tagged boundary A')]
-  bottom = [role('native transferred end B; exact structure unassigned'), complement,
-            role('opposite tagged boundary B')]
- label = 'Native tagged DNA with a paired interior' if tagged else 'Native chromatin DNA duplex'
- sc.strand('A', top, label=label)
- sc.anneal('B', bottom, to='A', pair=(complement.name, core.name), label=label,
-           unpaired=tuple(segment.name for segment in bottom if segment.is_role_token()))
- if context:sc.strand('independent context',[role('protein/antibody/bead and other molecular context; physical recovery unassigned')],label='independent context, not covalent DNA sequence')
- return sc
+def chromatin_duplex(top, bottom, label, *, context=""):
+    core = next(part for part in top if part.placeholder and not part.is_role_token())
+    mate = next(part for part in bottom if part.placeholder and not part.is_role_token())
+    scene = Scene()
+    scene.strand('A', top, label=label)
+    scene.anneal('B', bottom, to='A', pair=(mate.name, core.name), label=label,
+                 unpaired=tuple(part.name for part in bottom if part.is_role_token()))
+    if context:
+        scene.strand('independent context', [role(context)], label='Independent molecular context')
+    return scene
+
+
+def chromatin_scene():
+    core = Segment('paired genomic interior; native modifications retained', 'XXX...XXX', placeholder=True)
+    return chromatin_duplex([core], complement_segments([core]), 'Native chromatin DNA duplex',
+                            context="Chromatin proteins and other material")
 
 def daughter_scene(template):
  parent_strand = template.strands['A']
@@ -191,21 +193,35 @@ def protocol_graph():
  g.react('tde1_components','Identify the co-present transposome components',K.GENERIC,
          ((stock,I.TEMPLATE),),(loaded,tn5),changes_molecule=False)
  tag_buffer=inp('tag_buffer','30 µL tagmentation buffer: 10 mM Tris pH 8.0 and 5 mM MgCl₂')
- x=op('tagment',f'Bead-bound tagmentation at {TAG_TEMP} °C for {TAG_MINUTES} min',
-      K.TAGMENTATION,x,((loaded,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),
-      chromatin_scene(True))
+ tag_incubation=inp('tag_incubation',f'{TAG_TEMP} °C for {TAG_MINUTES} minutes on the beads')
+ g.declare_reviewed_scope((tag_incubation.id,), SOURCE)
+ tagged_scene = chromatin_duplex(
+     [role('native transferred end A; exact structure unassigned'), *x.state.strands['A'].segs,
+      role('opposite tagged boundary A')],
+     [role('native transferred end B; exact structure unassigned'), *x.state.strands['B'].segs,
+      role('opposite tagged boundary B')],
+     'Tagged DNA on the ChIP beads', context="Beads, chromatin proteins and other tagmentation products")
+ x=op('tagment','Tn5 tags the DNA while the selected chromatin is bound to the beads',
+      K.TAGMENTATION,x,((loaded,I.STRUCTURAL),(tn5,I.CATALYST),
+                      (tag_buffer,I.CONDITION),(tag_incubation,I.CONDITION)),tagged_scene)
  x=recover('posttag_wash','Wash twice in 150 µL cold RIPA',x)
  x=recover('final_chip_wash','Resume version 2 with two TE pH 8 washes',x)
  elution=inp('chip_elution','Version 2 elution buffer, 70 µL')
  protease=inp('chip_protease','Version 2 Proteinase K, 2 µL',M.CATALYST)
+ deproteinized_scene = chromatin_duplex(
+     x.state.strands['A'].segs, x.state.strands['B'].segs,
+     'Tagged DNA in the deproteinized elution mixture', context="Residual beads and digested material")
  deproteinized=g.product('reverse_crosslinks_out','Tagged DNA in the deproteinized elution mixture',
-                          M.MOLECULAR,state=chromatin_scene(True))
+                          M.MOLECULAR,state=deproteinized_scene)
  g.react('reverse_crosslinks','Elute and reverse crosslinks in the bead-containing mixture',K.DEPROTEINIZATION,
          ((x,I.TEMPLATE),(elution,I.CONDITION),(protease,I.CATALYST)),(deproteinized,),
          reason='Version 2 incubates for 1 hour at 55 °C and 8 hours at 65 °C.')
  transfer=inp('eluate_transfer_conditions','Transfer the Version 2 supernatant to a new tube')
+ transferred = chromatin_duplex(
+     deproteinized.state.strands['A'].segs, deproteinized.state.strands['B'].segs,
+     'Tagged DNA retained in the transferred supernatant')
  recovered=g.product('tagged_eluate','Transferred tagged DNA supernatant',
-                     M.MOLECULAR,state=chromatin_scene(tagged=True, context=False))
+                     M.MOLECULAR,state=transferred)
  spent_beads=g.product('spent_beads','Beads and material left after supernatant transfer',M.WASTE)
  g.react('transfer_eluate','Transfer the DNA-containing supernatant',K.CLEANUP,
          ((deproteinized,I.TEMPLATE),(transfer,I.CONDITION)),(recovered,spent_beads),
@@ -356,7 +372,7 @@ def protocol_graph():
          K.GENERIC, ((lib,I.TEMPLATE),(sequencer,I.CONDITION)), (loaded,),
          source=sequencer_source, changes_molecule=False)
  g.declare_reviewed_scope((sequencer.id, 'sequence_handoff', loaded.id), sequencer_source)
- g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=tuple(READ_LENGTHS),
-                            read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation=SEQUENCING_ENDING))
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),
+                            read_uses=READ_USES,limitation=SEQUENCING_ENDING, deposited_reads=(DEPOSIT,)))
  g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','chip_ripa_500','chip_ripa_500_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','qpcr_assembly','q_nick','qpcr_program','qpcr','qamp','read_qpcr','qpcr_assessment','production_assembly','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
  return g.require_publishable()

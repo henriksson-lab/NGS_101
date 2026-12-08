@@ -36,7 +36,14 @@ FINAL_CAPTION='Published barcode and UMI structure, with native vendor-end roles
 SEQUENCING_INTRO='NovaSeq6000 S4 PE150. The paper extracts 30 barcode bases and eight UMI bases from Read1; Read2 supplies expression sequence. Positions relative to unassigned native primer landing are source-declared, not computed.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1',150,'Three10-base barcode parts, intervening linkers and8-base UMI; exact cycle offsets unassigned','extract'),sp.read_spec('Read 2',150,'Transcript sequence; primers and dA-tailing sequence computationally trimmed','include'),sp.read_spec('Index 1 (i7)',None,'Native index acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)',None,'Native index acquisition unassigned','undetermined'))
+READ_SPECS = (
+    sp.read_spec("Read 1", 150, "Three 10-base barcode blocks separated by linkers, "
+                 "followed by an eight-base UMI. Exact cycle offsets are unassigned.", "extract"),
+    sp.read_spec("Read 2", 150, "Transcript sequence after trimming primer and tail-derived bases.",
+                 "include"),
+    sp.read_spec("Index 1 (i7)", None, "Native index acquisition unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", None, "Native index acquisition unassigned", "undetermined"),
+)
 def nuclear_scene(stage):
  sc=Scene(); sc.strand('genome',[role('genomic DNA; '+('block-primer extension present' if stage!='initial' else 'accessible ssDNA'))],label='genomic DNA; retained nuclear population'); sc.strand('RNA',[role('nuclear RNA template')],label='independent RNA population')
  if stage in ('rt','tail'):
