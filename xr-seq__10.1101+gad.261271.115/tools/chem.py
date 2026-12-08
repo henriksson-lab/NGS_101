@@ -239,9 +239,47 @@ def protocol_graph():
  return g.require_publishable()
 
 def render_page():
- from batch_page import render
- return render(sys.modules[__name__], compact_first_view=True, link_readout=True,
-               collapse_precursors=True)
+ from batch_page import oligo_rows
+ from chemdraw import duplex_rows, panel, protocol_graph_panels
+ from page import head, info
+ from protocol_views import sequencing_limitation
+
+ graph = protocol_graph().require_publishable()
+ plan = graph.sequencing["loaded_library"]
+ library = plan.library
+ unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+ return "\n".join((
+     head(TITLE), '<div class="wrap" data-protocol-complete="true">',
+     f'<h1>{TITLE}</h1>', info(SOURCE),
+     f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+     '<h2 id="sequencing-readout">Sequencing readout</h2>',
+     sp.read_spec_table(READ_SPECS),
+     panel(duplex_rows(library, label="NHF1 library", unpaired=unpaired),
+           caption=FINAL_CAPTION),
+     info(SEQUENCING_ENDING), sequencing_limitation(plan),
+     '<h2>From excised repair oligonucleotides to the NHF1 library pool</h2>',
+     info("TFIIH capture enriches excised DNA from the soluble fraction. The recovered "
+          "oligonucleotides receive end-specific adapters. NHF1 first selects CPD fragments "
+          "and then selects 6-4PP fragments from the flowthrough. The CPD route below "
+          "shows lesion repair, indexed copying and size selection. Four separately "
+          "indexed NHF1 libraries enter the selected lane."),
+     info("The Methods and cited preparation differ on the source of the 6-4PP photolyase. "
+          "Its repair activity is represented and its protein source remains unassigned."),
+     protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+         ("tf_bound", "soluble"),
+         ("ligated", "rna_cleanup_dna"),
+         ("cpd_selected", "ligation_cleanup_dna"),
+         ("pp_selected", "cpd_flowthrough"),
+         ("cpd_repaired", "cpd_selected"),
+         ("cpd_amplified", "cpd_repair_cleanup_dna"),
+         ("cpd_gel_band", "cpd_post_pcr_cleanup_dna"),
+         ("nhf1_lane_pool", "cpd_pool_contribution"),
+     )),
+     '<details><summary>Printed splinted adapter and PCR primer orders</summary><seq>',
+     *oligo_rows(oligos()), '</seq></details>',
+     '<details><summary>Lesion capture variants and photolyase provenance</summary>',
+     info(CAVEAT), '</details></div>',
+ ))
 
 def selftest():
  import re

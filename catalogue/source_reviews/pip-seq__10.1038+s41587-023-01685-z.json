@@ -202,6 +202,19 @@
       ],
       "oligo_scraper": "Cached bundle scanned, workbook rows verified against publisher manifest identity.",
       "verification": "Protocol suite, standard page build, direct graph checks, pairing, note build, source audit and diff."
+    },
+    {
+      "round": "14040",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native prototype bulk RT, WTA and sequencing-first view.",
+      "locations": "Published PMC10635830 JATS line 255 and 265\u2013267; published Supplementary Table 1, oligonucleotide rows 2\u20135; published Supplementary Table 6, named library/read length columns.",
+      "oligo_scraper": "Scanned the selected original files and checked precursor, primer and run scope in the corresponding sections.",
+      "findings": "The captured bead primer carries its actual unresolved junctions into the bulk RT and template-switching substeps with the same TSO supply. The product relation checks the single WTA primer at both ends and carries the amplified bead interval into the tagmented precursor. Named Supplementary Table 6 library lengths are kept separate from the prototype settings. The early readout labels the compatible endpoint as inferred.",
+      "deferred": [
+        "Complete native barcode/splint register, exact preparation-specific acquisition cycles, selected index member and opposing Tn5-end contact. No raw reads analyzed."
+      ]
     }
   ]
 }

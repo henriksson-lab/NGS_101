@@ -7841,33 +7841,6 @@ structure it represents. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13920.tsv)
 records the checks across ten pages.
 
-### Checkpoint 14020 check the PCR amplicon against the physical primer species
-
-When one primer binds both inward-facing template sites, verify its
-contribution at both amplicon ends using the single declared reagent.
-Derive the copied interval from the binding coordinates. Drop-seq
-now excludes the bead linker from WTA and carries the amplified
-bead-derived region through the representative tagmentation class.
-
-Keep the reported replicate assignments visible when the same bead
-variant occurs at different read lengths. The
-[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14020.tsv)
-records the verified changes across the batch.
-
-### Checkpoint 14000 retain the shared identity through separate libraries
-
-Place each modality's endpoint beside its actual read assignments.
-Show the handoff that gives each library its shared identifier,
-including an index read that measures a cell barcode. When vendor
-originals establish the same primer part number, test the supported
-local contact on the retained precursor and label the inference.
-TEA-seq's Primer B contact leaves the distal ATAC contact open.
-
-Apply the same distinction when an optical decode or computational
-segmentation provides the identifier. The
-[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14000.tsv)
-records the checks across ten pages.
-
 ### Checkpoint 13940 separate sequential readouts and physical handoffs
 
 Put each acquisition purpose beside its measured features. For
@@ -7914,3 +7887,45 @@ For joint profiles and separate controls, keep each readout beside
 the molecular route that explains it. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13980.tsv)
 records the checks across ten pages.
+
+### Checkpoint 14000 retain the shared identity through separate libraries
+
+Place each modality's endpoint beside its actual read assignments.
+Show the handoff that gives each library its shared identifier,
+including an index read that measures a cell barcode. When vendor
+originals establish the same primer part number, test the supported
+local contact on the retained precursor and label the inference.
+TEA-seq's Primer B contact leaves the distal ATAC contact open.
+
+Apply the same distinction when an optical decode or computational
+segmentation provides the identifier. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14000.tsv)
+records the checks across ten pages.
+
+### Checkpoint 14020 check the PCR amplicon against the physical primer species
+
+When one primer binds both inward-facing template sites, verify its
+contribution at both amplicon ends using the single declared reagent.
+Derive the copied interval from the binding coordinates. Drop-seq
+now excludes the bead linker from WTA and carries the amplified
+bead-derived region through the representative tagmentation class.
+
+Keep the reported replicate assignments visible when the same bead
+variant occurs at different read lengths. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14020.tsv)
+records the verified changes across the batch.
+
+### Checkpoint 14040 carry bead junctions into the selected library
+
+Use the recovered physical capture primer in the RNA-to-cDNA path.
+Carry unresolved joins forward with the fixed bead-derived features
+and check the product between the two primer sites. PIP-seq now
+preserves the unresolved barcode and capture-tail junction in the
+copied precursor. Its compatible sequencing reference keeps its
+separate scope.
+
+Read lengths in a supplementary data table belong to the named
+libraries. Keep later kit and processing variants separate from the
+prototype. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14040.tsv)
+records the ten pages and their remaining boundaries.

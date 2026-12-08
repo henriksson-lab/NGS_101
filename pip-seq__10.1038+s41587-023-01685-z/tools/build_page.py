@@ -13,10 +13,10 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import nextera as nx
 import pip_seq as P
 import seqprimers as sp
-from chemdraw import annotation_rows, oligo, panel, strand_row, protocol_graph_panels
+from chemdraw import duplex_rows, oligo, panel, protocol_graph_panels
 from page import head, info, table
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "pip-seq.html"
 
@@ -36,26 +36,6 @@ def oligos() -> str:
     return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
 
 
-def construction() -> str:
-    bead = P.bead_oligo()
-    lib = P.final_library()
-    return f'''<h2>Library construction</h2>
-<h3>(1) Build split-pool-barcoded hydrogel beads</h3>
-{panel([row for scene in P.bead_ligation_inputs() for row in scene.rows()], cls="small",
-       caption="The prototype seed, barcode donors and complementary oligos enter successive split-pool ligations. Exact contacts remain unassigned.")}
-{panel([strand_row(bead), *annotation_rows(bead)], cls="small",
-       caption="INFERRED — the paper gives the bead's fixed ends, UMI and poly(T), and the intervening barcode blocks and splints remain unassigned.")}
-<h3>(2) Vortex cells and beads into particle-templated droplets, then lyse</h3>
-{panel(P.rt_scene().rows(), cls="small",
-       caption="mRNA hybridises in droplets; after emulsion break, reverse transcription and template switching occur in bulk on the beads.")}
-<h3>(3) Amplify handle-flanked cDNA with one WTA primer</h3>
-{panel([strand_row(bead), *annotation_rows(bead)], cls="small",
-       caption="The SMART handle at both ends supports single-primer whole-transcriptome amplification.")}
-<h3>(4) Tagment and select the bead-end/s7 fragment</h3>
-{panel([*P.final_scene().rows(), *annotation_rows(lib)], cls="small",
-       caption="INFERRED — barcode/linker bases remain dotted. Published P5-SMART and named N70x primers determine the outer library structure.")}'''
-
-
 def sequencing(graph) -> str:
     plan = graph.sequencing['loaded_pool']
     lib = plan.library
@@ -69,26 +49,45 @@ def sequencing(graph) -> str:
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}'''
 
 
-def main() -> None:
+def render() -> str:
     graph = P.protocol_graph()
     plan = graph.sequencing["loaded_pool"]
-    page = "\n".join([head("PIP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+    return assemble_page(graph, (
+        head("PIP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>PIP-seq &mdash; particle-templated single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-023-01685-z">Clark et al., <i>Nature Biotechnology</i> (2023)</a>.'),
-        '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders. The selected regional PCR precursor shows the custom P5 contact on the copied bead end. The opposing N7xx contact remains open. The separate two-ended view uses a vendor N701 example.</div>',
-        '<p><a href="01_pip-seq.html">Research notes</a></p>',
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Sequencing readout</h2>',
+        '<p class="research-notes"><a href="01_pip-seq.html">Research notes</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles),
-        info('The reported prototype pool used NextSeq 2000 with 15% PhiX. Read 1 supplies '
-             'the bead barcode and 12-base UMI. Index 1 supplies the sample index and Read 2 '
-             'supplies cDNA. Exact acquisition cycles and physical barcode-cycle boundaries '
-             'remain unassigned.'),
-        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
-        '<details><summary>Oligo orders and supporting primer views</summary>',
-        oligos(), render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        sequencing(graph), '</details></div>'])
+        panel(duplex_rows(plan.library, label="compatible library"), cls="long",
+              caption="INFERRED — a compatible prototype library with a vendor N701 example. "
+                      "The complete Read 1 site, barcode boundaries and selected index remain unassigned."),
+        '<p>The prototype route uses NextSeq 2000. Read 1 measures the bead-derived '
+        'identifier and 12-base UMI. Read 2 measures transcript cDNA. Supplementary Table 6 '
+        'gives read lengths for named libraries. The cycle settings for this prototype '
+        'preparation remain unassigned.</p>',
+        '<h2>From the recovered bead primer to the 3′ library</h2>',
+        '<p>After the droplets break, the recovered bead primer is extended in bulk. '
+        'Template switching adds the distal SMART handle. The same WTA primer supplies '
+        'both amplicon ends. The regional Nextera fragment carries the bead-derived '
+        'identifier and UMI. The printed P5 primer has one checked contact on this '
+        'fragment. The distal N7xx contact and native adapter join remain open.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("switched_cdna", "released_rna"),
+            ("wta_cdna", "switched_cdna"),
+            ("tagged_cdna", "purified_wta"),
+            ("library", "neutralized_tagged_cdna"),
+        )),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Prototype oligo orders and compatible sequencing primer sites</summary>',
+        oligos(), sequencing(graph), '</details></div>',
+    ), collapse_detail_views=True)
+
+
+def main() -> None:
+    page = render()
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

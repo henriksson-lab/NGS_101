@@ -1,11 +1,9 @@
 # PIP-seq — droplet scRNA-seq by vortexing barcoded hydrogel beads
 
-> **Evidence marking.** 🟢 verbatim from the source · 🟡 derived or inferred · 🔴 not
-> published. Relationships marked 🟡 *(computed)* were worked out with `lib/` while
-> writing this note; they are not yet asserted in a self-test, because this protocol has
-> no `tools/` module yet (status `notes`). Claims taken only from the upstream
-> scg_lib_structs page are 🟡 *(upstream)*: a careful secondary source that reconstructed
-> parts of the design from public FASTQ files, not a primary one.
+> **Evidence marking.** 🟢 verbatim from the source · 🟡 derived or inferred · 🔴
+> unresolved in the indicated source review. The published prototype schematic and
+> its checks live in `tools/`. The upstream reconstructions retained below record
+> earlier comparisons and do not supply sequences or evidence for the schematic.
 
 **PIP-seq** (particle-templated instant partition sequencing) — Clark IC, Fontanez KM,
 Meltzer RH, Xue Y, Hayford C, May-Zhang A, D'Amato C, Osman A, Zhang JQ, Hettige P,
@@ -45,7 +43,7 @@ Sources read (fetched by `tools/get_sources.py`, into
 | `…MOESM1_ESM.pdf` | Nature "reporting summary" (image-only PDF; read as page images) | nothing about chemistry |
 | `…MOESM3/4/5/6/8`, `media-2..5,7` | marker-gene tables, patient table | not chemistry |
 
-Not obtainable / not published:
+Unresolved in the reviewed source material:
 
 | What | Status |
 |---|---|
@@ -391,3 +389,20 @@ checked contact on the complementary strand across the copied SMART
 handle and two adjacent junction bases. The native opposite join and
 N7xx contact remain open. The separate two-ended example still uses a
 representative index primer.
+
+## The recovered bead and WTA product
+
+The published small-format Methods put PIPS_TSO in the bulk RT mix and
+perform WTA on its product before filtering out the hydrogel particles.
+The schematic carries the bead primer and its unresolved junctions
+through that RT and template-switching reaction. The single WTA primer
+binds both inward SMART sites. The checked amplicon excludes the
+upstream bead spacer and carries the UMI and barcode cassette to the
+representative tagmented fragment.
+
+Supplementary Table 6 lists read lengths for named libraries including
+later PIPseq design variants. The depicted prototype route retains its
+reported NextSeq 2000 instrument and read assignments. Its library
+drawing uses an inferred Read 1 completion and a vendor N701 example.
+The selected barcode boundaries, index member and acquisition cycles
+remain open.

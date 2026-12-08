@@ -17,14 +17,14 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import smallseq as sm
 from chemdraw import (Row, Scene, Segment, annotation_rows, complement_segments,
-                      oligo, panel, strand_row, tm, workflow_from_protocol_graph, workflow_panel)
+                      duplex_rows, oligo, panel, protocol_graph_panels, strand_row, tm,
+                      workflow_from_protocol_graph, workflow_panel)
 import seqprimers as sp
 from illumina import P5, P7
 from page import caveat, head, info, table
-from protocol_views import assemble_page, WorkflowSection
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "smallseq.html"
-PRE = 4          # width of the "5'- " strand prefix used by the Construct ladders
 
 
 def seg(name, top, tag=None, **kw):
@@ -67,7 +67,11 @@ Pipeline: <a href="https://github.com/eyay/smallseq">github.com/eyay/smallseq</a
 
 {info("Sequential adapter ligation adds a reverse-transcription handle and places "
       "the UMI before the small-RNA insert.")}
-{info("""<b>Implementation shown: the 2018 detailed protocol.</b> Its Supplementary
+"""
+
+
+def version_scope() -> str:
+    return f"""{info("""<b>Implementation shown: the 2018 detailed protocol.</b> Its Supplementary
 Table 1 supplies the 192 eight-base SRX index primers; SR001 is the representative here.
 The 2016 defining paper instead used 48 six-base INDEX-RPI primers (Supplementary Table 2)
 and 43- or 51-base single reads, and pooled and purified the libraries with a Zymo DNA Clean
@@ -393,9 +397,7 @@ def step_rt_pcr() -> str:
 
 
 # ================================================================================ library
-def final_library(lib) -> str:
-    rows = [strand_row(lib, "top"), strand_row(lib, "bottom")] + annotation_rows(
-        lib, prefix_width=PRE)
+def library_size_checks(lib) -> str:
     pub = f"""<pre>
 <align class="long">
 <p5>{P5}</p5> <r1>{sm.RA5_HANDLE}</r1> <umi>{UMI}</umi> <tso>{sm.RA5_LINKER}</tso> &hellip; <r2>{sm.RA3}</r2>
@@ -427,7 +429,7 @@ def final_library(lib) -> str:
           f"{sm.RRNA_PEAK_BP[0]}&ndash;{sm.RRNA_PEAK_BP[1]}&nbsp;bp",
           f"{sm.RRNA_PEAK_BP[0] - sm.LEFT_ARM_NT - sm.RRNA_58S_NT}&ndash;"
           f"{sm.RRNA_PEAK_BP[1] - sm.LEFT_ARM_NT - sm.RRNA_58S_NT}&nbsp;nt"]])
-    return ("<h2>The final library</h2>\n" + panel(rows, cls="long")
+    return ("<h2>Library size checks</h2>\n"
             + info(f"""{len(lib)}&nbsp;bp for a {sm.TYPICAL_MIRNA_NT}-nt miRNA. The
             published left arm is {sm.LEFT_ARM_NT}&nbsp;bp and every base of it is
             printed in the paper:""")
@@ -560,7 +562,24 @@ def main() -> None:
                                    unassigned_roles=plan.unassigned_roles,
                                    read_length_basis=plan.read_length_basis),
              info(plan.limitation),
-             WorkflowSection("Library preparation"),
+             panel(duplex_rows(plan.library, label="2018 SR001 library"), cls="long",
+                   caption="Representative 2018 library. Read 1 enters the UMI, then CA and the RNA-derived insert."),
+             '<p>The 2016 defining paper used six-base indexes and '
+             'reported 43- or 51-base reads. The library shown follows the 2018 detailed protocol.</p>',
+             '<h2>From the RNA ends to the indexed small-RNA library</h2>',
+             '<p>RA3 provides the RT landing site. RA5 contributes the UMI next '
+             'to the insert. The RT primer carries into the first PCR, then the '
+             'SRX primer adds the indexed P7 end. Size selection retains the '
+             'target library interval, which overlaps the adapter dimer.</p>',
+             protocol_graph_panels(
+                 graph, collapse_precursors=True,
+                 first_view=(("doubly_ligated", "masked_rna"),
+                             ("cdna", "doubly_ligated"),
+                             ("unselected_library", "pcr1_product"),
+                             ("library", "size_selection_input")),
+             ),
+             '<details><summary>2016 and 2018 implementation differences</summary>',
+             version_scope(), '</details>',
              '<details><summary>Oligo orders and binding references</summary>',
              oligos(), interlock(), '</details>',
              '<details><summary>QC aliquots before size selection</summary>',
@@ -572,7 +591,7 @@ def main() -> None:
                for endpoint in ('pool_qubit_measured', 'pool_bioanalyzer_measured')),
              '</details>',
              '<details><summary>Library size checks and method limitations</summary>',
-             final_library(plan.library), limits(), '</details>',
+             library_size_checks(plan.library), limits(), '</details>',
              '<details><summary>Primer placement and read processing</summary>',
              sequencing(plan), '</details>', '</div>']
     OUT.write_text(assemble_page(graph, parts), encoding="utf-8")
