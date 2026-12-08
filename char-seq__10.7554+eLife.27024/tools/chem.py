@@ -4,7 +4,7 @@ import illumina as il
 import seqprimers as sp
 from protocol_model import role
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import blunt_duplex_scene, dA_tailed_scene, dA_tail_only
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -14,10 +14,6 @@ TITLE = "ChAR-seq — chromatin-associated RNA sequencing"
 NOTES = "01_char-seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.7554/eLife.27024">'
           'Bell et al., <i>eLife</i> (2018)</a>, Figure 1—figure supplement 1 and caption.')
-SUMMARY = ("The 2018 experiment uses one 152-base read across an RNA–DNA chimera. "
-           "Analysis keeps reads with a complete bridge and mapped sequence from both sides, "
-           "then uses bridge polarity to distinguish the RNA-derived and genomic intervals. "
-           "Index acquisition is unassigned.")
 CAVEAT = ("<b>Published bridge variants:</b> <a href=\"https://cdn.elifesciences.org/articles/27024/elife-27024-fig1-figsupp1-v2.jpg\">"
           "Bell et al. 2018 Figure 1—figure supplement 1</a> "
           "draws 5′-App-AAAAAAACCGGCGTCCAAGGATCTAG-3′-Sp3 paired with "
@@ -48,34 +44,32 @@ BOTTOM_DPNII_TAIL = "GATC"
 BOTTOM_CORE = "CTAGATCCTTGGACGCCGGT"
 RETAINED_BRIDGE = "ACCGGCGTCCAAG"  # upstream of the DpnII cut
 
-# Conditional TruSeq-compatible reference only; the 2018 kit member is unassigned.
-FINAL_LIBRARY = Construct([
-    Segment("P5", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
-    Segment("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True),
-    Segment("RNA-derived cDNA", "R" * 38, placeholder=True),
-    Segment("bridge RNA-ligation tail", TOP_TAIL),
-    Segment("retained bridge through DpnII junction", RETAINED_BRIDGE, "me"),
-    Segment("DpnII genomic junction", "GATC", "me"),
-    Segment("nearby genomic DNA", "D" * 42, placeholder=True),
-    Segment("source dA junction", "A"),
-    Segment("conditional Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True),
-    role("i7 index; length/member unassigned", tag="cbc", inferred=True,
-         molecular_feature=feature("sample_index_i7", "sample_index", "unknown")),
-    Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True),
-], name="Conditional ChAR-seq TruSeq-compatible reference")
 # Only the source-positive biological acquisition is declared here. Omitting
 # an index reference primer is not a claim that no index read was acquired.
 SEQ_PRIMERS = (sp.TRUSEQ["R1"],)
-_problems = sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",))
-if _problems:
-    raise ValueError("Conditional ChAR-seq shell: " + "; ".join(_problems))
+
+
+def _sequencing_reference(retained):
+    insert = [part for part in retained.strands["top"].segs if not part.is_role_token()]
+    library = Construct([
+        Segment("P5", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
+        Segment("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True),
+        *insert,
+        Segment("conditional Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True),
+        role("i7 index; length/member unassigned", tag="cbc", inferred=True,
+             molecular_feature=feature("sample_index_i7", "sample_index", "unknown")),
+        Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True),
+    ], name="Conditional ChAR-seq TruSeq-compatible reference")
+    problems = sp.verify(library, SEQ_PRIMERS, required_roles=("Read 1",))
+    if problems:
+        raise ValueError("Conditional ChAR-seq shell: " + "; ".join(problems))
+    return library
 
 FINAL_CAPTION = ("INFERRED — The source-defined bridge separates the RNA-derived cDNA "
                  "from nearby genomic DNA. The defining experiment used single-end 152-base "
                  "sequencing; the TruSeq-compatible shell depicts an unverified NEBNext "
                  "index-kit member, and the opposite site is not a reported second read.")
 READ_LENGTHS = {"Read 1": 152}
-SHOW_READ_CONTENT = False
 READ_SPECS = (
     sp.read_spec('Read 1', READ_LENGTHS['Read 1'],
                  'RNA-derived cDNA, bridge junction and nearby genomic DNA when reached', 'include'),
@@ -87,9 +81,6 @@ READ_SPECS_NOTE = (
     "It assigns RNA and DNA by bridge polarity and keeps the original Read 1 identifier "
     "on the two resulting fragments. The conditional shell leaves index acquisition unassigned."
 )
-SEQUENCING_INTRO = ("The source names a NEBNext USER-opened TruSeq-compatible library. "
-                    "Its exact kit revision and index member are unverified; the paper reports "
-                    "single-end 152-base sequencing. One read crosses the bridge, and analysis separates its RNA and DNA portions. Actual index acquisition and its cycle count remain unassigned.")
 SEQUENCING_UNAVAILABLE = ("No second biological read was collected in the defining experiment, "
                           "actual index acquisition/cycles remain unassigned, and the vendor hairpin adapter's exact bases are not asserted here.")
 
@@ -184,7 +175,7 @@ def _contact_scene(*, rna=False) -> Scene:
     sc = Scene.duplex([
         Segment("retained RNA" if rna else "RNA-derived cDNA", "R" * 28, placeholder=True),
         Segment("bridge RNA-ligation tail", TOP_TAIL),
-        Segment("retained desthiobiotin bridge", RETAINED_BRIDGE, "me"),
+        Segment("retained bridge", RETAINED_BRIDGE, "me"),
         Segment("DpnII genomic junction", "GATC", "me"),
         Segment("nearby genomic DNA", "D" * 30, placeholder=True),
     ], label="RNA/DNA strand paired to DNA; RNA persists" if rna else "cDNA–bridge–genomic DNA chimera")
@@ -192,35 +183,36 @@ def _contact_scene(*, rna=False) -> Scene:
         sc.note("top", "Mixed-polymer strand: RNA persists on the RNA side; bridge and genomic portions are DNA.")
         sc.note("bottom", "DNA strand: Bst-generated cDNA across the RNA side, with bridge/genomic DNA at the other end.")
     sc.junction("top", "retained RNA" if rna else "RNA-derived cDNA", "bridge RNA-ligation tail", "RNA-side bridge")
-    sc.junction("top", "retained desthiobiotin bridge", "DpnII genomic junction",
+    sc.junction("top", "retained bridge", "DpnII genomic junction",
                 "DpnII cohesive ligation")
-    sc.mark("top", "retained desthiobiotin bridge", "streptavidin capture")
+    _mark_capture_tag(sc)
     sc.labels("top")
     return sc
 
 
+def _mark_capture_tag(scene):
+    scene.mark("bottom", "retained bridge'", "internal desthiobiotin-TEG; attachment bond unassigned")
+
+
 def _copied_contact(label, template):
     insert = Construct([part for part in template.strands["top"].segs if not part.is_role_token()])
-    return _contact_interval(label, insert, amplified=True)
+    scene = _contact_interval(label, insert)
+    scene.note("top", "The selected copy carries the bridge sequence; "
+               "the original bead-bound chemical tag stays on the template.")
+    return scene
 
 
-def _contact_interval(label, insert, *, amplified=False):
+def _contact_interval(label, insert, *, right_arm=None):
     """Keep the internal contact duplex while leaving its adapted ends unassigned."""
     top = [
         role("upstream library end unassigned", inferred=True),
         *insert,
-        role("downstream library end unassigned", inferred=True),
+        right_arm if right_arm is not None else role("downstream library end unassigned", inferred=True),
     ]
     scene = Scene.duplex(
         top, on=insert.segments[1].name, label=label,
         unpaired=tuple(part.name + "'" for part in top if part.is_role_token()),
     )
-    if amplified:
-        scene.note("top", "The selected copy retains the bridge sequence. "
-                   "The original bead-bound chemical label is not assigned to copied DNA.")
-    else:
-        scene.note("top", "The internal duplex remains represented after hairpin opening. "
-                   "Native adapter ends and primer contacts remain unassigned.")
     return scene
 
 
@@ -262,14 +254,14 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST)
     rna_joined = graph.product("rna_joined", "RNA-ligated bridge",
                                MaterialKind.MOLECULAR, state=_rna_joined_scene())
-    graph.react("rna_ligation", "Ligate RNA 3′ ends to the bridge", StepKind.LIGATION,
+    graph.react("rna_ligation", "The RNA 3′ end joins the activated bridge", StepKind.LIGATION,
                 ((fragmented, InputRole.TEMPLATE), (bridge, InputRole.STRUCTURAL),
                  (rna_ligase, InputRole.CATALYST)), (rna_joined,),
                 geometry=_rna_ligation_geometry(fragmented.state, bridge.state))
     bst = graph.input("bst", "Bst 3.0 reverse transcriptase", MaterialKind.CATALYST)
     stabilized = graph.product("stabilized_hybrid", "RNA/cDNA–bridge hybrid",
                                MaterialKind.MOLECULAR, state=_rna_joined_scene(copied=True))
-    graph.react("reverse_transcription", "Extend the bridge across RNA",
+    graph.react("reverse_transcription", "The bridge’s DNA strand primes the first cDNA copy",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna_joined, InputRole.TEMPLATE), (rna_joined, InputRole.SELF_PRIMER), (bst, InputRole.CATALYST)), (stabilized,))
     dpnii = graph.input("dpnii", "DpnII", MaterialKind.CATALYST)
@@ -279,7 +271,7 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.MOLECULAR, state=_genomic_end())
     detached = graph.product("detached_bridge_piece", "DpnII-detached distal bridge fragment retaining the C3 block",
                              MaterialKind.MOLECULAR, state=_distal_bridge_fragment())
-    graph.react("dpnii_digest", "Open the bridge and cut nearby genomic DNA with DpnII",
+    graph.react("dpnii_digest", "DpnII exposes complementary ends on the bridge and genomic DNA",
                 StepKind.DIGESTION,
                 ((stabilized, InputRole.TEMPLATE), (dpnii, InputRole.CATALYST)),
                 (opened_bridge, genomic_end, detached))
@@ -288,7 +280,7 @@ def protocol_graph() -> ProtocolGraph:
     dna_ligase = graph.input("dna_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     chimera = graph.product("contact_chimera", "RNA–bridge–DNA contact chimera",
                             MaterialKind.MOLECULAR, state=_contact_scene(rna=True))
-    graph.react("contact_ligation", "Ligate the opened bridge to nearby genomic DNA",
+    graph.react("contact_ligation", "The opened bridge joins nearby genomic DNA",
                 StepKind.LIGATION,
                 ((opened_bridge, InputRole.TEMPLATE), (genomic_end, InputRole.STRUCTURAL),
                  (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=_dpnii_geometry(opened_bridge.state, genomic_end.state))
@@ -296,7 +288,7 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.CATALYST)
     duplex = graph.product("contact_duplex", "double-stranded contact chimera",
                            MaterialKind.MOLECULAR, state=_contact_scene())
-    graph.react("second_strand", "Make the second DNA strand", StepKind.EXTENSION,
+    graph.react("second_strand", "A DNA copy replaces RNA in the contact duplex", StepKind.EXTENSION,
                 ((chimera, InputRole.TEMPLATE), (dna_pol, InputRole.CATALYST)), (duplex,))
     protk = graph.input("proteinase_k", "SDS/NaCl with proteinase K, 70 C overnight",
                         MaterialKind.CATALYST)
@@ -308,7 +300,7 @@ def protocol_graph() -> ProtocolGraph:
     shear = graph.input("shearing_condition", "Covaris shearing to ~200 bp", MaterialKind.CONDITION)
     sheared = graph.product("sheared_contacts", "sheared bridge-bearing contacts",
                             MaterialKind.MOLECULAR, state=_contact_scene())
-    graph.react("shear", "Shear the contact duplexes", StepKind.FRAGMENTATION,
+    graph.react("shear", "Shearing shortens the contact DNA", StepKind.FRAGMENTATION,
                 ((reversed_dna, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (sheared,))
     streptavidin = graph.input("streptavidin", "Dynabeads MyOne Streptavidin T1",
                                MaterialKind.SELECTION)
@@ -316,31 +308,29 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR, state=_contact_scene())
     uncaptured = graph.product("uncaptured_contacts", "non-bridge-bearing fragments",
                                MaterialKind.WASTE)
-    graph.react("capture", "Enrich biotin-bearing contacts", StepKind.AFFINITY_CAPTURE,
+    graph.react("capture", "Streptavidin retains fragments carrying the bridge", StepKind.AFFINITY_CAPTURE,
                 ((sheared, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
                 (captured, uncaptured))
     graph.discard(uncaptured, "fragments lacking the internal biotin bridge are washed away")
     end_repair = graph.input("end_repair_enzymes", "NEBNext End Prep enzyme mix (on bead)",
                              MaterialKind.CATALYST)
+    insert = Construct(captured.state.strands["top"].segs, name="sheared bridge-bearing contact")
+    blunt = blunt_duplex_scene(insert, label="blunt contact duplex")
+    _mark_capture_tag(blunt)
     repaired = graph.product("repaired_contacts", "end-repaired contact duplexes",
-                             MaterialKind.MOLECULAR)
-    graph.react("end_repair", "End-repair the captured contacts", StepKind.END_REPAIR,
+                             MaterialKind.MOLECULAR, state=blunt)
+    graph.react("end_repair", "End repair blunts the captured duplexes", StepKind.END_REPAIR,
                 ((captured, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)),
                 (repaired,))
     tailing = graph.input("tailing_polymerase", "NEBNext End Prep enzyme mix (dA tailing)",
                           MaterialKind.CATALYST)
-    insert = Construct([
-        Segment("RNA-derived cDNA", "R" * 28, placeholder=True),
-        Segment("bridge RNA-ligation tail", TOP_TAIL),
-        Segment("retained bridge", RETAINED_BRIDGE, "me"),
-        Segment("DpnII genomic junction", "GATC", "me"),
-        Segment("nearby genomic DNA", "D" * 30, placeholder=True),
-    ], name="sheared bridge-bearing contact")
-    tailed_state = repair_and_dA_tail(insert)
+    tailed_state = dA_tail_only(insert, top_five_prime_phosphate=None,
+                                bottom_five_prime_phosphate=None)
+    tailed_scene = dA_tailed_scene(tailed_state, label="dA-tailed contact duplex")
+    _mark_capture_tag(tailed_scene)
     tailed = graph.product("tailed_contacts", "dA-tailed contact duplexes",
-                           MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(tailed_state, label="dA-tailed contact duplex"))
-    graph.react("da_tail", "Add one 3′ dA to each end", StepKind.TAILING,
+                           MaterialKind.MOLECULAR, state=tailed_scene)
+    graph.react("da_tail", "A single 3′ dA projects from each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
     # Draw a single regional join while retaining the hairpin topology as a role.
     contact = Segment("contact flank", "XXXXXXXXXXXX", placeholder=True)
@@ -356,33 +346,31 @@ def protocol_graph() -> ProtocolGraph:
         "cohesive", tailed.state, ready, contact_pairs=((donor, recipient),),
         statement="The reported dA-tailed substrate and NEBNext USER hairpin "
                                     "support an inferred local 3′ dA/dT junction.")
-    joined = _contact_interval("Internal duplex of the hairpin-ligated contact", insert)
+    junction = Segment("local adapter junction", tail.top, inferred=True)
+    adapted_insert = Construct([*insert, junction])
     adapter_arm = role("hairpin arm continuing into the USER-sensitive loop", inferred=True)
-    joined.strand("joined contact strand", [contact, tail, adapter_arm],
-                  label="INFERRED local ligation product")
-    joined.junction("joined contact strand", tail.name, adapter_arm.name,
-                    "contact 3′ end joined to hairpin 5′ end")
+    joined = _contact_interval("INFERRED — hairpin-ligated contact", adapted_insert,
+                               right_arm=adapter_arm)
+    _mark_capture_tag(joined)
+    joined.junction("top", junction.name, adapter_arm.name, "contact joins the hairpin 5′ end")
     hairpin = graph.input("hairpin_adapter", "NEBNext USER hairpin adapter", MaterialKind.ADAPTER,
                           source=hairpin_source, inferred=True)
     hairpin_ligated = graph.product("hairpin_ligated", "hairpin-adapted contact library",
                                     MaterialKind.MOLECULAR, state=joined, inferred=True, source=hairpin_source)
-    graph.react("hairpin_ligation", "Ligate NEBNext hairpin adapters", StepKind.LIGATION,
+    graph.react("hairpin_ligation", "A hairpin adapter joins the dA-tailed contact", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (hairpin, InputRole.STRUCTURAL),
                  (dna_ligase, InputRole.CATALYST)), (hairpin_ligated,),
                 geometry=geometry,
                 source=hairpin_source)
     user = graph.input("user_enzyme", "USER enzyme", MaterialKind.CATALYST)
-    opened_view = _contact_interval("USER-opened contact", insert)
     opened_arm = role("Retained hairpin-derived arm after USER; distal cut unassigned", inferred=True)
-    opened_view.strand("joined contact strand", [contact, tail, opened_arm],
-                       label="INFERRED — covalent contact-side region after hairpin opening")
-    opened_view.junction("joined contact strand", tail.name, opened_arm.name,
-                         "Retained contact-to-adaptor bond")
-    opened_view.note("joined contact strand", "USER opens the distal adapter loop. The represented "
-                     "contact-adaptor bond persists in the selected class. The exact cut end is open.")
+    opened_view = _contact_interval("INFERRED — USER-opened contact", adapted_insert,
+                                    right_arm=opened_arm)
+    _mark_capture_tag(opened_view)
+    opened_view.junction("top", junction.name, opened_arm.name, "retained contact-to-adapter bond")
     opened = graph.product("opened_library", "USER-opened adapter library",
                            MaterialKind.MOLECULAR, state=opened_view, source=hairpin_source, inferred=True)
-    graph.react("user_opening", "Open the hairpins with USER", StepKind.DIGESTION,
+    graph.react("user_opening", "USER opens the attached hairpins", StepKind.DIGESTION,
                 ((hairpin_ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
                 (opened,), source=hairpin_source)
     post_user_wash = graph.input("post_user_wash", "Step22: twice750µl1×TWB; first wash warmed50°C2min", MaterialKind.SELECTION)
@@ -425,7 +413,7 @@ def protocol_graph() -> ProtocolGraph:
     pcr1 = graph.product("pcr1", "on-bead eight-cycle indexed amplification product",
                          MaterialKind.MOLECULAR, state=_copied_contact("Eight-cycle PCR1 contact copy", washed_opened.state),
                          source=hairpin_source)
-    graph.react("index_pcr", "Amplify on bead with the Universal and Indexing primers (8 cycles)",
+    graph.react("index_pcr", "Indexed PCR copies the bridge-bearing insert on bead",
                 StepKind.PCR,
                 ((washed_opened, InputRole.TEMPLATE), *on_bead_reagents), (pcr1,),
                 geometry=PCRGeometry.unavailable(
@@ -481,7 +469,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components", pcr2_p5.id, pcr2_p7.id, pcr2_stock.id), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
                          state=_copied_contact("Off-bead PCR2 contact copy", pcr2_mix.state))
-    graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,
+    graph.react("index_pcr2", "The retained indexed product is amplified off bead", StepKind.PCR,
                 ((pcr2_mix, InputRole.TEMPLATE), *pcr2_reagents,
                  (cycle_choice, InputRole.CONDITION)), (pcr2,),
                 geometry=PCRGeometry.unavailable(pcr2_mix.state,
@@ -489,20 +477,20 @@ def protocol_graph() -> ProtocolGraph:
     high_beads = graph.input("high_size_ampure", "Step26:0.5×AMPureXP (30µl beads per60µl PCRmix), RT5min", MaterialKind.SELECTION)
     upper_supernatant = graph.product("upper_size_supernatant", "Step26 first-bind supernatant, source-described0–500bp fraction", MaterialKind.MOLECULAR, state=pcr2.state)
     stored_high = graph.product("stored_high_size_beads", "Step26 first-bind high-size beads with70%EtOH added", MaterialKind.MOLECULAR)
-    graph.react("high_size_selection", "Bind the high-size fraction at0.5× and retain supernatant", StepKind.SELECTION,
+    graph.react("high_size_selection", "The largest products bind first", StepKind.SELECTION,
                 ((pcr2, InputRole.TEMPLATE), (high_beads, InputRole.SELECTION)), (upper_supernatant, stored_high))
     graph.mark_terminal(Terminal(stored_high.id, Disposition.STORED, "Step26 adds70%EtOH to the larger-fragment beads and sets them aside."))
     low_beads = graph.input("low_size_ampure", "Step26:add another30µl beads (0.5×original60µl; cumulative1:1)", MaterialKind.SELECTION)
     target_bound = graph.product("polishing_bound", "Step26 cumulative1:1 bound target fraction", MaterialKind.MOLECULAR, state=pcr2.state)
     saved_low = graph.product("saved_low_size_supernatant", "Step26 second-bind low-size/adaptor-dimer supernatant", MaterialKind.MOLECULAR)
-    graph.react("low_size_selection", "Bind the target fraction at cumulative1:1; save low-size supernatant", StepKind.SELECTION,
+    graph.react("low_size_selection", "Intermediate-size products bind while short products remain in solution", StepKind.SELECTION,
                 ((upper_supernatant, InputRole.TEMPLATE), (low_beads, InputRole.SELECTION)), (target_bound, saved_low))
     graph.mark_terminal(Terminal(saved_low.id, Disposition.STORED, "Step26 explicitly saves this low-size supernatant just in case; it is not recorded as discarded."))
     ethanol = graph.input("polishing_wash", "Step26:two700µl70%EtOHwashes;dry~5min;elute50µl20mMTrispH8", MaterialKind.SELECTION)
     eluate = graph.product("polished_eluate", "Recovered ~100–500 bp eluate", MaterialKind.MOLECULAR,
                             state=target_bound.state, source=hairpin_source, inferred=True)
     ethanol_waste = graph.product("polishing_ethanol_waste", "Step26 discarded ethanol wash supernatants", MaterialKind.WASTE)
-    graph.react("polishing_elution", "Wash and elute the final~100–500bp production library", StepKind.CLEANUP,
+    graph.react("polishing_elution", "The selected library is recovered in the eluate", StepKind.CLEANUP,
                 ((target_bound, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)), (eluate, ethanol_waste))
     graph.discard(ethanol_waste, "Step26 explicitly discards both ethanol wash supernatants")
     bioanalyzer = graph.product("bioanalyzer_qc", "Analytical material for High Sensitivity Bioanalyzer",
@@ -540,7 +528,8 @@ def protocol_graph() -> ProtocolGraph:
                 (submitted,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), acquisition_source)
     graph.sequence(submitted, SequencingPlan(
-        library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
+        library=_sequencing_reference(submitted.state),
+        primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation=SEQUENCING_UNAVAILABLE + " The original reports MiSeq and NextSeq. "

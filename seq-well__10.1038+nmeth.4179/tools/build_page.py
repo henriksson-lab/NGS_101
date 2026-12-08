@@ -36,8 +36,9 @@ def construction(graph)->str:
             + protocol_graph_panels(graph, collapse_precursors=True, first_view=(
                 ('captured_rna', 'well_lysate'),
                 ('template_switched', 'recovered_beads'),
-                ('amplified_cdna', 'beads_for_wta'),
-                ('library', 'tagmentation_aliquot'),
+                ('amplified_cdna', 'smart_second_product'),
+                ('selected_tagmented', 'tagmentation_aliquot'),
+                ('library', 'neutralized_tagmented'),
             ))
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True))
 
@@ -67,8 +68,10 @@ def main() -> None:
         '<p class="research-notes"><a href="01_seq-well.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('The Master Protocol gives this layout for multiplexed MiSeq or NextSeq sequencing. '
-             'Read 1 uses the custom primer and its length can vary with the bead lot. '
-             'It reads the cell barcode and UMI, and Read 2 reads transcript cDNA. '
+             'The custom Read 1 primer reads the 12-base cell barcode followed by the '
+             '8-base UMI in the illustrated bead design. Read 2 reads transcript cDNA '
+             'from the opposite end. The i7 read identifies the sample when multiplexing. '
+             'The Read 1 length can vary with the bead lot. '
              + plan.limitation),
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               plan.read_uses, plan.acquired_roles,

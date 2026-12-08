@@ -22,4 +22,18 @@ article=Source(sources/"eLife.27024_v2.xml.txt", "published eLife v2 JATS origin
 if have(c,article,label="published sequencing statement"):
     match=re.search(r"single-end (\d+) bp reads",article.path.read_text())
     c("defining single-end acquired length",P.READ_LENGTHS,{"Read 1":int(match.group(1))} if match else {})
+
+graph = P.protocol_graph()
+retained = graph.materials["submitted_library"].state
+library = graph.sequencing["submitted_library"].library
+retained_insert = tuple(part for part in retained.strands["top"].segs if not part.is_role_token())
+c("sequencing reference carries the same bridge-bearing insert as the retained product",
+  tuple(library.segments[2:2 + len(retained_insert)]), retained_insert)
+repaired = graph.materials["repaired_contacts"].state
+tailed = graph.materials["tailed_contacts"].state
+c("end repair preserves the retained insert before adapter attachment",
+  tuple(repaired.strands["top"].segs), retained_insert[:-1])
+c("opposite dA overhangs",
+  [(end.strand, end.polarity, tailed.strands[end.strand].segs[-1].top) for end in tailed.overhangs],
+  [("top", "3-prime", "A"), ("bottom", "3-prime", "A")])
 c.report()

@@ -300,6 +300,22 @@
       "deferred": [
         "2018 NEB kit order identity and index member"
       ]
+    },
+    {
+      "round": "14100",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native fly contact-library first reading and preserved bridge topology.",
+      "documents": 3,
+      "locations": "Published PMC5962340 JATS Figure 1 captions, Results, Methods Steps 19–27 and Sequencing/Data processing 911–915. Published Figure 1—figure supplement 1 upper graphic. Supplementary file 1, library metrics, Lib 1–4B and RNase CTRL.",
+      "findings": "Show one 152-base contact read and keep the separate paired 75-base RNase control scoped to its own sample. Keep the affinity label on the original bridge strand through adaptation. Reuse the retained insert in the compatible sequencing view.",
+      "deferred": [
+        "Exact historical NEBNext arms and occupied PCR contacts",
+        "Acquired index cycles",
+        "Exact desthiobiotin attachment bond"
+      ],
+      "oligo_scraper": "Ran on the defining JATS and visually checked the published original for the image-only bridge.",
+      "verification": "Seven native checks, scoped chemistry audit, visible sequence and closed assembled readout review."
     }
   ],
   "checkpoint_4960_scope": "Source-backed final Bioanalyzer and PhiX qPCR are explicit in the graph. Exact 2018 kit generation and all native PCR contacts remain open. PhiX qPCR is an assay condition. The 2018 text does not assign physical calibration-stock allocation."

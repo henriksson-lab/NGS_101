@@ -89,4 +89,21 @@ after elution from the final size selection. The schematic now allocates
 analytical portions separately from the retained sequencing stock.
 The original specifies a Bioanalyzer dilution but leaves the analytical
 aliquot volumes unassigned.
+
+## Sequencing readout and the retained bridge
+
+The published Methods under Sequencing and Data processing specify a
+152-base single-end read. Supplementary file 1, sheet `library metrics`,
+gives that layout for Lib 1 through Lib 4B and gives paired 75-base reads
+for the RNase control. The model follows the contact libraries. One read
+can span the RNA-derived cDNA, bridge and nearby genomic DNA. Processing
+uses the original read ID and bridge orientation to associate the two ends.
+
+The bridge graphic places desthiobiotin-TEG on the lower strand. The mark
+now follows that strand through the selected contact duplex and stays
+with the bead-bound template during PCR. The compatible sequencing
+reference reuses the retained bridge-bearing insert and its inferred local
+adapter junction. The historical hairpin arms and index acquisition remain
+unassigned.
+
 [Defining paper](https://elifesciences.org/articles/27024)

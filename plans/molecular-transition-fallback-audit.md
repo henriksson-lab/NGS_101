@@ -7956,3 +7956,20 @@ spot and start coordinates. Keep the instrument and length reported in
 the published protocol beside the separate deposited run. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14080.tsv)
 accounts for all ten pages and their remaining source limits.
+
+### Checkpoint 14100 keep controls and platform recipes beside their own evidence
+
+Select the next native routes from the assembled-page ranking. Include
+pages with an early readout when independent workflows still dominate
+their open view. Refer to a separate control briefly at the readout
+when it uses a different acquisition recipe. Keep the read roles and
+physical endpoints distinct when one published method uses several
+platform recipes or outputs.
+
+For ChAR-seq, follow the original bridge strand carrying the affinity
+mark through on-bead adaptation. Show the inferred local hairpin bond
+on the selected duplex and carry the retained insert into the
+sequencing-compatibility view. The open route follows the fly
+contact library and gives the paired RNase control its own label. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14100.tsv)
+records the ten pages and their remaining evidence limits.

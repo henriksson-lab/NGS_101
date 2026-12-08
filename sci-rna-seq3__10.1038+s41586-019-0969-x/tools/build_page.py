@@ -7,7 +7,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE)); sys.path.insert(0,str(HERE.parents[1]/"lib"))
 import sci_rna_seq3 as S
 import seqprimers as sp
-from chemdraw import oligo,protocol_graph_panels
+from chemdraw import duplex_rows,oligo,panel,protocol_graph_panels
 from page import head,info
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations
@@ -22,8 +22,21 @@ def oligos()->str:
 
 
 def construction(graph)->str:
-    return ('<h2>Library construction</h2>\n'
-        + protocol_graph_panels(graph, cls="long", collapse_precursors=True)
+    return ('<h2>From three indexing rounds to the mouse embryo library</h2>\n'
+        + info("The RT primer assigns the first well barcode and UMI. The splinted hairpin "
+               "adds a second well barcode after nuclei are redistributed. N7 tagmentation "
+               "and USER cleavage expose the retained ends for gap filling and PCR-well indexing.")
+        + info("The model uses the adapter table’s internal deoxyuridine for USER cleavage "
+               "and follows the physical RT, hairpin ligation, "
+               "and second-strand sequence despite the differing Methods paragraph labels.")
+        + protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("first_strand", "fixed_nuclei"),
+            ("ligated_cdna", "ligation_well_input"),
+            ("double_stranded_cdna", "second_strand_well"),
+            ("tagmented_cdna", "double_stranded_cdna"),
+            ("opened_cdna", "bead_bound_tagmented"),
+            ("amplified_library", "post_user_eluate"),
+        ))
         + '<details><summary>Hairpin topology</summary>'
         + S.HAIRPIN_TOPOLOGY.folded_panel(
         "The published adaptor folded base by base. Its ten-base ligation barcode and "
@@ -34,12 +47,17 @@ def construction(graph)->str:
 
 
 def sequencing(plan) -> str:
+    library = plan.library
+    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
     return (
         info("Read 1 contains the ligation barcode, UMI and RT barcode. Read 2 contains "
              "transcript sequence, and the two index reads identify the PCR well. The cycle "
              "counts describe raw acquisition. Read 2 is adapter-trimmed before alignment.")
         + sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                                 plan.read_uses, plan.acquired_roles)
+        + panel(duplex_rows(library, label="representative 10-base ligation-barcode library",
+                           unpaired=unpaired),
+                caption="INFERRED — selected Tn5 transfer geometry; native distal assembly remains unassigned")
         + info("The published adaptor set mixes 9- and 10-base ligation barcodes. A "
                "9-base member shifts the following fields one cycle earlier.")
         + info('The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE119945">GEO cell annotation</a> '
@@ -48,10 +66,13 @@ def sequencing(plan) -> str:
 
 
 def main()->None:
-    graph = S.protocol_graph()
+    graph = S.protocol_graph().require_publishable()
     plan = graph.sequencing["novaseq_library"]
-    page="\n".join([head("sci-RNA-seq3 library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>sci-RNA-seq3 &mdash; three-level combinatorial indexing of nuclei</h1>',info('Defining source: <a href="https://doi.org/10.1038/s41586-019-0969-x">Cao et al., <i>Nature</i> (2019)</a>. The paper\'s Supplementary Table S11 and the <a href="https://github.com/JunyueC/sci-RNA-seq3_pipeline">author primer plate workbook</a> list the RT, ligation and PCR oligos; the author repository also maps RT barcodes to embryos. INFERRED — the selected N7 end uses canonical Tn5 transfer geometry. Exact distal TDE1 assembly and second-strand extent near the hairpin remain unassigned.'),render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Sequencing readout</h2>', sequencing(plan), construction(graph),
+    page="\n".join([head("sci-RNA-seq3 library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>sci-RNA-seq3 &mdash; three-level combinatorial indexing of nuclei</h1>',info('Defining source: <a href="https://doi.org/10.1038/s41586-019-0969-x">Cao et al., <i>Nature</i> (2019)</a>. The paper\'s Supplementary Table S11 and the <a href="https://github.com/JunyueC/sci-RNA-seq3_pipeline">author primer plate workbook</a> list the RT, ligation and PCR oligos.'),
+        '<p class="research-notes"><a href="01_sci-rna-seq3.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>', sequencing(plan), construction(graph),
+        '<details><summary>Hairpin modification and Methods paragraph discrepancies</summary>',
+        render_annotations(graph, AnnotationSlot.INTRO), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<details><summary>Oligo orders and sequencing-primer placement</summary>',
         oligos(),
