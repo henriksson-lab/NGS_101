@@ -200,9 +200,14 @@ def protocol_graph() -> ProtocolGraph:
                                 (miseq_conditions, InputRole.CONDITION)), (sequencing_pool,),
                 changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((dna_phix.id, miseq_conditions.id, "dna_add_phix"), acquisition_source)
-    graph.sequence(sequencing_pool, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
-        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
-        limitation="DNA branch: paired MiSeq reads are source-stated, but acquired cycle counts and selected NEBNext primer/site assignments are not declared here. The two internal eight-base well indexes are not the outer kit indexes."))
+    graph.sequence(sequencing_pool, SequencingPlan(
+        library=final, acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
+                   "Index 2 (i5)": "demultiplex", "Read 2": "extract_then_include"},
+        limitation="The Methods report paired MiSeq reads and initial demultiplexing by "
+                   "the primary Illumina indexes, followed by demultiplexing with the "
+                   "two internal eight-base well indexes. Acquired cycle counts, "
+                   "ordered NEBNext index members and exact primer sites remain open."))
     rna_source = ("Hunt et al. Results and Library preparation; Angermueller et al. "
                   "2016 Online Methods, Sample collection & Single-cell sequencing; "
                   "Macaulay et al. 2015 G&T-seq Online Methods, mRNA isolation and amplification")

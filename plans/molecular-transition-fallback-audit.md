@@ -8055,3 +8055,19 @@ which native endpoint the mapped read represents. Keep sequenced signal
 separate from inferred structure and each optional library. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14200.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14220 verify read features on an explicitly scoped library
+
+When source primers and the retained precursor establish a representative
+library, derive the read positions from that library. Prox-seq now
+checks all three plate primer contacts and follows the constrained UMI
+and both protein barcodes into the reporter read. The i7 example and
+unassigned physical i5 length have separate labels. Keep native index
+and contact limits beside the model.
+
+For each panel, match the acquisition to the actual experimental
+branch. Preserve previously documented alternatives in their own
+disclosures when the source reports a different native read layout.
+The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14220.tsv)
+records the ten pages and their remaining evidence limits.

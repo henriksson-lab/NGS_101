@@ -453,6 +453,22 @@
         "Exact occupied probe-pair identities, selected index assignment and complete native mixed-endpoint geometry."
       ],
       "verification": "Original source review, actual joined and retained graph input assertions, fresh builds and pairing lint."
+    },
+    {
+      "round": "14220",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native plate-based mammalian protein-proximity reporter only.",
+      "documents": 3,
+      "locations": "Vistain et al. original PMC11289786 Methods, Next-generation sequencing and reporter construction; published MOESM1 pp. 19–21, plate preparation and alignment; published MOESM3 Supplementary Tables 8–10.",
+      "findings": "Derive a representative indexed library using the retained preamp product and the named stock contact regions. Check the three published SmartPLA read primer placements. Separate modelled Read 1 feature spans from native index and amplification uncertainties. Place the physical duplex and readout before the molecular route.",
+      "deferred": [
+        "Actual well-specific i5 sequence and physical length",
+        "Native occupied primer pair and exact well index selection",
+        "Independent Drop-seq and 10x library workflows"
+      ],
+      "oligo_scraper": "Ran on the defining local source bundle and checked the three selected originals. No raw reads analyzed.",
+      "verification": "Eighteen native checks including three sequencing primer transcriptions and the reporter feature spans. No scoped chemistry contradictions. Graph and pairing verification."
     }
   ]
 }

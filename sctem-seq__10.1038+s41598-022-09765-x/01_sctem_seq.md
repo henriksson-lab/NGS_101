@@ -104,3 +104,12 @@ for matched cDNA. The study’s ordered indexes, tag occupancy, and cleanup
 formulation remain unresolved.
 
 In the conditional Nextera XT reference, a symbolic tagged cDNA strand interval now carries into the stopped material used for index PCR. The actual tags, complementary strand architecture and occupied contacts remain unresolved.
+
+## Primary and internal index readout
+
+The published Methods, “Library preparation” and “Data processing and
+analysis (scTEM-seq),” specify NEBNext dual-index oligos and initial
+demultiplexing by the primary Illumina indexes. Cutadapt then demultiplexes
+the DNA pool using the two internal well indexes. The outer members,
+acquisition cycles and occupied primer sites remain unassigned. The
+matched RNA library has a separate paired-end NextSeq readout.

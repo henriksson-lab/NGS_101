@@ -24,7 +24,7 @@ def oligos() -> str:
         oligo("Second-strand primer", L.second_strand_primer_segments()),
     ]
     return ("<h2>Key oligos</h2>"
-            "<p><info>INFERRED throughout. The paper prints no oligo: the mosaic ends are "
+            "<p><info>INFERRED throughout. The inspected main article does not specify complete oligos. The mosaic ends are "
             "the canonical Tn5 ME, the promoter the canonical T7 class III promoter, the "
             "spacer between them an unverified placeholder of unknown length, and the UMI "
             "width a drawing choice. The complete library adaptor oligos remain unresolved.</info></p>"
@@ -93,28 +93,40 @@ Read&nbsp;1 or Read&nbsp;2 therefore encounters either genomic sequence immediat
 
 def render() -> str:
     graph = L.protocol_graph()
-    plan, = graph.sequencing.values()
+    library = graph.materials["library"].state
+    reads = (
+        sp.read_spec("Read 1", "unassigned", "LIANTI-derived DNA from one library end", "include"),
+        sp.read_spec("Read 2", "unassigned", "LIANTI-derived DNA from the opposite end", "include"),
+    )
     return "\n".join([
         head("LIANTI library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>LIANTI &mdash; linear whole-genome amplification by T7 transcription</h1>',
         info('Defining source: <a href="https://doi.org/10.1126/science.aak9787">Chen et al., '
              '<i>Science</i> (2017)</a>.'),
-        '<div class="caveat"><b>Bounded primary-source scope.</b> Original main article50 and Figure1C establish Tn5 tagging, promoter-loop gap fill, IVT, self-primed RT, RNase digestion and barcoded second-strand synthesis. The original SOM has not been inspected in this capped pass. Exact oligos and UMI/index widths remain open. The inventors’ BJ example names NEBNext Ultra. Its library-prep panel infers a 3′ dT adaptor and sealed junction from the available E7370 guide. The exact historical revision and processing remain open. The dotted TruSeq reference illustrates a possible endpoint. Digested RNA is not assigned complete physical removal.</div>',
-        info(f'<a href="{L.BJ_EXAMPLE_URL}">Inventors’ BJ-cell example</a>; '
-             f'<a href="{L.NEB_GUIDE_URL}">NEB E7370 v9.1 guide</a> (kit-family reference).'),
-        '<h2>Read layout</h2>',
-        info("The BJ example reports paired HiSeq 2500 sequencing. The compatible "
-             "reference places the molecular identifier at one LIANTI-derived end; "
-             "the experiment's primer assignments and identifier widths remain open."),
-        sp.read_content_table(L.final_library(), L.SEQ_PRIMERS,
-                              acquisition_unspecified=plan.acquisition_unspecified),
+        '<p class="research-notes"><a href="01_lianti.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table(reads, f'The <a href="{L.BJ_EXAMPLE_URL}">inventors’ BJ-cell example</a> '
+                           "reports paired HiSeq 2500 sequencing of a NEBNext Ultra library. "
+                           "Cycle counts, index acquisition and native primer contacts remain unassigned."),
+        panel([*Scene.duplex(list(library)).rows(), *annotation_rows(library)],
+              caption="Conditional TruSeq duplex showing one possible orientation. "
+                      "The molecular identifier is at one LIANTI-derived end. "
+                      "Its width and assignment to a specific mate remain open."),
         '<h2>From the gap-filled T7 promoter to the sequenced library</h2>',
-        info("The promoter in the opening duplex comes from the earlier Tn5 hairpin "
-             "transfer and gap fill, shown in the full preparation. The later "
-             "barcoded second-strand reaction introduces the molecular identifier."),
+        info("Gap filling completes the promoter on the tagged fragment. T7 transcription "
+             "produces RNA copies. The RNA folds to prime its own reverse transcription, "
+             "and second-strand synthesis introduces the molecular identifier."),
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("library", "gap_filled"),)),
-        '<details><summary>Oligo orders and compatible sequencing-primer placement</summary>',
+                              first_view=(("rna_transcript", "tagmented_genome"),
+                                          ("self_primed_cdna", "rna_transcript"),
+                                          ("umi_amplicon", "cleaned_cdna"),
+                                          ("adapter_ligated", "da_tailed"),
+                                          ("amplified_library", "pcr_input"))),
+        '<details><summary>Oligo models, compatible primer placement and source scope</summary>',
+        info(f'The main article and Figure 1C establish the route to library-ready DNA. '
+             f'The published Supplementary Materials remain unverified. The '
+             f'<a href="{L.NEB_GUIDE_URL}">NEB E7370 v9.1 guide</a> supports the conditional '
+             f'adapter junction. The historical revision and processing remain open.'),
         oligos(), sp.diagram(L.final_library(), L.SEQ_PRIMERS), '</details>',
         '</div>'
     ])

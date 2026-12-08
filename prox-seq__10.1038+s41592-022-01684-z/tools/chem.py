@@ -1,21 +1,29 @@
 """Published plate-based Prox-seq: actual ssDNA reporters, no assumed RT."""
 from copy import deepcopy
+from dataclasses import replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,iupac_complement
 from protocol_model import role
 from protocol_graph import DetailView,MolecularRelation,ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
-TITLE='Prox-seq — published plate-based reporter preparation'
+TITLE='Prox-seq — plate-based protein proximity reporters'
 NOTES='01_prox-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-022-01684-z">Vistain etal.,NatureMethods2022</a>; publishedMOESM1 plateMethods and MOESM3Tables7–10.'
-SUMMARY='The walkthrough starts with antibody-linked A and B DNA probes held by a connector. Ligation joins their protein barcode regions, and PCR copies them with the UMI carried by probe A. The selected NextSeq plate run reads the reporter in 75 cycles of Read 1 and demultiplexes with two 8-cycle index reads. Custom primer placements and the full physical i5 member remain unassigned. The selected plate experiment did not measure mRNA.'
 CAVEAT='This graph selects the non-PFA plate implementation. Table 10 gives a constrained probe UMI (H=A/C/T) with fixed AC interruptions. INFERRED — the connector contacts and first-copy register are computed from the printed oligo orders. Azide and antibody attachments remain on the originals. The full mixed PCR and selected index-member geometry remain open.'
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
-SHOW_READ_CONTENT=False
-SEQUENCING_ENDING='Selectedplate: NextSeqmid-outputv2.5,40%PhiX, customSmartPLARead1/i5/i7 primers;75/8/8, noRead2. Drop-seq20/8/85 and10xPLA28/8/75 are separate published implementations.'
-READ_SPECS=(sp.read_spec('Read 1',75,'probeAUMI and pairedproteinbarcodes; customSmartPLA_Read1','extract'),sp.read_spec('Read 2','not acquired','Sourceplate acquisition is single-ended','undetermined'),sp.read_spec('Index 1 (i7)',8,'singlecell librarydualindex','demultiplex'),sp.read_spec('Index 2 (i5)',8,'singlecell librarydualindex','demultiplex'))
+READ_LENGTHS = {'Read 1': 75, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8}
+READ_USES = {'Read 1': 'extract', 'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'}
+READ_SPECS = (
+    sp.read_spec('Read 1', READ_LENGTHS['Read 1'],
+                 'Probe A UMI, both protein barcodes, and the ligation junction', 'extract'),
+    sp.read_spec('Index 1 (i7)', READ_LENGTHS['Index 1 (i7)'], 'Part of the single-cell well index pair', 'demultiplex'),
+    sp.read_spec('Index 2 (i5)', READ_LENGTHS['Index 2 (i5)'], 'Other member of the well index pair', 'demultiplex'),
+)
+SEQUENCING_ENDING = (
+    'The published plate libraries use NextSeq mid-output v2.5 with one reporter read and two index reads. '
+    'The primer placements are computed on the representative indexed reporter. '
+    'The source does not assign a physical i5 length, a well’s exact index pair or native PCR occupancy.'
+)
 PROBE_A_5_SITE = 'CGCATTGCATCGTCTCGTGGGCTCGGC'
 PROBE_A_UMI = 'HHHHACHHHHACHHHN'
 PROBE_A_SPACER = 'GCAG'
@@ -41,9 +49,10 @@ def probe_b_parts():
     return (Segment('B connector arm', PROBE_B_ARM), Segment('probe-B linker', PROBE_B_LINKER), Segment('antibody B barcode', 'N' * BARCODE_LEN, 'cbc', placeholder=True, feature=BARCODE_B), Segment('probe-B spacer', PROBE_B_SPACER), Segment('poly(A)', PROBE_B_POLYA))
 def connector_hybrid(probes, connector):
     """Align the retained Table 10 probes on the separately supplied splint."""
-    scene = deepcopy(probes)
-    probe_a = scene.strands['A']
-    probe_b = scene.strands.pop('B')
+    scene = Scene()
+    probe_a = probes.strands['A']
+    probe_b = probes.strands['B']
+    scene.strand('A', probe_a.segs, label=probe_a.label, mod5=probe_a.mod5, mod3=probe_a.mod3)
     sequence = connector.strands['connector'].segs[0].top
     arms = [Segment('connector 5′ overhang', sequence[:3]),
             Segment('connector B site', sequence[3:13]),
@@ -72,7 +81,27 @@ P5_PREFIX='AATGATACGGCGACCACCGAGATCTACAC'
 P7_PREFIX='CAAGCAGAAGACGGCATACGAGAT'
 P5_INDEX='[i5]'
 P7_INDEX='TCGCCTTA'
-def index_parts(p5):return [Segment('sourceP5prefix' if p5 else 'sourceP7prefix',P5_PREFIX if p5 else P7_PREFIX),role('sourcei5member/physicalwidthunassigned',molecular_feature=I5) if p5 else Segment('sourcecelllibraryindex',P7_INDEX,feature=I7),Segment('sourceannealingarm',P5_ARM if p5 else P7_ARM)]
+I5_READ_PRIMER = 'CCGAGCCCACGAGACGATGCCAAATA'
+I7_READ_PRIMER = 'ACTCTGCGTTGATACCACTGCTTCGGC'
+READ_PRIMERS = (
+    sp.custom('Read 1', 'SmartPLA_Read1', P5_ARM, 'Supplementary Table 8', ''),
+    sp.custom('Index 1 (i7)', 'SmartPLA_i7Read', I7_READ_PRIMER, 'Supplementary Table 8', ''),
+    sp.custom('Index 2 (i5)', 'SmartPLA_i5Read', I5_READ_PRIMER, 'Supplementary Table 8', ''),
+)
+
+
+def index_parts(p5):
+    if p5:
+        return [
+            Segment('P5 prefix', P5_PREFIX),
+            role('i5 member and length unassigned', molecular_feature=I5),
+            Segment('SmartPLA P5 arm', P5_ARM),
+        ]
+    return [
+        Segment('P7 prefix', P7_PREFIX),
+        Segment('example N701 i7 index', P7_INDEX, feature=I7),
+        Segment('SmartPLA P7 arm', P7_ARM),
+    ]
 def oligo_state(name,parts,mod5='',mod3=''):
  sc=Scene();sc.strand(name,parts,mod5=mod5,mod3=mod3,label='sourceoligo');return sc
 
@@ -89,13 +118,28 @@ def mix(stage, *, reporter=None):
   sc.strand('reporter', list(reporter), mod5='antibody linkage', mod3='antibody linkage',
             label='Original covalent A–B DNA reporter')
   sc.junction('reporter','A connector arm','B connector arm',text='Sealed A–B junction')
- if stage in ('preamp','indexed','pooled'):
-  parts=[role('nativePCRfootprint; fullassemblybounded'),*probe_a_parts()[1:],*probe_b_parts(),role('copiedoligodTGT handle')]
-  if stage in ('indexed','pooled'):parts += [role('installedsampleindexi5; physicalwidthunassigned',molecular_feature=I5),role('installedsampleindexi7',length_bp=8,molecular_feature=I7)]
-  sc.strand('daughter',parts,label='new normalDNA reporter copies; originalazide/antibody notcopied')
  if stage=='conjugate':sc.strand('proteins',[role('independentDBCOantibody components; DNAendcouplingnotrenderedascovalentproteinsequence')],label='antibodyconjugates')
  if stage not in ('cell','conjugate'):sc.strand('residuals',[role('Possible original reporters, free connector and probes, genomic DNA, RNA, antibodies and earlier copies')],label='independent residualorigins; nonamplification not physicaldiscard')
+ for name in tuple(sc.strands)[1:]:
+  sc.blank(name)
  return sc
+
+
+def indexed_reporter(preamp_model, p5_primer, p7_primer):
+    """Derive a representative indexing product from the retained PCR founder."""
+    p7_copy = PrimerExtension(preamp_model, p7_primer, 23,
+                             'The N701 P7 primer uses the confirmed copied Oligo_dTGT contact.')
+    p5_copy = PrimerExtension(p7_copy.product(), p5_primer, 20,
+                             'The P5 family uses its confirmed contact on the reporter copy.')
+    library = Construct(
+        [replace(part, name=part.name.split(' / ')[-1].rstrip("'"))
+         for part in p5_copy.product()],
+        name='Representative indexed plate reporter',
+    )
+    problems = sp.verify(library, READ_PRIMERS, required_roles=tuple(READ_LENGTHS))
+    if problems:
+        raise ValueError('Indexed Prox-seq reference: ' + '; '.join(problems))
+    return library
 
 def preamp_extensions(original=None):
     if original is None:
@@ -159,7 +203,7 @@ def protocol_graph():
                     name='Original A–B reporter')
  joined=g.product('joined','Covalent reporters on cells alongside possible unligated probes',
                   M.MOLECULAR,state=mix('joined',reporter=reporter),chemical_state=reporter)
- g.react('ligate','Seal the A 3′ hydroxyl to the B 5′ phosphate on the connector',K.LIGATION,
+ g.react('ligate','The A and B probes become one covalent reporter',K.LIGATION,
          ((hybrid,I.TEMPLATE),(carried_connector,I.STRUCTURAL),(carried_ligase,I.CATALYST)),
          (joined,),geometry=AdapterLigationGeometry.known(
              'splinted',hybrid.state,
@@ -190,7 +234,7 @@ def protocol_graph():
  first, second = preamp_extensions(used.chemical_state)
  copied=g.product('preamp_first_copy','First Oligo_dTGT copy on a representative reporter in the lysate',M.MOLECULAR,
                   state=first_copy_mixture(used.state, first))
- g.react('preamp_first_extension','INFERRED — copy the ssDNA reporter from its anchored poly(A) end in the preamp mix',
+ g.react('preamp_first_extension','INFERRED — Oligo_dTGT copies the reporter from its poly(A) end',
          K.EXTENSION,((used,I.TEMPLATE),(r,I.STRUCTURAL),(pol,I.CATALYST)),(copied,))
  g.annotate(DetailView('preamp_first_extension','INFERRED — Oligo_dTGT priming on the ligated reporter',
                        first.statement,state=first))
@@ -203,7 +247,7 @@ def protocol_graph():
  first_copy = g.product('preamp_selected_strand','Representative first strand after denaturation',
                         M.MOLECULAR,state=denatured,chemical_state=first_strand,inferred=True)
  denaturation=inp('preamp_denaturation','98 °C for 20 s within the source preamplification program')
- g.react('preamp_denature','INFERRED — track the first copy after denaturation within the same PCR',
+ g.react('preamp_denature','INFERRED — the first copy separates from its reporter template',
          K.THERMAL_TREATMENT,((copied,I.TEMPLATE),(denaturation,I.CONDITION)),(first_copy,))
  preamp_model = second.product('representative pre-amplified reporter')
  preamp_scene = Scene()
@@ -211,6 +255,7 @@ def protocol_graph():
  preamp_scene.anneal('Oligo_dTGT daughter', first_strand.segments, to='U_fwd daughter',
                      pair=(first_strand.segments[0].name, preamp_model.segments[-1].name))
  preamp_scene.strand('remaining classes',[role('independent original reporters, probes, RNA, genomic DNA, antibodies and free oligos')])
+ preamp_scene.blank('remaining classes')
  founding_pair = g.product('preamp_founder','INFERRED — paired PCR founder with co-carried classes',
                             M.MOLECULAR,state=preamp_scene,chemical_state=preamp_model,inferred=True)
  g.react('preamp_second_extension','INFERRED — U_fwd copies the Oligo_dTGT daughter',
@@ -250,7 +295,18 @@ def protocol_graph():
                         geometry.statement,state=geometry))
  i5=inp('index_i5','SmartPLA_P5_S5XX;Table8nativei5family;member/physicalwidthunassigned',M.OLIGO,oligo_state('i5',index_parts(True)))
  i7=inp('index_i7','SmartPLA_P7_N7XX;Table9N701example',M.OLIGO,oligo_state('i7',index_parts(False)))
- indexed=g.product('indexed','newduallyindexedPLAcopies pluspossibleoriginals',M.MOLECULAR,state=mix('indexed'))
+ reporter_model = indexed_reporter(
+     index_input.chemical_state,
+     Construct(i5.state.strands['i5'].segs, name='SmartPLA_P5_S5XX example'),
+     Construct(i7.state.strands['i7'].segs, name='SmartPLA_P7_N701 example'),
+ )
+ unpaired = tuple(part.name + "'" for part in reporter_model if part.is_role_token())
+ indexed_view = Scene.duplex(reporter_model.segments, unpaired=unpaired,
+                             label='INFERRED — representative indexed reporter')
+ indexed_view.strand('carryover', [role('possible original strands and oligo carryover')])
+ indexed_view.blank('carryover')
+ indexed=g.product('indexed','Indexed PLA products and possible original strands',
+                   M.MOLECULAR,state=indexed_view,chemical_state=reporter_model,inferred=True)
  index_readymix = g.input('index_readymix', 'Fresh KAPA HiFi HotStart ReadyMix for index PCR',
                           M.MOLECULAR, source=index_source)
  index_pol = g.product('index_polymerase', 'Polymerase contribution in that ReadyMix', M.CATALYST)
@@ -259,12 +315,23 @@ def protocol_graph():
          K.GENERIC, ((index_readymix,I.TEMPLATE),), (index_pol,index_other),
          changes_molecule=False, source=index_source)
  g.declare_reviewed_scope(('index_readymix','index_mix_inventory'), index_source)
- g.react('index_pcr','2µlpreampinput;12cycles67°C indexedPCR',K.PCR,((index_input,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(index_pol,I.CATALYST),(index_other,I.STRUCTURAL)),(indexed,),geometry=PCRGeometry.unavailable(index_input.state,reason='Recovered preamplification molecules enter a fresh indexing reaction. The native occupied primer pair remains open.'))
+ g.react('index_pcr','INFERRED — indexing PCR adds the outer primer arms and well indexes',K.PCR,
+         ((index_input,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(index_pol,I.CATALYST),
+          (index_other,I.STRUCTURAL)),(indexed,),geometry=PCRGeometry.unavailable(
+              index_input.state,reason='The two supported local contacts yield the representative '
+              'N701 library. The actual well’s i5 order and entire occupied pair remain open.'))
  indexed=clean('indexed_cleanup','1.8×AMPureindexedcleanup',indexed)
- pool=inp('other_indexed_wells','independentotherwellsnormalizedequimolar',M.MOLECULAR,mix('indexed'))
- library=g.product('library','physicalequimolarpooledplatePLAlibrary',M.LIBRARY,state=mix('pooled'))
+ other_well_view = oligo_state('other wells', [role('other wells with separate indexed reporter libraries')])
+ pool=inp('other_indexed_wells','Other normalized and indexed well libraries',M.MOLECULAR,other_well_view)
+ pooled_view = deepcopy(indexed.state)
+ pooled_view.strand('other wells', other_well_view.strands['other wells'].segs)
+ pooled_view.blank('other wells')
+ library=g.product('library','Pooled plate PLA library',M.LIBRARY,state=pooled_view,
+                   chemical_state=indexed.chemical_state,inferred=True)
  g.react('pool','Normalizeandpoolequimolarwelllibraries',K.POOL,((indexed,I.TEMPLATE),(pool,I.TEMPLATE)),(library,),changes_molecule=False)
- g.sequence(library,SequencingPlan(read_lengths={'Read 1':75,'Index 1 (i7)':8,'Index 2 (i5)':8},acquired_roles=('Read 1','Index 1 (i7)','Index 2 (i5)'),limitation=SEQUENCING_ENDING+' Fullnativeendassembly/customprimerlandings bounded.'))
+ g.sequence(library,SequencingPlan(library=library.chemical_state,primers=READ_PRIMERS,
+                                   read_lengths=READ_LENGTHS,acquired_roles=tuple(READ_LENGTHS),
+                                   read_uses=READ_USES,limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('aliquot_rule','conjugation_conditions','cell','antibodies','probe_a','probe_b','conjugate','binding_conditions','bind','binding_washes_selection','binding_washes','connector','hybridize','ligase','ligate','post_ligation_selection','post_ligation','sort','sort_lyse','allocate','u_fwd','dtgt','kapa','preamp_first_extension','preamp_denaturation','preamp_denature','preamp_selected_strand','preamp_second_extension','preamp_founder','preamp_pcr','preamp_cleanup_selection','preamp_cleanup','index_i5','index_i7','index_pcr','indexed_cleanup_selection','indexed_cleanup','other_indexed_wells','pool','library')
