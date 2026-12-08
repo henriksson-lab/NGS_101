@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from copy import deepcopy
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import MolecularState, Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from pcr import PCRGeometry, PrimerExtension
@@ -275,10 +275,16 @@ def graph_for_control(control='reduced', *, spike_reference=False):
                           'The indexed 5′ region and native 2020 preparation remain unresolved.',
                           state=reference_duplex))
     matched_run = control == 'reduced' and not spike_reference
+    deposit = DepositedReadLayout(
+        'SRR9966659', (('Read 1', 37), ('Read 2', 37)),
+        'https://www.ebi.ac.uk/ena/browser/api/xml/SRR9966659',
+    ) if matched_run else None
     archive = (
         'GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate '
         'on NextSeq 500. The sample title and characteristics identify HeLa, while the treatment '
-        'field also carries a different cell-line protocol. This metadata supports the platform only. '
+        'field also carries a different cell-line protocol. The matching ENA run descriptor '
+        'reports two 37-base application reads. Instrument cycles and study primer sites '
+        'remain open. '
         if matched_run else ''
     )
     comparisons = (
@@ -292,7 +298,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     sequencing_source = 'Associated manuscript PMC8130014, ac4C-seq library Methods line 228'
     if matched_run:
         instrument = 'Illumina NextSeq 500 for the matched HeLa reduction replicate'
-        sequencing_source += '; GEO GSM4034818 and SRA SRX6714147 accession metadata'
+        sequencing_source += '; GEO GSM4034818, SRX6714147 and ENA SRR9966659 read descriptor'
     else:
         instrument = 'Illumina NextSeq 500 or NovaSeq 6000, replicate assignment open'
     platform = g.input('sequencing_platform', instrument, K.CONDITION, source=sequencing_source)
@@ -304,6 +310,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     g.declare_reviewed_scope((platform.id, 'submit_library', submission.id), sequencing_source)
     g.sequence(submission, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(deposit,) if deposit else (),
         read_uses={'Read 1': 'Map the pair in strand-specific mode for transcript assignment',
                    'Read 2': 'Map the pair in strand-specific mode for transcript assignment'},
         limitation=archive + comparisons + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
@@ -320,7 +327,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         'description separates the chosen HeLa total-RNA experiment from the later poly(A)-enriched '
         'HeLa set and HEK-293T experiments. Engreitz Table S5 and the later ac4C-seq protocol '
         'identify their own oligos. Exact selected workup, native adapter and primer assignments, '
-        'occupied contacts and sample-specific acquisition remain open.'))
+        'occupied contacts and sample-specific instrument cycle masks remain open.'))
     return g
 
 def protocol_graph():return graph_for_control()
@@ -388,6 +395,8 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         '<p>Paired reads map the RNA fragment. After chemical reduction, a selected '
         'ac4C copying outcome gives a C-to-T call in RNA-reference orientation.</p>',
+        '<p>The matched HeLa archive records two 37-base reads. '
+        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR9966659">SRR9966659</a></p>',
         unresolved_read_content_table(
             acquisition.library, acquisition.limitation, acquisition.read_lengths,
             acquisition.acquired_roles, declared_only=True, read_uses=acquisition.read_uses),

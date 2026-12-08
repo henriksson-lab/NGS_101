@@ -147,3 +147,12 @@ The 2020 cDNA termini and occupied sites remain open.
 The analytical preview now shows the amplified cDNA entering the paired Illumina acquisition described in the associated manuscript. Individual read lengths and exact primer landing remain unresolved, as does applicability of the later-protocol library reference to the original study.
 
 The selected HeLa library path models the reported 9–12 cycles as a PCR condition. The PCR mixture includes independent original ligated cDNA and other reaction components, while the submission view shows the selected amplified duplex. The associated manuscript does not specify a sample-specific cycle count, clean-up outcome, or exact native PCR oligo orders.
+
+The ENA descriptor for the selected HeLa total-RNA reduction replicate
+(SRR9966659, alias GSM4034818_r1, SRX6714147) records a 74-base spot with
+forward and reverse application reads starting at coordinates 1 and 38.
+Those fields specify two deposited 37-base reads for this run. The
+author manuscript's study-wide 25–55-base range remains distinct from
+these spans, and the descriptor leaves the instrument cycle mask and
+native primer assignments open. No reads were sampled.
+[ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR9966659)

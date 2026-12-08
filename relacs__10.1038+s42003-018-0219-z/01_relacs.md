@@ -204,3 +204,13 @@ traditional ChIP-seq preparation. The matched sample record leaves the actual
 loading document and conditions open. The compact view follows the graph
 through USER opening and PCR. The full view carries the indexed product into
 library pooling before denaturation. [GEO GSM3019929](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3019929)
+
+The MPI-IE Institute Report 2016–2018, p. 93, lists HiSeq 3000 among the
+facility's platforms and describes RELACS separately in the same section.
+This corroborates facility access to the platform named in the paper. It
+does not identify the loading guide for GSM3019929, which the archive
+reports as HiSeq 2000. Illumina's 15050107 v03 candidate is still unread
+after unsuccessful retrieval attempts at the support and assets URLs.
+The production model includes denaturation after pooling, so the exact
+delegated conditions remain an open source obligation for this route.
+[MPI-IE report, p. 93](https://www.ie-freiburg.mpg.de/5131836/ir2016-2018_web.pdf#page=93) · [Illumina v03 candidate](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseqkits/hiseq-ga-denaturing-diluting-libraries-reference-guide-15050107-03.pdf)

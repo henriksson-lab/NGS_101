@@ -104,6 +104,10 @@ def add_rna_adapter(graph, template, key, label, reagent, *, incoming, adapter, 
 
 ORIGINAL_SOURCE = ("Honda et al. PNAS 2015, cP-RNA-Seq Materials and Methods, "
                    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/")
+HISTORICAL_GUIDE = (
+    'Illumina TruSeq Small RNA Sample Preparation Guide, 15004197 Rev. F (February 2014), '
+    'pp. 11–17 and 31–34; exact study revision unresolved'
+)
 
 
 def original_preparation_graph():
@@ -162,8 +166,14 @@ def original_preparation_graph():
                                K.ADAPTER, source=ORIGINAL_SOURCE)
     five_ligase = graph.input('original_5_ligation_stock', 'Historical 5′ adapter ligation reagent',
                               K.CATALYST, source=ORIGINAL_SOURCE)
+    five_region = role('5′ adapter region; order unassigned')
+    both_view = Scene()
+    both_view.strand('selected doubly adapted RNA', [five_region, rna_region, adapter_region],
+                     label='INFERRED — regional adapter-bearing kit product')
+    both_view.junction('selected doubly adapted RNA', rna_region.name, adapter_region.name,
+                       'Conditional RNA–RA3 junction retained')
     doubly_tagged = graph.product('original_both_adapted', 'Directional adapter-ligated RNA for cDNA synthesis',
-                                  K.MOLECULAR, state=adapted.state, inferred=True)
+                                  K.MOLECULAR, state=both_view, inferred=True)
     graph.react('original_5_ligation', 'Attach the second directional adapter in the named kit',
                 S.LIGATION, ((adapted,R.TEMPLATE),(five_adapter,R.STRUCTURAL),
                              (five_ligase,R.CATALYST)),(doubly_tagged,),
@@ -180,6 +190,21 @@ def original_preparation_graph():
     graph.react('original_rt', 'Generate cDNA from the directionally adapted RNA',
                 S.REVERSE_TRANSCRIPTION, ((doubly_tagged,R.TEMPLATE),(rt_primer,R.STRUCTURAL),(rt,R.CATALYST)),
                 (original_cdna,), source=ORIGINAL_SOURCE)
+    primer_arm = Segment('RTP 3′ arm', revcomp(adapter_region.top), inferred=True)
+    extra_base = Segment('RTP 5′ base beyond RA3', 'G', inferred=True)
+    contact = Scene()
+    contact.strand('adapter-bearing RNA', both_view.strands['selected doubly adapted RNA'].segs,
+                   label='Representative adapter-bearing RNA')
+    contact.anneal('reference RTP', [extra_base, primer_arm], to='adapter-bearing RNA',
+                   pair=(primer_arm.name, adapter_region.name),
+                   label='Vendor RTP reference', unpaired=(extra_base.name,))
+    graph.annotate(DetailView(
+        'original_rt', 'INFERRED — TruSeq kit RTP contact on the reported RA3 interval',
+        'The contemporary Rev. F guide places RTP after both adapter joins. The vendor '
+        'RTP order complements the reported RA3 interval through its 3′ arm. '
+        'The specific 2015 stock and occupied contact remain open.',
+        state=contact,
+    ))
     forward = graph.input('original_pcr_forward','Historical kit PCR forward primer',K.OLIGO,source=ORIGINAL_SOURCE)
     reverse = graph.input('original_pcr_reverse','Historical kit PCR reverse primer',K.OLIGO,source=ORIGINAL_SOURCE)
     polymerase = graph.input('original_pcr_polymerase','Historical kit PCR polymerase',K.CATALYST,source=ORIGINAL_SOURCE)
@@ -230,6 +255,9 @@ def render_page():
         info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
              'The original preparation diagram uses the procedural Methods window.'),
         workflow_panel(workflow_from_protocol_graph(original, "original_sequencing_library")),
+        '<details><summary>Historical kit primer comparison</summary>',
+        info(HISTORICAL_GUIDE),
+        render_annotations(original, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '<details><summary>2016 detailed procedure</summary>',
         info("The 2015 study prints a 3′ adapter trimming interval matching the vendor RA3 body. "
              "The RA5 sequence and primer contacts shown here are inferred for the 2016 procedure."),
@@ -469,7 +497,7 @@ def protocol_graph():
         'Table S6 to mature-tRNA qRT-PCR. Figure 5B independently reports the size of the '
         'native amplified cDNA. The 2016 procedure supplies a separate reference preview. '
         'The cited BT-474 deposit SRR2064659 matches the original library. Analysis of '
-        'its bases awaits review of the original appendix and historic kit preparation. '
+        'its bases awaits review of the original appendix and confirmation of the kit reference. '
         'Study-specific indexed primer, occupied contacts and run mask remain open.'))
     return g
 

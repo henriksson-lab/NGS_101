@@ -100,3 +100,20 @@ sequencing primer and its contact in the native sample remain open.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3107705/)
 [Exact GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM623641)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP004445)
+
+## Chemical tag retention through enrichment and library preparation
+
+The mouse cerebellum graph now draws one representative 5hmC-bearing
+cytosine with unknown genomic flanks. Its chemical marker follows the
+same nucleotide through azido-glucosylation, attachment of the biotin
+conjugate, and affinity recovery. The retained original strand carries
+the marker through end preparation and adapter ligation. The copied
+library products carry sequence from the selected fragment. The covalent
+tag remains on the original parental DNA. The chosen site is schematic
+and its native sequence context, strand assignment and occupancy remain
+open. [Published Fig. 1 and Online Methods mirror](https://www.researchgate.net/publication/49676836_Selective_chemical_labeling_reveals_the_genome-wide_distribution_of_5-hydroxymethylcytosine)
+
+The selected acquisition reports enrichment at genomic fragments. The
+study gives a 150–300 bp interval after ligation, while details of the
+study-specific gel recovery, exact historical adapter and primer
+identities and the avidin-kit revision remain open.

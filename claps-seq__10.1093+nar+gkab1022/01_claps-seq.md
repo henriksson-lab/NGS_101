@@ -41,11 +41,14 @@ CLAPS-seq labels genomic8-oxoG (OG) with an amine-biotin reagent and uses captur
 ## Remaining scope
 
 The named kit options differ: E7335L has a universal primer and an
-indexed primer, and E7600S has both i5 and i7 primers. The E7335
-universal primer's terminal region is complementary to AD2T. The graph
-checks that local match on a reference conditional on E7335L use and
-AD2T retention. The available manuals describe kit families. The
-study's choice, lot, index members and occupied sites remain open.
+indexed primer, and E7600S has both i5 and i7 primers. The terminal region
+printed for the E7335 universal primer is also present at the E7600 i5
+primers’ 3′ end. Both manuals show a phosphorothioate bond before the
+terminal T. The model uses the shared sequence to infer the local Ad2T
+contact for either kit and leaves the kit-specific 5′ primer region
+unassigned. The complete E7335 first-copy model remains conditional.
+The available 2024 manuals describe the same catalogue families. The
+study's historical choice, lot, index members and occupied sites remain open.
 [NEB E7335 manual, v8.0_6/24, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
 [NEB E7600 manual, v6.0_6/24, §1.1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)
 

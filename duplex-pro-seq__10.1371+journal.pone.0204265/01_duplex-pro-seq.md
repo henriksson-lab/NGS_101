@@ -2,7 +2,7 @@
 
 Duplex Proximity Sequencing (Pro-Seq): A method to improve DNA sequencing accuracy without the cost of molecular barcoding redundancy. PLoS ONE (2018), [doi:10.1371/journal.pone.0204265](https://doi.org/10.1371/journal.pone.0204265).
 
-Source scope: 🟢 published main PMC6168144, Results70–99, Methods194–226 and S2Fig caption284–286. S1 workbook header/table coordinates and S2/S3 workbook headers were administratively inspected, totaling FOUR originals including main. This exceeded the three-original investigation cap; investigation stopped, and this is not a successful strict capped pass. Mandatory scraper reviewed (6 candidates in main PDF/XML). S2 architecture TIFF retrieval was gated; its original was not inspected. No complete source or absence audit.
+Source scope: 🟢 published main PMC6168144, Results70–99, Methods194–226 and S2Fig caption284–286. An earlier pass inspected the S1/S2/S3 workbook headers and stopped when it exceeded the three-original cap. The current bounded pass reread the main article and inspected the recovered S2 TIFF. The mandatory scraper was rerun on the source bundle. No complete source or absence audit.
 
 🟢 DNA Pro-Seq is separate from RNA precision-run-on PRO-seq. The selected route partitions non-denatured dsDNA so both original senses can remain together. Multiplex gene-specific PCR and5′PEG-linked universal primers generate physically linked copies that seed one optical cluster. The target is mixed-cluster signal redundancy, not a tandem DNA concatemer or a barcode-family computational collapse. The paper says only about50% of two-linker complexes represent both senses; duplex classification uses custom index evidence after sequencing. No universal two-original-strand guarantee is modeled. The manuscript's whole-genome PEG-loop/strand-displacing single-extension scheme is a distinct, unmodeled route.
 
@@ -20,13 +20,13 @@ CAAGCAGAAGACGGCATACGAGAT GCGACGGTTAGACGAACGGTACG
 3'-AGTCAACGTCGTCTTCTTCCACATCTAGAGCCACCAGCGGCATAGTAA-5'/Sp9/5'-AATGATACGGCGACCACCGAGATCTACACTCCCTCCTATCATGGACAC-3'
 ```
 
-The first arm must be reversed, not reverse-complemented, when expressing both arms5′→3′. The PEG connection is not a nucleotide/phosphodiester join. Exact gene-specific and custom sequencing primer inventories are unassembled; the source S2 original remains relevant.
+The first printed arm runs 3′→5′. Reverse its printed order to express both arms 5′→3′. A shared Sp9 PEG attaches at both 5′ ends. Exact gene-specific and custom sequencing primer inventories remain unassembled. The recovered S2 figure is discussed below.
 
 🟢 PCR98°C30s;38cycles98°C10s/60°C30s/72°C30s,1°C/s ramp,4°Chold. Emulsions are broken with62.5µl destabilizer;0.8:1AMPure elutes20µl. T7exonuclease6.7U+RecJf41.7U in50µlNEBuffer4 digests unlinked DNA37°C1h/70°C20min.1.6:1AMPure elutes25µl. Cleavage is not physical removal until this cleanup, and neither digestion nor purification is assumed perfect. Standard amplicon controls use unlinked primers and omit digestion; they are not the selected route.
 
 🟢 KAPALibraryQuantKit QC precedes loading:18µllibrary+2µl1NNaOH5minRT/ice,5%denaturedPhiX,2µl1NHCl,HT1to600µl/5.5pM. MiSeq acquisition uses overlappingR1/R2 lengths selected per amplicon. CustomR1 is a1:1 index1/index2primer mix plus standardR1; each index read uses its custom primer plus standardR1; customR2 is3.5µl100µM inwell14. Index2 is sequenced before turnaround and dark cycles omitted by XMLchanges. Intensity files, non-pass-filter clusters and indexFASTQs are retained. Doubly-seeded checks and mixed-base masking are computational, not physical library selection.
 
-Open: S2TIFF, exact whole linked-complex architecture, target/read-primer identities, predecessor/vendor originals and whole-genome route. No absence claims, whole review or source-qualified parent relation established in this bounded pass.
+Open: exact target-specific sequence, loaded read-primer identities, predecessor/vendor originals and whole-genome route. No absence claim or complete review.
 
 ## Physical droplet transitions
 
@@ -51,13 +51,19 @@ and two-arm duplex geometry remain open.
 
 ### Target amplicon contacts for the linked universal primer
 
-The targeted-library Methods prints the two PEG-linked arms, and the
-S2 figure caption assigns different linking sequences to the two target
-forward primers. The graph records the two forward primers separately.
-Its conditional contact view pairs each full distal 3′ tail to a
-candidate target-amplicon linking site, leaving the 5′ P5 regions
-unpaired. The native contact lengths, target-specific oligo orders and
-custom sequencing primer sites still require original evidence. The
-publisher's S2 caption is accessible, and its TIFF attachment remained
-inaccessible in this pass.
-[Published Methods and S2 figure caption](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0204265#sec018)
+The published S2 TIFF was recovered from the official PMC Cloud bucket
+and inspected directly. Its final product shows two parallel DNA copies
+linked by one PEG bridge at their 5′ ends. The 5′ P5 and distinct linking
+regions precede the target. Each distal end contains the copied
+universal-reverse interval, modeled as the reverse complement of the
+printed primer. S2 brackets custom Index 1 and Index 2 at their
+respective linking regions and Read 2 in the shared distal region.
+Exact target and loaded sequencing oligo sequences remain open.
+[Published S2 figure](https://doi.org/10.1371/journal.pone.0204265.s005) ·
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168144/)
+
+The conditional contact view pairs each universal linked primer's 3′
+tail to a candidate target-amplicon linking site. The SNV analysis
+retains clusters with both expected index signals before masking mixed
+bases. The two index signals establish detection of the two assigned
+linking sequence types.

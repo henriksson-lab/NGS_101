@@ -4,7 +4,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import TRUSEQ_P5_FULL
 from page import head, info
@@ -12,9 +13,6 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_model import role
-
-def scene(label):
-    sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
 
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,reagent_kind=K.CONDITION,reagent_role=R.CONDITION,additional=()):
     stock=g.input(key+'_stock',reagent,reagent_kind)
@@ -55,6 +53,21 @@ PCR_OLIGO_REFERENCE = (
     "1000537 and 1000538; Illumina 1000000002694 v00 p. 29."
 )
 LEGACY_PCR_2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
+TAG_SITE = "Representative native 5hmC site"
+
+
+def selected_fragment(stage):
+    view = Scene.duplex([
+        Segment("Unknown left genomic flank", "N" * 11, placeholder=True),
+        Segment(TAG_SITE, "C", inferred=True),
+        Segment("Unknown right genomic flank", "N" * 12, placeholder=True),
+    ], label="Representative mouse genomic duplex")
+    view.mark("top", TAG_SITE, stage)
+    view.note("top", "The mark tracks one selected chemical site. Its genomic position and occupancy are unassigned.")
+    view.strand("other molecules", [role("Other genomic DNA fragments and stage-specific carryover")],
+                label="Independent co-present species")
+    return view
+
 
 def historical_primer_contact():
     # PMC3686501 Table 1, single-end phosphorylated adapter and SE_PCR2.1.
@@ -71,14 +84,25 @@ def historical_primer_contact():
 
 def protocol_graph():
     g=ProtocolGraph('hmC-Seal',authority=SOURCE,representation='published_instance')
-    x=g.input('genomic','Source mousecerebellum genomicDNA; genomic5hmC positions/occupancyunassigned',K.MOLECULAR,primary=True)
-    x=op(g,'sonicate',x,'Source sonication~100–500bp',S.FRAGMENTATION)
+    labeling_source = "Song et al., published Figure 1b and Results, genomic DNA from mouse cerebellum"
+    x=g.input('genomic','Source mousecerebellum genomicDNA; genomic5hmC positions/occupancyunassigned',K.MOLECULAR,primary=True,
+              state=selected_fragment('Native 5hmC'))
+    sonication_source = "Published Online Methods, Preparation of genomic DNA"
+    x=op(g,'sonicate',x,'Sonicate genomic DNA to the source fragment range',S.FRAGMENTATION,
+         reagent='Misonix 3000 or Bioruptor UCD-200 sonication; selected sample instrument unassigned',
+         product='Source genomic DNA fragments, approximately 100–500 bp',state=x.state)
+    g.declare_reviewed_scope(('sonicate_stock', 'sonicate'), sonication_source)
     donor=g.input('udp_azidoglucose','Actual source UDP-6-N3-Glu molecular glycosyl donor; genomic concentration and transferred fraction unassembled',K.MOLECULAR)
-    x=op(g,'glyco',x,'Source betaGT transfers6azidoglucose fromUDP6N3Glu',S.CHEMICAL_CONVERSION,reagent='Actual T4 beta-glucosyltransferase catalyst; genomic dose and packaging unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST,additional=((donor,R.STRUCTURAL),),product='SelectedN3-glucosyl5hmCDNA and otherDNA/enzyme/cofactor remnants; no genomicCsubstitution; exactgenomicconditionsunreviewed')
+    x=op(g,'glyco',x,'Source betaGT transfers6azidoglucose fromUDP6N3Glu',S.CHEMICAL_CONVERSION,
+         reagent='Actual T4 beta-glucosyltransferase catalyst; genomic dose and packaging unassembled',
+         reagent_kind=K.CATALYST,reagent_role=R.CATALYST,additional=((donor,R.STRUCTURAL),),
+         product='Selected azido-glucosyl-5hmC duplex and other co-present DNA, enzyme and cofactor material',
+         state=selected_fragment('Azido-glucosylated 5hmC'))
     click_environment=g.input('click_environment','Source copper-free click environment; genomic reaction conditions unassembled',K.CONDITION)
-    tagged = scene("Selected genomic DNA with a covalent 5hmC-derived biotin tag")
-    tagged.note("preparation", "Native tag position and occupancy are unassigned.")
+    tagged = selected_fragment('Covalent biotin conjugate on the 5hmC-derived site')
     x=op(g,'click',x,'Source cyclooctynebiotin compound1 copperfreeclick',S.CHEMICAL_CONVERSION,state=tagged,reagent='Actual source cyclooctyne-biotin compound1 molecular reactant; genomic dose and packaging unassembled',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,additional=((click_environment,R.CONDITION),),product='Selectedbiotin-N3-5gmCDNA plus unreactedDNA/freecompound1/enzyme/reagent mixture; no disulfide tag inferred from laterSMRTmethod')
+    g.declare_reviewed_scope(('genomic', donor.id, 'glyco_stock', 'glyco',
+                              'click_stock', click_environment.id, 'click'), labeling_source)
     capture_guide = ('Pierce Monomeric Avidin Kit 20227, MAN0011221 Rev. B, '
                      'pp. 1–2, kit-family reference; study revision open')
     for pass_number in (1, 2):
@@ -129,19 +153,21 @@ def protocol_graph():
     g.declare_reviewed_scope(("concentrate_eluate_condition", "concentrate_eluate",
                               "purify_eluate_condition", "purify_eluate", "allocate_library"),
                              SEQUENCING_METHOD)
-    insert = Segment("Biotin-tagged original genomic insert", "N" * 24, placeholder=True)
+    insert = tuple(selected.state.strands["top"].segs)
     tag_scope = "Covalent 5hmC-derived tag retained on the original DNA. Genomic position and strand are unassigned."
     blunt = Scene()
-    blunt.strand("fragment", [insert], mod5="p")
-    complement = Segment("Opposite genomic strand", "n" * 24, placeholder=True)
-    blunt.anneal("complement", [complement], to="fragment",
-                 pair=(complement.name, insert.name), mod5="p")
+    blunt.strand("fragment", insert, mod5="p")
+    complement = complement_segments(insert)
+    blunt.anneal("complement", complement, to="fragment",
+                 pair=(complement[-1].name, insert[0].name), mod5="p")
+    blunt.mark("fragment", TAG_SITE, "Biotin tag retained on selected cytosine")
     blunt.note("fragment", tag_scope)
     x = op(g, "prepare_ends", selected, "INFERRED — repair DNA to phosphorylated blunt ends",
            S.END_REPAIR, reagent="T4 DNA polymerase, Klenow DNA polymerase and T4 PNK",
            reagent_kind=K.CATALYST, reagent_role=R.CATALYST, state=blunt)
     x = cleanup(g, "repair_cleanup", x, "INFERRED — recover end-repaired DNA by QIAquick")
-    tailed = dA_tailed_scene(repair_and_dA_tail(Construct([insert]), inferred=True))
+    tailed = dA_tailed_scene(repair_and_dA_tail(Construct(insert), inferred=True))
+    tailed.mark("top", TAG_SITE, "Biotin tag retained on selected cytosine")
     tailed.note("top", tag_scope)
     datp = g.input("tail_datp", "dATP for the A-tailing reaction", K.MOLECULAR, source=GUIDE)
     x = op(g, "a_tail", x, "INFERRED — add opposing 3′ dA overhangs",
@@ -158,20 +184,21 @@ def protocol_graph():
     adapter = g.input("library_adapter", "Illumina ChIP DNA adapter mix", K.ADAPTER,
                       state=ligation_geometry.scenes[0], inferred=True, source=GUIDE)
     ligase = g.input("library_ligase", "DNA ligase", K.CATALYST)
-    insert_end, junction_base = x.state.strands["top"].segs
+    *insert_regions, junction_base = x.state.strands["top"].segs
     adapter_arm = role("Illumina ChIP adapter arm, sequence unassigned", inferred=True)
     product_view = Scene()
-    product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
+    product_view.strand("ligated", [*insert_regions, junction_base, adapter_arm],
                         label="INFERRED — selected genomic DNA-to-adapter strand")
     partner = x.state.strands["bottom"].segs
     product_view.anneal("retained genomic partner", partner, to="ligated",
-                        pair=(partner[0].name, insert_end.name),
+                        pair=(partner[0].name, insert_regions[-1].name),
                         unpaired=(partner[-1].name,),
                         label="INFERRED — opposite genomic strand at the local junction")
     product_view.overhang("retained genomic partner", partner[-1].name,
                           polarity="3-prime", owner="substrate",
                           text="Opposite genomic 3′ dA in this one-junction view")
     product_view.note("ligated", tag_scope)
+    product_view.mark("ligated", TAG_SITE, "Original biotin-tagged cytosine")
     product_view.junction("ligated", junction_base.name, adapter_arm.name,
                           "Conditional genomic DNA-to-adapter junction")
     ligated = g.product("ligated_library", "Adapter-ligated genomic fragments", K.MOLECULAR,
@@ -194,7 +221,8 @@ def protocol_graph():
             changes_molecule=False, source=SEQUENCING_METHOD)
     g.discard(excluded, "Excluded by physical gel selection.")
     x = cleanup(g, "gel_select", band, "Recover ligation products from the selected gel interval")
-    g.declare_reviewed_scope((gel.id, "select_gel_band", "gel_select"), SEQUENCING_METHOD)
+    g.declare_reviewed_scope((gel.id, "select_gel_band", "gel_select_condition", "gel_select"),
+                             SEQUENCING_METHOD)
     forward = g.input("library_forward", "PCR Primer 1.1 (1000537), guide reference", K.OLIGO,
                       state=Construct([Segment("Genomic DNA PCR primer 1.1", TRUSEQ_P5_FULL,
                                                inferred=True)]),
@@ -219,6 +247,7 @@ def protocol_graph():
     pcr_mixture.strand("retained original template",
                        x.state.strands["ligated"].segs,
                        label="Original affinity-enriched template in the PCR reaction")
+    pcr_mixture.mark("retained original template", TAG_SITE, "Tag remains only on the parental DNA")
     amplified = g.product("amplified_library", "PCR-amplified fragments and original templates",
                           K.MOLECULAR, state=pcr_mixture)
     g.react("amplify_library", "INFERRED — PCR amplify gel-selected fragments", S.PCR,
@@ -297,17 +326,37 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
+    states = graph.materials
+    library_rows = states['submitted_library'].state.rows()
+    route = Workflow(MolecularState('Fragmented mouse cerebellum genomic DNA',
+                                    tuple(states['sonicate_product'].state.rows())),
+                     track_graph=False)
+    route.react('Install azido-glucose at a selected 5hmC',
+                states['glyco_product'].state.rows(), name='Azide-tagged 5hmC site')
+    route.react('Add the biotin affinity tag by copper-free click chemistry',
+                states['click_product'].state.rows(), name='Biotin-tagged original fragment')
+    route.react('Enrich and recover biotin-tagged fragments',
+                states['library_input'].state.rows(), name='Tagged genomic DNA for library preparation',
+                note='The two avidin passes lead to a collected eluate. Free biotin elution is supported '
+                     'by the kit-family reference.')
+    route.react('Attach adapters, size-select and copy the enriched library',
+                library_rows, name='Conditional amplicon and possible tagged parental carryover',
+                note='The original affinity tag stays on the parental strand. Amplification copies '
+                     'the genomic sequence.')
     return "\n".join((
         head('hmC-Seal'), '<main class="wrap"><h1>hmC-Seal</h1>',
         '<p><a href="01_hmc_seal.html">Research notes</a></p>',
         info('Private preview of affinity-enriched mouse cerebellum DNA.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                                         'Sequence from an affinity-enriched genomic DNA fragment',
                                         'include'),), plan.limitation),
-        '<h2>Attach and copy the library adapters</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'amplified_library',
-                                                    stop_steps={'repair_cleanup'})),
+        panel(library_rows, cls='long', caption='Conditional library copy and separate original template class.'),
+        '<p>Mapped 38-base reads report the locations of enriched genomic fragments. '
+        'The affinity tag selects fragments that contain 5hmC. The exact modified base within '
+        'each mapped fragment remains unassigned.</p>',
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(route, cls='long'),
         info('The study prints Illumina guide 111257047 Rev. A. The title-matching '
              '11257047 Rev. A supplies the conditional end-preparation reference.'),
         '<details><summary>Full selected enrichment and sequencing preparation</summary>',
@@ -337,6 +386,14 @@ def selftest():
     c('Amplification uses post-ligation gel-selected DNA',g.steps['amplify_library'].inputs[0].material,'gel_select_kept')
     c('MinElute cleanup retains possible original-template carryover',
       'retained original template' in g.materials['pcr_cleanup_kept'].state.strands, True)
+    c('Library preparation retains the original representative cytosine',
+      tuple(next(part.top for part in g.materials[state].state.strands[strand].segs if part.name == TAG_SITE)
+            for state, strand in (('glyco_product', 'top'), ('click_product', 'top'),
+                                  ('ligated_library', 'ligated'), ('pcr_cleanup_kept', 'retained original template'))),
+      ('C', 'C', 'C', 'C'))
+    c('Representative chemical site is confined to the parental template in PCR',
+      any(part.name == TAG_SITE for part in g.materials['amplified_library'].state.strands['top'].segs),
+      False)
     c('Exact kit-source boundaries remain explicit',any("'pending'" in p for p in g.publication_problems()),True)
     c('source-limited graph remains unpublishable',bool(protocol_graph().publication_problems()),True)
     c.report()

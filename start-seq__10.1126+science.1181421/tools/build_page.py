@@ -5,7 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -28,25 +28,30 @@ def render_page():
         'library reports the RNA 3′ end near paused polymerase. The displayed deposits use different '
         'sample conditions. Analysis trimmed each read to 26 bases. Acquired cycles, primers and '
         'index acquisition remain open.</p>',
-        read_spec_table(chem.READ_SPECS),
         panel(duplex_rows(five, label='library',
                           unpaired=tuple(segment.name + "'" for segment in five
                                          if segment.is_role_token())), cls='long',
               caption="5′-end library from untreated Drosophila cells (GSM463298). "
                       "The standard 5′ linker body is inferred."),
+        AnnotationSlot.SEQUENCING,
+        '<h2>From cap-enriched RNA to the 5′-end library</h2>',
+        '<p>The 3′ linker is added before '
+        'decapping and 5′ linker ligation. The standard branch also has reference PAGE recovery.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("five_library", "five_cap_enriched"),)),
+        '<details><summary>Independent 3′-end library for the pausing readout</summary>',
         panel(duplex_rows(three, label='library',
                           unpaired=tuple(segment.name + "'" for segment in three
                                          if segment.is_role_token())), cls='long',
               caption="3′-end library from LacZ-depleted Drosophila cells (GSM463301). "
                       "The custom linker and primer roles are retained with their sequences open."),
-        AnnotationSlot.SEQUENCING,
-        '<h2>Retained molecular routes</h2>',
-        '<p>Each route starts from its own cap-enriched short RNA. The 3′ linker is added before '
-        'decapping and 5′ linker ligation. The standard branch also has reference PAGE recovery.</p>',
-        protocol_graph_panels(
-            graph, collapse_precursors=True,
-            first_view=(("five_library", "five_cap_enriched"),
-                        ("three_library", "three_cap_enriched"))),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "three_library", stop_steps={"three_digest_uncapped"}), cls="long"),
+        '</details>',
+        '<details><summary>Read lengths and processing for both preparations</summary>',
+        read_spec_table(chem.READ_SPECS),
+        '</details>',
         '<details><summary>Historical kit evidence and separate primer contacts</summary>',
         f'<p>{chem.SOURCE}</p>',
         f'<p>{chem.CAVEAT}</p>',

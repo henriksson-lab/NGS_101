@@ -24,23 +24,25 @@ def render_page():
         '<p>Map native transcription starts from capped Drosophila run-on RNA. '
         '<a href="https://doi.org/10.1126/science.1229386">Kwak et al. (2013)</a>.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The mapped 5′ boundary of the read reports the RNA initiation coordinate. '
-        'The original PRO-cap supplement analyzes reads in the sequenced orientation. '
-        'Genome Analyzer 2 and HiSeq 2000 are named. Acquired cycles, loaded primer '
-        'sites and index acquisition remain open.</p>',
-        read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
+        '<p><strong>Read 1</strong> reports the RNA initiation coordinate at its mapped '
+        '5′ boundary. PRO-cap analyzes the read in its sequenced orientation. '
+        'Acquired cycles, loaded primers and index acquisition remain open.</p>',
         panel(duplex_rows(library, label="library", unpaired=unpaired),
               cls="long", caption=chem.FINAL_CAPTION),
         AnnotationSlot.SEQUENCING,
         '<p>The shared GEO record lists reverse complementation and fragmentation. '
         'The original PRO-cap-specific instructions govern the orientation and retained route shown here.</p>',
-        '<h2>Retained molecular route</h2>',
+        '<h2>From capped run-on RNA to the initiation library</h2>',
         '<p>The selected RNA already carries the 3′ adapter and the run-on affinity label. '
         'AP blocks uncapped ends before TAP exposes capped 5′ ends for ligation. '
         'The adapter-bearing RNA is copied and amplified.</p>',
         protocol_graph_panels(
             graph, collapse_precursors=True,
             first_view=(("library", "enriched_three_prime_ligated_rna"),)),
+        '<details><summary>Historical acquisition and read processing</summary>',
+        '<p>The defining study names Genome Analyzer 2 and HiSeq 2000.</p>',
+        read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
+        '</details>',
         '<details><summary>Historical kit candidates and separate later PRO-cap references</summary>',
         f'<p>{chem.SOURCE}</p>',
         f'<p>{chem.CAVEAT}</p>',

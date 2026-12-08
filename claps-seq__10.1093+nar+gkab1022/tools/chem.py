@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
@@ -281,8 +281,8 @@ def protocol_graph():
     first_copy = first_pcr_copy_reference(prod.state)
     copy = first_copy.strands['Conditional first copy']
     amplified_state = Scene.duplex(
-        [*copy.segs, Segment('Unassigned indexed library arm', 'X' * 8, placeholder=True)],
-        label='INFERRED — selected PCR class retaining both terminal intervals',
+        [*copy.segs, Segment('Unassigned indexed library arm', 'XXX...XXX', placeholder=True)],
+        label='INFERRED — conditional E7335 PCR class retaining both terminal intervals',
     )
     amplified_state.note('top', 'The same conditional copy carries the universal-primer arm '
                          'and the complement of the Extension Primer. The index member and '
@@ -290,12 +290,13 @@ def protocol_graph():
     pcr_source = 'Published CLAPS-seq Methods, PMC8643665 line 121'
     primer_stock = g.input('pcr_oligo_kit', 'One selected NEBNext multiplex oligo kit: E7335L or E7600S',
                            K.MOLECULAR, source=pcr_source)
-    universal_reference = Construct([
-        Segment('E7335 universal primer', NEBNEXT_UNIVERSAL_PRIMER, inferred=True),
-    ], name='Conditional E7335 universal primer')
+    shared_contact = Construct([
+        Segment('Kit-dependent 5′ primer region', 'XXX...XXX', placeholder=True),
+        Segment('Shared 3′ Ad2-contact region', TRUSEQ_READ1, inferred=True),
+    ], name='Inferred common Ad2-contact region')
     forward = g.product('pcr_forward', 'Forward primer from the selected kit',
-                        K.OLIGO, state=universal_reference, inferred=True,
-                        source='NEBNext E7335 v8.0_6/24 p. 5, conditional reference')
+                        K.OLIGO, state=shared_contact, inferred=True,
+                        source='Common reported interval: NEB E7335 v8.0 p. 5 and E7600 v6.0 p. 11.')
     reverse = g.product('pcr_reverse', 'Reverse primer from the selected kit', K.OLIGO)
     g.react('pcr_oligo_components', 'Identify the two oligo roles in the selected kit',
             S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
@@ -323,9 +324,10 @@ def protocol_graph():
         StrandPCRGeometry(
             prod.state,
             (PCRStrandContact('Ad2-tagged extension strand', forward.id,
-                              universal_reference, len(AD2T)),),
-            'INFERRED E7335 reference. The universal primer pairs with the retained AD2T '
-            'region. The selected kit, index and native occupied sites remain open.',
+                              shared_contact, len(AD2T)),),
+            'INFERRED — the E7335 universal and E7600 i5 reference primers share the '
+            'terminal contact with retained Ad2T. The selected historical kit, 5′ region, '
+            'index and native occupancy remain open.',
         ),
         product='Amplified production library; whole indexed products and read masks unassembled',
         state=amplified_state,
@@ -455,14 +457,28 @@ def render_page():
         head('CLAPS-seq'),
         '<main class="wrap"><h1>CLAPS-seq</h1>',
         '<p><a href="01_claps-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The mates map the copied genomic fragment. The strand-oriented alignment '
+        'boundary provides the candidate lesion position: the analysis tests one '
+        'base upstream for a reference guanine. The schematic follows the '
+        'complement released from the bead-bound, labelled template.</p>',
         read_spec_table(GENOMIC_READS, plan.limitation),
+        panel(graph.materials['pcr_product'].state.rows(), cls='long',
+              caption='INFERRED — conditional E7335 library region with the copied '
+                      'Extension Primer and the Ad2-derived primer arm. The selected '
+                      'historical kit and actual primer positions remain open.'),
         info('Private schematic of the genomic HeLa route. INFERRED — one extension stops before '
              'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
              'geometry remain open.'),
-        '<h2>From the recovered extension product to the CLAPS-seq library</h2>',
+        '<h2>From the selected stopped extension to the CLAPS-seq library</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'acquired_library', stop_steps={'release_split'})),
+            graph, 'extend_product', stop_steps={'extension_components'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'complement_release', stop_steps={'extension_wash_6'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'ligate2_product', stop_steps={'release_ethanol'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'pcr_product', stop_steps={'qc_split'})),
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         '</details>',

@@ -156,6 +156,22 @@ def rt_primer(direction):return 'CTAGCAGCCTGACATCTTGAGACTTG' if direction=='forw
 def reverse_pcr_primer():return Construct([Segment('P7',P7),Segment('i7','CGTGAT',feature=INDEX),Segment('fixed','GTGACTGGAGTT'+revcomp(TRUSEQ_SMALL_RNA_RA3))])
 
 
+def printed_rt_contacts():
+    """Longest exact primer 3′ matches in the explicitly printed adapter bases."""
+    adapters = {
+        direction: BlockedAdapter(direction).construct().top().lstrip('N') + 'C'
+        for direction in ('forward', 'reverse')
+    }
+    return {
+        (primer, adapter): max(
+            (size for size in range(1, len(rt_primer(primer)) + 1)
+             if revcomp(rt_primer(primer)[-size:]) in bases), default=0,
+        )
+        for primer in ('forward', 'reverse')
+        for adapter, bases in adapters.items()
+    }
+
+
 def cross_labelled_rt_contact():
     adapter = Segment('forward adapter including its terminal ddC',
                       TRUSEQ_SMALL_RNA_RA3 + 'C')
@@ -364,10 +380,17 @@ def graph_for_direction(direction='reverse'):
         printed_primers.strand(printed_direction, [
             Segment('Table 1 RT primer', rt_primer(printed_direction)),
         ], label=f'Printed {printed_direction} RT primer')
+    matches = printed_rt_contacts()
     g.annotate(DetailView(
         'rt', 'Published Table 1 RT orders',
-        'The table labels are preserved here. The occupied RT primer for each preparation '
-        'remains open.',
+        'Longest exact 3′ matches in the printed adapter bodies, including terminal ddC '
+        'and excluding the random positions. The forward-labelled primer matches '
+        f'{matches[("forward", "forward")]} bases of the forward adapter and '
+        f'{matches[("forward", "reverse")]} of the reverse adapter. '
+        'The reverse-labelled primer matches '
+        f'{matches[("reverse", "forward")]} bases of the forward adapter and '
+        f'{matches[("reverse", "reverse")]} of the reverse adapter. '
+        'The occupied RT primer for each preparation remains open.',
         state=printed_primers))
     g.annotate(DetailView(
         'rt', 'Table 1 RT primer aligns to the differently labelled adapter',

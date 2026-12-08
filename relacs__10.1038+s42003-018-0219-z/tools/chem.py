@@ -572,8 +572,10 @@ def protocol_graph():
         'to unnamed Illumina guidelines. The HiSeq 3000/4000 cluster guide 15066495 Rev. A '
         'and HiSeq 2000-compatible dilution guide 15050107 v06 describe distinct workflows. '
         'Matched GEO sample GSM3019929 names NEBNext Ultra II for the PCR finish '
-        'and specifies the HiSeq 2000 instrument. Its sample description leaves '
-        'the loading guide and conditions unassigned.'))
+        'and specifies HiSeq 2000, while the article reports HiSeq 3000. The '
+        '2016–2018 institutional report confirms HiSeq 3000 availability but '
+        'does not identify the workflow used for GSM3019929. Denaturation is '
+        'part of the modelled production route. Its delegated source remains open.'))
     return g
 
 def selftest():

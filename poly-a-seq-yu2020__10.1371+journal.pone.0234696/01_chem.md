@@ -172,3 +172,15 @@ assignment remain open. [Published Table S4](https://pmc-oa-opendata.s3.amazonaw
 ## Selected readout evidence
 
 The Results for the later paired acquisitions describe tail counts on end 1 and report the HiSeq X Ten and NovaSeq reads from the shared library set. The native Read 2 analytical role remains unassigned. The NextSeq workflow stays independent of that paired preparation. [Published Results and Fig. 6](https://doi.org/10.1371/journal.pone.0234696)
+
+The ENA descriptor for the selected NextSeq library SRR5314571
+(GSM2522818_r1) specifies a 301-base spot with one forward application
+read starting at coordinate 1. This is the deposited span for the
+matched HeLa sample. The paper describes 300-nt acquisition. The
+descriptor does not resolve the instrument cycle mask or the applied
+gel window. The separate HiSeq HeLa spike-in library SRR10058828
+(GSM4056968_r1) has a 300-base spot with application reads starting at
+1 and 151. This supports two deposited 150-base reads for that library.
+No reads were sampled.
+[NextSeq descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR5314571) ·
+[HiSeq X Ten descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR10058828)

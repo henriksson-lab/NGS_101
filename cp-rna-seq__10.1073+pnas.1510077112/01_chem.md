@@ -71,6 +71,18 @@ interval matches the TruSeq RA3 sequence used in the preview.
 
 ## Procedure coverage and the 2015 attachment
 
+The 2015 study delegates its directional adapter and cDNA steps to
+Illumina TruSeq Small RNA. The manufacturer's February 2014 guide
+(15004197 Rev. F, pp. 11–17, 31–34) places RTP after both adapter joins
+and identifies the index-specific RPI primer as part of amplification.
+The vendor oligo listing and the 2015 article’s reported trimming region
+support a folded conditional RTP–RA3 contact in the original human
+BT-474 route. The historical lot and exact study revision, occupied
+primers and index cycles remain open.
+[2015 publisher PDF](https://www.pnas.org/content/pnas/112/29/E3816.full.pdf) ·
+[Illumina Rev. F guide](https://www.utsouthwestern.edu/research/core-facilities/next-generation-sequencing/assets/truseq-small-rna-sample-prep-guide.pdf) ·
+[Illumina oligo listing](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
 The graph's source inventory now identifies the 2016 associated
 manuscript's Procedure steps 1–72 by stage. It records the gel
 purifications and three end-selection treatments separately from

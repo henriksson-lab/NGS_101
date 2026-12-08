@@ -8510,3 +8510,20 @@ Before restoration, check the exact remaining inventory and publication
 findings again. In pairSEQ, continue from the publisher’s DC1 supplement
 with Tables S1–S3 and the delegated extraction and loading originals.
 In FLAM-seq, continue from the cited pex-398/v1 original.
+
+### Checkpoint 14740 match archive read spans and recover figure originals
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-source-14740.tsv)
+records eight private reviews and two public readout revisions. The
+ac4C-seq and Poly(A)-seq run descriptors fix the deposited application
+spans for the identified samples, while instrument cycle masks and
+occupied sequencing sites remain separate questions. Keep this
+distinction when the methods give a range or a different length.
+
+Check the original attachment identity when the routine source download
+omits a figure. The Duplex Pro-Seq article JATS identifies S2 as a TIFF.
+The exact file was in the publisher archive through PMC Cloud and is now
+registered as a direct source. Inspect the panel and carry its unresolved
+contacts forward. Keep an instrument-loading dependency open when that
+step remains in the retained graph and the applicable historical
+instructions have yet to be verified, as in RELACS.

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -16,6 +16,15 @@ ACQUISITIONS = {
     'nextseq': ('NextSeq 500', {'Read 1': 300}),
     'hiseq': ('HiSeq X Ten', {'Read 1': 150, 'Read 2': 150}),
     'novaseq': ('NovaSeq 6000', {'Read 1': 250, 'Read 2': 250}),
+}
+DEPOSITED = {
+    'nextseq': DepositedReadLayout(
+        'SRR5314571', (('Read 1', 301),), 'https://www.ebi.ac.uk/ena/browser/api/xml/SRR5314571',
+    ),
+    'hiseq': DepositedReadLayout(
+        'SRR10058828', (('Read 1', 150), ('Read 2', 150)),
+        'https://www.ebi.ac.uk/ena/browser/api/xml/SRR10058828',
+    ),
 }
 
 def scene(name, text):
@@ -240,7 +249,7 @@ def protocol_graph_for(mode='nextseq'):
          reagent='Historical source RT component; enzyme and conditions unassigned',
          structural=(rt_primer,),state=first_cdna_scene(retained_rna=x.state),
          product='Representative first cDNA and RNA/reagent companions; physical RNA fate unassigned')
-    g.declare_reviewed_scope(('rt_primer', 'rt'), rt_source)
+    g.declare_reviewed_scope(('rt_primer', 'rt_reagent', 'rt'), rt_source)
     if mode=='nextseq':
         digestion_source = "Yu et al., Fig. 1A NextSeq path; " + SCRIPTSEQ_SOURCE
         degrader = g.input("rna_digest_reagent", "RNA-digesting contribution; study reagent unassigned",
@@ -407,14 +416,15 @@ def add_acquisition(g, stock, mode, *, library_id):
     g.react(load, 'Submit this preparation to ' + instrument, S.GENERIC,
             ((stock, R.TEMPLATE), (device, R.CONDITION)), (lib,), changes_molecule=False,
             source=sequencing_source)
-    g.declare_reviewed_scope((device.id, load), sequencing_source)
+    g.declare_reviewed_scope((device.id, load, lib.id), sequencing_source)
     archive = (
         ' GEO GSM2522818 identifies the matching HeLa NextSeq library as SRX2614223. '
-        'RunInfo lists SRR5314571 as single-end with a mean of 301 bases per spot. The Methods report '
-        '300 nt; the archive mean leaves the original cycle mask and per-sample gel window unassigned.'
+        'The SRR5314571 descriptor lists one 301-base application read. The Methods report '
+        '300 nt. The deposited length does not establish the instrument mask or the applied gel window.'
         if mode == 'nextseq' else
         ' The associated GSE84287 HiSeq X Ten runs SRR10058827 and SRR10058828 are paired '
-        'and average 300 deposited bases per spot for these spike-in libraries. '
+        'and average 300 deposited bases per spot for these spike-in libraries. The SRR10058828 '
+        'descriptor specifies two 150-base application reads. '
         'Published Table S4-A identifies HeLa_1 and HeLa_2 in this platform group. '
         'The Results report subsequent sequencing of these libraries on NovaSeq 6000.'
         if mode == 'hiseq' else
@@ -425,6 +435,7 @@ def add_acquisition(g, stock, mode, *, library_id):
     )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
+        deposited_reads=(DEPOSITED[mode],) if mode in DEPOSITED else (),
         read_uses={'Read 1': 'Trim poly(G) and adapters, then use pA-finder to identify '
                              'poly(A) regions and map their upstream sequence.'} if mode == 'nextseq'
                   else {'Read 1': 'Call poly(A) tails on end 1 and compare the spike-ins.'},
@@ -462,6 +473,8 @@ def render_page():
                   'NextSeq 500 method reports one 300-base read. The HiSeq X Ten runs use 150-base '
                   'mates and the NovaSeq 6000 runs use 250-base mates. Their poly(A) analysis '
                   'uses Read 1. The analytical role of Read 2 remains open.</p>',
+                  '<p>The matched NextSeq archive records one 301-base read. '
+                  '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR5314571">HeLa_PolyA_seq_1 archive</a></p>',
                   '<h2>From the recovered poly(A) fragments to the NextSeq library</h2>',
                   workflow_panel(workflow_from_protocol_graph(
                       nextseq, 'library', stop_steps={'capture'})),
