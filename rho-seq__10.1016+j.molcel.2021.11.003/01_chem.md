@@ -75,3 +75,19 @@ and exact run primer geometry are still unresolved.
 
 
 The first-strand DNA is shown beside the remaining RNA after RT and carried through hydrolysis and cleanup into the DNA-adapter preparation. Each retained library proceeds separately to the paired 50-base acquisition reported in the associated manuscript. Exact upper-level kit choices and final-version evidence remain unresolved.
+
+## Matched wild-type yeast readout
+
+The author-hosted version of record prints the study DOI and journal
+pagination. Its STAR Methods sections “Rho-seq library preparation” and
+“Rho-seq data analysis” report paired 50-base reads and count mapped
+Read 2 starts as reverse-transcription stops. The pair supplies the
+fragment span for coverage. Two matched examples, GSM4331012 (R+) and
+GSM4331013 (R−), correspond to SRR11139084 and SRR11139085. Both are paired
+HiSeq 2500 runs with a mean of 100 stored bases per spot. This confirms
+the platform for these two examples. The specific kit and primer
+occupancy remain unassigned. The delegated Engreitz, Shishkin and
+historical Thermo preparations still require review before read sampling.
+
+[Published STAR Methods](https://www.lafontainelab.com/wp-content/uploads/Finet2022.pdf#page=19)
+[Selected archive runs](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7775561%2CSRX7775562)

@@ -8,7 +8,9 @@ TITLE='NanoStrand-seq selected GM12878 route'
 AUTHORITY='Published PMC11231365 main76/172–194; publishedSI FigS1caption and wholeTableS1workbook context inspected,3originals. SQK-LSK109 Rev. AJ molecular finishing comparison; exact PromethION implementation unassigned.'
 INITIAL='Source GM12878 cultured cells for RO3306 synchronization and24hBrdU exposure; mouse concentrations separate'
 CELL_INPUT=True
-READOUT='Source ONT PromethION48/R9.4.1 SQK-LSK109, native kit finish applied to amplified parental-template derivatives. Distinct 24nt first/second cell barcode identities known but actual codes unassigned due apparent TableS1 conflict; no UMI assigned. PCR products are not original native duplex or methylation-retention claims.'
+READOUT = ('The Methods name PromethION 48, R9.4.1 and SQK-LSK109. BioProject PRJNA961850 '
+           'lists single-read PromethION runs for GM12878, including SRR27447640. The long '
+           'reads follow amplified derivatives of parental template strands and have variable length.')
 DEFERRED='Historical Vazyme Tn5 guide, exact PromethION SQK-LSK109 implementation and complete source-specific primer/end geometry remain open. ApparentTableS1 conflict: all40 Bar1–24/49–64 sequences repeat AATGATACGGCGACCACCGAGATCT while main188/190 require distinct24nt codes. Main176 explicitly5P/3NH2 ME; TableS1lists5P only. Actual code assignment leftopen; no accepted absence claim.'
 AMP=TRUSEQ_READ1[:24]
 TAG_ARM=ADAPTOR_S5[:21]
@@ -295,14 +297,25 @@ def render_page():
              '<main class="wrap">', f'<h1>{title}</h1>', info('Selected GM12878 genomic library. The source provides the amplification primer and representative amplified derivative. Study barcode assignments, exact initial primer registers and native sequencing contacts remain open.')]
     for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
         parts.append(render_annotations(graph, slot))
-    for endpoint, plan in graph.sequencing.items():
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+    parts.append('<h2>Sequencing readout</h2>')
+    for plan in graph.sequencing.values():
         parts.append(sequencing_limitation(plan))
+    parts.append(info('Supplementary Table S1 prints repeated barcode orders, while the Methods '
+                      'distinguish barcode identities at both read ends. The Methods also name a '
+                      '3′ amino modification for ME that the table omits. These differences leave '
+                      'the exact barcode assignments and study ME formulation open.'))
+    for endpoint in graph.sequencing:
+        parts.extend(('<h2>From the first tagged strand to the sequenced library</h2>',
+                      workflow_panel(workflow_from_protocol_graph(
+                          graph, endpoint, stop_steps=frozenset({'tag1'}))),
+                      '<details><summary>Full strand-tagging and library preparation</summary>',
+                      workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>'))
     parts.extend((
-        '<h2>Amplicon quantification for pooling</h2>',
+        '<details><summary>Amplicon quantification for pooling</summary>',
         '<p>The Qubit result informs equal-amount pooling of the retained cell amplicons.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'quant_measured', stop_steps={'quant'})),
+        '</details>',
     ))
     for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
         parts.append(render_annotations(graph, slot))

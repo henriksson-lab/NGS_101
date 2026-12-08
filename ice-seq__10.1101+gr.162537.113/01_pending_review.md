@@ -71,3 +71,16 @@ two physical paths and draws the conditional primer contacts from the
 band submitted for sequencing.
 
 Published Supplemental Methods, “Preparation of cDNA for RNA-seq,” specifies the Cloned Phu buffer, separately added dNTPs and the 20-cycle PE PCR program. These contribute to the reaction that receives the first 300-bp gel extract. The exact native primer contacts and sample-to-run assignment remain open.
+
+## Archived untreated acquisition
+
+The article and Supplementary Methods describe paired 75-base mates on
+Genome Analyzer II and shortening of some lanes after acquisition. The
+article names DRA000478. Its untreated template-1 run DRR001622 is listed
+as paired Genome Analyzer IIx in ENA, with 2,198,179,768 bases across
+14,461,709 spots. That is a 152-base mean per paired spot. The archive
+aggregate and the stated analyzed mate length leave the cycle mask and
+precise mapping from deposited runs to analyzed lanes unassigned.
+Native library and sequencing contacts remain open. No reads were sampled.
+
+[Original archive](https://www.ebi.ac.uk/ena/browser/view/DRR001622)

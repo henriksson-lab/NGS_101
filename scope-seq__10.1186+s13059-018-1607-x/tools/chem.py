@@ -496,14 +496,30 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>SCOPE-Seq</h1>',
         '<p><a href="01_scope-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The regional RNA library uses Read 1 for the cell barcode and UMI, Read 2 for the '
+        'transcript, and Index 1 for the region. The separate bead-free DNA lookup connects the '
+        '12-base bead barcode to optical identity using its own Read 1 and Index 1.</p>',
         info('Private preview of the 2018 preparation. The regional RNA library follows '
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
-        '<h2>Bead-free DNA lookup</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'lookup_library')),
-        '<h2>Regional RNA library</h2>',
+        '<h2>From the selected region to the regional RNA library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'rna_library', stop_steps=frozenset({'region_extract'}))),
+        '<details><summary>Full cellular RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
+        '</details>',
+        '<h2>From the indexed DNA lookup wells to their sequenced library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'lookup_library', stop_steps=frozenset({'lookup_pcr'}))),
+        '<details><summary>Independent bead-free DNA lookup preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'lookup_library')),
+        '</details>',
+        '<details><summary>Conditional contacts and published read settings</summary>',
+        info(graph.sequencing['rna_library'].limitation),
+        info(graph.sequencing['lookup_library'].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 

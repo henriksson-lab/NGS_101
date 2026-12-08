@@ -62,3 +62,14 @@ complete products remain unresolved. No reads were sampled.
 ### Inferred molecular continuity
 
 🟡 The post-promoter AE-derived RNA sequence is shown with physical U separately from retained original DNA. The inferred PE-founded DNA now stays visible through cleanup and the library handoff in both source channels. Exact T7 start, AS-side initiation and full library contacts remain unresolved. Historical cDNA-kit scope must be checked before raw read sampling.
+
+## Read layout compared with the analysis window
+
+The Results describe a 36-base single-end Illumina read. Bioinformatic
+analysis states that the GA IIx run used four lanes, three for MspI
+technical replicates. The authors masked trailing adapter sequence
+where detected and realigned bases 2–28 for those reads. The 27-base
+window is a processing choice. The digest channels remain independent
+libraries. The graph keeps the extraction and ethanol recovery before
+their separate library allocations. No reads were sampled.
+[Defining article, Results and Bioinformatic analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/)

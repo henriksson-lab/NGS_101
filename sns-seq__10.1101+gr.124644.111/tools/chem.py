@@ -29,12 +29,18 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+             '<h2>Sequencing readout</h2>',
+             '<p>Both mates sequence copied nascent-strand DNA in the original K562 sample. '
+             'Aligned nascent-strand coverage is compared with independently sequenced sheared genomic DNA.</p>',
+             info(READOUT),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From the recovered nascent DNA aliquot to the sequencing library</h2>',
+             workflow_panel(workflow_from_protocol_graph(
+                 g, 'library', stop_steps=frozenset({'qc_split'})))]
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+        parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def pop(label):
@@ -61,8 +67,15 @@ CAVEAT = (
     'an inferred denaturation before the original 400–600 bp size selection. Exact '
     'initial extraction and historical GAII library assembly remain open.'
 )
-READOUT='Source IlluminaGenomeAnalyzerII/Solexa acquisition of double-stranded random-primednascentDNA; source gives no assembled adapter/run geometry here. Read-density ratio to separately preparedshearedgenomicDNA and origin calling are computational; no sequencingbarcode/UMI assigned to nativeRNAleader.'
-PREVIEWS=(('Original2011 nascent-DNA route','library'),)
+READOUT = (
+    'The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716435">'
+    'K562 nascent-DNA deposit</a> names the Illumina Paired-End DNA Sample Prep Kit and '
+    'a Genome Analyzer IIx. Its four runs average 70 archived bases per paired spot. The '
+    '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716436">'
+    'matched K562 genomic control</a> has a single-end archive layout. Individual nascent '
+    'mate lengths, physical cycles, kit edition and occupied primer sites remain open.'
+)
+PREVIEWS=(('Complete original nascent-DNA preparation','library'),)
 from dataclasses import dataclass
 @dataclass(frozen=True)
 class NascentChain:
@@ -150,12 +163,16 @@ def protocol_graph():
     g.react('allocate_ga_input','Allocate the reported 1 µg of double-stranded nascent DNA',
             S.SPLIT,((x,R.TEMPLATE),),(used,balance),changes_molecule=False)
     g.mark_terminal(Terminal(balance.id,Disposition.UNRESOLVED,'Amount and fate of any balance unresolved.'))
-    kit=g.input('ga_library','Source historicalGAII library continuation; exact reagents/oligos/workup unreviewed',K.CONDITION)
+    sample_source = 'GEO GSM716435, Extraction protocol for original K562 nascent DNA'
+    kit=g.input('ga_library','Illumina Paired-End DNA Sample Prep Kit for K562 nascent DNA',
+                K.CONDITION, source=sample_source)
     prepared = g.product('ga_prepared_library', 'Sequencing preparation from the allocated duplex DNA',
                          K.MOLECULAR)
     g.react('library_prep', 'Prepare the selected duplex DNA for GA II sequencing',
             S.MAGIC, ((used,R.TEMPLATE),(kit,R.CONDITION)), (prepared,),
-            reason='Historical library construction and final adapter architecture remain unreviewed.')
+            reason='The deposited sample names the kit family. Historical edition, assembly '
+                   'and final adapter architecture remain unresolved.')
+    g.declare_reviewed_scope((kit.id,), sample_source)
     lib = g.product('library', 'Nascent-strand library submitted to the Solexa Genome Analyzer II',
                     K.LIBRARY)
     instrument_source = 'Published Genome Research Methods, Nascent strand abundance assay'
@@ -167,11 +184,15 @@ def protocol_graph():
     g.declare_reviewed_scope(('copy_stock', 'copy_inventory', 'copy', 'copy_cleanup_condition',
                               'copy_cleanup_step', 'allocate_ga_input', ga.id, 'submit_library'),
                              instrument_source)
-    g.sequence(lib, SequencingPlan(acquisition='unspecified',
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Map K562 nascent DNA with its mate to hg19',
+                   'Read 2': 'Map the opposite end of the K562 nascent DNA fragment to hg19'},
         limitation='The published method sequences the random-primed nascent DNA and sheared '
                    'genomic control separately on the Genome Analyzer II. Both are aligned '
-                   'to hg19 with Bowtie. Table 2 primers belong to a separate diagnostic '
-                   'aliquot. Exact library oligos, acquired roles and cycles remain open.'))
+                   'to hg19 with Bowtie. GEO GSM716435 and ENA SRX059276 identify the original '
+                   'K562 nascent library as paired on Genome Analyzer IIx. Table 2 primers '
+                   'belong to a separate diagnostic aliquot. Exact library oligos and cycles remain open.'))
     g.add_source_item(SourceItem('supplement','Publisher Supplemental Methods, Table 1 and Data Analysis attachment','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
     g.add_source_item(SourceItem(
         'linked_isolation', 'Exact isolation adaptations and original DNA Prime/GAII documents',

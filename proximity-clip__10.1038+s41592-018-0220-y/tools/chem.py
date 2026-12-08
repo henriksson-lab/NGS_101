@@ -123,6 +123,8 @@ def conditional_footprint_amplicon():
 
 
 def render_page():
+    from protocol_views import PlanLimitationSection
+
     graph = protocol_graph()
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
@@ -131,15 +133,26 @@ def render_page():
              '<a href="https://doi.org/10.1038/s41592-018-0220-y">Benhalevy et al.</a> '
              'The ligated footprint shows the 5′ RNA adapter and the body shared by both 3′ adapter variants in Supplementary Table 1. '
              'The forward-primer detail is conditional on a complete 5′ adapter copy. '
-             'The exact 3′ adapter variant, historical kit and acquired read layout remain open.'),
+             'The exact 3′ adapter variant, historical kit and acquisition cycles remain open.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>The footprint Read 1 supplies protected RNA sequence for mapping and diagnostic '
+        'T-to-C cluster calls. A separate intact RNA Read 1 supplies transcript sequence.</p>',
+        PlanLimitationSection('pippin_kept', 'footprints').render(graph),
+        PlanLimitationSection('intact_library_kept', 'intact RNA').render(graph),
         render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From the recovered footprint to its selected library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'pippin_kept', stop_steps=frozenset({'foot_gel_precipitate'}))),
+        '<details><summary>Full footprint library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'pippin_kept')),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Captured intact RNA library</h2>',
+        '<details><summary>Separate captured intact RNA library</summary>',
         info('Published step 79 specifies 10-minute fragmentation and reserves rRNA '
              'depletion for total-RNA controls. Inferred stages follow the later E7530 '
              'manual. The study kit revision, adapter stock and exact finish remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'intact_library_kept')),
+        '</details>',
         '</main>',
     ))
 

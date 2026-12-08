@@ -29,13 +29,18 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             '<p>Mapped genomic coverage from immunoprecipitated nascent DNA identifies '
+             'candidate initiation sites. The matched input supplies a separately sequenced comparison.</p>',
+             info(READOUT),
              info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+    parts.extend(['<h2>From the recovered IP eluate to the sequencing library</h2>',
+                  workflow_panel(workflow_from_protocol_graph(
+                      g, 'library', stop_steps=frozenset({'recover_eluates'})))])
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), info(g.sequencing['input_library'].limitation),
-                  info(g.sequencing['library'].limitation), '</main>'])
+        parts.extend(['<details><summary>' + html.escape(label) + ' preparation</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -80,8 +85,10 @@ READOUT = (
     'The paper reports HiSeq 2000. '
     '<a href="https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D">The matched input deposit '
     'ERX1268792 / ERR1195479</a> reports single-end sequencing on a Genome Analyzer IIx. '
-    'The preview uses the input deposit for input read layout and leaves its instrument discrepancy, '
-    'IP run layouts, read lengths and index members open.'
+    'ENA records a mean of 79.6 bases per deposited input spot. '
+    'The two other runs in PRJEB12207 are single-end on Genome Analyzer IIx and HiSeq 2000, '
+    'respectively. The correspondence to the paper’s named IP replicates, instrument cycles '
+    'and index acquisition remain open.'
 )
 INPUT_RUN = 'Matched input deposit ERR1195479: single-end; instrument conflicts with the paper.'
 PREVIEWS=(("Immunoprecipitated DNA","library"), ("Matched input DNA","input_library"))

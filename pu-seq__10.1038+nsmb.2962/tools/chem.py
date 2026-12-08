@@ -32,20 +32,27 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+             '<h2>Sequencing readout</h2>',
+             '<p>Both mates are aligned to the fission yeast genome. The mapped 5′ end of '
+             'Read 1 locates the downstream fragment from alkaline cleavage. The upstream '
+             'ribonucleotide position and strand-specific polymerase usage are inferred from the alignment.</p>',
+             info(READOUT),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From the recovered DNA strand to the sequencing library</h2>',
+             workflow_panel(workflow_from_protocol_graph(
+                 g, 'submitted_library', stop_steps=frozenset({'gel_extraction_step'})))]
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+        parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
     reference = reported_adapter_end(
         'NEBNext Ultra kit-family reference', kind='cohesive',
         polarity='3-prime', terminal_sequence='T',
         statement='E7370 v9.1 Figure 1 depicts the optional NEBNext adapter pairing '
                   'its terminal T to DNA dA. Exact historical stock is still unassigned.',
     )
-    parts.extend([info(reference.statement),
+    parts.extend(['<details><summary>Conditional adapter-end reference</summary>', info(reference.statement),
                   panel(reference.rows(), caption='E7370 adapter end reference'),
-                  info(READOUT), '</main>'])
+                  '</details>', '</main>'])
     return '\n'.join(parts)
 
 def pop(label):
@@ -69,7 +76,12 @@ TITLE='Pu-seq'
 NOTES='01_pu-seq.html'
 SOURCE='Associated manuscript EMS61634 Methods115 Libraryproductionandsequencing/Fig1d–e; publishedSI MOESM16 identity/captions scope; DOI10.1038/nsmb.2962.'
 CAVEAT='Original Pu-seq alkali-fragmentation plus dUTP-complement/delayedUSER route. Full final-VOR applicability, Historical NEBNext Ultra adapter and primer strands remain unresolved. The E7370 manual supports the inferred ligation-ready DNA ends for the named kit family. The inferred BioPrime priming and enzyme follow the catalog-matched Invitrogen guide. Source native rNMP boundary differs from canonical readout; no perfect selection/strand erasure/copying or biological polymerase assignment guaranteed.'
-READOUT='Source100bp paired-end HiSeq2500 or150bp paired-end NextSeq500. Source mapsR1 start to downstream5′end generatedbyalkali; the embedded upstream rNMP and polymerase usage are computationally assigned, not first sequenced nucleotide identity. No read length/priming geometry fabricated beyond these source acquisition branches.'
+READOUT = (
+    'The associated Methods report 100-base paired HiSeq 2500 or 150-base paired NextSeq 500 reads. '
+    'The <a href="https://www.ncbi.nlm.nih.gov/sra/SRR1605697">archived wild-type S-phase example</a> '
+    'is paired on HiSeq 2000, with 102 submitted bases per spot on average. Its accession is '
+    'scoped to the wild-type comparison, and individual mate lengths and cycle settings remain open.'
+)
 PREVIEWS=(('Original alkaline cleavage/dUTPcopy route','submitted_library'),)
 @dataclass(frozen=True)
 class RiboseCleavage:

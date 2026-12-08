@@ -156,14 +156,50 @@ def allocated(g,key,x,label):
 def protocol_graph():
  g=ProtocolGraph('PIC — selected eight-cage transcript preparation',authority=SOURCE,representation='published_instance')
  x=g.input('specimen','Source E14.5 mouse neural-tube section; region-of-interest coordinates unassigned',K.BIOLOGICAL,primary=True)
- x=op(g,'fix_permeabilize',x,'Source3.7%formaldehyde10minRT;5%Triton3min;0.1NHCl5min;1MTrispH8 neutralization10min')
- x=cleanup(g,'rt_rinse',x,'Source PBS-DEPC washes/65C5min specimen treatment and cold rinse before RT')
+ x=cleanup(g,'prefixed_rinse',x,'Wash the section in PBS-DEPC before fixation')
+ x=op(g,'fix',x,'Fix the section',S.CROSS_LINKING,'Formaldehyde in PBS-DEPC')
+ x=op(g,'permeabilize_detergent',x,'Permeabilize with detergent',S.PERMEABILIZATION,'Triton X-100 in PBS-DEPC')
+ x=op(g,'permeabilize_acid',x,'Permeabilize with acid',S.PERMEABILIZATION,'Hydrochloric acid')
+ x=op(g,'neutralize',x,'Neutralize the acid treatment',S.QUENCHING,'Tris-HCl buffer')
+ g.declare_reviewed_scope(('specimen','prefixed_rinse_condition','prefixed_rinse','fix_stock','fix',
+                           'permeabilize_detergent_stock','permeabilize_detergent',
+                           'permeabilize_acid_stock','permeabilize_acid','neutralize_stock','neutralize'),
+                          'Published PMC8292322, Methods, Fixation and permeabilisation')
+ x=op(g,'rt_heat',x,'Warm the permeabilized section in PBS-DEPC',
+      S.THERMAL_TREATMENT,'Source specimen treatment before RT')
+ x=op(g,'rt_cool',x,'Cool the permeabilized section before RT',
+      S.THERMAL_TREATMENT,'Ice-cold PBS-DEPC')
+ g.declare_reviewed_scope(('rt_heat_stock','rt_heat','rt_cool_stock','rt_cool'),
+                          'Published PMC8292322, Methods, In situ RT')
  x=rt(g,'in_situ_rt',x,'Source primer mix65C then4C before SSII; cagedODN250ng,dNTP;1xFirstStrand/DTT/RNaseOut/SSII100U;42C60min,70CPBS10min',SourceCagedODN().scene())
- x=op(g,'image_and_uncage',x,'Source optional immunostaining/imaging guides ROI;340–380nm15min UV uncages NPOM-dT; nonirradiated molecules/background remain physically in whole specimen')
+ x=op(g,'image_and_uncage',x,'Remove NPOM cages from the irradiated region',
+      S.CHEMICAL_CONVERSION, 'Region-selective UV exposure. Nonirradiated molecules remain in the specimen.')
+ g.declare_reviewed_scope(('image_and_uncage_stock', 'image_and_uncage'),
+                          'Published PMC8292322, Methods, UV irradiation')
  x=op(g,'lysis',x,'Source0.1%Tween/400ugml ProteinaseK PBS55C30min',S.DEPROTEINIZATION,'Source ProteinaseK and lysis buffer; DNA/RNA are not declared digested by proteolysis')
  other=g.input('other_barcode_lysates','Actual independently prepared source replicates carrying distinct RT sample barcodes; identities unassigned',K.MOLECULAR,primary=True);pooled=g.product('pooled_lysates','Source physically combined distinct-barcode lysates and companions',K.MOLECULAR);g.react('pool_replicates','Source pooling after lysis, before hybrid purification',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=cleanup(g,'minelute',pooled,'Source QiagenMinElute PCR purification of cDNA:mRNA hybrids; H2Oelution')
  x=allocated(g,'second_strand_allocation',x,'Source15ul recovered hybrids for second-strand reaction')
- x=op(g,'second_strand',x,'Source E.coli DNApolymerase,DNAligase,RNaseH,dNTP/FirstStrand+SecondStrandbuffers;16C2h; uncaged-dependent promoter copying, not perfect gate prediction',S.EXTENSION,'Source E.coli DNApolymerase3U,DNAligase0.8U,RNaseH0.16U and buffers/dNTPs')
+ second_strand_source = 'Published PMC8292322, Methods, Second-strand DNA synthesis'
+ polymerase = g.input('second_strand_polymerase', 'DNA polymerase in the second-strand reaction',
+                      K.CATALYST, source=second_strand_source)
+ ligase = g.input('second_strand_ligase', 'DNA ligase in the same reaction',
+                  K.CATALYST, source=second_strand_source)
+ rnase_h = g.input('second_strand_rnase_h', 'RNase H in the same reaction',
+                  K.CATALYST, source=second_strand_source)
+ nucleotides = g.input('second_strand_dntps', 'dNTPs for second-strand synthesis',
+                       K.MOLECULAR, source=second_strand_source)
+ buffers = g.input('second_strand_buffers', 'First- and Second-Strand buffers',
+                   K.CONDITION, source=second_strand_source)
+ cdna = g.product('second_strand_product', 'Second-strand cDNA copies and retained reaction mixture',
+                  K.MOLECULAR, source=second_strand_source)
+ g.react('second_strand', 'Copy cDNA in the coupled second-strand reaction', S.EXTENSION,
+         ((x, R.TEMPLATE), (polymerase, R.CATALYST), (ligase, R.CATALYST),
+          (rnase_h, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffers, R.CONDITION)),
+         (cdna,), source=second_strand_source,
+         reason='The enzymes are supplied together. Exact promoter copying and remaining hybrid strands are unresolved.')
+ g.declare_reviewed_scope((polymerase.id, ligase.id, rnase_h.id, nucleotides.id, buffers.id,
+                           'second_strand'), second_strand_source)
+ x=cdna
  x=cleanup(g,'ampure_ds',x,'Source AMPureXP purification of double-stranded cDNA; H2Oelution')
  x=allocated(g,'ivt_allocation',x,'Source6.4ul ds-cDNA eluate into T7IVT')
  x=op(g,'ivt',x,'Source MEGAscriptT7:1.6ul each A/G/C/UTP plus1.6ul10xbuffer+1.6ulenzyme,37C17h; aRNA copies plus DNA/reagents retained',S.TRANSCRIPTION,'Source T7 RNA polymerase and NTPs; exact transcribed molecular endpoints unassembled')
@@ -181,7 +217,11 @@ def protocol_graph():
  x=cleanup(g,'library_size',x,'Source AMPureXP purification/size selection250–500bp; no perfect size threshold asserted')
  x=assay(g,'bioanalyzer_qc',x,'Agilent Bioanalyzer 2100 high-sensitivity DNA assay', 'Measured library fragment profile')
  x=assay(g,'quant_qc',x,'Clontech Library Quantification Kit', 'Measured library quantity')
- return finish(g,x,'Source IlluminaHiSeq1500; main data analysis extracts R1 pattern NNNNNNCCCCCC (6nt molecular UMI then6nt RT sample barcode), R2 gene mapping. PCR2 has sourceCGTGAT sequencer-index window; exact run/index-cycle settings and complete molecular landing geometry unassembled. RNA PCR/IVT products not native-RNA sequences. ROI coordinates are image selections, not assumed encoded spatial grid. Duplicate/UMI filtering computational, not physical DNA removal.')
+ return finish(g, x, 'The Methods describe HiSeq 1500 and extract the six-base UMI followed by '
+               'the six-base RT sample barcode from Read 1. Read 2 supplies the expression sequence. '
+               'The dorsolateral neural-tube replicate GSM4258767 links to paired run SRR10867798, '
+               'which reports 60 bases per spot on average. Individual mate lengths, the index '
+               'cycle mask and full primer contacts remain unassigned.')
 
 
 
@@ -189,15 +229,27 @@ PAGE_FILE = 'pic.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import PlanLimitationSection, render_annotations
+
     graph = protocol_graph()
     return "\n".join((
         head('PIC'), '<main class="wrap"><h1>PIC</h1>',
+        '<h2>Sequencing readout</h2>',
         info(
-            'Private preview of the native mouse neural-tube transcriptomic library. Read 1 '
-            'supplies molecular and specimen identifiers and Read 2 maps to the reference. Exact '
-            'IVT boundaries and complete library and acquisition geometry remain open.'
+            'This preview follows an E14.5 mouse neural-tube transcriptomic library. '
+            'The imaged region supplies the spatial assignment and the RT barcode identifies the specimen.'
         ),
+        PlanLimitationSection('library').render(graph),
+        '<h2>From the recovered amplified RNA to the selected library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'library', stop_steps=frozenset({'rnaclean'}))),
+        '<details><summary>Full PIC preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         "</main>",
     ))
 

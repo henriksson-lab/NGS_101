@@ -106,3 +106,13 @@ per spot. Neither mate contained either tested read-through motif,
 This sample leaves the custom adapter, index and occupied primer sites
 unassigned. The visible dA tail remains a single established base per
 strand and the private page still fails the sequence requirement.
+
+## Detailed protocol library allocation
+
+The associated manuscript’s detailed protocol ends the DNA recovery
+with a 20 µL resuspension, then assigns 7 µL to the library. The graph
+keeps the unallocated DNA as a separate outcome with unknown downstream
+use. The captured-fragment mates support regional genomic enrichment.
+Their archive length does not establish programmed cycles or the exact
+custom adapter. No new read sampling was performed.
+[Original MapR article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870988/)

@@ -127,3 +127,24 @@ daughter without adding a separate dUTP dose. Exact study lot,
 adapter geometry and MapR predecessor coverage remain open.
 
 The directly cited Yan et al. 2019 MapR original supports the pre-immobilization wash and calcium chloride activation of already bound fusion enzyme. BisMapR explicitly omits RNase A from the stop buffer. The applicable 2020 protocol details and native E7600 library sequence remain open. [Yan et al. 2019, STAR Methods and detailed MapR protocol](https://doi.org/10.1016/j.celrep.2019.09.052).
+
+## Cited MapR 2020 recovery and paired readout
+
+Reviewed Yan and Sarma (2020), the directly cited 10.1002/cpmb.113
+protocol, via the PMC6986773 archived text. The MNase activation, STOP
+and chromatin release sections confirm transfer of the released
+supernatant, proteinase treatment, aqueous phase transfer, pellet
+recovery, wash and resuspension. The 2019 detailed STAR Methods
+also describes those transfers. BisMapR omits RNase A in the STOP
+stock and follows its own non-denaturing conversion at the
+recovered-material handoff. The delegate’s final library-kit recipe
+and library aliquot do not carry into BisMapR.
+
+The BisMapR paper’s data-processing section specifies the alignment
+strand of Read 1 for the template-strand assignment. The next-generation
+sequencing section gives 38 cycles for each mate on NextSeq 500.
+The historical E7600 adapter and primer assignments, uracil-dependent
+backbone opening and index-cycle mask remain unknown. No reads were
+sampled.
+[MapR 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC6986773/) ·
+[BisMapR](https://elifesciences.org/articles/65146)

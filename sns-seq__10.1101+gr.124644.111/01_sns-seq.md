@@ -59,3 +59,19 @@ Methods and historical DNA Prime/GAII library chemistry remain open. No sequenci
 ### Checkpoint 4360
 
 The publisher lists the supplement at https://genome.cshlp.org/content/suppl/2011/08/02/gr.124644.111. The link could not be opened to inspect its contents. The main Methods identify a one-microgram duplex contribution and GA II sequencing. The model keeps unknown library preparation and submission separate.
+
+## Matched nascent and control read layouts
+
+The defining Methods and data-deposition statement link the original
+K562 and MCF7 nascent-strand and independent genomic-control experiments
+from GSE28911. The original K562 nascent record GSM716435 describes
+the Illumina Paired-End DNA Sample Prep Kit and corresponds to paired
+SRX059276 runs on Genome Analyzer IIx. Each of its four runs reports a
+mean of 70 bases per paired spot. The independent K562 control GSM716436
+is single-end, with 35 bases per deposited spot on average. The original
+MCF7 records likewise distinguish paired nascent from single-end control
+data. The aggregate archive values do not establish original mate
+lengths or instrument cycles. The exact kit edition, native adapter
+orders and occupied contacts remain unresolved. No reads were sampled.
+[Nascent sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716435)
+[Matched control](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM716436)

@@ -147,11 +147,29 @@ def protocol_graph():
     g.declare_reviewed_scope((buffer.id,'stop_reduction'),quench_source)
     op('biotinylate','Source35ulRNA+5ul1MMESpH4.5+10ul50mMhydrazidebiotininDMSO55C1h',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','SourceEZLinkHydrazideBiotin, incorporated tag contribution'),cond('mes','SourceMES/DMSO')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted')
     clean('biotin_clean','SourcequickRNApurification')
-    op('capture','Source20ulMyOneC1resinwashed2xB&W/resuspend2xB&W equal sample volume4C20min',S.BINDING,(inp('streptavidin','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),))
+    pulldown_source = 'Associated PMC6588483 Methods line 213, m7G-seq reduction, biotinylation and pulldown'
+    resin = g.input('streptavidin', 'Prepared MyOne Streptavidin C1 beads',
+                    K.SELECTION, source=pulldown_source)
+    bound = g.product('capture_product', 'Bead-retained RNA-containing pulldown fraction', K.MOLECULAR)
+    unbound = g.product('capture_unbound', 'Initial non-retained pulldown fraction', K.MOLECULAR)
+    g.react('capture', 'Retain the RNA-containing bead fraction for washing', S.AFFINITY_CAPTURE,
+            ((x, R.TEMPLATE), (resin, R.SELECTION)), (bound, unbound), source=pulldown_source)
+    g.mark_terminal(Terminal(
+        unbound.id, Disposition.UNRESOLVED,
+        'The retained beads proceed to washes. The initial non-retained fraction has no assigned downstream use.'))
+    x = bound
     clean('capture_wash','Source5washes50mMTrispH7.4/300mMKCl/.05percentNP40;retain beads')
     op('pk','SourceproteinaseK55C30min, referenced buffer207; one30min selected here, no extra second digestion inferred',S.DEPROTEINIZATION,(inp('pk_enzyme','SourceProteinaseK'),))
-    clean('elute','Source save flowthrough/RNAcleanconcentrator; residual bead fraction physical',
+    clean('release_pulldown', 'Collect the RNA-containing flow-through after protein digestion',
           state=selected_adapter_template)
+    clean('elute', 'Recover the released RNA with RNA Clean & Concentrator',
+          state=selected_adapter_template)
+    g.declare_reviewed_scope((
+        'reduction_workup_condition', 'reduction_workup', 'biotinylate', 'hydrazide_biotin',
+        'mes', 'biotin_clean_condition', 'biotin_clean', resin.id, 'capture',
+        'capture_wash_condition', 'capture_wash', 'pk_enzyme', 'pk',
+        'release_pulldown_condition', 'release_pulldown', 'elute_condition', 'elute',
+    ), pulldown_source)
     rt_primer_view = Scene()
     rt_primer_view.strand('RT primer', [Segment('Published RT primer', RT_PRIMER)])
     primer = g.input('rt_primer', 'Source1ul2uM ' + RT_PRIMER, K.OLIGO,
@@ -224,8 +242,11 @@ def protocol_graph():
     g.declare_reviewed_scope((device.id,), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 80},
-        limitation='Reported NextSeq 500 single-end 80 bp. Complete primer landing and read masks '
-                   'remain open. The N10 tract has unassigned purpose and read placement.'))
+        read_uses={'Read 1': 'Compare mapped cDNA misincorporation at guanosines with input and unenriched controls.'},
+        limitation='The manuscript reports 80-base single-end NextSeq 500 acquisition. The HeLa mRNA '
+                   'pulldown replicates SRR8113928 and SRR8113929 archive mean lengths of 51 and '
+                   '52 bases per spot, respectively. Their programmed cycles, exact primer landing '
+                   'and placement and purpose of the N10 tract remain open.'))
     g.declare_reviewed_scope(('pcr', 'load', lib.id),
                              'Associated manuscript PMC6588483 Methods, line 215, named oligo family and acquisition')
     g.add_source_item(SourceItem('pending','Cited MethodS1 actual supplement1 PDF PMC gated; associated AM recipe not claimed entirely equivalent to final published body. Input/beforepulldown companion branches and complete sealed constructs unassembled.','No source absence claim.'));return g
@@ -239,9 +260,17 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head('m7G-seq (Zhang 2019)'), '<main class="wrap"><h1>m7G-seq (Zhang 2019)</h1>',
-        info('Private preview of the enriched human mRNA branch. The associated manuscript reports the two adapter additions, amplification and NextSeq single-end acquisition. Published Method S1, full precursor geometry and the selected index remain open.'),
         info(AUTHORITY),
+        '<h2>Sequencing readout</h2>',
+        info('Read 1 sequences cDNA from the enriched human mRNA. The analysis compares '
+             'misincorporation at guanosines with input and unenriched controls.'),
+        info(graph.sequencing['library'].limitation),
+        '<h2>From the recovered mRNA to the sequenced library</h2>',
+        info('Private preview. Published Method S1, full precursor geometry and the selected index remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'elute'})),
+        '<details><summary>Full enriched-branch preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         "</main>",
     ))
 

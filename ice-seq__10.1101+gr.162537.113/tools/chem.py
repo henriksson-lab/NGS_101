@@ -396,7 +396,10 @@ def protocol_graph():
         },
         limitation="Published Supplemental Methods report 11 paired 75-nt Genome Analyzer II "
                    "lanes for the untreated library. The 65- and 60-nt lanes described there "
-                   "reflect trimming after acquisition. Exact study adapter and primer contacts remain open.",
+                   "reflect trimming after acquisition. The archive identifies the untreated run "
+                   "DRR001622 on Genome Analyzer IIx and records a mean 152 bases per paired spot. "
+                   "The aggregate does not establish programmed cycles or the exact correspondence "
+                   "between deposited runs and analyzed lanes. Study adapter and primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
         ("before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",
@@ -420,18 +423,29 @@ def render_page():
     return "\n".join([
         head("ICE-seq"), '<main class="wrap"><h1>ICE-seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of the untreated human-brain branch from RNA fragmentation through both library gel recoveries."),
-        info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
-        info("INFERRED — the displayed legacy PE amplicon is a reference. Both study reads were 75 nt."),
-        workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input")),
-        "<h2>Independent size and quality assessment</h2>",
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "bioanalyzer_checked", stop_steps={"allocate_bioanalyzer"})),
+        '<h2>Sequencing readout</h2>',
+        info("The two mates from untreated human-brain cDNA support alignment to candidate RNA "
+             "editing sites. The treated libraries provide the separate comparison."),
+        info(graph.sequencing["acquisition_input"].limitation),
+        '<details><summary>Conditional legacy PE read contacts</summary>',
         sp.diagram(graph.materials["acquisition_input"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),
         ), caption="INFERRED — legacy PE primers contact opposite ends of the reference insert."),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<h2>From the first gel recovery to the sequenced library</h2>',
+        info("INFERRED — the displayed legacy PE amplicon is a reference. The study uses "
+             "20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "acquisition_input", stop_steps={"resuspend_before_pcr"})),
+        '<details><summary>Full untreated library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input")),
+        '</details>',
+        '<details><summary>Independent size and quality assessment</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "bioanalyzer_checked", stop_steps={"allocate_bioanalyzer"}), reference=True),
+        '</details>',
         "</main>",
     ])
 

@@ -78,3 +78,15 @@ that enters sequencing. The original does not assign individual assay
 results, loading quantities or the historical adapter and primer
 junctions.
 [Published v2 Methods](https://elifesciences.org/articles/59404v2)
+
+## Native read, barcode and consensus
+
+The K562 library section gives three 30-hour Sequel II movies and the
+pre-extension times. Sequencing data processing, steps 1–2, specifies
+the same barcode at both SMRTbell ends, sample demultiplexing, and
+generation of a consensus from subreads. Subreads retain timing
+measurements used for methylation inference. The CCS supplies genomic
+sequence. The movie durations do not determine a fixed read length.
+Ordered barcode and hairpin sequences and the study-era binding
+conditions remain unresolved. No reads were sampled.
+[Published article](https://elifesciences.org/articles/59404)

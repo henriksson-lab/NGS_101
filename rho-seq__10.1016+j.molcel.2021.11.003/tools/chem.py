@@ -228,7 +228,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material is not returned.'))
         library = g.product(key('library'), 'Independent ' + arm + ' Rho-seq sequencing library',
                             K.LIBRARY, state=prod.state)
-        run_source = 'Associated manuscript PMC8792297 sequencing Methods, JATS 288'
+        run_source = 'Finet et al., published STAR Methods, Rho-seq library preparation'
         instrument = g.input(key('sequencer'), 'HiSeq 2500 or NovaSeq S1; assignment open',
                              K.CONDITION, source=run_source)
         g.react(key('identity'), 'Submit this library for paired-end Illumina sequencing',
@@ -237,8 +237,14 @@ def protocol_graph():
         g.declare_reviewed_scope((instrument.id, key('identity'), library.id), run_source)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 50, 'Read 2': 50},
-            limitation='Associated manuscript reports HiSeq 2500 or NovaSeq S1. '
-                       'The selected platform, index mask and occupied primers remain unassigned. '
+            read_uses={
+                'Read 1': 'Use the paired alignment to reconstruct the fragment span.',
+                'Read 2': 'Use the mapped 5′ end to count reverse-transcription stops.',
+            },
+            limitation='The published Methods report paired 50-base reads on HiSeq 2500 or NovaSeq S1. '
+                       'The wild-type yeast R+ and R− examples SRR11139084 and SRR11139085 '
+                       'are HiSeq 2500 paired runs with a mean of 100 bases per spot. '
+                       'Index acquisition and occupied primers remain unassigned. '
                        'Companion RNA and ribosome profiling libraries are outside this graph.'))
     for arm in pair:
         contact = companion_pcr(arm)
@@ -270,20 +276,37 @@ def protocol_graph():
             'The scope covers the selected S. pombe library operations and printed adapter bases. '
             'Exact RiboDepletion revision, priming contacts and individual Silane groupings remain open.',
         )
-    g.add_source_item(SourceItem('selected',SOURCE,'RNA/DNAadapterendsknown;wholeproducts,studyspikeentrypoint,exactSILANEsubstepgroupingsandfinalversionunassembled.'));return g
+    g.add_source_item(SourceItem(
+        'selected', SOURCE,
+        'Published STAR Methods verify the local yeast library handoff and still cite '
+        'Engreitz et al. 2013, Shishkin et al. 2015 and a modified Thermo yeast ribodepletion '
+        'protocol. Those source reviews, the study spike-in entry point, individual SILANE '
+        'workups and occupied library contacts remain open.'))
+    return g
 
 def render_page():
     graph = protocol_graph()
     return "\n".join((
         head("Rho-seq"), '<main class="wrap"><h1>Rho-seq</h1>',
+        '<h2>Sequencing readout</h2>',
+        info('In the matched yeast libraries, the analysis counts mapped Read 2 starts as '
+             'reverse-transcription stops. The pair supplies the fragment span for coverage.'),
+        info(graph.sequencing['plus_library'].limitation),
         info("Private yeast R+/R− preview. INFERRED — companion-protocol contacts are "
              "shown on reference strands. The study index, final library and exact run "
              "primer geometry remain open."),
-        '<h2>R+ preparation</h2>',
+        '<h2>From processed R+ RNA to the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'plus_library', stop_steps={'plus_end_process'})),
+        '<details><summary>Full R+ preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'plus_library')),
-        '<h2>R− preparation</h2>',
+        '</details>',
+        '<details><summary>Independent R− control preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'minus_library')),
+        '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '<p><a href="01_chem.html">Research notes</a></p></main>',
     ))
 

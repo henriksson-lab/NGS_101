@@ -119,3 +119,17 @@ historical reference kit. Their stock identifiers help delimit follow-up
 source review for both independent native libraries. The study's exact kit
 revision and occupied sites remain unassigned.
 [Historical Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
+
+## Sequencing archive scope
+
+The original published Methods describe HiSeq 2000 acquisition. The ENA
+PRJEB12207 run table identifies the independently submitted EJ30 input
+ERR1195479 as single-end on Genome Analyzer IIx and reports 11437561094
+bases over 143723548 deposited reads, a mean of about 79.6 bases. Its
+two other runs are both single-end, on Genome Analyzer IIx (ERR1195480)
+and HiSeq 2000 (ERR1195481). The run table does not assign the two run
+accessions to the paper's IP-A and IP-B labels. The aggregate input
+count does not fix a programmed read length or index mask. No reads were
+sampled.
+[Matched input SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D)
+[ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB12207)

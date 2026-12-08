@@ -63,3 +63,26 @@ identifies the correction by issue and page, and the proposed DOI
 did not return a readable correction in this pass.
 [Meyer et al. supplement](https://reich.hms.harvard.edu/sites/reich.hms.harvard.edu/files/inline-files/Meyer_Science_Supp_DenisovaSeq.pdf) ·
 [eSPAN PubMed record](https://pubmed.ncbi.nlm.nih.gov/25449133/)
+
+## Archive example and correction identity
+
+The original PCNA ChIP-eSPAN repeat GSM1272631 from GSE52614 describes
+an RNA-ligase class for the original ssDNA marking reaction. Its local
+record specifies the order of the strand-marking and library ligations
+without establishing oligo orders, ligase identity, or occupied junctions.
+The same sample links to SRX381239 and paired HiSeq 2000 run SRR1035340.
+ENA reports 333905160 bases across 3273580 paired spots, a mean of 102
+bases per spot. This aggregate does not establish exact mate lengths
+or acquisition cycles. No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1272631)
+[SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR1035340)
+
+PubMed lists an erratum in Molecular Cell 56(4):609. The Crossref
+publisher deposit for 10.1016/j.molcel.2014.11.007 matches the article
+title and that pagination, separating the correction from the main
+article at pp. 551–563. Crossref also identifies publisher PII
+S1097276514008727. The publisher page returned HTTP 403, and the
+publisher text API returned HTTP 400. The correction body has not
+been checked and could affect selected details.
+[Original PubMed erratum pointer](https://pubmed.ncbi.nlm.nih.gov/25449133/)
+[Crossref correction metadata](https://api.crossref.org/works/10.1016/j.molcel.2014.11.007)

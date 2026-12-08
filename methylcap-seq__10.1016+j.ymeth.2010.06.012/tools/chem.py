@@ -277,13 +277,20 @@ def protocol_graph():
             (name + '_allocate_qc', instrument.id, submit, submitted.id,
              *(name + '_' + key + suffix for key, _, _ in aliquots
                for suffix in ('_condition', '_measure'))), qc_source)
-        graph.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
-            read_lengths={'Read 1': 36}, limitation='Separate GAII lane for each salt fraction.'))
+        graph.sequence(submitted, SequencingPlan(
+            acquired_roles=('Read 1',),
+            read_lengths={'Read 1': 36},
+            read_uses={'Read 1': 'Map the genomic fragment, normalize by mapped counts for '
+                         'this salt fraction, then extend eligible unique alignments to 234 bp.'},
+            limitation='Separate GAII lane for each salt fraction. Section 3.5 gives a 36-base '
+                       'sequencing protocol. The 234 bp length is a downstream alignment extension. '
+                       'Exact study-era primer contacts remain open.',
+        ))
         graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
                                      "Unallocated balance stays outside the library aliquot."))
     graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED, "Any final bead-retained material."))
     graph.declare_reviewed_scope(
-        ('capture_reagent', 'capture', *(key for wash in range(1, 4)
+        ('fragments', 'capture_reagent', 'capture', *(key for wash in range(1, 4)
                                          for key in (f'wash_{wash}_salt', f'wash_{wash}'))),
         SOURCE + ', Figure 1 and §3.2, capture and standard wash series')
     for name, _ in FRACTIONS:
@@ -313,13 +320,30 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_submitted"))
-                 for name, _ in FRACTIONS]
-    return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-                    info(SOURCE),
-                    info(KIT_GUIDE),
-                    info("Section 3.5 reports 36-base GAII sequencing in a separate lane per fraction."), '<p><a href="01_source_access.html">Research notes</a></p>',
-                    *workflows, render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>"))
+    parts = [
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>', info(SOURCE),
+        '<p><a href="01_source_access.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('Each low, medium and high salt fraction supplies its own GAII lane. '
+             'A 36-base Read 1 records the end of a captured genomic fragment. '
+             'The analysis normalizes by mapped reads within each fraction and extends '
+             'eligible unique alignments to 234 bp for enrichment profiling.'),
+        info(KIT_GUIDE),
+        '<h2>From the recovered LOW fraction to its sequencing lane</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'low_submitted', stop_steps=frozenset({'low_purify'}))),
+    ]
+    for name, label in FRACTIONS:
+        parts.extend([
+            f'<details><summary>Full {label} fraction workflow</summary>',
+            workflow_panel(workflow_from_protocol_graph(graph, name + '_submitted')),
+            '</details>',
+        ])
+    parts.extend([
+        '<details><summary>Historical primer reference contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>',
+    ])
+    return ''.join(parts)
 
 
 def selftest():

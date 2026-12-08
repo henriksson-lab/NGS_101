@@ -95,3 +95,16 @@ The selected insert now stays paired through size recovery and enters the
 delayed USER reaction with its dU copy. Full adapter and primer assignments
 remain open.
 [NEB reference, §§1.5 and 1.8](https://www.neb.com/en/protocols/2014/05/27/protocol-for-use-with-nebnext-dna-library-prep-reagent-set-for-illumina-e60001?pdf=true)
+
+## Archived wild-type sequencing comparison
+
+The associated Methods, Library preparation and sequencing, names
+100-base paired HiSeq 2500 and 150-base paired NextSeq 500 routes. The
+original GSE62108 deposit includes the wild-type S-phase example
+GSM1519719/SRX727124. Its paired HiSeq 2000 run SRR1605697 reports
+2749132866 bases across 26952283 spots, a mean of 102 bases per spot.
+The archive example is scoped to the wild-type comparison. Exact
+individual mate lengths, cycles and the run assignment for the selected
+library remain open. No reads were sampled.
+[Original archive run](https://www.ncbi.nlm.nih.gov/sra/SRR1605697)
+[Associated article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789492/)

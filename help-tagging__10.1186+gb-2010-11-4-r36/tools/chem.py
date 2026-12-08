@@ -158,6 +158,10 @@ def graph_for_channel(channel='hpaii'):
     g.discard(excluded, 'Separated physical fractions; carryover remains unquantified.')
     x = cleanup(g, 'digest_workup', aqueous, 'Recover the digested DNA by ethanol precipitation')
     used=g.product('ligation_input','Source'+('3ugHpaII' if channel=='hpaii' else '1ugMspI')+'digestallocationtoAEligation',K.MOLECULAR,state=ae_ligation_substrate());rest=g.product('digest_remainder','Independentunuseddigest;mass/fateunassigned',K.MOLECULAR);g.react('allocate','SourceactualAEligationmassallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitlydiscarded/storedDNA.'))
+    g.declare_reviewed_scope((
+        'genomic', 'digest_stock', 'digest', solvent.id, 'extract_digest',
+        'digest_workup_condition', 'digest_workup', 'allocate',
+    ), source)
     ae=adapter(g,'ae')
     ae_joined = Scene()
     ae_core = ae.state.strands['ae2'].segs[1]
@@ -254,11 +258,12 @@ def graph_for_channel(channel='hpaii'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((ga2x.id, 'identity', lib.id), run_source)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Process a 36-base read initially, then mask detected 3′ adapter bases '
-                             'and realign bases 2–28 with ELAND where applicable.'},
-        limitation='The published 36- and 27-base lengths describe processing. The Methods identify '
-                   'four GA IIx lanes, three for MspI technical replicates. '
-                   'Exact instrument cycles, primer contacts and index acquisition remain open.'))
+        read_uses={'Read 1': 'Count mapped genomic tags adjacent to CCGG sites. Mask detected '
+                             '3′ adapter bases and realign bases 2–28 with ELAND where applicable.'},
+        limitation='The Results report a 36-base single-end Illumina read. Bioinformatic analysis '
+                   'identifies four GA IIx lanes, three for MspI technical replicates, and '
+                   'describes a 27-base realignment window for affected reads. '
+                   'Exact primer contacts and index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Historicalkit/end-repair/T7start/RT/fullPCR/readgeometry andotherSIsections','Definingpublishedmain+SIoligotable read;massivetabledata/otherprimer-validationinventoriesnotcompleteabsenceaudit. NoMSCCrecipeimport/default.'))
     return g
 
@@ -270,6 +275,11 @@ def render_page():
     parts = [
         head('HELP-tagging — private source-qualified preview'),
         '<main class="wrap"><h1>HELP-tagging</h1>',
+        '<h2>Sequencing readout</h2>',
+        info('One 36-base genomic read supplies a tag adjacent to a CCGG restriction site. '
+             'HpaII provides the methylation-sensitive channel, and separate MspI libraries '
+             'provide the reference counts. Reads with detected trailing adapter sequence '
+             'were masked and realigned over bases 2–28. Index acquisition remains open.'),
         info('The two restriction-digest channels are independent library preparations. '
              'Published Table S9 identifies the AE and AS adapters. The local cohesive-end views '
              'show the 5′ CG and 3′ dA/dT contacts while the complete sealed junctions '
@@ -277,9 +287,18 @@ def render_page():
     ]
     for channel, label in (('hpaii', 'HpaII channel'), ('mspi', 'MspI channel')):
         graph = graph_for_channel(channel)
-        parts.append(f'<h2>{label}</h2>')
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, 'library'),
-                                    caption=f'{label} preparation'))
+        if channel == 'hpaii':
+            parts.extend([
+                '<h2>From the recovered HpaII digest to the sequencing library</h2>',
+                workflow_panel(workflow_from_protocol_graph(
+                    graph, 'library', stop_steps=frozenset({'digest_workup'}))),
+            ])
+        parts.extend([
+            f'<details><summary>Full {label} preparation</summary>',
+            workflow_panel(workflow_from_protocol_graph(graph, 'library'),
+                           caption=f'{label} preparation'),
+            '</details>',
+        ])
     return '\n'.join((*parts, '</main>'))
 
 

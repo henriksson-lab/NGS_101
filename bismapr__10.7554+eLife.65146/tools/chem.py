@@ -56,13 +56,18 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+             '<h2>Sequencing readout</h2>', info(READOUT),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From recovered R-loop material to the indexed library</h2>']
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+        parts.extend([
+            workflow_panel(workflow_from_protocol_graph(
+                g, terminal, stop_steps=frozenset({'redissolve_pellet'}))),
+            '<details><summary>' + html.escape(label) + '</summary>',
+            workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
+        ])
     parts.extend([
-        '<h2>Current NEB E7600 adapter reference</h2>',
+        '<details><summary>Current NEB E7600 adapter reference</summary>',
         info('The current E7600 manual, p. 3, prints this hairpin order. '
              'The terminal dT is compatible with the study’s dA-tailed substrate. '
              'The historical adapter order and sealed junction remain unverified.'),
@@ -70,8 +75,9 @@ def render_page():
               five="5′-P-", three="-3′"),
         panel(current_e7600_contact().rows(),
               caption='INFERRED — conditional end contact for the current E7600 adapter'),
+        '</details>',
     ])
-    parts.extend([info(READOUT), '</main>'])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -152,9 +158,17 @@ def amplify(g, x):
 PAGE_FILE='bismapr.html'
 TITLE='BisMapR'
 NOTES='01_bismapr.html'
-SOURCE='<a href="https://doi.org/10.7554/eLife.65146">Defining article</a>; Published PMC7901872 Fig1/Results52–76 and Methods142–156; source-cited2019 MapR frontend inspected separately'
-CAVEAT='Selected2021 BisMapR route omitsRNaseA from source-cited MapR stop buffer. Do not use original MapR RNaseA digestion or infer protocol-wide equality between2019 and2020 MapR versions. C-to-U on exposed DNA and dUTP second-strand marking create distinct physical species; UDG does not physically remove DNA from the tube. Exact enzymes/end cleavage/adapter geometry and complete uracil depletion remain unassembled.'
-READOUT='Source NextSeq500PE38; Read1 mapping strand reports hybrid-template DNA. Computational strand separation is not physical molecular purification.'
+SOURCE = ('<a href="https://doi.org/10.7554/eLife.65146">Defining article</a>, '
+          'Figure 1, Results 52–76 and Methods 142–156. '
+          '<a href="https://doi.org/10.1002/cpmb.113">Cited MapR 2020 protocol</a>, '
+          'chromatin release and DNA recovery.')
+CAVEAT = ('BisMapR omits RNase A from the inherited MapR stop buffer. Exposed DNA and the '
+          'newly synthesized strand acquire uracil by separate routes. UDG excises uracil '
+          'within the PCR mixture, leaving abasic DNA. Historical adapter topology and '
+          'subsequent backbone opening remain unresolved.')
+READOUT = ('The NextSeq 500 ran 38 cycles for each mate. Both mates map the genomic fragment, '
+           'and the alignment strand of Read 1 supplies the template-strand assignment. '
+           'The paper identifies dual-index PCR and leaves index-cycle and primer contacts open.')
 PREVIEWS=(("Source-qualified operation graph","nextseq_library"),)
 
 @dataclass(frozen=True)
@@ -194,23 +208,41 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     current=g.input('cells','source mESCs,5million; native R-loop population',K.MOLECULAR,state=HybridPopulation('native'),primary=True)
     current=cleanup(g,'cell_wash','Source-cited MapR cell wash/centrifugation',current,current.state)
-    mapr_wash_source = 'BisMapR Methods 144; cited MapR 2019 STAR Methods and protocol, PMC6870988 lines 162, 174–180'
-    g.declare_reviewed_scope(('cell_wash_condition', 'cell_wash_step'), mapr_wash_source)
+    mapr_wash_source = ('BisMapR Methods 144; cited MapR 2019 STAR Methods and detailed '
+                        'protocol, PMC6870988 lines 162, 174–206, and MapR 2020 '
+                        'methods for immobilization and targeting, PMC6986773')
     current=operation(g,'immobilize','Source-cited washed ConAbead immobilization',S.BINDING,current,current.state,'source-cited ConAbeads',reagent_kind=K.SELECTION,reagent_role=R.SELECTION)
     current=cleanup(g,'magnetic_transfer','Source-cited immobilized-cell magnetic transfer',current,current.state)
-    current=operation(g,'permeabilize','Source-cited digitonin permeabilization',S.GENERIC,current,current.state,'source-cited Dig-wash buffer')
-    current=operation(g,'target','Source-cited RHdelta-MNase binding',S.MAGIC,current,current.state,'source RNaseH-inactive/MNase fusion; precise2019/2020 condition equivalence unreviewed',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
+    current=operation(g,'permeabilize','Permeabilize immobilized cells in Dig-wash buffer',S.PERMEABILIZATION,current,current.state,'source-cited Dig-wash buffer')
+    current=operation(g,'target','Bind the prepared RHΔ–MNase fusion to DNA:RNA hybrids',S.BINDING,current,current.state,
+                      'source inactive RNase H–MNase fusion; exact hybrid occupancy open',
+                      reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
     current=cleanup(g,'target_wash','Source-cited target wash before activation',current,current.state)
+    targeted = g.product('targeted_cells', 'Washed targeted cell preparation', K.MOLECULAR,
+                         state=current.state)
+    retained = g.product('retained_fusion', 'Target-bound MNase component of the washed preparation',
+                         K.CATALYST)
+    g.react('target_inventory', 'Identify the nuclease retained after washing', S.GENERIC,
+            ((current, R.TEMPLATE),), (targeted, retained), changes_molecule=False,
+            source=mapr_wash_source)
+    g.declare_reviewed_scope((
+        'cell_wash_condition', 'cell_wash_step', 'immobilize_stock', 'immobilize',
+        'magnetic_transfer_condition', 'magnetic_transfer_step', 'permeabilize_stock',
+        'permeabilize', 'target_stock', 'target', 'target_wash_condition', 'target_wash_step',
+        'target_inventory',
+    ), mapr_wash_source)
     activation_source = 'BisMapR Methods 144; cited MapR 2019 STAR Methods and protocol, PMC6870988 lines 162, 208–214'
     calcium=g.input('calcium','Calcium chloride for activation of the already introduced fusion',K.CONDITION, source=activation_source)
     fragmented=g.product('mnase_product','source fusion-targeted cleavage population before physical release',K.MOLECULAR,state=HybridPopulation('cut'))
-    g.react('mnase','Activate already bound MNase with source calcium; do not add another enzyme aliquot',S.DIGESTION,((current,R.TEMPLATE),(g.materials['target_stock'],R.CATALYST),(calcium,R.CONDITION)),(fragmented,),source=activation_source)
+    g.react('mnase', 'Activate and digest with the retained MNase', S.DIGESTION,
+            ((targeted, R.TEMPLATE), (retained, R.CATALYST), (calcium, R.CONDITION)),
+            (fragmented,), source=activation_source)
     g.declare_reviewed_scope((calcium.id, 'mnase'), activation_source)
     current=fragmented
     quench = g.input('stop_release_stock', 'Modified MapR STOP buffer without RNase A',
                      K.CONDITION)
-    stop_authority = ('BisMapR Methods 144; cited MapR associated manuscript PMC6870988, '
-                      'detailed steps at JATS 216–220')
+    stop_authority = ('BisMapR Methods 144 and cited MapR 2020 method, '
+                      'MNase activation and chromatin release; MapR 2019 JATS lines 216–220')
     stopped = g.product('stopped_hybrids', 'Quenched cleavage mixture with hybrid RNA retained',
                         K.MOLECULAR, state=current.state)
     g.react('stop_mnase', 'Quench MNase with the BisMapR STOP mixture', S.QUENCHING,
@@ -225,7 +257,23 @@ def protocol_graph():
     current=cleanup(g,'supernatant','Source-cited MapR release centrifugation/supernatant collection',current,current.state)
     current=operation(g,'proteolyze','Source-cited MapR SDS/proteinaseK handling; no RNaseA substitution',S.DEPROTEINIZATION,current,current.state,'source-cited ProteinaseK; exact2019/2020 quantities unresolved',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'organic','Source-cited MapR DNA extraction, retaining RNA needed for hybrid protection; no perfect purity asserted',current,current.state)
-    current=cleanup(g,'ethanol','Source-cited MapR DNA recovery; full version-specific conditions unassembled',current,current.state)
+    recovery_source = ('BisMapR Methods 144; cited MapR 2020 method, '
+                       'chromatin release and DNA recovery, through TE resuspension; '
+                       'MapR 2019 JATS lines 228–240')
+    current = operation(g, 'precipitate', 'Mix the transferred aqueous phase with the precipitation stock',
+                        S.GENERIC, current, current.state, 'Ammonium acetate, linear acrylamide and ethanol')
+    current = cleanup(g, 'ethanol', 'Recover the precipitated nucleic acid pellet',
+                      current, current.state)
+    current = cleanup(g, 'pellet_wash', 'Wash the pellet and remove the wash',
+                      current, current.state)
+    current = operation(g, 'redissolve_pellet', 'Resuspend the recovered nucleic acids',
+                        S.GENERIC, current, current.state, 'TE buffer')
+    g.declare_reviewed_scope((
+        'supernatant_condition', 'supernatant_step', 'proteolyze_stock', 'proteolyze',
+        'organic_condition', 'organic_step', 'precipitate_stock', 'precipitate',
+        'ethanol_condition', 'ethanol_step', 'pellet_wash_condition', 'pellet_wash_step',
+        'redissolve_pellet_stock', 'redissolve_pellet',
+    ), recovery_source)
     current=operation(g,'bisulfite','Non-denaturing EZDNA Methylation-GoldCTreagent25C3h; selected exposed C-to-U',S.CHEMICAL_CONVERSION,current,HybridPopulation('bisulfite'),'source10µlsample+10µlwater+130µlCTreagent')
     column_source = ('BisMapR Methods 144 and Zymo D5005/D5006 manufacturer guide, '
                      'pp. 8–9, column purification. Historical guide revision unassigned.')
@@ -332,14 +380,19 @@ def protocol_graph():
     g.sequence(submission, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 38, 'Read 2': 38},
-        read_uses={'Read 1': 'Map the read pair to mm10 with Bowtie2',
+        read_uses={'Read 1': 'Map the pair to mm10 and assign the template strand from Read 1 orientation',
                    'Read 2': 'Map the read pair to mm10 with Bowtie2'},
-        limitation='The published library method specifies paired-end NextSeq 500. '
-                   'The study describes dual indexing at PCR. Historical primer sites and acquired index cycles remain open.',
+        limitation=READOUT,
     ))
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
-    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
-    g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; The later E7600 v6.0 comparator cannot establish the historical hairpin or its lability. The vendor family endpoint and article alone leave the historical adapter, effect of abasic-site formation on hairpin opening, and dual-index occupancy unassigned. Remaining MapR and vendor originals are open.'))
+    g.declare_reviewed_scope(('cells','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
+    g.add_source_item(SourceItem(
+        'pending_originals', 'Historical vendor documents and exact UDG, adapter and primer assembly',
+        'Methods 144 cites Yan and Sarma 2020 and Yan et al. 2019 for the MapR front end. '
+        'The cited protocols were compared through resuspension of the recovered material. '
+        'BisMapR then enters its own bisulfite route. The later E7600 comparator leaves '
+        'the historical adapter, abasic-site backbone opening and dual-index occupancy open.',
+    ))
     return g

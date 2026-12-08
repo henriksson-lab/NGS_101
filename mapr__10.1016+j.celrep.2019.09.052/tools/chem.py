@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -35,12 +35,17 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+             '<h2>Sequencing readout</h2>', info(READOUT),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From recovered MapR DNA to the sequencing library</h2>']
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+        parts.extend([
+            workflow_panel(workflow_from_protocol_graph(
+                g, terminal, stop_steps=frozenset({'redissolve_pellet'}))),
+            '<details><summary>' + html.escape(label) + '</summary>',
+            workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
+        ])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -105,7 +110,9 @@ CAVEAT='Selected original2019 detailed MapR branch, not RHΔCUT&RUN control or l
 READOUT = (
     'The paper identifies NextSeq 500. The matched HEK293 MapR replicate 3 '
     '(GSM3406753, SRR7942338) was deposited as paired reads. The first 10,000 '
-    'spots contain 38 bases per mate. Original cycle counts, pre-deposit '
+    'spots contain 38 bases per mate. The mates read the ends of recovered genomic DNA '
+    'fragments, and the analysis uses their mapped density to identify enriched regions. '
+    'Original cycle counts, pre-deposit '
     'trimming, index reads and custom adapter assignments remain open.'
 )
 PREVIEWS=(("Source-qualified operation graph","nextseq_library"),)
@@ -185,11 +192,22 @@ def protocol_graph():
                       current, current.state)
     current = operation(g, 'redissolve_pellet', 'Dissolve the retained dried pellet in 20 µL buffer',
                         S.GENERIC, current, current.state, 'Tris–EDTA resuspension buffer')
+    allocation_source = 'PMC6870988 detailed MapR protocol, lines 240–242'
+    library_input = g.product('library_input', '7 µL recovered MapR DNA for library preparation',
+                              K.MOLECULAR, state=current.state, source=allocation_source)
+    remaining = g.product('recovery_balance', 'Unallocated recovered DNA',
+                          K.MOLECULAR, state=current.state, source=allocation_source)
+    g.react('allocate_library_input', 'Take the reported aliquot for library preparation',
+            S.SPLIT, ((current, R.TEMPLATE),), (library_input, remaining),
+            changes_molecule=False, source=allocation_source)
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                             'The detailed protocol assigns only the library aliquot.'))
+    g.declare_reviewed_scope(('allocate_library_input',), allocation_source)
     insert = Segment("repaired MapR DNA fragment", "N" * 24, placeholder=True)
     body = Construct([insert], name='Representative MapR DNA interval')
     repaired = blunt_duplex_scene(body, label='INFERRED — representative blunt duplex')
     current = operation(g, 'end_repair', 'INFERRED — End-It repair yields a blunt duplex for dA tailing',
-                        S.END_REPAIR, current, repaired, 'End-It repair reagents',
+                        S.END_REPAIR, library_input, repaired, 'End-It repair reagents',
                         reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
     tail = dA_tailed_scene(
         EndPreparedDuplex(body, five_prime_phosphate=None, overhang_inferred=True),

@@ -31,12 +31,17 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+             '<h2>Sequencing readout</h2>', info(READOUT),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From recovered K562 DNA to the native SMRTbell library</h2>']
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+        parts.extend([
+            workflow_panel(workflow_from_protocol_graph(
+                g, terminal, stop_steps=frozenset({'allocate_recovered_dna_qc'}))),
+            '<details><summary>' + html.escape(label) + '</summary>',
+            workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
+        ])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -76,10 +81,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -88,7 +89,11 @@ TITLE='SAMOSA'
 NOTES='01_samosa.html'
 SOURCE='Published eLife.59404 VORv2 (exact manifest-versioned original), Methods260–270; in-vitro array branch244–252 kept separate.'
 CAVEAT='Selected original solubleK562 oligonucleosome route. EcoGII physical adenine marking and PacBioIPD/HMM computational calls remain distinct. No complete methylation or perfect nucleosome specificity. Historical SMRTbell assembly/motor/primer geometry unreviewed. INFERRED allocation convention: the matched nonmethylation control is drawn from a representative prepared soluble-chromatin stock; exact experimental stock-sharing is unassigned.'
-READOUT='Source SequelII,three30h movies with2h first pre-extension and0.7h later pre-extension. These times are not nucleotide cycle counts. Native m6dA retained; single-moleculeIPD/NN/HMM nucleosome classification is computational.'
+READOUT = ('The Sequel II records passes through native SMRTbell molecules. The two hairpins '
+           'carry the same sample barcode. Subreads supply polymerase timing, and circular consensus '
+           'supplies sequence. The analysis uses timing to infer adenine methylation and nucleosome '
+           'footprints. Three 30-hour movies used 2 hours of pre-extension for the first movie and '
+           '0.7 hours for each later movie. Historical primer and polymerase contacts remain open.')
 PREVIEWS=(('K562 soluble-oligonucleosome route','sequel_submission'),)
 @dataclass(frozen=True)
 class AdenineMarks:
@@ -196,7 +201,9 @@ def recover_mnase_chromatin(g, nuclei, prefix=""):
             changes_molecule=False, source=source)
     g.mark_terminal(Terminal(pellet.id, Disposition.UNRESOLVED,
                              "Physical pellet; downstream disposition unassigned."))
-    g.declare_reviewed_scope((digest, prefix + "quench", prefix + "nuclei_recovery_step",
+    g.declare_reviewed_scope((digest + "_stock", digest, prefix + "quench_stock",
+                              prefix + "quench", prefix + "nuclei_recovery_condition",
+                              prefix + "nuclei_recovery_step", prefix + "solubilize_stock",
                               prefix + "solubilize", condition.id, separation), source)
     return soluble
 
@@ -212,6 +219,13 @@ def protocol_graph():
     first=g.product('mnase_first','Actual first1ml nuclei aliquot for source MNase reaction',K.MOLECULAR,state=x.state)
     second=g.product('mnase_second','Actual second1ml nuclei aliquot for independently prepared source MNase reaction',K.MOLECULAR,state=x.state)
     g.react('mnase_allocations','Source262 nuclei distributed into two1ml aliquots BEFORE digestion',S.SPLIT,((x,R.TEMPLATE),),(first,second))
+    isolation_source = ('Published eLife.59404 VOR v2, Methods: Isolation of nuclei, '
+                        'MNase digest, and overnight dialysis, JATS line 262')
+    g.declare_reviewed_scope((
+        'cells', 'cells_wash_condition', 'cells_wash_step', 'nuclei_stock', 'nuclei',
+        'nuclei_wash_condition', 'nuclei_wash_step', 'resuspend_nuclei_stock',
+        'resuspend_nuclei', 'mnase_allocations',
+    ), isolation_source)
     other_soluble = recover_mnase_chromatin(g, second, "other_")
     g.mark_terminal(Terminal(other_soluble.id, Disposition.UNRESOLVED,
                              "The source does not assign a downstream use to this separate preparation."))
@@ -341,9 +355,12 @@ def protocol_graph():
             S.GENERIC, ((production, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=adapter_source)
     g.declare_reviewed_scope((instrument.id, 'submit_sequel_library', submitted.id), adapter_source)
-    native(g, submitted, 'Three 30-hour movies with a two-hour first pre-extension and two subsequent '
-                         '0.7-hour pre-extensions. Historical primers, polymerase binding and the '
-                         'closed-library geometry remain open.')
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('SMRT polymerase read',),
+        read_uses={'SMRT polymerase read': 'Demultiplex by matching end barcodes, derive circular '
+                    'consensus sequence and summarize interpulse timing from subreads.'},
+        limitation=READOUT,
+    ))
     pending(g, 'Historical PacBio kit, end repair and exonuclease originals. Published '
             'in vivo Methods (PMC7735760 line 270) specifies a separate annealed adapter '
             'working stock for the whole cleaned DNA allocation. Published Sequencing data '

@@ -81,3 +81,16 @@ lengths. The instrument cycle mask, physical index acquisition and
 primer contacts remain open. No reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157682)
 [NCBI project RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9095272%2CSRX9095273%2CSRX9095274%2CSRX9095275%2CSRX9095276%2CSRX9095277)
+
+## Sequenced fragment readout
+
+Read 1 maps recovered MCF7 RNA fragments to mature tRNAs. Cleavage-site
+analysis compares fragment ends in the independently prepared HAC,
+DM-HAC and control groups. Rechecking the six matched RunInfo records
+confirms the NextSeq 500 single-end layout and differing mean deposited
+lengths. The means do not assign cycles or identify the run index. The
+open view begins with recovered RNA assigned to library preparation.
+The production steps remain conditional on the cited kit family.
+No reads were sampled.
+
+[Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157682)

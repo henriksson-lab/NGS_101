@@ -31,13 +31,20 @@ def render_page():
     import html
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             '<p>Both mates map the copied nascent-strand DNA. Coverage describes the distribution '
+             'of the selected material around replication origins.</p>',
+             info(READOUT),
              info('Private incomplete model. ' + CAVEAT)]
-    for experiment in (1, 2):
-        graph = experiment_graph(experiment)
-        parts.extend([f'<h2>Experiment {experiment} preparation</h2>',
+    first = experiment_graph(1)
+    parts.extend(['<h2>From released nascent DNA to the experiment 1 library</h2>',
+                  workflow_panel(workflow_from_protocol_graph(
+                      first, 'library', stop_steps=frozenset({'collect_r'})))])
+    for experiment, graph in ((1, first), (2, experiment_graph(2))):
+        parts.extend([f'<details><summary>Full experiment {experiment} preparation and references</summary>',
                       workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-                      render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)])
-    parts.extend([info(READOUT), '</main>'])
+                      render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>'])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -216,7 +223,15 @@ TITLE='NSCR'
 NOTES='01_nscr.html'
 SOURCE='Published Methods151–157/Fig1 and Supplemental Methods49–54; 10.1101/gr.176099.114.'
 CAVEAT='Original experiment1/2 library branches remain distinct; SeqPlex steps follow the catalog-matched bulletins. The study kit lots are unresolved, and the experiment 2 end geometry is inferred from SEQXE. Historical library adapters and primers remain unresolved. RNA-DNA chimeras and brokenDNA background can both enter affinity capture. No ideal RNA-specific recovery or tag transfer to releasedDNA is asserted.'
-READOUT='Original HiSeq2000 PE50 experiment1 versus PE72 experiment2. Klenow random-primed duplex conversion is a yield assay explicitly omitted for NGS. The later detailed protocol recommends PE100 and does not establish the acquisition of either original experiment.'
+READOUT = (
+    'The published Methods specify paired 50-cycle reads for experiment 1 and 72-cycle '
+    'reads for experiment 2 on HiSeq 2000. The archive reports a mean of 100 bases per '
+    'paired spot for the deposited wild-type runs in both experiments '
+    '(<a href="https://www.ncbi.nlm.nih.gov/sra/SRR1553170">SRR1553170</a> and '
+    '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR1553213">SRR1553213</a>). '
+    'The experiment 2 deposit has fewer bases per spot than the Methods cycle total. '
+    'The archive does not resolve why or establish individual mate lengths.'
+)
 def protocol_graph():
     return experiment_graph(1)
 
@@ -368,7 +383,10 @@ def experiment_graph(experiment):
         limitation=f'The published Results identify {sequencing_mode} mode, and the Methods '
                    'specify paired-end cycles on HiSeq 2000. The defining article deposits '
                    'sequence data under PRJNA258088 and processed coverage tracks under '
-                   'GSE64933. The later detailed protocol recommends paired 100-base reads '
+                   'GSE64933. The corresponding wild-type archived run reports a mean of 100 '
+                   'bases per paired spot. The relationship between the experiment 2 Methods '
+                   'cycle counts and deposited bases remains open. The later detailed protocol '
+                   'recommends paired 100-base reads '
                    'for subsequent experiments. Historical primer-binding sites and '
                    'index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library

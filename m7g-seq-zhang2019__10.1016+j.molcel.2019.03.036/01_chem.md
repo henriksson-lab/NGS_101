@@ -71,3 +71,17 @@ extension endpoint and final amplicon remain unresolved.
 ```
 {{scene: chem.candidate_universal_contact(chem.candidate_indexed_contact(chem.protocol_graph().materials["dna_ligate_product"].state))}}
 ```
+
+## HeLa mRNA pulldown readout
+
+The associated Methods report 80-base single-end NextSeq 500 reads. The
+matching mRNA pulldown records GSM3447830 and GSM3447831 correspond to
+SRR8113928 and SRR8113929. NCBI reports mean deposited lengths of 51 and
+52 bases per spot on the specified platform. These are stored length
+summaries. The cycle program, processing that led to the shorter means,
+and purpose and sequenced footprint of the N10 tract remain open. The
+readout compares cDNA misincorporation at guanosines with input and
+unenriched controls. The published Method S1 remains to be inspected.
+No reads were sampled.
+
+[Reported run lengths](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4940294%2CSRX4940295)

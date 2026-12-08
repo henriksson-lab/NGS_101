@@ -165,7 +165,8 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
                'The shown 3′ adapter is a vendor reference. The exact study stocks remain unassigned.')
  g.react('kit_'+side+'_ligate','Ligate the '+side+'′ adapter to compatible RNA ends',
          S.LIGATION,((x,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(enzyme,R.CATALYST)),
-         (output,),geometry=geometry)
+         (output,),geometry=geometry,source=source)
+ g.declare_reviewed_scope((adapter_input.id, enzyme.id, 'kit_'+side+'_ligate'), source)
  return output,joined_parts
 
 
@@ -386,6 +387,12 @@ def graph_for_group(group):
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
        (('Source kit forward primer',None),('Source kit reverse primer',None)),
        reference_duplex=reference_duplex)
+ g.declare_reviewed_scope(
+     ('kit_rt_primer', 'kit_anneal', 'kit_rt_enzyme', 'kit_rt',
+      'kit_pcr_p0', 'kit_pcr_p1', 'kit_pcr_enzyme', 'kit_pcr'),
+     'Published HAC-seq Methods, PMC7969016 line 85, and NEB E7300 May 2018 v5.0, '
+     'sections 2–5. The study fixes the RT incubation. Kit component roles are '
+     'represented conditionally, with exact study contacts and stocks still open.')
  g.annotate(DetailView('kit_pcr','INFERRED — E7300 v5.0 reference PCR stocks',
      'The 2018 manual lists an SR primer and a choice of index primers. This vendor example does not identify the study kit revision, actual index or covalent amplicon.',
      state=vendor_pcr_stocks()))
@@ -431,10 +438,10 @@ def graph_for_group(group):
  g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
                            'reference_allocate_sizing', 'reference_size_selection',
                            'reference_selected_size'), reference_source)
- return finish(g, x, 'GEO GSE157682 and NCBI RunInfo identify two single-read NextSeq 500 '
-               'deposits for each of the control, HAC and DM-HAC preparations. Stored read '
-               'lengths vary by replicate. The physical cycle mask, index acquisition and '
-               'native primer contacts remain open. The source distinguishes ligation-compatible '
+ return finish(g, x, 'GEO GSE157682 and NCBI RunInfo identify two single-end NextSeq 500 '
+               'deposits for each preparation. Mean stored lengths are 29 and 30 bases for '
+               'HAC, 40 and 41 for DM-HAC, and 43 and 44 for controls. The physical cycle mask, '
+               'index acquisition and native primer contacts remain open. The source distinguishes ligation-compatible '
                '3′ fragments and full-length RNA from 5′ fragments with blocked 3′ ends. '
                'Cleavage-site calling is downstream analysis.')
 def protocol_graph():return graph_for_group('HAC')
@@ -474,14 +481,25 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'library')
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'library_allocation'})
     return "\n".join((
         head('HAC-seq'), '<main class="wrap"><h1>HAC-seq</h1>',
         '<p><a href="01_hac_seq.html">Research notes</a></p>',
-        info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. The displayed oligo contacts are conditional vendor references. The study kit revision and native template contacts remain open.'),
-        workflow_panel(workflow),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Reported acquisition and processing</h2>',
+        '<h2>Sequencing readout</h2>',
+        info('Read 1 maps recovered MCF7 RNA fragments to mature tRNAs. '
+             'The analysis uses fragment ends to localize cleavage and compares the separate HAC, DM-HAC and control groups.'),
         info(graph.sequencing['library'].limitation),
+        info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. '
+             'The study incubates the RT at 60 °C, while E7300 v5.0 describes 50 °C. '
+             'The displayed oligo contacts are conditional vendor references. '
+             'The study kit revision and native template contacts remain open.'),
+        '<h2>From recovered RNA fragments to the HAC library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Complete HAC preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional vendor contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))

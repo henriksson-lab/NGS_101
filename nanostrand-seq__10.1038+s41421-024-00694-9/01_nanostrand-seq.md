@@ -66,3 +66,8 @@ preligation cleanup. The study's exact PromethION procedure, control
 and wash choices, adapter junctions and barcode assignments remain
 open. No loading details from the MinION guide are transferred.
 [Oxford Nanopore SQK-LSK109 Rev. AJ, pp. 6–11](https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf#page=6)
+
+
+## Selected archive metadata
+
+The defining article links BioProject PRJNA961850. Its GM12878 run SRR27447640 is recorded by ENA as single-read PromethION. This establishes the library-level acquisition layout. The barcode members, exact primer registers and native sequencing contacts remain open. [ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR27447640)

@@ -11,7 +11,6 @@ from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             Disposition, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
-from seqprimers import READ_USES
 
 PAGE_FILE = "rna-bs-seq-squires2012.html"
 SOURCE = "Squires et al. 2012, doi:10.1093/nar/gks144, Materials and Methods"
@@ -232,15 +231,23 @@ def protocol_graph():
                        MaterialKind.MOLECULAR, source=BEAD_GUIDE, inferred=True)
     bound_strand = enriched.state.strands["bead template"]
     modified_bead = Scene()
-    modified_bead.strand("bead template", bound_strand.segs,
+    linker_residue = Segment(
+        "3′ deoxyuridine linker residue", "U", inferred=True,
+        note="Guide-reference dUTP-derived bead linker residue. This does not assign a read base.")
+    modified_bead.strand("bead template", (*bound_strand.segs, linker_residue),
                           label="Reference bead-associated strand after linker addition",
-                          mod5=bound_strand.mod5, mod3="Bead linker (guide dUTP)")
+                          mod5=bound_strand.mod5, mod3="Guide bead linker")
     prepared = graph.product("prepared_beads", "Reference templated beads prepared for deposition",
                              MaterialKind.LIBRARY, state=modified_bead,
                              source=BEAD_GUIDE, inferred=True)
     graph.react("bead_3prime", "INFERRED — modify bead-bound strands at the 3′ end for deposition",
                 StepKind.TAILING, ((enriched, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
-                                   (dutp, InputRole.STRUCTURAL)), (prepared,), source=BEAD_GUIDE)
+                                   (dutp, InputRole.NUCLEOTIDES)), (prepared,), source=BEAD_GUIDE)
+    graph.declare_reviewed_scope((
+        p1_beads.id, epcr_polymerase.id, epcr_forward.id, epcr_reverse.id, "emulsion_pcr",
+        "washed_beads_method", "washed_beads_step", "enriched_beads_method",
+        "enriched_beads_step", td_t.id, dutp.id, "bead_3prime",
+    ), BEAD_GUIDE + "; conditional reference only. The study bead scale, revision and contacts remain open.")
     acquisition_source = "Squires et al. 2012, p. 5025, Library preparation and SOLiD sequencing"
     instrument = graph.input("solid_v3", "Applied Biosystems SOLiD version 3", MaterialKind.CONDITION,
                              source=acquisition_source)
@@ -253,7 +260,7 @@ def protocol_graph():
     graph.sequence(deposited, SequencingPlan(
         acquired_roles=("SOLiD color-space read",),
         read_lengths={"SOLiD color-space read": 50},
-        read_uses={"SOLiD color-space read": "include"},
+        read_uses={"SOLiD color-space read": "Align in color space to assess cytosine retention in the converted RNA."},
         limitation="The study reports SOLiD v3 templated beads and 50-nt color-space reads. "
                    "The paper cites submission SRA027832.1. The linked SRR088928 run "
                    "reports a single-end SOLiD System 3.0 run with a mean 50 bases per spot. "
@@ -304,14 +311,21 @@ def render_page():
              "contact remain open. The cited Schaefer et al. RNA bisulfite assay "
              "supplies conversion precedent and uses separate target-specific validation primers. "
              "The transcriptome library instead follows the SOLiD kit workflow."),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
-        '<h2>Readout</h2>',
+        '<h2>Sequencing readout</h2>',
         info(plan.limitation),
+        info("In the aligned cDNA, a retained cytosine is a candidate modification signal. "
+             "Conversion at an RNA cytosine is represented by thymidine in the cDNA."),
         table(("Read", "Reported length", "Content", "Use"), (
             (read, f"{plan.read_lengths[read]} color-space positions",
-             "Sequenced cDNA from the converted native RNA library", READ_USES[plan.read_uses[read]]),
+             "Sequenced cDNA from the converted native RNA library", plan.read_uses[read]),
         )),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From the recovered gel slice to deposited beads</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "deposited_beads", stop_steps={"allocate_gel_slices"})),
+        '<details><summary>Full preparation from the converted RNA</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
+        '</details>',
         '<p><a href="01_pending_review.html">Research notes</a></p></main>',
     ))
 

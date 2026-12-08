@@ -60,3 +60,17 @@ fully occupied PCR product remain unresolved.
 ### Checkpoint 4040 source follow-up
 
 The defining full-text copy describes Experion library sizing, PicoGreen or Qubit quantification, and a separate library-generation qPCR in section 3.5. The graph allocates analytical material separately for each salt fraction, and the recovered remainder enters that fraction’s GAII lane. Exact assay volumes and study-era native contacts remain open. [Defining article, §3.5](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq)
+
+## Sequenced fragment and analysis extension
+
+The DOI-matched in-press copy, §3.5, gives the separate GAII lanes and
+the 36-base read. The analysis normalizes using both uniquely and
+repetitively mapped reads within each fraction. Eligible unique
+alignments are then extended in their mapped direction to 234 bp.
+That extension is a computational interval. Neither it nor the gel band
+length supplies a sequencing-cycle or primer assignment. The publisher
+preview verified journal pagination and capture/fractionation scope.
+The final-paginated §3.5 and study-era kit revision remain open.
+No reads were sampled.
+[Defining in-press copy, §3.5](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq) ·
+[Publisher preview](https://www.sciencedirect.com/science/article/abs/pii/S1046202310001660)

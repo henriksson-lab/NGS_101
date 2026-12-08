@@ -33,23 +33,32 @@ def render_page():
     from seqprimers import unresolved_read_content_table
 
     g = protocol_graph()
+    plan = g.sequencing['submitted_library']
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             '<p>Both mates map the nascent DNA recovered after protein ChIP and BrdU enrichment. '
+             'The analysis uses reference-strand coverage around origins to infer replication-strand bias.</p>',
+             unresolved_read_content_table(
+                 plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+                 declared_only=True, read_uses=plan.read_uses,
+             ),
+             info('Archive example: the <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1272631">'
+                  'PCNA ChIP-eSPAN repeat</a> links to '
+                  '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR1035340">SRR1035340</a>. '
+                  'Its paired HiSeq 2000 deposit averages 102 bases per spot. Individual mate lengths remain open.'),
              info('Private incomplete model. ' + CAVEAT),
-             info('Library construction delegates to <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a>, cited by the inspected associated manuscript. eSPAN produces the selected nascent ssDNA locally, then applies that library method; the named method is not a prebuilt library input. The cited original supports the direction of copying. The precursor CL78-2 and CL9 orders are shown with the copying step as a predecessor comparison. The eSPAN supplement is still needed to assign those oligos to the selected library.')]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+             '<h2>From BrdU-selected nascent DNA to the sequencing library</h2>',
+             workflow_panel(workflow_from_protocol_graph(
+                 g, 'submitted_library', stop_steps=frozenset({'brdu_ip'})))]
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    plan = g.sequencing['submitted_library']
-    parts.extend([
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-        unresolved_read_content_table(
-            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-            declared_only=True, read_uses=plan.read_uses,
-        ),
-        info(READOUT), '</main>',
-    ])
+        parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.extend(['<details><summary>Cited Meyer method and candidate primer contact</summary>',
+                  info('The <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a> '
+                       'comparison supports the direction of copying. The eSPAN supplement is still '
+                       'needed to assign these predecessor oligos to the selected library.'),
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'])
     return '\n'.join(parts)
 
 def pop(label):
@@ -70,9 +79,8 @@ def pending(g,label):
 PAGE_FILE='espan.html'
 TITLE='eSPAN'
 NOTES='01_espan.html'
-SOURCE='Associated manuscript NIHMS667987 Results strand-marking paragraph, Methods152–156 and Fig. 1A; DOI10.1016/j.molcel.2014.09.017. DetailedSI gated; actual erratum identity/disposition unreviewed.'
+SOURCE='Associated manuscript NIHMS667987, Results, Methods and Figure 1A. DOI 10.1016/j.molcel.2014.09.017. The supplement and identified erratum body remain unavailable through tested routes.'
 CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
-READOUT='Source HiSeq2000/2500 paired-end acquisition; exact cycles/primers/library polymers unassembled. Physical BrdU is retained through source-known selection; Watson/Crick counts and origin-relative leading/lagging bias are computational, not direct chemical strand labels or perfect target occupancy.'
 PREVIEWS=(('Original yeast serial selection','submitted_library'),)
 def meyer_copy_reference():
     """Check the cited predecessor’s CL9 contact on a CL78-2-marked strand."""
@@ -161,7 +169,9 @@ def protocol_graph():
     marker_stock = molecule('Strand marker stock', (marker_region,))
     marker=g.input('strand_marker','Oligo attached to the original nascent 3′ end',K.ADAPTER,
                    state=marker_stock)
-    ligase=g.input('marker_ligase','Ligation catalyst specified by the delegated library preparation',K.CATALYST)
+    sample_source = 'GEO GSM1272631, Extraction protocol for the PCNA ChIP-eSPAN repeat'
+    ligase=g.input('marker_ligase','RNA ligase class described for the archived ssDNA preparation',
+                   K.CATALYST, source=sample_source)
     marked=g.product('marked_nascent','3′-marked original nascent ssDNA',K.MOLECULAR,
                      state=marked_view)
     g.react('mark_nascent_3p','Attach the strand marker to the original DNA 3′ end',S.LIGATION,
@@ -203,6 +213,7 @@ def protocol_graph():
                 duplex.state, adapter.state))
     g.declare_reviewed_scope(('strand_marker', 'mark_nascent_3p'),
                              'Associated NIHMS667987 Results, strand marking and Fig. 1A; local marker order open')
+    g.declare_reviewed_scope((ligase.id,), sample_source)
     g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
                                 'Meyer et al. 2012 Fig. 1, Supplementary Fig. S2 and Table S2 give the CL9 sequence '
                                 'in the predecessor. The eSPAN Supplemental Experimental Procedures remain '
@@ -225,7 +236,11 @@ def protocol_graph():
                    'aligned pairs and calculates Watson and Crick strand coverage separately. '
                    'Read lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
-    g.add_source_item(SourceItem('erratum','PubMed-linked MolCell2014Nov20;56(4):609 erratum, precise DOI/contentunresolved','OriginalPubMed25449133 identifieserratum; candidate2014.11.007 not proven correctionidentity.'))
+    g.add_source_item(SourceItem(
+        'erratum', 'Published correction to eSPAN',
+        'PubMed links Molecular Cell 56(4):609. Crossref matches that page and the article title '
+        'to 10.1016/j.molcel.2014.11.007 and publisher PII S1097276514008727. '
+        'The publisher article returned HTTP 403, so the correction text and its scope remain unavailable.'))
     return g
 
 def selftest():

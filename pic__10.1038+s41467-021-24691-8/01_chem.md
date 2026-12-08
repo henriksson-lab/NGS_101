@@ -25,3 +25,8 @@ sequencing-primer contacts, and run and index cycle counts remain open.
 [Published article and oligo table](https://pmc.ncbi.nlm.nih.gov/articles/PMC8292322/)
 
 The published library preparation Methods describe high-sensitivity Bioanalyzer sizing and a separate Clontech quantification assay. The graph models each reported measurement on its analytical aliquot and passes the retained library to sequencing. The study does not assign a kit catalogue number or lot.
+
+
+## Selected archive metadata
+
+The dorsolateral mouse neural-tube replicate GSM4258767 (75DL-1) has a paired HiSeq 1500 run, SRR10867798. RunInfo reports an average of 60 bases per spot and leaves each mate length and cycle mask unassigned. The paper’s analysis assigns the UMI and sample barcode to Read 1 and maps Read 2. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR10867798)

@@ -47,7 +47,16 @@
       "source_version": "Cited Cell Reports study, detailed protocol in PMC6870988 manuscript",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "STAR Methods MapR procedure and detailed protocol, JATS lines 162, 174–180 and 208–220. Establishes pre-immobilization cell washes and calcium activation of prebound fusion. BisMapR has its own explicit RNase A omission at stopping. The MapR 2020 details and full agreement of versions remain open."
+      "inspection_scope": "STAR Methods MapR procedure and detailed protocol, JATS lines 162, 174–180 and 208–220. Establishes pre-immobilization cell washes and calcium activation of prebound fusion. BisMapR has its own explicit RNase A omission at stopping. The MapR 2020 front-end comparison is recorded separately."
+    },
+    {
+      "id": "mapr_2020_recovery",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6986773/",
+      "source_version": "Yan and Sarma, Current Protocols in Molecular Biology (2020), DOI 10.1002/cpmb.113, PMC6986773 author manuscript archival text",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "MNase activation, 2× Stop buffer recipe, and Releasing and Collecting Chromatin Fragments Containing DNA:RNA Hybrids through TE resuspension; compared with BisMapR PMC7901872 Methods 144 and MapR 2019 JATS lines 208–242. BisMapR omits RNase A and uses its own library preparation, leaving the delegate’s library/QC allocations and NEBNext Ultra II DNA route outside scope."
     },
     {
       "id": "zymo_d5005_d5006_sample_processing",
@@ -75,7 +84,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded publication hold retained after contained physical/source-inventory improvements. Original pending_originals is untouched and uncovered: MapR2020, named vendor documents and exact UDG/adapter/primer assembly. Twenty precursor-specific input/operation inventory targets also remain unaccounted; cited MapR does not establish full2019/2020 equivalence. No sequencing terminal or full library geometry has been declared.",
+  "conclusion": "The cited 2019 and 2020 MapR sources cover the selected native front end through recovered-material resuspension, with the child-specific RNase A omission and bisulfite route preserved. The explicit paired sequencing terminal remains. The historical adapter, effect of abasic-site formation on hairpin opening, dual-index occupancy and study-era vendor revisions keep the pending_originals publication hold open. No reads were sampled.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-09",

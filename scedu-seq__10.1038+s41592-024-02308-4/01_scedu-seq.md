@@ -72,3 +72,8 @@ released-strand window and displays the printed adjacent bases.
 The complete released strand, annealing occupancy and copy endpoint
 remain open.
 [Published article and Supplementary Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/)
+
+
+## Selected archive metadata
+
+The RPE-1 FUCCI single-pulse replicate GSM6447783 matches paired NextSeq 500 run SRR21016688. Its RunInfo mean is 301 bases per spot. The Methods report 100 cycles per mate and label Read 2 with the sample index. Their analysis uses mapped read pairs while distinguishing sample and sequencing indexes. The sample-specific archive aggregate leaves the instrument recipe and exact index placement unresolved. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR21016688)

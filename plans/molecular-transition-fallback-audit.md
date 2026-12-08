@@ -7436,3 +7436,19 @@ for eight first-reading updates. This brings recorded coverage to 468 of
 508 public entries. Keep the [private source ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13540.tsv)
 under its own publication gates. Fixed bases in a comparator or independent
 probe preparation do not establish sequence on the retained library route.
+
+### Checkpoint 13560 match acquisition to the selected preparation
+
+Match a deposited run to the specimen, experimental branch and library
+before assigning acquisition details. Verifying one run can establish
+platform and layout while leaving cycle count, index placement and
+other study libraries open. Keep discrepancies at the readout when the
+published recipe and archive report different quantities or lengths.
+For methods that sequence both a biological library and a separate
+lookup library, show the two readouts and label their molecular routes.
+
+Record source-backed inventory assignments without collapsing coupled
+stock components into a single unspecified reagent. The
+[checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13560.tsv)
+tracks the known molecular handoffs and remaining publication gates
+for twenty private previews.

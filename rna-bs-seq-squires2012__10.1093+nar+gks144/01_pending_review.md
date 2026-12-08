@@ -36,3 +36,15 @@ with local modifications listed in the defining Methods. Gu et al. used
 locus-specific primer extension and gel readout for yeast tRNA. The Squires
 library route starts from the human bisulfite-converted RNA aliquot and has a
 separate SOLiD preparation and acquisition. [Cited conversion precedent](https://pmc.ncbi.nlm.nih.gov/articles/PMC1234336/)
+
+## Color-space readout
+
+The selected library uses SOLiD v3 and the paper reports 50-nt color-space reads.
+The analysis maps those reads with SOCS-B, whose conversion-aware alignment
+allows C-to-T changes from bisulfite treatment. Retention of C at a reference
+cytosine is candidate modification evidence. Figure 1 documents how the
+positive and negative controls inform that interpretation. The SRR088928 taxon
+discrepancy remains visible in the preview. Exact adapter mix, guide revisions
+and occupied bead/read-primer contacts remain open. No reads were sampled.
+
+[Published article, pp. 5025–5026](https://doi.org/10.1093/nar/gks144)

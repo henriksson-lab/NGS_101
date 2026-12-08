@@ -3,7 +3,12 @@ TITLE='scEdU-seq selected single-pulse RPE-1 route'
 AUTHORITY='Published PMC11239516 main54/150–188; reporting summary and peer-review administrative headers inspected; three-original cap closed. Supplementary Tables 2 and 3 supply selected adapter and PCR orderings.'
 INITIAL='Source RPE-1 cells for single15min10uM EdU pulse; other labeling/recovery and FUCCI enrichment branches separate'
 CELL_INPUT=True
-READOUT='Published main188 literal: NextSeq500 or NextSeq2000, R1 100cycles (cell index/UMI), R2 100cycles (sample index). Full barcode widths, sequencer-index masks and molecular read landing remain unassembled; unusual source wording retained rather than silently repaired. Selected Table 3 primer orders are known; actual sample assignment and full library remain open.'
+READOUT = ('The Methods report 100 cycles per mate on NextSeq 500 or 2000, with cell '
+           'index and UMI on Read 1 and sample index on Read 2. Read processing '
+           'describes mapped pairs and tracks sample and sequencing indexes separately. '
+           'The matched single-pulse NextSeq 500 run SRR21016688 has a deposited mean of '
+           '301 bases per spot. The archive aggregate leaves per-mate cycles and the '
+           'physical sample-index placement unresolved.')
 DEFERRED='Full Table 2 adapter assembly, actual Table 3 index assignments, historical EdUClick kit/copper formulation, streptavidin workup and full T7 adapter/PCR geometry not assembled. Main176 lists PNK reaction buffer twice while saying both enzymes and main54 names PNK: exact formulation unresolved.'
 RP1 = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
 RPI1 = 'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
@@ -93,16 +98,27 @@ PAGE_FILE = 'scedu-seq.html'
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import PlanLimitationSection, render_annotations
 
     graph = protocol_graph()
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_scedu-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Mapped pairs identify recovered human genomic fragments. The analysis assigns '
+        'molecules by cell barcode, UMI, library, strand and restriction-site position.</p>',
+        PlanLimitationSection('library').render(graph),
         info('Private schematic. Methods list PNK buffer twice while the Results name '
              'polynucleotide kinase. The intended mix remains open.'),
+        '<h2>From the recovered DNA complement to the sequenced library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'library', stop_steps=frozenset({'complement_release'}))),
+        '<details><summary>Full single-pulse preparation and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -282,6 +298,10 @@ def protocol_graph():
     g.declare_reviewed_scope((run.id, 'loading', library.id), run_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
+        read_uses={
+            'Read 1': 'Extract the reported cell index and UMI and align the genomic read pair.',
+            'Read 2': 'Align the genomic read pair. The Methods label Read 2 with the sample index.',
+        },
         limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
