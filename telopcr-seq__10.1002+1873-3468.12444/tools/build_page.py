@@ -8,48 +8,59 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import seqprimers as sp
 import telopcr as M
 from batch_page import oligo_rows
-from chemdraw import protocol_graph_panels
+from chemdraw import panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "telopcr-seq.html"
 
 
-def render():
+def render() -> str:
     graph = M.protocol_graph()
-    graph.require_publishable()
-    return "\n".join([
+    plan = graph.sequencing["submitted_library"]
+    if plan.library.top() != M.SMRTBELL.pass_sequence:
+        raise ValueError("the displayed telomere circle differs from the sequencing circuit")
+    return assemble_page(graph, (
         head("TeloPCR-seq"),
         '<div class="wrap" data-protocol-complete="true"><h1>TeloPCR-seq</h1>',
         '<p class="research-notes"><a href="01_telopcr-seq.html">Research notes</a></p>',
         info('Bennett et al. (2016), <a href="https://doi.org/10.1002/1873-3468.12444">FEBS Letters</a>.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.read_spec("Sequencing output", "variable",
-                         "PacBio RS circular consensus reads of the telomere amplicon",
+                         "PacBio RS circular consensus of the fission yeast telomere amplicon",
                          "include"),
         ], "Repeated passes traverse the insert through the SMRTbell hairpins. "
            "The sequencing-primer bases and native hairpin junctions remain unassigned."),
-        info("The walkthrough starts at the native telomere end after covalent attachment "
-             "of the phosphorylated, 3′-blocked single-stranded anchor. The anchor and "
-             "subtelomeric primers define the PCR amplicon. The period 250-bp PacBio "
-             "checklist supports a conditional A/T contact. Its exact applicability "
-             "to the Yale kit revision remains unresolved."),
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        '<h2>Library construction</h2>',
-        protocol_graph_panels(graph, first_view=(("recover_circles_eluate", "anchored_end"),)),
-        '<details><summary>Supporting reaction annotations</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
-        '<details><summary>Oligo orders</summary><seq>',
+        panel(M.dumbbell_rows(M.SMRTBELL),
+              caption="Representative circular template with a telomere amplicon between two hairpins"),
+        '<p>Read filtering kept consensus sequences with both PCR primer regions and '
+        'at least one GGTTAC telomeric repeat core. The diagram shows one representative amplicon.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<h2>How native telomeres become circular sequencing templates</h2>',
+        '<p>A blocked anchor joins the native telomere 3′ end. Amplification with '
+        'the anchor and a subtelomeric primer preserves the terminal repeat tract '
+        'between those two ends. Hairpins close the amplicon for circular consensus sequencing.</p>',
+        '<p>The period 250-bp checklist supports a conditional A/T junction. '
+        'The exact Yale kit revision remains unresolved. The article’s Methods and Figure 1A '
+        'name different concentrators for primer removal.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("anchored_end", "chromosome_end"),
+            ("amplicon", "anchored_pcr_aliquot_1"),
+            ("polished_amplicon", "purified"),
+            ("tailed_amplicon", "recover_end_repair_eluate"),
+            ("library", "recover_a_tailed_eluate"),
+        )),
+        '<details><summary>Oligo orders, filter discrepancy and conditional hairpin contacts</summary>',
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<seq>',
         *oligo_rows(M.oligos()),
         '</seq></details>',
-        render_annotations(graph, AnnotationSlot.SEQUENCING),
         '</div>',
-    ])
+    ), collapse_detail_views=True)
 
 
 def main():

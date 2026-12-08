@@ -67,7 +67,7 @@
     {
       "id": "tecan_v2_guide",
       "role": "vendor",
-      "locator": "https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true",
+      "locator": "https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true&context=bWFzdGVyfHJvb3R8OTU1NzIxfGFwcGxpY2F0aW9uL3BkZnxhRFZsTDJnMFlpODRPREE0TXpVek16WTJNRFEyTDFWelpYSmZSM1ZwWkdWZlgwOTJZWFJwYjI1ZlVrNUJMVk5sY1Y5VGVYTjBaVzFmVmpKZk56RXdNaTV3WkdZfDJhNjBkZWM0Y2JhMGEyOTY4ODMyZDJkMjQzMzE2YTkyOGMxODk4NTI2NGRiMDA0MzhmZTg5ZjIwM2ZmN2FiMTk",
       "availability": "read",
       "relevance": "relevant",
       "reason": "Publisher PDF served with a document context. Positive reference review only.",
@@ -269,6 +269,20 @@
         "Independent checks of both cited originals, exact versioned Ovation double-strand handoff and NEB platform library recipe."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-08-first-reading-14280",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native endogenous transcriptome, separating observed acquisition from the representative sheared library.",
+      "locations": "PMC3185437 JATS Introduction line 26, Methods lines 56, 60 and 64, Results line 108, published Supplementary Figure 1 legend; Tecan M01206 v9 guide cover, §§ IV.D–E and VI.F pp. 27–28.",
+      "oligo_scraper": "Ran on the defining source bundle before and after restoring the M01206 v9 original.",
+      "findings": "The original reports paired 2×50 in the eight-mouse cross-platform series. The independent shearing comparison does not assign that read length to its branch. The versioned guide supports copying through the primer-derived RNA, a paired terminal heteroduplex, and release of bead-bound cDNA into SPIA mix as a reference mechanism.",
+      "deferred": [
+        "Historical kit revision, native NEB adapter and sample barcode encodings, exact primer sites, and exact read lengths of the sheared branch."
+      ],
+      "verification": "Native construction and publication, graph-derived compact route, visible sequence and duplex pairing. No raw reads processed."
     }
   ],
   "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open.",

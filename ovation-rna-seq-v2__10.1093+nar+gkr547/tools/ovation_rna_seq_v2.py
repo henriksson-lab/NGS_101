@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from types import SimpleNamespace
 
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry
@@ -30,9 +29,11 @@ def _first_strand_poly_a_view():
     tail = Segment("window into RNA poly(A) tail", "AAAAAA")
     copied = Segment("copied cDNA body", "X" * 24, placeholder=True)
     primer = Segment("window into primer poly(dT) tract", "TTTTTT")
+    rna_region = Segment("chimeric primer 5′ RNA region", "X" * 10, placeholder=True,
+                         note="Schematic width. The RNA sequence and length are unassigned.")
     sc = Scene()
     sc.strand("rna", [transcript, tail], label="mRNA, poly(A)-primed class")
-    sc.anneal("cdna", [role("chimeric primer 5′ RNA region"), primer, copied],
+    sc.anneal("cdna", [rna_region, primer, copied],
               to="rna", pair=(primer.name, tail.name), label="First-strand cDNA")
     sc.note("rna", "The A/T window shows pairing only. Total tail and primer-tract lengths "
                    "are unassigned. Random-hexamer-primed products are a separate class.")
@@ -77,8 +78,6 @@ OVATION_LIBRARY = Construct([
     role("fragment of Ribo-SPIA amplified cDNA"),
     role("opposite native adapter end: architecture unassigned", inferred=True)
 ], name="Ovation-derived Illumina library")
-OVATION_PRIMERS = ()
-
 
 def _ovation_graph(source: str) -> ProtocolGraph:
     g = ProtocolGraph("Ovation RNA-Seq V2 / Ribo-SPIA", authority=source)
@@ -92,7 +91,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     first = g.product("first_strand", "first-strand cDNA/RNA hybrid",
                       MaterialKind.MOLECULAR,
                       state=_first_strand_poly_a_view())
-    g.react("first_strand_rt", "Prime RNA with random hexamers and poly-T chimeric primer; reverse transcribe",
+    g.react("first_strand_rt", "A chimeric primer leaves a 5′ RNA region on first-strand cDNA",
             StepKind.REVERSE_TRANSCRIPTION,
             ((rna, InputRole.TEMPLATE), (first_primer, InputRole.STRUCTURAL),
              (rt, InputRole.CATALYST)), (first,))
@@ -100,14 +99,14 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                    MaterialKind.CONDITION)
     polymerase = g.input("dna_polymerase", "DNA polymerase (not named in the paper)",
                          MaterialKind.CATALYST)
+    second_strand = Scene.duplex(first.state.strands["cdna"].segs,
+                                 label="INFERRED — cDNA duplex with a terminal RNA/DNA region")
     duplex = g.product("cdna_duplex", "double-stranded cDNA with a DNA/RNA heteroduplex end",
-                       MaterialKind.MOLECULAR,
-                       state=_population("first cDNA strand with primer-derived terminal RNA region",
-                                         "opposite DNA strand (heteroduplex geometry unassigned)"))
+                       MaterialKind.MOLECULAR, state=second_strand, inferred=True)
     heat_products = g.product("heat_rna_fragments", "RNA products of partial heat degradation",
                               MaterialKind.MOLECULAR,
                               state=_population("partially degraded RNA products"))
-    g.react("second_strand", "Partially degrade the RNA template by heating; synthesize the second strand",
+    g.react("second_strand", "The second DNA strand pairs through the primer-derived RNA region",
             StepKind.EXTENSION,
             ((first, InputRole.TEMPLATE), (heat, InputRole.CONDITION),
              (polymerase, InputRole.CATALYST)), (duplex, heat_products))
@@ -165,7 +164,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                     MaterialKind.CONDITION)
     fragmented = g.product("fragmented_cdna", "sheared amplified cDNA (100–360 bp)", MaterialKind.MOLECULAR,
                            state=_duplex("transcript-derived cDNA fragment"))
-    g.react("fragment", "Shear ~0.5–1 µg double-stranded cDNA (sheared branch)",
+    g.react("fragment", "Shearing shortens the amplified cDNA",
             StepKind.FRAGMENTATION,
             ((ds_spia, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))
     gel = g.input("agarose_gel", "2.5% agarose gel, 250–350 bp excision for Illumina",
@@ -173,7 +172,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     sized = g.product("sized_cdna", "250–350 bp cDNA fragments", MaterialKind.MOLECULAR,
                       state=fragmented.state)
     gel_rest = g.product("gel_rejected", "cDNA outside the excised size range", MaterialKind.WASTE)
-    g.react("size_select", "Gel size-select 250–350 bp fragments", StepKind.SELECTION,
+    g.react("size_select", "The Illumina branch retains 250–350 bp fragments", StepKind.SELECTION,
             ((fragmented, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (sized, gel_rest))
     g.discard(gel_rest, "left in the gel outside the excised size range")
     automation_source = source + " Library preparation for cDNA (PMC3185437 JATS line 60)"
@@ -184,13 +183,13 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     blunt = g.product("blunt_cdna", "blunt-ended cDNA fragments", MaterialKind.MOLECULAR,
                       state=Scene.duplex(sized.state.strands["top"].segs,
                                          label="End-repaired transcript-derived cDNA"))
-    g.react("end_repair", "Blunt the fragments by end repair", StepKind.END_REPAIR,
+    g.react("end_repair", "End repair makes the cDNA fragments blunt", StepKind.END_REPAIR,
             ((sized, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (blunt,))
     tailing = g.input("da_tailing_enzyme", "NEB library-kit dA-tailing enzyme",
                       MaterialKind.CATALYST, source=source + " (kit and enzyme not named)")
     tailed = g.product("da_tailed_cdna", "dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
                        state=_tailed(blunt.state))
-    g.react("da_tail", "dA-tail the fragments (Illumina libraries)", StepKind.TAILING,
+    g.react("da_tail", "Both 3′ ends gain a dA for adapter ligation", StepKind.TAILING,
             ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (tailed,))
     adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters",
                        MaterialKind.ADAPTER,
@@ -212,7 +211,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                        "without assigning the opposing adapter strands, barcode position or sealed nicks.")
     ligated = g.product("adapter_ligated", "adapter-ligated cDNA fragments",
                         MaterialKind.MOLECULAR, state=ligated_view)
-    g.react("ligate_adapters", "Ligate bar-coded adapters", StepKind.LIGATION,
+    g.react("ligate_adapters", "Barcoded adapters flank the cDNA insert", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (ligated,),
             source=source + " Materials and methods, Library preparation for cDNA (PMC3185437 JATS line 60)",
@@ -266,7 +265,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     library = g.product("library", "Illumina library from Ribo-SPIA cDNA",
                         MaterialKind.LIBRARY, state=amplified_view, inferred=True,
                         source=source + " (native adapter strands and index position unassigned)")
-    g.react("library_pcr", "Amplify the library (15 cycles, manual)", StepKind.PCR,
+    g.react("library_pcr", "PCR copies the adapter-bearing library", StepKind.PCR,
             ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
              (pcr_program, InputRole.CONDITION)), (library,),
@@ -310,9 +309,10 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                               pooled.id, lanes.id, "submit_ovation_pool", acquired.id), sequencing_source)
     g.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
-        read_lengths={"Read 1": 50, "Read 2": 50},
         read_uses={"Read 1": "include", "Read 2": "include"},
-        limitation="Published paired 2×50; native primer sites and barcode acquisition unassigned."))
+        limitation="The eight-mouse Illumina comparison reports paired 2×50 reads. "
+                   "The selected shearing branch has unassigned read lengths, native primer "
+                   "sites and barcode acquisition."))
     g.annotate(SourceDiscrepancy(
         "second_strand", "The article describes second-strand synthesis in two ways",
         (SourceClaim("Introduction, Ovation paragraph (PMC3185437 JATS line 26)",
@@ -323,7 +323,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                      "strand using RNA-dependant DNA polymerase")),
         "The model follows the Introduction: heat-fragmented RNA template, then an unnamed "
         "DNA polymerase copies the first-strand cDNA. No second-strand primer is drawn.",
-        "The NuGEN V2 guide Appendix VI.A says fragmented template RNA supplies priming "
+        "The NuGEN V2 guide Appendix VI.F says fragmented template RNA supplies priming "
         "sites. Kurn et al. describe a polymerase that copies the first cDNA and then its "
         "5′ RNA primer segment, explaining how RNA-dependent activity fits this step.",
         "The historical kit enzyme identity and the exact positions of the RNA priming "
@@ -359,42 +359,17 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     return g.require_publishable()
 
 
+TITLE = "Ovation RNA-Seq V2 — Ribo-SPIA whole-transcriptome amplification"
+SOURCE = ('<a href="https://doi.org/10.1093/nar/gkr547">'
+          'Tariq et al., <i>Nucleic Acids Research</i> (2011)</a>, Introduction and Methods.')
 
-source = ('<a href="https://doi.org/10.1093/nar/gkr547">'
-          'Tariq et al., <i>Nucleic Acids Research</i> (2011)</a>, Introduction and Methods. ')
-spec = SimpleNamespace(
-    TITLE="Ovation RNA-Seq V2 — Ribo-SPIA whole-transcriptome amplification",
-    NOTES="01_ovation-rna-seq-v2.html", SOURCE=source,
-    SUMMARY=("Random hexamers and a poly(dT) chimeric primer initiate cDNA. "
-             "Ribo-SPIA then makes linear cDNA copies before Illumina library preparation. "
-             "The selected sheared-cDNA preparation was sequenced with two 50-base reads "
-             "on the Genome Analyzer IIx. Adapter and PCR primer identities remain open "
-             "for this NEB-based preparation, as do the barcode side and index acquisition."),
-    CAVEAT=("The reverse-transcription view shows a local A/T contact. Full chimeric and SPIA "
-            "primer orders and the study kit revision remain open. The dA/dT adapter contact "
-            "is a conditional reference. Native adapter strands and barcode positions are unassigned."),
-    oligos=lambda: (), FINAL_LIBRARY=OVATION_LIBRARY,
-    FINAL_CAPTION=("INFERRED native end roles — sequencing library made from sheared Ribo-SPIA cDNA. "
-                   "The transcript-derived insert is source-established; exact commercial "
-                   "adapter/index oligos are not printed in the defining paper."),
-    SEQ_PRIMERS=OVATION_PRIMERS,
-    ACQUIRED_ROLES=("Read 1", "Read 2"),
-    READ_LENGTHS={"Read 1": 50, "Read 2": 50},
-    READ_USES={"Read 1": "include", "Read 2": "include"},
-    SHOW_READ_CONTENT=False,
-    READ_SPECS=(
-        sp.read_spec("Read 1", 50, "cDNA fragment; exact entry site unassigned", "include"),
-        sp.read_spec("Read 2", 50, "opposite cDNA end; exact entry site unassigned", "include"),
-        sp.read_spec("Index 1 (i7)", "unassigned", "Barcode acquisition/position unassigned", "undetermined"),
-        sp.read_spec("Index 2 (i5)", "unassigned", "Barcode acquisition/position unassigned", "undetermined")),
-    SEQUENCING_INTRO=("The article reports paired 50-base reads on Genome Analyzer IIx. "
-                      "Index acquisition and cycle counts remain open."))
-
+READ_SPECS = (
+    sp.read_spec("Read 1", 50, "One end of the cDNA fragment", "include"),
+    sp.read_spec("Read 2", 50, "Opposite end of the cDNA fragment", "include"),
+    sp.read_spec("Index 1 (i7)", "unassigned", "Barcode acquisition and position unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", "unassigned", "Barcode acquisition and position unassigned", "undetermined"),
+)
 
 
 def protocol_graph() -> ProtocolGraph:
-    return _ovation_graph(source)
-
-spec.SEQUENCING_ENDING = spec.SEQUENCING_INTRO
-spec.protocol_graph = protocol_graph
-globals().update(vars(spec))
+    return _ovation_graph(SOURCE)

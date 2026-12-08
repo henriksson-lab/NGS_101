@@ -790,7 +790,8 @@ def _display_spine(graph: ProtocolGraph, step, output: str, *, optional=False) -
 
 
 def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
-                                 stop_steps=frozenset()) -> Workflow:
+                                 stop_steps=frozenset(),
+                                 omit_unchanged=frozenset()) -> Workflow:
     """Derive one display spine ending at any material in a validated graph.
 
     A workflow SVG remains linear, so the first template port is its display spine.
@@ -799,6 +800,8 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
     graph—not this display choice—retains the complete multi-input provenance.
     ``stop_steps`` names steps already drawn elsewhere on the page: the workflow then
     starts at the material such a step produced instead of repeating its lineage.
+    ``omit_unchanged`` names preparation steps shown separately in the full graph.
+    Each must carry the same drawn molecular state through this spine.
     """
     if terminal not in graph.materials:
         raise ValueError(f"unknown protocol-graph material {terminal!r}")
@@ -810,8 +813,17 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
         path.append((step, current, spine))
         current = spine
     path.reverse()
+    if omit_unchanged - {step.id for step, _, _ in path}:
+        raise ValueError("omitted preparation step must be on the display spine")
     workflow = Workflow(_graph_material_state(graph.materials[current]), track_graph=False)
     for step, output, spine_template in path:
+        if step.id in omit_unchanged:
+            if (step.kind not in (StepKind.CLEANUP, StepKind.EXTRACTION)
+                    or step.geometry is not None
+                    or not _same_drawn_state(graph.materials[spine_template].state,
+                                             graph.materials[output].state)):
+                raise ValueError(f"{step.id}: omitted preparation must preserve the drawn state")
+            continue
         geometry = step.geometry
         if (step.kind is StepKind.LIGATION
                 and getattr(geometry, "availability", None) in ("known", "unavailable")

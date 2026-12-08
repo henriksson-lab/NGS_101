@@ -45,14 +45,13 @@ purification; gel purification and 15-cycle library amplification were manual. T
 draws the sheared branch; the paper gives the order of the two manual steps only as
 “gel purification and library amplification”.
 
-🟢 Sequencing: Genome Analyzer IIx paired-end, 2 × 50 bases (line 108; Supplementary
-Figure 1). The eight mouse libraries were also sequenced single-read on SOLiD (not drawn).
+🟢 The eight-mouse comparison used paired 2 × 50-base reads on the Genome Analyzer IIx (line 108; Supplementary Figure 1). Those libraries were also sequenced single-read on SOLiD. The library-preparation section describes a separate shearing comparison without branch-specific read lengths.
 
 ## Final library and reads
 
 🟡 The endpoint uses inferred native NEB adapter regions, with unknown barcode encoding
 and placement, rather than a canonical TruSeq shell. The inspected article establishes
-bar-coded adapters and paired 2 × 50 reads. Exact adapter strands, primer sites, barcode
+bar-coded adapters. The paired 2 × 50 result applies to the eight-mouse Illumina comparison. Exact adapter strands, primer sites, barcode
 position/width and index acquisition remain unassigned. An unknown index-read assignment
 is not evidence that index reads were absent.
 
@@ -87,7 +86,7 @@ missing-information claims or proof of native commercial chemistry.
 ## Sequence and delegated-source follow-up
 
 - In the defining article, Introduction and Methods identify the first-strand priming classes. The reaction view now shows a short A/T pairing window within the reported poly(dT)/poly(A) substrate class. It assigns neither the total poly(dT) tract length nor the sequence of the 5′ RNA segment, and random-hexamer-primed products remain a separate class.
-- The available NuGEN M01206 V2 guide, Appendix VI.A, describes chimeric first-strand priming and partial fragmentation of template RNA to create second-strand priming sites. It then describes copying the first strand through its 5′ chimeric-primer sequence and SPIA strand displacement. The guide's post-amplification reference to optional Ovation Ultralow library construction does not identify the NEB kit used in the paper. [Ovation V2 product and resources](https://www.takara.co.kr/web01/product/productList.asp?lcode=7102-08&menu=A)
+- The available NuGEN M01206 V2 guide, Appendix VI.F, describes chimeric first-strand priming and partial fragmentation of template RNA to create second-strand priming sites. It then describes copying the first strand through its 5′ chimeric-primer sequence and SPIA strand displacement. The guide's post-amplification reference to optional Ovation Ultralow library construction does not identify the NEB kit used in the paper. [Ovation V2 product and resources](https://www.takara.co.kr/web01/product/productList.asp?lcode=7102-08&menu=A)
 - Kurn et al. 2005, Figure 1 and Results and Discussion (pp. 1975–1977), distinguish the chimeric 3′ DNA and 5′ RNA portions, explain RNA-dependent copying through the primer's RNA portion during second-strand synthesis, and describe combining poly(dT) and random-hexamer primers for eukaryotic whole-transcript Ribo-SPIA. Dafforn et al. 2004, Figure 1 and Results and Discussion (pp. 854–857), describe earlier 3′ poly(A)-primed Ovation implementations for array workflows. These explain the chemistry. Commercial formulation, the historical NEB library kit, and exact oligo orders remain open. [Kurn et al.](https://doi.org/10.1373/clinchem.2005.053694) · [Dafforn et al.](https://doi.org/10.2144/04375PF01)
 
 
@@ -138,7 +137,7 @@ supernatant containing amplified cDNA. The public schematic shows these
 steps as reference inferences and retains the excluded beads separately.
 Tariq et al. do not identify their kit revision or post-SPIA purification
 method, so the guide's final cleanup options are left unassigned.
-[NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–F](https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true)
+[NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–F](https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true&context=bWFzdGVyfHJvb3R8OTU1NzIxfGFwcGxpY2F0aW9uL3BkZnxhRFZsTDJnMFlpODRPREE0TXpVek16WTJNRFEyTDFWelpYSmZSM1ZwWkdWZlgwOTJZWFJwYjI1ZlVrNUJMVk5sY1Y5VGVYTjBaVzFmVmpKZk56RXdNaTV3WkdZfDJhNjBkZWM0Y2JhMGEyOTY4ODMyZDJkMjQzMzE2YTkyOGMxODk4NTI2NGRiMDA0MzhmZTg5ZjIwM2ZmN2FiMTk)
 
 
 Published Sequencing Methods report equal-concentration pooling within the Ovation preparation and loading that pool across four Genome Analyzer IIx lanes. The diagram shows the retained contributor and its peers as separate molecules. The four-lane output represents the same pool without assigning per-lane ratios or exact adapter contacts.

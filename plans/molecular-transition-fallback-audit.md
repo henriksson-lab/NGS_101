@@ -8105,3 +8105,24 @@ for bulk and single-cell acquisition. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14260.tsv)
 records ten more pages, bringing restarted sign-off to 230 of 511
 public schematics.
+
+### Checkpoint 14280 scope measured reads to the sequenced sample set
+
+Put exact read lengths beside the experiment that reports them. The
+Ovation eight-mouse comparison supplies paired 50-base reads. The
+separate shearing comparison supplies the representative physical route
+but leaves its own read lengths open. Retain the primer-derived RNA region
+through second-strand copying. Show the paired cDNA there, and place the
+bead handoff and cleanup in the full preparation. The compact rendering
+checks that each omitted handling step preserves the drawn state.
+
+Keep the experimental read signal visible with the molecule it describes.
+PAR-CLIP shows the conversion signature, while PARIS and SPLASH show
+joined RNA regions. The Chromium pages show where gene-expression and
+antibody-derived readouts differ. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14280.tsv)
+records sources, limitations and verification for this batch.
+
+The HRF-seq source check found a native bacterial ribosome experiment
+and a separate expressed RNase P experiment. This batch's eukaryotic
+route review leaves the page awaiting its own first-reading sign-off.

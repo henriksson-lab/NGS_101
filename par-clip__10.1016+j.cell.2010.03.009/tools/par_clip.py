@@ -132,7 +132,6 @@ PAGE_TITLE='PAR-CLIP'
 LIBRARY_SOURCE='Hafner2008 doi:10.1016/j.ymeth.2007.09.009, associatedAMPMC2847350 Solexa table/ligation/RT/PCR; explicitly cited2010Methods205, exact2010 variants unresolved'
 READ_LIMIT='Defining source reports Solexa sequencing. The32nt representative sequence-context and40nt mutation-control context are not a universal acquired run length; exact cycles/read-end count, run primer and index/UMI architecture remain unassigned.'
 PAGE_SOURCE='<a href="https://doi.org/10.1016/j.cell.2010.03.009">Hafner et al.2010</a>, associatedAMPMC2861495, and explicitly cited Hafner2008 Solexa library method, associatedAMPMC2847350.'
-PAGE_SUMMARY='365nm crosslinking of4SU-labelled HEK293 RNA to tagged RBP, RNase/IP and radiolabelling recover RNA for the explicitly cited small-RNA cDNA library route. Source-inherited RT/PCR now produces DNA before sequencing.'
 PAGE_LIMITS='4SUoccupancy/crosslinking and backgroundRNA are not uniform. The T→C sequencing signature is not a literal conversion of every RNAU toC. The6SG/G→A route is separate. Source QKI oligo mutation controls are distinct from the selected cellular-RBP preparation, not invented paired-control lysates. Exact source2010 adapter/enzyme variants, defining chemistry supplement and tables remain unreconciled; cited2008 WT/K227Qalternatives are not silently resolved. No finalVOR or full-component equivalence/absence claim.'
 
 # Source-owned common-core inheritance only. No study barcode/variant/run defaults.
@@ -143,7 +142,7 @@ from protocol_model import role
 from protocol_graph import MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_views import assemble_page,WorkflowSection
+from protocol_views import assemble_page
 from page import head,info
 RA5=il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')
 REVERSE=il.P7[:21]  # Whole historical source primer verified, not modern full P7.
@@ -291,26 +290,43 @@ def inherited_library_trace(g,source_rna):
 LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_magnesium','library_pcr','library_finish_solvent','library_finish_extract','library_finish_ethanol','library_finish','library','library_loading','library_loaded','library_remaining')
 
 def render_page():
+    from chemdraw import protocol_graph_panels, strand_row
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph().require_publishable()
+    library = graph.materials["library_loaded"].state
     return assemble_page(graph, (
         head(PAGE_TITLE), '<div class="wrap" data-protocol-complete="true">',
-        f'<h1>{PAGE_TITLE}</h1>', info(PAGE_SOURCE), f'<p>{PAGE_SUMMARY}</p>',
-        '<h2>Sequencing readout</h2>',
+        f'<h1>{PAGE_TITLE}</h1>',
+        '<p>Locate contacts between RNA-binding proteins and endogenous cellular RNA '
+        'using the 4-thiouridine crosslink signature. '
+        '<a href="https://doi.org/10.1016/j.cell.2010.03.009">Hafner et al. (2010)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec("Sequencing output", "unassigned",
                       "Solexa cDNA reads of RBP-associated RNA. T-to-C mismatches help locate "
                       "crosslinks in the selected 4SU preparation.", "include"),
         ), "The reported 32-base sequence context and 40-base mutation-control context "
            "do not establish run length. Read-end count, primer and index/UMI assignment remain open."),
+        panel([strand_row(library.segments)], cls="long",
+              caption="Reported library class. Exact final adapter, index and primer arrangement remain open."),
+        '<p>The T-to-C mismatch is a sequencing signature of the recovered 4SU-crosslinked '
+        'molecules. Its interpretation depends on comparison with background, and the 6SG '
+        'signature is a separate source variant.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<h2>Retained molecular route</h2>',
+        '<p>The route starts with native cellular RNA fragments recovered after '
+        'crosslinking, trimming and immunopurification. The cited Solexa preparation '
+        'adds the adapters and copies the RNA into cDNA for PCR.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(("library_amplified", "recovered_rna"),)),
+        '<details><summary>Inherited Solexa components, crosslink controls and source limits</summary>',
+        info(PAGE_SOURCE),
         info(PAGE_LIMITS),
         info('INFERRED — exact target-study adapter members/variants and historical primer '
              'applicability remain unassigned. The displayed ancestral reagent polymers are '
              'source-verified references. The inspected defining and predecessor texts are author '
              'manuscripts. Full equivalence to the publisher version remains open.'),
-        WorkflowSection('Library preparation'),
-        '<details><summary>Inherited component references and study limits</summary>',
         '<p>INFERRED source-family 3DNA adapter: '
         + ('unassigned pentamer + ' if BARCODED else '') + COMMON3
         + '; 5′App and terminal L block retained. '
@@ -321,8 +337,11 @@ def render_page():
         '<p>The cited 2008 protocol describes phenol/chloroform extraction and ethanol '
         'precipitation after PCR. Study-specific settings, marker removal, controls and pooling '
         'remain open.</p>',
-        AnnotationSlot.AFTER_WORKFLOW, '</details>',
-        f'<p><a href="{NOTE_FILE}">Source notes and remaining questions</a></p></div>',
-    ))
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        f'<p class="research-notes"><a href="{NOTE_FILE}">Research notes</a></p></div>',
+    ), collapse_detail_views=True)
 
 if __name__=='__main__':selftest()
