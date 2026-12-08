@@ -82,6 +82,19 @@
         "locations": "CaltechAUTHORS DOI 10.1126/science.1237973, attached 1237973s6.xlsx, Sheet1 headers and Female ES cells rows; Supporting Materials pp. 3–4 and 7",
         "finding": "The workbook matches the repository MD5 and provides paired-read counts by sample rather than per-run oligo, cycle or platform metadata. It calls the female ES group F1 1-2, as does the Supporting Materials analytical paragraph. The cell-line and differentiation paragraphs use F1 2-1. The graph follows the explicit specimen description; the exact worksheet correspondence remains open."
       }
+    },
+    {
+      "id": "neb_e6240_user_supplied_components",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/protocol-e6240-for-use-with-end-user-supplied-primers-and-adaptors",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13740_source_reader",
+        "date": "2026-12-08",
+        "locations": "End Repair, dA-Tailing, Adaptor Ligation, post-ligation Clean Up and PCR Enrichment. Printed title verified in the publisher PDF export.",
+        "finding": "Kit-family reference with application-specific adapter and primer supply. Current export cannot assign the tested historical lot, chosen cleanup or native study oligo geometry."
+      }
     }
   ],
   "linked_information": {
@@ -187,6 +200,20 @@
       "deferred": [
         "Native barcode adapter and occupied primers remain unspecified and the later NEB kit revision remains only a reference."
       ]
+    },
+    {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "End preparation and library cleanup for genomic DNA from the endogenous Xist study branch.",
+      "locations": "Published Caltech-deposited Supporting Materials pp. 6–7, Eluting for DNA sequencing and RAP DNA Sequencing; NEB E6240 Protocol for Use with End User Supplied Primers and Adaptors, End Repair, dA-Tailing, Adaptor Ligation and the immediately following Clean Up.",
+      "findings": "The source records separately supplied barcoded adapters, PCR enrichment and HiSeq PE25. The manufacturer's E6240 user-supplied adapter route supports end shape and conditional post-ligation recovery with application-specific oligos. Preserve open phosphate states and a duplex insert interior with unresolved ends.",
+      "deferred": [
+        "Exact 2013 kit revision, actual barcoded oligo, cleanup choice, size selection, occupied seals, PCR contacts and index programming remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows the original text; no read sampling.",
+      "verification": "Fifteen native tests, direct build, early readout and zero pairing findings. Audit retains pending and missing visible native sequence."
     }
   ],
   "original_acquisition_analysis_review": {

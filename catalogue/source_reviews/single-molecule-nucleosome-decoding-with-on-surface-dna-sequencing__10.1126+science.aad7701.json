@@ -53,6 +53,20 @@
       ],
       "verification": "all 11 checks passed; visible sequence gate fails; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_source_reader",
+      "date": "2026-12-08",
+      "documents": 1,
+      "scope": "Selected endogenous mouse ESC on-surface readout and source inventory of the slide preparation.",
+      "locations": "Associated NIHMS791916/PMC4904710 Results lines 35, 41 and 55–57, Figure 1A caption at line 211 and Figure 4A caption at line 229. Tried the published Science supplement endpoint.",
+      "findings": "Identify cleaved dye as separately produced with an open fate. Account for the source-defined preparation equipment/reagent roles and keep exact chemistry open. Follow the slide-bound DNA from histone eviction to USER exposure and primer binding. Readout starts with the reported SBS and antibody-image join by coordinate.",
+      "deferred": [
+        "Publisher supplemental PDF and original linked Materials and Methods DOCX still unavailable. Full surface adapter and primer, exact USER sites and study SBS acquisition remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows the original text; no read sampling.",
+      "verification": "Twelve native tests, direct build, early readout and zero pairing findings. Audit 26 graph findings to sole strand_fates hold, with visible sequence missing."
     }
   ],
   "linked_information": {

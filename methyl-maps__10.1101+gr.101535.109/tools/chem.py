@@ -358,7 +358,10 @@ def protocol_graph():
         read_uses={"R2": "Map independently in color space",
                    "F2": "Map independently in color space"},
         limitation="The two SOLiD tags from each bead are paired computationally after mapping. "
-                   "Exact sequencing primer contacts and physical read directions remain open."))
+                   "The original breast restriction-enzyme sample GSM531008 links SRR063392. "
+                   "RunInfo labels it paired and reports 50 mean bases per spot, but marks "
+                   "zero spots as mated. The original acquisition and archived tag encoding "
+                   "remain separate. Sequencing primer contacts and physical directions remain open."))
     graph.declare_reviewed_scope(
         ("repaired_tags", "mate_pair_linkers", "tag_ligase", ligation_atp.id, "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",

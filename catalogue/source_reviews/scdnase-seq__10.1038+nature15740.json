@@ -63,10 +63,15 @@
     {
       "id": "illumina_kit",
       "role": "linked_material",
-      "locator": "Illumina historical Multiplexing Sample Prep Oligonucleotide Kit ref. 1005709",
-      "availability": "unavailable",
+      "locator": "Illumina Multiplexing Sample Preparation Guide 1005361 Rev. D, February 2011, Manualzz document 10606272",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Historical kit manual/part-specific oligo structure is not in local source inventory; current adapter-sequence guide is not proof of exact 2013 kit version.",
+      "pass_1": {
+        "reviewer": "checkpoint-13740-root",
+        "date": "2026-12-08",
+        "locations": "Guide cover, pp. 3, 9 and 25–27; v22 oligo table pp. 100–101 checked against the local vendor PDF text",
+        "finding": "The kit uses InPE 1.0, InPE 2.0 and a distinct index primer. Jin specifies a modified two-stage PCR and leaves the exact first-round mixture unresolved. Hu names the kit and guide without a revision."
+      },
       "pass_2": null,
       "discovered_from": "hu2013"
     }
@@ -88,12 +93,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Exact Pico-Seq kit adapter and index bases",
+      "claim": "Exact Pico-Seq PCR stock mixture and study-specific ordered primers",
       "disposition": "blocked",
-      "evidence": "Cited predecessor names kit 1005709, but part-specific vendor source has not been checked."
+      "evidence": "The historical guide and v22 oligo table establish the kit comparison. The modified study PCR does not identify all ordered primers or the selected index."
     }
   ],
-  "conclusion": "Two readers checked original paper, supplement and cited Hu method. Exact historical kit oligos remain blocked pending the Illumina 1005709 original guide.",
+  "conclusion": "The kit guide and published oligo table support a reference primer inventory. The study's selected PCR stock mixture, contacts and exact acquisition remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-02",
@@ -151,6 +156,12 @@
       ]
     }
   ],
+  "checkpoint_13740_readout": {
+    "scope": "Jin defining DNase I Methods, kit 1005709 reference and selected mouse ES cell archive metadata",
+    "findings": "One inferred InPE 2.0 contact spans the terminal 21 bases of the kit-reference ligated strand and overlaps the existing InPE 1.0 footprint. ENA SRX1054383 identifies SRR2057611, GA5837 Single ES DNase1, as single-end HiSeq 2000, with 122,923,950 bases in 2,458,479 deposited reads. The readout separates that record from Jin's general HiSeq 2500 statement.",
+    "deferred": "Version-of-record Methods comparison, exact study first-PCR stock, physical contacts, original cycles and index acquisition. No raw reads sampled.",
+    "verification": "Defining-bundle scraper, four native checks, direct build, visible sequence, early readout and zero pairing."
+  },
   "checkpoint_6320_renderer_check": {
     "source_scope": "Jin et al. 2015 PMC4697938 single-cell Methods and distinct FFPE paired-read filtering, plus the bundled Illumina adapter reference.",
     "assessment": "Selected terminal now supplies historical primer geometry explicitly as reference-only. The late FFPE paired-read description does not supply the selected single-cell recipe.",

@@ -61,3 +61,19 @@ Published Methods, sequencing and read processing, specifies one 51-base HiScan 
 ## Conditional legacy genomic adapter
 
 The defining library Methods name the historical Illumina Genomic DNA adapter mix. The ChIP sample preparation guide describes a single 3′ dT overhang. The ligation reaction illustrates the legacy genomic adapter strand and the local paired interval of its partner. Assignment of those oligos to the study stock and the native seals remains inferred. [Illumina legacy Genomic DNA oligo listing](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+
+## C1 capture guide and source-specific release
+
+The native J1 mouse-genome route delegates affinity capture to the MyOne
+Streptavidin C1 instructions. The manufacturer's 2010 Rev. 007 insert for
+650.01 and 650.02, §2.2.1, gives magnetic separation and a wash before
+retaining the solid-phase DNA. The graph shows the washed bead fraction
+and separate wash liquid as a historical interpretation. The article
+specifies reduction of its disulfide linker to release DNA. That route
+distinguishes the soluble DNA after linker cleavage from the bead fraction.
+Exact applied C1 revision, wash history and native sequencing contacts
+remain open. The comparison MeDIP archive accessions in the article
+refer to other experiments. This pass did not identify a matching native
+TAmC run and sampled no reads.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3679896/)
+[Invitrogen C1 Rev. 007 insert](https://www.veritastk.co.jp/products/pdf/dynabeads_myone_sa_c1_65001_65002..pdf)

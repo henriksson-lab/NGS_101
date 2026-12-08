@@ -307,3 +307,22 @@ The published Methods specify HiSeq 2500 after the second gel selection. The
 names HiSeq 2000 and links SRX1054383. The graph follows the common recovered
 library and the page reports both instrument records. The record leaves exact
 per-read cycles, index acquisition and physical primer occupancy unassigned.
+
+## First-PCR kit comparison and selected readout
+
+Illumina 1005361 Rev. D (February 2011, pp. 3, 9, 25–27) lists InPE 1.0,
+InPE 2.0 and a separate index primer, whose orders are in the v22 oligo
+table, pp. 100–101. The InPE 2.0 reference pairs its terminal 21 bases
+across the inferred ligation-end dA and the short adapter arm. Its contact
+overlaps the InPE 1.0 footprint on the same template, so the two are shown
+as separate possible contacts. Jin's modified two-PCR workflow leaves the
+exact first-round mixture and occupied sites unassigned.
+[Illumina guide, Rev. D](https://manualzz.com/doc/10606272/illumina-pe-930-1002--pe-102-1001--pe-102-1002-dna-sequen...) ·
+[Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm)
+
+The selected GA5837 mouse ES cell run SRR2057611 is single-end on HiSeq
+2000 and averages 50 deposited bases per read. This identifies the
+represented run layout. Original acquisition cycles and index reads
+remain unassigned. The readout and compact workflow trace recovered DNA
+through the second gel selection. No raw reads were sampled in this pass.
+[ENA run record](https://www.ebi.ac.uk/ena/browser/view/SRR2057611)

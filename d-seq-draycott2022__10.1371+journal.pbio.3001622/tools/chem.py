@@ -20,6 +20,7 @@ NOTICE = ('Published Figure 1D shows a 100–120 nt RNA selection, while the Met
           'state 70–80 nt. The diagram follows the Methods. The 90–100 nt full-length '
           'cDNA selection belongs to the separate RNA-seq control.')
 FOLLOW_UP = 'Draycott et al. 2023 authored D-seq chapter, Key resources table and §3.8'
+STOP_LINKER_BODY = 'GTGCAAGTCTCAAGATGTCAGGCTCGATC'[::-1]
 CAPTURE_SOURCE = (
     'Draycott et al. 2022, yeast RNA isolation; Carlile et al. 2015, '
     'cited reference 38, §2.2 Poly(A) Selection'
@@ -54,8 +55,7 @@ def linker_comparison():
     scene = Scene()
     umi = Segment('Linker UMI', 'NNNNNNNNNN', placeholder=True, inferred=True,
                   feature=feature('dseq.followup.umi', 'umi', 'fixed'))
-    body = Segment('oWG920 adapter body', 'GTGCAAGTCTCAAGATGTCAGGCTCGATC'[::-1],
-                   inferred=True)
+    body = Segment('oWG920 adapter body', STOP_LINKER_BODY, inferred=True)
     scene.strand('oWG920', [umi, body], mod5='P', mod3='C3 spacer',
                  label='INFERRED — 2023 comparison linker')
     return scene
@@ -233,9 +233,12 @@ def protocol_graph():
      'Published D-seq library preparation, PMC9129914 Methods line 160.')
  used=g.product('cdna_5ul','Source5ulelutedcDNAselectedforlinkerligation',K.MOLECULAR,state=x.state);rest=g.product('cdna_remainder','UntransferredDNAeluate;actualrecoveredvolumeunassigned',K.MOLECULAR);g.react('cdna_aliquot','Source5ulactualtransferfromgel-elutedstock',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No400ulperfectrecovery/395ulremainderassumed.'));x=used
  linker_view = Scene()
- linker_span = Segment('linker at RT stop', '[stop-side linker]', placeholder=True, inferred=True)
- linker_view.strand('IDT linker', [linker_span], mod5='P',
-                    label='INFERRED — compatible 5′ end; complete study order unassigned')
+ linker_span = Segment('linker at RT stop', '[linker start]', placeholder=True, inferred=True,
+                       note='Start of the linker. The original UMI location and span remain unassigned.')
+ linker_body = Segment('Inferred stop-side adapter body', STOP_LINKER_BODY, inferred=True,
+                       note='Authors’ follow-up oWG920 constant sequence in the matching linker step.')
+ linker_view.strand('IDT linker', [linker_span, linker_body], mod5='P',
+                    label='INFERRED — compatible 5′ end and candidate constant linker body')
  linker_view.ligation_end('IDT linker', linker_span.name, kind='single-strand',
                           polarity='5-prime', owner='adapter')
  linker = g.input('cdna_linker', 'Source 0.8 µL of 80 µM IDT linker called the 5′ adapter',
@@ -253,7 +256,7 @@ def protocol_graph():
                 K.CONDITION)
  cDNA_parts = tuple(bound.state.strands['stop product'].segs)
  tagged = Scene()
- tagged.strand('stop product', [*cDNA_parts, linker_span],
+ tagged.strand('stop product', [*cDNA_parts, linker_span, linker_body],
                label='INFERRED — cDNA with a linker at its RT-stop end')
  tagged.junction('stop product', cDNA_parts[-1].name, linker_span.name,
                  'Inferred cDNA 3′ to linker 5′ junction')
@@ -266,9 +269,10 @@ def protocol_graph():
          S.LIGATION, ((bound,R.TEMPLATE),(link,R.STRUCTURAL),(lig,R.CATALYST),(buff,R.CONDITION)),
          (y,), geometry=AdapterLigationGeometry.known(
              'single-strand', acceptor, link.state,
-             statement='The published route puts the linker at the cDNA stop. The compatible '
-                       '5′-phosphorylated linker end is inferred from the authors’ later '
-                       'oWG920 procedure. The original complete linker order remains open.'))
+             statement='The published route puts the linker at the cDNA stop. The later oWG920 '
+                       'procedure matches the source aliquot, heating and incubation. Its '
+                       '5′ phosphate and constant body form a candidate. The original '
+                       'identifier region and distal block remain open.'))
  g.annotate(DetailView(y.id, 'Authors’ 2023 stop-side linker comparison',
                       FOLLOW_UP + '. The 2023 RT program differs from the original study; '
                       'the later printed linker, UMI and distal block are comparison features.',
@@ -307,7 +311,9 @@ def protocol_graph():
  x = eluate
  reporter = x.state.strands['stop product']
  amplified_view = Scene.duplex(
-  [replace(part, top=width) for part, width in zip(reporter.segs, ('XXXX', 'X' * 24, 'XXXX'), strict=True)],
+  [replace(reporter.segs[0], top='XXXX'),
+   replace(reporter.segs[1], top='X' * 24),
+   replace(reporter.segs[2], top='XXXX'), reporter.segs[3]],
   label='Representative copied interval of the two-linker RT-stop cDNA',
  )
  amplified_view.junction('top', 'truncated RNA copy', 'linker at RT stop',
@@ -380,6 +386,10 @@ def render_page():
         info('The reported readout is the strand-specific mapped end from the trapped RT stop. '
              'The BY4741 rep1 record lists HiSeq 2500 and supplies processed strand tracks. '
              'Its archive links do not assign a matched run, mate layout or read cycles.'),
+        info('INFERRED — the stop-side linker constant body comes from the authors’ later oWG920 '
+             'order. The aliquot and ligation program agree with the 2022 paper. The later '
+             'chapter uses a different RT program and specifies NEB M0204S (T4 RNA ligase 1). '
+             'The original primer stocks, linker UMI and distal block remain open.'),
         info(graph.sequencing[terminal].limitation),
         '<h2>From the selected RNA to the library pool</h2>',
         workflow_panel(workflow),
@@ -411,7 +421,7 @@ def selftest():
  c('Actual5ulstockremainderretained','cdna_remainder'in g.terminals,True)
  c('Secondligationusesretainedlinker',[i.material for i in g.steps['cdna_ligate'].inputs if i.role==R.STRUCTURAL],['retained_linker'])
  c('The stop-side product retains the cDNA it receives',
-   g.materials['cdna_ligate_product'].state.strands['stop product'].segs[:-1],
+   g.materials['cdna_ligate_product'].state.strands['stop product'].segs[:-2],
    g.materials['cdna_5ul'].state.strands['stop product'].segs)
  src=Source(sources_root()/'d-seq-draycott2022__10.1371+journal.pbio.3001622'/'journal.pbio.3001622_PMC9129914.xml.txt','PublishedmainMethods159/Fig1Doriginalp3')
  if have(c,src,label='Publishedmain'):

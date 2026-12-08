@@ -109,3 +109,10 @@ The P7-side local seal stays visible after TDP2 and P5 ligation, with the
 P5-side occupancy unassigned. The native P5 acceptor, historical PCR
 oligos and acquisition sites remain open. No reads were sampled.
 [Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [NEB E7645/E7103 manual, §§1–2 and p. 14](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)
+
+
+## Library ends in the untreated human preparation
+
+Supplementary Table 5 specifies the 3′ dT on the P5 donor. The study first joins P7 at the sheared end, then uses TDP2 to expose the 5′ phosphate at the formerly protein-linked end before adding P5. The second ligation omits another end repair. The donor and the unmasked DNA appear as separate precursor drawings. The final library panel near the readout shows the selected P7-side interval while leaving the recipient P5 overhang and seam open.
+
+[Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [Supplementary Table 5](https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=17)

@@ -165,6 +165,20 @@
   "conclusion": "Private incomplete positive SI model; actual main barrier, no full source review or accepted absence.",
   "bounded_checks": [
     {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "Defining publisher accession and Supplementary Figures; original PRJNA287755 RunInfo",
+      "findings": "Verified combined R1/R2 deposit labels, HiSeq 2500 and mean spot sizes. Kept the plant cycle mask open. Moved the paired readout ahead of annotations and foregrounded barcode attachment, repair and amplification.",
+      "oligo_scraper": "No new hit on cached supplement bundle; no absence finding.",
+      "deferred": [
+        "Published full Methods, native sequence primer and run-mode assignment still open. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-18",
       "reviewer": "coordinator_round18",
       "date": "2026-10-29",

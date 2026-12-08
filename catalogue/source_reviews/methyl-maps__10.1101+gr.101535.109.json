@@ -115,6 +115,20 @@
   "conclusion": "The publisher early-online Methods support a private human mate-pair capture-to-PCR material graph. Historical oligos and exact chemistry remain open.",
   "bounded_checks": [
     {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "PMC2892098 mate-pair Methods and original GSE21242 restriction-enzyme sample / official SRP003182 RunInfo",
+      "findings": "Matched native breast GSM531008 to SRR063392, PAIRED with 50 mean bases per spot and zero spots recorded as mated. Kept the article’s two 25-base color-space tag roles independent of archive encoding.",
+      "oligo_scraper": "No new hit on cached bundle; no absence finding.",
+      "deferred": [
+        "Historical adapted protocol revision, original primer geometry and archived two-tag encoding remain open. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "post-7300",
       "reviewer": "checkpoint_7300_source_reader",
       "date": "2026-12-06",

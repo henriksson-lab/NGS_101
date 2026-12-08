@@ -368,7 +368,9 @@ def protocol_graph():
         limitation='The published companion specifies paired-end HiSeq 2500. Its Rapid Run and HiSeq v4 '
                    'wording conflicts with the manufacturer’s mode assignments. Actual mode, chemistry, '
                    'read cycles and native sequencing primer occupancy remain open. '
-                   'Optional nano-run feedback is outside the selected final-library route.'))
+                   'The combined PRJNA287755 deposit confirms HiSeq 2500. Its raw R1 and R2 '
+                   'records each report 126 mean bases per spot under a Daphnia sample label, '
+                   'so no plant-specific cycle count is assigned.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and native molecular contacts',
                                  'The inspected Elshire 2011 Figure 1a and Methods establish the predecessor '
                                  'common-arm architecture. Child B barcode, PstI ends, methylation and nick repair '
@@ -388,15 +390,23 @@ def render_page():
     title = 'epiGBS — private source preview'
     parts = ['<!doctype html><html lang="en">', head(title),
              '<main class="wrap">', f'<h1>{title}</h1>', info('The published supplement identifies the PstI adapter and nick-translation junction. The defining full Methods and native read contacts remain open.')]
-    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
-        parts.append(render_annotations(graph, slot))
     parts.extend(('<h2>Sequencing readout</h2>',
                   '<p>Both mates start with inline barcodes. The pipeline uses both barcodes to assign '
                   'the sample, then uses conversion at the two restriction sites to assign the original strand.</p>'))
     for plan in graph.sequencing.values():
         parts.append(sequencing_limitation(plan))
-    for endpoint in graph.sequencing:
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
+        parts.append(render_annotations(graph, slot))
+    parts.extend((
+        '<h2>Attach and repair the inline barcode ends</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'repaired', stop_steps={'digest'})),
+        '<h2>Copy the converted library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'amplified', stop_steps={'allocate_replicate_pcr'})),
+        '<details><summary>Full PstI digestion, conversion and pool assembly</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_submission')),
+        '</details>',
+    ))
     for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
         parts.append(render_annotations(graph, slot))
     parts.append('</main></html>')

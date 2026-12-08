@@ -71,3 +71,10 @@ open. No loading details from the MinION guide are transferred.
 ## Selected archive metadata
 
 The defining article links BioProject PRJNA961850. Its GM12878 run SRR27447640 is recorded by ENA as single-read PromethION. This establishes the library-level acquisition layout. The barcode members, exact primer registers and native sequencing contacts remain open. [ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR27447640)
+
+
+## Barcode assignments for a named human cell
+
+The defining paper links the NanoStrandseq-Project-Workstation repository. Its workbook assigns Bar9 first and Bar1 second to human HG001 cell `20220418_S5CSTreat.sc001`. The demultiplexing workflow resolves those names against the linked barcode FASTA, which gives two distinct 24-base words. The representative copied duplex places the second barcode forward at one end and the reverse complement of the first barcode at the other. The published Table S1 repeats a common sequence across numbered rows. The displayed example follows the author codebook for the named cell. The exact ordered oligos, loaded adapter and mapping from this named cell to SRR27447640 remain open.
+
+[Author barcode FASTA](https://raw.githubusercontent.com/Ckenen/NanoStrandseq-Project-Workstation/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq/data/nanopore_96_barcodes.fasta) · [Author assignment workbook](https://raw.githubusercontent.com/Ckenen/NanoStrandseq-Project-Workstation/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq/data/NanoStrandSeq.xlsx) · [Demultiplexing workflow](https://raw.githubusercontent.com/Ckenen/NanoStrandseq-Project-Workstation/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq/2_SnakeDemux.smk)

@@ -69,6 +69,19 @@
         "locations": "Title page, step 41 on p. 166 and note 7 on pp. 167–168; bibliography reference 5.",
         "finding": "The later chapter again delegates library preparation to the same 2011 PNAS predecessor. It distinguishes paired-end sequencing of the input DNA and the biotin pull-down. This corroborates the handoff scope only. It does not resolve the delegated SI or assign study-specific adapters, primer contacts or indexes."
       }
+    },
+    {
+      "id": "skene_2015_xchip_supplement",
+      "role": "predecessor",
+      "locator": "https://cdn.elifesciences.org/articles/09225/elife-09225-supp1-v2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13740_source_reader",
+        "date": "2026-12-08",
+        "locations": "Version-of-record Supplementary file 1, p. 1 overview and diagram.",
+        "finding": "Defines the X-ChIP scope and different MNase to sonication order. The defining MINCE supplement delegates H3 wash chemistry for the tandem H3 arm; that is not the selected plain MINCE branch."
+      }
     }
   ],
   "linked_information": {
@@ -220,6 +233,20 @@
       "deferred": [
         "Production adapter and index assignments and native primer landing remain open."
       ]
+    },
+    {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected plain Drosophila S2 EdU-pulse input and streptavidin-enriched libraries, with the X-ChIP delegation boundary.",
+      "locations": "Associated defining Experimental Procedures (MINCE-seq, line 1194); published Supplemental Experimental Procedures p. 2 (Tandem H3-MINCE-ChIP and Sequencing); Skene and Henikoff published Supplementary file 1 p. 1 overview and diagram.",
+      "findings": "The figure and published procedure distinguish post-recovery input from selective bead recovery. Sketch duplex interiors with separate material labels and retain the independent HiSeq 2500 PE25 libraries. The X-ChIP protocol places MNase before sonication, while the selected plain MINCE preparation does the reverse; no tandem H3 wash or short-insert selection inherited.",
+      "deferred": [
+        "Henikoff 2011 PNAS supplement and associated PMC3215028 attachment fail direct retrieval. Study adapter/primer stocks, occupied contacts and index layout remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows the original text; no read sampling.",
+      "verification": "Eleven native tests, direct build, source inventory, early readout and zero pairing findings. Audit retains library_geometry with visible sequence present."
     }
   ],
   "checkpoint_6980_library_evidence": {

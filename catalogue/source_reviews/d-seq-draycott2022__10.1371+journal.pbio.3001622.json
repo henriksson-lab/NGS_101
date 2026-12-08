@@ -204,6 +204,20 @@
       ],
       "verification": "Eleven native checks pass. One graph source hold and no qualifying visible sequence.",
       "oligo_scraper": "Mandatory defining-bundle scraper rerun; source evidence checked in originals."
+    },
+    {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native BY4741 stop-side cDNA linker inference and visible sequence",
+      "locations": "Published PLOS Biology D-seq Methods and Figure 1D, authors’ 2023 method chapter printed p. 7 and §3.8, NEB M0204S manufacturer product identity.",
+      "findings": "Show the oWG920 constant sequence as a candidate in ligated cDNA and the copied library. The documented aliquots, denaturation, ATP/PEG and overnight incubation align between reports. The later RT and ligase differ. Keep the original variable segment, terminal block and PCR order unassigned.",
+      "deferred": [
+        "Native adapter and PCR order/contact, actual UMI placement, source-linked run layout and acquired cycles. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
+      "verification": "11 native checks, direct build, early readout and visible sequence, zero pairing findings. One source obligation remains."
     }
   ],
   "linked_information": {

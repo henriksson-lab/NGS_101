@@ -11,7 +11,9 @@ CELL_INPUT=True
 READOUT = ('The Methods name PromethION 48, R9.4.1 and SQK-LSK109. BioProject PRJNA961850 '
            'lists single-read PromethION runs for GM12878, including SRR27447640. The long '
            'reads follow amplified derivatives of parental template strands and have variable length.')
-DEFERRED='Historical Vazyme Tn5 guide, exact PromethION SQK-LSK109 implementation and complete source-specific primer/end geometry remain open. ApparentTableS1 conflict: all40 Bar1–24/49–64 sequences repeat AATGATACGGCGACCACCGAGATCT while main188/190 require distinct24nt codes. Main176 explicitly5P/3NH2 ME; TableS1lists5P only. Actual code assignment leftopen; no accepted absence claim.'
+DEFERRED='The historical Vazyme guide, exact PromethION SQK-LSK109 implementation and complete primer/end geometry remain open. Linked author demultiplexing files establish one named HG001 barcode pair and its 24-base sequences. The repeated published Table S1 entries, physical order membership and the linkage of this named library to SRR27447640 remain open. Main Methods specify ME with 5′ phosphate and 3′ amine; Table S1 lists only 5′ phosphate.'
+BARCODE_EXAMPLE = ('20220418_S5CSTreat.sc001', 'AACTAGGCACAGCGAGTCTTGGTT',
+                   'AAGAAAGTTGTCGGTGTCTTTGTG')  # Barcode.1st = Bar9; Barcode.2nd = Bar1
 AMP=TRUSEQ_READ1[:24]
 TAG_ARM=ADAPTOR_S5[:21]
 OLIGOS={
@@ -46,9 +48,14 @@ def adapter_duplex():
 
 def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 
-def amplified_reference():
+def amplified_reference(*, first_code=None, second_code=None):
     second_barcode = OLIGOS['Source second strand tagging primer']['segments']()[1]
     first_barcode = OLIGOS['Source first strand tagging primer']['segments']()[1]
+    if first_code is not None and second_code is not None:
+        first_barcode = Segment(first_barcode.name, revcomp(first_code),
+                                feature=first_barcode.feature, inferred=True)
+        second_barcode = Segment(second_barcode.name, second_code,
+                                 feature=second_barcode.feature, inferred=True)
     return Construct([
         Segment('Second-tag amplification arm', AMP, inferred=True),
         second_barcode,
@@ -279,6 +286,27 @@ def protocol_graph():
         'reads start with the forward first barcode and end with the reverse second '
         'barcode. Demultiplexing removes the barcodes and reorients non-template reads.'
     )))
+    g.declare_reviewed_scope((
+        'input', 'synchronize', 'synchronize_stock', 'brdu', 'brdu_stock', 'cellwash',
+        'cellwash_condition', 'nuclei', 'nuclei_stock', 'stain_nuclei', 'stain_nuclei_stock',
+        'sort_gate', 'chosen_nucleus', 'lysis', 'lysis_stock',
+    ), 'Published PMC11231365 Methods lines 172–174 and Supplementary Figure S1a')
+    g.declare_reviewed_scope((
+        'stock_me', 'stock_s5', 'stock_anneal_condition', 'stock_adapter_anneal', 'stock_tn5',
+        'stock_coupling', 'stock_load', 'stock_dilution_buffer', 'stock_dilute',
+        'stock_aliquot', 'loaded_stock_components', 'tagment_condition', 'tagment',
+        'tn5_stop_stock', 'tn5_stop', 'sds_quench_stock', 'sds_quench', 'gap_stock',
+        'gap', 'gap_clean_condition', 'gap_clean', 'uv_nick_stock', 'uv_nick',
+    ), 'Published PMC11231365 Methods lines 176–184, transposon complex to daughter-strand nicking')
+    g.declare_reviewed_scope((
+        'tag1', 'tag1_stock', 'tag1_oligo_0', 'exo1', 'exo1_stock', 'tag1_clean',
+        'tag1_clean_condition', 'tag2', 'tag2_stock', 'tag2_oligo_0', 'exo2', 'exo2_stock',
+        'tag2_clean', 'tag2_clean_condition',
+    ), 'Published PMC11231365 Methods lines 188–190, separate strand tagging reactions')
+    g.declare_reviewed_scope((
+        'pcr_clean', 'pcr_clean_condition', 'other_cell_amplicons', 'long_clean1',
+        'long_clean1_condition', 'long_clean2', 'long_clean2_condition', 'size_qc', 'ont_aliquot',
+    ), 'Published PMC11231365 Methods line 194, recovery, pooling and selection before sequencing')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 
@@ -286,7 +314,7 @@ PAGE_FILE = 'nanostrand-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations, sequencing_limitation
@@ -300,10 +328,17 @@ def render_page():
     parts.append('<h2>Sequencing readout</h2>')
     for plan in graph.sequencing.values():
         parts.append(sequencing_limitation(plan))
-    parts.append(info('Supplementary Table S1 prints repeated barcode orders, while the Methods '
-                      'distinguish barcode identities at both read ends. The Methods also name a '
-                      '3′ amino modification for ME that the table omits. These differences leave '
-                      'the exact barcode assignments and study ME formulation open.'))
+    cell, first_barcode, second_barcode = BARCODE_EXAMPLE
+    example = amplified_reference(first_code=first_barcode, second_code=second_barcode)
+    parts.append(info(f'The authors’ demultiplexing workbook assigns Bar9 first and Bar1 '
+                      f'second to HG001 cell {cell}. Its linked FASTA provides the two '
+                      'distinct 24-base sequences. Supplementary Table S1 repeats one string '
+                      'for those names. The example uses the computational assignments. The '
+                      'physical oligo orders and this cell’s accession crosswalk remain open.'))
+    parts.append(panel(Scene.duplex(list(example)).rows(),
+                       caption='INFERRED — tagged genomic duplex with the example cell’s barcode pair'))
+    parts.append(info('The Methods specify a 3′ amino group on the ME oligo. Supplementary '
+                      'Table S1 lists the 5′ phosphate and omits the amino group.'))
     for endpoint in graph.sequencing:
         parts.extend(('<h2>From the first tagged strand to the sequenced library</h2>',
                       workflow_panel(workflow_from_protocol_graph(
@@ -341,6 +376,21 @@ def selftest():
     c('Second whole primer pattern transcription',''.join(s.top for s in scene('Source second strand tagging primer').strands['oligo'].segs),'ACACTCTTTCCCTACACGACGCTC'+'N'*24+'TCGTCGGCAGCGTCAGATGTG')
     c('Source ME3prime NH2 retained',chemistry('Source ME short5P3NH2')['three_prime'],'NH2')
     c('Long-fragment selection after pool',g.steps['long_clean1'].inputs[0].material,'pool_product')
+    source_dir = sources_root() / Path(__file__).resolve().parents[1].name
+    fasta = Source(source_dir / 'gh_nanopore_96_barcodes.fasta',
+                   'Author-linked NanoStrand-seq demultiplexing barcode FASTA')
+    if have(c, fasta, label='Author barcode FASTA'):
+        lines = fasta.path.read_text().splitlines()
+        codebook = dict(zip(lines[::2], lines[1::2], strict=True))
+        c('The author Bar9 and Bar1 barcode sequences',
+          (codebook['>Bar9'], codebook['>Bar1']), BARCODE_EXAMPLE[1:])
+    workbook = Source(source_dir / 'gh_NanoStrandSeq.xlsx.txt',
+                      'Author-linked NanoStrand-seq demultiplexing assignment workbook')
+    if have(c, workbook, label='Author per-cell assignment workbook'):
+        row = next(line.split('\t') for line in workbook.path.read_text().splitlines()
+                   if line.split('\t')[1:2] == [BARCODE_EXAMPLE[0]])
+        c('The author workbook assigns Bar9 first and Bar1 second to the displayed cell',
+          tuple(row[5:7]), ('9', '1'))
     c('Unselected pool not silently consumed',g.terminals['ont_aliquot_rest'].disposition,Disposition.UNRESOLVED)
     src=Source(sources_root()/Path(__file__).resolve().parents[1].name/'s41421-024-00694-9_supp_41421_2024_694_MOESM2_ESM.xlsx','Published supplementaryTableS1 at doi10.1038/s41421-024-00694-9')
     if have(c,src,label='original workbook barcode context'):

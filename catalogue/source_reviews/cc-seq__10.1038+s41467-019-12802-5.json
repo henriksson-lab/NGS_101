@@ -194,6 +194,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle scraper and checked the four adapter strands in printed Supplementary Table 5.",
       "verification": "20 native checks, direct private build, visible sequence and zero pairing findings. Sole remaining source hold is native_cc_library_geometry."
+    },
+    {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_native_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native RPE-1 P5 donor evidence and sequencing-facing library depiction",
+      "locations": "Published Nature Communications CC-seq Methods (PMC6813358, 217–225) and Supplementary Table 5, printed p. 17.",
+      "findings": "Show the regional P7 seal beside the sequencing readout. Distinguish the published P5 donor 3′ dT, unmasked DNA 5′ phosphate and explicitly unassigned DNA recipient overhang. The donor remains physically separate in the precursor view without an asserted P5 pairing.",
+      "deferred": [
+        "Historical Ultra II revision and actual PCR stock, native P5 acceptor/base register and complete joins, occupied sequencing sites and selected mate/index cycle recipe. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
+      "verification": "20 native checks, direct build, early readout and visible sequence, zero pairing findings. One source obligation remains."
     }
   ],
   "independent_implementation_recheck": {

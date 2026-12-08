@@ -7642,3 +7642,20 @@ Recheck the original scDNase-seq PCR inventory against Jin’s delegation
 and any local exceptions. The Illumina guide supplies a third stock for
 the kit comparison. Confirm which stock roles belong to the study’s
 selected library before changing the graph.
+
+### Checkpoint 13740 distinguish vendor-compatible contacts and study acquisition
+
+The scDNase-seq kit comparison verifies distinct InPE 1.0 and InPE 2.0
+contacts that overlap on a ligated reference strand. Show each separately
+and keep the modified study PCR mixture open. The selected mouse ES cell
+archive supplies a single-end layout and platform. Keep that readout
+beside the general Methods platform and keep the original cycles open.
+Show the recovered DNA and retained library route before the full
+preparation and companion views.
+
+Continue from the named original or unresolved molecular relation in the
+[source and molecular ledger](../catalogue/curation_rounds/2026-12-08-source-13740.tsv).
+For archived barcode assignments, verify sample identity and the precise
+author file revision before accepting the design, lane key or a copied
+barcode feature. Keep the published and archive records visible when
+they disagree on a consequential sequence or acquisition detail.

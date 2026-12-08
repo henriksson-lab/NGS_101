@@ -93,3 +93,18 @@ The Applied Biosystems SOLiD 4 guide separates the library PCR primer ends and t
 Applied Biosystems PN 4442357A, chapter 2, Deposit the beads and Install slide(s), distinguishes the aliquot transferred for deposition from remaining templated beads. The selected beads are deposited on the slide before it is installed in the instrument. The schematic marks this as a historical comparator. No study-specific guide revision, chamber type or loaded bead amount is assigned. [Applied Biosystems instrument guide](https://tools.thermofisher.com/content/sfs/manuals/4442357A.pdf#page=24)
 
 The SOLiD 3 Plus guide lists two ePCR primers, AmpliTaq Gold polymerase and P1 DNA beads. The conditional bead amplification now shows these distinct inputs. The historical study stocks, occupied contacts and detailed tether geometry remain open. [Applied Biosystems 4442695A, Appendix A Table 18](https://tools.thermofisher.com/content/sfs/manuals/4442695.pdf#page=90)
+
+## Selected native restriction-enzyme archive
+
+The original GSE21242 restriction-enzyme library for human breast sample
+1, GSM531008, links SRX025115 / SRR063392. Official RunInfo records an
+AB SOLiD System run with layout PAIRED, 26,808,224 spots and 1,340,411,200
+bases, averaging 50 deposited bases per spot. The same row records zero
+spots with mates. The defining Methods report two 25-base color-space
+tags from the same bead. The archive fields do not establish how those
+tags were represented within each deposit spot or their occupied primer
+contacts. The later GSE32647 adaptation remains a separate source. No
+reads were sampled.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/)
+[Original study GEO](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE21242)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP003182)

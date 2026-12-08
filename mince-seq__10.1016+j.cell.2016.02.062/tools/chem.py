@@ -20,8 +20,8 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state, supplies=()):
-    reagent = g.input(ident + '_condition', source, K.CONDITION)
+def cleanup(g, ident, source, template, state, supplies=(), *, conditions=None):
+    reagent = g.input(ident + '_condition', conditions or source, K.CONDITION)
     out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION))+tuple(supplies), (out, waste))
@@ -29,29 +29,46 @@ def cleanup(g, ident, source, template, state, supplies=()):
     return out
 
 def render_page():
-    import html
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    enriched = workflow_from_protocol_graph(
+        g, 'output_hiseq_clusters', stop_steps=frozenset(('release_precip_step',)),
+    )
+    saved = workflow_from_protocol_graph(
+        g, 'input_hiseq_clusters', stop_steps=frozenset(('input_split',)),
+    )
+    recovery = workflow_from_protocol_graph(g, 'release_precip')
+    parts = [head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+             '<p><a href="' + NOTES + '">Research notes</a></p>',
+             '<h2>Sequencing readout</h2>', info(READOUT), info(CAVEAT), info(ARCHIVE_NOTE),
+             '<h2>From the recovered EdU-enriched DNA to its library</h2>', workflow_panel(enriched),
+             '<details><summary>Save the input and recover the biotin-bound DNA</summary>',
+             workflow_panel(recovery), '</details>',
+             '<details><summary>Independent sequencing library from the saved input</summary>',
+             workflow_panel(saved), '</details>']
     parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
+    parts.extend(('<details><summary>Source and sequencing records</summary>', info(SOURCE)))
     for branch, (sample, runs) in PULSE_ARCHIVE.items():
         links = ', '.join(f'<a href="https://www.ebi.ac.uk/ena/browser/api/xml/{run}">{run}</a>'
                           for run in runs)
         parts.append(info(f'Pulse {branch} ({sample}). Archive runs {links}.'))
-    parts.extend([info(READOUT), info(ARCHIVE_NOTE),
-                  f'<p>The local linker interval is supported by the <a href="{HENIKOFF}">cited Henikoff method</a> '
+    parts.extend([f'<p>The local linker interval is supported by the <a href="{HENIKOFF}">cited Henikoff method</a> '
                   f'and the <a href="{ILLUMINA_LEGACY}">Illumina legacy oligo specification</a>.</p>',
                   f'<p><a href="{SUPPLEMENT}">Published Supplemental Experimental Procedures</a></p>',
-                  '</main>'])
+                  '</details></main>'])
     return '\n'.join(parts)
 
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
+
+
+def recovered_mnase_dna(label, note):
+    scene = Scene.duplex(
+        [Segment('MNase fragment interior', 'X' * 24, placeholder=True)], label=label,
+    )
+    scene.note('top', note + ' Fragment width is schematic. Exact cut ends and tag positions are open.')
+    return scene
+
+
 def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reagent_role=R.CONDITION,extra_inputs=()):
     reagent=g.input(key+'_stock',reagent_label,reagent_kind)
     product=g.product(key+'_product',label,K.MOLECULAR,state=out_state)
@@ -117,7 +134,6 @@ CAVEAT = ('Selected S2 EdU-pulse route. The inferred local adapter interval foll
 READOUT = ('The input and streptavidin-enriched libraries were sequenced independently. '
            'The published supplement reports 25 cycles per end on an Illumina HiSeq 2500. '
            'Index assignments and exact primer landing remain open.')
-PREVIEWS = (('Pulse pull-down library', 'output_hiseq_clusters'), ('Pulse input library', 'input_hiseq_clusters'))
 ARCHIVE_NOTE = ('ENA records application-read starts at bases 1 and 25. '
                 'Its 96-base spot descriptor and the RunInfo average of 48 bases per spot '
                 'leave fixed deposited mate lengths unresolved.')
@@ -176,7 +192,14 @@ def protocol_graph():
     x=cleanup(g,'organic_one','FirstsourcePCIextraction/aqueousrecovery',x,x.state)
     x=op(g,'rnase','SourceaqueousphaseRNaseA37C30min;RNAfragmentspersist',S.DIGESTION,x,pop('biotinDNA/unlabelledDNA,RNAcleavagefragments/otherremnants'),'sourceRNaseA',K.CATALYST,R.CATALYST)
     x=cleanup(g,'organic_two','SecondsourcePCIextraction',x,x.state)
-    x=cleanup(g,'precipitate','Source70%isopropanol/30mMNaOAc/glycogen−80Catleast30min;spin4C16000rcf30min/75%ethanolwash/0.1xTE',x,x.state)
+    input_dna = recovered_mnase_dna(
+        'Representative duplex from the recovered total DNA',
+        'This population contains EdU-labelled and unlabelled molecules.',
+    )
+    precipitation = ('Source isopropanol, sodium acetate and glycogen precipitation, '
+                     'then centrifugation, ethanol wash and TE resuspension.')
+    x=cleanup(g,'precipitate','Recover the total MNase-fragmented DNA',x,input_dna,
+              conditions=precipitation)
     inp=g.product('input_aliquot','Source savedinputDNAaliquot beforestreptavidin',K.MOLECULAR,state=x.state);capture=g.product('capture_input','RemainingDNAforcapture',K.MOLECULAR,state=x.state)
     g.react('input_split','Source reservesinputaliquotbeforebiotinpull-down',S.SPLIT,((x,R.TEMPLATE),),(inp,capture))
     beads=g.input('beads','SourceM-280streptavidinDynabeads perhistoricalmanufacturerprotocol',K.SELECTION)
@@ -185,7 +208,12 @@ def protocol_graph():
     x=cleanup(g,'bound_wash','Sourcestreptavidinbeadwashes',bound,bound.state)
     x=op(g,'release','Sourcebeadsin0.1xTE/1%SDS/PK20µg/ml65C15min; no covalentbiotin-cleavingchemistryinferred',S.DEPROTEINIZATION,x,pop('sourceworkupDNA and bead/proteinpeptide/remnantmixture; exactaffinity dissociationunassembled'),'sourceproteinaseK',K.CATALYST,R.CATALYST)
     x=cleanup(g,'release_organic','SourcePCIextractionafterPK/SDSbeadincubation',x,x.state)
-    x=cleanup(g,'release_precip','SourceDNAprecipitation asabove',x,x.state)
+    enriched_dna = recovered_mnase_dna(
+        'Representative duplex from the recovered streptavidin-enriched DNA',
+        'The retained population is enriched for the clicked EdU–biotin adduct.',
+    )
+    x=cleanup(g,'release_precip','Recover the streptavidin-enriched DNA',x,enriched_dna,
+              conditions=precipitation)
     reviewed = list(REVIEWED_SCOPE)
     for branch,current in (('input',inp),('output',x)):
         insert = Construct([Segment('MNase fragment duplex; sequence and length unassigned',

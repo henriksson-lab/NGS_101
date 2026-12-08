@@ -159,7 +159,20 @@ def protocol_graph():
     x=cleanup(g,'click_clean',x,'SourceQiagennucleotideremovalkit/H2O50µl')
     beads=g.input('beads','SourceMyOneStreptavidinC1captureperhistoricalmanual',K.SELECTION);bound=g.product('bound','SourcebeadDNAcomplexpluspossiblenonspecificmaterial',K.MOLECULAR);other=g.product('flowthrough','Actualcapture/washfraction; exactcomposition/fateunreviewed',K.MOLECULAR);g.react('capture','SourcebiotinDNApulldown',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Captureseparationestablished; completewash/recoveryinventoryunreviewed.'))
     dtt=g.input('dtt_reductant','Actual local source DTT100mM contribution in50ul release solution',K.MOLECULAR)
-    x=op(g,'dtt',bound,'Source100mMDTT50µlRT2h',S.CHEMICAL_CONVERSION,reagent='Source roomtemperature2h release programme',product='SelectedreleasedDNAwithcovalentthiollinkerremnantplusbead/biotinDTTproducts; noprematurephysicaldiscard',extra_inputs=((dtt,R.STRUCTURAL),))
+    capture_guide = ('Invitrogen Dynabeads MyOne Streptavidin C1 Rev. 007 (2010), '
+                     '§2.2.1, historical revision comparator')
+    wash_buffer = g.input('capture_wash_buffer', 'Binding and wash buffer from the C1 guide',
+                          K.CONDITION, source=capture_guide, inferred=True)
+    washed = g.product('washed_capture', 'Magnet-retained beads with captured DNA',
+                       K.MOLECULAR, state=bound.state, inferred=True)
+    wash_liquid = g.product('capture_wash_liquid', 'Separated wash liquid', K.WASTE,
+                            inferred=True)
+    g.react('wash_capture', 'INFERRED — wash the retained C1 bead fraction',
+            S.CLEANUP, ((bound, R.TEMPLATE), (wash_buffer, R.CONDITION)),
+            (washed, wash_liquid), changes_molecule=False, source=capture_guide)
+    g.discard(wash_liquid, 'Separated wash in the historical capture-guide interpretation.')
+    g.declare_reviewed_scope((wash_buffer.id, 'wash_capture', washed.id), capture_guide)
+    x=op(g,'dtt',washed,'Source100mMDTT50µlRT2h',S.CHEMICAL_CONVERSION,reagent='Source roomtemperature2h release programme',product='SelectedreleasedDNAwithcovalentthiollinkerremnantplusbead/biotinDTTproducts; noprematurephysicaldiscard',extra_inputs=((dtt,R.STRUCTURAL),))
     cond=g.input('separate','Sourcesupernatantcollectionafterbeadrelease; exactseparatorunreviewed',K.CONDITION);released=g.product('released','SourcecollectedDNAsupernatant; original5mC-derivedtagremnantretained',K.MOLECULAR);beadrest=g.product('retained_beads','Physicallyseparatedbeads/linkerproducts; retainedDNAfractionunquantified',K.MOLECULAR);g.react('collect','SourcecollectreleasedDNAsupernatant',S.CLEANUP,((x,R.TEMPLATE),(cond,R.CONDITION)),(released,beadrest));g.mark_terminal(Terminal(beadrest.id,Disposition.UNRESOLVED,'Actualsupernatantseparation; nofurtherbeadfateassigned.'));x=released
     x=cleanup(g,'desalt',x,'SourceMicroBioSpin6DTTremoval')
     x=cleanup(g,'minelute',x,'SourceQiagenMinElutePCRpurification/EB')
@@ -251,7 +264,11 @@ def protocol_graph():
                              'Genomic DNA oligo listing supplies the conditional strand reference.')
     g.declare_reviewed_scope(('load_allocate', 'phix_spike', 'phix_pool'),
                              'Associated PMC3679896 Methods, acquisition and PhiX controls, line 156.')
-    g.add_source_item(SourceItem('pending','HistoricalC1capturemanualandIlluminagenomicChIPlibraryprotocol','Mainref26hmC-SeallabelingcomponentexplicitlycitedbutTAmCSIdisulfidelinker/DTT100mMlocalvaluescontrol; noexternalrecipeimportorequalfullprotocolclaim.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Study-specific C1 revision and Illumina library contacts',
+        'The C1 guide comparator informs binding and washing. The defining Methods specify '
+        'DTT release by linker cleavage. The applied C1 guide revision, wash parameters, '
+        'native Illumina junctions and occupied primer sites remain open.'))
     return g
 
 PAGE_FILE = 'tamc-seq.html'

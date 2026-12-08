@@ -71,3 +71,15 @@ use F1 1-2. The schematic uses F1 2-1 from the explicit specimen
 description. Table S6 gives per-sample paired-read counts. The exact
 correspondence between those worksheet rows and the model’s specimen
 remains open.
+
+## End-user adapter reference
+
+The [NEB E6240 protocol for user-supplied primers and adapters](https://www.neb.com/en-us/protocols/protocol-e6240-for-use-with-end-user-supplied-primers-and-adaptors)
+matches the kit family and the separate supply of study barcoded adapters
+described on p. 7 of the [2013 Supporting Materials](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1).
+Its end repair, dA tailing and post-ligation cleanup support a conditional
+duplex route. The cleanup separates the ligation mixture before the
+amplification precursor is recovered. The diagram leaves each 5′ phosphate
+state open and represents the ligation product by its duplex insert
+interior. The exact study kit revision, cleanup option, size selection,
+barcoded adapter seals, primer contacts and index acquisition remain open.

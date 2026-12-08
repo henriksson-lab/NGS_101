@@ -230,7 +230,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('released_dna_recovery_condition','recover_released_dna'),
                              recovery_source)
     library_source = 'Engreitz et al. 2013, deposited Science Supporting Materials p. 7, RAP DNA sequencing'
-    kit_source = 'NEB ChIP-Seq Library Prep Master Mix Set E6240 v8.0 (May 2018), sections 1.1–1.5; study revision open'
+    kit_source = ('NEB E6240, Protocol for Use with End User Supplied Primers and Adaptors, '
+                  'End Repair through post-ligation Clean Up; study revision open')
     fragment = Segment('Recovered genomic insert', 'X' * 12, placeholder=True)
     repaired = g.product('rap_library_repaired','Reference blunt DNA for library preparation',
                          K.MOLECULAR,state=Scene.duplex([fragment]),inferred=True)
@@ -243,19 +244,30 @@ def protocol_graph():
     tail_buffer = g.input('rap_tail_buffer','Reference dA-tailing reaction buffer',K.CONDITION,source=kit_source)
     tailed = g.product('rap_library_tailed','Reference duplex with opposing 3′ dA overhangs',
                        K.MOLECULAR,state=dA_tailed_scene(EndPreparedDuplex(Construct([fragment]),
-                           five_prime_phosphate=False,overhang_inferred=True)),inferred=True)
+                           five_prime_phosphate=None,overhang_inferred=True)),inferred=True)
     g.react('tail_library_ends','INFERRED — add 3′ dA ends',S.TAILING,
             ((repaired,R.TEMPLATE),(tail,R.CATALYST),(tail_buffer,R.CONDITION)),(tailed,),source=kit_source)
     tailed = clean(g,'rap_tailed_cleanup',tailed,'INFERRED — recover the dA-tailed DNA before ligation',state=tailed.state)
     adapter = g.input('rap_barcoded_adapter','Study DNA barcoded adapter stock supplied separately from the library enzyme mix',
                       K.ADAPTER,source=library_source)
     ligase = g.input('rap_library_ligase','Reference DNA ligase for adaptor attachment',K.CATALYST,source=kit_source)
+    library_precursor = Scene.duplex(
+        [Segment('Genomic insert interior', 'X' * 24, placeholder=True)],
+        label='Duplex interior of the barcode-adapter ligation product',
+    )
+    library_precursor.note('top', 'Barcode-bearing adapters flank the insert. Their exact '
+                                 'sequence, registration and sealed ends remain open.')
     adapted = g.product('rap_adapted_library','Adapter-ligated genomic library precursor',
-                        K.MOLECULAR,state=scene('library precursor','[barcode-adaptor flanked genomic DNA]'))
+                        K.MOLECULAR,state=library_precursor)
     g.react('ligate_barcoded_adapter','Ligate the study barcoded adapters',S.LIGATION,
             ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
-            geometry=AdapterLigationGeometry.unavailable('The study names barcoded adapters. The later kit guide supports the reference DNA end class; native adapter strands and junctions remain open.',tailed.state),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The study names barcoded adapters. The E6240 reference supports dA-tailed '
+                'substrate ends. Native adapter strands and junctions remain open.', tailed.state),
             source=library_source+'; '+kit_source)
+    recovered = clean(g, 'rap_adapted_cleanup', adapted,
+                      'INFERRED — recover the ligated DNA before enrichment',
+                      state=adapted.state)
     fwd = g.input('rap_pcr_forward','Study forward library PCR primer class',K.OLIGO)
     rev = g.input('rap_pcr_reverse','Study reverse library PCR primer class',K.OLIGO)
     polymerase = g.input('rap_pcr_polymerase','Library amplification polymerase class',K.CATALYST)
@@ -270,14 +282,15 @@ def protocol_graph():
     x = g.product('dna_library_product','Amplified barcoded RAP DNA library',
                   K.LIBRARY,state=library_duplex,inferred=True)
     g.react('dna_library','Amplify the RAP genomic library for 10–16 cycles',S.PCR,
-            ((adapted,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(polymerase,R.CATALYST)),(x,),
-            geometry=PCRGeometry.unavailable(adapted.state,reason='The DNA supplement places the study barcodes on the adapters. Table S5 primers are specific to RAP RNA sequencing; DNA primer stocks and occupied sites remain open.'),
+            ((recovered,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(polymerase,R.CATALYST)),(x,),
+            geometry=PCRGeometry.unavailable(recovered.state,reason='The DNA supplement places the study barcodes on the adapters. Table S5 primers are specific to RAP RNA sequencing; DNA primer stocks and occupied sites remain open.'),
             source=library_source)
     g.declare_reviewed_scope(('rap_barcoded_adapter','dna_library',fwd.id,rev.id,polymerase.id),library_source)
     g.declare_reviewed_scope((repair.id,'repair_library_ends','rap_repaired_cleanup_condition',
                               'rap_repaired_cleanup',tail.id,tail_buffer.id,'tail_library_ends',
                               'rap_tailed_cleanup_condition','rap_tailed_cleanup',ligase.id,
-                              'ligate_barcoded_adapter'),kit_source)
+                              'ligate_barcoded_adapter','rap_adapted_cleanup_condition',
+                              'rap_adapted_cleanup'),kit_source)
     loaded = g.product('loading_selected', 'Selected DNA sequencing library fraction',
                        K.LIBRARY, state=x.state)
     rest = g.product('loading_remainder', 'Untransferred DNA library preparation',
@@ -335,8 +348,8 @@ def render_page():
         '<p>Both mates sequence genomic DNA recovered with endogenous Xist.</p>',
         PlanLimitationSection('submitted_rap_library').render(graph),
         info(
-            'INFERRED — the later kit guide supports the terminal end class; study barcoded adapters, '
-            'occupied seals and PCR contacts remain open.'
+            'INFERRED — the E6240 protocol for user-supplied adapters supports the terminal end '
+            'class and ligation cleanup. Study barcoded adapters, seals and PCR contacts remain open.'
         ),
         info(
             'The deposited Supporting Materials identify the female ES cell line as F1 2-1 '
@@ -371,8 +384,10 @@ def selftest():
     c('IVTconsumessamepreparedbiotinUTP',g.steps['probe_ivt'].inputs[1].material,'biotin_utp')
     c('Published probe-template DNase precedes the RNeasy cleanup',
       g.steps['probe_preparation'].inputs[0].material, 'probe_after_dnase')
-    c('RAP amplification consumes the barcoded adapter ligation product',
-      g.steps['dna_library'].inputs[0].material,'rap_adapted_library')
+    c('RAP amplification consumes the recovered barcoded adapter ligation product',
+      (g.steps['rap_adapted_cleanup'].inputs[0].material,
+       g.steps['dna_library'].inputs[0].material),
+      ('rap_adapted_library', 'rap_adapted_cleanup_kept'))
     c('PreclearbeforeRNAhybridization',g.steps['hybridize'].inputs[0].material,'precleared')
     c('2013releaseusesPKnot2014RNaseH','proteinase_release' in g.steps and 'rnaseh_elute' not in g.steps,True)
     q=Source(sources_root()/'rap-dna__10.1126+science.1237973'/'source_pdf_61caebc669c26ad8bbc5.pdf.txt','get_sources --slugs rap-dna__10.1126+science.1237973; exactcoordinator-declaredfirstpartyPDF')

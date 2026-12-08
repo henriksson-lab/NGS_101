@@ -49,6 +49,20 @@
   "conclusion": "Private source-qualified incomplete molecular/operational graph andnotes; no full review, public promotion or accepted absence.",
   "bounded_checks": [
     {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "Published native J1 TAmC genomic labeling and release; historical Invitrogen C1 Rev. 007, 2010, §2.2.1",
+      "findings": "Added guide-qualified bead-bound wash inventory before study-specific reductive linker release. Kept wash liquid separate and exact study guide/wash identity open.",
+      "oligo_scraper": "Reran cached bundle; no new native oligo assigned.",
+      "deferred": [
+        "Applied C1 revision, complete native Illumina junctions and occupied contacts, and exact matching public native sample remain open. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-16",
       "reviewer": "dna_round16",
       "date": "2026-10-29",

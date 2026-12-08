@@ -21,6 +21,9 @@ if have(check,source,label="obsolete Multiplexing oligos"):
     primer=re.search(r"Multiplexing PCR Primer 1.0\s+5′ ([ACGT]+)",block)
     check("vendor Multiplexing Primer1.0",primer.group(1) if primer else None,
         "".join(s.top for s in S.p5_primer()))
+    primer=re.search(r"Multiplexing PCR Primer 2.0\s+5′ ([ACGT]+)",block)
+    check("vendor Multiplexing InPE 2.0",primer.group(1) if primer else None,
+        "".join(s.top for s in S.p7_preindex_primer()))
     members=re.findall(r"PCR Primer, Index \d+\s+5′ ([ACGT]+)",block)
     architecture="".join(s.top for s in S.indexed_p7_primer())
     pattern=architecture.replace("N","[ACGT]")

@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
@@ -156,7 +156,7 @@ def render_page():
         ('endprep_product', 'The sheared end gains a 3′ dA'),
         ('ligate_p7_product', 'INFERRED — the P7 adapter joins the sheared end'),
         ('tdp2_product', 'TDP2 unmasks the formerly protein-linked end'),
-        ('ligate_p5_product', 'The P5 ligation targets the exposed end'),
+        ('ligate_p5_product', 'Supply P5 to the TDP2-unmasked end'),
         ('pcr_product', 'INFERRED — PCR copies across the shown P7 junction'),
         ('size_select_kept', 'The 200–600 bp library fraction is retained'),
     ):
@@ -170,6 +170,8 @@ def render_page():
         info('In the untreated RPE-1 route, P7 marks the sheared end and P5 marks the '
              'formerly protein-linked end. The representative P7 seal uses the Table 5 adapter. '
              'The native P5 acceptor and the precise sequencing-primer sites remain open.'),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — retained library region spanning the P7 junction'),
         '<h2>From the recovered DNA to the CC-seq library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full retained preparation</summary>',
@@ -271,7 +273,12 @@ def protocol_graph():
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
     b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
     p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=p5_adapter_end(),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
-    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,p5.state,statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT donor end. The second ligation omits end repair, leaving its recipient overhang and seam unresolved.'),
+    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known(
+             'cohesive', b.x.state, p5.state,
+             statement='Supplementary Table 5 gives the donor 3′ dT. TDP2 frees the recipient '
+                       '5′ phosphate, and the source omits a second end repair. The donor and '
+                       'the unmasked DNA are independent views. The recipient overhang and '
+                       'seam remain unassigned.'),
          state=sealed_p7_reference(sheared_end, after_p5=True))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     g.declare_reviewed_scope(

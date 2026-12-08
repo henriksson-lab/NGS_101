@@ -45,3 +45,16 @@ single-molecule sequencing chemistry remain open.
 Figure 4A identifies USER action on the non-biotinylated adapter strand after the histones are evicted. The graph distinguishes the glycosylase and Endonuclease VIII roles in the NEB M5505 reference formulation while keeping both in one preparation. The study stock catalog version, exact cleavage coordinates and fate of released fragments remain open.
 
 [NEB USER enzyme M5505](https://www.neb.com/en/products/m5505-user-enzyme)
+
+## Sequencing readout and surface material
+
+Figure 1A panel 4 distinguishes the adaptor fluorophore released by
+chemical cleavage from the nucleosome that remains captured for antibody
+imaging. The graph now tracks the cleaved fluorophore separately and leaves
+its later fate open. The readout leads with the two illustrated SBS cycles
+in Figure 4A panel 4 and the coordinate join in panel 5. The open route
+follows the tethered DNA from histone eviction through strand-specific
+USER treatment to primer binding and imaging. Nucleosome isolation,
+surface capture and antibody imaging appear in their own disclosure. The
+original supplement is still required to establish full surface adapter,
+priming and acquisition geometry. [Associated manuscript, Figures 1A and 4A](https://pmc.ncbi.nlm.nih.gov/articles/PMC4904710/)

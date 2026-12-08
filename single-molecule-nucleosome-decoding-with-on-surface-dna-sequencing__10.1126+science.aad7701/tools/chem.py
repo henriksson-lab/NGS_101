@@ -26,7 +26,9 @@ class B:
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 
-AUTHORITY='AssociatedAMNIHMS791916/PMC4904710main35–59/Fig1Acaption209/Fig4Acaption227. Oneoriginal, actualMaterialsMethodsDOCXgated; no finalbody/SBSvendor/predecessor recipe inherited.'
+AUTHORITY = ('Associated author manuscript NIHMS791916/PMC4904710, Results lines 35–59, '
+             'Figure 1A caption at line 211 and Figure 4A caption at line 229. '
+             'The original Materials and Methods supplement remains unresolved.')
 def adapter_scene():
     s=Scene();s.strand('biotinylated',[Segment('Source biotinylated adapter strand, wholebody/endpositions unassembled','[biotinylated adapter strand]',placeholder=True)]);s.note('biotinylated','Source biotin and Alexa555 adaptor fluorophore present; exact covalent positions/strand assignment of dye unassembled')
     s.strand('non_biotinylated',[Segment('Source non-biotinylated adapter strand containing uracils','[dU-containing adapter strand]',placeholder=True)],at=0);s.note('non_biotinylated','Source dU resides in this non-biotinylated strand; positions and pairing context unassembled')
@@ -76,12 +78,23 @@ def protocol_graph():
     surface=g.product('captured_surface','ActualPEG-streptavidinboundnucleosomes, captureoccupancy/purityunassigned',K.MOLECULAR);flow=g.product('capture_other','Actualnoncapturedloadingfraction',K.MOLECULAR)
     g.react('surface_capture','SourcePEG-streptavidin-coatedslidecapture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('surface_stock','ActualPEG-streptavidinslide, notmagneticbeads',K.SELECTION,R.SELECTION)),(surface,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Noncapturedfractionnotimplicitlyloaded/returned.'));b.x=surface
     b.op('position_image','SourceTIRF recordsadaptor-labellednucleosome positions',S.GENERIC,(b.cond('position_imaging','Sourceinitialadapterfluorophorelocalization; noDNAsequencebarcodecreated'),))
-    b.op('cleave_adapter_dye', 'Chemically cleave the adapter dye after position imaging',
-         S.CHEMICAL_CONVERSION,
-         (b.stock('dye_cleavage', 'Source fluorophore-cleavage preparation; composition unresolved',
-                  K.MOLECULAR, R.STRUCTURAL),
-          b.cond('dye_cleavage_conditions', 'Source dye-cleavage conditions unresolved')),
-         product='Surface-bound nucleosomes after dye cleavage, with cleavage products of unresolved fate')
+    dye_source = 'Associated Shema et al. manuscript PMC4904710, Figure 1A panel 4 and caption'
+    undyed = g.product('cleave_adapter_dye_product', 'Surface-bound nucleosomes after adapter dye cleavage',
+                       K.MOLECULAR, source=dye_source)
+    dye_fragment = g.product('cleaved_adapter_dye', 'Cleaved adapter fluorophore material',
+                             K.MOLECULAR, source=dye_source)
+    g.react('cleave_adapter_dye', 'Chemically cleave the adapter dye after position imaging',
+            S.CHEMICAL_CONVERSION,
+            ((b.x, R.TEMPLATE),
+             b.stock('dye_cleavage', 'Source fluorophore-cleavage preparation; composition unresolved',
+                     K.MOLECULAR, R.STRUCTURAL),
+             b.cond('dye_cleavage_conditions', 'Source dye-cleavage conditions unresolved')),
+            (undyed, dye_fragment), source=dye_source)
+    g.mark_terminal(Terminal(dye_fragment.id, Disposition.UNRESOLVED,
+                             'The cleaved material has no assigned recovery or later fate.'))
+    g.declare_reviewed_scope(('dye_cleavage', 'dye_cleavage_conditions',
+                              'cleave_adapter_dye'), dye_source)
+    b.x = undyed
     b.op('antibodies','ActualfluorescentH3K27me3/H3K4me3 probesbind/dissociaterepeatedly',S.BINDING,(b.stock('antibody_stocks','Actualsourcefluorescenthistoneantibodypreparations; Alexa647/Alexa555 probes/preciselabelpositionsunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Sourceprobes/timecourseconditionsunassembled; no permanentcovalentDNAbarcodeclaim')))
     b.op('modification_image','SourceTIRFrecordsbindingeventsatcapturednucleosomepositions',S.GENERIC,(b.cond('modification_imaging','Modificationcalls integrate repeatedbindingevents computationally; no idealizedperfectspecificity'),))
     dna=g.product('retained_surface_dna','Actualsurface-retained double-strandednucleosomalDNA afterhistoneeviction',K.MOLECULAR,state=surface_dna_view('intact'));histones=g.product('evicted_histones','Actualsalt-evictedhistonecomponents; laterfatesunassigned',K.MOLECULAR)
@@ -128,7 +141,22 @@ def protocol_graph():
                    'inventory remain unresolved. Surface coordinates link the microscopy '
                    'and sequencing records.',
     ))
-    g.add_source_item(SourceItem('strand_fates','Fig4A USERacts specifically non-biotinylated dU-containing adapterstrand afterhistoneeviction; sourceDNAdoublestrandssurface-retained.','MainFig1A chemicallycleavesadaptorfluorophore BEFOREantibodyimaging; no assumedbiotinanchorremoval. Wholemodifiedoligos/SBSreactionsunassembled.'));return g
+    g.declare_reviewed_scope((
+        'mnase', 'mnase_stock', 'mnase_conditions', 'adapter_stock', 'ligate', 'ligation_mix',
+        'gradient', 'gradient_conditions', 'surface_capture', 'surface_stock',
+        'position_image', 'position_imaging', 'antibodies', 'antibody_stocks', 'antibody_conditions',
+        'modification_image', 'modification_imaging',
+    ), 'Associated Shema et al. manuscript PMC4904710, Results and Figure 1A; component identities only.')
+    g.declare_reviewed_scope((
+        'source', 'histone_evict', 'eviction_conditions', 'sequencing_primer', 'primer_conditions',
+        'primer_hybridize', 'surface_library', 'sequencing_ready',
+    ), 'Associated Shema et al. manuscript PMC4904710, lines 55–57 and Figure 4A caption.')
+    g.add_source_item(SourceItem(
+        'strand_fates', 'Native surface adapter geometry and acquisition chemistry',
+        'The original Materials and Methods supplement or evidence specific to this native library '
+        'is needed for complete adapter strands, tether and priming positions, and SBS acquisition.',
+    ))
+    return g
 
 
 PAGE_FILE = 'nucleosome-decoding.html'
@@ -136,16 +164,27 @@ PAGE_FILE = 'nucleosome-decoding.html'
 
 def render_page():
     from page import head, info
+    from protocol_views import PlanLimitationSection
 
     graph = protocol_graph()
+    preparation = workflow_from_protocol_graph(graph, 'retained_surface_dna')
+    sequencing = workflow_from_protocol_graph(
+        graph, 'surface_library', stop_steps=frozenset(('histone_evict',)),
+    )
     return '\n'.join((
         head(graph.name), '<main class="wrap"><h1>Single-molecule nucleosome decoding</h1>',
         '<p><a href="01_single-molecule-nucleosome-decoding-with-on-surface-dna-sequencing.html">'
         'Research notes</a></p>',
-        info('Private schematic based on the associated author manuscript, Figure 4A. '
-             'The local duplex, exposed adapter interval and primer contact are schematic. '
-             'Figure 4A shows isolated incorporation events and does not specify a contiguous sequence for the displayed primer or product. The associated Materials and Methods supplement, NIHMS791916-supplement-1.docx, remains the specific source dependency.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'surface_library')),
+        '<h2>Sequencing readout</h2>',
+        '<p>Read 1 extends the primer bound at the exposed adapter site into the tethered nucleosomal DNA. '
+        'Each read is matched to the H3K27me3 and H3K4me3 images at the same slide coordinate.</p>',
+        PlanLimitationSection('surface_library').render(graph),
+        info('The exposed adapter interval and primer contact are schematic. The Materials '
+             'and Methods supplement remains necessary for the complete adapter and readout.'),
+        '<h2>From the surface-bound DNA to the sequencing substrate</h2>',
+        workflow_panel(sequencing),
+        '<details><summary>Nucleosome preparation and antibody imaging on the slide</summary>',
+        workflow_panel(preparation), '</details>',
         '</main>',
     ))
 
@@ -154,6 +193,9 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph();c('Gradient selects ligatednucleosomes',g.steps['gradient'].inputs[0].material,'ligate_product');c('Dye cleavage afterpositionimage',g.steps['cleave_adapter_dye'].inputs[0].material,'position_image_product');c('Antibodies afterdye removal',g.steps['antibodies'].inputs[0].material,'cleave_adapter_dye_product');c('USERconsumesretainedDNA',g.steps['user'].inputs[0].material,'retained_surface_dna');c('Histonesexcludedfromsequencing',g.terminals['evicted_histones'].disposition,Disposition.UNRESOLVED);c('SequencingprimerafterUSER',g.steps['primer_hybridize'].inputs[0].material,'user_product');c('OneactualsurfaceNGSclass',set(g.sequencing),{'surface_library'});c('NoinventedPCR',all(x.kind!=S.PCR for x in g.steps.values()),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'science.aad7701_PMC4904710.xml.txt'
+    c('Adapter dye cleavage separates its molecular product before antibody imaging',
+      (g.steps['cleave_adapter_dye'].outputs, g.terminals['cleaved_adapter_dye'].disposition),
+      (('cleave_adapter_dye_product', 'cleaved_adapter_dye'), Disposition.UNRESOLVED))
     if have(c,Source(p,'https://doi.org/10.1126/science.aad7701')):
         t=p.read_text();c('OriginalUSERnonbiotinstrand','non-biotinylated adaptor strand'in t,True);c('OriginalhistoneevictionretainsDNA','leaving behind double-stranded nucleosomal DNA'in t,True)
     c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()

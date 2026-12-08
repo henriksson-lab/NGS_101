@@ -66,6 +66,23 @@
         "finding": "The authentic amplicon guide establishes an input class closer to the amplified NanoStrand pools and distinguishes end preparation, adaptor ligation and loading. PromethION appears in general flow-cell checks, but this actual amplicon guide gives MinION/SpotON in its loading scope and cannot set the study PromethION volumes, pore occupancy or loaded adapter geometry."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_workstation_d71ae2b6e",
+      "role": "linked_material",
+      "locator": "https://github.com/Ckenen/NanoStrandseq-Project-Workstation/tree/d71ae2b6e24a13e802df2f526c448d23fde7d7b4/1_NanoStrandSeq",
+      "source_version": "Pinned author repository revision d71ae2b6e24a13e802df2f526c448d23fde7d7b4",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Section 1 original demultiplexing workbook, barcodes FASTA and 2_SnakeDemux rule get_barcodes.",
+      "pass_1": {
+        "reviewer": "checkpoint_13740_native_reader",
+        "date": "2026-12-08",
+        "locations": "NanoStrandSeq.xlsx Sheet1 record 20220418_S5CSTreat.sc001, FASTA Bar9 and Bar1, 2_SnakeDemux.smk lines 15–31.",
+        "finding": "Workbook columns Barcode.1st and Barcode.2nd map to distinct FASTA entries. The read-end position and orientation follow the published Methods. The three files are an original author analysis repository, not a physical order sheet."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -139,7 +156,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining PMC11231365 Methods strand tagging and amplification, JATS lines 188\u2013194; published original Supplementary Figure S1d (PDF page 1).",
+      "locations": "Defining PMC11231365 Methods strand tagging and amplification, JATS lines 188–194; published original Supplementary Figure S1d (PDF page 1).",
       "findings": "Carry the selected twice-tagged strand interval through ExoI and bead recovery. Check one local amplification contact if the second-tag copy reached the first-tag arm. Keep full initial duplex and opposite site unresolved.",
       "deferred": [
         "Whether full traversal occurred and actual opposite pre-PCR site and barcode members."
@@ -158,6 +175,20 @@
       "deferred": [
         "The other site and first-cycle occupancy in the complete native founding population remain open. The product reference retains symmetric sites."
       ]
+    },
+    {
+      "round": "13740",
+      "reviewer": "checkpoint_13740_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native HG001 assigned barcode pair and molecular source inventory",
+      "locations": "Published PMC11231365 Methods 172–198 and Data availability, published SI workbook Table S1 and figures S1–S2, defining article-linked author repository revision d71ae2b6e, 1_NanoStrandSeq 2_SnakeDemux.smk lines 15–31 and original barcode FASTA/workbook.",
+      "findings": "Recover the computational Bar9 and Bar1 assignment for 20220418_S5CSTreat.sc001 and its two distinct 24-base words. Show an inferred amplicon with the two recorded ends and keep the repeated supplementary strings visible as a discrepancy. Record original source coverage for nuclear preparation, transposase stock, separate tag reactions and pooled size selection.",
+      "deferred": [
+        "Ordered physical oligo membership, chosen example’s exact deposit crosswalk, Vazyme Tn5 original guide and historical PromethION SQK-LSK109 loading and occupied geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
+      "verification": "21 native checks, direct build, early readout and visible sequence, zero pairing findings. Graph findings dropped from 62 to one."
     }
   ],
   "pending_linked_targets": [

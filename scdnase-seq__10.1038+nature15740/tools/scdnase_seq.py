@@ -93,6 +93,10 @@ def indexed_p7_primer() -> list[Segment]:
             seg("indexed primer 3-prime end", il.TRUSEQ_READ2[:13], "r2")]
 
 
+def p7_preindex_primer() -> list[Segment]:
+    return [Segment("Multiplexing PCR Primer InPE 2.0", il.TRUSEQ_READ2, "r2", inferred=True)]
+
+
 def native_primer_contact(ligated: Scene) -> PrimerExtension:
     """One sequence-compatible footprint on a genomic strand before copying."""
     strand = Construct(ligated.strands['top'].segs, name='Denatured adapter-ligated genomic strand')
@@ -199,7 +203,7 @@ def protocol_graph():
     core = Construct(digested.state.strands["top"].segs, name="Selected recovered genomic fragment")
     repaired = g.product("end_repaired_fragments", "Representative blunt-ended genomic DNA",
                          MaterialKind.MOLECULAR, state=blunt_duplex_scene(core), inferred=True)
-    g.react("end_prepare", "INFERRED — repair the selected duplex ends", StepKind.END_REPAIR,
+    g.react("end_prepare", "INFERRED — the genomic duplex becomes blunt", StepKind.END_REPAIR,
             ((recovered, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,), source=reference)
     tailing = g.input("reference_tailing", "Conditional dA-tailing reaction from adapter end compatibility",
                       MaterialKind.CATALYST, inferred=True, source=reference)
@@ -207,7 +211,7 @@ def protocol_graph():
     tailed = g.product("a_tailed_fragments", "Representative dA-tailed genomic fragments",
                        MaterialKind.MOLECULAR, state=a_tailed_fragment_scene(retained_core),
                        inferred=True, source=reference)
-    g.react("tail_repaired_dna", "INFERRED — give the repaired fragment complementary dA ends",
+    g.react("tail_repaired_dna", "INFERRED — each strand gains a 3′ dA",
             StepKind.TAILING, ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
             (tailed,), source=reference)
     g.declare_reviewed_scope((tailing.id, "tail_repaired_dna"), reference)
@@ -216,7 +220,7 @@ def protocol_graph():
     ligated=g.product("ligated_fragments","adapter-ligated target fragments; carrier background unresolved",MaterialKind.MOLECULAR,
         state=ligated_fragment_scene(tailed.state, adapters.state), inferred=True,
         source=source+"; inferred representative target only; carrier products unresolved")
-    g.react("adapter_ligation","Ligate the Multiplexing adapter",StepKind.LIGATION,
+    g.react("adapter_ligation","Multiplexing adapters join both ends",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapters.state,
             contact_pairs=tuple((adapters.state.overhangs[0], end) for end in tailed.state.overhangs),
@@ -226,14 +230,24 @@ def protocol_graph():
     polymerase=g.input("pcr_polymerase","library PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
     amplified=g.product("indexed_amplicons","indexed target amplicons with unresolved carrier-derived background",MaterialKind.MOLECULAR,state=final_library())
     contact = native_primer_contact(ligated.state)
-    g.react("indexed_pcr","First index PCR:6 cycles",StepKind.PCR,
+    g.react("indexed_pcr","The first PCR adds the cell index",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
          (polymerase,InputRole.CATALYST)),(amplified,),
         geometry=StrandPCRGeometry(
             ligated.state,
             (PCRStrandContact('top', p5.id, contact.primer, contact.anneal_nt),),
-            contact.statement + ' The opposite primer has no established initial landing '
-                                'on the short native Read 2 arm.'))
+            contact.statement + ' The short indexed primer itself has no established '
+                                'initial landing. A separate kit comparison shows InPE 2.0.'))
+    preindex = PrimerExtension(
+        contact.template, Construct(p7_preindex_primer()),
+        1 + sum(len(part) for part in adapter_top()),
+        'The vendor InPE 2.0 3′ end matches the dA and the complete 5′-phosphorylated '
+        'adapter arm in this reference. This overlaps the InPE 1.0 footprint.',
+    )
+    g.annotate(DetailView('indexed_pcr', 'INFERRED — InPE 2.0 contact on the kit reference',
+                          preindex.statement + ' The two contacts are alternatives on a strand. '
+                          'The assay’s complete first-PCR mixture and occupancy remain unresolved.',
+                          state=preindex))
     founder = contact.product("Representative first copy initiated by Multiplexing PCR Primer 1.0")
     founder_view = Scene()
     founder_view.strand("founder strand", list(founder), label=founder.name)
@@ -245,7 +259,7 @@ def protocol_graph():
     selector=g.input("size_selection","2%E-gel,160–300bp",MaterialKind.SELECTION)
     selected=g.product("selected_amplicons","160–300bp first-PCR fraction",MaterialKind.MOLECULAR,state=amplified.state)
     rejected=g.product("rejected_sizes","first E-gel off-size DNA",MaterialKind.WASTE)
-    g.react("size_select","Select160–300bp fragments on2%E-gel",StepKind.SELECTION,
+    g.react("size_select","The first gel retains 160–300 bp fragments",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(selected,rejected))
     g.discard(rejected,"E-gel fraction outside the160–300bp selected window is not recovered")
     final_p5=g.input("final_p5_primer","second-round P5 primer (exact physical sequence unassigned)",MaterialKind.OLIGO)
@@ -259,7 +273,7 @@ def protocol_graph():
     copied_duplex = Construct(selected.state.segments, name="Representative selected second-round copy")
     final_product=g.product("final_amplicons","second-PCR amplified fragments",
                             MaterialKind.MOLECULAR,state=copied_duplex)
-    g.react("final_pcr","Second PCR with P5/P7:22 cycles",StepKind.PCR,
+    g.react("final_pcr","P5/P7 primers amplify the selected DNA",StepKind.PCR,
         ((selected,InputRole.TEMPLATE),(final_p5,InputRole.STRUCTURAL),(final_p7,InputRole.STRUCTURAL),
          (final_polymerase,InputRole.CATALYST),(final_program,InputRole.CONDITION)),
          (final_product,),source=second_pcr_source,geometry=PCRGeometry.unavailable(selected.state,
@@ -276,16 +290,14 @@ def protocol_graph():
     final_selector=g.input("final_size_selection","second160–300bp E-gel selection",MaterialKind.SELECTION)
     library=g.product("library","twice E-gel-selected scDNase library",MaterialKind.LIBRARY,state=final_product.state)
     final_reject=g.product("final_rejected_sizes","second E-gel off-size DNA",MaterialKind.WASTE)
-    g.react("final_size_select","Select160–300bp after second PCR",StepKind.SELECTION,
+    g.react("final_size_select","The second gel retains 160–300 bp fragments",StepKind.SELECTION,
         ((final_product,InputRole.TEMPLATE),(final_selector,InputRole.SELECTION)),(library,final_reject))
     g.discard(final_reject,"second E-gel off-size fractions are not recovered")
-    g.sequence(library,SequencingPlan(library=library.state,primers=tuple(SEQ_PRIMERS),
-        acquisition="unspecified",
-        limitation="The published Methods specify HiSeq 2500 after the second gel selection. "
-                   "The GEO sample record for one single mouse ES cell, GSM1697057/SRX1054383, "
-                   "specifies HiSeq 2000. The drawing follows the common recovered library; "
-                   "neither platform statement assigns this representative sample’s read/index "
-                   "cycles. The conditional paired-read filter in the FFPE analysis is separate."))
+    g.sequence(library, SequencingPlan(library=library.state, primers=SEQ_PRIMERS,
+        acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)",),
+        limitation="For the selected single mouse ES cell GSM1697057, the archive "
+                   "identifies SRR2057611 as single-end HiSeq 2000. The general Methods "
+                   "specify HiSeq 2500. Original cycle counts and index acquisition remain open."))
     g.declare_reviewed_scope(("cell","nuclease","digest","carrier","proteinase_k","stop_buffer","stop_digest",
         "dna_extraction","extract_dna","dna_precipitant","recover_dna","end_repair_mix","end_prepare","adapters","ligase","adapter_ligation",
         "p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr",

@@ -126,3 +126,18 @@ adapter-generation source remain open.
 ### Checkpoint 4040 source follow-up
 
 The cited Elshire GBS original prints an unbarcoded common adapter and a distinct barcode adapter in Figure 1a and Choosing REs and Adapter Design. Its fixed common-adapter body agrees with the epiGBS B arm in Supplementary Fig. S1a. The epiGBS local source establishes the B barcode, methylated cytosines and PstI contact. This closes the predecessor design review for that component. Defining published full Methods, native run primers and full covalent products remain open. [Elshire original](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0019379) [epiGBS Supplementary Information](https://doi.org/10.1038/nmeth.3763)
+
+## Combined archive and plant readout
+
+The defining paper links PRJNA287755. Its combined raw R1 and R2 entries
+SRR2075387 and SRR2075388 both report HiSeq 2500 and 126 mean bases per spot.
+Both are indexed under a Daphnia magna sample name, while their library
+labels identify combined R1 or R2 data. The separate split files report
+121 and 122 mean bases per spot. The archive summaries corroborate the
+instrument and leave the plant-specific acquisition mask and HiSeq mode
+open. For the selected plant preparation, the first view shows barcode
+attachment and repair, with a separate visible converted-library PCR
+example. Complete pool preparation is available in a disclosure.
+No reads were sampled.
+[Defining article](https://www.nature.com/articles/nmeth.3763)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA287755)

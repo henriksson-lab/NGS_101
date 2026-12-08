@@ -141,3 +141,23 @@ and 25. The ENA spot descriptor says 96 bases, while RunInfo averages
 48 bases per spot. The schematic retains the published 25 cycles per
 mate. Fixed deposited mate lengths remain unassigned.
 [Input ENA run](https://www.ebi.ac.uk/ena/browser/api/xml/SRR3030191) · [Pull-down ENA run](https://www.ebi.ac.uk/ena/browser/api/xml/SRR3030194)
+
+## Pulse libraries and short-fragment recovery
+
+The 2016 Experimental Procedures recover total S2 pulse DNA before taking
+the saved input. Streptavidin selection and a second DNA recovery produce
+the enriched library input. The open diagram follows that recovered duplex
+through the legacy paired-end library reference. The saved input and the
+earlier capture preparation have separate disclosures. Insert lengths,
+MNase cut ends and the distribution of EdU–biotin adducts remain open.
+Both libraries have the reported HiSeq 2500 PE25 readout. [MINCE-seq Results and Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/) · [Published supplement, Sequencing](https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf)
+
+The published supplement specifies the Skene and Henikoff wash procedure
+for tandem H3-MINCE-ChIP. Skene and Henikoff’s detailed X-ChIP-seq
+supplement places MNase before sonication, while the selected plain MINCE
+preparation sonicates before MNase. The X-ChIP-seq immunoprecipitation and
+short-insert selection therefore supply no steps to the plain MINCE
+library shown here. The detailed 2011 PNAS library supplement could not be
+retrieved from the publisher or PMC attachment in this pass. Its unresolved
+procedure and the native oligo and index assignments still block publication.
+[Skene and Henikoff, Materials and methods](https://elifesciences.org/articles/09225) · [Supplementary file 1](https://cdn.elifesciences.org/articles/09225/elife-09225-supp1-v2.pdf) · [Henikoff 2011 supplement](https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf)
