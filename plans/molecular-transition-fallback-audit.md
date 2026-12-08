@@ -8126,3 +8126,19 @@ records sources, limitations and verification for this batch.
 The HRF-seq source check found a native bacterial ribosome experiment
 and a separate expressed RNase P experiment. This batch's eukaryotic
 route review leaves the page awaiting its own first-reading sign-off.
+
+### Checkpoint 14300 distinguish the molecular identifier from the location a read reports
+
+The native HRF-seq ribosome route now leads with the seven-base
+molecular barcode and the two mapped positions. Read 1 supplies the
+reverse-transcription stop after the barcode. Read 2 supplies the
+random priming position. Keep the physical sample index visible with
+its acquisition unassigned. The open view ends at library size
+selection and the full graph shows which materials were pooled.
+
+Use the experiment that sequenced a native sample for its acquisition
+settings. For scFIND-seq, the cited Clark study supplies the
+astrocyte run and how the first mate was used. Keep the limits of the
+later method diagrams beside their respective evidence. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14300.tsv)
+records the ten pages and their remaining evidence limits.

@@ -29,13 +29,11 @@ def primer_placement(plan) -> str:
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return (sp.diagram(lib, plan.primers) +
-            table(("Read", "Primer", "Primer site", "First bases"), rows))
+    return table(("Read", "Primer", "Primer site", "First bases"), rows)
 
 
 def render() -> str:
     amplicon = C.vdj_amplicon()
-    lib = C.final_library()
     graph = protocol_graph()
     plan = graph.sequencing["vdj_sequencing_aliquot"]
     return "\n".join([
@@ -44,12 +42,25 @@ def render() -> str:
         info('Primary source: <a href="https://www.10xgenomics.com/support">10x Genomics '
              'User Guide CG000331 Rev F</a>.'),
         '<h2>Sequencing readout</h2>',
-        info('CG000331 Rev F recommends this paired-end, dual-index recipe.'),
+        '<p>The CG000331 Rev F recipe reads the cell barcode in Read 1 cycles 1–16 and the '
+        'UMI in cycles 17–26. Read 2 enters the V(D)J insert from the opposite, '
+        'fragmented end. The i7 and i5 reads identify the library.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               plan.read_uses, plan.acquired_roles,
                               read_length_basis=plan.read_length_basis),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, cls="long", collapse_precursors=True),
+        sp.diagram(plan.library, plan.primers, caption="Representative indexed V(D)J library"),
+        '<h2>How the reads are built</h2>',
+        '<p>Template switching adds the cell barcode and UMI. Nested PCR enriches receptor '
+        'cDNA through constant-region primer contacts. Fragmentation and adaptor ligation '
+        'create a variable Read 2 start, and dual-index PCR selects fragments that still '
+        'carry the barcode end.</p>',
+        protocol_graph_panels(
+            graph, cls="long", collapse_precursors=True,
+            first_view=(("switched", "occupied"),
+                        ("inner_vdj_pcr_product", "recovered"),
+                        ("adapted", "vdj_fragmentation_input"),
+                        ("index_pcr_product", "ligation_spri_retained")),
+        ),
         '<details><summary>Oligo orders and supporting molecular views</summary>',
         '<h2>Key oligos</h2><seq>',
         oligo("gel-bead barcoded TSO", C.gel_bead_segments()[:-1], three="rGrGrG-3'"),
@@ -76,10 +87,6 @@ def render() -> str:
         '<h3>(3) Fragment, end-repair, A-tail and ligate the Read 2 adaptor</h3>',
         panel(C.adapter_scene().rows(), cls="small",
               caption="The half adaptor has a 12-base stem and 3'-T overhang."),
-        '<h3>(4) Select the barcode-bearing fragment by dual-index PCR</h3>',
-        panel([*Scene.duplex(list(lib)).rows(), *annotation_rows(lib)], cls="long",
-              caption="Only fragments retaining the Read 1/barcode end acquire P5; Read 2 "
-                      "starts at variable fragmentation points across V(D)J."),
         '</details>',
         '<details><summary>Detailed sequencing-primer placement</summary>',
         primer_placement(plan), '</details>', '</div>',

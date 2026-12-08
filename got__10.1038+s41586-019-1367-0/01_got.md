@@ -118,3 +118,14 @@ The selected target PCR product and the recovered input to index PCR
 now share the same representative duplex. The regional RPI-X contact is
 checked directly on that recovered state. The P5generic contact and
 complete native target-product boundaries remain open.
+
+## Selected v2 sequencing readout
+
+The linear GoT Methods give 26 cycles for Read 1, 98 or 130 for
+Read 2, and eight for the sample index. Chromium 3′ v2 guide CG00052
+Rev D, “Sequencing,” splits the native Read 1 identifier region into
+16 cell-barcode and 10 UMI bases. This supports the selected v2 width
+assignments. The study actually screens targeted Read 2 for the primer
+and expected sequence before the variant. The independently finished
+expression library uses the guide's reference read assignments, with its
+executed mate and index lengths unassigned separately by the paper.

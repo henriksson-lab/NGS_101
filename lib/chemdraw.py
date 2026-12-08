@@ -800,8 +800,9 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
     graph—not this display choice—retains the complete multi-input provenance.
     ``stop_steps`` names steps already drawn elsewhere on the page: the workflow then
     starts at the material such a step produced instead of repeating its lineage.
-    ``omit_unchanged`` names preparation steps shown separately in the full graph.
-    Each must carry the same drawn molecular state through this spine.
+    ``omit_unchanged`` names handling steps shown separately in the full graph.
+    Each must carry the same drawn molecular state through this spine. A pooled
+    member can keep its drawing while the full graph records the other inputs.
     """
     if terminal not in graph.materials:
         raise ValueError(f"unknown protocol-graph material {terminal!r}")
@@ -818,7 +819,7 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
     workflow = Workflow(_graph_material_state(graph.materials[current]), track_graph=False)
     for step, output, spine_template in path:
         if step.id in omit_unchanged:
-            if (step.kind not in (StepKind.CLEANUP, StepKind.EXTRACTION)
+            if (step.kind not in (StepKind.CLEANUP, StepKind.EXTRACTION, StepKind.POOL)
                     or step.geometry is not None
                     or not _same_drawn_state(graph.materials[spine_template].state,
                                              graph.materials[output].state)):

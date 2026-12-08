@@ -252,6 +252,20 @@
         "Full original cited chapter remains inaccessible through checked publisher and PubMed routes. Other previously listed analytical source obligations persist."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-08-first-reading-14300",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native purified E. coli MRE600 ribosome RNA readout and retained library.",
+      "locations": "PMC4005689 JATS lines 24–27, 38–40, 48, 60 and Fig. 1 caption; supplemental File009 Table S1 lines 64–110; Springer exact 2013 predecessor record (chapter pp. 213–231, abstract and access).",
+      "oligo_scraper": "Reran on the defining bundle and checked recovered hits in the relevant original sections.",
+      "findings": "Read 1 starts with the seven-base molecular barcode and then reports the RT termination coordinate. The start of Read 2 reports the priming site. The six-base sample index is physically carried by the indexed duplex. The open graph follows the stop-terminated cDNA through ligation, the primer-copy order and size selection.",
+      "deferred": [
+        "The library-preparation predecessor remains subscription-gated at Springer. The inherited cleanup details, full Fenton predecessor and index acquisition remain open. No raw read sampling or RNase P engineering review."
+      ],
+      "verification": "Native source and graph checks, built publication, visible sequence and pairing. Readout precedes every visible reaction."
     }
   ],
   "checkpoint_5760_scope": "Marked both technical index acquisitions unassigned and retained the first biological read molecular barcode and second read interpretation.",

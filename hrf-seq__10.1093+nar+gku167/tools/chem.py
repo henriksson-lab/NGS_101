@@ -111,13 +111,13 @@ FINAL_CAPTION = 'Representative indexed member of the published four-primer fami
 SEQ_PRIMERS = HRF_SEQ_PRIMERS
 ACQUIRED_ROLES = ('Read 1', 'Read 2')
 READ_LENGTHS = {'Read 1': 100, 'Read 2': 100}
-READ_USES = {'Read 1': 'extract_then_include', 'Index 1 (i7)': 'demultiplex', 'Read 2': 'include'}
+READ_USES = {'Read 1': 'extract_then_include', 'Read 2': 'include'}
 SHOW_READ_CONTENT = False
 READ_SPECS = (
-    sp.read_spec('Read 1', 100, 'Seven-base molecular barcode followed by accessibility-defined cDNA', 'extract_then_include'),
+    sp.read_spec('Read 1', 100, 'Seven-base molecular barcode, then the end marking the last RNA base copied by RT', 'extract_then_include'),
     sp.read_spec('Index 1 (i7)', 'unassigned', 'Physical six-base sample index; acquisition and cycle count unassigned', 'undetermined'),
     sp.read_spec('Index 2 (i5)', 'unassigned', 'Acquisition is not stated', 'undetermined'),
-    sp.read_spec('Read 2', 100, 'Random-primer coordinate followed by cDNA', 'include'),
+    sp.read_spec('Read 2', 100, 'Starts at the random priming coordinate and reads into the insert', 'include'),
 )
 READ_SPECS_NOTE = 'Methods establish paired100. A compatible index-primer site and a physical sample index do not establish whether an index read was acquired.'
 SEQUENCING_INTRO = 'The source uses standard paired-end Illumina primers. Their sites, the first-read molecular barcode, sample index and second-read random-primer coordinate are derived from the published oligos.'
@@ -187,18 +187,18 @@ def protocol_graph():
     pol=g.input("library_polymerase","Phusion;4cycles98/64/72°C then20cycles98/72°C;5min72°C",MaterialKind.CATALYST)
     first = g.product("forward_copy", "PCR forward-strand copy", MaterialKind.MOLECULAR,
                       state=single_strand(FORWARD_COPY), chemical_state=FORWARD_COPY)
-    g.react("pcr_first_copy", "Extend PCR_forward on the ligated cDNA in the published PCR program",
+    g.react("pcr_first_copy", "The first PCR copy exposes the reverse-primer site",
             StepKind.EXTENSION, ((clean, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
                                  (pol, InputRole.CATALYST)), (first,),
             geometry=replace(FIRST_COPY, template=clean.chemical_state))
     indexed = g.product("indexed_seed", "Indexed reverse-strand copy", MaterialKind.MOLECULAR,
                         state=single_strand(REVERSE_COPY), chemical_state=REVERSE_COPY)
-    g.react("pcr_reverse_copy", "Use the newly copied RT handle to prime the indexed strand",
+    g.react("pcr_reverse_copy", "The reverse primer adds the sample index",
             StepKind.EXTENSION, ((first, InputRole.TEMPLATE), (r, InputRole.STRUCTURAL),
                                  (pol, InputRole.CATALYST)), (indexed,), geometry=SECOND_COPY)
     complete = g.product("indexed_duplex", "Representative indexed duplex",
                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY, chemical_state=COMPLETE_COPY.product())
-    g.react("pcr_complete_duplex", "Copy the indexed strand to complete the duplex",
+    g.react("pcr_complete_duplex", "Copying the indexed strand completes the duplex",
             StepKind.EXTENSION, ((indexed, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
                                  (pol, InputRole.CATALYST)), (complete,), geometry=COMPLETE_COPY)
     amp = g.product("amplified", "Indexed duplex product class after repeated PCR copying",

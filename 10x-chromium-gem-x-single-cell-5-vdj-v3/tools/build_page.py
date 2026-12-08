@@ -33,10 +33,7 @@ def sequencing(graph) -> str:
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return (sp.diagram(lib, plan.primers) +
-            table(("Read", "Primer", "Primer site", "First bases"), rows) +
-            table(("Read 1 cycles", "Content"),
-                  [("1–16", "cell barcode"), ("17–28", "UMI")], scroll=False))
+    return table(("Read", "Primer", "Primer site", "First bases"), rows)
 
 
 def render() -> str:
@@ -63,17 +60,32 @@ def render() -> str:
         '<h1>10x Chromium GEM-X Single Cell 5&#39; V(D)J v3</h1>',
         info('Primary source: <a href="https://www.10xgenomics.com/support">10x Genomics '
              'User Guide CG000734 Rev A</a>.'),
-        info('Inferred region: ' + html.escape(RT_PRIMER_CAVEAT) +
-             ' Inferred bases are styled as inferred in the oligo list and step 1.'),
-        info('Inferred region: ' + html.escape(ADAPTER_CAVEAT) +
-             ' Its bases are styled as inferred in step 4 and the workflow.'),
-        '<p><a href="01_10x-5p-vdj-v3.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
+        '<p>The CG000734 Rev A recipe reads the cell barcode in Read 1 cycles 1–16 and '
+        'the UMI in cycles 17–28. Read 2 enters the V(D)J insert from the opposite, '
+        'fragmented end. The i7 and i5 reads identify the library.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles, read_length_basis=plan.read_length_basis),
+        sp.diagram(plan.library, plan.primers, caption="Representative indexed V(D)J library"),
         info(plan.limitation),
-        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<h2>How the reads are built</h2>',
+        '<p>Template switching adds the cell barcode and UMI. Nested PCR enriches receptor '
+        'cDNA through constant-region primer contacts. Fragmentation and adaptor ligation '
+        'create a variable Read 2 start, and dual-index PCR selects fragments that still '
+        'carry the barcode end.</p>',
+        info('The GEM-X guide names different reagent parts for RT Primer B and the '
+             'Read 2 ligation mix. The drawn RT primer and half adaptor are inferred from '
+             'the v2 oligos. The Primer B-derived cDNA PCR contact remains unassigned.'),
+        protocol_graph_panels(
+            graph, cls="long", collapse_precursors=True,
+            first_view=(("switched", "occupied"),
+                        ("inner_vdj_pcr_product", "switched"),
+                        ("adapted", "vdj_production_input"),
+                        ("index_pcr_product", "cleaned_adapted")),
+        ),
         '<details><summary>Oligo orders, supporting molecular diagrams and primer sites</summary>',
+        info(html.escape(RT_PRIMER_CAVEAT)),
+        info(html.escape(ADAPTER_CAVEAT)),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Key oligos</h2><seq>',
         oligo("gel-bead barcoded TSO", C.gel_bead_segments()[:-1], three="rGrGrG-3'"),

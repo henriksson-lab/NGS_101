@@ -55,7 +55,7 @@ SUMMARY = ("The view starts after native 10x 3′ v2 cDNA amplification and phys
            "of separate genotype and expression aliquots. Earlier bead-primed reverse "
            "transcription supplies the cell barcode and UMI retained in the amplified cDNA. "
            "Target enrichment and index PCR preserve those identifiers in the genotype library.")
-CAVEAT='Selected linear3′v2 route, not a combined3′v2/v3/5′ reagent design. Native10x ordered ends/UMI width are unassigned; source recovered first-strand RNA/DNA populations remain distinct from amplified copies. Circularization and Gibson alternatives are source-known separate experiments summarized explicitly below, with disputed handle assignments retained and full native geometry deferred.'
+CAVEAT='Selected linear3′v2 route, not a combined3′v2/v3/5′ reagent design. Native 10x ordered ends and barcode members are unassigned; source recovered first-strand RNA/DNA populations remain distinct from amplified copies. Circularization and Gibson alternatives are source-known separate experiments summarized explicitly below, with disputed handle assignments retained and full native geometry deferred.'
 CELL=feature('cell_barcode','cell_barcode','whitelist',whitelist='native10x3primev2 selected chemistry; members unassigned')
 UMI=feature('umi','umi','random')
 INDEX=feature('library_index','sample_index','unknown')
@@ -106,7 +106,11 @@ def indexing_geometry(template):
 
 SEQUENCING_ENDING='Selected linear3′v2 GoT: sourceRead1=26,Read2=98or130,index=8; expression allocation follows a conditional Chromium 3′ v2 guide reference.'
 CAVEAT+=' CircularGoT is a separate native experiment: targetPCR#1 (optional SF3B1 pre-enrichment),1.3XSPRI,USERII37C1h/65C10min,T4ligation16Covernight/70C15min,lambdaexonuclease37C30min/65C20min,1.3XSPRI;PCR#2 repeats those recoveries/conversion/ligation/digestion;PCR#3 linearizes,SPRI thenP5/RPIindexPCR andPE150MiSeq. Gibson variant substitutes complementary handles/KAPAHiFiReadyMix and50C1hGibson assembly for the U-overhang closure. Lambda digestion makes molecular products; laterSPRI is physical recovery. Native circular junction/topology/ordered source-disputed primer assignment is outside selectedlinear graph. Methods assigns PCR2Fw AGGUCAGTCU/Rv AGACUGACCU; Table5 reverses those labels. MethodsPCR1Rv lacks Table5terminalPS (…CCGATC*T). No molecular choice is asserted for the undrawn circular variants.'
-READ_SPECS=(sp.read_spec('Read 1',26,'Native3′v2 cellbarcode+UMI; selected native individual widths unassigned','extract'),sp.read_spec('Read 2','98 or130','targeted variant','include'),sp.read_spec('Index 1 (i7)',8,'sourceRPI library index','demultiplex'))
+READ_SPECS = (
+    sp.read_spec('Read 1', 26, '16-base cell barcode followed by 10-base UMI in the selected Chromium 3′ v2 reference', 'extract'),
+    sp.read_spec('Index 1 (i7)', 8, 'Sample index from the RPI primer', 'demultiplex'),
+    sp.read_spec('Read 2', '98 or 130', 'Targeted CALR interval and variant', 'include'),
+)
 def oligos():
  yield oligo('P5generic',[Segment('sourceP5generic',P5)])
  yield oligo('RPI-X',[Segment('P7',illumina.P7),Segment('sampleindex','N'*8,placeholder=True,feature=INDEX),Segment('RPI3prime',RPI)])

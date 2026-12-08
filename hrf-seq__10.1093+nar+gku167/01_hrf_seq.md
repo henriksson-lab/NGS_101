@@ -12,7 +12,7 @@ Supplementary Table 1 were read.
   breaks.
 - 🟢 A cDNA 3′ adapter carries a seven-nucleotide random barcode used for unique-molecule
   counting and bias correction.
-- 🟢 Paired-end sequencing recovers both the probing and random-priming positions.
+- 🟢 The paired HiSeq run used 100-base mates. Preprocessing extracts the first seven bases of Read 1 as the molecular barcode. The following cDNA reports the last RNA base copied before RT termination, while the first base of Read 2 reports the priming site. The study also removes the last seven Read 2 bases in preprocessing.
 - 🟢 Supplementary Table 1 prints the complete random and structure-cassette RT
   primers, phosphorylated/sealed seven-base-barcode ligation adapter, PCR forward primer,
   and four complete indexed reverse primers.
@@ -22,9 +22,7 @@ Supplementary Table 1 were read.
 HRF-Seq measures backbone solvent accessibility and tertiary packing. It is therefore
 more directly an RNA-accessibility assay than a base-pairing assay alone.
 
-The representative schematic uses the `GGAACT` reverse-primer member. Its Index 1 read
-is `AGTTCC`, the reverse complement carried by the completed library. The other three
-source-published members differ only at that six-base sample-index window.
+The representative schematic uses the `GGAACT` reverse-primer member. The completed library carries the complementary `AGTTCC` sample index. The study does not assign an acquired index read or its cycles. The other three published members differ only at this six-base window.
 
 ## Linked-method coverage
 
