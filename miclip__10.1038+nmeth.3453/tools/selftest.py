@@ -4,7 +4,7 @@ import build_page
 import storage
 from checks import Check, Source, have
 
-M = build_page.M
+M = build_page.chem
 c = Check(); c("published inline identifier pattern", M.INLINE_LAYOUT, (3, 4, 2))
 
 # Source transcription: the inferred 2017 oligos must occur verbatim in Grozhik 2017 §2.3.
@@ -27,5 +27,5 @@ c("After ligation the RNA retains the ddC linker block and enters RT",
   (graph.materials["released_rna"].state.strands["target"].mod3,
    graph.steps["reverse_transcribe"].inputs[0].material),
   ("ddC (inferred 2017 linker)", "released_rna"))
-build_page.render(M)
+build_page.render_page()
 c.report()

@@ -43,8 +43,11 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO, state=tuple(N.primer1_segments()))
     polymerase = graph.input("extension_polymerase", "Klenow fragment (3-prime to 5-prime exo-minus)",
                              MaterialKind.CATALYST)
+    first_strand = Scene()
+    first_strand.strand("first strand", [*primer1.state, role("copied bisulfite-converted insert")],
+                        label="retained biotinylated first strand", mod5="biotin")
     first = graph.product("first_strands", "biotinylated first-strand products",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=first_strand)
     excess_primer = graph.product("unused_random_primer1", "Unincorporated biotinylated random primer",
                                    MaterialKind.OLIGO, state=primer1.state)
     graph.react("first_priming", "Random-prime the first strand", StepKind.EXTENSION,
@@ -53,14 +56,14 @@ def protocol_graph() -> ProtocolGraph:
 
     exoi = graph.input("exonuclease_i", "Exonuclease I", MaterialKind.CATALYST)
     treated = graph.product("exoi_treated", "First-strand products and primer digestion products before AMPure recovery",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=first_strand)
     graph.react("primer_digestion", "Digest residual primers with Exonuclease I",
                 StepKind.DIGESTION,
                 ((first, InputRole.TEMPLATE), (excess_primer, InputRole.TEMPLATE),
                  (exoi, InputRole.CATALYST)), (treated,))
     ampure = graph.input("ampure", "Agencourt AMPure XP beads", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_first", "purified biotinylated first strands",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=first_strand)
     cleanup_waste = graph.product("cleanup_waste", "material not recovered in first AMPure purification",
                                   MaterialKind.WASTE)
     graph.react("first_cleanup", "Purify first-strand products with AMPure XP",
@@ -72,7 +75,7 @@ def protocol_graph() -> ProtocolGraph:
     beads = graph.input("streptavidin_beads", "streptavidin capture beads",
                         MaterialKind.SELECTION)
     captured = graph.product("captured_strands", "bead-bound first strands",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=first_strand)
     waste = graph.product("uncaptured_material", "uncaptured material", MaterialKind.WASTE)
     graph.react("capture", "Capture biotinylated first strands and wash",
                 StepKind.AFFINITY_CAPTURE,

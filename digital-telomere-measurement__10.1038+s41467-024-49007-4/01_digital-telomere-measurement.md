@@ -4,6 +4,12 @@
 
 DTM ligates barcoded capture/tether duplexes directly to native human telomeres, fills the terminal gap and measures individual telomeres by Oxford Nanopore sequencing.
 
+## Native human R9 capture readout
+
+In Figure 1a the motor comes in at the capture-oligo side of the native telomere. The read spans telomeric repeats toward the subtelomere. The authors assign a chromosome arm by subtelomeric mapping and define the boundary at the start of the final two telomeric repeats before non-telomeric sequence. The capture barcode and tether-pairing arm are retained in the diagram. Their positions within the printed oligo are distinct from the still-unresolved covalent connections to the chromosome and historical AMII adapter. [Figure 1](https://www.nature.com/articles/s41467-024-49007-4/figures/1) · [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189511/)
+
+The ENA record for the study's BioProject includes healthy-donor PBMC runs, for example SRR26815246 on PromethION. The study describes these donor deposits as preprocessed terminal alignments. The project run report does not separate capture from whole-genome preparation for that run. Historical capture-specific motor geometry remains open. No sequence reads were sampled in this review. [BioProject PRJNA1039890](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1039890)
+
 ## 2. Sources read
 
 - 🟢 Sanchez et al. (2024), [doi:10.1038/s41467-024-49007-4](https://doi.org/10.1038/s41467-024-49007-4), full text and methods.

@@ -216,18 +216,20 @@ def library_walkthrough(graph, arm):
                  label='Separate '+arm+'-dNTP RNA preparation')
     workflow = Workflow(MolecularState(states[arm+'_rna'].label, tuple(start.rows())),
                         track_graph=False)
-    for action, suffix in (
-        ('Copy RNA by random-primed reverse transcription', '_rt_product'),
-        ('Remove RNA and recover size-selected cDNA', '_precipitate_kept'),
-        ('Ligate the 5′-phosphorylated adapter to the cDNA stop end', '_adapted'),
-        ('Amplify and recover the indexed library', '_pcr_clean_kept'),
+    for action, suffix, note in (
+        ('Copy RNA and recover the cDNA stop population', '_precipitate_kept',
+         'Random-primed RT records stops. The PAGE-selected cDNA continues after RNA removal.'),
+        ('Ligate the adapter to the cDNA stop end', '_adapted',
+         'The cDNA 3′ hydroxyl meets the adapter 5′ phosphate. The distal end is blocked.'),
+        ('Amplify and recover the indexed library', '_pcr_clean_kept',
+         'This library is prepared independently before its contribution joins the sequencing pool.'),
     ):
-        workflow.react(action, states[arm+suffix].state.rows(), name=action)
+        workflow.react(action, states[arm+suffix].state.rows(), note=note)
     return workflow
 
 
 def render_page():
-    from page import head, caveat
+    from page import head
     from chemdraw import panel
     from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
 
@@ -237,22 +239,22 @@ def render_page():
         '<main class="wrap" data-protocol-complete="true"><h1>2OMe-seq</h1>'
         '<p>Compare reverse-transcription stops at high and low nucleotide concentrations '
         'to map candidate RNA 2′-O-methylation sites.</p>'
-        '<p><a href="https://doi.org/10.1093/nar/gkw810">Defining published article</a> · '
-        '<a href="01_chem.html">Research note</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<p><a href="https://doi.org/10.1093/nar/gkw810">Incarnato et al.</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', 'unassigned',
             'RNA-derived cDNA. Compute the RT stop coordinate from the mapped read start.',
             'include'),),
             'Illumina NextSeq 500. The matched HeLa Method 1 single-end deposits average '
             '75 bases per spot. Exact instrument cycle count and acquired index roles remain unassigned.'),
+        panel(g.materials['library'].state.rows(), caption='Inferred Method 1 library core. '
+              'The two adapter-derived intervals are retained. The whole PCR ends and sequencing '
+              'primer placement remain open.'),
         '<p>RSF clips the Method 1 adapter motif, trims five 5′ bases and excludes reads shorter '
         'than 25 nucleotides. The source places read start one nucleotide downstream of the RT stop '
         'and accounts for the trim when calculating stop coordinates.</p>',
-        '<h2>How the low-dNTP cDNA enters the library</h2>',
-        caveat('INFERRED — the walkthrough shows a selected Method 1 cDNA end class. '
-               'The exact native RT stops, occupied PCR products, index choices and loaded '
-               'sequencing-primer contacts remain open. The separately prepared high-dNTP library '
-               'provides the comparison. The normalized contributions are pooled for sequencing.'),
+        '<h2>Retained molecular route</h2>',
+        '<p>The open route follows the low-dNTP library. The matched high-dNTP library supplies '
+        'the comparison and enters the same sequencing pool after independent preparation.</p>',
         workflow_panel(library_walkthrough(g, 'low')),
         '<details><summary>Independent high-dNTP comparison</summary>',
         workflow_panel(library_walkthrough(g, 'high')), '</details>',
@@ -266,7 +268,7 @@ def render_page():
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Full preparations, pooling, loading and material outcomes</summary>',
         WorkflowSection('High- and low-dNTP preparations'), PlanLimitationSection('library'),
-        '</details></main>',
+        '</details><p class="research-notes"><a href="01_chem.html">Research notes</a></p></main>',
     ))
 
 if __name__=='__main__':selftest()

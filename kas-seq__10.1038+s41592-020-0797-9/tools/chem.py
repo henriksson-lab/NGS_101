@@ -389,17 +389,20 @@ def walkthrough(graph):
 
 def render_page():
  from page import head, caveat, table
- from chemdraw import workflow_from_protocol_graph, workflow_panel
+ from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
  from protocol_views import assemble_page, WorkflowSection
  import seqprimers as sp
 
  g = protocol_graph()
  bulk = g.sequencing['bulk_enriched_loaded']
  low = g.sequencing['low_enriched_sequenced']
+ libraries = Scene()
+ libraries.strand('bulk', list(bulk.library), label='INFERRED — bulk Swift library region map')
+ libraries.strand('low', list(low.library), label='Low-input tagmented library region map')
  return assemble_page(g, (
      head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
      '<p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_kas-seq.html">Research note and detailed source differences</a></p>',
-     '<h2>Sequencing readout</h2>',
+     '<section id="sequencing-readout"><h2>Sequencing readout</h2>',
      sp.read_spec_table((
          sp.ReadContent('Bulk Read 1', str(bulk.read_lengths['Read 1']),
                         'Genomic DNA from separate enriched and input libraries', bulk.read_uses['Read 1']),
@@ -408,18 +411,29 @@ def render_page():
      ), 'Single-end for both routes. The associated manuscript reports 80 bases on NextSeq 500 for bulk. '
         'Four matched bulk archive records average 83 deposited bases per spot. The cause of the difference remains open. '
         'The separate 150-base extension happens during alignment processing.'),
-     caveat('INFERRED — the bulk workflow shows a representative tagged site. Reads report enriched DNA fragments. '
-            'The adduct position and sequencing entry within the full adapter remain unassigned.'),
-     '<h2>Tagged genomic DNA to the bulk library</h2>', workflow_panel(walkthrough(g)),
-     '<h2>Published correction and source-version differences</h2>',
+     panel(libraries.rows(), cls='long', caption='Separate bulk Swift and low-input libraries. '
+           'Read 1 maps genomic sequence from the selected fraction. The regional Swift arms '
+           'are inferred from the matched kit guide. Exact sequencing entry sites, historical '
+           'index members and the low-input adapter sequences remain unassigned.'),
+     caveat('Enrichment localizes fragments that carried the reversible tag. Sequencing does '
+            'not identify the tagged guanine or its genomic coordinate.'),
+     '</section><h2>Retained bulk molecular route</h2>',
+     '<p>Exposed guanines acquire a reversible tag that is coupled to biotin. '
+     'From the fragmented DNA, streptavidin selects the biotinylated molecules '
+     'and heating releases the enriched DNA for Swift library preparation. '
+     'An input aliquot reserved before capture is prepared and sequenced separately.</p>',
+     workflow_panel(walkthrough(g)),
      '<p>The published correction replaces 100 mM with 100 µM for the synthetic oligo characterization assay. '
-     'The live-cell labeling concentration is 5 mM. The workflows follow the published Supplementary Protocol.</p>',
+     'The workflows follow the published Supplementary Protocol, whose bulk click and '
+     'low-input preparation differ from the accepted manuscript.</p>',
+     '<details><summary>Published supplement and accepted-manuscript preparation differences</summary>',
      table(('Item', 'Published Supplementary Protocol', 'Associated accepted manuscript'), (
          ('Bulk click input / RNase A', '2 µg /15 min', '1 µg /5 min'),
          ('Low-input extraction kit', 'D4074', 'D4068'),
          ('Low-input Tn5 identifier', '15027865; buffer 15027866', '10527865'),
          ('Low-input input/capture allocation', '5 µl of 55 µl / 50 µl', 'No separate assignment in inspected paragraph'),
      )),
+     '</details>',
      '<details><summary>Independent low-input preparation and retained on-bead PCR</summary>',
      workflow_panel(workflow_from_protocol_graph(g, 'low_enriched_sequenced',
                                                  stop_steps={'low_click_cleanup'})),

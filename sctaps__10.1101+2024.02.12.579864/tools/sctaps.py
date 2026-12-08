@@ -32,7 +32,8 @@ SUMMARY = ("The genomic reads report both 5mC and 5hmC as T after conversion. "
            "Tn5 in each well before gap filling and pooling.")
 CAVEAT = ("Transposome oligos and the four custom sequencing primers are drawn from Additional file 5 Tables S3–S4. "
           "The outer P5/P7 ends and the 8-nt Nextera XT sample indices come from the Nextera XT Index Kit (FC-131-1001), whose documented index family is separate from the Tn5 barcodes; "
-          "the compatible primer landing is inferred from the source Tn5 handles. Study index members remain unassigned. The 8-cycle index-read lengths are inferred from the 8-nt Tn5 barcodes; the paper states only 120-bp paired-end reads.")
+          "the compatible primer landing is inferred from the source Tn5 handles. Study index members remain unassigned. "
+          "The Tn5 cell barcode windows are eight bases long. The index-read cycle counts remain open.")
 CONVERTS = ("5mC", "5hmC")
 TAPS_PATHS = {base: taps_path(base) for base in ("5mC", "5hmC", "C")}
 
@@ -130,11 +131,12 @@ READ_USES = {"Read 1": "include", "Read 2": "include",
 SHOW_READ_CONTENT = True
 
 
-def final_library(insert: str, name: str) -> Construct:
+def final_library(insert: str, name: str, *, displayed_insert_nt: int = 400) -> Construct:
     lib = Construct([
         seg("P5", il.P5, "p5", inferred=True),
         seg("Nextera XT i5 sample index", "J" * 8, "cbc", placeholder=True, inferred=True, feature=XT_I5),
-        *i5_meds(), seg(insert, "X" * 400, placeholder=True, length_bp=400), *_rc(i7_meds()),
+        *i5_meds(), seg(insert, "X" * displayed_insert_nt, placeholder=True, length_bp=400),
+        *_rc(i7_meds()),
         seg("Nextera XT i7 sample index reverse complement", "I" * 8, "cbc", placeholder=True,
             inferred=True, feature=XT_I7),
         seg("P7 reverse complement", il.P7_RC, "p7", inferred=True),
@@ -144,7 +146,8 @@ def final_library(insert: str, name: str) -> Construct:
     return lib
 
 
-FINAL_LIBRARY = final_library("TAPS-converted genomic insert", "scTAPS library")
+FINAL_LIBRARY = final_library("TAPS-converted genomic insert", "scTAPS library",
+                              displayed_insert_nt=max(READ_LENGTHS.values()))
 FINAL_CAPTION = ("Table S3 transposon arms flank the insert; Nextera XT PCR adds P5/P7 and sample indices (INFERRED, kit sequences not printed). "
                  "In the reads, 5mC and 5hmC appear as T.")
 SEQUENCING_INTRO = ("The four Table S4 custom primers land on the C15/D15 connector plus mosaic end. Read 1 and Read 2 (120 bp each, published) start in the insert; "

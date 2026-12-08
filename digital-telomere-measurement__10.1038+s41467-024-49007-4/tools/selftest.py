@@ -33,5 +33,8 @@ if have(c,SD3,label="Supplementary Data 3 partition"):
     c("telomere arm = shared canonical suffix",len(M.CAPTURE_TELOMERE_ARM),suffix(canon))
     c("TSQ variants change only the telomere arm",
       len(M.CAPTURE_TETHER_ARM)+len(M.CAPTURE_BARCODE),prefix(tsq+[M.CAPTURE]))
-M.protocol_graph().require_publishable()
+graph = M.protocol_graph().require_publishable()
+loaded_capture = graph.materials["loaded_library"].state.assembly.strands["capture arm window"]
+c("The loaded view preserves the complete capture oligo through both cleanups",
+  "".join(segment.top for segment in loaded_capture.segs), M.CAPTURE)
 c.report()

@@ -29,17 +29,17 @@ TITLE = "miCLIP — single-nucleotide m6A/m6Am mapping"
 NOTES = "01_miclip.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.3453">Linder et al. (2015)</a>; detailed open protocol: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5562447/">Methods in Molecular Biology</a>.'
 OLIGO_SOURCE = ('Grozhik et al. 2017 (same laboratory), section 2.3 “Oligonucleotides”; '
-                'Linder et al. 2015 print no oligo and delegate the adapter, circularization and '
+                'Linder et al. 2015 delegate the adapter, circularization and '
                 're-linearization to the iCLIP protocol, so use of these exact oligos in each 2015 library is inferred.')
 SUMMARY = ("The readout uses substitutions or truncations recorded when reverse transcriptase "
            "encounters an antibody-derived adduct. The opening RNA was released after "
            "UV crosslinking, enrichment and attachment of the 3′ adapter.")
-CAVEAT = ("INFERRED oligo geometry: the 2015 article prints no oligonucleotide and refers to the iCLIP protocol. "
+CAVEAT = ("The 2015 Methods refer to the iCLIP protocol for library preparation. "
           "Adapter, RT-primer, cut-oligo and PCR-primer bases shown here are the same laboratory’s 2017 detailed miCLIP oligos "
           "(Grozhik et al., section 2.3); which RT barcode each 2015 library used is not stated. "
           "König 2010 lists a 5′-phosphorylated, 3′-puromycin L3; the 2017 miCLIP uses "
           "a 5′-adenylated, 3′-ddC L3. The displayed junction follows the 2017 linker "
-          "as an inference for 2015. Antibody-dependent RT outcomes are alternative molecular products. Read lengths are not stated in the 2015 Methods; "
+          "as an inference for 2015. Antibody-dependent RT outcomes are alternative molecular products. The original acquisition lengths remain open; "
           "the 50-cycle value is the 2017 protocol’s recommendation (Note 25).")
 
 # Grozhik 2017 §2.3, transcribed 5′→3′ (modifications recorded separately).

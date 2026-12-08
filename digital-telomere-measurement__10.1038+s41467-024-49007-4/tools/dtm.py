@@ -190,15 +190,17 @@ def _product_state(label, chromosome: Scene, *, gap_filled=False, motor=False, b
               label="Representative native telomere duplex interval")
     sc.footer("The native duplex interval is retained. Capture/tether placement after "
               "ligation and the covalent connection to the chromosome remain unresolved.", "G-rich strand")
-    # Preserve the source-qualified local tether duplex without fixing its register
-    # or covalent connection to the separately drawn native chromosome.
+    # Preserve the complete printed capture oligo and its local tether duplex
+    # while leaving its post-ligation placement on the chromosome open.
     if "seqTether" in chromosome.strands:
         tether_parts = chromosome.strands["seqTether"].segs
         capture_strand = ("capture oligo" if "capture oligo" in chromosome.strands
                           else "capture arm window")
-        arm = chromosome.strands[capture_strand].segs[0]
-        sc.strand("capture arm window", [arm], mod5="p",
-                  label="INFERRED retained capture/tether window")
+        capture_parts = chromosome.strands[capture_strand].segs
+        arm = capture_parts[0]
+        sc.strand("capture arm window", capture_parts, mod5="p",
+                  label="INFERRED — retained capture oligo")
+        sc.blank("capture arm window")
         sc.anneal("seqTether", tether_parts, to="capture arm window",
                   pair=(tether_parts[0].name, arm.name),
                   unpaired=(tether_parts[-1].name,), label="seqTether")
@@ -206,12 +208,11 @@ def _product_state(label, chromosome: Scene, *, gap_filled=False, motor=False, b
             sc.ligation_end("seqTether", tether_parts[-1].name, kind="cohesive",
                             polarity="3-prime", owner="substrate",
                             text="Candidate recipient end in the retained tether class")
-        sc.note("capture arm window", "This local window preserves the input sequences. "
-                "Its occupancy and physical connection to the chromosome remain unresolved.")
+        sc.note("capture arm window", "The sample barcode remains in the capture oligo. "
+                "The oligo's placement and covalent connection to the chromosome remain unresolved.")
     if barcode is None:
         barcode = Segment("retained capture barcode (position unassigned)", CAPTURE_BARCODE, "cbc",
             feature=feature("capture_sample", "sample_index", "whitelist", whitelist="Sanchez 2024 Supplementary Data 3"))
-    sc.footer("Retained unplaced identifier metadata: capture_sample (source-exact capture barcode); no junction or coordinate is assigned.", "G-rich strand")
     if gap_filled:
         sc.footer("Pol IV fills potential gaps; tract length and participating strand remain unassigned in this model.", "G-rich strand")
     if motor:
@@ -377,9 +378,11 @@ def protocol_graph() -> ProtocolGraph:
     g.react("load_flowcell", "Load 20–50 fmol in the inherited R9.4.1 workflow", StepKind.GENERIC,
             ((aliquot,InputRole.TEMPLATE),(load_condition,InputRole.CONDITION)), (loaded,),
             changes_molecule=False,source=METHODS)
-    g.sequence(loaded, SequencingPlan(acquired_roles=("Sequencing output",), limitation=
-        "R9.4.1 PromethION/P2Solo for 24–72 h, per methods inherited by host telomere capture. "
-        "Platform motor entry. The published multiplex route uses Qubit BR dsDNA measurements to combine equal-mass contributions from individually barcoded post-capture stocks before sequencing-adapter ligation. This graph shows the simplex loading route."))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=("Sequencing output",),
+        limitation="The R9.4.1 workflow uses AMII and a PromethION flow cell. Exact historical "
+                   "adapter strands, the accepting strand and sealed junctions remain open.",
+    ))
     # Explicit curator-written scope; newly generated nodes do not enrol themselves.
     g.declare_reviewed_scope(("capture", "tether"), TABLE)
     g.declare_reviewed_scope((

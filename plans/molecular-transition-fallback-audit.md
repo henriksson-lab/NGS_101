@@ -8284,3 +8284,28 @@ while an original remains inaccessible. Keep MALBAC's missing original
 supplement and run-identity limits visible at its PCR endpoint. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14480.tsv)
 records the ten pages and their remaining evidence needs.
+
+### Checkpoint 14500 retain known barcode sequence across unresolved junctions
+
+Rechecked the deployed scMNase-seq page against the restarted first-reading
+standard. The open view puts both mate assignments above the six molecular
+steps. Digestion and recovery, written conditions, other material outcomes,
+and independent adapter diagrams are available in closed disclosures.
+Keep the checkpoint 13800 baseline. Reopen any signed-off page with a
+reported first-reading defect or a change to its assembled default view.
+Verify that each known read or index has an open explanation and that a
+physical index is distinguished from a reported acquisition.
+
+Keep a source-exact identifier in the retained molecular view when its
+covalent connections are still open. In Digital Telomere Measurement,
+the barcode remains in the complete capture oligo beside its tether.
+The readout identifies the capture side of the nanopore molecule and
+distinguishes terminal repeat measurement from subtelomeric mapping.
+Keep alternative nick and motor contact models in separate disclosures.
+
+Use sequencing-run evidence only for the experiment it describes. This batch
+keeps the original miCLIP paired-end acquisition separate from the
+later cycle recommendation, and preserves the documented limits of the
+CIRS comparison. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14500.tsv)
+records the ten pages and their verification.

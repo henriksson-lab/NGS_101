@@ -375,6 +375,9 @@ distinction does not waive source checks or establish that information is absent
   the written procedure. Replace a generic “Molecular details” section with
   disclosures named for the material, contact or comparison inside. Put
   the closed supporting material after the route it explains when possible.
+  Keep the purpose of each read and index in the open summary, including
+  when the detailed read table is folded. Distinguish an identifier carried
+  by the molecule from an index read actually reported by the source.
   At the diagram, say which preparation it represents and which parts of
   the readout are observed or inferred. Keep citation trails and repeated
   explanations in the supporting material. Apply the same caption rule to

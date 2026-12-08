@@ -57,15 +57,6 @@
       "reason": "Period-specific motor adapter composition/source manual not established from local bundle."
     },
     {
-      "id": "ont_na_amii",
-      "role": "linked_material",
-      "locator": "ONT NA and AMII sequencing-adapter documentation for R10.4 versus earlier flow cells",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Named proprietary adapter generations not found as original component specifications.",
-      "discovered_from": "article"
-    },
-    {
       "id": "author_bench_protocol",
       "role": "linked_material",
       "locator": "https://github.com/santiago-es/Telometer/blob/main/TelometerLibraryPrep.docx; direct raw URL listed in catalogue/extra_sources.tsv",
@@ -89,6 +80,21 @@
         "finding": "Revised stock is listed as AMX-F. The current web guide is not evidence that the historical study used AMX-F or that AMX-F identifies AMII or NA."
       },
       "availability": "read"
+    },
+    {
+      "id": "prjna1039890_report",
+      "role": "linked_material",
+      "discovered_from": "article",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA1039890&result=read_run&fields=run_accession,experiment_title,sample_title,library_name,instrument_model,fastq_ftp,submitted_format&format=tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "PRJNA1039890 run report; SRR26815246 experiment title, laboratory library name and platform.",
+        "finding": "Healthy donor PBMC on PromethION. Defining Data Availability describes preprocessed terminal alignment data for donors. The report does not fix a capture-vs-WGS run assignment for this row."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -204,6 +210,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-08-first-reading-14500",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human telomere capture on R9, simplex preparation. Donor archive metadata only; no sequence reads sampled.",
+      "locations": "Defining published PMC11189511 Figure 1a rendered p. 3, Methods telomere capture and sequencing analysis and Data Availability; published Supplementary Data 3 capture and seqTether rows; BioProject PRJNA1039890 ENA run report. Previously reviewed LSK110 family and Telo-seq AMII comparisons remain conditional.",
+      "oligo_scraper": "Mandatory source scraper ran; eight hits. Source-exact seqTether/capture oligo and partition verified against published Supplementary Data 3.",
+      "findings": "The first view links motor-side entry to telomeric repeat measurement and subtelomeric arm assignment. Open output states retain the full printed capture oligo with barcode and tether window separately from the chromosome. Local AMII and Pol IV reference geometries are available in named disclosures.",
+      "deferred": [
+        "Historical AMII and capture covalent boundaries, sample-specific Pol IV tract, and exact identification of a deposited native R9 capture run."
+      ],
+      "verification": "Seven native checks and direct build passed, with closed readout, graph-visible sequence and zero pairing findings."
     }
   ],
   "checkpoint_5500_scope": "Native R9 human telomere measurement only. Retained actual AMII source and the unresolved historical guide; only registered latest LSK110 as a comparison.",

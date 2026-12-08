@@ -1398,9 +1398,11 @@ existing source, graph and sequence publication gates still apply.
 
 Keep the experimental read assignments visible at the readout, including
 what a mate or index measures when known. Primer tables and compatibility
-calculations may be folded. Where a reference provides the final-library
-drawing, label the reference at the drawing and state the experimental
-readout separately nearby. Scope archive observations to the deposited
+calculations may be folded. Keep a short explanation of each mate and
+index in the default view. Distinguish an identifier in the physical
+library from a reported index read. Where a reference provides the
+final-library drawing, label the reference at the drawing and state the
+experimental readout separately nearby. Scope archive observations to the deposited
 sample and place them beside the corresponding readout. For independent
 diagrams, name each disclosure for the molecular question it answers.
 Place supporting disclosures after the relevant route where possible.
