@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment,
+from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow, panel,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
 from protocol_graph import AnnotationSlot, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -19,6 +20,15 @@ HPRT1_QPCR_PRIMERS = ('ACCAGTCAACAGGGGACATAA', 'CTTCGTGGGGTCCTTTTCACC')
 SOURCE='Yang et al.2018 DOI10.1038/s41467-018-07224-8; published non-manuscript PMC6226477 Methods138–148, limitations116 and SI Fig6/7. Historical kit editions unresolved; reviewed manuals supply conditional references.'
 RIBO_ZERO = 'Illumina Ribo-Zero rRNA Removal Kit 15066012 v02 (August 2016), pp. 11–14.'
 TRIZOL = 'Thermo Fisher TRIzol Reagent User Guide MAN0001271 Rev. A.0, pp. 2–3.'
+TRUSEQ_ARM_SOURCE = ('Illumina Adapter Sequences 1000000002694 v00 pp. 16–17; '
+                     'a common TruSeq RNA v2 and Stranded Total RNA LT reference')
+ARCHIVE_STATS = {
+    'library_submitted': (
+        ('SRR6973955', '75.47 ± 1.50', '75.43 ± 1.48'),
+        ('SRR6973956', '75.46 ± 1.67', '75.40 ± 1.68'),
+    ),
+    'input_library_submitted': (('SRR6973961', '75.45 ± 1.61', '75.42 ± 1.65'),),
+}
 @dataclass(frozen=True)
 class SelectedPartition:
     inputs:tuple[str,...]
@@ -312,12 +322,13 @@ def protocol_graph():
                               'truseq_end_repair_beads', 'truseq_end_repair_cleanup'), duplex_reference)
     enzyme = g.input('truseq_tail_mix', 'TruSeq reference A-tailing enzyme mix',
                      K.CATALYST, inferred=True, source=end_reference)
-    tailed = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
+    tailed = EndPreparedDuplex(insert, five_prime_phosphate=None, overhang_inferred=True)
     prepared = g.product('tailed_cdna', 'Reference A-tailed cDNA',
                          K.MOLECULAR, state=dA_tailed_scene(tailed), inferred=True)
     g.react('tail_cdna', 'INFERRED — add one dA to each 3′ end', S.TAILING,
             ((blunt_recovered, R.TEMPLATE), (enzyme, R.CATALYST)), (prepared,), source=end_reference)
-    adapter_body = Segment('Unassigned TruSeq adapter arm', 'N' * 8, placeholder=True)
+    adapter_body = Segment('Common TruSeq LT adapter arm beside dT', TRUSEQ_READ1[:-1],
+                           inferred=True, note=TRUSEQ_ARM_SOURCE)
     adapter_end = Segment('Adapter 3′ dT', 'T', inferred=True)
     adapter_view = Scene()
     adapter_view.strand('adapter', [adapter_body, adapter_end], label='INFERRED — TruSeq adapter end')
@@ -349,8 +360,9 @@ def protocol_graph():
             S.LIGATION, ((prepared,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),
             (ligated,), source=end_reference, geometry=AdapterLigationGeometry.known(
                 'cohesive', adapter_view, prepared.state,
-                statement='Both vendor references support the dA/dT contact. '
-                          'The chosen adapter edition, complete strand bodies and opposite seal remain open.'))
+                statement='Both vendor references support the dA/dT contact. The named families share '
+                          'the depicted common arm in the Illumina reference. Chosen stock, complete '
+                          'strand bodies and opposite seal remain open.'))
     finishing_source = ('Illumina TruSeq RNA v2 15026495 Rev. F pp. 36–42 and '
                         'TruSeq Stranded Total RNA 15031048 Rev. E pp. 39–46')
     pre_pcr_beads = g.input('truseq_pre_pcr_beads', 'Guide-reference post-ligation SPRI cleanup',
@@ -378,7 +390,7 @@ def protocol_graph():
     ], label='INFERRED — paired regions of capture-derived RNA library copies')
     captured_pcr_mix = MolecularState(
         'Representative copies and possible original captured-template molecules',
-        tuple(captured_library_view.rows()) + tuple(pcr_template.state.rows()),
+        tuple(captured_library_view.rows()) + (Row(),) + tuple(pcr_template.state.rows()),
     )
     amplified = g.product('truseq_amplicons', 'Amplified cDNA and all co-present PCR material',
                           K.MOLECULAR, state=captured_pcr_mix, inferred=True)
@@ -574,9 +586,7 @@ def protocol_graph():
             read_uses={'Read 1': 'Map the pair to hg19 for gene-level counting',
                        'Read 2': 'Map the pair to hg19 for gene-level counting'},
             limitation='The published Methods specify NextSeq 500 paired-end 2 × 75. '
-                       f'{archive} NCBI RunInfo reports an average of 150 bases per spot, '
-                       'while ENA totals average about 151. Neither aggregate identifies '
-                       'individual deposited mate lengths. Exact adapter, primer '
+                       f'{archive} NCBI SRA reports variable deposited mate lengths. Exact adapter, primer '
                        'and index geometry remain open.'))
     g.declare_reviewed_scope((instrument.id,), acquisition_source)
     g.declare_reviewed_scope((
@@ -639,31 +649,47 @@ def validation_graph():
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    states = graph.materials
+    route = Workflow(MolecularState('Recovered selected RNA-derived DNA after end repair and dA tailing',
+                                    tuple(states['tailed_cdna'].state.rows())), track_graph=False)
+    route.react('Attach a compatible TruSeq adapter and recover the ligated material',
+                states['truseq_pcr_template'].state.rows(), name='Conditional common-arm junction')
+    route.react('Amplify ligated DNA and recover the sequencing library',
+                states['library_submitted'].state.rows(), name='Selected captured-RNA library class')
     parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
              f'<p><a href="{NOTES}">Research notes</a></p>',
-             info('Private preview of the untreated MCF7 pull-down and input control. '
-                  'The pull-down path represents one of two sequenced replicates. '
-                  'The Ribo-Zero steps show the 2016 kit-family mechanism. The study lot, '
-                  'cleanup and complete library construction remain open. The TRIzol workup follows '
-                  'the contemporaneous vendor reference. Study-specific recovery settings remain open. '
-                  'The TruSeq end-preparation drawing is a conditional vendor reference.')]
+             '<p>Private preview of the untreated MCF7 libraries. Mapped read pairs measure '
+             'gene-level enrichment of the pull-down relative to separately prepared input. '
+             'Individual fold locations remain unresolved.</p>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>']
     for endpoint, label in (('library_submitted', 'Baseline pull-down library'),
                             ('input_library_submitted', 'Baseline input-control library')):
         plan = graph.sequencing[endpoint]
+        archive_rows = ''.join(
+            f'<tr><td><a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a></td>'
+            f'<td>{forward}</td><td>{reverse}</td></tr>'
+            for run, forward, reverse in ARCHIVE_STATS[endpoint]
+        )
         parts.extend((
-            f'<h2>{label} readout</h2>',
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-            ),
+            f'<h3>{label}</h3>',
+            read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                                        'Transcript-derived sequence from one fragment end', 'include'),
+                             read_spec('Read 2', plan.read_lengths['Read 2'],
+                                       'Mate used with Read 1 for gene-level counting', 'include')),
+                            plan.limitation),
+            '<details><summary>Deposited mate lengths</summary>',
+            '<p>NCBI SRA length mean ± standard deviation in bases for each mate.</p>',
+            '<div class="tw"><table><tr><th>Run</th><th>Read 1</th><th>Read 2</th></tr>'
+            + archive_rows + '</table></div></details>',
         ))
     parts.extend((
+        panel(states['library_submitted'].state.rows(), caption='INFERRED — regional captured-RNA library '
+              'with the shared TruSeq-family arm. Exact study adapter and primer assignments remain open.'),
         '<h2>Baseline pull-down library finishing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library',
-                                                   stop_steps={'tail_cdna'})),
+        workflow_panel(route),
         '<details><summary>Full baseline pull-down preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),
         '</details>',
@@ -698,6 +724,9 @@ def selftest():
     c('Actual historical-kit/fullread item remains uncovered',any("'unreviewed_kit'" in p for p in g.publication_problems()),True)
     c('Pull-down and input have separate sequencing endpoints',
       set(g.sequencing), {'library_submitted', 'input_library_submitted'})
+    c('Conditional recovered library preserves the full common arm with the dT junction',
+      ''.join(part.top for part in g.materials['library_submitted'].state.strands['top'].segs[:2]),
+      TRUSEQ_READ1)
     c('Historical reagent review is the graph hold', g.publication_problems(),
       ["authoritative source item 'unreviewed_kit' is not accounted for"])
     c.report()

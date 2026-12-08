@@ -195,3 +195,24 @@ GSM3090949 names the TruSeq library family without an edition. The input preview
 ### Checkpoint 13380
 
 The published G4RP-seq Methods report NextSeq 500 paired 75-base sequencing for the pull-down and input. Both readouts now precede the selected pull-down finishing view. The untreated input and independent HPRT1 RT-qPCR each have a separate disclosure, with the analytical contact excluded from the visible production sequence gate. The study's specific Ribo-Zero and TruSeq editions and native library contacts remain open. [Published G4RP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6226477/) · [Untreated input](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)
+
+## Shared TruSeq region and deposited MCF7 mates
+
+Illumina’s 2015 oligo reference groups TruSeq RNA v2 and TruSeq
+Stranded Total RNA LT under the same universal adapter sequence.
+The conditional ligation view shows its common arm beside the terminal
+dT, then carries that arm and the local cDNA junction into the recovered
+library. The named study family supports this reference. Exact kit
+edition, full adapter bodies, opposite ligation and native PCR and
+sequencing contacts remain open.
+[Illumina Adapter Sequences 1000000002694 v00, pp. 16–17](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16)
+
+The untreated pulldowns SRR6973955 and SRR6973956 have deposited
+mate means ± standard deviations of 75.47 ± 1.50 and 75.43 ± 1.48
+bases, and 75.46 ± 1.67 and 75.40 ± 1.68 bases, respectively. The
+untreated input SRR6973961 has 75.45 ± 1.61 and 75.42 ± 1.65 bases.
+These are variable deposited extents. The published Methods report
+75 bases per mate on NextSeq 500. No reads were sampled.
+[SRR6973955 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6973955&rettype=full&retmode=xml)
+[SRR6973956 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6973956&rettype=full&retmode=xml)
+[SRR6973961 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6973961&rettype=full&retmode=xml)

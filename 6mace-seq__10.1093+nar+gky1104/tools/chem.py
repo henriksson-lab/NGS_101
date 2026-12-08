@@ -5,14 +5,15 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from endprep import blunt_duplex_scene
 from protocol_graph import DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, AnnotationSlot
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from illumina import P5, TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 
 def mixture(*species):
@@ -30,30 +31,41 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     return out
 
 def render_page():
-    import html
+    from seqprimers import read_spec, read_spec_table
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
+    plan = g.sequencing['library']
+    states = g.materials
+    recovered = molecule('Recovered protected DNA', states['recovered'].state.segments)
+    route = Workflow(MolecularState('Recovered selected protected DNA',
+                                    tuple(recovered.rows())), track_graph=False)
+    route.react('Extend PG162 across the retained protected DNA', states['extended'].state.rows(),
+                name='Selected local PG162/Phi29 extension')
+    route.react('Attach the forward adapter at the end of the Phi29 daughter',
+                states['forward_ligation_product'].state.rows(), name='Conditional PG164 seal')
+    route.react('Copy both adapter-derived ends and recover the amplified class',
+                states['library'].state.rows(), name='Conditional RP1/RPI library',
+                note='The RPI contact is on a conditional first PCR copy. Actual adapter activation, '
+                     'primer occupancy, index member and read cycles remain open.')
+    return '\n'.join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
+             read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                             plan.limitation),
              '<p>Read 1 starts at the end of the exonuclease-protected DNA fragment. '
              'After trimming and alignment, the first mapped nucleotide gives a candidate '
              'coordinate. In the native HEK293T analysis, candidates require support across '
              'all three replicates.</p>',
-             info(g.sequencing['library'].limitation),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<details><summary>Reference oligo orders</summary>', *oligos(), '</details>'])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>From the eluted protected DNA to the library</h2>',
-                      workflow_panel(workflow_from_protocol_graph(
-                          g, terminal, stop_steps=frozenset({'release'}))),
-                      '<details><summary>' + html.escape(label) + '</summary>',
-                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
-    parts.extend(['<details><summary>Polymerase reference and additional views</summary>',
+             panel(states['library'].state.rows(), caption='INFERRED — candidate human library duplex'),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From the eluted protected DNA to the library</h2>',
+             workflow_panel(route),
+             '<details><summary>Full protection, digestion and library preparation</summary>',
+             workflow_panel(workflow_from_protocol_graph(g, 'library')), '</details>',
+             '<details><summary>Reference oligo orders</summary>', *oligos(), '</details>',
+             '<details><summary>Polymerase reference and PCR contacts</summary>',
                   info(f'<a href="{PHI29_REFERENCE}">{PHI29_AUTHORITY}</a>. '
                        'The current product reference supports the displacement capability used in the local model.'),
-                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'])
-    return '\n'.join(parts)
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'))
 
 def selftest():
     from checks import Check
@@ -70,6 +82,9 @@ def selftest():
     from source_oligo_check import candidates
     c('Known PG polymers reach the actual source transcription guard',{x.material for x in candidates(g)},{'reverse_adapter','pg162','forward_ligation_adapter'})
     c('Full end and TruSeq geometry obligation stays uncovered','pending_assembly' in g.source_coverage,False)
+    c('Conditional indexed daughter adds the RPI index region to the RP1-founded molecule',
+      [(part.feature.id, len(part)) for part in g.materials['library'].state.strands['top'].segs
+       if part.feature], [('mace.reference_index', 6)])
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     for step_id in ('lambda','recj'):
@@ -94,7 +109,6 @@ CAVEAT=('Human DNA protection branch. The post-release PG162 contact uses the PG
         'PG164 donor. The protected-strand identity, actual forward seal and sequencing primers '
         'remain open. Protection and digestion can leave other DNA classes. Lambda and RecJf '
         'are separate reactions with washes.')
-PREVIEWS=(("Source-qualified partial molecular route","library"),)
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -327,8 +341,9 @@ def protocol_graph():
                    'provides the candidate site coordinate in this analysis. GEO lists the HEK293T '
                    'replicates on NextSeq 500 (GSM3357736–GSM3357738) and the Ab151230 '
                    'replicates on MiSeq (GSM3432533–GSM3432535). NCBI RunInfo for the three '
-                   'NextSeq replicates (SRR7759388–SRR7759390) records single-end runs with '
-                   'average spot lengths of 73, 73 and 74 bases. Replicate 3 '
+                   'NextSeq replicates (SRR7759388–SRR7759390) records variable deposited reads. '
+                   'The three deposited means and standard deviations in bases are 73.06 ± 6.43, '
+                   '73.91 ± 4.66 and 74.08 ± 4.26. Replicate 3 '
                    'GSM3357738 links specifically to SRR7759390. Instrument cycles, '
                    'occupied read-primer sites and index geometry remain open. A bounded '
                    'comparison of two HEK293T deposits supports the PG160-compatible '
@@ -342,7 +357,8 @@ def protocol_graph():
         'pending_assembly', 'Native adapter seals and amplification geometry',
         'Table S1 supports the PG162/Phi29 contact and the separate PG163/PG164 adapter. '
         'One conditional forward seal retains the depicted donor, partner, and template intervals. '
-        'Native PG164 activation, the reciprocal seal and paired amplification remain open. '
+        'The TruSeq RP1/RPI reference supports a sequence of two conditional contacts. '
+        'Native PG164 activation, the reciprocal seal and actual amplification contacts remain open. '
         'Two human deposits corroborate the PG160-compatible read-through interval. '
         'Exact loaded primer stocks, index and instrument mask remain open.'))
     return g
@@ -433,7 +449,15 @@ def source_pcr(g,ident,label,template):
     forward = g.input(ident + '_forward', 'TruSeq forward role, shown as a compatible RP1 reference',
                       K.OLIGO, state=rp1, inferred=True,
                       source='Illumina Adapter Sequences 1000000002694 v00; conditional comparator')
-    reverse=g.input(ident+'_reverse','TruSeq second PCR primer role; exact indexed member unassigned',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
+    rpi = Construct([
+        Segment('Reference RPI P7 tail', P7, inferred=True),
+        Segment('Reference RPI index', 'N' * 6, placeholder=True,
+                feature=feature('mace.reference_index', 'sample_index', 'unknown')),
+        Segment('Reference RPI 3′ arm', TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ], name='TruSeq Small RNA RPI family reference')
+    reverse = g.input(ident + '_reverse', 'TruSeq reverse role, shown as a compatible RPI reference',
+                      K.OLIGO, state=rpi, inferred=True,
+                      source='Illumina Adapter Sequences 1000000002694 v00, p. 18')
     mix = g.input(ident + '_master_mix', 'Phusion High-Fidelity PCR Master Mix (NEB M0530)',
                   K.MOLECULAR, source=g.authority)
     polymerase = g.product(ident + '_enzyme', 'Polymerase contribution in the named Phusion mix',
@@ -448,9 +472,13 @@ def source_pcr(g,ident,label,template):
     contact = PrimerExtension(reference, rp1, len(rp1.segments[-1]),
                               'Conditional RP1 contact on the carried PG164 order. The selected '
                               'copy crosses the candidate seal and retains the PG162-derived interval.')
-    amplicons = Scene.duplex(
-        contact.product().segments, label='INFERRED — selected RP1-founded duplex interval',
-    )
+    first_copy = contact.product('Conditional RP1-founded strand')
+    rpi_contact = PrimerExtension(first_copy, rpi, len(SOURCE_OLIGOS['PG161'][0]),
+                                  'The RPI family shares a 21-base 3′ footprint with PG161 on the '
+                                  'RP1-founded strand. Its adjacent base differs from PG162 and lies '
+                                  'outside the verified contact.')
+    indexed = rpi_contact.product('Conditional indexed PCR daughter')
+    amplicons = Scene.duplex(indexed.segments, label='INFERRED — selected RP1/RPI duplex interval')
     amplicons.strand('companions', [role('Unassigned residual templates and reaction components')],
                      label='Other material present before cleanup')
     out = g.product(ident + '_product', label, K.MOLECULAR, state=amplicons)
@@ -458,9 +486,11 @@ def source_pcr(g,ident,label,template):
                 template.state, (
                     PCRStrandContact('PG164 in adapter-bearing class', forward.id, rp1, len(rp1.segments[-1])),
                 ), "The reference RP1 3′ arm pairs to the published PG164 sequence carried in the "
-                   "representative adapter-associated substrate. Native RP1 assignment, the opposite "
-                   "PCR contact and the actual adapter–insert seal remain open.",
+                   "representative adapter-associated substrate. The RPI contact is on a derived "
+                   "first copy. Native primer assignment and the actual adapter–insert seal remain open.",
             ))
     g.annotate(DetailView(ident, 'INFERRED — RP1 on the carried PG164 region',
                           contact.statement, state=contact))
+    g.annotate(DetailView(ident, 'INFERRED — RPI on the conditional RP1 copy',
+                          rpi_contact.statement, state=rpi_contact))
     return out

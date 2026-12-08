@@ -8699,3 +8699,20 @@ preparation and primer geometry remain unresolved. In G4-seq, successive
 conditions observe the same template. A two-read archive layout and fixed
 deposited spans leave the instrument conditions and read geometry
 separately scoped.
+
+### Checkpoint 14920 relate copied bases to their original chemical state
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14920.tsv)
+records eight public first views and two private source repairs.
+For bisulfite and enzymatic conversion workflows, identify what the base
+call measures and distinguish the converted physical template from its
+newly synthesized copy. In snmC2T-seq, explain the combined DNA and
+RNA-derived library and the computational assignment by non-CG
+methylation. In ACE-seq, the two matched mouse neuron runs have the same
+fixed deposited span, while the 150-cycle kit statement leaves the
+instrument cycle mask open.
+
+For proximity assays, keep material selections visible from contact
+ligation to the sequenced library. Distinguish the HiChIP antibody
+selection from the later biotin enrichment. NG Capture-C also retains
+the independent viewpoint and reporter roles after both capture rounds.

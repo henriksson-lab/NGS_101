@@ -1,12 +1,19 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, complement_segments, revcomp
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from chemdraw import Segment, feature, oligo
 from base_conversion import BasePath
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
+
+NEURON_DEPOSITS = tuple(
+    DepositedReadLayout(run, (('Read 1', 150),),
+                        f'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={run}&rettype=full&retmode=xml')
+    for run in ('SRR7368848', 'SRR7368849')
+)
 
 
 def _conversion_scene(states, label):
@@ -298,6 +305,7 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((platform.id, 'submit_ace_library', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
+        deposited_reads=NEURON_DEPOSITS,
         limitation=SPEC.SEQUENCING_UNAVAILABLE +
         ' The source reports single-end NextSeq 500 with a 150-cycle kit. Acquired cycle mask remains open.'))
     graph.declare_reviewed_scope((

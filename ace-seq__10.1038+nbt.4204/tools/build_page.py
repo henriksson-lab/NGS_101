@@ -8,10 +8,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as S
 from seqprimers import read_spec, read_spec_table
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info, table
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import assemble_page, deposited_read_layouts
 
 OUT = HERE.parent / "ace-seq.html"
 
@@ -26,14 +27,11 @@ def render() -> str:
         head(S.SPEC.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{S.SPEC.TITLE}</h1>', info(S.SPEC.SOURCE),
         f'<p><a href="{S.SPEC.NOTES}">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table(
-            [read_spec("Read 1", plan.read_lengths.get("Read 1"),
-                       "ACE-treated mammalian genomic insert", "include")],
-            "Published single-end NextSeq 500 run. The 150-cycle kit identifies "
-            "the reagent pack; the acquired Read 1 and index cycles remain open."),
-        table(("Starting base", "After protection", "Before PCR", "Expected call"),
-              base_paths),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1</strong> maps the converted genomic insert. Readout C represents '
+        'protected 5hmC. Unmodified C and 5mC become U and read as T after copying. '
+        'Exact read and index cycles are unassigned.</p>',
+        '<p>Both archived runs for mouse cortical neuron replicate 1 deposit one 150-base read.</p>',
         panel(duplex_rows(library, label="Set A reference", unpaired=unpaired),
               cls="long", caption=S.SPEC.FINAL_CAPTION),
         '<h2>From the protected base to a genomic sequencing read</h2>',
@@ -43,14 +41,21 @@ def render() -> str:
         '<p>The study kit revision, actual adapter bodies and primer contacts, '
         'and sample-index choice remain open. The sources also report different '
         'conversion-control amounts.</p>',
-        protocol_graph_panels(
-            graph, collapse_precursors=True,
-            first_view=(("glucosylated_dna", "fragmented_dna"),
-                        ("ace_treated_dna", "denatured_dna"),
-                        ("extended_dna", "recovered_converted_dna"),
-                        ("ligated_dna", "post_extension_eluate"),
-                        ("amplified_library", "retained_indexing_precursor")),
-        ),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "amplified_library", stop_steps=frozenset({"fragment"}),
+            omit_unchanged=frozenset({"recover_extension_eluate", "clean_ligation", "allocate_cycle_test"})),
+            caption="From the fragmented genomic DNA to the indexed ACE-treated library"),
+        '<details><summary>Full base-conversion preparation and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Read settings and expected base calls</summary>',
+        read_spec_table(
+            [read_spec("Read 1", plan.read_lengths.get("Read 1"),
+                       "ACE-treated mammalian genomic insert", "include")],
+            "Published single-end NextSeq 500 run. The 150-cycle kit identifies "
+            "the reagent pack; the acquired Read 1 and index cycles remain open."),
+        table(("Starting base", "After protection", "Before PCR", "Expected call"), base_paths),
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Reference kit and conversion controls</summary>',
         AnnotationSlot.INTRO, AnnotationSlot.AFTER_WORKFLOW,
         '<p>These primers assay conversion controls and do not construct the library.</p>',

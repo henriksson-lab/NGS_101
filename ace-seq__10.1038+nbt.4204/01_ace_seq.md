@@ -92,3 +92,15 @@ through the modeled second-adapter stage; thymine is an amplified readout,
 rather than the physical deamination product. The example assigns no
 particular genomic molecule or precise modified adapter contact.
 [Defining article and Supplementary Protocol 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6453757/)
+
+### Matched cortical neuron replicate 1 read layout
+
+The original GSE116016 series metadata links GSM3207185, the WT cortical
+neuron replicate 1 sample, to SRX4241794. Its two matched single-end
+NextSeq 500 runs report a 150-base mean and zero standard deviation on
+their one populated deposited read. That fixes these archived spans.
+Instrument cycle allocation, index acquisition and the exact native
+library oligos remain independently unassigned. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116016)
+· [SRR7368848](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7368848&rettype=full&retmode=xml)
+· [SRR7368849](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7368849&rettype=full&retmode=xml)

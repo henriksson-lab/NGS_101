@@ -25,12 +25,12 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The two 75-base mates map opposite genomic arms of a contact enriched '
-        'for the target protein. The internal MboI <code>GATCGATC</code> scar '
-        'records the proximity join. The illustrated Ad2 index labels the sample '
-        'library. Its native acquisition recipe remains open.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
+        '<p>Read 1 and Read 2 sequence 75 bases from opposite ends of each '
+        'protein-enriched library fragment. The analysis maps each mate to a genomic '
+        'MboI restriction fragment and keeps valid pairs for the contact matrix. '
+        'The internal <code>GATCGATC</code> junction records the proximity join. '
+        'The illustrated Ad2 i7 labels the sample library. The native index-read '
+        'setup remains open.</p>',
         panel(duplex_rows(plan.library, label="sequencing library"), cls="long",
               caption="Representative single-i7 Nextera-compatible library with source-printed "
                       "Ad1_noMX and Ad2.1. The source named multiple Ad2 members."),
@@ -40,8 +40,10 @@ def render() -> str:
         '<p>Filled MboI ends record in situ contacts. After shearing, ChIP '
         'enriches fragments associated with the antibody target. DNA is released '
         'from the ChIP material and purified before binding to streptavidin. '
-        'Tn5 acts on that bead-retained DNA. Fill-in and indexed PCR create the '
-        'library that is recovered by size selection.</p>',
+        'This second capture selects biotin-bearing ligation products. Tn5 acts '
+        'on the retained DNA. Fill-in and indexed PCR create the library recovered '
+        'in the representative 300–700 bp PAGE interval. The source also describes '
+        'a bead-based size selection.</p>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("contacts", "digested_chromatin"),
@@ -52,6 +54,10 @@ def render() -> str:
             ("amplified_library", "captured_contacts"),
             ("page_selected_library", "page_input"),
         )),
+        '<details><summary>Read table and acquisition details</summary>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
+        '</details>',
         '<details><summary>Primer placement, oligo orders and processing variants</summary>',
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    read_lengths=plan.read_lengths, unassigned_roles=plan.unassigned_roles,

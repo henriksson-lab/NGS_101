@@ -209,3 +209,24 @@ not identify acquired cycles or native primer occupancy. No new reads
 were sampled.
 [Native GEO processing record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3357738)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSM3357738)
+
+## The second conditional PCR contact and read lengths
+
+The ordered PG163 DNA matches the base sequence of TruSeq RA5, and
+PG162 matches the vendor's RTP. On the candidate PG164-ligated
+strand, the RP1-family contact produces a copy that includes the
+complement of PG162. The RPI-family 3′ end pairs to 21 bases of that
+copy. Its adjacent upstream base differs from PG162’s 5′ G and lies
+outside the checked contact. The conditional descendant includes the
+six-base reference index window. The actual primer lot, occupied
+contacts, reciprocal ligation and study index remain open.
+[Published Table S1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+[Illumina Adapter Sequences, 1000000002694 v00 p. 18](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18)
+
+The three human NextSeq 500 deposits have variable single-read lengths.
+NCBI reports means ± standard deviations of 73.06 ± 6.43, 73.91 ± 4.66,
+and 74.08 ± 4.26 bases. These archive statistics leave the physical
+cycle settings unassigned. No reads were sampled in this review.
+[SRR7759388 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7759388&rettype=full&retmode=xml)
+[SRR7759389 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7759389&rettype=full&retmode=xml)
+[SRR7759390 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7759390&rettype=full&retmode=xml)

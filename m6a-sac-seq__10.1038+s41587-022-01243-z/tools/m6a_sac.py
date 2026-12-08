@@ -202,12 +202,12 @@ def graph_for_control(control):
             other=g.product(key+'_other','Same repeat-conditioned mixture buffer/RNase inhibitor/water components; no new dose',MaterialKind.MOLECULAR,inferred=True)
             g.react(key+'_inventory','INFERRED — repeat convention: fresh mixture components; no physical isolation or extra additions',StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(enzyme,sam,other),changes_molecule=False)
             if key=='label_0':population=replace(population,selected_reacted_paths=tuple(p.allylate()for p in population.selected_reacted_paths))
-            b.op(key,'INFERRED — repeat convention: '+label,StepKind.CHEMICAL_CONVERSION,((enzyme,InputRole.CATALYST),(sam,InputRole.STRUCTURAL),(other,InputRole.STRUCTURAL)),chemical_state=population,inferred=True)
+            b.op(key,'INFERRED — repeat convention: '+label,StepKind.CHEMICAL_CONVERSION,((enzyme,InputRole.CATALYST),(sam,InputRole.STRUCTURAL),(other,InputRole.STRUCTURAL)),chemical_state=population,inferred=True,state=b.x.state)
             b.clean(key+'_drain','INFERRED — repeat convention: supernatant removal after '+key+(' and wash/resuspend 25 µl water' if key=='label_6' else '; retained bead population receives next fresh mixture'),inferred=True)
         iodine=g.input('iodine','Actual 1 µl 125 mM molecular I2 reactant',MaterialKind.MOLECULAR)
         population=replace(population,selected_reacted_paths=tuple(p.cyclize()for p in population.selected_reacted_paths))
-        b.op('cyclize','Iodine cyclization in dark at room temperature 1 h',StepKind.CHEMICAL_CONVERSION,((iodine,InputRole.STRUCTURAL),b.condition('iodine_environment','Source dark/room-temperature reaction environment')),chemical_state=population)
-        b.op('iodine_quench','Source printed 1 µl 40 mM Na2S2SO3 quench; formula retained without normalization',StepKind.QUENCHING,(b.material('iodine_quencher','Actual source quench reagent printed Na2S2SO3; chemical identity beyond printed formula unassigned'),b.condition('quench_condition','Actual source quench operation with the same stated reagent; no separate dose')))
+        b.op('cyclize','Iodine cyclization in dark at room temperature 1 h',StepKind.CHEMICAL_CONVERSION,((iodine,InputRole.STRUCTURAL),b.condition('iodine_environment','Source dark/room-temperature reaction environment')),chemical_state=population,state=b.x.state)
+        b.op('iodine_quench','Source printed 1 µl 40 mM Na2S2SO3 quench; formula retained without normalization',StepKind.QUENCHING,(b.material('iodine_quencher','Actual source quench reagent printed Na2S2SO3; chemical identity beyond printed formula unassigned'),b.condition('quench_condition','Actual source quench operation with the same stated reagent; no separate dose')),state=b.x.state)
         b.clean('iodine_wash','Actual bead wash/resuspend in 9 µl water')
     # The RT primer was physically added before bead capture; do not add a new primer dose here.
     rt=g.input('hiv_rt','Actual HIV RT: 1 µl for input 1 h; 2 µl for treated samples 3 h',MaterialKind.CATALYST)
@@ -328,8 +328,33 @@ iodine iodine_environment cyclize cyclize_product iodine_quencher quench_conditi
 
 def protocol_graph():return graph_for_control('FTO-')
 
+
+def retained_route(graph):
+    from chemdraw import MolecularState, Workflow, workflow_panel
+
+    start = graph.materials['capture_kept']
+    workflow = Workflow(MolecularState('Captured RNA with its 3′ adapter and RT primer',
+                                       tuple(start.state.rows())), track_graph=False)
+    for key, title, outcome, note in (
+        ('label_6_drain_kept', 'Allylate the selected RNA on the beads',
+         'RNA with selected allylated adenosine and m6A sites',
+         'The ensemble retains native and reacted sites. The adapter and primer contact are carried through.'),
+        ('cyclize_product', 'Cyclize the adducts with iodine', 'RNA with cyclized adducts',
+         'The drawn bases show the unchanged adapter and priming interval. The adduct is on the RNA insert.'),
+        ('rt_product', 'Copy the RNA into cDNA', 'cDNA and the RNA-containing preparation',
+         'Cyclized m6A sites can cause mismatches during copying. Unmodified A supplies background.'),
+        ('heat_eluate', 'Digest template RNA and recover released cDNA', 'Recovered single-stranded cDNA',
+         'RNase H precedes heat release from the beads.'),
+        ('cdna_ligate_product', 'Ligate the cDNA 3′ adapter', 'Adapter-bearing cDNA',
+         'This phosphorylated donor supplies the other random 5-base window.'),
+        ('pcr_product', 'Amplify the production aliquot', 'Selected duplex library interval',
+         'The analytical qPCR aliquot stays separate. Primer sites and index architecture remain open.'),
+    ):
+        workflow.react(title, graph.materials[key].state.rows(), name=outcome, note=note)
+    return workflow_panel(workflow, cls='long')
+
+
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from seqprimers import read_spec, read_spec_table
 
     graphs = tuple(graph_for_control(control) for control in ('input', 'FTO-', 'FTO+'))
@@ -338,37 +363,40 @@ def render_page():
     pieces = [
         head('m6A-SAC-seq — RNA chemistry to library preparation'),
         '<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1>',
-        '<p><a href="01_m6a_sac.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_m6a_sac.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a>. '
              'The selected FTO− preparation follows the accepted manuscript’s Methods '
              'and published Supplementary Table 1. Input and FTO+ are separate controls.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The study acquired 150 bases in each mate and used trimmed <strong>Read 1</strong> '
+        'to call mismatches at RNA adenosines. The two end barcodes inform deduplication. '
+        'Read 2’s role in calling, physical read-primer positions and acquired index cycles are unresolved.</p>',
+        panel(selected_graph.materials['sequencing_facility_library'].state.rows(),
+              caption='INFERRED — selected duplex interval after amplification. The full '
+                      'terminal sequences and study index remain unresolved.'),
+        '<h2>From captured RNA to the amplified library</h2>',
+        '<p>RNA enters this route after 3′ adapter ligation, primer annealing and bead '
+        'capture. The manuscript’s labeling repeat admits two readings. The complete '
+        'workflow shows six fresh rounds after the initial hour and preserves the printed '
+        'quench formula Na<sub>2</sub>S<sub>2</sub>SO<sub>3</sub>.</p>',
+        retained_route(selected_graph),
+        '<details><summary>Mate assignments, trimming and acquisition settings</summary>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'],
                       'RNA-derived sequence used for modification calling', 'include'),
             read_spec('Read 2', plan.read_lengths['Read 2'],
                       'Acquired paired mate; role in modification calling unassigned', 'undetermined'),
         ), plan.limitation),
-        panel(selected_graph.materials['pcr_template'].state.rows(),
-              caption='INFERRED — adapter-bearing cDNA entering production PCR. The printed '
-                      'stock index is an example, and the final library geometry remains open.'),
-        '<h2>Record the RNA modification in a cDNA copy</h2>',
-        info('The manuscript allows two readings of the fresh 20-minute labeling repeat. '
-             'The complete workflow shows six fresh rounds after the initial hour and retains '
-             'the printed quench formula Na2S2SO3.'),
-        workflow_panel(workflow_from_protocol_graph(
-            selected_graph, 'cyclize_product', stop_steps={'label_6_drain'}), cls='long'),
-        workflow_panel(workflow_from_protocol_graph(
-            selected_graph, 'rt_product', stop_steps={'iodine_wash'}), cls='long'),
-        '<h2>Attach the cDNA adapter and amplify the production library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            selected_graph, 'cdna_ligate_product', stop_steps={'cdna_cleanup'}), cls='long'),
-        workflow_panel(workflow_from_protocol_graph(
-            selected_graph, 'pcr_product', stop_steps={'aliquots'}), cls='long'),
+        '<p>The study reports trimming the leftmost five and rightmost eleven bases '
+        'after deduplication. These are processing intervals.</p>',
+        '</details>',
         '<details><summary>Full FTO− preparation, labeling repeats and analytical qPCR</summary>',
         info('The later author protocol’s qPCR volumes sum to 36.25 µL versus a printed 25 µL.'),
         WorkflowSection('FTO− library preparation').render(selected_graph), '</details>',
         '<details><summary>Adapter orders and conditional primer details</summary>',
+        panel(selected_graph.materials['pcr_template'].state.rows(),
+              caption='INFERRED — adapter-bearing cDNA entering production PCR. The printed '
+                      'stock index is an example, and the final library geometry remains open.'),
         '<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p>',
         '<p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',
         panel(published_adapter_inventory_scene().rows(),
