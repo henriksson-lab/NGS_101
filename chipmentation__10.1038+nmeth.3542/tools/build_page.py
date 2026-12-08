@@ -26,12 +26,14 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>In the selected K562 sample, mapped ends of tagmented fragments '
+        'locate chromatin enriched by the H3K4me1 antibody.</p>',
         sp.read_spec_table(M.READ_SPECS, "K562 H3K4me1 replicate 1, HiSeq 2000, GSM1782725."),
         f'<p><a href="{deposit.source_url}">Run {deposit.accession}</a> records one forward application read. '
-        'Supplementary Table 2 also lists paired-end H3K4me1 libraries in entries 23 and 26.</p>',
+        'Supplementary Table 2 lists this single-read preparation as ID 25 and '
+        'separate paired-end H3K4me1 runs as IDs 26 and 27.</p>',
         panel(duplex_rows(plan.library, label="representative indexed daughter", unpaired=unpaired),
               cls="long", caption=M.FINAL_CAPTION),
-        info(M.READ_SPECS_NOTE),
         '<h2>From the ChIP-selected duplex to sequencing</h2>',
         '<p>The H3K4me1 antibody selects chromatin before Tn5 tags the DNA on beads. '
         'The retained duplex passes through crosslink reversal and supernatant recovery. '
@@ -46,7 +48,10 @@ def render() -> str:
             ("amp", "main_template"),
             ("size_lower_bound", "amp"),
         )),
-        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Mapped read starts and the Tn5 offset</summary>',
+        info(M.READ_SPECS_NOTE), '</details>',
+        '<details><summary>Cited ATAC primer orders and conditional library reconstruction</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '</div>',
     ), collapse_detail_views=True)
 

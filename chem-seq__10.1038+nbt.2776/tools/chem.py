@@ -334,15 +334,19 @@ def render_page():
         head("Chem-seq — bio-JQ1 chromatin capture"),
         '<div class="wrap" data-protocol-complete="true"><h1>Chem-seq</h1>',
         AnnotationSlot.INTRO,
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1</strong> maps DNA recovered with bio-JQ1-associated '
+        'chromatin. The matched MM1.S library was sequenced single-end.</p>',
+        sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the captured genomic DNA"),
+        info('The adapter and primer assignments follow the historical Solexa reference. '
+             'The exact study oligos, loaded primer and index acquisition remain open.'),
+        '<details><summary>Read settings for the matched MM1.S run</summary>',
         sp.read_spec_table(
             [sp.read_spec("Read 1", "40 bases on average in the deposit", "Genomic DNA recovered "
                           "with bio-JQ1-associated chromatin", "include")],
             'The matched in vivo MM1.S sample was sequenced single-end on HiSeq 2000.'),
-        sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the captured genomic DNA"),
-        info('The adapter and primer assignments follow the historical Solexa reference. '
-             'The exact study oligos, loaded primer and index acquisition remain open. '
-             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR675382">Matched run SRR675382</a>'),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR675382">Matched run SRR675382</a></p>',
+        '</details>',
         '<h2>From captured chromatin to the selected library</h2>',
         '<p>Streptavidin retains the biotinylated ligand and its associated chromatin. '
         'The retained fraction yields purified DNA after elution, crosslink reversal '

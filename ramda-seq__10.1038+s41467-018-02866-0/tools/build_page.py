@@ -22,21 +22,26 @@ def render() -> str:
     return "\n".join([
         head(S.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{S.TITLE}</h1>', info(S.SOURCE),
-        '<p>The standard plate protocol makes cDNA from single-cell total RNA, '
-        'then sequences the indexed Nextera XT library on a NextSeq 500.</p>',
-        f'<p class="caveat">{S.CAVEAT}</p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1</strong> samples cDNA from single-cell total RNA. '
+        'The standard plate pool uses a single 76-cycle NextSeq read. '
+        'Nextera XT tags identify indexed libraries. Index acquisition remains unassigned.</p>',
+        sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the retained RamDA cDNA"),
+        '<p class="caveat">The library drawing shows one compatible Nextera XT '
+        'fragment. The study index members and loaded primers are unassigned.</p>',
+        '<details><summary>Read settings and archived sample</summary>',
         sp.read_spec_table(S.READ_SPECS, S.READ_SPECS_NOTE),
         sequencing_limitation(plan),
-        sp.diagram(plan.library, plan.primers, caption="Inferred Read 1 entry into the retained RamDA cDNA"),
         '<p>The first 4,096 archived spots for mouse ES sample RamDA_00h_G03 '
         'contain one 35–76-base read apiece. The sampled reads leave the inferred adapter '
         'structure unconfirmed. <a href="https://www.ebi.ac.uk/ena/browser/view/SRR5516758">'
         'SRR5516758</a></p>',
+        '</details>',
         '<h2>How the library is built</h2>',
         protocol_graph_panels(graph, collapse_precursors=True,
                               first_view=(("post_pcr_retained", "cleaned"),)),
         '<details><summary>Mouse NSR primer orders and binding diagrams</summary>',
+        f'<p class="caveat">{S.CAVEAT}</p>',
         '<p>All 408 first-strand orders match the Ozsolak mouse pool. Each second-strand '
         'order is the reverse complement of the first-strand order with the same row number. '
         'The two pictured primers illustrate a compatible copying route. The '

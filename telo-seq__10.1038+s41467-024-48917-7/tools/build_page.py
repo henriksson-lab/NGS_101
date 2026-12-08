@@ -8,13 +8,32 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import seqprimers as sp
 import teloseq as M
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import MolecularState, Workflow, panel, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import WorkflowSection, assemble_page
 
 OUT = HERE.parent / "telo-seq.html"
 protocol_graph = M.protocol_graph
+
+
+def retained_route(graph):
+    states = graph.materials
+    route = Workflow(MolecularState("Native human chromosome end",
+                                    tuple(states["genomic_dna"].state.rows())),
+                     track_graph=False)
+    route.react("Join a phase-matched telorette to the chromosome end",
+                states["telorette_ligated"].state.rows(), name="Tagged C-rich strand",
+                note="A telorette pairs with the native G-rich overhang and joins the recessed C-rich strand.")
+    route.react("Shorten the tagged fragment and dA-tail the distal cut end",
+                states["distal_tailed"].state.rows(), name="Tagged terminal fragment",
+                note="EcoRV cuts on the internal side. The added distal dA reduces concatemer ligation.")
+    route.react("Anneal the S1 splint to the telorette",
+                states["s1_annealed"].state.rows(), name="Splinted chromosome end")
+    route.react("Attach AMII at the splinted end",
+                states["loaded_library"].state.rows(), name="INFERRED — local motor-adapter contact",
+                note="The S1 sequence supports the local contact. The full historical motor assembly remains open.")
+    return workflow_panel(route, cls="long")
 
 
 def render():
@@ -24,9 +43,8 @@ def render():
     return assemble_page(graph, (
         head(M.TITLE),
         f'<div class="wrap" data-protocol-complete="true"><h1>{M.TITLE}</h1>',
-        '<p class="research-notes"><a href="01_telo-seq.html">Research notes</a></p>',
-        info(M.SOURCE),
-        '<p>Telo-seq measures native human telomeres from single DNA molecules.</p>',
+        '<p>Measure telomere length from individual human chromosome ends, with '
+        'adjacent sequence to assign reads to chromosome arms where possible.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.read_spec("Sequencing output", "variable",
@@ -35,24 +53,23 @@ def render():
         ], plan.limitation),
         panel(library.state.rows(), cls="long",
               caption="Representative telorette-tagged endpoint with the inferred S1–AMII contact."),
-        AnnotationSlot.SEQUENCING,
-        '<h2>How the chromosome end acquires nanopore motor entry</h2>',
-        '<p>The telorette attaches to the native C-rich strand. Its S1 splint presents '
-        'the inferred AMII contact. The full historical motor assembly remains open.</p>',
+        '<p>The repeat tract supplies the length measurement after read filtering. The adjacent '
+        'subtelomere supports chromosome-arm assignment. The historical AMII motor assembly remains open.</p>',
         '<p>Supplementary Table 7 labels two distinct telorettes T3 and omits the label T4. '
         'The diagram uses all six published sequences.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("telorette_ligated", "genomic_dna"),
-            ("ecorv_cut", "inactivate_t4_ligase_product"),
-            ("distal_tailed", "inactivate_ecorv_product"),
-            ("s1_annealed", "ampure_1x_eluate"),
-            ("library", "ampure_05x_eluate"),
-        )),
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph),
+        '<details><summary>Full telorette ligation, restriction, bead cleanup and flow-cell loading</summary>',
+        WorkflowSection("Complete molecular preparation"), '</details>',
+        '<details><summary>Basecalling, read filtering and telomere measurement</summary>',
+        AnnotationSlot.SEQUENCING, '</details>',
         '<details><summary>Oligo orders and the published telorette labels</summary>',
+        info(M.SOURCE),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
         f'<div class="caveat">{M.DISCREPANCY}</div><seq>',
         *oligo_rows(M.oligos()),
-        '</seq></details></div>',
+        '</seq></details>',
+        '<p class="research-notes"><a href="01_telo-seq.html">Research notes</a></p></div>',
     ), collapse_detail_views=True)
 
 

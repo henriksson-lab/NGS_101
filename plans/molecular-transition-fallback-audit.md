@@ -8441,3 +8441,20 @@ starting state, retained endpoint, source limits and disclosures checked.
 Track pages revised and pages verified as separate outcomes. Keep private
 source repairs in the restoration queue until publication gates pass.
 Use bounded batches and the existing push and CI cadence.
+
+### Checkpoint 14660 simplify early readouts on native libraries
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-sequencing-first-14660.tsv)
+records the first batch after the scMNase-seq pilot. For the reported
+Chem-seq, MARIO, RamDA-seq and scMethyl-HiC pages, keep the read assignments
+and scope of the final-library drawing above the retained route. Fold the
+cycle tables, primer calculations and evidence derivations nearby. Keep
+source discrepancies visible and state any unresolved index acquisition
+beside the physical tag it concerns.
+
+Continue the ranked review of late readouts and the named reader reports.
+For multi-output pages, state the purpose of each retained library before
+the main route. Give each independent library its own readout and workflow.
+Use original sample and run evidence for read assignment whenever possible.
+A sample's acquired cycles and the tags physically present in the library
+need separate evidence.

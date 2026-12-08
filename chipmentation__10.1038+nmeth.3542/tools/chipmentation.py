@@ -87,7 +87,7 @@ SEQ_PRIMERS=()
 FINAL_CAPTION='INFERRED — representative daughter with the common regions of the cited ATAC-seq primers and unresolved study index assignments.'
 SEQUENCING_ENDING = (
     "The selected K562 H3K4me1 replicate 1 deposit, GSM1782725 / SRR2085879, reports "
-    "a single 50-base HiSeq 2000 read. Supplementary Table 2 entries 23 and 26 "
+    "a single 50-base HiSeq 2000 read (Supplementary Table 2 ID 25). IDs 26 and 27 "
     "describe separate 100-base paired-end runs. The selected run’s index acquisition remains unassigned."
 )
 SHOW_READ_CONTENT = False
@@ -95,11 +95,12 @@ DEPOSIT = DepositedReadLayout("SRR2085879", (("Read 1", 50),),
                              "https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879")
 READ_USES = {"Read 1": "include"}
 READ_SPECS = (
-    sp.read_spec("Read 1", f"{DEPOSIT.reads[0][1]} deposited bases", "Target-selected genomic insert",
+    sp.read_spec("Read 1", f"{DEPOSIT.reads[0][1]} deposited bases",
+                 "Genomic sequence from one end of an H3K4me1 ChIP-enriched fragment",
                  READ_USES["Read 1"]),
     sp.read_spec("Index 1 (i7)", "unassigned", "Selected index acquisition unassigned", "undetermined"),
     sp.read_spec("Index 2 (i5)", "unassigned", "Selected index acquisition unassigned", "undetermined"),
-    sp.read_spec("Read 2", "—", "not acquired", "not_applicable"),
+    sp.ReadContent("Read 2", "—", "not acquired", "No — not sequenced"),
 )
 READ_SPECS_NOTE = (
     "After trimming, alignment and duplicate removal, the authors estimated the transposition "

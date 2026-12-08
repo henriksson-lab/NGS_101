@@ -495,20 +495,24 @@ def render_page() -> str:
         '<p class="research-notes"><a href="01_scmethyl-hic.html">Research notes</a></p>',
         info(f'Defining source: <a href="{SOURCE}">Li et al., <i>Nature Methods</i> (2019)</a>; '
              'original Supplementary Protocol, single-cell branch and oligo table.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>The paired genomic reads identify contacting loci and provide the bases used '
-        'to call DNA methylation. Read 1 traverses the inline six-base pool tag from the '
-        'P5L random primer. Read 2 faces the variable Adaptase tail before reaching '
-        'the genomic insert. The P5 and P7 indexing primers supply separate eight-base tags.</p>',
-        readout,
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> identify contacting loci and provide '
+        'the bases used to call DNA methylation. Read 1 passes the inline pool tag. '
+        'Read 2 passes the inferred Adaptase tail. The P5 and P7 tags identify '
+        'indexed material. Physical index acquisition remains unassigned.</p>',
         panel(duplex_rows(plan.library, label="library"), cls="long",
               caption="Representative D501, D701 and AD002 library. INFERRED — fixed "
                       "P7 stub, variable synthetic tail and copied converted junction."),
+        info('The depicted P7 stub comes from a 2022 successor guide. '
+             'The exact 2019 Swift reagent sequence and its synthetic tail remain unassigned.'),
+        '<details><summary>Read settings and Adaptase reconstruction</summary>',
+        readout,
         info(f'INFERRED — the 2022 successor manual prints the completed adapter and matching '
              f'P7L primer family. The inferred stub contains the adjacent fixed sequence '
              f'<code>{inferred_stub_extension.top}</code> and the P7L binding tract. The exact '
              f'2019 Swift reagent sequence, tail sequence and length, and assignment to wells remain open.'),
         '<p>' + html.escape(plan.limitation) + '</p>',
+        '</details>',
         '<h2>From the DpnII contact junction to the indexed library</h2>',
         '<p>Filled DpnII ends form the contact junction. In the illustrated conversion, '
         'junction cytosines become deoxyuridine. The indexed P5L primer copies the '
@@ -546,7 +550,7 @@ def render_page() -> str:
         'twelve P7L PCR members. The displayed three are representative published members, '
         'not a recorded assignment. The first random N uses the source’s synthesis notation.</p>',
         '</details>',
-        '<details><summary>Supporting molecular diagrams</summary>',
+        '<details><summary>Contact product and primer landing sites</summary>',
         '<h2>Proximity-ligation product</h2>',
         panel(contact_rows, cls="small", caption="DpnII filled contact junction; ** marks the ligation."),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),

@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chip_seq as M
 import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import HandoffSection, assemble_page
@@ -23,13 +23,15 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The original 1G analyzer acquired one 27-base genomic read '
-        'from each ChIP-enriched fragment. It maps one end of the '
-        'fragment. The historical unindexed arrangement is inferred.</p>',
+        '<p>In the HeLa STAT1 experiment, a single 27-base read maps one oriented '
+        'end of each sequenced ChIP fragment. The authors aggregated inferred '
+        'fragment coverage to locate regions enriched by the STAT1 antibody.</p>',
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               plan.read_uses, plan.acquired_roles),
-        panel(duplex_rows(plan.library, label="representative 2007 single-read library"),
-              cls="long", caption=M.FINAL_CAPTION),
+        sp.diagram(plan.library, plan.primers,
+                   'INFERRED — the legacy Read 1 site points into the genomic insert. '
+                   'The assignment of the unindexed Illumina arms to the study stocks '
+                   'remains open.'),
         info(plan.limitation),
         AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING,
         '<h2>From the immunoprecipitated fragment to the original library</h2>',
@@ -45,10 +47,18 @@ def render() -> str:
             ("adapter_ligated", "recover_tailed_dna_retained"),
             ("amplified_dna", "pcr_input_10"),
         )),
-        '<details><summary>Historical primer contacts, guide and alternate PCR</summary>',
+        '<details><summary>Computed Read 1 contact on the legacy Illumina reference</summary>',
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                    show_read_content=False),
+        '</details>',
+        '<details><summary>From mapped read starts to STAT1 enrichment peaks</summary>',
+        '<p>The authors kept uniquely mapped reads and computationally extended '
+        'them in their mapped orientation to an estimated fragment length of '
+        '174 bases. They used overlap coverage of those inferred fragments to '
+        'call enriched regions.</p>',
+        '</details>',
+        '<details><summary>Historical guide, representative PCR contact and alternate cycling</summary>',
         info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW, HandoffSection(),
         '</details></main>',
     ), collapse_detail_views=True)

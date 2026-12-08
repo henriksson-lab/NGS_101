@@ -25,17 +25,20 @@ def render() -> str:
     return assemble_page(graph, [
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
-        '<p>The ES-1 library captures RNA pairs joined by a biotinylated linker. '
-        'Read 1 starts with the reverse complement of the printed inline sample and '
-        'duplicate-removal barcode. The two mates report opposite chimera-derived ends.</p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1</strong> starts with the copied sample index and random '
+        'bases for duplicate removal, then reads one end of the RNA chimera. '
+        '<strong>Read 2</strong> reads the opposite end. The Read 2 primer site '
+        'and the read lengths remain unassigned.</p>',
         panel(duplex_rows(library, label="ES-1 library", unpaired=unpaired), caption=chem.FINAL_CAPTION),
+        '<details><summary>ES-1 inline barcode and read handling</summary>',
         sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
-        sequencing_limitation(plan),
+        '</details>',
         AnnotationSlot.SEQUENCING,
         AnnotationSlot.INTRO,
         '<h2>From the RNA–linker junction to the selected ES-1 library</h2>',
-        '<p>The linked RNA is copied from its 3′ adapter and captured by the '
+        '<p>The two RNAs are joined by a biotinylated linker. The chimera '
+        'is copied from its 3′ adapter and captured by the '
         'internal biotin. Released cDNA is circularized and reopened for the first '
         'PCR. Duplex-specific digestion removes rapidly reannealing templates. '
         'The recovered survivors feed the final PCR and size selection. Their native '
@@ -49,6 +52,7 @@ def render() -> str:
             ("selected_library", "production_pcr_template"),
         )),
         '<details><summary>Read 1 primer placement</summary>',
+        sequencing_limitation(plan),
         sp.section(library, plan.primers, required_roles=plan.acquired_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                    unplaced_reads=plan.unplaced_reads, show_read_content=False),

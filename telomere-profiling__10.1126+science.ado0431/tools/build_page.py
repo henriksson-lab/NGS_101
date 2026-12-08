@@ -5,10 +5,10 @@ HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1
 import telomere_profiling as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import MolecularState, Workflow, panel, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import WorkflowSection, assemble_page
 OUT=HERE.parent/"telomere-profiling.html"
 protocol_graph=M.protocol_graph
 
@@ -24,15 +24,34 @@ CAVEAT=("Provenance: reaction conditions and oligos follow the published Science
         "Methods specify ClaI, PvuI and SQK-LSK110. Fig. S5 additionally compares AsiSI/PvuI and BamHI/EcoRI "
         "digests to show that fragment length does not affect telomere length; those branches are not drawn.")
 
+def retained_route(graph):
+    states = graph.materials
+    route = Workflow(MolecularState("Native human chromosome end",
+                                    tuple(states["genomic_dna"].state.rows())),
+                     track_graph=False)
+    route.react("Shorten the genomic DNA and tag the native chromosome end",
+                states["telotagged"].state.rows(), name="Telomere with terminal barcode and biotin",
+                note="The published Methods place the internal ClaI cut before TeloTag ligation.")
+    route.react("Capture tagged telomere molecules on streptavidin",
+                states["captured"].state.rows(), name="Bead-bound, barcoded telomere DNA")
+    route.react("Release the captured telomere with PvuI",
+                states["released"].state.rows(), name="Released telomere retaining its barcode",
+                note="The PvuI cut leaves the biotin-bearing remnant on the beads.")
+    route.react("Prepare the released ends and attach the sequencing adapter",
+                states["loaded_library"].state.rows(), name="Recovered telomere sequencing library",
+                note="The reference supports a conditional local dA/dT contact. "
+                     "The exact occupied motor-bearing end remains unassigned.")
+    return workflow_panel(route, cls="long")
+
+
 def render():
     graph = protocol_graph()
     library = graph.materials["loaded_library"]
     return assemble_page(graph, (
         head(M.TITLE),
         f'<div class="wrap" data-protocol-complete="true"><h1>{M.TITLE}</h1>',
-        '<p class="research-notes"><a href="01_telomere-profiling.html">Research notes</a></p>',
-        info(M.SOURCE),
-        '<p>Native human chromosome ends are enriched and sequenced as telomere-bearing DNA.</p>',
+        '<p>Measure human telomere length by sequencing chromosome ends enriched with a '
+        'biotinylated sample tag.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.read_spec("Sequencing output", "variable",
@@ -42,27 +61,24 @@ def render():
            "for the 24-base TeloTag barcode near a read end. The occupied motor-bearing "
            "strand and first translocated bases remain open."),
         panel(library.state.rows(), caption="Representative released NB50-tagged human telomere with unresolved motor entry"),
+        '<p>Length is measured between the subtelomere boundary and the TeloTag. A terminal '
+        '24-base tag match identifies the sample. Adjacent subtelomeric sequence supports '
+        'chromosome-end assignment when the alignment is informative.</p>',
         AnnotationSlot.SEQUENCING,
-        '<h2>How native telomeres acquire a recoverable tag</h2>',
-        '<p>After ClaI shortens the genomic DNA, TeloTag ligation adds a barcode and biotin. '
-        'Streptavidin captures the tagged molecule. PvuI releases the telomere with its '
-        'barcode for nanopore adapter attachment.</p>',
         '<p>The Results summary gives a different order for tagging and digestion. '
         'The diagram follows the Supplementary Methods and places ClaI first. The '
         'printed TeloTag concentrations and table reference also differ.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("telotagged", "digested"),
-            ("captured", "measured_tagged_dna"),
-            ("released", "captured"),
-            ("ont_end_prepared", "released_telomere_stock"),
-            ("library", "ont_ligation_ready"),
-        )),
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph),
+        '<details><summary>Full restriction, TeloTag capture, released fractions and flow-cell loading</summary>',
+        WorkflowSection("Complete molecular preparation"), '</details>',
         '<details><summary>Oligo orders, published discrepancies and conditional motor contacts</summary>',
+        info(M.SOURCE),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
         f'<div class="caveat">{CAVEAT}</div><seq>',
         *oligo_rows(M.oligos()),
         '</seq></details>',
-        '</div>',
+        '<p class="research-notes"><a href="01_telomere-profiling.html">Research notes</a></p></div>',
     ), collapse_detail_views=True)
 
 

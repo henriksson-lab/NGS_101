@@ -186,8 +186,9 @@ reference have separate evidence scopes.
 
 The SRR2085879 run XML specifies a 50-base spot containing one forward
 application read beginning at base 1. This agrees with the single-read
-Supplementary Table 2 entry 24 for K562 H3K4me1 replicate 1. The table
-also lists paired-end H3K4me1 entries 23 and 26. The selected run's
+Supplementary Table 2 ID 25 for K562 H3K4me1 replicate 1. The table also
+lists paired-end H3K4me1 runs as IDs 26 and 27. ID 27 has the internal
+label ChIP-Tagmentation. The selected run's
 index acquisition, native adapters and nick-translation register
 remain open.
 [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879)
