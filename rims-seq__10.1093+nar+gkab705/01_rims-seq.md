@@ -82,3 +82,16 @@ control libraries. The methods and experiment summaries support paired reads
 for the selected treatment. The precise cycle mask, sample-index cycles and
 occupied primers remain open. No reads were sampled.
 [NCBI SRA sample experiment list](https://www.ncbi.nlm.nih.gov/sra?term=SAMN02604091)
+
+## Deposited native K-12 runs
+
+The native MG1655 3-hour sample and replicate, SRX10301008 and SRX10301015,
+resolve to SRR13921556 and SRR13921549. Official RunInfo records 8,134,650
+and 7,404,375 paired NovaSeq 6000 spots, respectively. Each averages
+200 deposited bases per spot. The archive totals leave mate-specific
+lengths, instrument cycle masks and index cycles open. The visible
+molecular route follows adapter ligation, opening and limited genomic
+deamination into PCR. No reads were sampled.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)
+[Official SRX10301008 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10301008)
+[Official SRX10301015 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10301015)

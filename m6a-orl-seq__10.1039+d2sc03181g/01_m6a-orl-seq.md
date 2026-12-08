@@ -136,3 +136,10 @@ SRR16301592, averaging 300 bases per spot, consistent with the reported
 ### Checkpoint 13380
 
 The paper-linked analysis repository's README and top-level inventory describe trimming, mapping, peak calling and stop-site analysis. The linked mapping script could not be retrieved. The inventory supplies no study-specific primer set or selected index assignment. The private page now places the reported paired 150-base library readout before the selected cDNA route and gives the isolated qPCR aliquot and conditional PCR contacts their own disclosures. [Author repository](https://github.com/sqhan-whu/m6A-ORL-Seq) · [Published ESI](https://www.rsc.org/suppdata/d2/sc/d2sc03181g/d2sc03181g2.pdf)
+
+
+## Mate-specific fragment-barcode processing
+
+The study links an author mapping script. At revision `d436a357`, it runs paired adapter and quality trimming, then FASTUniq, then removes ten bases at the 3′ end of Read 1 and ten at the 5′ end of Read 2. That convention supports the library’s printed N10 fragment barcode and differs from the article’s random-hexamer wording. The readout states the trim positions in processed mates. It leaves the original acquisition register, study PCR primer pack and index open.
+
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9600483/) · [Author mapping script](https://raw.githubusercontent.com/sqhan-whu/m6A-ORL-Seq/d436a35762090dd4c2e3487ddd47193afaa352fb/1_m6AMapping.py)

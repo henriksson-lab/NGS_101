@@ -79,12 +79,17 @@ def protocol_graph():
          'desalt_condition', 'desalt', 'minelute_condition', 'minelute'),
         'Associated PMC3646335 Methods, mESC labeling, affinity enrichment and DTT release. '
         'Delegated bead wash details and manufacturer revisions remain open.')
-    genomic_insert = Segment('Labeled genomic duplex', 'X' * 24, placeholder=True,
-                             note='Variable genomic sequence and length; label position unassigned')
-    blunt = Scene()
-    blunt.strand('top', [genomic_insert], mod5='P')
-    blunt.anneal('bottom', [replace(genomic_insert, name='Complementary genomic strand')],
-                  to='top', pair=('Complementary genomic strand', genomic_insert.name), mod5='P')
+    genomic_parts = (
+        Segment('Unassigned upstream insert', 'X' * 8, placeholder=True),
+        Segment('Reported mm9 chr1 context upstream of the called cytosine', 'AAAA'),
+        Segment('Reported 5hmC site at mm9 chr1:13,194,033 (−)', 'C',
+                note='Supplementary Table 2 reports the native 5hmC site. The selected '
+                     'library retains the cytosine’s covalent thiol-label remnant.'),
+        Segment('Reported mm9 chr1 context downstream of the called cytosine', 'GCCC'),
+        Segment('Unassigned downstream insert', 'X' * 8, placeholder=True),
+    )
+    blunt = Scene.duplex(genomic_parts, label='Representative labeled mESC insert', mod5='P')
+    blunt.strands['top'].mod5 = 'P'
     polish = g.input('end_polishing_enzyme', 'Travers genomic end-polishing preparation',
                      K.CATALYST)
     x = op(g, 'polish', x, 'Polish fragment ends and phosphorylate the 5′ ends',
@@ -97,7 +102,7 @@ def protocol_graph():
     x = op(g, 'tail', x, 'Add a single 3′ dA at each fragment end', S.TAILING,
            reagent='Historical A-tailing conditions',
            product='Representative dA-tailed genomic fragments with retained label',
-           state=dA_tailed_scene(repair_and_dA_tail(Construct([genomic_insert]))),
+           state=dA_tailed_scene(repair_and_dA_tail(Construct(genomic_parts))),
            extra_inputs=((catalyst, R.CATALYST), (dATP, R.STRUCTURAL)))
     adapter_tip = Scene()
     adapter_tip.strand('conditional genomic hairpin end', [
@@ -182,12 +187,20 @@ def render_page():
     return '\n'.join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_hmc_smrt.html">Research notes</a></p>',
-        info('Private preview of the genomic preparation. INFERRED — the local adaptor contact '
-             'is derived from the cited A-tailing workflow. The closed path shows the topology '
-             'of one selected library molecule through the conditional loading steps. '
-             'Supplementary Table 3 prints hairpins for synthetic SMRTbell controls. '
-             'The genomic preparation’s exact hairpins and primer docking remain open.'),
+        '<h2>Sequencing readout</h2>',
+        info('PacBio RS records the sequence and the timing between incorporations in one polymerase '
+             'read. Repeated passes give forward and reverse insert subreads. Interval timing '
+             'on the strand carrying the chemical label supports the 5hmC call. Supplementary '
+             'Table 2 reports AAAACGCCC around the selected mm9 chr1 call at 13,194,033 (−).'),
+        '<h2>Prepare the enriched native insert and close the SMRTbell</h2>',
+        info('The exemplar uses the reported native insert context. The inferred dA/dT contact '
+             'comes from the cited genomic A-tailing workflow. Full hairpins and primer docking '
+             'remain open.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'smrtbell_product', stop_steps={'minelute'})),
+        '<details><summary>Full enrichment, hairpin ligation and loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_smrtbell')),
+        '</details>',
         '</main></body></html>',
     ))
 

@@ -18,7 +18,7 @@ def oligo(seq,mod5='P'):
     s=Scene();s.strand('oligo',[Segment('source_whole',seq)],mod5=mod5);return s
 def tte_adapter():
     s=Scene();s.strand('A',[Segment('A',A)],mod5='P');s.anneal('B',[Segment('B',B)],to='A',pair=('B','A'),mod5='P');return s
-def bridge(*, ligated_rna=None, show_reverse=True):
+def bridge(*, ligated_rna=None, copied_rna=None):
     forward = [
         Segment('forward_overhang', F[:1]),
         Segment('forward_stem', F[1:], note='Internal biotin-dT at strand position 10'),
@@ -30,10 +30,17 @@ def bridge(*, ligated_rna=None, show_reverse=True):
         scene.strand('forward', [ligated_rna, *forward],
                      label='Representative RNA joined to the DNA bridge')
         scene.junction('forward', ligated_rna.name, forward[0].name, 'RNA 3′ → bridge 5′')
-    if show_reverse:
-        scene.anneal('reverse', [Segment('reverse_stem', RBR,
-                                        note='Internal biotin-dT at strand position 7')],
-                     to='forward', pair=('reverse_stem', 'forward_stem'), mod5='P')
+    reverse = [Segment('reverse_stem', RBR, note='Internal biotin-dT at strand position 7')]
+    unpaired = ()
+    if copied_rna is not None:
+        copied_overhang = Segment('Copied forward overhang', revcomp(F[:1]), inferred=True)
+        reverse.extend((copied_overhang, copied_rna))
+        unpaired = (copied_rna.name,)
+    scene.anneal('reverse', reverse, to='forward', pair=('reverse_stem', 'forward_stem'),
+                 unpaired=unpaired, mod5='P')
+    if copied_rna is not None:
+        scene.junction('reverse', 'reverse_stem', copied_overhang.name, 'Extension from the bridge primer')
+        scene.note('reverse', 'The illustrated cDNA is continuous with the primer. The RNA-copied length is unassigned.')
     return scene
 
 
@@ -106,10 +113,8 @@ def protocol_graph():
             ' with no physical separation', S.GENERIC, ((x, R.TEMPLATE),), (t, p),
             changes_molecule=False)
     x = t
-    retained_bridge = bridge(ligated_rna=role('RNA fragment', inferred=True), show_reverse=False)
-    retained_bridge.strand('bridge-primed cDNA', (
-        role('cDNA extension from the co-retained bridge primer; extent and register open', inferred=True),
-    ), label='Separate view of the candidate cDNA contribution')
+    retained_bridge = bridge(ligated_rna=role('RNA fragment', inferred=True),
+                             copied_rna=role('cDNA extension, length unassigned', inferred=True))
     op('rt', 'Reverse-transcribe the RNA joined to the bridge', S.REVERSE_TRANSCRIPTION,
        ((p, R.STRUCTURAL), inp('mmlv', 'Source MMLV RNase H−'),
         nt('rt_nt', 'Source 0.5 mM dNTP mixture; per-base or total convention unassigned')),
@@ -120,8 +125,9 @@ def protocol_graph():
         cond('dna_lig_buffer', 'Source ATP/Triton/BSA ligation buffer')),
        AdapterLigationGeometry.unavailable(
            'The washed nuclei retain the RNA with its covalently attached forward bridge. '
-           'The candidate cDNA is a separate view of co-carried material with unknown extent. '
-           'Pairing, other participating ends and the proximity seals remain unresolved.', x.state))
+           'The cDNA extension remains on the reverse bridge strand in this regional view. '
+           'Other participating ends and proximity seals remain unresolved.', x.state),
+       state=retained_bridge)
     op('reverse_crosslink','SourceproteinaseK/SDS65C3h800rpm',S.DEPROTEINIZATION,(inp('pk','SourceproteinaseK'),cond('pk_buffer','SourceTris/SDS/NaCl/EDTA')))
     clean('organic','SourceequivalentphenolchloroformIAA/MaxTractcollectupperaqueousfraction')
     op('carrier_add','SourceSIstep22add2ulGlycoBluecarrierbeforeprecipitation',S.GENERIC,(inp('glycoblue','Source2ulGlycoBluemolecularcarrier;concentrationandquantitativecarryoverunassigned',K.MOLECULAR,R.STRUCTURAL),),product='SourceaqueousDNA/RNApreparationplusGlycoBluecarrier;recovery/carryoverunassigned')
@@ -217,7 +223,7 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={'Read 1': 'Analyze jointly with its mate to identify and map contact reporter ends.',
                    'Read 2': 'Analyze jointly with its mate to identify and map contact reporter ends.'},
-        limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
+        limitation='The paper reports paired 150-base reads on HiSeq X Ten. Complete indexed ends, loaded primer sites and native genomic junctions remain open. The mapped pairs represent proximity contacts.'))
     g.declare_reviewed_scope(
         ('bridge_f_precursor', 'adenylate', 'bridge_r', 'rna_lig_buffer', 'rnl2', 'rna_ligate',
          'rna_lig_wash_condition', 'rna_lig_wash', 'rt_components', 'mmlv', 'rt_nt', 'rt',
@@ -232,12 +238,40 @@ def protocol_graph():
         'line 189 and detailed supplement. The dNTP discrepancy remains explicit and '
         'whole molecular topology is not established by this scope.',
     )
+    g.declare_reviewed_scope((
+        'ab_split', 'adapter_a', 'adapter_b', 'anneal_ab', 'anneal_buffer', 'coupling_buffer',
+        'load_tte', 'tte_split', 'unloaded_pg', 'adenylation_atp', 'adenylation_buffer', 'mth',
+        'anneal_bridge', 'bridge_anneal', 'bridge_clean', 'bridge_column',
+    ), 'Published TaDRIM-seq Supplementary Note 1, targeted adapter and bridge stock preparation')
+    g.declare_reviewed_scope((
+        'cells', 'fix', 'formaldehyde', 'fix_quench', 'glycine', 'fix_wash', 'fix_wash_condition',
+        'nuclei', 'lysis_buffer', 'nuclei_wash', 'nuclei_wash_condition', 'antibody', 'ctcf',
+        'antibody_buffer', 'antibody_wash', 'antibody_wash_condition', 'target_bind', 'target_wash',
+        'target_wash_condition', 'tag_components', 'tag', 'tag_buffer', 'tag_stop', 'edta',
+        'tag_wash', 'tag_wash_condition', 'sds', 'sds_buffer', 'sds_quench', 'triton',
+        'rnase_prepare', 'rnase_prepare_condition', 'rnase', 'rnase_if', 'rnase_pellet',
+        'rnase_pellet_condition', 'pnk', 'pnk_enzyme', 'pnk_atp', 'pnk_wash', 'pnk_wash_condition',
+    ), 'Published TaDRIM-seq Methods lines 171 and 181–185 and Supplementary Note 1, selected K562/CTCF route')
+    g.declare_reviewed_scope((
+        'reverse_crosslink', 'pk', 'pk_buffer', 'organic', 'organic_condition', 'carrier_add',
+        'glycoblue', 'precipitate', 'precipitate_condition', 'gap_clean', 'gap_clean_condition',
+        'second_clean', 'second_clean_condition', 'library_aliquot',
+    ), 'Published TaDRIM-seq Methods lines 187–191 and Supplementary Note 1, recovery and allocation')
+    g.declare_reviewed_scope((
+        'trueprep_stock', 'trueprep_stock_components', 'trueprep', 'trueprep_cleanup_beads',
+        'clean_trueprep', 'm280', 'capture', 'td501_index_pair', 'index_primer_components',
+        'td501_ppm', 'ppm_components', 'pcr', 'pcr_preparation', 'size_select', 'size_select_condition',
+    ), 'Published TaDRIM-seq Methods line 191 and Supplementary Note 1, with conditional Vazyme TD501 manual v6.2 components')
     g.add_source_item(SourceItem('pending','SourceSIgapfill8ul10mMdNTP/100ulversusmain1mMlabelpreserved;completehistoricalkits/sealedchimeras/readlandingunassembled.','Twopublishedoriginals,noconfirmedabsence.'));return g
 
 def render_page():
     from page import head, info
+    from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    bridge_workflow = workflow_from_protocol_graph(graph, 'proximal_ligate_product',
+                                                  stop_steps={'pnk_wash'})
     title = 'TaDRIM-seq'
     return '\n'.join((
         head(title),
@@ -246,7 +280,18 @@ def render_page():
         info('Private preview of the selected mammalian preparation. The inferred local '
              'RNA–bridge junction illustrates a representative retained template. Complete '
              'proximity ligation and indexing geometry remain open.'),
+        '<h2>Sequencing readout</h2>',
+        unresolved_read_content_table(None, plan.limitation, plan.read_lengths,
+                                      plan.acquired_roles, declared_only=True,
+                                      read_uses=plan.read_uses),
+        info('The authors recognize different linker signatures for RNA–DNA and RNA–RNA '
+             'contact reporters. Bridge flanks supply mapping intervals after splitting. '
+             'Both mates contribute, and no fixed mate-to-molecule assignment is assumed.'),
+        '<h2>From RNA attachment to the contact reporter precursor</h2>',
+        workflow_panel(bridge_workflow),
+        '<details><summary>Full nuclear preparation, enrichment and sequencing handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         '</main>',
     ))
 
@@ -261,6 +306,9 @@ def selftest():
     c('RTprimercomesfromexistingbridge',g.producer_of('retained_bridge_primer').id,'rt_components')
     c('RT receives the retained covalent RNA–bridge view',
       g.materials['rt_template'].state is g.materials['rna_ligate_product'].state, True)
+    copied_strand = g.materials['rt_product'].state.strands['reverse']
+    c('The bridge primer extends across the forward overhang on the same strand',
+      tuple(part.top for part in copied_strand.segs[:2]), (RBR, revcomp(F[:1])))
     c('RNAacceptorclassdefaults inferred',rna_geometry().strands['rna'].segs[0].inferred,True)
     c('CapturebeforePCR',g.steps['pcr'].inputs[0].material,'biotin_bound')
     c("Library-stage tagmentation takes the study’s selected 200 ng aliquot",

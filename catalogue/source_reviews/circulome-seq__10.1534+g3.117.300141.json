@@ -69,9 +69,15 @@
       "role": "linked_material",
       "locator": "Caruccio 2011 doi:10.1007/978-1-61779-089-8_17, published chapter in USPTO exhibit 1008",
       "original": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1556755/download-documents?artifactId=q_Uu4zmRKpy__AGDCPIpktGqD6igHG2YvA4PwoOF0mxOoYReN5y9E4A",
-      "availability": "unread",
-      "relevance": "relevant",
-      "reason": "Original PDF validated and cached. Review of the Nextera versus XT procedural scope is deferred to the next pass.",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The article cites this work for the general Tn5 library method. Caruccio specifies the earlier Illumina GAII Nextera workflow, while the study names XT and modifies its low-input route. Neither the earlier cleanup nor its four-primer PCR can establish the study handoff.",
+      "pass_1": {
+        "reviewer": "checkpoint-13780-root",
+        "date": "2026-12-08",
+        "locations": "Published chapter pp. 249–252, §3.2 and Figure 4, cached and identified in USPTO exhibit 1008",
+        "finding": "The earlier GAII procedure recovers tagged fragments by a column and supplies four PCR oligos. Its library architecture provides a technology precedent while the selected study uses Nextera XT."
+      },
       "discovered_from": "original_1"
     },
     {
@@ -171,6 +177,30 @@
       ],
       "oligo_scraper": "Re-ran the defining bundle scraper. Its empty output establishes no absence.",
       "verification": "15 native checks, direct private build and measured readout before three visible reactions. Visible sequence and pairing passed. Two named source obligations remain."
+    },
+    {
+      "round": "checkpoint-13780",
+      "reviewer": "checkpoint-13780-root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native nematode one-insertion class, cited Nextera precedent and historical XT procedure",
+      "locations": "Shoura Figure 1A–B and published Methods, ExoV treatment, Library preparation and Bioinformatic analysis; Caruccio §3.2 and Figure 4, pp. 249–252; Illumina 15031942 Rev. C, Neutralize NTA and PCR Amplification.",
+      "findings": "The Caruccio citation explains the general tagging mechanism. Its GAII column recovery and four-primer PCR remain outside the selected XT chemistry. The historical XT guide describes the stop buffer and dual-index roles; the study-specific scaled handling remains unresolved. The ExoV reference is enzyme attribution at Figure 1A; commercial digest and heat are described locally. The compact view starts from one representative duplex circle. The other physical tagmentation outcomes remain separately tracked.",
+      "deferred": [
+        "Exact historical loaded stock and native occupied primer contacts, ExoV-to-library transfer, and ENCODE tagmentation branch and cycles.",
+        "Exact post-acquisition trimming and assignment of reciprocal prefixes to mapped endogenous circles remain open."
+      ],
+      "oligo_scraper": "Re-ran the source bundle scraper after the original chapter was added. Checked chemical steps in the source text.",
+      "read_subset": {
+        "files": [
+          "ENCFF399GKD",
+          "ENCFF393LJC"
+        ],
+        "scope": "First 4,096 matched pairs read from a 1 MiB range prefix of each deposited object; matched identifiers and verified sequence and quality lengths. Subsets retained externally.",
+        "method": "Count lengths. Search the exact 19-base reverse-complement mosaic end and first 25 bases of each opposite-primer read-through motif in both mates. Compare nine-base read starts after reverse complementation. No alignment.",
+        "result": "35–76 bases in both mates despite archive 76-base metadata. Zero exact motif hits. 149 synchronized pairs have reciprocal nine-base prefixes."
+      },
+      "verification": "16 native checks, direct private build, early readout and visible sequence, zero pairing, archived both paired sources and bounded read subset."
     }
   ]
 }

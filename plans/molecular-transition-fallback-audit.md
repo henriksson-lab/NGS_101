@@ -7676,3 +7676,19 @@ Nextera XT route before drawing further conclusions from the archive.
 Treat the ExoV-to-library transfer and the historical kit stocks as
 separate source questions. A comparator can support a local contact
 while the study's ordered stocks remain unassigned.
+
+### Checkpoint 13780 verify whether archived lengths describe the deposited reads
+
+The recovered Caruccio chapter provides a general Nextera precedent. Its
+GAII column recovery and four-primer PCR belong to that kit generation.
+Keep the historical XT neutralization comparison folded and retain the
+other tagmentation outcomes separately from the native circle shown.
+The matched WTexo FASTQ prefix has variable lengths despite the archive's
+76-base file label. Record the observed range and scope next to the read
+assignments. A bounded motif search can leave the study stock open.
+
+Use the [source ledger](../catalogue/curation_rounds/2026-12-08-source-13780.tsv)
+to continue from the named original or unresolved transition. Check
+author-supplied processing scripts when prose and oligo tables disagree.
+Keep processing offsets, physical oligo lengths and archive lengths
+distinct in the molecular model and readout.

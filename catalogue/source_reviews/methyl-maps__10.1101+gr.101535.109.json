@@ -104,6 +104,19 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Publisher supplement URL returned an inaccessible page in browser retrieval."
+    },
+    {
+      "id": "solid_2008_mate_pair_application_note",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/Application-Notes/cms_057555.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13780_source_reader",
+        "date": "2026-12-08",
+        "locations": "Applied Biosystems publication 139AP06-01, January 2008, pp. 1–2 and Figures 1 and 2.",
+        "finding": "Corroborates organization of the two genomic tags and external linker attachment after end repair. Compared with 2010 local steps; no actual study sequencing primer assignment."
+      }
     }
   ],
   "linked_information": {
@@ -239,6 +252,20 @@
       "deferred": [
         "Applicable SOLiD System 2 detailed User Guide and exact original study adaptor/primer orders."
       ]
+    },
+    {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human RE-compartment library, EcoP15I mate-pair release and repair.",
+      "locations": "Published Methods ll. 1333–1342; Applied Biosystems SOLiD System Mate-Paired Libraries application note 139AP06-01 (January 2008) Figures 1 and 2; SOLiD 3 Plus guide 4442697A §3, Figures 7–9 and 2×25 workflow.",
+      "findings": "Track the EcoP15I-released mate pair and its named T30B adaptor before the source Klenow repair and external linker ligation. Use paired internal duplex geometry and leave pre-repair cuts open. The 2008 vendor sequence of repair then external linker attachment corroborates the local 2010 order. The later 3 Plus guide moves capture earlier, reinforcing the need to keep its comparator stocks conditional.",
+      "deferred": [
+        "Exact historical SOLiD revision, ordered T30B, P1/P2 and bead preparation stocks, and occupied original native sequencing contacts remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Four native tests, direct build, scoped notes and source review pass. Sole solid_protocol hold and visible sequence present, zero pairing."
     }
   ],
   "pending_linked_targets": [

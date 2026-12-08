@@ -36,17 +36,19 @@ def render_page():
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>',
              '<p>Repeated PacBio passes produce a consensus for each sequenced amplicon. '
-             'The analysis uses the conversion pattern to assign the strand and map exposed DNA.</p>',
+             'C-to-T changes in the reference-oriented copy mark exposed cytosines in the '
+             'original displaced DNA. The analysis uses the pattern to assign the strand.</p>',
              PlanLimitationSection('rsii_library').render(g),
              info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>FUS primer reference</h2>', *oligos()])
     parts.extend(('<h2>From the converted DNA to the sequenced amplicon</h2>',
                   workflow_panel(workflow_from_protocol_graph(
                       g, 'rsii_library', stop_steps={'bisulfite'})),
-                  '<details><summary>Full extraction and library preparation</summary>',
-                  workflow_panel(workflow_from_protocol_graph(g, 'rsii_library')),
-                  '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'))
+                  '<details><summary>Genomic DNA extraction and selective conversion</summary>',
+                  workflow_panel(workflow_from_protocol_graph(g, 'bisulfite_product')),
+                  '</details>', '<details><summary>FUS primer reference from the preprint</summary>',
+                  *oligos(), '</details>',
+                  '<details><summary>Conditional closed SMRTbell template</summary>',
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'))
     return '\n'.join(parts)
 
 def selftest():
@@ -255,12 +257,25 @@ def graph_for_branch(direct=False,enriched=False):
                 statement='The same-authors comparator adapts the explicitly named historical '
                           'PacBio revision and describes blunt ligation. Study-specific adapter '
                           'bases, junction occupancy and amounts remain open.'), source=comparator)
-    nuclease = g.input('pacbio_postligation_nuclease', 'Post-ligation nuclease treatment represented by the comparator',
-                       K.CATALYST, inferred=True, source=comparator)
+    ligase_heat = g.input('pacbio_ligase_heat', 'Ligase inactivation before nuclease treatment',
+                           K.CONDITION, inferred=True, source=comparator)
+    inactivated = g.product('pacbio_inactivated_ligation', 'Ligation products after ligase inactivation',
+                             K.MOLECULAR, state=ligation.state, inferred=True, source=comparator)
+    g.react('pacbio_inactivate_ligase', 'INFERRED — inactivate ligase before treating unclosed DNA',
+            S.THERMAL_TREATMENT, ((ligation,R.TEMPLATE),(ligase_heat,R.CONDITION)),
+            (inactivated,), source=comparator)
+    exonuclease_iii = g.input('pacbio_exo_iii', 'Reference Exonuclease III',
+                              K.CATALYST, inferred=True, source=comparator)
+    exonuclease_vii = g.input('pacbio_exo_vii', 'Reference Exonuclease VII',
+                               K.CATALYST, inferred=True, source=comparator)
     treated = g.product('pacbio_nuclease_treated', 'Nuclease-treated ligation mixture',
                         K.MOLECULAR, state=ligation.state, inferred=True, source=comparator)
     g.react('pacbio_digest_open', 'INFERRED — treat remaining unclosed molecules before bead recovery',
-            S.DIGESTION, ((ligation,R.TEMPLATE),(nuclease,R.CATALYST)), (treated,), source=comparator)
+            S.DIGESTION, ((inactivated,R.TEMPLATE),(exonuclease_iii,R.CATALYST),
+                          (exonuclease_vii,R.CATALYST)), (treated,), source=comparator)
+    g.declare_reviewed_scope((ligase_heat.id, 'pacbio_inactivate_ligase', exonuclease_iii.id,
+                              exonuclease_vii.id, 'pacbio_digest_open'),
+                             comparator + ', steps 12–15; native stocks unresolved.')
     selected_insert = Construct(recovered.state.scene().strands['daughter'].segs,
                                 name='Selected end-repaired amplicon interval')
     closed_reference = Dumbbell(
@@ -326,6 +341,54 @@ def graph_for_branch(direct=False,enriched=False):
     ))
     g.declare_reviewed_scope(('library_qc', assessed.id),
                              'PMC7669280 Methods, SMRTbell library construction, line 148')
+    g.declare_reviewed_scope(
+        ('cells', 'bisulfite_reagent', 'bisulfite', 'desulfonate_reagent', 'desulfonate',
+         'bisulfite_recovery_condition', 'bisulfite_recovery_step'),
+        'PMC7669280 Methods lines 126 and 138–140. The two conversion variants '
+        'are specified separately and detailed kit revisions remain open.',
+    )
+    if direct:
+        g.declare_reviewed_scope(
+            ('pellet_condition', 'pellet_step', 'direct_lysis_reagent', 'direct_lysis',
+             'direct_proteolysis_reagent', 'direct_proteolysis'),
+            'PMC7669280 Methods line 140, D5020 Procedure B with local changes.',
+        )
+    else:
+        g.declare_reviewed_scope(
+            ('drip_lysis', 'drip_proteinase_k', 'dna_extraction', 'drip_aqueous_condition',
+             'drip_aqueous_step', 'drip_precipitate_condition', 'drip_precipitate_step',
+             'drip_recovered_condition', 'drip_recovered_step', 'restriction_reagent',
+             'restriction', 'restriction_cleanup_condition', 'restriction_cleanup_step'),
+            'PMC7669280 Methods line 130 and cited Sanz and Chédin 2019 steps 3–9; '
+            'the local protease incubation is shortened. The native restriction orders remain open.',
+        )
+        if enriched:
+            g.declare_reviewed_scope(('s96', 's96_enrich'),
+                                     'PMC7669280 Methods line 130, optional S9.6 capture.')
+        else:
+            g.declare_reviewed_scope(
+                ('control_plasmid', 'control_linearization', 'control_denaturation_condition',
+                 'control_denaturation', 'control_spike'),
+                'PMC7669280 Methods line 138, denatured linear plasmid control. '
+                'Exact control identity, production details and fate remain open.',
+            )
+    g.declare_reviewed_scope(
+        ('forward', 'reverse', 'phusion_u', 'locus_pcr_buffer', 'locus_pcr_dntps',
+         'locus_pcr_water', 'locus_pcr_program', 'pcr', 'pcr_cleanup_condition',
+         'pcr_cleanup_step'),
+        'PMC7669280 Methods line 144 establishes PCR stock roles and recovery. '
+        'The published locus-specific oligo orders remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('other_amplicons', 'pool', 'concentrate_condition', 'concentrate_step',
+         'pacbio_final_beads', 'pacbio_cleanup'),
+        'PMC7669280 Methods line 148, pooled amplicons and modified bead recovery.',
+    )
+    g.declare_reviewed_scope(
+        ('pacbio_end_prep', 'polish_pacbio_ends', 'pacbio_end_cleanup_condition',
+         'pacbio_end_cleanup_step', 'pacbio_hairpins', 'pacbio_ligase', 'smrtbell_boundary'),
+        comparator + ', steps 7–12 and local differences in PMC7669280 Methods line 148.',
+    )
     g.add_source_item(SourceItem(
         'gated_si', 'Published locus primer orders in Table S2 and original supporting files',
         'The associated manuscript Results, Fig. 1 and Methods line 144 identify the human FUS '

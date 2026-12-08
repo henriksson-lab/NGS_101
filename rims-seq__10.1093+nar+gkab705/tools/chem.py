@@ -195,8 +195,9 @@ def protocol_graph():
       'library_pcr', 'post_pcr_condition', 'post_pcr'),
      'Published PMC8565308 Methods, native RIMS-seq preparation. The E7645 version 6.1 '
      'reference supports the named functional classes. Native ordered oligos remain open.')
- return finish(g, x, 'The native K-12 3-hour experiments SRX10301008 and SRX10301015 list '
-               'NovaSeq 6000. The archive summaries leave the precise cycle mask and index '
+ return finish(g, x, 'Native K-12 runs SRR13921556 and SRR13921549 each report paired '
+               'NovaSeq 6000 data with 200 mean deposited bases per spot. The archive '
+               'summaries leave individual mate lengths, the precise cycle mask and index '
                'reads open. The analysis compares C-to-T calls in Read 1 against Read 2; '
                'the reverse complement of a Read 1 C-to-T event is G-to-A.')
 
@@ -223,9 +224,9 @@ def render_page():
                           plan.read_uses['Read 1']),
              sp.read_spec('Read 2', None, 'Opposite genomic end used for the C-to-T background',
                           plan.read_uses['Read 2'])), plan.limitation),
-        '<h2>Prepare the selected DNA for sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'adapter_ligation_product',
-                                                    stop_steps={'sonication'})),
+        '<h2>Attach and open the adapter, deaminate genomic DNA and copy the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product',
+                                                    stop_steps={'historical_preligation'})),
         '<details><summary>Full selected preparation and separate TapeStation assay</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),

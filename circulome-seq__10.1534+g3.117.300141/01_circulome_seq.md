@@ -82,3 +82,32 @@ cycles, index assignments and native primer contacts remain open. No
 reads were sampled.
 [Read 1 record](https://www.encodeproject.org/files/ENCFF399GKD/) ·
 [Read 2 record](https://www.encodeproject.org/files/ENCFF393LJC/)
+
+## The cited Nextera predecessor and the selected XT route
+
+Caruccio’s published chapter §3.2, pp. 249–252, uses the earlier
+GAII-compatible Nextera procedure with column recovery after tagmentation
+and four PCR oligos. The period Nextera XT guide describes a neutralizing
+buffer and dual-index amplification. Shoura’s study names XT and modifies
+the low-input tagmentation. The study leaves its intervening handling and
+exact historical stock unresolved. The preview keeps this comparison
+folded and follows one representative duplex circle. Uncut DNA and other
+tagmentation outcomes remain separately identified in the full workflow.
+[Caruccio chapter, USPTO exhibit copy](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1556755/download-documents?artifactId=q_Uu4zmRKpy__AGDCPIpktGqD6igHG2YvA4PwoOF0mxOoYReN5y9E4A) ·
+[Nextera XT Rev. C guide](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)
+
+## WTexo FASTQ prefix check
+
+ENCODE’s file metadata list 76 bases for each MiSeq mate. The first
+4,096 synchronized FASTQ pairs in ENCFF399GKD and ENCFF393LJC contain
+35–76 bases per mate. The archive processing that produced the variable
+lengths remains unassigned. The first 1 MiB of each released gzip object
+was sufficient to read this bounded subset.
+
+An exact search for both 25-base Nextera read-through prefixes and the
+19-base reverse-complement mosaic end found no matches in either mate.
+The first nine bases matched after reverse complementation in 149 pairs.
+Classification of those pairs by genomic mapping and assignment of the
+study oligos remain open.
+[Read 1 record](https://www.encodeproject.org/files/ENCFF399GKD/) ·
+[Read 2 record](https://www.encodeproject.org/files/ENCFF393LJC/)

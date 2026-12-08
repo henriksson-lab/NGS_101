@@ -33,6 +33,23 @@
         "finding": "The supplementary method names TD501 and places M280 enrichment before PCR. The vendor reference establishes distinct N5 and N7 index primers and P5 and P7 primers in the separate PPM stock. It leaves the study revision, selected oligos and occupied primer sites open."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_bioprotocol5430",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.21769/BioProtoc.5430",
+      "source_version": "Bio-protocol 5430, PMC12423280 published follow-up",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "§I DNA library preparation, Tables 10–12 and General notes",
+      "pass_1": {
+        "reviewer": "checkpoint_13780_native_reader",
+        "date": "2026-12-08",
+        "locations": "§I DNA library preparation, Tables 10–12 and General notes",
+        "finding": "The later protocol describes the same broad TD501 and M280 sequence with differing tagmentation masses and cleanup details. The graph uses the defining article and supplement."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -78,6 +95,20 @@
       ],
       "scope": "Ordinary mammalian chromatin-associated RNA library only. No public sequencing reads or accepted absence claim.",
       "verification": "Protocol private tests, source review schema, notes built, source guard and git diff check."
+    },
+    {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native K562 bridge-primer extension and paired contact readout",
+      "locations": "Published TaDRIM-seq PMC11811046 Methods 169–191 and linker identification 215–243; published Supplementary Note 1 pp. 13–16; later authors’ Bio-protocol 5430 §I and General notes.",
+      "findings": "Keep the cDNA covalently attached to the reverse bridge primer, with one inferred base copied from the forward overhang and its source pairing. Preserve the region into proximity ligation and make the joint paired-end readout visible. Review the later protocol as a comparison with changed mass and cleanup details.",
+      "deferred": [
+        "Complete proximity seals, full precursor/amplicon and index geometry, exact historical TD501 formulation, occupied sequencer contacts and remaining delegated source checks. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals. The large TaDRIM source-data figure workbooks were outside the chemistry scope.",
+      "verification": "20 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 87 to one."
     }
   ],
   "linked_information": {

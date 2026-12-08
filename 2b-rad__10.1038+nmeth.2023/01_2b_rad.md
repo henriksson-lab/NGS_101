@@ -91,3 +91,15 @@ between the two published amplification descriptions and instrument
 read mask remain open. No reads were sampled.
 [Published article](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf) ·
 [Supplementary Methods and Table 10](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf)
+
+### Preparative library lineage
+
+The compact view now follows the exact graph path from the retained AlfI
+digest to the sequencing eluate. It distinguishes ligation, allocation
+of the production aliquot, PCR, gel selection, elution and transfer of the
+recovered liquid. The diagnostic PCR informs the preparative reaction
+through the cycle choice and remains a separate analytical path. The gel
+condition and the fates of the excluded regions are in the full workflow.
+The selected route follows the SOLiD supplement’s preparation and
+purification sections. Native adapter contacts and the exact instrument
+program remain open.

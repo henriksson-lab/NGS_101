@@ -82,6 +82,23 @@
         "finding": "The paper-linked README explicitly lists deduplication and trimming before mapping. Recorded those operations as computational read uses. This scope leaves physical indexes and occupied primer contacts open."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_mapping_script_d436a357",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/sqhan-whu/m6A-ORL-Seq/d436a35762090dd4c2e3487ddd47193afaa352fb/1_m6AMapping.py",
+      "source_version": "Author d436a357 revision, 1_m6AMapping.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Script lines 10–14 and 22–65",
+      "pass_1": {
+        "reviewer": "checkpoint_13780_native_reader",
+        "date": "2026-12-08",
+        "locations": "Script lines 10–14 and 22–65",
+        "finding": "After paired trimming and FASTUniq, the script trims ten bases from the R1 3′ end and R2 5′ end. It does not specify native primer landing or original acquired coordinates."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -285,6 +302,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source guard.",
       "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+    },
+    {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native 293T computational fragment barcode and sequencing readout",
+      "locations": "Chemical Science published Methods and ESI §10d/10f–g; cited original m6A-ORL code revision d436a357, 1_m6AMapping.py lines 10–14 and 22–65.",
+      "findings": "Use author-script evidence for R1 3′ and R2 5′ ten-base post-deduplication trims. Distinguish the paper’s random-hexamer wording, physical N10 and preprocessing windows from unknown acquired read positions.",
+      "deferred": [
+        "Native NEB oligo pack, selected index, occupied primer sites and physical run schedule remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals. The large TaDRIM source-data figure workbooks were outside the chemistry scope.",
+      "verification": "25 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. One source obligation remains."
     }
   ],
   "linked_information": {

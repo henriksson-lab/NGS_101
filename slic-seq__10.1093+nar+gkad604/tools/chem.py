@@ -12,7 +12,7 @@ from illumina import TRUSEQ_SMALL_RNA_RA3, INDEX2_PRIMER_RC, INDEX1_PRIMER
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,
-    Terminal,Disposition,SequencingPlan,SourceItem,DetailView)
+    Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage,DetailView)
 
 AUTHORITY='PublishedPMC10484733Methods119/Data127/Results+actualPDFp2–4; publishedSIoriginalp13TableS1. Closedtwo-originalpass.'
 SI_RNA_ARM=INDEX2_PRIMER_RC[:19]
@@ -222,7 +222,7 @@ def protocol_graph():
        (reagent('recjf_enzyme','SourceRecJf',K.CATALYST,R.CATALYST),),
        state=rna3_processing_scene(digested=True),
        product='RNA ligation preparation with free-adapter digestion products before purification')
-    clean('rna3_clean','Sourcepurification afterRNA3linkerprocessing; reagent/amount/elutionunassigned')
+    clean('rna3_clean', 'Recover ligated RNA after excess adapter processing', state=adapted)
     rp=g.input('rt_primer','Source20ntSSIII RTprimer',K.OLIGO,state=rt_primer_scene())
     op('rt','Copy representative RNA into first-strand cDNA with SuperScript III',S.REVERSE_TRANSCRIPTION,
        ((rp,R.STRUCTURAL),reagent('ssiii','SourceSSIIIcatalyst',K.CATALYST,R.CATALYST),reagent('rt_nts','RTnucleotidecomponentrequiredbycopying; physicalstock/doseunassembled, notfreshinheritedref29addition',K.MOLECULAR,R.STRUCTURAL),reagent('rt_conditions','SourceRTconditionsunassembled')),
@@ -284,11 +284,33 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='The published preprocessing Methods identify HiSeq X Ten paired-end acquisition. '
-                   'Exact primer contacts, index acquisition and the read location of the random barcode remain open.',
+        read_uses={'Read 1': 'The author example trims 10 bases from the 3′ end after deduplication.',
+                   'Read 2': 'The author example trims 10 bases from the 5′ end after deduplication.'},
+        limitation='The published Methods identify HiSeq X Ten acquisition. The authors’ '
+                   'archived README also describes an alternate trim that removes six bases '
+                   'at the 5′ end and ten at the 3′ end. The selected sample’s exact trim '
+                   'choice, physical sequencing positions and index acquisition remain open.',
     ))
+    g.declare_reviewed_scope((
+        'cells', 'extract', 'trizol', 'rna_isolation', 'rna_isolation_conditions',
+        'polya', 'polya_beads', 'polya_workup', 'polya_workup_conditions', 'dnase',
+        'dnase_enzyme', 'dnase_conditions', 'fragment', 'fragment_reagent', 'fragment_conditions',
+    ), 'Published PMC10484733 Methods, RNA extraction and fragmentation')
+    g.declare_reviewed_scope((
+        'pnk', 'pnk_conditions', 'pnk_enzyme', 'periodate', 'periodate_conditions',
+        'periodate_reactant', 'endov', 'endov_conditions', 'endov_enzyme', 'si_rna3',
+        'rna3_ligate', 'rna3_conditions', 'rna3_ligase', 'deadenylase', 'deadenylase_enzyme',
+        'recjf', 'recjf_enzyme', 'rna3_clean', 'rna3_clean_conditions', 'rt', 'rt_primer',
+        'rt_conditions', 'rt_nts', 'ssiii', 'si_dna5', 'dna5_ligate', 'dna5_conditions',
+        'dna5_ligase', 'dna5_clean', 'dna5_clean_conditions', 'qpcr_split', 'measure_qpcr',
+        'qpcr_reagents', 'pcr_supplies', 'pcr_components', 'neb_forward', 'neb_reverse',
+        'pcr', 'library_clean', 'library_clean_conditions',
+    ), 'Published PMC10484733 Methods lines 115–131 and published Supplementary Table S1')
     g.add_source_item(SourceItem('adapter_discrepancy','Main119/PDFp2 RNA3N6+smallRNAarm/3ddC andDNA5N10+22ntarm/3ddC; SIoriginalp13TableS1 insteadRNA3N6+19ntarm/3SpC3 andDNA5samebody/3SpC3. BothgiveRT20.','LocalgeometryexplicitlySI-qualified; noactual-usedvariantclaim, sourceerrorassignment or main/SI merging. Mainalternativespreservedaswholemodifiedcomponents.'))
     g.add_source_item(SourceItem('barcode_discrepancy','Main127/PDFp3 says randomhexamer(N10), describesduplicate-discriminatingbarcodes; ResultsPDFp4 separatelysaysRNA3N6 improvessequencequality.','RetainphysicalN10andN6; N10inlinefeaturehasduplicate-discriminationpurposewithprocessing-mappinglimit, noRNA3N6UMI/cell/sampleassignment or target-ampliconinheritance.'))
+    g.cover_source_item(SourceCoverage('barcode_discrepancy', 'modelled', 'dna5_ligate',
+        'The original DNA5 N10 is shown physically. The author example trims ten bases from '
+        'processed terminal regions. The archived README lists an alternative.'))
     g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','Reference 29 associated manuscript, biological RNA library Methods, reviewed. Extended Protocols and m1A-Map dependency remain open.'))
     return g
 
@@ -296,7 +318,7 @@ PAGE_FILE = 'slic-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import assemble_page
@@ -305,6 +327,14 @@ def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['library']
     title = 'Slic-seq — native analytical library preview'
+    workflow = workflow_from_protocol_graph(graph, 'endov_product', stop_steps={'periodate'})
+    for material, title_step in (
+        ('rna3_ligate_product', 'Attach the RNA adapter to the new 3′ end'),
+        ('rt_product', 'Copy the adapted RNA into cDNA'),
+        ('dna5_ligate_product', 'Add the barcode-bearing cDNA adapter'),
+        ('library', 'Amplify and recover the library represented by Table S1'),
+    ):
+        workflow.react(title_step, graph.materials[material].state.rows())
     return assemble_page(graph, [
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
@@ -313,13 +343,22 @@ def render_page():
              'fixed arm and C3 blocks. The inferred local geometry uses Table S1. '
              'The study-used variant, exact amplification primers and sequencing contacts remain open.'),
         AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        AnnotationSlot.AFTER_WORKFLOW,
+        '<h2>Sequencing readout</h2>',
+        info('EndoV cleavage creates a new 3′ end next to inosine. The analysis combines '
+             'the position of that mapped read boundary with the local A-to-G mismatch signal.'),
         unresolved_read_content_table(
             plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
             declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
         ),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — selected Table S1 library regions'),
+        '<h2>From the inosine-adjacent cleavage to the sequenced cDNA</h2>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        workflow_panel(workflow),
+        '<details><summary>Full extraction, end processing and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
         AnnotationSlot.SEQUENCING,
         '<p><a href="01_slic-seq.html">Research notes and source discrepancies</a></p></main>',
     ])

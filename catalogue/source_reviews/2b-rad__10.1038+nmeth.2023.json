@@ -145,6 +145,20 @@
       ],
       "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 87 source hits; relevant source orders checked against Table 10 and Appendix 1.",
       "verification": "19 native checks, direct build, visible sequence and pairing passed. Existing two source holds remain."
+    },
+    {
+      "round": "checkpoint-13780",
+      "reviewer": "checkpoint-13780-root",
+      "date": "2026-12-08",
+      "documents": 1,
+      "scope": "Actual Ler-1 preparative route versus the compact rendered workflow",
+      "locations": "Published 2b-RAD Supplementary Methods, SOLiD PCR steps 1–2 and Purification steps 1–7",
+      "findings": "The open view now reuses the preparative graph path from the retained digest to the collected eluate. The analytical PCR selects a cycle count without donating material to the production PCR. Gel selection, elution and transfer are visible as separate physical changes.",
+      "deferred": [
+        "Native cap and PCR contacts, mapping to the separate Online Methods preparation and selected SOLiD instrument program remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Re-ran source bundle scraper and read the appropriate supplement sections.",
+      "verification": "19 native checks, direct private build, readout before the seven visible reactions, visible sequence and pairing passed."
     }
   ],
   "source_transcription_review": {

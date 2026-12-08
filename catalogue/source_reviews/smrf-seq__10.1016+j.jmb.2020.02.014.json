@@ -217,6 +217,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "17 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native NTERA-2 extracted genomic locus amplicon and SMRTbell library, with source roles for separately modeled variants.",
+      "locations": "Associated PMC7669280 Methods ll. 126–148, CCS generation, and Fig. 1 readout; Malig and Chédin chapter §3.5 steps 7–15, especially ligase inactivation and separate exonucleases, mirrored by the University of California. Retried candidate publisher and associated Table S2 links.",
+      "findings": "Separate conditional ligase inactivation and individual Exonucleases III and VII in the named historical-kit comparator. Preserve the completed study's omission of prior DNA damage repair and exact stock uncertainty. Show readout and connected converted-amplicon path first, with extraction, preprint FUS oligos and closed-template reference folded. Account for all reviewed stock and step roles.",
+      "deferred": [
+        "Published Table S2 and matched FUS primer geometry, exact PacBio 001-143-835-08 revision, actual kit stock roles and occupied run contacts remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Seventeen native tests, direct build, scoped notes and source review pass; audit 50 findings to gated_si and pending_vendor, zero pairing and no qualifying visible sequence."
     }
   ],
   "unlinked_page_adjudication": {

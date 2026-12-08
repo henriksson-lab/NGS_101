@@ -126,3 +126,17 @@ Both route graphs now track the chamber MDA initiation chemistry and native sequ
 ## Selected archive metadata
 
 SI Appendix §§I.3–I.5 assign all Cell 3 chambers to CoRE, all Cell 2 chambers to tagmentation, and describe successive acquisition rounds. The chamber-resolved archive records label all 72 runs paired while reporting zero spots with mates. Cell 3 Chamber 01 (SRR5514743, CoRE) and Cell 2 Chamber 01 (SRR5514717, tagmentation) each average 98 bases per deposited spot. This does not assign an archived record to a physical acquisition round or determine the occupied index or primer. [NCBI study](https://www.ncbi.nlm.nih.gov/sra/?term=SRP106579)
+
+### Free vendor loop adapter
+
+The CoRE appendix names a NEBNext loop adapter followed by USER
+opening. A period NEB E7335 manual identifies the free adapter's 5′
+phosphate, physical dU and phosphorothioate bond preceding the terminal
+3′ T. The folded reference shows the free hairpin's ordered bases and
+the paired stem after USER opening. The manual's ligation normally
+uses an opposing dA, while the SISSOR CoRE appendix gives Klenow fill
+and does not describe dA tailing. Native termini, ligation geometry,
+actual stock revision, and chamber PCR/index contacts therefore stay
+open. The literal 3′-phosphorylated MDA hexamer notation remains visible
+on the private preview.
+[Published article and SI Appendix §I.3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5703283/) · [Period vendor manual](https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs) · [Current NEB E7335 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7500.pdf)

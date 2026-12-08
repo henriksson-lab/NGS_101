@@ -62,6 +62,19 @@
         "finding": "Adey reports Epicentre Nextera and multiple human low-input/preparation variants with distinct recovery and PCR. The citation establishes the tagmentation method; study-specific SISSOR end treatment, polymer and amplification assignments require its local procedure and actual stock."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7335_v2_loop_adapter",
+      "role": "vendor",
+      "locator": "https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13780_source_reader",
+        "date": "2026-12-08",
+        "locations": "Verbatim manufacturer manual E7335S/L v2.0 (February 2013), Figure 1 and E7337A/E7337AA detailed order p. 5; manufacturer publication mirrored at Yumpu.",
+        "finding": "Free adapter carries 5′ P, internal dU and terminal phosphorothioate-linked T; Figure 1 assigns dA to the guide's own ligation-ready substrate. Study adoption of that exact revision and opposing end remain unverified."
+      }
     }
   ],
   "linked_information": {
@@ -143,6 +156,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "17 focused checks; private build and pairing lint; graph source gate remains"
+    },
+    {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native PGP1 human CoRE chamber library free-adapter reference and first reading.",
+      "locations": "Published SI Appendix §I.3 ll. 109–126 and §I.5; NEB E7335S/L manual v2.0 (February 2013) Figure 1 and E7337A/E7337AA on p. 5; NEB current E7335 family manual p. 4.",
+      "findings": "The vendor reference supports the complete free adapter and paired region after dU excision. Its 3′ T end does not resolve the local SISSOR junction: the CoRE Appendix describes Klenow fill, then ligation and USER, with no dA-tailing step stated. Keep the rendered sequence in a closed reference and surface the original unresolved 3′ phosphate notation. Fold chamber preparation and transposon library independently.",
+      "deferred": [
+        "Historical adapter version and occupied CoRE-end/PCR geometry, MDA initiation chemistry of the printed 3′-phosphorylated primer, and native acquisition/index geometry remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Eighteen native tests, direct build, scoped notes and source review pass; three source holds remain and visible sequence is missing, zero pairing."
     }
   ],
   "superseded_sources": [

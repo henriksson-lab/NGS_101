@@ -54,6 +54,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "Published native K-12 Methods and exact official RunInfo for SRX10301008 and SRX10301015",
+      "findings": "Matched both native K-12 3-hour libraries and recorded mean paired deposit lengths. Made the crucial opening, genomic conversion and copy steps accessible in the visible route.",
+      "oligo_scraper": "Reran cached bundle; prior historical candidate references remain scoped.",
+      "deferred": [
+        "Native historical stock and occupied PCR/read contacts, actual mate lengths/mask and indexes remain open. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "post-7020",
       "reviewer": "checkpoint_7020_source_reader",
       "date": "2026-12-06",

@@ -117,3 +117,19 @@ PacBio guide and exact native loading geometry remain open.
 ## Pooled RS II readout
 
 The original GSE130726 sample GSM3772631 identifies a combined NTERA-2 library and reports circular consensus preprocessing before bisulfite alignment. The associated run SRR9080436 uses PacBio RS II. The retained library graph distinguishes the physical polymerase read from its processed consensus. This pooled record leaves individual locus assignments and the occupied historical primer and polymerase contacts open. No reads were sampled. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3772631)
+
+## Same-author SMRTbell comparator
+
+The sequencing readout uses repeated PacBio passes to produce a
+consensus for each amplicon, then uses conversion patterns to assign
+the original exposed DNA strand. The open diagram follows the
+converted genomic preparation toward that endpoint. Extraction, the
+preprint FUS oligos and the conditional closed template appear in
+separate disclosures. The primary Methods explicitly omit DNA damage
+repair before construction of the SMRTbell library. The same-author
+methods chapter, §3.5 steps 12–15, provides a conditional sequence for
+later workup: ligase inactivation, followed by separate Exonucleases
+III and VII acting on unligated or damaged products. The original
+PacBio guide and published Table S2 still remain necessary to assign
+native stocks and exact locus contacts.
+[Defining article, Methods ll. 138–148](https://pmc.ncbi.nlm.nih.gov/articles/PMC7669280/) · [Malig and Chédin, §3.5](https://doi.org/10.1007/978-1-0716-0680-3_15)

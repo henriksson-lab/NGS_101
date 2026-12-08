@@ -105,15 +105,21 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info("Private schematic. The selected blunt junction uses the documented SaferSeqS "
-             "adapter register and the MethylSaferSeqS methylated donor order."),
-        workflow_panel(workflow_from_protocol_graph(graph, "lm_library")),
-        workflow_panel(workflow_from_protocol_graph(graph, "la_library")),
-        info('Both WGS libraries were sequenced as paired 100-base reads on NovaSeq 6000. '
-             'After demultiplexing, the LA analysis groups reads into duplex families. '
-             'The LM methylation analysis aligns both mates to bisulfite-converted hg19.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<p><a href="01_methylsaferseqs.html">Research notes</a></p></main>',
+        '<p><a href="01_methylsaferseqs.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('LA and LM are separate libraries sequenced as paired 100-base reads on NovaSeq 6000. '
+             'LA reads from the copied strands form duplex families for mutation analysis. LM '
+             'reads from the original strands are aligned to bisulfite-converted hg19 for methylation '
+             'analysis. A shared molecular identifier relates the two libraries. The EGA study '
+             'record describes this analysis; it does not disclose per-sample acquisition masks.'),
+        '<h2>Attach the methylated adapter and copy the molecule identifier</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'base_finish_ligation_product')),
+        '<details><summary>LM library from the original strands</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "lm_library")), '</details>',
+        '<details><summary>LA library from the copied strands</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "la_library")), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
     ))
 
 

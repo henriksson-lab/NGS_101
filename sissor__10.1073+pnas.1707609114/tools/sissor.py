@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Scene,Segment,complement_segments,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,complement_segments,revcomp,feature,oligo,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from adapter_ligation import AdapterLigationGeometry
+from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED
 from pcr import PCRGeometry
 from page import head,info,table
 PAGE_FILE='sissor.html'
@@ -386,6 +387,27 @@ def _route_page(route, title):
             + '</details>')
 
 
+def loop_adapter_reference():
+    """The vendor's free adapter after opening, separate from the CoRE product."""
+    hairpin = NEBNEXT_HAIRPIN_MODEL
+    arms = NEBNEXT_USER_OPENED
+    stem_width = hairpin.stem_len
+    right_stem_start = len(arms.right_arm) - stem_width - len(hairpin.overhang_3)
+    scene = Scene()
+    scene.strand('left', [
+        Segment('left stem', hairpin.left_stem),
+        Segment('left fork', arms.left_arm[stem_width:]),
+    ], mod5='P', mod3=arms.left_new_end, label='Reference left arm after USER')
+    scene.anneal('right', [
+        Segment('right fork', arms.right_arm[:right_stem_start]),
+        Segment('right stem', hairpin.right_stem),
+        Segment('free T overhang', hairpin.overhang_3, note='Preceding phosphorothioate bond'),
+    ], to='left', pair=('right stem', 'left stem'), unpaired=('right fork',),
+       mod5=arms.right_new_end, label='Reference right arm after USER')
+    scene.overhang('right', 'free T overhang', polarity='3-prime', owner='adapter')
+    return scene
+
+
 def render_page():
     graph = protocol_graph()
     return '\n'.join((
@@ -397,6 +419,7 @@ def render_page():
              'The reported second HiSeq round uses 100-base single-end reads; '
              'third-round acquisition can use either single- or paired-end reads.'),
         info(ARCHIVE_LAYOUT),
+        info(PRIMER_NOTE),
         '<h2>CoRE chamber library</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'submitted_cell_pool', stop_steps=frozenset({'retrieve'}))),
@@ -407,10 +430,19 @@ def render_page():
              ('Second round', 'HiSeq rapid run, 100 bp single-end'),
              ('Third round as needed', 'HiSeq rapid and high-output modes, 100 bp single-end or paired-end')),
         ),
-        info(PRIMER_NOTE),
         info(graph.sequencing['submitted_cell_pool'].limitation),
         '</details>',
-        _route_page('core', 'Full CoRE preparation including chamber recovery'),
+        '<details><summary>NEBNext free loop adapter and USER reference</summary>',
+        info('The NEB E7335 v2.0 manual identifies the 5′ phosphate, internal dU '
+             'and phosphorothioate bond preceding the terminal T. Its 3′ T '
+             'normally pairs with a substrate dA. The CoRE appendix does not describe '
+             'a dA-tailing step, so the study insert–adapter junction remains unresolved.'),
+        oligo('Reference NEBNext loop adapter', [Segment('ordered adapter', NEBNEXT_HAIRPIN_MODEL.sequence)],
+              mods='phosphate'),
+        panel(loop_adapter_reference().rows(), caption='INFERRED — USER opening of the free vendor adapter'),
+        '</details>',
+        '<details><summary>Chamber separation and amplification before CoRE</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'retrieve_mixture')), '</details>',
         _route_page('transposon', 'Independent transposon library route'),
         '</main>',
     ))

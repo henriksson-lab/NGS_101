@@ -39,6 +39,23 @@
         "finding": "The original cited template for downstream RNA-library analysis separately ligates both adapter ends and amplifies selected cDNA. It supplies sequence of operation context, while Slic-seq’s printed RNA adapter discrepancy and blocked-end choice require its own evidence. No predecessor ingredient, occupied contact or enzyme engineering is inherited."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_analysis_zenodo8084456",
+      "role": "linked_material",
+      "locator": "https://zenodo.org/records/8084456",
+      "source_version": "Paper-cited A-I_stop.zip code release under Zenodo 8084456",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "README preprocessing and 00_mapping.pl lines 17–21",
+      "pass_1": {
+        "reviewer": "checkpoint_13780_native_reader",
+        "date": "2026-12-08",
+        "locations": "README preprocessing and 00_mapping.pl lines 17–21",
+        "finding": "The example trims ten bases at opposite ends of processed mates. The README describes a six-base 5′ plus ten-base 3′ alternative; no exact selected-sample option or physical blocker is assigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -142,6 +159,20 @@
         "The exact adapted library recipe, native adapter variant and occupied PCR and sequencing contacts remain open."
       ],
       "verification": "23 cached tests and 17 empty-source tests passed with two expected source-dependent groups skipped. Preview, visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native HEK293T RNA-to-cDNA continuity and archived barcode processing",
+      "locations": "Published Slic-seq PMC10484733 Methods 99–131; published Supplementary Table S1 p. 13; paper-linked Zenodo 8084456 archive README and 00_mapping.pl lines 17–21.",
+      "findings": "Restore the retained RNA3 adapter through cleanup into reverse transcription. Lead with the cleavage-associated readout and separate the full preparation. Record the ten-base trim from processed R1 3′ end and R2 5′ end in the archived example, along with the alternative reported in the archive README.",
+      "deferred": [
+        "Actual RNA3 and DNA5 blocker/fixed-arm variant, preparative NEB stock, exact trim configuration of the selected sample, native occupied sites and cited predecessor Extended Protocols/m1A-MAP remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals. The large TaDRIM source-data figure workbooks were outside the chemistry scope.",
+      "verification": "23 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 58 to two."
     }
   ],
   "linked_information": {

@@ -66,3 +66,18 @@ positions and the complete hairpin termini remain unresolved.
 ### Checkpoint 4060 source follow-up
 
 The study names standard PacBio RS small-insert loading. The later PacBio guide separates sequencing-primer annealing from polymerase binding. The conditional loading steps preserve the closed labeled template and leave the historical primer, docking site and polymerase lot open. The guide’s blunt-adapter sequence is outside the selected A-tailed route. [PacBio loading guide](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=4)
+
+## Native insert example and sequenced signal
+
+The published Supplementary Table 2 row for mm9 chr1:13,194,033 (−)
+shows the context AAAACGCCC and a 370-base insert. The native exemplar
+retains that nine-base interval and the label remnant on its central
+cytosine. The lengths and bases of the two remaining insert parts
+are unspecified in the drawing. Figure 3 and the Online Methods
+describe one polymerase read with repeated strand subreads and
+inter-pulse durations, which are used to call the modification.
+The cited PacBio DevNet kinetic dataset page could not be retrieved
+during this pass. The genomic hairpins and sequencing primer remain
+unassigned. No reads were sampled.
+[Defining article and Supplementary Table 2](https://www.nature.com/articles/nmeth.1779)
+[Cited historical dataset](http://pacificbiosciences.com/devnet/files/datasets/publications/dna-modification-hmc/1.0/index.html)

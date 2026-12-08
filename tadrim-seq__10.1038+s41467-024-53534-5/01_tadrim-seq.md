@@ -55,3 +55,12 @@ represents those as two reference stocks with two oligo
 components each. The manual's index-kit options are alternatives.
 They do not assign a kit, index member, or exact primer contact
 to the study's captured precursor. No public reads were sampled.
+
+
+## Retained bridge primer and contact readout
+
+The defining Methods and Supplementary Note 1 place reverse transcription after the forward bridge is covalently joined to RNA. The inferred local product preserves the original reverse primer and its extension across the one-base forward overhang. The unknown-length cDNA is attached to that primer through proximity ligation. The exact other recipient ends and full junction remain open. Paired reads supply reporter flanks around the source-defined RNA–DNA or RNA–RNA analysis linkers.
+
+The authors’ later detailed protocol describes the same overall TD501 and M280 sequence in section I. Its fragmentation table lists 50 ng and its General notes recommend 200–300 ng per tagmentation. The graph follows the published defining Supplementary Note, which allocates 200 ng. Its cleanup also stays with the defining preparation.
+
+[Published TaDRIM-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC11811046/) · [Authors’ later Bio-protocol](https://doi.org/10.21769/BioProtoc.5430)

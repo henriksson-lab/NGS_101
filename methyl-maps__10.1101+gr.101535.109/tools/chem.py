@@ -23,6 +23,8 @@ SOLID_GUIDE = ('Applied Biosystems SOLiD 3 Plus System Library Preparation Guide
 SOLID_2_PROTOCOL = ('Applied Biosystems SOLiD System 2 Mate-Paired Library Preparation, '
                     'PN 4415134 Rev. A, December 2008, pp. 4–6; comparator for bead-bound nick translation. '
                     'Its dilution and control PCR differ from the study’s cycle-selection assay.')
+SOLID_MATE_PAIR_NOTE = ('Applied Biosystems, SOLiD System Mate-Paired Libraries application '
+                        'note 139AP06-01 (January 2008), Figures 1 and 2')
 P1_PRIMER = 'CCACTACGCCTCCGCTTTCCTCTCTATG'
 P2_PRIMER = 'CTGCCCCGGGTTCCTCATTCT'
 P1_ADAPTOR = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
@@ -51,16 +53,35 @@ def protocol_graph():
     graph = ProtocolGraph("Methyl-MAPS mate-pair capture", authority=SOURCE,
                           representation="published_instance")
     tag_one = Segment("First genomic tag", "X" * 8, placeholder=True)
-    internal = Segment("Biotinylated internal adaptor region", "X" * 8, placeholder=True)
+    internal = Segment("T30B biotinylated internal adaptor region", "X" * 8, placeholder=True)
     tag_two = Segment("Opposing genomic tag", "X" * 8, placeholder=True)
-    precursor = graph.input(
-        "repaired_tags", "Human RE-compartment mate pairs after EcoP15I digestion and Klenow repair",
+    raw_duplex = Scene.duplex(
+        [tag_one, internal, tag_two], label="Duplex interior of the EcoP15I-released mate pair",
+    )
+    raw_duplex.note("top", "T30B links the two genomic ends. The drawing leaves the pre-repair "
+                         "cut registers, overhangs and exact oligo sequence open.")
+    raw_tags = graph.input(
+        "released_tags", "Human RE-compartment mate pair released by EcoP15I",
+        MaterialKind.MOLECULAR, state=raw_duplex, primary=True, source=SOURCE,
+    )
+    klenow = graph.input("tag_repair_klenow", "Klenow fragment for tag-end repair",
+                         MaterialKind.CATALYST, source=SOURCE)
+    repair_nucleotides = graph.input("tag_repair_dntps", "Deoxynucleotides for tag-end repair",
+                                    MaterialKind.MOLECULAR, source=SOURCE)
+    precursor = graph.product(
+        "repaired_tags", "Human RE-compartment mate pairs after Klenow repair",
         MaterialKind.MOLECULAR,
         state=blunt_duplex_scene(
             Construct([tag_one, internal, tag_two]),
             label="Local repaired duplex with retained internal biotin adaptor"),
-        primary=True,
     )
+    graph.react("repair_released_tags", "Repair the released mate-pair ends with Klenow",
+                StepKind.END_REPAIR,
+                ((raw_tags, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
+                 (repair_nucleotides, InputRole.NUCLEOTIDES)),
+                (precursor,), source=SOURCE)
+    graph.declare_reviewed_scope((raw_tags.id, klenow.id, repair_nucleotides.id,
+                                  "repair_released_tags"), SOURCE + "; " + SOLID_MATE_PAIR_NOTE)
     linkers = graph.input(
         "mate_pair_linkers", "Study P1ds and P2ds linkers", MaterialKind.ADAPTER)
     ligase = graph.input("tag_ligase", "20 U of Ambion T4 DNA ligase", MaterialKind.CATALYST)
@@ -388,8 +409,11 @@ def render_page():
         table(("SOLiD tag", "Bases", "Processing"),
               [(tag, str(plan.read_lengths[tag]), plan.read_uses[tag]) for tag in plan.acquired_roles]),
         info(plan.limitation),
+        info("The central biotinylated T30B adaptor joins two tags from the same genomic "
+             "fragment. Each tag aligns independently; their relationship is reconstructed after mapping."),
         '<h2>Human restriction-enzyme library</h2>',
-        info("Private preview of the restriction-enzyme compartment from the repaired precursor used for mate-pair linker ligation."),
+        info("The private preview follows the restriction-enzyme compartment from the "
+             "EcoP15I-released mate pair through bead preparation."),
         workflow_panel(workflow_from_protocol_graph(graph, "solid_sequencing_slide")),
         '<details><summary>Historical guide P1/P2 PCR reference</summary>',
         panel(solid_reference_contacts().rows(),

@@ -4,8 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (
-    MolecularState, Scene, Segment, Workflow, complement_segments,
-    workflow_from_protocol_graph, workflow_panel,
+    Scene, Segment, complement_segments, protocol_graph_panels,
 )
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -22,12 +21,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     out=g.product(key+'_product',product or label+'; molecular mixture/remnants unassembled',K.MOLECULAR,state=state)
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
-
-def cleanup(g,key,x,label):
-    stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
-    waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
-    g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
 def adapter_core_scene(body, cap):
     """Place the published ordinary DNA core and retain the separate cap inventory."""
@@ -227,13 +220,13 @@ def protocol_graph():
                       '5′ seals, actual NN members, cap bonds and stock orientation remain open.')
     ligated = g.product('ligated', 'Selected tag with two conditional long-strand seals',
                         K.MOLECULAR, state=ligated_view, inferred=True)
-    g.react('ligate','INFERRED — seal the two AlfI adapter long strands during ligation at 16 °C for 1 h',
+    g.react('ligate','INFERRED — adapter long strands join both tag ends',
             S.LIGATION, ((remain,R.TEMPLATE), *((a,R.STRUCTURAL) for a in duplexes),
                          (ligase,R.CATALYST), (atp,R.STRUCTURAL), (buffer,R.CONDITION)),
             (ligated,), geometry=ligation_geometry(remain.state, tuple(stock.state for stock in duplexes)),
             source=ligation_source)
     test=g.product('test_input','Source4ulligationfortestPCR',K.MOLECULAR,state=ligated.state);production=g.product('prep_input','Source20ulligationforpreparatoryPCR',K.MOLECULAR,state=ligated.state);rest=g.product('ligation_remainder','Unallocatedphysicalremainderof25ulligation;source laterfateunassigned',K.MOLECULAR)
-    g.react('allocate_ligation','Sourceindependent4ultest/20ulprepallocationwithunallocatedremainder',S.SPLIT,((ligated,R.TEMPLATE),),(test,production,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
+    g.react('allocate_ligation','The preparative aliquot is separated from the test aliquot',S.SPLIT,((ligated,R.TEMPLATE),),(test,production,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'The unallocated preparation has no assigned later fate.'))
     primers=[]
     for key,body in (('p3',P3),('p5',P5),('p6',P6)):
         primers.append(g.input(key,'Sourceappendixsld-'+key[1:]+'usedasdetailedprotocolsld-'+key,K.OLIGO,state=oligo(body)))
@@ -241,7 +234,7 @@ def protocol_graph():
     pcr_source = 'Published 2b-RAD Supplementary Methods, PCR amplification steps 1–2.'
     for key, substrate, label, scale in (
         ('test_pcr', test, 'Analytical PCR across the source cycle checkpoints', 1),
-        ('prep_pcr', production, 'Preparative PCR using the selected cycle count', 5),
+        ('prep_pcr', production, 'PCR copies the adapter-bearing tag and sample index', 5),
     ):
         enzyme = g.input(key + '_phusion', f'{0.2 * scale:g} µL Phusion polymerase',
                          K.CATALYST, source=pcr_source)
@@ -306,10 +299,16 @@ def protocol_graph():
             g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical gel material remains separate.'))
         else:
             x = out
-    x=cleanup(g,'gel',x,'SourceentireprepPCRon2%gel;recover~130bpband,excludehighMWand<=90bpdimers')
-    x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer', state=x.state)
+    gel_condition = g.input('gel_condition', '2% gel separation of the preparative PCR', K.CONDITION)
+    gel_kept = g.product('gel_kept', 'Library in the selected gel band', K.MOLECULAR, state=x.state)
+    gel_waste = g.product('gel_waste', 'High-molecular-weight DNA and short primer-dimer bands', K.WASTE)
+    g.react('gel', 'The gel retains the library band near 130 bp', S.CLEANUP,
+            ((x, R.TEMPLATE), (gel_condition, R.CONDITION)), (gel_kept, gel_waste))
+    g.discard(gel_waste, 'Unselected regions remain in the gel.')
+    x = gel_kept
+    x=op(g,'elute',x,'Library DNA elutes from the gel slice',S.EXTRACTION,reagent='40 µL water; spin 2 min and elute overnight at 4 °C',product='Gel plus eluted DNA and carryover', state=x.state)
     kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY,state=x.state);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
-    g.react('collect_eluent','Sourcenext-dayeluenttransferto newtube',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Untransferredgel/retainedDNAarephysicallyseparate;laterfateunassigned.'))
+    g.react('collect_eluent','The eluted library separates from the gel',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'The leftover gel and retained DNA have no assigned later fate.'))
     run_source = 'Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata'
     solid = g.input('solid_platform', 'SOLiD System 3.0 for the selected Ler-1 AlfI library',
                     K.CONDITION, source=run_source)
@@ -392,15 +391,6 @@ def render_page():
         plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
         declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
     )
-    tag = graph.materials['digest_product'].state
-    workflow = Workflow(MolecularState('AlfI tags with opposed overhangs', tuple(tag.rows())),
-                        track_graph=False)
-    for material, title in (
-        ('ligated', 'INFERRED — the tag gains adapter long strands at both ends'),
-        ('prep_pcr_mixture', 'INFERRED — PCR copies the tag and its barcode'),
-        ('eluate', 'The selected gel band supplies the sequencing library'),
-    ):
-        workflow.react(title, graph.materials[material].state.rows())
     title = '2b-RAD'
     return "\n".join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
@@ -413,10 +403,8 @@ def render_page():
         '<h2>From the AlfI tag to the gel-selected library</h2>',
         info('The tag view uses the enzyme cleavage diagram for the two opposed dinucleotide '
              'overhangs. Actual genomic sites and inverted cap geometry remain open.'),
-        workflow_panel(workflow),
-        '<details><summary>Full SOLiD library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'solid_submitted')),
-        '</details>',
+        protocol_graph_panels(graph, private_preview=True,
+                              first_view=(('eluate', 'digest_remaining'),), collapse_precursors=True),
         '<details><summary>Local sld-3 and sld-4 primer contacts</summary>',
         panel(sld3_short_adapter_contact().rows(),
               caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),

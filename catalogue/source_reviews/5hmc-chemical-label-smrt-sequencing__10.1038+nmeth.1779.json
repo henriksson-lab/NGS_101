@@ -74,6 +74,20 @@
   "conclusion": "Incomplete graph and source notes; molecular/read geometry limits remain explicit. No public promotion or accepted absence conclusion.",
   "bounded_checks": [
     {
+      "round": "13780",
+      "reviewer": "checkpoint_13780_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "Associated PMC3646335 Results/Figure 3 and genomic Online Methods; published MOESM18 Supplementary Table 2 rendered with column layout; cited DevNet locator attempted",
+      "findings": "Use an exact published native mouse genomic insert interval in polish and tailing. Lead with polymerase and kinetic readout and separate the full preparation in a disclosure.",
+      "oligo_scraper": "Reran cached bundle; genomic Table 2 row was verified in the publisher supplement with layout preserved.",
+      "deferred": [
+        "Exact historic genomic hairpins, loaded primer and complete native library and supplement obligations remain. Cited PacBio kinetic data locator inaccessible. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-14",
       "reviewer": "dna_round14",
       "date": "2026-10-29",

@@ -108,3 +108,15 @@ reads were sampled.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/)
 [Original study GEO](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE21242)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP003182)
+
+## EcoP15I mate-pair handoff
+
+The 2010 Methods specify the T30B internal adaptor before circular
+molecules are cut with EcoP15I, then Klenow repair before P1ds/P2ds
+attachment. The graph starts with the duplex interior of the released
+mate pair. It shows the two genomic tags on either side of T30B and
+preserves the unassigned raw cut ends until the repair step. The early
+Applied Biosystems application note confirms the mate-tag organization and
+the repair step in its reference workflow. The study's exact SOLiD kit
+revision, T30B order and occupied primer contacts remain open.
+[Edwards et al., Paired-end library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/) · [Applied Biosystems application note, Figures 1 and 2](https://documents.thermofisher.com/TFS-Assets/LSG/Application-Notes/cms_057555.pdf)

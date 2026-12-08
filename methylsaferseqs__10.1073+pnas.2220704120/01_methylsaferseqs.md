@@ -93,3 +93,15 @@ The next copy adds the P5-side arm and the study-variable index window.
 The selected duplex in the ensuing NovaSeq submission carries both
 primer-derived ends around a schematic insert. The LM precursor retains
 its separate, unresolved PCR contact.
+
+## Separate WGS readouts and archive record
+
+The article specifies paired 100-base NovaSeq 6000 acquisition. LA
+alignments are grouped into duplex families and LM alignments are mapped
+to the bisulfite-converted hg19 reference. The shared molecule identifier
+relates the separate LA and LM libraries. The EGA study metadata describe
+the same separation of original and copied strands. The study page exposes
+no sample-level run records or acquisition masks for these two library
+preparations. No reads were accessed.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
+[Official EGA study record](https://ega-archive.org/studies/EGAS00001006839)
