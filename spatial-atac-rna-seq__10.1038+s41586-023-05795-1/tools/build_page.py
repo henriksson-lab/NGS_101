@@ -30,36 +30,31 @@ def render() -> str:
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both libraries use NovaSeq 6000 paired-end 150. The A and B barcodes '
-        'assign molecules to the intersection of two tissue channels. '
-        'Native index-read acquisition remains open.</p>',
+        '<p>Both libraries use NovaSeq 6000 paired-end 150. The combined '
+        'A and B barcodes link accessibility and transcript reads to the '
+        'same tissue pixel at the intersection of two channels. Native '
+        'index-read acquisition remains open.</p>',
         '<h3>Chromatin-accessibility library</h3>',
         '<p>In the released DNA workflow, both raw reads contribute genomic sequence. '
         'Raw Read 2 also supplies the A/B spatial barcodes. The authors’ README reverses '
-        'the raw read names relative to that workflow.</p>',
+        'the raw read names relative to that workflow. '
+        '<a href="https://github.com/di-0579/Spatial_epigenome-transcriptome_co-sequencing/blob/e8750d04733ed67b99fd8caad85742cf11f8ab32/README.md#spatial_atac-seq">Author README</a> · '
+        '<a href="https://github.com/di-0579/Spatial_epigenome-transcriptome_co-sequencing/blob/e8750d04733ed67b99fd8caad85742cf11f8ab32/Data_preprocessing/Spatial-ATAC-seq/Snakefile">Released workflow</a>.</p>',
         panel(dna_rows, cls="long", caption=chem.FINAL_CAPTIONS["dna_library"]),
-        sp.read_content_table(
-            dna.library, dna.primers, dna.read_lengths, dna.read_uses,
-            dna.acquired_roles, unassigned_roles=dna.unassigned_roles,
-        ),
-        sequencing_limitation(dna),
         '<h3>RNA-derived library</h3>',
         '<p>Read 1 maps transcript-derived sequence. Read 2 gives the A/B '
         'coordinates and the RNA UMI.</p>',
         panel(graph.materials["rna_library"].state.rows(), cls="long",
               caption="Regional RNA library output. Native P5/P7 orders and occupied primer sites remain open."),
-        sp.unresolved_read_content_table(
-            None, rna.limitation, read_lengths=rna.read_lengths,
-            acquired_roles=rna.acquired_roles, declared_only=True, read_uses=rna.read_uses,
-        ),
-        sequencing_limitation(rna),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
         '<h2>From tissue tagmentation to spatially indexed DNA and cDNA</h2>',
         '<p>Tn5 tags accessible genomic DNA. In situ RNA copying adds '
         'the RNA UMI and a biotin-bearing primer. Two splinted ligations mark '
         'both molecule classes with the same spatial coordinates. Streptavidin '
-        'retains the original cDNA on beads. Genomic DNA continues from the '
-        'supernatant and RNA-derived copies enter a separate library PCR.</p>',
+        'retains the original cDNA on beads while genomic DNA continues from '
+        'the supernatant into a dedicated indexing PCR. The RNA workflow '
+        'copies the bead-bound cDNA, removes the original templates with the '
+        'beads, then amplifies and indexes the free daughter DNA.</p>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("tagged", "permeabilize_out"),
@@ -69,15 +64,28 @@ def render() -> str:
             ("rna_bound", "lysate_cleanup_out"),
             ("dna_additional_out", "dna_main"),
             ("switch_out", "bound_wash_out"),
-            ("rna_initial_copy", "rna_denatured_reference"),
+            ("rna_first_mixture", "rna_denatured_reference"),
             ("free_cdna", "rna_first_mixture"),
+            ("rna_more_pcr_out", "rna_add_dye_out"),
             ("rna_tagment_out", "rna_1ng"),
             ("rna_index_pcr_out", "rna_stop_out"),
         )),
-        '<details><summary>Computed genomic primer sites and identifier cycles</summary>',
+        '<details><summary>Read tables and computed genomic primer sites</summary>',
+        '<h3>Chromatin-accessibility read roles</h3>',
+        sp.read_content_table(
+            dna.library, dna.primers, dna.read_lengths, dna.read_uses,
+            dna.acquired_roles, unassigned_roles=dna.unassigned_roles,
+        ),
+        sequencing_limitation(dna),
         sp.section(dna.library, dna.primers, required_roles=dna.required_roles,
                    read_lengths=dna.read_lengths, read_uses=dna.read_uses,
                    unassigned_roles=dna.unassigned_roles, show_read_content=False),
+        '<h3>RNA-derived read roles</h3>',
+        sp.unresolved_read_content_table(
+            None, rna.limitation, read_lengths=rna.read_lengths,
+            acquired_roles=rna.acquired_roles, declared_only=True, read_uses=rna.read_uses,
+        ),
+        sequencing_limitation(rna),
         '</details>',
         '<details><summary>Spatial barcode, RT and indexing oligo orders</summary><seq>',
         *oligo_rows(chem.oligos()), '</seq></details>',

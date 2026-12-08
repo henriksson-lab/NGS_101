@@ -8639,3 +8639,22 @@ Retain archive statistics under their actual definitions. G4access
 deposit means and standard deviations describe variable-length mates and
 do not establish fixed deposited spans. Register shared EFetch originals
 with accession-specific XML filenames so each replicate remains identifiable.
+
+### Checkpoint 14860 track the precursor across branch and readout boundaries
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14860.tsv)
+records eight public first views and two private source repairs.
+For multiplexed libraries, state how each read is used before the molecular
+workflow. Identify whether the shared key is a nucleus, droplet or tissue
+pixel, and distinguish that key from a sample or aliquot index. Show the
+shared precursor and preserve independently prepared library branches in
+named disclosures. Record a disagreement between the released analysis
+workflow and text describing the reads, as in spatial-ATAC-RNA-seq.
+
+For end-mapping assays, explain the reference-coordinate inference next
+to the readout and follow the selected strand through library formation.
+Keep the original region and the retained inferred counterpart distinct.
+In private fCLIP-seq, treat the printed terminal ddC as a physical base
+and verify the RT primer contact separately from the PCR primer contact.
+For Nano-C, carry the exact conditional splint register into the copied
+reference and keep the study kit assignment open.

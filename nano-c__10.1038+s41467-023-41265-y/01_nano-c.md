@@ -82,3 +82,18 @@ The native RNA loading reaction now explicitly consumes the reported FLO-MIN106 
 
 
 The direct-RNA graph records the published acquisition interval as a run condition at the existing flow-cell handoff. This follows the library route described under Direct-RNA sequencing. Native adapter assignment and formation of the read-entry junction remain unassembled. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)
+
+## The RNA002 splint continues into the stabilizing cDNA
+
+The RNA002 sequence-specific vendor document also prints the standard
+poly(dT) form of the RTA B strand. Its stem pairs to RTA A while its
+terminal 3′ poly(dT) holds the RNA poly(A) end. In the conditional
+Nano-C view, the RNA is sealed to RTA A and the same RTA B extends
+into a regional complementary DNA interval. The whole extension
+boundary, the exact study kit revision, and the receiving strand and
+contact for RMX remain open. The Oxford Nanopore reference distinguishes
+RNA translocation through the pore from 3′ to 5′ and the displayed
+basecalled sequence from 5′ to 3′. The physical substrate is the
+in vitro RNA copy of the contact DNA. No reads were sampled.
+[Defining Nano-C Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)
+[Oxford Nanopore RNA002 reference](https://nanoporetech.com/document/ss-direct-rna-sequencing-sqk-rna002)

@@ -131,3 +131,17 @@ do not establish the acquisition mask or primer occupancy. The exact
 The authors’ GSM2459873 processing entry assigns the 5′ adapter trimming motif to Read 1 and the 3′ motif to Read 2. The mates are merged and aligned for DROSHA cleavage-site analysis. The sequencing panel shows the inferred complete copied strand pair and both variable windows, without assigning an identifier role to either window. The folded workflow preserves RNA recovery and end treatment ahead of the visible selected library preparation. Native loaded primer sites and the physical cycle recipe remain open.
 
 [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx) · [Study sample GSM2459873](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+
+## The terminal dideoxy-C pairs with the RT primer
+
+The ordered 3′ adapter in Table S5 ends with `/3ddC/` after its
+ordinary adapter bases. The terminal C is a physical nucleotide with
+a blocked 3′ end. It pairs with the first G of the 22-base RT primer.
+The regional drawing keeps the original dual-adapter RNA paired with
+its selected cDNA copy. The separately ordered indexed PCR primer
+matches the 21-base 3′ adapter body on the founder copy. Its adjacent
+base differs from the RT primer’s 5′ G and remains outside the checked
+PCR footprint. Actual RT completion and primer occupancy, the 2017
+STAR Methods, and sample-specific index and cycle settings remain open.
+No reads were sampled. [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx)
+[Original HEK293T GSM2459873 Methods record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)

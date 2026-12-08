@@ -27,11 +27,15 @@ def render() -> str:
         f'<h1>{pairedtag.TITLE}</h1>', info(pairedtag.SOURCE),
         f'<p class="research-notes"><a href="{pairedtag.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 maps antibody-targeted chromatin DNA or transcript cDNA. '
-        'Read 2 gives the 10-base UMI and the three nuclear barcodes in the '
-        'order BC3, BC2, BC1. The i7 read acquires the six-base sample index '
-        'in seven cycles. Index 2 acquisition remains unassigned.</p>',
-        sequencing_limitation(graph.sequencing["dna_loaded_library"]),
+        '<p>Read 1 maps histone-mark-associated DNA or transcript cDNA, '
+        'depending on the library. Read 2 supplies a 10-base UMI and the '
+        'BC3, BC2 and BC1 barcodes. Their combination links DNA and RNA '
+        'reads assigned to the same nucleus. The i7 read identifies the '
+        'sequencing library. The source gives a six-base i7 in a seven-cycle '
+        'read, with the last cycle inferred to read the adjacent primer '
+        'base. Index 2 acquisition remains unassigned.</p>',
+        '<p>The reported runs use either 50 or 100 bases for Read 1 and '
+        '100 bases for Read 2. The diagrams show the 100-base Read 1 option.</p>',
     ]
     for terminal, final in readouts:
         heading, _, _, caption, _ = final
@@ -39,10 +43,6 @@ def render() -> str:
         parts.extend((
             f'<h3>{heading}</h3>',
             panel(duplex_rows(plan.library, label="library"), cls="long", caption=caption),
-            sp.read_content_table(
-                plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                plan.acquired_roles, unassigned_roles=plan.unassigned_roles,
-            ),
         ))
     parts.extend((
         render_annotations(graph, AnnotationSlot.SEQUENCING),
@@ -50,9 +50,10 @@ def render() -> str:
         '<p>Antibody-tethered Tn5 tags histone-mark DNA while reverse transcription '
         'labels RNA-derived cDNA. The matched nuclear barcode grows through two '
         'splinted ligations. Poly(C) tailing and Anchor extension support a common '
-        'preamplification. After restriction digestion, the DNA aliquot receives '
-        'a P5–FokI adapter, and the RNA aliquot receives an N5 transposase arm '
-        'before separate indexing PCRs.</p>',
+        'preamplification. The mixed amplicons are then divided. The DNA '
+        'aliquot uses SbfI and FokI digestion before P5-adapter ligation. '
+        'The RNA aliquot uses NotI digestion before N5 tagmentation. '
+        'Separate indexing PCRs finish the two libraries.</p>',
         info('The final views use the published zero-phase round-3 member. '
              'Complete native end assembly is inferred.'),
         render_annotations(graph, AnnotationSlot.INTRO),
@@ -63,16 +64,25 @@ def render() -> str:
             ("round3", "stopped2"),
             ("extended", "denatured"),
             ("paired_preamp_input", "extended"),
+            ("preamp", "preamp_founder"),
+            ("dna_cut", "dna_branch"),
             ("dna_adapted", "dna_digest_cleanup_clean"),
-            ("dna_final_cleanup_clean", "dna_initial_extension_product"),
+            ("dna_amplified", "dna_initial_extension_product"),
+            ("rna_cut", "rna_branch"),
             ("rna_tagged", "rna_digest_cleanup_clean"),
-            ("rna_final_cleanup_clean", "rna_initial_extension_product"),
+            ("rna_amplified", "rna_initial_extension_product"),
         )),
-        '<details><summary>Computed primer sites and identifier cycles</summary>',
+        '<details><summary>Read tables, computed primer sites and identifier cycles</summary>',
     ))
+    parts.append(sequencing_limitation(graph.sequencing["dna_loaded_library"]))
     for terminal, final in readouts:
         heading, _, _, _, intro = final
         plan = graph.sequencing[terminal]
+        parts.extend((f'<h3>{heading} read roles</h3>',
+                      sp.read_content_table(
+                          plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                          plan.acquired_roles, unassigned_roles=plan.unassigned_roles,
+                      )))
         parts.append(sp.section(
             plan.library, plan.primers, heading=heading, intro=intro,
             required_roles=plan.required_roles, read_lengths=plan.read_lengths,

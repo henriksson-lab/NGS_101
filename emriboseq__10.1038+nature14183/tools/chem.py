@@ -243,31 +243,33 @@ def protocol_graph():
 def render_page():
  from page import head,info
  from protocol_views import assemble_page
- from chemdraw import panel, protocol_graph_panels, strand_row
+ from chemdraw import (panel, protocol_graph_panels, strand_row,
+                       workflow_from_protocol_graph, workflow_panel)
  g=protocol_graph().require_publishable()
  plan=g.sequencing['ion_library']
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
  info(SOURCE), f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
  '<h2 id="sequencing-readout">Read layout</h2>',
- sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
+ '<p><strong>Read 1</strong> maps the copy of the captured upstream strand. '
+ 'The reference position one base upstream of the mapped 5′ end on the opposite '
+ 'strand identifies the candidate embedded ribonucleotide. Exact Ion run primers '
+ 'and read lengths remain unassigned.</p>',
  panel([strand_row(plan.library)], caption=FINAL_CAPTION),
  info(plan.limitation),
- info("RNase H2 leaves a 3′ hydroxyl on the upstream DNA. The embedded ribonucleotide "
-      "stays on the downstream product, while the upstream strand is captured for "
-      "copying. The read-to-reference offset reports the ribonucleotide separately."),
  '<h2>From an RNase H2 nick to the Ion library</h2>',
- info(SUMMARY),
- info("This route follows the associated accepted manuscript. The six random bases "
-      "provide splint degeneracy. No deduplication identifier is assigned."),
- protocol_graph_panels(g, collapse_precursors=True, first_view=(
-     ('endprep_dna', 'endprep_input_selected'),
-     ('block_dna', 'endprep_cleanup_retained'),
-     ('nick_dna', 'block_cleanup_retained'),
-     ('sap_dna', 'nick_cleanup_retained'),
-     ('released', 'sap_cleanup_retained'),
-     ('gel_retained', 'release_cleanup_retained'),
-     ('ion_library', 'em_pcr_input_selected'),
- )),
+ '<p>The trP1-bearing DNA starts with its old 3′ ends blocked. RNase H2 makes a new '
+ '3′ hydroxyl on the upstream strand. The ribonucleotide stays on the downstream product. '
+ 'The upstream strand is captured and copied. The six random splint bases support '
+ 'annealing and have no assigned identifier role.</p>',
+ workflow_panel(workflow_from_protocol_graph(
+     g, 'ion_library', stop_steps=frozenset({'block_cleanup'}),
+     omit_unchanged=frozenset({'nick_cleanup', 'sap_cleanup', 'release_cleanup',
+                               'bioanalyzer_qc', 'em_pcr_input'})),
+     caption='From blocked input DNA to the selected and templated Ion library'),
+ '<details><summary>Full end blocking, library preparation and material outcomes</summary>',
+ protocol_graph_panels(g, collapse_precursors=True), '</details>',
+ '<details><summary>Read settings and reference offset</summary>',
+ sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING), '</details>',
  '<details><summary>Primer A contact on the retained captured strand</summary>',
  AnnotationSlot.AFTER_WORKFLOW, '</details>',
  '<details><summary>Printed trP1 and A adapter geometry</summary>',

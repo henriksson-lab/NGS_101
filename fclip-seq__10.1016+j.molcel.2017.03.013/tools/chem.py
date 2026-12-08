@@ -7,7 +7,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -89,14 +90,17 @@ def prepare_library_rna(graph, transcript):
 def protocol_graph():
     graph = ProtocolGraph("fCLIP-seq HEK293T RNA-to-cDNA handoff",
                           authority=SOURCE, representation="published_instance")
-    transcript = role("Selected RNA fragment")
+    transcript = Segment("Selected RNA fragment", "X" * 32, placeholder=True,
+                         note="Schematic width; native fragment sequence and length vary")
     input_rna = prepare_library_rna(graph, transcript)
     random3 = Segment("3′ adapter four random bases","NNNN",placeholder=True)
     fixed3 = Segment("Published 3′ adapter body",TRUSEQ_SMALL_RNA_RA3)
+    terminal_c = Segment('Blocked terminal dideoxy-C', 'C', note='Table S5 /3ddC/; no 3′ hydroxyl')
+    adapter3_parts = [random3, fixed3, terminal_c]
     random5 = Segment("5′ adapter four random bases","NNNN",placeholder=True)
     fixed5 = Segment("Published RNA 5′ adapter body",TRUSEQ_SMALL_RNA_RA5.replace("T","U"))
     donor3 = Scene()
-    donor3.strand("3′ adapter",[random3,fixed3],mod5="rApp",mod3="ddC")
+    donor3.strand("3′ adapter", adapter3_parts, mod5="rApp", mod3="ddC")
     donor3.ligation_end("3′ adapter", random3.name, kind="single-strand",
                         polarity="5-prime", owner="adapter")
     adapter3 = graph.input("three_prime_adapter", "Table S5 3′ adapter",
@@ -106,9 +110,9 @@ def protocol_graph():
     input_rna.state.ligation_end("RNA", transcript.name, kind="single-strand",
                                 polarity="3-prime", owner="substrate")
     mixture = Scene()
-    mixture.strand("ligated RNA", [transcript,random3,fixed3],mod5="p",mod3="ddC")
+    mixture.strand("ligated RNA", [transcript, *adapter3_parts], mod5="p", mod3="ddC")
     mixture.junction("ligated RNA", transcript.name, random3.name, "3′ adapter ligation")
-    mixture.strand("free adapter", [random3,fixed3],mod5="rApp",mod3="ddC")
+    mixture.strand("free adapter", adapter3_parts, mod5="rApp", mod3="ddC")
     ligated = graph.product("three_prime_mix", "3′ adapter ligation products",
                             MaterialKind.MOLECULAR, state=mixture)
     graph.react("attach_three_prime", "INFERRED — donor and acceptor ends for reported 3′ adapter ligation",
@@ -120,7 +124,7 @@ def protocol_graph():
                     "donor and RNA 3′ hydroxyl requirements. Table S5 gives the donor order. The "
                     "heterogeneity of the input RNA remain open."))
     gel = graph.input("urea_page", "10% denaturing urea-PAGE", MaterialKind.SELECTION)
-    recovered_view = molecule("First ligation product",(transcript,random3,fixed3),
+    recovered_view = molecule("First ligation product", (transcript, *adapter3_parts),
                               junctions=((transcript.name,random3.name,"3′ adapter ligation"),))
     recovered_view.strands["molecule"].mod5 = "p"
     recovered_view.strands["molecule"].mod3 = "ddC"
@@ -173,13 +177,17 @@ def protocol_graph():
     rt = graph.input("reverse_transcriptase", "SuperScript III", MaterialKind.CATALYST)
     retained_rna = tagged.state.strands["molecule"]
     rt_template = Construct(retained_rna.segs, name="Selected recovered dual-adapter RNA")
-    rt_copy = PrimerExtension(rt_template, primer.state, len(fixed3.top),
+    rt_copy = PrimerExtension(rt_template, primer.state, len(rtp),
                               template_mod3=retained_rna.mod3,
-                              statement="The RT primer's 3′ end pairs to the retained RNA's Table S5 3′ adapter body.")
+                              statement="The entire Table S5 RT primer pairs to the retained 3′ adapter. "
+                                        "The primer's 5′ G pairs with the terminal dideoxy-C.")
     first_strand = rt_copy.product("INFERRED — selected fully copied first strand")
     cdna_view = Scene()
-    cdna_view.strand("cDNA",list(first_strand),label=first_strand.name)
-    cdna_view.strand("original RNA",retained_rna.segs,label="Original adapted RNA",mod3=retained_rna.mod3)
+    cdna_view.strand("original RNA", retained_rna.segs, label="Original adapted RNA", mod3=retained_rna.mod3)
+    cdna_view.anneal("cDNA", list(first_strand), to="original RNA",
+                     pair=(first_strand.segments[0].name, fixed3.name), label=first_strand.name)
+    cdna_view.note("cDNA", "Representative extended RNA:cDNA hybrid before amplification. "
+                   "Actual copy completion and residual RNA fates remain open.")
     cdna = graph.product("cdna", "First-strand cDNA from the doubly adapted RNA", MaterialKind.MOLECULAR,
                          state=cdna_view,inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe the RNA after both adapter attachments",
@@ -201,7 +209,9 @@ def protocol_graph():
                                 statement="The 5′ PCR primer pairs to the copied RA5 interval.")
     founder = first_pcr.product("Selected first PCR copy")
     reverse_pcr = PrimerExtension(founder,rpix,len(fixed3.top),
-                                  statement="A complete first PCR copy creates the common indexed-primer site.")
+                                  statement="A complete first PCR copy creates the indexed-primer site. "
+                                            "The 21-base 3′ contact stops before the ddC-derived base. "
+                                            "The adjoining base of the PCR primer differs from the RT primer.")
     phusion = graph.input("phusion", "Phusion HF polymerase", MaterialKind.CATALYST)
     indexed_copy = reverse_pcr.product("Selected indexed descendant")
     duplex = Scene.duplex(
@@ -337,12 +347,24 @@ def render_page():
     graph = protocol_graph()
     plan = graph.sequencing["library_submitted"]
     archive = plan.deposited_reads[0]
+    states = graph.materials
+    route = Workflow(MolecularState('Recovered 25–160 nt RNA fraction',
+                                    tuple(states['size_selected_rna'].state.rows())), track_graph=False)
+    route.react('Attach the preadenylated 3′ adapter and recover the ligated RNA',
+                states['three_prime_eluate'].state.rows(), name='Selected 3′-adapter-bearing RNA')
+    route.react('Ligate the 5′ adapter to the recovered RNA', states['dual_adapter_rna'].state.rows(),
+                name='RNA with both adapter junctions')
+    route.react('Prime the copied strand on the 3′ adapter', states['cdna'].state.rows(),
+                name='INFERRED — extended first-strand RNA:cDNA hybrid',
+                note='The primer’s 5′ G pairs with the 3′ adapter’s terminal dideoxy-C.')
+    route.react('Add the sample index by PCR and recover the selected library band',
+                states['library_submitted'].state.rows(), name='Selected indexed duplex')
     return "\n".join([
         head("fCLIP-seq"), '<main class="wrap"><h1>fCLIP-seq</h1>',
         '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
              "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('Merged reads map the ends of DROSHA-associated RNA. Each library adapter '
              'contains a junction-proximal four-base variable stretch. Its identifier use '
              'is unassigned.'),
@@ -354,11 +376,10 @@ def render_page():
         ),
         f'<p>The archive run <a href="{archive.source_url}">{archive.accession}</a> reports '
         f'{archive.reads[0][1]} and {archive.reads[1][1]} deposited bases for Read 1 and Read 2.</p>',
-        panel(graph.materials['library_submitted'].state.rows(),
+        panel(states['library_submitted'].state.rows(),
               caption='INFERRED — selected indexed duplex with the retained RNA interval'),
         '<h2>From the selected RNA to the paired-end library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted',
-                                                    stop_steps={'recover_initial_rna'})),
+        workflow_panel(route),
         '<details><summary>RNA recovery, end treatment and complete library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),
         '</details>',
@@ -379,6 +400,12 @@ def selftest():
           graph.steps["attach_five_prime"].inputs[0].material, "three_prime_eluate")
     check("Reverse transcription consumes the dual-adapter RNA",
           graph.steps["reverse_transcribe"].inputs[0].material, "dual_adapter_rna")
+    hybrid = graph.materials['cdna'].state
+    original = hybrid.strands['original RNA']
+    copied = hybrid.strands['cDNA']
+    check('Terminal dideoxy-C is a physical base that pairs with the RT primer 5′ G',
+          (original.segs[-1].top, original.mod3, copied.segs[0].top[0],
+           original.span(original.segs[-1].name)[0] in copied.cells()), ('C', 'ddC', 'G', True))
     check("PCR uses the first-strand cDNA", graph.steps["amplify_library"].inputs[0].material, "cdna")
     check("Gel selection consumes the amplified library",
           graph.steps["select_library_band"].inputs[0].material, "amplified_cdna")

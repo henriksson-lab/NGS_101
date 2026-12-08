@@ -46,7 +46,7 @@ CELL=feature('scisor_cell_barcode','cell_barcode','whitelist',whitelist='source1
 UMI=feature('scisor_umi','umi','random',note='native width unassigned in inspected originals')
 LIMIT='The Kit 2.0 reference identifies the adapter dT contact. Native hairpin bodies and the polymerase circuit remain unresolved. ONTuses nativeSQK-LSK110/ACDE_9110_v110_revC_10Nov2020, not laterLSK114. Longread molecule length is not a fixed acquisitionwidth.'
 SEQUENCING_ENDING=LIMIT
-def cdna(stage='native input',captured=False,probe_present=True):
+def cdna(stage='native input',captured=False,probe_present=True,*,on_beads=False):
  sc=population(('sourceA',(role('original native10xDNA strandA; '+stage),role('cellbarcode lineage; width/location unassigned',molecular_feature=CELL),role('UMIlineage; width/location unassigned',molecular_feature=UMI)),'native originalDNA/copy classA'),('sourceB',(role('opposite nativeDNA or carried original templates; '+stage),),'independent original/copy populationB'))
  if 'linear' in stage:
   partial = (Segment('PartialRead1-derived 5′ end', PARTIAL_READ1),
@@ -60,10 +60,17 @@ def cdna(stage='native input',captured=False,probe_present=True):
             label='INFERRED — one-primer daughter if extension reaches the PartialTSO site')
  if 'amplified' in stage:sc.strand('daughter',(Segment('PartialRead1 end',PARTIAL_READ1),role('LAP-CAPdaughter cDNA; heterogeneous splice status'),role('retained cellbarcode',molecular_feature=CELL),role('retained UMI',molecular_feature=UMI),Segment('PartialTSO end reversecomplement',revcomp(PARTIAL_TSO))),label='new normalDNA amplification class; exact duplex geometry bounded')
  if captured:
-  if probe_present:sc.strand('probe',(role('nativeexomeprobe species/affinitytag/nativehybrid geometry unassigned'),),label='independent source probe component; bead association begins only at capture')
+  if probe_present:
+   label = 'Exon probe in the bead-retained fraction' if on_beads else 'Exon probe before bead capture'
+   sc.strand('probe',(role('Exon probe; hybrid geometry open'),),label=label)
   sc.strand('blockers',(Segment('PartialRead1 blocker',PARTIAL_READ1),),label='independent native blocking oligo; not covalently joined')
   sc.strand('blocker2',(Segment('PartialTSO blocker',PARTIAL_TSO),),label='independent native blocking oligo')
-  sc.note('sourceA','Native cDNA/probe/blocker mixture; bead association occurs at actualcapture operation; native denatured/hybridgeometry unassigned' if probe_present else 'Blocked nativecDNA plusindependent blockers; no exomeprobe orcapturebead added yet')
+  if on_beads:
+   sc.note('sourceA', 'The bead fraction retains probe-associated cDNA. Exact hybrid contacts are open.')
+  elif probe_present:
+   sc.note('sourceA', 'cDNA, probes and blockers before bead capture.')
+  else:
+   sc.note('sourceA', 'Blocked cDNA before probe addition.')
  return sc
 
 def amplification_stocks(g,key,*,single=False):
@@ -113,7 +120,8 @@ def enriched(g,prefix,source):
  hybrid=g.product(prefix+'_hybrid','native cDNA/probe/blocker hybrid mixture',M.MOLECULAR,state=cdna('amplified',True))
  g.react(prefix+'_hybridize','Hybridize native exon probes for24h',K.HYBRIDIZATION,((blocked,I.TEMPLATE),(probes,I.STRUCTURAL),(hyb,I.CONDITION)),(hybrid,))
  beads=g.input(prefix+'_beads','M270streptavidin beads prewashed3times;binding30minRT',M.SELECTION)
- captured=g.product(prefix+'_captured','actual on-bead cDNA/probe/blocker population',M.MOLECULAR,state=hybrid.state)
+ captured=g.product(prefix+'_captured','actual on-bead cDNA/probe/blocker population',M.MOLECULAR,
+                    state=cdna('amplified', True, on_beads=True))
  uncaptured=g.product(prefix+'_uncaptured','physically removed unbound capture supernatant',M.WASTE)
  g.react(prefix+'_capture','Physically capture native probe complexes onM270beads',K.AFFINITY_CAPTURE,((hybrid,I.TEMPLATE),(beads,I.SELECTION)),(captured,uncaptured));g.discard(uncaptured,'Actual unbound supernatant; complete depletion of all unspliced/unbarcoded species is not inferred.')
  x=recover(g,prefix+'_wb1',captured,'Source200µlWB1;RT15min;discardwashsupernatant')
@@ -128,7 +136,7 @@ def enriched(g,prefix,source):
      'The selected previously amplified strand provides a checked PartialTSO footprint. '
      'Native bead or probe occupancy, the opposing contact and full amplification remain unresolved.')
  x=pcr(g,prefix+'_capture_pcr',x,'On-bead12cycles98C20s/64C60s/72C3min after95C3min',
-       cdna('amplified on capture beads',captured=True),f,v,pol,geometry=contact)
+       cdna('amplified on capture beads',captured=True,on_beads=True),f,v,pol,geometry=contact)
  supernatant=g.product(prefix+'_supernatant','physical amplifiedDNA supernatant fromM270beads',M.MOLECULAR,state=cdna('amplified supernatant; exact carryover unassigned'))
  remainder=g.product(prefix+'_bead_remainder','M270beads/probe/template retainedfraction; exact DNApartitionunassigned',M.WASTE)
  select=g.input(prefix+'_supernatant_rule','sourceisolateamplifiedsupernatant fromM270beads',M.SELECTION)

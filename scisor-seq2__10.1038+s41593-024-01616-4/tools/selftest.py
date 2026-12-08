@@ -12,4 +12,11 @@ if have(c,s):
  c('nativePartialRead1',(M.PARTIAL_READ1).lower() in text,True)
  c('nativePartialTSO',(M.PARTIAL_TSO).lower() in text,True)
  c('nativeLSK110 guideidentity',('ACDE_9110_v110_revC_10Nov2020').lower() in text,True)
+graph = M.protocol_graph()
+for prefix in ('pb', 'ont'):
+ before = graph.materials[prefix + '_hybrid'].state.strands['probe']
+ after = graph.materials[prefix + '_captured'].state.strands['probe']
+ c(prefix + ' exon probe retains its identity in the bead fraction',
+   (before.segs == after.segs, before.label, after.label),
+   (True, 'Exon probe before bead capture', 'Exon probe in the bead-retained fraction'))
 c.report()

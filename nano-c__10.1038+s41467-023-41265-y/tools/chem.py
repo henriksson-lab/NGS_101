@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, panel, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
 from restriction import RestrictionEnzyme
@@ -100,20 +101,35 @@ def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['native_rna_library']
     title = 'Nano-C — private direct RNA library schematic'
+    states = graph.materials
+    route = Workflow(MolecularState('Released promoter-bearing chromatin contact DNA',
+                                    tuple(states['ivt_aliquot_used'].state.rows())), track_graph=False)
+    route.react('Transcribe the contact DNA and add a poly(A) tail',
+                states['poly_a_product'].state.rows(), name='Conditional poly(A)-tailed contact RNA')
+    route.react('Attach the first adapter and copy the adjacent RNA for stabilization',
+                states['kit_rt_product'].state.rows(), name='INFERRED — RNA002 adapter-bearing hybrid',
+                note='RTA B remains associated from the same first-ligation preparation and primes the cDNA.')
+    route.react('Attach the sequencing adapter and recover the loaded RNA library',
+                states['native_rna_library'].state.rows(), name='Final direct-RNA sequencing material',
+                note='The native RMX receiving strand and exact junction remain open.')
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_nano-c.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),
         ), plan.limitation),
-        '<h2>Library preparation</h2>',
+        panel(states['native_rna_library'].state.rows(), caption='INFERRED — regional RNA002 library. '
+              'RNA passes through the pore from 3′ to 5′ and the basecalled read is displayed 5′ to 3′.'),
+        '<h2>From released contact DNA to the direct-RNA library</h2>',
+        workflow_panel(route),
         info('The first adapter contact uses the vendor RNA002 poly(A) reference. '
              'Native tail lengths, exact kit revision and the RMX junction remain open.'),
         info('Nano-C Methods use 24 µL of beads and give 40 µL as the kit baseline. '
              'The checked RNA002 revR guide gives 16 µL; the study’s exact guide revision remains open. '
              'The diagram follows the study’s 24 µL allocation.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')),
+        '<details><summary>Full chromatin contact and direct-RNA library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
@@ -218,7 +234,9 @@ def protocol_graph():
         ('polymerase',K.CATALYST,R.CATALYST,'PositiveT7polymerasecatalystclasscopresentinactual3ulmix; doseunassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'OthercopresentT7EnzymeMixcomponentsunassembled, notfreshadditions')],prepared=True)
     op('ivt','Source10DNA+15twoXT7RiboMAXbuffer+3enzymeMix+2betaine+1inhibitor=31ul/37C60min',ivt_components+(inp('ivt_buffer','Actual15ul2xT7RiboMAXbuffer; stockNTcompositionunassembled',K.MOLECULAR,R.STRUCTURAL),inp('ivt_conditions','Actual2ul5Mbetaine/1ulSUPERaseIn')),product='ActualIVTRNAreportsofDNAcontacts pluscopresentDNA/reagents/offproducts; completeRNAstarts/lengths/yieldunassembled')
-    rna_parts = [role('RNA transcribed from the endogenous chromatin library'),
+    contact_region = Segment('RNA transcribed from the contact DNA', 'X' * 24, placeholder=True,
+                             note='Regional width is schematic; native RNA sequence and ends remain open')
+    rna_parts = [contact_region,
                  Segment('Selected 3′ poly(A) interval', 'A' * 10, inferred=True)]
     tailing_supplies = components('tailing_supplies', 'Actual AM1350 poly(A) tailing kit', [
         ('polymerase', K.CATALYST, R.CATALYST, 'Poly(A)-adding enzyme from the named kit'),
@@ -236,21 +254,24 @@ def protocol_graph():
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownfirstadaptoroligoclass; wholebody/modifications/strandsunassembled'),
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual first-ligation reagents')])
-    rta_parts = [*rna_parts, Segment('RTA A vendor reference', RTA_A, inferred=True)]
+    primer_reference = rta_ligation_reference(rna_parts)
+    a_parts = primer_reference.strands['RTA A'].segs
+    b_parts = primer_reference.strands['RTA B'].segs
+    rta_parts = [*rna_parts, *a_parts]
     rta_sealed = Scene()
-    rta_sealed.strand('RNA', rta_parts, label='INFERRED — reference RNA–RTA junction')
-    rta_sealed.junction('RNA', rna_parts[-1].name, rta_parts[-1].name,
+    rta_sealed.strand('RNA', rta_parts, label='INFERRED — reference RNA–RTA A junction')
+    rta_sealed.anneal('RTA B', b_parts, to='RNA', pair=(b_parts[1].name, a_parts[0].name),
+                      unpaired=(b_parts[0].name,), label='Vendor RTA B splint and RT primer')
+    rta_sealed.junction('RNA', rna_parts[-1].name, a_parts[0].name,
                        'RNA 3′ hydroxyl to RTA A 5′ phosphate')
     op('kit_first_ligation','INFERRED — RNA002 RTA contact and first seal during the 15-minute ligation',first_supplies,
        kind=S.LIGATION, geometry=AdapterLigationGeometry.known(
-           'splinted', rta_ligation_reference(rna_parts),
+           'splinted', primer_reference,
            statement=RNA002_RTA_SOURCE + '. The study uses polyadenylated RNA and RNA002. '
                      'The shown tail width and kit revision are unassigned to the study.'),
        state=rta_sealed)
-    primer_reference = rta_ligation_reference(rna_parts)
     rta_b = g.product('copresent_rta_b', 'RTA B priming strand already in the first ligation mixture',
-                      K.OLIGO, state=molecule('Conditional RTA B oligo',
-                                              list(primer_reference.strands['RTA B'].segs)),
+                      K.OLIGO, state=molecule('Conditional RTA B oligo', b_parts),
                       inferred=True, source=RNA002_RTA_SOURCE)
     rt_input = g.product('rna002_rt_input', 'RNA–RTA preparation with its primer already associated',
                          K.MOLECULAR, state=x.state)
@@ -265,12 +286,12 @@ def protocol_graph():
     def retained_hybrid():
         view = Scene()
         view.strand('RNA', rta_parts, label='Native RNA with the RTA-associated region')
-        anchor = Segment('RTA B poly(dT) priming interval', 'T' * len(rna_parts[-1]),
-                         inferred=True)
-        copied = role('Stabilizing cDNA extension; exact copied interval unassigned')
-        view.anneal('cDNA', (anchor, copied), to='RNA',
-                    pair=(anchor.name, rna_parts[-1].name), unpaired=(copied.name,),
+        copied = Segment('Selected stabilizing cDNA interval', 'X' * len(contact_region),
+                         placeholder=True, inferred=True)
+        view.anneal('cDNA', (*b_parts, copied), to='RNA',
+                    pair=(b_parts[-1].name, rna_parts[-1].name), unpaired=(b_parts[0].name,),
                     label='INFERRED — extended RTA B opposite the RNA')
+        view.note('cDNA', 'The copied region is a local view. Its complete span and native endpoints remain open.')
         return view
 
     hybrid = retained_hybrid()
@@ -403,6 +424,11 @@ def selftest():
       (g.steps['retain_rta_primer'].inputs[0].material, g.steps['kit_rt'].inputs[0].material),
       ('kit_first_ligation_product', 'rna002_rt_input'))
     c('Second ligation uses the recovered RT preparation',g.steps['kit_second_ligation'].inputs[0].material,'kit_rt_cleanup_kept')
+    adapter = g.materials['kit_first_ligation_product'].state.strands['RTA B']
+    stabilizer = g.materials['native_rna_library'].state.strands['cDNA']
+    c('RT preserves the complete regional RNA002 B strand and extends its 3′ end',
+      (tuple(stabilizer.segs[:-1]), stabilizer.segs[-1].name),
+      (tuple(adapter.segs), 'Selected stabilizing cDNA interval'))
     c('OnlynativeRNAproductionsequence',set(g.sequencing),{'native_rna_library'})
     c('NoPCRinvented',all(s.kind!=S.PCR for s in g.steps.values()),True)
     c('T7enzymefromsame3ulmix',g.steps['ivt_mix_components'].inputs[0].material,'ivt_mix')
