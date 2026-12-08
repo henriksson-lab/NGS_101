@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from seqprimers import read_spec, read_spec_table
 from batch_page import oligo_rows
-from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations, sequencing_limitation
@@ -29,7 +29,7 @@ def render() -> str:
         ("rt_product", "RT produces stop-defined cDNA alongside the tagged RNA"),
         ("recovered_stop_cdna", "The gel-selected fraction retains the stopped cDNA"),
         ("circle_product", "The selected cDNA closes into a circle"),
-        ("library_library", "PCR adds Illumina library arms"),
+        ("library_library", "INFERRED — adapter-bearing PCR daughters"),
     ):
         workflow.react(title, graph.materials[material].state.rows())
     return "\n".join([
@@ -39,8 +39,13 @@ def render() -> str:
              '<a href="https://doi.org/10.1038/nature12894">Rouskin et al., Nature (2014)</a>.'),
         '<h2>Sequencing readout</h2>',
         read_spec_table([
-            read_spec("Read 1", None, "Sequence from the reverse-transcription termination library", "include"),
-        ], "In-vivo yeast replicate 1, HiSeq 2000."),
+            read_spec("Read 1", None, "Stop-derived sequence, followed by linker read-through on short inserts", "include"),
+        ], "In-vivo yeast replicate 1 on HiSeq 2000. All 4,096 sampled deposited reads are 50 bases."),
+        '<p>Read 1 follows the lower strand’s 5′→3′ sequence from the stop-derived end toward '
+        'the linker. In <a href="https://www.ebi.ac.uk/ena/browser/view/SRR815612">SRR815612</a>, '
+        'reads extending through the linker also show a sequence that matches part of P7.</p>',
+        panel(graph.materials["library_submitted"].state.rows(),
+              caption="INFERRED — sequenced interval in one PCR daughter"),
         sequencing_limitation(plan),
         '<h2>Library preparation</h2>',
         '<p class="caveat">The final published Methods and Figure 1a support 60–70 nt RNA '
@@ -49,6 +54,13 @@ def render() -> str:
         workflow_panel(workflow),
         '<details><summary>Full yeast preparation and acquisition workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_submitted")),
+        '</details>',
+        '<details><summary>Other material outcomes</summary>',
+        '<p>The RNA–linker template is still present alongside the first-strand DNA at reverse '
+        'transcription. The selected gel band recovers the cDNA. PCR copies that circularized '
+        'template. The later fate of the original circles remains open.</p>',
+        panel(graph.materials["pcr_original_circles"].state.rows(),
+              caption="Possible original circles after PCR"),
         '</details>',
         '<details><summary>Linker order and research notes</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

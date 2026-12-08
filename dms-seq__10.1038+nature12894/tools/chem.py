@@ -4,12 +4,15 @@ from copy import deepcopy
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
+from illumina import P7_RC
 from pcr import PCRGeometry
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import chain, molecule, role
 
 DMS_LINKER = Segment("microRNA cloning linker-1", "CTGTAGGCACCATCAAT", "r2")
 DMS_BLOCK = Segment("terminal dideoxyC", "C", note="/3ddC/: terminal nucleotide lacks 3′ OH")
+# SRR815612 read-through spans the final 21 bases of the P7 reverse complement.
+P7_READ_THROUGH = P7_RC[-21:]
 
 
 TITLE = 'DMS-seq — in-vivo RNA structure probing'
@@ -188,8 +191,8 @@ def protocol_graph() -> ProtocolGraph:
                      pair=(linker_contact.name, DMS_LINKER.name))
     cdna_parts = (role("Remaining RT-primer-derived region, sequence unassigned"),
                   linker_contact,
-                  Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * 24,
-                          placeholder=True, note="Known strand role, schematic width. "
+                  Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * 25,
+                          placeholder=True, note="Representative width at the selection limit. "
                           "The selected extension spans 25–45 nt above the primer."))
     cdna_state = Scene()
     cdna_state.strand("cdna", cdna_parts, label="stop-defined single-strand cDNA", mod5="P", mod3="OH")
@@ -233,21 +236,28 @@ def protocol_graph() -> ProtocolGraph:
     reverse = graph.input("library_reverse", "DMS-seq library reverse PCR primer (indexing unassigned)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "DMS-seq library PCR mix (identity unassigned)", MaterialKind.CATALYST)
     stop_insert = circle.state.linear.segments[-1]
-    product = Scene.duplex(
-        [Segment("Illumina-compatible library end", "N" * 8, placeholder=True),
-         stop_insert,
-         Segment("Opposite Illumina-compatible library end", "N" * 8, placeholder=True)],
-        label="New amplified duplex carrying the DMS-stop cDNA insert",
+    parts = (
+        Segment("P7-matching interval", revcomp(P7_READ_THROUGH), "p7", inferred=True),
+        Segment("Linker complement", revcomp(DMS_LINKER.top), "r2"),
+        stop_insert,
+        role("Stop-side sequencing arm"),
     )
-    product.note("top", "The insert interval is copied from the circle. Exact primer-derived "
-                 "ends, index assignment and junction bases remain unassigned.")
+    product = Scene.duplex(parts, unpaired=("Stop-side sequencing arm'",))
     library = graph.product("library_library", "DMS-seq Illumina sequencing library",
                             MaterialKind.LIBRARY, state=product)
-    graph.react("library_pcr", "Introduce Illumina sequencing adapters by 8–10 PCR cycles", StepKind.PCR,
+    residual_circle = graph.product(
+        "pcr_original_circles", "Possible remaining original cDNA circles",
+        MaterialKind.MOLECULAR, state=circle.state,
+    )
+    graph.react("library_pcr", "INFERRED — adapter-bearing PCR daughters", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(circle.state,
+                 (polymerase, InputRole.CATALYST)), (library, residual_circle), geometry=PCRGeometry.unavailable(circle.state,
                     reason="The study-specific RT and PCR primer sequences and landing sites remain unassigned "
                            "on the depicted DMS-seq circle."))
+    graph.mark_terminal(Terminal(
+        residual_circle.id, Disposition.UNRESOLVED,
+        "PCR can copy the circle. Its later recovery and the fates of other PCR products remain open.",
+    ))
     run_source = "Rouskin final Sequencing and sequence alignment; GEO GSM1115749; ENA SRX261045/SRR815612"
     platform = graph.input("hiseq_2000", "Illumina HiSeq 2000", MaterialKind.CONDITION,
                            source=run_source)
@@ -259,10 +269,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((platform.id, "submit_library", loaded.id), run_source)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1",), read_uses={"Read 1": "include"},
-        limitation="Matched native yeast in-vivo replicate GSM1115749 / SRR815612 is "
-                   "single-end on HiSeq 2000, with 50 mean deposited bases per read. "
-                   "The original acquisition cycles, index read and occupied primer site remain open. "
-                   "The strand-specific deposited wiggle tracks are alignment outputs."))
+        limitation="The original acquisition cycles, index read, occupied primer site and "
+                   "complete library arms remain open."))
     graph.declare_reviewed_scope(("input", "probe_condition", "probe", "rna_recovery", "recover_rna", "fragment_condition", "fragment",
         "fragment_stop_solution", "stop_fragmentation", "rna_size_gel", "rna_size",
         "rna_size_elution_buffer", "rna_size_elute", "rna_size_precipitation_reagents", "rna_size_precipitate",

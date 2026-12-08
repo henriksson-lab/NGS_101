@@ -4,7 +4,7 @@ import build_page
 import storage
 from checks import Check, Source, have
 
-M = build_page.M
+M = build_page.chem
 c = Check(); c("published CAPS+ conversion paths",
              tuple(M.CAPS_PATHS[x].states for x in ("5hmC", "5mC", "C")),
              (("5hmC", "5fC", "5caC", "DHU", "T"), ("5mC", "5mC"), ("C", "C")))
@@ -21,4 +21,4 @@ if have(c, table, label="Additional file 5 oligo tables"):
     s4 = dict(re.findall(r"(Read 1|Read 2|Index 1|Index 2) [Ss]equencing [Pp]rimer:\s*([ACGT]+)", text))
     c("Table S4 custom sequencing primers", M.shared.TABLE_S4, s4)
 
-build_page.render(M); c.report()
+build_page.render_page(); c.report()

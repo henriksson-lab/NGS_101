@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels, revcomp
+from chemdraw import Construct, Scene, Segment, duplex_rows, feature, panel, protocol_graph_panels, revcomp
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
@@ -110,7 +110,7 @@ def well_branch(g,key,forward,reverse,enzyme,nts,buffer,release):
     cell=g.input(key+'_cell','Source-fixed immunostained single cells: symbolic well class '+key,K.BIOLOGICAL,primary=True)
     release_conditions=g.input(key+'_release_conditions','Source7uLVaporlock over releasebuffer; molecular sideproducts unassembled',K.CONDITION)
     released=g.product(key+'_released','DTT-released antibody DNA with copresent cellular/protein material unassembled in '+key,K.MOLECULAR,state=ACTIN_REPORTER_VIEW,inferred=True)
-    g.react(key+'_release','Release tags in10mM DTT/15mMTris,pH8.8 under Vapor-lock',S.CHEMICAL_CONVERSION,
+    g.react(key+'_release','Release antibody DNA tags by breaking the disulfide linkage',S.CHEMICAL_CONVERSION,
         ((cell,R.TEMPLATE),(release,R.STRUCTURAL),(release_conditions,R.CONDITION)),(released,))
     pre=g.product(key+'_preamplified','Un-cell-barcoded preamplified reporters in '+key,K.MOLECULAR,state=ACTIN_PREAMP_VIEW,inferred=True)
     carried_enzyme = g.product(key + '_carried_polymerase',
@@ -164,7 +164,7 @@ def protocol_graph():
     final_enzyme=g.input('plate_enzyme','FreshPCR3polymerase supply; identity/formulation unassigned in selected20uL source recipe',K.CATALYST)
     final_nt=g.input('plate_nt','RequiredPCR3nucleotide supply; packaging/dose unassigned',K.MOLECULAR)
     final_buffer=g.input('plate_buffer','PCR3buffer supply; formulation/packaging unassigned',K.CONDITION)
-    g.react('plate_pcr','INFERRED exemplar — add plate identity in five PCR cycles',S.PCR,
+    g.react('plate_pcr','INFERRED exemplar — add plate identity by PCR',S.PCR,
         ((reclean,R.TEMPLATE),(long,R.STRUCTURAL),(plate,R.STRUCTURAL),(final_enzyme,R.CATALYST),(final_nt,R.STRUCTURAL),(final_buffer,R.CONDITION)),(amplified,),
         geometry=PCR3)
     lib=cleanup(g,'final_cleanup',amplified,'Purified scID protein-reporting library (source expected~185bp)',K.LIBRARY)
@@ -192,6 +192,7 @@ def protocol_graph():
 def render_page():
     from protocol_views import assemble_page, OligoEntry, OligoSection
     graph = protocol_graph()
+    library = graph.materials["loading_aliquot"].state
     orders = OligoSection("Source amplification primer orders", (
         OligoEntry("Forward", (Segment("Forward", FORWARD),)),
         OligoEntry("Reverse", (Segment("Reverse", REVERSE),)),
@@ -209,15 +210,24 @@ def render_page():
         '<div class="wrap" data-protocol-complete="true"><h1>scID-seq</h1>',
         '<p class="research-notes"><a href="01_scid_seq.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1016/j.isci.2018.11.009">Published scID-seq article, Transparent Methods and Table S1</a>'),
-        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>', readout,
-        info("The walkthrough starts with DTT-released reporters from fixed, immunostained "
-             "cells sorted into wells. The antibody barcode and UMI come from the reporter. "
-             "Separate amplification stages add the well barcode and then plate identity. "
-             "The Actin placement is inferred from the matching ID-seq FLD0001 tract; "
-             "the two displayed well classes are symbolic."),
-        '<h2>Post-sort library preparation</h2>',
-        protocol_graph_panels(graph, first_view=(("final_cleanup_kept", "a_released"),)),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Sequenced antibody DNA reporters estimate antibody signal for each '
+        'sorted epidermal cell. The UMI groups repeated copies of one reporter.</p>',
+        readout,
+        panel(duplex_rows(library, label="Actin reporter exemplar"), cls="long",
+              caption="Inferred Actin reporter library. The antibody barcode and "
+                      "UMI come from the reporter. The well barcode and plate identifier "
+                      "together assign the cell. Exact instrument read directions remain open."),
+        '<h2>How the reads are built</h2>',
+        '<p>Release exposes the reporter DNA from the antibody. The first PCR '
+        'copies the reporter tract, the second adds a well barcode, and the plate '
+        'PCR adds the plate identifier after pooling. The Actin order follows the '
+        'matching ID-seq FLD0001 tract as an inference. The well classes are symbolic.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("a_barcoded", "a_cell"),
+                        ("plate_amplified", "post_exo_cleanup_kept")),
+        ),
         '<details><summary>Oligo orders and identity reference</summary>', orders,
         panel(identity_components().rows(), caption="Source antibody and UMI identity components "
               "and distinct well/plate regions. Individual study members remain open."),

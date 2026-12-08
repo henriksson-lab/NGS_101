@@ -230,6 +230,12 @@ Same molecule from the P5 end (the orientation upstream draws):
 "sequenced as described previously"). The paper states that stock primers suffice:
 **Nextera read 1 and index 2, TruSeq read 2 and index 1** 🟢.
 
+The linked [authors’ s3-WGS protocol](https://doi.org/10.17504/protocols.io.beb3jaqn)
+dated May 7, 2021 gives 74 cycles per mate and 10 per index in step 44 (p. 35).
+The main WGS page uses the 85-cycle paired-end layout inherited in the published
+article’s Methods. The two sources agree on the index cycles. The executed
+settings of individual WGS runs remain unverified.
+
 Read content 🟡 (computed by walking the primers along the construct above):
 
 | Read | Primer | First bases read |

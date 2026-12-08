@@ -24,7 +24,7 @@ circle = graph.materials[pcr.inputs[0].material].state
 library = graph.materials[pcr.outputs[0]].state
 stop_insert = selected.strands["cdna"].segs[-1]
 check("The PCR duplex carries the circular substrate's stop-derived insert",
-      (stop_insert in circle.linear.segments, library.strands["top"].segs[1]),
+      (stop_insert in circle.linear.segments, library.strands["top"].segs[2]),
       (True, stop_insert))
 pcr_geometry = pcr.geometry
 check('unassigned PCR geometry renders the actual closed substrate',

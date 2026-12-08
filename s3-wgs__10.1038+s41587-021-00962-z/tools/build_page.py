@@ -13,7 +13,7 @@ import illumina as il
 import nextera as nx
 import s3wgs as S
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, annotation_rows, oligo, panel,
+from chemdraw import (Construct, Scene, Segment, annotation_rows, duplex_rows, oligo, panel,
                       protocol_graph_panels, strand_row)
 from page import head, info
 
@@ -106,24 +106,40 @@ def render() -> str:
     return "\n".join([
         head("s3-WGS library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>s3-WGS &mdash; symmetrical-strand combinatorial-indexed whole-genome sequencing</h1>',
+        '<p class="research-notes"><a href="01_s3-wgs.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-021-00962-z">Mulqueen '
              'et al., <i>Nature Biotechnology</i> (2021)</a>.'),
-        info('Source discrepancy: published Supplementary Table 5 is headed “Oligonucleotides used for PCR, i7 Molecule side,” the same wording as Table 4. Table 5 rows are named PCR_A..H_i5_A..H and carry P5/i5/s5 arms, while Table 4 rows carry P7/i7/Read 2 arms. The model therefore treats Table 5 as the i5 primer set. The authors have not confirmed whether its heading was a copy error.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles),
+        '<p>The table follows the published WGS Methods, which use the preceding '
+        '85-cycle paired-read schedule. The linked WGS protocol’s step 44 gives '
+        '74 cycles per mate. Both sources give two 10-cycle index reads. '
+        'The executed settings of individual WGS runs remain unverified. '
+        '<a href="https://doi.org/10.17504/protocols.io.beb3jaqn">Authors’ WGS protocol</a></p>',
+        panel(duplex_rows(plan.library, label="s3-WGS library"), cls="long",
+              caption="Read 1 starts in genomic DNA. Read 2 starts with the Tn5 barcode, "
+                      "then T and the mosaic end, and reaches genomic DNA at cycle 29."),
+        '<h2>How the three indexes enter one genomic fragment</h2>',
+        '<p>Tagmentation adds the first barcode. Gap fill stops at dU. Adapter '
+        'switching supplies the opposite PCR contact, and indexed PCR adds i5 and i7. '
+        'Supplementary Table 5 repeats the i7 heading, but its oligo names and '
+        'sequences identify the i5 set.</p>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True, first_view=(
+            ("tagmented_fragments", "nuclei"),
+            ("switched", "tagmented_fragments"),
+            ("amplified", "switched"),
+        )),
+        '<details><summary>Oligo orders, primer contacts and read processing</summary>',
+        key_oligos(),
         sp.section(plan.library, plan.primers,
-                   intro="The WGS methods use the s3-ATAC run settings. The protocol "
-                         "uses stock Nextera Read 1 / Index 2 and stock TruSeq "
-                         "Read 2 / Index 1 primers. The first eight Read 2 cycles carry "
-                         "the Tn5 barcode on the illustrated molecule. A fixed T and 19-base "
-                         "mosaic end precede genomic sequence at cycle 29. This is a molecular "
-                         "entry coordinate. The processing section describes building the cell "
-                         "identifier before paired genomic alignment and leaves a fixed Read 2 "
-                         "clipping length unassigned.",
+                   intro="Stock Nextera primers read Read 1 and Index 2. Stock TruSeq primers "
+                         "read Read 2 and Index 1. Cycle 29 is a molecular coordinate. The "
+                         "published processing section builds the cell identifier before paired "
+                         "alignment and leaves the fixed Read 2 clipping length unassigned.",
                    required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
-                   read_uses=plan.read_uses),
-        '<h2>Library construction</h2>',
-        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("library", "nuclei"),)),
-        '<details><summary>Oligo orders</summary>', key_oligos(), '</details>',
+                   read_uses=plan.read_uses, show_read_content=False),
+        '</details>',
         '</div>'
     ])
 

@@ -25,6 +25,14 @@ and index acquisition remain open. No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1115749) ·
 [ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR815612)
 
+## Read-through evidence for the selected yeast library
+
+In [SRR815612](https://www.ebi.ac.uk/ena/browser/view/SRR815612), all 4,096 sampled spots from in-vivo yeast replicate 1 (GSM1115749) contain one deposited 50-base read. The complete linker `CTGTAGGCACCATCAAT` appears in 790 of spots 1–2,048 and 822 of spots 2,049–4,096. In both batches its median start is cycle 31. Five reads extend through the complete linker into the same adjacent 21 bases, `TCGTATGCCGTCTTCTGCTTG` (three from the first batch and two from the second). Every read with at least 16 bases after a complete linker in these samples matches the first 16 bases of that continuation (ten and four reads).
+
+The drawing places the RNA-sense read from the stop-derived cDNA boundary toward the linker. The adjacent 21 bases match the end of the P7 reverse complement. The assignment to the P7 arm is inferred. The remaining arm and index structure, full ordered PCR oligos, occupied sequencing-primer site and acquisition cycles remain open. The C at the end of the blocked ligation stock is a separate dideoxynucleotide. The sequenced interval contains the 16-base linker followed by T in the P7-matching region.
+
+Sampling used SRA Toolkit 3.1.1 `fastq-dump -N FIRST -X LAST --split-spot --stdout SRR815612`. The two contiguous, disjoint spot windows were counted separately by exact linker match and contiguous suffix, with no additional trimming. The paper describes alignment filtering for the yeast reads. Its cited 2009 method describes post-acquisition alignment and length inference for a different poly(A)-tailed library. The 2012 library predecessor specifies the matching ligation linker and a circularization-compatible RT primer. The repeated linker-bearing tail establishes that this part of the adapter is still present in the sampled deposit. The preceding note records the earlier metadata-only review. [Published methods](https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf) · [2012 source](https://doi.org/10.1038/nprot.2012.086) · [2009 alignment supplement](https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf#page=5)
+
 ## Cited library-primer source
 
 🟢 The DMS-seq Methods explicitly call the library preparation a modified version of Ingolia *et al.*'s ribosome-profiling protocol, [doi:10.1038/nprot.2012.086](https://doi.org/10.1038/nprot.2012.086). That protocol (PMC3535016, “Reagents”) prints the same `/5rApp/CTGTAGGCACCATCAAT/3ddC/` linker and a circularization-compatible RT primer:

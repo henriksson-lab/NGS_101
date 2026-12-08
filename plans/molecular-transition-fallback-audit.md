@@ -8221,3 +8221,20 @@ conditional primer-landing calculations in a separate disclosure when the
 read assignment is supported independently. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14400.tsv)
 records the ten pages, their source limits and how they were verified.
+
+### Checkpoint 14420 use read-through to place the observed library interval
+
+Follow procedural citations before looking for public sequence evidence.
+Check the sample and reported processing, then compare disjoint subsets
+of matching reads. In DMS-seq, the observed complete linker and
+P7-matching continuation orient the sequenced interval relative to the
+stop. The study's entire reagent orders, index structure and acquisition
+primer remain open. Original circles are a possible separate material
+outcome after PCR.
+
+When an original author protocol and the defining paper give different
+sequencing settings, put both beside the affected readout. The s3-WGS
+review preserves the paper’s cycle schedule and shows the separate
+linked-protocol value. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14420.tsv)
+records the ten pages and their verification.

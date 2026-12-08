@@ -5,14 +5,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, annotation_rows, protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, annotation_rows, panel, protocol_graph_panels
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
-from page import head, info
+from page import head, info, table
 from protocol_graph import (AnnotationSlot, DetailStyle, DetailView, Disposition, InputRole, MaterialKind,
                             MolecularRelation, ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
-from protocol_views import (OffsetPrimerSection, PlanLimitationSection,
-                            assemble_page)
+from protocol_views import PlanLimitationSection, assemble_page
 from topology import CircularPrimerTopology
 
 
@@ -154,7 +153,7 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.MOLECULAR, state=hybrid_state)
     graph.react(
         "reverse_transcribe",
-        "Random-prime RT with aminoallyl-dUTP (10 min 4 °C, then 37 °C 1–2 h to overnight)",
+        "Copy RNA from the adapter-bearing random primer",
         StepKind.REVERSE_TRANSCRIPTION,
         ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
          (reverse_transcriptase, InputRole.CATALYST),
@@ -166,7 +165,7 @@ def protocol_graph() -> ProtocolGraph:
         "immobilized_hybrid", "immobilized aminoallyl-bearing RNA–cDNA hybrid",
         MaterialKind.MOLECULAR, state=hybrid_state)
     graph.react("immobilize_cdna",
-                "Cross-link the aminoallyl-bearing cDNA in place (BS(PEG)9 1 h, Tris quench)",
+                "Immobilize the aminoallyl-bearing cDNA in place",
                 StepKind.CROSS_LINKING,
                 ((hybrid, InputRole.TEMPLATE), (crosslinker, InputRole.CONDITION)),
                 (immobilized_hybrid,), relations=(MolecularRelation.STRAND_ORDER,))
@@ -200,7 +199,7 @@ def protocol_graph() -> ProtocolGraph:
                      *annotation_rows(linear_cdna(), prefix_width=6)]))
     graph.react(
         "circularize",
-        "Join the cDNA 3-prime hydroxyl to its 5-prime phosphate (MnCl2, betaine, 60 °C 1 h)",
+        "Join the cDNA 3′ hydroxyl to its 5′ phosphate",
         StepKind.CIRCULARIZATION,
         ((linear, InputRole.TEMPLATE), (circligase, InputRole.CATALYST)), (circle,),
         geometry=CircularizationGeometry.known(
@@ -230,7 +229,7 @@ def protocol_graph() -> ProtocolGraph:
         state=tuple(rca_primed_rows()))
     graph.react(
         "bind_rca_primer",
-        "Anneal 500 nM phosphorothioate-protected RCA primer at 60 °C",
+        "Anneal the RCA primer on the circle’s adapter site",
         StepKind.HYBRIDIZATION,
         ((washed_circle, InputRole.TEMPLATE), (rca_primer, InputRole.STRUCTURAL)),
         (primed_circle,))
@@ -268,7 +267,7 @@ def protocol_graph() -> ProtocolGraph:
                                     chemical_state=rca_ready.chemical_state)
     graph.react(
         "rolling_circle",
-        "Amplify the cDNA circle into a tandem-repeat rolony (Phi29, 30 °C overnight)",
+        "Copy the cDNA circle into a tandem-repeat rolony",
         StepKind.EXTENSION,
         ((rca_ready, InputRole.TEMPLATE), (phi29, InputRole.CATALYST),
          (aminoallyl_dutp, InputRole.STRUCTURAL)),
@@ -293,7 +292,7 @@ def protocol_graph() -> ProtocolGraph:
     fixed_rolony = graph.product("fixed_rolony", "Cross-linked FISSEQ rolony before quenching",
                                  MaterialKind.MOLECULAR, state=washed_rolony.state,
                                  chemical_state=washed_rolony.chemical_state)
-    graph.react("immobilize_rolony", "Cross-link the amplified rolony in place (BS(PEG)9 1 h)",
+    graph.react("immobilize_rolony", "Immobilize the amplified rolony in place",
                 StepKind.CROSS_LINKING,
                 ((washed_rolony, InputRole.TEMPLATE), (crosslinker, InputRole.CONDITION)),
                 (fixed_rolony,), source=finishing_source)
@@ -390,30 +389,46 @@ def protocol_graph() -> ProtocolGraph:
 
 def render_page() -> str:
     graph = protocol_graph()
+    primer_orders = [(name, f"5′-p {sequence}-3′", len(sequence))
+                     for name, sequence in SEQUENCING_PRIMERS]
     return assemble_page(graph, [head("FISSEQ library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>FISSEQ &mdash; transcriptome sequencing inside fixed cells</h1>',
         '<p class="research-notes"><a href="01_fisseq.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1126/science.1250212">Lee et al., <i>Science</i> (2014)</a>. Exact oligos and reaction order are from the authors\' open <a href="https://doi.org/10.1038/nprot.2014.191"><i>Nature Protocols</i> procedure</a>.'),
-        '<h2>Read layout</h2>',
-        AnnotationSlot.SEQUENCING,
-        OffsetPrimerSection(
-            "sequencing_library", SEQUENCING_PRIMERS,
-            "SOLiD sequencing-by-ligation uses primer N, then four primers shortened "
-            "successively at the 5′ end. The offsets make the five-base ligation stride "
-            "interrogate all positions.",
-            "in-situ rolony cDNA interrogated by five offset SOLiD ligation primers",
+        '<h2>Sequencing readout</h2>',
+        '<p>Fluorescent ligation cycles report dinucleotide colors from fixed rolonies, '
+        'preserving their position in the specimen. Five offset primers interleave '
+        'the positions read within each repeated copy. The fibroblast experiment reported '
+        '27-base sequence reads after processing.</p>',
+        sp.read_spec_table([
+            sp.read_spec("Sequencing output", None,
+                         "in-situ rolony cDNA interrogated by five offset SOLiD ligation primers",
+                         "include")],
             "FISSEQ uses SOLiD sequencing-by-ligation rather than an R1/I1/I2/R2 run."),
-        PlanLimitationSection("sequencing_library"),
-        '<h2>From the immobilized cDNA circle to the sequenced rolony</h2>',
-        info('The opening circle retains the adapter introduced by the RT primer. The full '
-             'preparation shows how that cDNA is fixed and circularized. Rolling-circle '
-             'amplification copies the adapter into each repeat. The sequencing probes '
-             'ligate at the five primers’ 5′ ends; probe orders and the adjacent '
-             'transcript bases remain unassigned.'),
-        AnnotationSlot.BEFORE_WORKFLOW,
+        panel(sequencing_scene(SEQUENCING_PRIMERS[:1]).rows(), cls="long",
+              caption="Final in-situ rolony. Primer N binds repeated adapter sites; "
+                      "fluorescent probes ligate at the primer’s 5′ end."),
+        '<p>Two entries in the protocol’s Box 1 disagree with the stated five-base '
+        'stride. The primer diagram shows the verified binding sites. A base-by-base '
+        'acquisition map remains unassigned.</p>',
+        '<h2>How the reads are built</h2>',
+        '<p>The RT primer supplies the adapter to each cDNA. Cross-linking preserves '
+        'its position, and digestion removes the RNA. Closing and copying the cDNA '
+        'circle repeats the adapter and the transcript-derived sequence. A second '
+        'cross-link retains the amplified rolony for optical reading.</p>',
         protocol_graph_panels(graph, collapse_precursors=True,
-                              first_view=(("sequencing_library", "washed_cdna_circle"),)),
+                              first_view=(("rnase_treated_cdna", "cellular_rna"),
+                                          ("cdna_circle", "linear_cdna"),
+                                          ("primed_cdna_circle", "washed_cdna_circle"),
+                                          ("rolony_product", "rca_ready_circle"),
+                                          ("fixed_rolony", "washed_rolony"))),
+        '<details><summary>Offset-primer orders, ligation cycles and source discrepancy</summary>',
+        table(("Primer", "Sequence", "Length"), primer_orders, scroll=False),
+        AnnotationSlot.SEQUENCING,
+        PlanLimitationSection("sequencing_library"),
+        '</details>',
+        AnnotationSlot.BEFORE_WORKFLOW,
         '</div>'])
 
 

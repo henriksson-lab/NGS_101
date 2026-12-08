@@ -68,15 +68,6 @@
       }
     },
     {
-      "id": "illumina_run",
-      "role": "linked_material",
-      "locator": "Illumina HiSeq 2000 sequencing primer/kit protocol for DMS-seq run",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Paper names HiSeq 2000 but does not specify exact run reagent revision; original guide not checked.",
-      "discovered_from": "article"
-    },
-    {
       "id": "rouskin_final_reprint_2014",
       "role": "defining",
       "locator": "https://compbio.mit.edu/publications/Rouskin_Nature_14.pdf",
@@ -122,6 +113,22 @@
       },
       "pass_2": null,
       "discovered_from": "rouskin_native_vivo_rep1"
+    },
+    {
+      "id": "ingolia_2009_alignment",
+      "role": "linked_material",
+      "locator": "https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf#page=5",
+      "source_version": "Published Science 10.1126/science.1168978 Supporting Online Material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "rouskin_final_reprint_2014",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Sequence Alignment pp. 5–6",
+        "finding": "Describes reference alignment and inferred length for an earlier homopolymer-tailed library. The child cites alignment, and its own final Methods specify ligated linker-1 instead."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -231,6 +238,41 @@
       ],
       "verification": "Five native checks, direct build, source inventory, visible sequence and zero pairing findings.",
       "oligo_scraper": "Mandatory defining-bundle scraper rerun; source evidence checked in originals."
+    },
+    {
+      "round": "2026-12-08-first-reading-14420",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected native in-vivo S. cerevisiae library and representative final interval only.",
+      "locations": "Final Nature reprint Figure 1a, Library Generation and Sequencing and sequence alignment; Ingolia 2012 PMC3535016 Reagents, closure and sequencing steps; Ingolia 2009 published Supplementary Online Material pp. 5–6 Sequence Alignment. Matched run identity checked against the previously reviewed ENA run report and GEO sample record.",
+      "oligo_scraper": "Mandatory bundle scraper ran across 4 source texts, 54 hits. Linker and printed predecessor primer checked at the source.",
+      "findings": "Two disjoint SRR815612 spot samples recover the complete linker after the stop-derived insert, followed by a matching 21-base P7 interval on five reads. The PCR graph preserves possible original circles as an unresolved side material.",
+      "read_evidence": {
+        "accession": "SRR815612",
+        "sample": "GSM1115749 in-vivo yeast rep 1",
+        "method": "SRA Toolkit 3.1.1 fastq-dump -N FIRST -X LAST --split-spot --stdout SRR815612; exact full linker and adjacent suffix counting; no additional trimming.",
+        "subsets": [
+          {
+            "spots": "1–2048",
+            "50_base_reads": 2048,
+            "exact_full_linker": 790,
+            "median_linker_start_cycle": 31,
+            "exact_full_21_base_continuation": 3
+          },
+          {
+            "spots": "2049–4096",
+            "50_base_reads": 2048,
+            "exact_full_linker": 822,
+            "median_linker_start_cycle": 31,
+            "exact_full_21_base_continuation": 2
+          }
+        ]
+      },
+      "deferred": [
+        "Entire historical adapter and index structure, exact ordered PCR primers, physical primer landing and cycle schedule."
+      ],
+      "verification": "Five native checks, direct build, closed first view visible sequence and pairing passed."
     }
   ]
 }
