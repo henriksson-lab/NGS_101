@@ -335,6 +335,7 @@ def enriched_walkthrough(graph):
 def render_page():
     g = protocol_graph()
     plan = g.sequencing['enriched_loading']
+    library = g.materials['enriched_loading'].state
     return assemble_page(g, (
         head('m6ACE-seq — protected RNA to read-start libraries'),
         '<main class="wrap" data-protocol-complete="true"><h1>m6ACE-seq</h1>'
@@ -342,7 +343,7 @@ def render_page():
         'The retained RNA nucleotide is copied into cDNA.</p>'
         '<p><a href="https://doi.org/10.1038/s41467-019-13561-z">Koh et al. (2019)</a> · '
         '<a href="01_m6ace.html">Research note</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'],
                       'First eight bases are the N7B UMI. The remaining insert sequence locates the protected RNA start.',
@@ -351,13 +352,18 @@ def render_page():
                       'Opposite-end sequence. Trim a complementary UMI if present.', 'include'),
         ), 'Illumina NextSeq, paired-end. Analyze the input and enriched libraries separately. '
            'Primer occupancy and acquired index roles remain unresolved.'),
-        info('Only the enriched fraction undergoes XRN1. The source registers the Read 1 UMI '
-             'before trimming and uses UMI and alignment coordinates to filter PCR duplicates. '
-             'INFERRED — the walkthrough illustrates one protected bulk-RNA fragment. '
-             'The preligated spike has an unassigned starting 5′ end.'),
+        panel(library.rows(), caption='Inferred amplified region retaining the copied UMI. '
+              'Read 1 encounters the N7B UMI before the insert. The diagram leaves both outer '
+              'arms and the sequencing primer landings open.'),
         '<h2>How the protected RNA start enters the library</h2>',
+        '<p>Only the enriched fraction undergoes XRN1 digestion. The selected RNA 5′ end '
+        'receives the UMI-bearing adapter; reverse transcription and amplification '
+        'carry that boundary and UMI into the library.</p>',
         workflow_panel(enriched_walkthrough(g)),
-        '<details><summary>Known free adapters and RT primer contact</summary>',
+        '<details><summary>Known free adapters, RT primer contact and read processing</summary>',
+        info('The source registers the Read 1 UMI before trimming and uses it with '
+             'alignment coordinates to filter PCR duplicates. The walkthrough illustrates '
+             'one protected bulk-RNA fragment. The preligated spike has an unassigned starting 5′ end.'),
         panel(adapter3_scene().rows(), caption='The activated DNA3 adapter has a terminal ddC nucleotide.'),
         panel(primer_scene().rows(), caption='The RT primer pairs to the terminal ddC position. '
               'The ddC block remains on the original donor.'),

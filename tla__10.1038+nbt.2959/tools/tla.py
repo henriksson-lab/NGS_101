@@ -6,7 +6,7 @@ from chemdraw import Construct, Row, Scene, Segment, complement_segments, Molecu
 from seqprimers import read_spec, read_spec_table
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
-from page import head, info
+from page import head
 from protocol_graph import Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, StepKind as S, SequencingPlan, Terminal
 from protocol_model import Drawing, closed_circle, role
 from protocol_views import WorkflowSection, PlanLimitationSection, assemble_page
@@ -352,36 +352,64 @@ def walkthrough(g):
     return w
 
 
+def retained_route(graph):
+    fragments = graph.materials['fragments']
+    workflow = Workflow(MolecularState('Crosslinked primary restriction fragments',
+                                       tuple(fragments.state.rows())), track_graph=False)
+    for endpoint, title, note in (
+        ('contact', 'Join DNA fragments that were held in proximity',
+         'Ligation makes a covalent junction. The representative join restores the CATG core.'),
+        ('circular', 'Recover, re-cut and close the chimeric DNA',
+         'After crosslink reversal and DNA purification, NspI re-cuts a subset of the primary '
+         'sites. Dilute ligation yields circular templates with an inferred fragment order.'),
+        ('amplified', 'Amplify across the retained circular template',
+         'The outward-facing anchor primers copy neighboring captured fragments. '
+         'Exact native contacts and product spans remain open.'),
+        ('loading', 'Fragment the amplicons and prepare the sequencing library',
+         'Random fragmentation precedes Illumina library preparation. Library-end '
+         'chemistry and primer occupancy remain unassigned.'),
+    ):
+        workflow.react(title, graph.materials[endpoint].state.rows(), note=note)
+    return workflow_panel(workflow, cls='long')
+
+
 def render_page():
-    g=protocol_graph()
-    primer_figures = []
+    graph = protocol_graph().require_publishable()
+    primers = []
     for number, sequence in enumerate(PSD2_PRIMERS, start=1):
         scene = Scene()
         name = f"PSD2 primer {number}"
         scene.strand(name, [Segment(name, sequence)], label=name)
-        primer_figures.append(panel(scene.rows(), caption=f"Published example {name}; exact circle landing unassigned"))
-    return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
-        '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
-        info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. The PCR setup illustrates the published PSD2 primer pair. No target map or clone is assigned to the generic template. The CATG cohesive ends and restored core are known locally. Genomic cleavage coordinates and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
-        info("<a href='https://enzymefinder.neb.com/'>NEB Enzyme Finder</a> documents both enzymes’ 3′ CATG extensions. NlaIII recognizes CATG. The NspI recognition class RCATGY retains that core and therefore re-cuts only a subset of primary sites. TLA keeps captured fragment interiors, then fragments its larger PCR products for sequencing; it does not use the 4C adapter-tailed inverse-PCR endpoint."),
-        '<h2>Sequencing readout</h2>',
-        '<p>Paired ends report sequence within the fragmented TLA products. The study '
-        'maps mates independently because the products can contain reshuffled genomic junctions.</p>',
-        PlanLimitationSection("loading"),
-        '<details><summary>Read settings</summary>',
+        primers.append(panel(scene.rows(), caption=f"Published example {name}; exact circle landing unassigned"))
+    return assemble_page(graph, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+        '<p>Read genomic sequence around a native anchor using proximity ligation and inverse PCR. '
+        '<a href="https://doi.org/10.1038/nbt.2959">de Vree et al. (2014)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(
             (read_spec(role, None, "Fragmented TLA amplicon", "include")
-             for role in g.sequencing["loading"].acquired_roles),
+             for role in graph.sequencing["loading"].acquired_roles),
             "The mates are mapped independently. Exact cycles and loaded primer placements are unassigned."),
+        panel(graph.materials['loading'].state.rows(), caption='Inferred library interior after random fragmentation. '
+              'The two Illumina library ends remain open.'),
+        '<p>The study sequences both mates. Analysis maps them independently because '
+        'amplified fragments can span junctions between rearranged genomic intervals.</p>',
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph),
+        '<details><summary>Full proximity ligation, recovery and library preparation</summary>',
+        WorkflowSection("Complete molecular preparation"),
         '</details>',
-        '<h2 id="preparation">From spatial proximity to an anchor-spanning library</h2>',
-        workflow_panel(walkthrough(g)),
-        '<details><summary>Published PSD2 primers and full preparation</summary>',
-        *primer_figures,
-        WorkflowSection("Proximity ligation and inverse-PCR library construction"),
+        '<details><summary>Generic source preparation and molecular references</summary>',
+        workflow_panel(walkthrough(graph), reference=True),
         '</details>',
-        '</div>'))
+        '<details><summary>Published PSD2 anchor example and source boundaries</summary>',
+        *primers,
+        panel(psd2_product_reference().rows(), caption='Inferred primer-derived termini of a '
+              'representative product. Exact internal product span remains open.'),
+        PlanLimitationSection("loading"),
+        '</details>',
+        f'<p class="research-notes"><a href="01_tla.html">Research notes</a></p></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():

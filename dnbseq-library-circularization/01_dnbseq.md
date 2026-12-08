@@ -72,3 +72,21 @@ the prepared digestion mix from the Stop Buffer added once digestion has
 finished. The graph now follows the whole quenched mixture into the bead
 cleanup and leaves the chemical identity of the kit enzyme open.
 [MGI user manual 7.0](https://global-mgitech.com/wp-content/uploads/Documents/SOP-013-B02-185-7.0-MGIEasy-Dual-Barcode-Circularization-Kit-User-Manual-2.pdf)
+
+## DNBSEQ readout
+
+The kit hands off a purified single-stranded circle. DNB preparation copies that
+circle into one strand with tandem complementary repeats. The schematic shows one
+representative repeat with both 10-base UDB barcode windows and the insert. The
+registered ends in the drawing use a symbolic origin. The exact RCA initiation site
+and polymerase for the downstream instrument kit remain open.
+
+On the DNBSEQ platform, Read 1 measures the insert on the nanoball template. For
+paired-end sequencing, copying the complementary template allows Read 2 to measure
+the other end. The two adapter barcode regions identify the sample. The MGI adapter
+guide names Barcode 1 and Barcode 2 by distance from the 5′ phosphate on its PCR
+product reference. The diagram tracks the two regions relative to the representative
+circle precursor. Assignment to the physical strand retained by this kit, the
+sequencing primer contacts and the run's cycle recipe remain open.
+[MGI DNBSEQ technology guide](https://us.global-mgitech.com/technologies/dnbseq-technology/) ·
+[MGI Dual Barcode Adapter & Barcode Sequences v3.0, pp. 3–4](https://device.report/m/0bf4e14e4bd592ecce9e4104d29a9f43cb0d3603c3396fe7f998417332f90fea.pdf)

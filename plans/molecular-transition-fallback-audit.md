@@ -8326,3 +8326,14 @@ from an acquired mate unused in that signal's analysis. Keep the two
 material routes connected to the molecules shown at readout. The
 [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14520.tsv)
 records the individual sources, corrections and limits.
+
+### Checkpoint 14540 distinguish the kit endpoint from downstream sequencing
+
+Lead with the template and identifier assignments, then show how the library
+reaches that state. Where the named kit stops at a storage or handoff product,
+mark that boundary in the open workflow. In DNBSEQ, the kit stops at a purified
+circle. The downstream nanoball drawing follows that circle and preserves its
+two barcode regions in one complementary repeat. Keep reported read roles
+separate from run-specific acquisition and primer placement. The
+[checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14540.tsv)
+records the individual sources, edits and open questions.

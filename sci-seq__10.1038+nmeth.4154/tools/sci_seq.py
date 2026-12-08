@@ -145,7 +145,7 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=tagged_scene())
     tagment_waste=graph.product("tagment_waste","candidate non-library transposition products",
                                 MaterialKind.MOLECULAR)
-    graph.react("tagment","Install first bipartite indexes: 55°C tagmentation for15min",
+    graph.react("tagment","Install the first pair of indexes by tagmentation (55 °C, 15 min)",
                 StepKind.TAGMENTATION,
                 ((depleted,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,tagment_waste))
@@ -155,7 +155,7 @@ def protocol_graph():
     resorted=graph.product("resorted","pooled and resorted indexed nuclei",
                            MaterialKind.MOLECULAR,state=tagged.state)
     excluded=graph.product("excluded","nuclei excluded during sorting",MaterialKind.WASTE)
-    graph.react("resort","Pool and resort22 nuclei per PCR well",StepKind.SAMPLING,
+    graph.react("resort","Pool nuclei and sort 22 into each PCR well",StepKind.SAMPLING,
                 ((tagged,InputRole.TEMPLATE),(sorting,InputRole.SELECTION)),
                 (resorted,excluded),changes_molecule=False)
     graph.discard(excluded,"nuclei outside the sorted PCR-well allocation are not processed")

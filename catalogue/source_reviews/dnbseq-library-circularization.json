@@ -3,6 +3,20 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "dnbseq_platform_technology",
+      "role": "vendor",
+      "locator": "https://us.global-mgitech.com/technologies/dnbseq-technology/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-first-view-14540",
+        "date": "2026-12-08",
+        "locations": "DNB Preparation Technology, cPAS Technology and Pair-Ending Sequencing Technology",
+        "finding": "The platform copies an ssDNA circle by RCA and reads an adapter-primed nanoball. Paired-end sequencing synthesizes a second-strand template. This overview does not select a specific kit enzyme, read recipe or primer sequence for the circularization example."
+      },
+      "pass_2": null
+    },
+    {
       "id": "dnbseq_g400_run_context_v5",
       "role": "vendor",
       "locator": "https://global-mgitech.com/wp-content/uploads/Documents/H-020-000415-00-DNBSEQ-G400-Genetic-Sequencer-User-Manual_English_IVDR_WH-2.pdf",
@@ -106,6 +120,19 @@
   ],
   "conclusion": "Manufacturer adapter/index subsets recovered; exact circle splint and sequencing primer guide remain blocked.",
   "bounded_checks": [
+    {
+      "round": "2026-12-08-first-reading-14540",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Closed first view for the regional vendor UDB library and its downstream readout.",
+      "locations": "Circularization Kit Manual 7.0 §§1.1–1.3 and 3.1–3.4; original mirrored Dual Barcode Adapter & Barcode Sequences v3.0 PDF pp. 3–5 through the web reader; MGI DNBSEQ technology overview on RCA, cPAS and second-strand sequencing.",
+      "findings": "Show the kit endpoint and platform handoff separately. Carry both physical barcode regions and the insert through the same representative duplex, circle and annotated complementary repeat. The original guide is readable through the web mirror; direct PDF retries from the vendor endpoint and mirror returned 404/403. Source bundle scraper found no oligos in the cached circle-kit manual.",
+      "deferred": [
+        "DNBSEQ Platform Sequencing Primer Reference Guide; splint register, which physical strand closes, actual primer contacts, exact kit enzyme and cycle recipe."
+      ],
+      "verification": "98 protocol-suite checks, graph, visible sequence and closed-view pairing passed."
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
