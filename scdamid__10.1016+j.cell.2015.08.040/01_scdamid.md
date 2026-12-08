@@ -1,17 +1,16 @@
 # scDamID: nuclear-lamina contacts mapped in single cells by Dam methylation
 
 > **Evidence marking.** 🟢 verbatim from the source · 🟡 derived or inferred · 🔴 not
-> published, or published only in a file that could not be fetched. Relationships marked
+> resolved in the reviewed sources. Relationships marked
 > 🟡 *(computed)* were worked out with `lib/`; the model is `tools/scdamid.py`.
 >
 > **The scg_lib_structs drawn page is not a source here.** It is inspiration only: no
 > sequence, length or reaction in this note or in the model is taken from it, and
 > agreement with it is not evidence.
 >
-> **Where the bases do come from.** No oligo sequence appears in any document *from these
-> authors* that could be fetched: Figure S1E (adaptor and primers), the Extended
-> Experimental Procedures and Table S2 (indexing primers) are PMC supplements behind the
-> download gate 🔴. What the accessible text does say is that the methylation-detection
+> **Where the bases do come from.** Figure S1E (adaptor and primers), the Extended
+> Experimental Procedures and Table S2 (indexing primers) remain unverified 🔴.
+> The accessible text says that the methylation-detection
 > steps are "similar to that of conventional DamID (Vogel et al., 2007) and use largely
 > the same reagents" 🟢, and the Figure S1E legend states the primer's "NNNN: random
 > nucleotide tail added at the 5′ end" and the resulting **51-nt** read 🟢. The reused
@@ -34,8 +33,8 @@ of chromatin proteins using tethered Dam methyltransferase." *Nat Biotechnol*
 18:424–428 (2000). doi:[10.1038/74487](https://doi.org/10.1038/74487). The paper says
 its methylation-detection steps resemble, and use largely the same reagents as, the
 conventional mammalian DamID protocol of Vogel, Peric-Hupkes and van Steensel, *Nat Protoc* 2:1467–1478 (2007),
-doi:[10.1038/nprot.2007.148](https://doi.org/10.1038/nprot.2007.148). That paper is not
-in the catalogue and was not fetched.
+doi:[10.1038/nprot.2007.148](https://doi.org/10.1038/nprot.2007.148). Its full-text
+protocol is cached in the scDamID source bundle.
 
 Sources read (fetched by `tools/get_sources.py`, into
 `/husky/henriksson/NGS101_papers/sources/scdamid__10.1016+j.cell.2015.08.040/`, never committed):
@@ -44,7 +43,8 @@ Sources read (fetched by `tools/get_sources.py`, into
 |---|---|---|
 | `j.cell.2015.08.040_PMC4583798.html.txt` | PMC full text (author manuscript) | workflow (Results "Single-cell DamID methodology", Experimental Procedures, Fig. 1A and S1 legends), read length, QC numbers |
 | `upstream_scDamID.html.txt` | scg_lib_structs page | **inspiration only, not a source** — nothing is cited from or verified against it |
-| `/husky/henriksson/NGS101_papers/sources/epidamid__10.1101+2021.10.26.465688/j.molcel.2022.03.009_supp_mmc4.pdf.txt:2206-2224` and `…_PMC9153956.xml.txt:574-583` | EpiDamID (Markodimitraki et al., *Mol Cell* 2022) key-resources oligo table | prints **AdRt** `CTAATACGACTCACTATAGGGCAGCGTGGTCGCGGCCGAGGA`, **AdRb** `TCCTCGGCCGCG` and **AdR_PCR** `GGTCGCGGCCGAGGATC`, each credited to "Vogel et al., 2007" 🟢 — the oligos scDamID says it reuses |
+| `PMC9153956_PMC9153956.xml.txt:574–583` | EpiDamID (Rang and de Luca et al., *Mol Cell* 2022) Key Resources table | prints **AdRt** `CTAATACGACTCACTATAGGGCAGCGTGGTCGCGGCCGAGGA`, **AdRb** `TCCTCGGCCGCG` and **AdR_PCR** `GGTCGCGGCCGAGGATC`, each credited to Vogel et al. 2007. AdRb differs from the original conventional protocol. |
+| `nprot.2007.148_PMC7032955.xml.txt:1055–1059` | Vogel et al. 2007, conventional DamID protocol | Defines the AdRt, 10-base AdRb and DamID PCR precursor reference. |
 | `j.cell.2015.08.040_supp_NIHMS718969-supplement-7.pdf.recaptcha.html` | a reCAPTCHA page saved under a `.pdf` name (renamed by hand) | nothing |
 
 Could not be fetched (PMC download gate; Europe PMC says the article is "not open
@@ -57,7 +57,6 @@ access"; no Cell / ScienceDirect copy was tried successfully):
 | Supplement 8: Table S1 (GO) and **Table S2** (indexing primers) | https://pmc.ncbi.nlm.nih.gov/articles/instance/4583798/bin/NIHMS718969-supplement-8.doc | the per-cell index sequences |
 | Supplements 1–5: OE-score data files | https://pmc.ncbi.nlm.nih.gov/articles/instance/4583798/bin/NIHMS718969-supplement-1.pdf (…-2 to -5) | not chemistry |
 | van Steensel & Henikoff 2000 | https://doi.org/10.1038/74487 | original DamID; not needed for oligos |
-| Vogel et al. 2007 *Nat Protoc* | https://doi.org/10.1038/nprot.2007.148 | the conventional DamID protocol this paper says it reuses, and the primary print of AdRt / AdRb / AdR_PCR. Declared in `catalogue/extra_sources.tsv`; until it is fetched, the EpiDamID table above is the original we actually read |
 
 ---
 
@@ -320,3 +319,16 @@ with enzyme identity open, separate from the earlier DamID-adaptor
 ligation. The Supplementary Table S2 download remains inaccessible.
 The indexed library adapter’s exact termini and sealed junction remain open.
 [Published article, Single-Cell DamID Mapping](https://pmc.ncbi.nlm.nih.gov/articles/PMC4583798/)
+
+## Sequencing readout source check
+
+Kind et al. Figure S1E/G legends and Experimental Procedures report a 51-base
+genomic read, filtering on adaptor structure, and indexing for multiplexing.
+The index sequence, width and run recipe remain unassigned. The open
+table reports the experimental assignments and the closed primer panel shows
+the conditional Illumina geometry. The author manuscript's [Figure S1E
+supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/4583798/bin/NIHMS718969-supplement-6.pdf)
+and [indexing Table S2](https://pmc.ncbi.nlm.nih.gov/articles/instance/4583798/bin/NIHMS718969-supplement-8.doc)
+remain inaccessible through the reviewed routes. The full-text Vogel Materials
+table supplies the conventional 10-base AdRb reference. The 12-base oligo in
+EpiDamID's Key Resources table applies to its separate methylation check.

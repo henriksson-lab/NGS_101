@@ -155,7 +155,7 @@ def protocol_graph():
     endprep_source = "NEB E7103/E7645 v7.0_9/22, §§1.2–1.3, one combined End Prep mixture"
     tailed = graph.product("tailed_dna", "dA-tailed DNA", MaterialKind.MOLECULAR,
                            state=end_prep_scene())
-    graph.react("end_repair", "Repair and A-tail the DNA in the combined End Prep program",
+    graph.react("end_repair", "End Prep produces DNA with a 3′ dA at each end",
                 StepKind.END_REPAIR,
                 ((dna, InputRole.TEMPLATE), (end_buffer, InputRole.CONDITION),
                  (repair_mix, InputRole.CATALYST)), (tailed,), source=endprep_source)
@@ -175,7 +175,7 @@ def protocol_graph():
                                 insert_overhang=retained_a.top, adapter_overhang=printed_donor[-1])
     closed=graph.product("closed_dumbbell","hairpin-ligated closed intermediate",
                          MaterialKind.MOLECULAR,state=retained_dumbbell)
-    graph.react("hairpin_ligation","Ligate one hairpin adaptor to each dA-tailed end (20 °C 15 min)",
+    graph.react("hairpin_ligation","A hairpin adaptor seals to each dA-tailed end",
                 StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),
                  (enhancer,InputRole.CONDITION),(ligase,InputRole.CATALYST)),(closed,),
@@ -203,7 +203,7 @@ def protocol_graph():
                      MaterialKind.CATALYST)
     opened=graph.product("opened_adaptor","USER-opened adaptor library molecules in the cleavage mixture",
                          MaterialKind.MOLECULAR,state=replace(OPENED_LIBRARY, closed=closed.state))
-    graph.react("user_open","Remove dU and cleave both hairpin loops (37 °C 15 min)",StepKind.DIGESTION,
+    graph.react("user_open","USER removes dU and opens both hairpin loops",StepKind.DIGESTION,
                 ((closed,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,),
                 source="NEB E7103/E7645 v7.0_9/22, §§2.5–2.6 and 3B",
                 reason="The opened molecules and cleavage products remain in one mixture until bead cleanup.")
@@ -237,7 +237,7 @@ def protocol_graph():
     retained_i5 = graph.product("retained_i5", i5.label, i5.kind, state=i5.state)
     retained_i7 = graph.product("retained_i7", i7.label, i7.kind, state=i7.state)
     retained_polymerase = graph.product("retained_pcr_polymerase", polymerase.label, polymerase.kind)
-    graph.react("denature_opened_adaptor", "Separate the USER-opened strands before PCR cycling",
+    graph.react("denature_opened_adaptor", "The USER-opened strands separate before PCR",
                 StepKind.THERMAL_TREATMENT,
                 ((opened, InputRole.TEMPLATE), (heat, InputRole.CONDITION),
                  (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
@@ -247,7 +247,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((heat.id, "denature_opened_adaptor"), denaturation_source)
     final=final_library()
     amplified=graph.product("amplified","PCR-amplified dual-index library",MaterialKind.MOLECULAR,state=final)
-    graph.react("index_pcr","Complete the opened adaptor and install dual indexes (3–15 cycles 98 °C 10 s / 65 °C 75 s; 65 °C 5 min)",
+    graph.react("index_pcr","PCR completes the adaptor arms and adds both sample indexes",
                 StepKind.PCR,
                 ((separated,InputRole.TEMPLATE),(retained_i5,InputRole.STRUCTURAL),
                  (retained_i7,InputRole.STRUCTURAL),(retained_polymerase,InputRole.CATALYST)),(amplified,),

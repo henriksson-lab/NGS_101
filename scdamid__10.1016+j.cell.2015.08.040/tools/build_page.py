@@ -10,6 +10,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import scdamid as D
+import seqprimers as sp
 from protocol_views import PrimerBindingSection
 from chemdraw import oligo, panel, protocol_graph_panels
 from page import head, info
@@ -35,12 +36,25 @@ def oligos() -> str:
 
 
 def sequencing(graph) -> str:
-    return PrimerBindingSection(
-        terminal="sequencing_pool", title="Sequencing", heading="Primer binding",
-        intro_html="The source reports a 51-base read and an N4 tail. In the reconstructed "
-                   "read, N4 is followed by the DamID stub and the restored GATC before "
-                   "genomic DNA. The inferred single-index shell shows compatible primer sites.",
-    ).render(graph)
+    plan = graph.sequencing["sequencing_pool"]
+    genomic_primers = tuple(primer for primer in plan.primers if primer.role == "Read 1")
+    return "\n".join((
+        '<section id="sequencing-readout"><h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec("Read 1", plan.read_lengths["Read 1"],
+                         "The study filters the adaptor prefix and maps genomic GATC-flanked reads.",
+                         "include"),
+            sp.ReadContent("Multiplexing index", "unassigned",
+                           "Study indexes assign reads to their original wells.",
+                           "Extract for demultiplexing"),
+        ), "The article reports 51-base genomic reads and indexed sample multiplexing. "
+           "The exact index sequence, width and run recipe remain unassigned."),
+        sp.diagram(plan.library, genomic_primers,
+                   "INFERRED — the representative strand has a source-stated N4 primer "
+                   "tail followed by the candidate DamID stub and restored GATC before "
+                   "genomic DNA. The outer arms and illustrated index are conditional."),
+        '</section>',
+    ))
 
 
 def render() -> str:
@@ -50,15 +64,27 @@ def render() -> str:
         '<h1>scDamID &mdash; single-cell nuclear-lamina contact mapping</h1>',
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.08.040">'
              'Kind et al., <i>Cell</i> (2015)</a>.'),
-        '<div class="caveat"><b>INFERRED.</b> The DamID adapter and preamplification primer '
-        'use the cited Vogel et al. sequences as a reference. The Illumina arms and index '
-        'width are conditional. The full study oligo diagram in Figure S1E and the indexing '
-        'primers in Table S2 remain unresolved.</div>',
+        '<p>Sequenced GATC-flanked fragments report the distribution of nuclear-lamina '
+        'contacts recorded on DNA from an individual cell.</p>',
         sequencing(graph),
-        '<h2>How the library is made</h2>',
+        '<h2>Retained molecular route</h2>',
+        '<p>DpnI cleavage selects methylated GATC fragments. The ligated DamID adapter '
+        'provides the contact for N4-tailed preamplification. Indexed adapter ligation '
+        'and PCR produce the library. The adapter and preamplification model uses '
+        'the cited conventional-DamID reference. Study Figure S1E and indexing Table S2 '
+        'remain unresolved.</p>',
         protocol_graph_panels(graph, cls="long", annotations=True,
                               collapse_precursors=True,
-                              first_view=(("library", "dpni_fragments"),)),
+                              first_view=(("preamp_product", "dam_marked_genome"),
+                                          ("library", "da_tailed_product"))),
+        '<details><summary>Conditional Illumina geometry and computed reads</summary>',
+        PrimerBindingSection(
+            terminal="sequencing_pool", title="Representative primer geometry",
+            heading="Primer binding on the conditional shell",
+            intro_html="The diagram and computed table are for the modeled single-index shell. "
+                       "The illustrative index allocation and width remain unresolved for the study.",
+        ).render(graph),
+        '</details>',
         oligos(), '</div>',
     ])
 

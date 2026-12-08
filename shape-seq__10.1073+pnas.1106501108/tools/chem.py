@@ -21,7 +21,7 @@ SHAPE_HANDLE_FEATURE = feature("shape_treatment_handle", "inline_barcode", "dege
                                note="RRRY = 1M7-treated (+); YYYR = solvent control (-)")
 
 SHAPE_RNA_FEATURE = feature("shape_rna_identity", "feature_barcode", "degenerate",
-                            note="Four-nucleotide degenerate RNA barcode generated via DNA template primers; selected seven-RNA pool is barcoded")
+                            note="Four-nucleotide degenerate RNA barcode generated via DNA template primers; selected wild-type RNase P transcripts carry assay-cassette barcodes")
 
 SHAPE_FINAL_LIBRARY = Construct((
     Segment("P5", il.P5, "p5"),
@@ -49,7 +49,7 @@ SOURCE = 'Lucks et al., PNAS (2011), <a href="https://doi.org/10.1073/pnas.11065
 SUMMARY = ('In the selected treated channel, Read 1 identifies the treatment and RNA, '
            'and Read 2 locates the reverse-transcription stop. The opening RNA already '
            'carries the transcribed identity barcode and the adducts from earlier SHAPE treatment.')
-CAVEAT = 'Selected 1M7-treated channel of the seven-RNA in-vitro pool. The separate larger RNaseP library includes an unbarcoded exception and is outside this seven-RNA selection. The physical solvent-control allocation is shown, with its downstream processing and eventual pooling timing outside this selected branch. The RT enzyme, target-specific primer and PCR-primer identities remain unassigned. The adapter 5′ phosphate is inferred from the ligase substrate requirement. Native original RNA/adducts, RNA hydrolysates, blocked adapter and DNA daughters remain distinct populations.'
+CAVEAT = 'Selected 1M7-treated channel of the barcoded wild-type B. subtilis RNase P specificity-domain experiment. The study also included an unbarcoded wild-type transcript in this pool. The physical solvent-control allocation is shown, with its downstream processing and eventual pooling timing outside this selected branch. The RT enzyme, target-specific primer and PCR-primer identities remain unassigned. The adapter 5′ phosphate is inferred from the ligase substrate requirement. Native original RNA/adducts, RNA hydrolysates, blocked adapter and DNA daughters remain distinct populations.'
 FINAL_LIBRARY = SHAPE_FINAL_LIBRARY
 FINAL_CAPTION = 'Source-exact v1 adapter arms flank a target-specific RT product. Read 1 begins with the four-base treatment handle, then the RT primer and the cDNA copy of the 3′-cassette RNA bar code; Read 2 starts at the A_adapter_b ligation junction and locates the SHAPE-dependent RT stop. Model correction (2026-10-17): an earlier version drew the RNA bar code beside A_adapter_b; SI Fig. S1/Table S1 place it between the 3′ linker and the RT-primer binding site. Target-specific RT-primer bases remain unassigned pending the cited Mortimer procedure. The final duplex is a component/read-site reference; first-cycle PCR assembly remains unresolved. Original adapter C3 is not copied into daughter DNA. The cited Kozarewa method prints its own adapter_b beginning GATC and a phosphorothioate-marked adapter_t; the defining SHAPE SI instead prints AGATC and leaves that RT-tail modification unmarked. This page uses SHAPE-specific oligos and does not transfer predecessor modifications.'
 SEQ_PRIMERS = (
@@ -87,7 +87,7 @@ def adapter_state():
 def native(stage):
     sc=Scene()
     if stage in ('rna','modified','rt'):
-        sc.strand('original_RNA',[role('RNA target; physical ribonucleotides'),role('RNA 3-prime linker hairpin'),role('transcribed RNA identity barcode',length_bp=4,molecular_feature=SHAPE_RNA_FEATURE),role('RNA RT-primer binding site')],label='original RNA; 1M7 2′-O-adducts are substituents, not extra nucleotides' if stage!='rna' else 'folded seven-RNA pool')
+        sc.strand('original_RNA',[role('RNA target; physical ribonucleotides'),role('RNA 3-prime linker hairpin'),role('transcribed RNA identity barcode',length_bp=4,molecular_feature=SHAPE_RNA_FEATURE),role('RNA RT-primer binding site')],label='original RNA; 1M7 2′-O-adducts are substituents, not extra nucleotides' if stage!='rna' else 'folded wild-type RNase P RNA with assay cassette')
     else:
         sc.strand('RNA_hydrolysates',[role('original RNA alkaline hydrolysis products; adduct chemical fate and physical recovery unresolved')],label='RNA chemical degradation does not itself discard material')
     if stage not in ('rna','modified'):
@@ -137,7 +137,7 @@ def protocol_graph():
         g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(reagent,I.SELECTION)),(y,w))
         g.discard(w,'Physical separation; exact hydrolysate/primer/adapter/off-product recovery is unresolved.')
         return y
-    pool=g.input('rna_pool','folded pool of seven designed bar-coded RNAs',M.BIOLOGICAL,state=native('rna'),primary=True)
+    pool=g.input('rna_pool','folded barcoded wild-type RNase P transcripts',M.BIOLOGICAL,state=native('rna'),primary=True)
     plus=g.product('plus_aliquot','physical RNA aliquot for 1M7 treatment',M.MOLECULAR,state=native('rna'))
     minus=g.product('minus_aliquot','physical RNA aliquot for independent solvent control',M.MOLECULAR,state=native('rna'))
     g.react('split_channels','Split folded RNA into treated and control aliquots',K.SPLIT,((pool,I.TEMPLATE),),(plus,minus))

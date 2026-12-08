@@ -63,6 +63,12 @@ i701 (`P7 + CGAGTAAT + TruSeq Read 2`).
 🟡 The finished top strand carries P5, i5 `TATAGCCT`, Read 1, insert, the dA junction,
 the Index 1 / Read 2 side, i7 read `ATTACTCG`, and P7 reverse complement. Read 1, Index 1,
 Index 2 and Read 2 primer sites are located computationally on that final molecule.
+Read 1 and Read 2 enter opposite ends of the insert. Index 1 and Index 2 identify
+the sample in a dual-index run. E7600 v6.0_6/24 §1, Tables 2.1–2.2, and the
+i501–i508 and i701–i712 primer tables give the expected readings for the
+representative pair. i701 is `ATTACTCG`. i501 is `TATAGCCT` in the forward-strand
+workflow and `AGGCTATA` in the reverse-complement workflow. The kit documentation
+specifies compatible layouts. Read lengths depend on the sequencing run.
 
 
 ## 6. Linked FAQ and source correction (16 October 2026)

@@ -388,45 +388,93 @@ def selftest():
 
 
 PAGE_FILE = 'pcl_seq.html'
+
+
+def retained_route(graph, library_rows):
+    opened = graph.materials['pc_wash_kept']
+    workflow = Workflow(MolecularState('Illuminated, uncapped cDNA in the selected region',
+                                       tuple(opened.state.rows())), track_graph=False)
+    ligated = graph.materials['formamide_kept']
+    workflow.react('Attach the selected region’s adapter', ligated.state.rows(),
+                   name='Inferred biotin- and ROI-code-bearing cDNA class',
+                   note='The adapter seals onto the exposed cDNA end. Its seven-base code is '
+                        'separate from the seven-base UMI already introduced by the RT primer.')
+    copied = graph.materials['second_rt_ts_product']
+    workflow.react('Recover the biotin-bearing cDNA and add the opposite handle', copied.state.rows(),
+                   name='Selected source-ended cDNA reference',
+                   note='Biotin capture enriches the adapted molecules. Continued extension and '
+                        'template switching supply the opposite amplification handle.')
+    amplified = graph.materials['wta_clean_kept']
+    workflow.react('Amplify the selected cDNA',
+                   reference_scene(amplified.state, 'WTA').rows(),
+                   name='Inferred amplified cDNA reference',
+                   note='The representative cDNA retains the sample or ROI code and RT UMI.')
+    workflow.react('Tagment, index and recover the library', library_rows,
+                   name='Inferred indexed fragment retaining both inline identifiers',
+                   note='The indexing primers add outer flow-cell and sample index regions. '
+                        'The shown fragment represents the class retaining the original code and UMI.')
+    return workflow_panel(workflow, cls='long')
+
+
 def render_page():
-    from page import head,info
+    from page import head, info
     import seqprimers as sp
-    from chemdraw import panel, protocol_graph_panels
-    from protocol_views import assemble_page
-    g=protocol_graph().require_publishable()
-    parts=[head('PCL-seq'),'<div class="wrap" data-protocol-complete="true"><h1>PCL-seq</h1>',
-      '<p>Photocleavable RT primers mark RNA-derived cDNA in tissue. Illumination of a chosen region exposes a ligatable end, allowing a biotinylated adapter to select its cDNA before amplification and tagmentation.</p>',
-      info('Source: <a href="https://doi.org/10.1101/gr.279906.124">Published PCL-seq study</a>, fresh-frozen Methods and Supplemental Table 2. This page selects fresh-frozen tissue; FFPE pretreatment and optional immunofluorescence experiments are separate branches.'),
-      '<h2>Source concentration wording</h2>',info('Published Methods195 and199 each print 0.3 M dNTPs in the amplification recipe. The model retains that literal value without silently changing it to mM. Methods167 also prints 50% dextran sulfate in the hybridization buffer. Executed formulation and concentration conventions remain unresolved; current vendor kit formulations are not substituted.'),
-      info('INFERRED reference molecules below use source primer ends and unassigned RNA/switch intervals; they do not establish complete occupied tissue products or initial Tn5 integration geometry.'),
-      '<h2>Read layout</h2>',
-      sp.read_spec_table((sp.read_spec(
-          'Sequencing output', None,
-          'Transcript-derived cDNA with a seven-base RT UMI and separate seven-base sample/ROI codes',
-          'include'),),
-          'The lengths describe stored identifiers. Acquired read and index cycles, start sites '
-          'and native primer landings remain unassigned.'),
-      info('Fresh-frozen Library preparation Methods names NovaSeq at Novogene. Supplemental '
-           'Figure 2B describes preparation for HiSeq 1500. The page follows the route-specific '
-           'Methods. Sample-code correction is computational.'),
-      '<h2 id="preparation">From amplified cDNA to the retained library</h2>',
-      info('The opening amplified cDNA copies the RT-primer UMI and the biotinylated adapter’s '
-           'sample or ROI code. Reverse transcription, region-specific adapter ligation, '
-           'capture and amplification are shown in the full preparation.'),
-      protocol_graph_panels(g, collapse_precursors=True,
-                            first_view=(('index_clean_kept', 'wta_clean_kept'),)),
-      '<details><summary>Oligo orders and molecular references</summary>',
-      workflow_panel(walkthrough(g)),
-      '<h2>Known primers and adapter interface</h2><p>The RT primer has seven UMI bases, a separate V position and a poly-T/VN anchor. The photocleavable cap is source-declared; its complete chemical ordering is unassembled. The biotin adapters carry seven-base sample/ROI codes. These differ from the later P7/S5 sequencing indexes.</p>']
-    for name in ('rt','linker','block','adapter1','adapter2','tso','ispcr','p7','s5'):
-        parts.append(panel(inventory(name).rows(),caption='Source '+name+' ordering; full occupied molecules remain unassembled.'))
-    parts += [panel(local_adapter_interface().rows(),caption='Known local splinted nick: source mixed-U/T linker, biotin adapter 3′ end and illuminated cDNA 5′ phosphate. Detailed linker sugar partition and whole sealed product remain unassigned.'),
-      panel(primer_reference('wta')[1].rows(),caption='INFERRED — one ISPCR species has two inward footprints on the conditional source-ended cDNA; no whole switched product claimed.'),
-      panel(primer_reference('indexed')[1].rows(),caption='INFERRED — P7xx and S5xx footprints and initial5′overhangs on a later copied-end tag-retaining reference; no initial Tn5/gap-fill claim.'),
-      panel(tn5_inventory().rows(),caption='Source Tn5A DNA inventory with 5′-phosphorylated short mosaic end; enzyme and DNA are components of one loaded source stock.'),
-      '<h2>Preparation and reads</h2><p>Hybridize the RT primer before adding enzyme, reverse transcribe and block uncaged background handles. Illuminate the ROI, remove cleaved caps and ligate the source adapter through the linker. Collect the initial lysate and three washes from the same slide, reverse crosslinks overnight, and capture biotin-bearing cDNA. Continue extension/template switching on beads, amplify, quantify, tagment and index-amplify before cleanup and sequencing.</p>',
-      info('The TSO is a template-switch acceptor, not a new RNA-priming oligo. The same preloaded Tn5 stock supplies enzyme and adapter DNA. Complete occupied RNA/cDNA products, background-blocking and initial Tn5 geometry, actual index values and read masks remain unresolved. The conditional references check primer landing only on their explicitly inferred end structures. Literal U/T linker bases are preserved without assigning their full sugar partition.'),
-      '</details>',
-      '<p><a href="01_pcl-seq.html">Source notes and model limits</a></p></div>']
-    return assemble_page(g,parts)
+    from chemdraw import panel
+    from protocol_graph import AnnotationSlot
+    from protocol_views import WorkflowSection, assemble_page
+
+    graph = protocol_graph().require_publishable()
+    rows = reference_scene(graph.materials['library'].state, 'indexed').rows()
+    parts = [
+        head('PCL-seq'), '<main class="wrap" data-protocol-complete="true"><h1>PCL-seq</h1>',
+        '<p>Assign a region of origin to endogenous transcript cDNA from fresh-frozen tissue. '
+        '<a href="https://doi.org/10.1101/gr.279906.124">Published PCL-seq study</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Sequencing output', None,
+            'Transcript-derived cDNA with a seven-base RT UMI and separate seven-base sample/ROI codes',
+            'include'),),
+            'The lengths describe stored identifiers. Acquired read and index cycles, start sites '
+            'and native primer landings remain unassigned.'),
+        panel(rows, caption='Inferred indexed-fragment reference with inline UMI and ROI code. '
+                            'The outer P7/S5 indexes are separate identifiers.'),
+        '<p>Supplemental Figure 2B identifies the Tn5A end as the Nextera Read 1 side in its '
+        'HiSeq 1500 illustration. The fresh-frozen Methods name NovaSeq at Novogene. The site '
+        'actually occupied by the NovaSeq primer and the acquired cycles remain open.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<h2>Retained molecular route</h2>',
+        '<p>The initial RT primer supplies the UMI. Illumination uncaps cDNA in the selected '
+        'region so it can acquire the biotin adapter and region code.</p>',
+        retained_route(graph, rows),
+        '<p>The published Methods print 0.3 M dNTPs in both amplification recipes and 50% '
+        'dextran sulfate for primer hybridization. The executed formulations remain unresolved.</p>',
+        '<details><summary>Full tissue preparation, selection and library workup</summary>',
+        WorkflowSection('Complete molecular preparation'),
+        '</details>',
+        '<details><summary>Detailed fresh-frozen tissue reference</summary>',
+        workflow_panel(walkthrough(graph), reference=True),
+        '</details>',
+        '<details><summary>Source oligos and conditional primer contacts</summary>',
+        '<p>The RT primer’s separate V position and poly-T/VN anchor flank the UMI. '
+        'The adapter contributes a sample or ROI code distinct from the final sequencing indexes.</p>',
+    ]
+    for name in ('rt', 'linker', 'block', 'adapter1', 'adapter2', 'tso', 'ispcr', 'p7', 's5'):
+        parts.append(panel(inventory(name).rows(), caption='Source ' + name + ' order.'))
+    parts.extend((
+        panel(local_adapter_interface().rows(), caption='Local splinted contact between the adapter 3′ end '
+                                                        'and the exposed cDNA 5′ phosphate.'),
+        panel(primer_reference('wta')[1].rows(), caption='Inferred ISPCR primer contacts on the source-ended cDNA reference.'),
+        panel(primer_reference('indexed')[1].rows(), caption='Inferred P7xx and S5xx contacts on the copied-end reference.'),
+        panel(tn5_inventory().rows(), caption='DNA components of the preloaded source Tn5A stock.'),
+        info('Complete occupied products, background blocking, initial tagmentation geometry, '
+             'index values and read masks remain open. The mixed U/T linker’s full sugar '
+             'partition is unassigned.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<p class="research-notes"><a href="01_pcl-seq.html">Research notes</a></p></main>',
+    ))
+    return assemble_page(graph, parts, collapse_detail_views=True)
+
 if __name__=='__main__':selftest()

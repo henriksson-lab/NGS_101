@@ -8309,3 +8309,20 @@ later cycle recommendation, and preserves the documented limits of the
 CIRS comparison. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14500.tsv)
 records the ten pages and their verification.
+
+### Checkpoint 14520 distinguish compatible read layouts from acquired reads
+
+Review native RNA and chromatin library readouts alongside the USER-adaptor
+vendor reference. The USER page shows how the hairpin opens and how PCR
+finishes both arms and adds both sample indexes. Keep a single molecular
+route in the default view and put cleanups, QC, and secondary outcomes
+in the full preparation. Where a guide supports several i5 orientations,
+state the alternatives next to the readout without selecting one for an
+unspecified run. Keep the representative primer contacts and the
+founding-cycle limit separate from what the finished library can support.
+
+For multimodal libraries, distinguish the mate used to generate a signal
+from an acquired mate unused in that signal's analysis. Keep the two
+material routes connected to the molecules shown at readout. The
+[checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14520.tsv)
+records the individual sources, corrections and limits.

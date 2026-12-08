@@ -14,6 +14,23 @@ doi:10.1073/pnas.1106501108.
   They print the v1 A_adapter_t, A_adapter_b, treated/control handle patterns and PCR
   construction; the protocol-owned model uses those sequences.
 
+## Selected readout
+
+The schematic follows the barcoded wild-type *Bacillus subtilis* RNase P
+specificity-domain transcripts from the published barcode experiment. Their
+3′ assay cassette carries the four-base barcode. The study also sequenced an
+unbarcoded wild-type transcript alongside them. This is the experiment in the
+main article's “Bar Coding Allows Multiplexed Structure Characterization”
+section and the original SI's RNase P library description and Fig. S9.
+
+Read 1 starts with the treatment handle and reads the cassette barcode after
+the RT-primer interval. Read 2 starts at the ligated end and locates the RT
+stop. The Genome Analyzer IIx collected 50 bases from each end. The cited
+[Mortimer and Weeks primer-extension method](https://pmc.ncbi.nlm.nih.gov/articles/PMC4950915/)
+explains how extension stops report RNA adducts. Its labelled primer design
+does not establish the exact unlabelled study primer. The original SI
+describes the study's adapter tail and handle as local exceptions.
+
 ## Published adapter and primer architecture
 
 🟢 `A_adapter_t` / `PE_forward` is

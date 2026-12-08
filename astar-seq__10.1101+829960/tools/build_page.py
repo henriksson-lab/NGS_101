@@ -11,29 +11,20 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import astar as A
-from chemdraw import (Scene, Segment, annotation_rows, complement_segments, oligo,
-                      panel, protocol_graph_panels)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, annotation_rows,
+                      complement_segments, duplex_rows, oligo, panel, workflow_panel)
 import illumina as il
 import nextera as nx
 from page import head, info
 import seqprimers as sp
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import WorkflowSection, assemble_page
 
 OUT = HERE.parent / "astar-seq.html"
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
     return Segment(name=name, top=top, tag=tag, **kw)
-
-
-def preamble() -> str:
-    return f'''<div class="wrap" data-protocol-complete="true">
-<h1>ASTAR-seq &mdash; chromatin accessibility and transcriptome from one cell</h1>
-{info(A.SOURCE)}
-{info('Tagment genomic DNA first, then reverse-transcribe RNA in the same Fluidigm C1 chamber. Biotin separates the two products before their final library reactions.')}
-{info(f'Unverified source-version difference: the <a href="https://www.biorxiv.org/content/10.1101/829960v1">bioRxiv v1 supplement</a>, Supplementary Experimental Procedures (media-6 lines 1603–1615), prints a total of {A.HARVEST_UL_PREPRINT:g} µL C1 Harvest Reagent and mixes {A.HARVEST_UL_PREPRINT:g} µL sample with {A.HARVEST_UL_PREPRINT:g} µL beads. An earlier audit recorded approximately {A.HARVEST_UL_PUBLISHED:g} µL from a search-index snippet of the later <a href="https://genome.cshlp.org/content/suppl/2020/07/22/gr.257840.119.DC1/Supplemental_Material.pdf">Genome Research Supplemental Methods</a>; that PDF could not be retrieved (HTTP 404/403, 2026-10-17), so the published value is not verified. No modelled molecule depends on either volume.')}
-'''
 
 
 def oligos() -> str:
@@ -177,17 +168,19 @@ def sequencing(graph) -> str:
     atac_plan = graph.sequencing["atac_library"]
     rna_plan = graph.sequencing["rna_library"]
     atac, rna = atac_plan.library, rna_plan.library
-    return f'''<h2>Sequencing readout</h2>
+    return f'''<h2 id="sequencing-readout">Sequencing readout</h2>
 {info("The ATAC library uses paired 50-base reads and the RNA library paired 101-base reads. The chamber’s dual-index pair identifies the cell. The index cycle counts remain unassigned.")}
 <h3>ATAC read layout</h3>
 {sp.read_content_table(atac, atac_plan.primers, atac_plan.read_lengths,
     read_uses=atac_plan.read_uses, acquired_roles=atac_plan.acquired_roles,
     unassigned_roles=atac_plan.unassigned_roles, read_length_basis=atac_plan.read_length_basis)}
+{final_panel(atac, "Accessible genomic DNA between the Nextera ends. The paired indexes identify its C1 chamber.")}
 <h3>RNA read layout</h3>
 {sp.read_content_table(rna, rna_plan.primers, rna_plan.read_lengths,
     read_uses=rna_plan.read_uses, acquired_roles=rna_plan.acquired_roles,
     unassigned_roles=rna_plan.unassigned_roles, read_length_basis=rna_plan.read_length_basis)}
-<details><summary>Final library diagrams and Nextera primer positions</summary>
+{final_panel(rna, "Transcript-derived cDNA between the Nextera ends. The paired indexes identify the same C1 chamber.")}
+<details><summary>Computed read directions and Nextera primer positions</summary>
 <h3>ATAC Read 1 and Read 2</h3>
 {read_scene(atac, sp.NEXTERA["R1"], "Read 1 into accessible genomic DNA")}
 {read_scene(atac, sp.NEXTERA["R2"], "Read 2 into the opposite end")}
@@ -202,24 +195,71 @@ def sequencing(graph) -> str:
 </details>'''
 
 
+def material_rows(state):
+    if isinstance(state, Construct):
+        return duplex_rows(state, label=state.name)
+    return state.rows()
+
+
+def retained_routes(graph):
+    atac_fraction = graph.materials["atac_fraction"]
+    atac = Workflow(MolecularState("Unbound accessible genomic fragments",
+                                   tuple(material_rows(atac_fraction.state))), track_graph=False)
+    for endpoint, action, note in (
+        ("filled_atac", "Fill gaps in the retained ATAC fragments",
+         "The first tagmentation supplies the accessible DNA ends."),
+        ("atac_library", "Index and recover the ATAC library",
+         "Index PCR records the original chamber. Separate pooling and cleanup recover the finished ATAC library."),
+    ):
+        atac.react(action, material_rows(graph.materials[endpoint].state), note=note)
+    bead_cdna = graph.materials["bead_cdna"]
+    rna = Workflow(MolecularState("Streptavidin-bound biotinylated cDNA",
+                                  tuple(material_rows(bead_cdna.state))), track_graph=False)
+    for endpoint, action, note in (
+        ("reamplified_cdna", "Recover and reamplify the separated cDNA",
+         "Washing precedes heat release, off-chip PCR and cleanup. The strand form of the eluate remains unresolved."),
+        ("rna_tagged", "Tagment the amplified transcript cDNA",
+         "This second tagmentation supplies the RNA library’s own sequencing ends."),
+        ("rna_library", "Index and recover the transcript library",
+         "Index PCR records the chamber. The finished transcript library is recovered after cleanup."),
+    ):
+        rna.react(action, material_rows(graph.materials[endpoint].state), note=note)
+    return [
+        '<h3>Accessible genomic DNA</h3>',
+        workflow_panel(atac, cls="long"),
+        '<h3>Transcript-derived cDNA</h3>',
+        workflow_panel(rna, cls="long"),
+    ]
+
+
 def main() -> None:
-    graph = A.protocol_graph()
-    OUT.write_text("\n".join([
-        head("ASTAR-seq library chemistry"), preamble(),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        sequencing(graph), render_annotations(graph, AnnotationSlot.SEQUENCING),
-        "<h2>Finish each library after separating DNA and cDNA</h2>",
-        info("The ATAC fraction carries the ends installed by the first tagmentation. "
-             "The RNA fraction binds to streptavidin through the biotin introduced in on-chip cDNA PCR. "
-             "The form of the heat-eluted cDNA strands remains unresolved."),
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        protocol_graph_panels(graph, cls="long",
-                              first_view=(("atac_library", "atac_fraction"),
-                                          ("rna_library", "bead_cdna"))),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
-        '</div>',
-    ]), encoding="utf-8")
+    graph = A.protocol_graph().require_publishable()
+    OUT.write_text(assemble_page(graph, [
+        head("ASTAR-seq library chemistry"),
+        '<main class="wrap" data-protocol-complete="true"><h1>ASTAR-seq</h1>',
+        '<p>Measure accessible chromatin and endogenous transcripts from one cell. '
+        '<a href="https://doi.org/10.1101/gr.257840.119">Xing et al. (2020)</a>.</p>',
+        sequencing(graph), AnnotationSlot.SEQUENCING,
+        '<h2>Retained molecular routes</h2>',
+        '<p>The first tagmentation marks accessible DNA. On-chip cDNA amplification '
+        'introduces biotin so streptavidin separates the two product classes.</p>',
+        *retained_routes(graph),
+        '<details><summary>Full chamber preparation and separate library workup</summary>',
+        WorkflowSection("Complete molecular preparation"),
+        '</details>',
+        '<details><summary>Oligo orders, contacts and preparation source limits</summary>',
+        f'<p>{A.SOURCE}</p>',
+        '<p>The bioRxiv v1 preparation describes 5.5 µL of harvest reagent. The exact '
+        'value and strand composition of the eluate in the published off-chip Methods '
+        'remain unverified. The older archive is used only as labelled support for '
+        'preparation already described in the published account.</p>',
+        oligos(),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<p class="research-notes"><a href="01_astar-seq.html">Research notes</a></p></main>',
+    ], collapse_detail_views=True), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

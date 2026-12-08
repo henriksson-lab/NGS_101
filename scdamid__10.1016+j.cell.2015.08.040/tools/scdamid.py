@@ -233,7 +233,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(SourceDiscrepancy(
         adaptor.id, "A shorter AdRb in the cited DamID protocol",
         (SourceClaim("Vogel et al. 2007, Materials", "AdRb is TCCTCGGCCG (10 bases)."),
-         SourceClaim("Markodimitraki et al. 2022, EpiDamID Key Resources Table",
+         SourceClaim("Rang and de Luca et al. 2022, EpiDamID Key Resources Table",
                      "AdRb is TCCTCGGCCGCG (12 bases), attributed to Vogel et al.")),
         "The reference uses the 10-base adaptor strand printed in the protocol cited by Kind et al.",
         "Vogel's 10-base AdRb pairs with the 42-base AdRt, leaving the reported 32-base overhang.",
