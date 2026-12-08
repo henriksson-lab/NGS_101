@@ -52,7 +52,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             g, 'production_cleanup_comparison',
             stop_steps={'post_cleanup_qc', 'pre_cleanup_qc'})),
-        '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>',
+        '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True), '</main>',
     ])
     return '\n'.join(parts)
 
@@ -251,6 +251,17 @@ def finish_library(g, captured):
     )
     g.annotate(DetailView(washed.id, 'INFERRED — PE2.0 on the retained one-end reference',
                           first.statement, state=first.rows()))
+    distal = adapter.strands['PE top'].segs
+    two_ended = Construct([*distal, *selected], name='Conditional retained DNA with both PE ends sealed')
+    distal_copy = PrimerExtension(two_ended, reverse.state, first.anneal_nt,
+                                    'The PE2.0 copy reaches an intact distal PE arm in this reference.')
+    reciprocal = PrimerExtension(
+        distal_copy.product('Conditional PE2.0 copy traversing the distal PE arm'), forward.state,
+        len(TRUSEQ_READ1), 'The PE1.0 suffix pairs to the copied distal adapter arm. '
+        'The original library’s opposite seal and complete first-copy products remain unassigned.',
+    )
+    g.annotate(DetailView(washed.id, 'INFERRED — PE1.0 on a conditional two-ended copy',
+                          reciprocal.statement, state=reciprocal.rows()))
     pcr_source = 'Lieberman-Aiden et al., Supporting Online Material, Biotin pull-down and Paired End sequencing'
     extension_profile = g.input('trial_thermal_profile', 'Source trial PCR thermal profile',
                                 K.CONDITION, source=pcr_source)

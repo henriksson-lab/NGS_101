@@ -275,6 +275,20 @@
       "deferred": [
         "The complete source orders, native PCR and sequencing context require the actual published article or exact linked procedure."
       ]
+    },
+    {
+      "round": "13720",
+      "reviewer": "checkpoint_13720_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected endogenous HEK293T DROSHA-associated RNA, library readout and first reading",
+      "locations": "Published Supplemental Information mmc1, Table S5 original mmc6 rows 2–7, and author GSE93651 GSM2459873 extraction/processing records lines 50–70.",
+      "findings": "The author record assigns the 5′ adapter trimming motif to Read 1 and the 3′ motif to Read 2. The open diagram starts at recovered size-selected RNA and displays the inferred copied duplex, with separate preparation disclosure.",
+      "deferred": [
+        "Exact original STAR Methods, applicable context for the later Methods article, native indexed product/occupied sites and physical cycle mask. No read analysis pending original Methods review."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
+      "verification": "8 native checks, direct build, early readout and visible sequence, zero pairing findings. One existing graph hold remains."
     }
   ],
   "linked_information": {

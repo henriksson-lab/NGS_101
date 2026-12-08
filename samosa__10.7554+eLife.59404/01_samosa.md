@@ -90,3 +90,14 @@ sequence. The movie durations do not determine a fixed read length.
 Ordered barcode and hairpin sequences and the study-era binding
 conditions remain unresolved. No reads were sampled.
 [Published article](https://elifesciences.org/articles/59404)
+
+## Native K562 control preparations
+
+The published v2 Methods describe the matched preparation without EcoGII
+and a separate positive control made by marking an aliquot of the purified
+DNA from that preparation. The graph checks both recoveries and the positive
+control’s second purification. Both paths are expandable beneath the sample
+library. The Methods also report SMRTbell preparation for both controls.
+The graph leaves their later stock allocations open. The study-era hairpin,
+barcode, primer and polymerase contacts remain unassigned. No reads were
+sampled. [Published v2 K562 Methods](https://elifesciences.org/articles/59404v2)

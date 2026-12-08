@@ -41,6 +41,15 @@ def render_page():
             '<details><summary>' + html.escape(label) + '</summary>',
             workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
         ])
+    for label, terminal in (
+        ('Matched control without EcoGII treatment', 'nonmeth_stock'),
+        ('Naked-DNA positive control after purification', 'positive_purified'),
+    ):
+        parts.extend([
+            '<details><summary>' + html.escape(label) + '</summary>',
+            workflow_panel(workflow_from_protocol_graph(
+                g, terminal, stop_steps={'mark_allocations'}), reference=True), '</details>',
+        ])
     parts.append('</main>')
     return '\n'.join(parts)
 
@@ -150,6 +159,11 @@ def control_purification(g, prefix, source):
     g.react(prefix + '_purification', 'Precipitate, wash and resuspend the extracted DNA', S.CLEANUP,
             ((aqueous, R.TEMPLATE), (supplies, R.SELECTION)), (purified, waste))
     g.discard(waste, 'Excluded during DNA precipitation and washing')
+    g.declare_reviewed_scope(
+        tuple(prefix + suffix for suffix in (
+            '_rnase', '_rnase_time', '_digest_rna', '_pk', '_sds', '_deproteinize',
+            '_solvent', '_extract', '_workup', '_purification')),
+        'Published eLife.59404 v2 Methods line 266, K562 sample and matched control DNA purification.')
     return purified
 
 
@@ -175,6 +189,10 @@ def control_preparations(g, chromatin):
                    'the aliquot from the purified control.')
     repurified=control_purification(g,'positive',marked)
     g.mark_terminal(Terminal(repurified.id,Disposition.UNRESOLVED,'Source positive approximately320ng SMRTbell continuation/QA/stock allocations unassembled; independent control preparation retained.'))
+    g.declare_reviewed_scope(('nonmeth_buffer', 'nonmeth_incubation', 'positive_allocation',
+                              'positive_ecogii', 'positive_sam', 'positive_marking'),
+                             'Published eLife.59404 v2 Methods line 266, EcoGII omission from the '
+                             'matched nonmethylation control and separate marking of purified control DNA.')
 
 def recover_mnase_chromatin(g, nuclei, prefix=""):
     """Keep the two source aliquots independent through chromatin recovery."""

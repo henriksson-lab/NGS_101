@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim,SourceItem
@@ -391,21 +391,49 @@ def control_graph(*, cap_only):
 
 def render_page():
     from page import head, info
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = '5PSeq'
+    plan = graph.sequencing['native_library']
+    workflow = workflow_from_protocol_graph(graph, 'native_ligation_product')
+    for material, title in (
+        ('fragment_product', 'Fragment the selected poly(A) RNA while retaining its tagged end'),
+        ('random_rt_product', 'Copy a tagged fragment by random-primed reverse transcription'),
+        ('streptavidin_bound', 'Copy the second strand and capture the biotin-bearing cDNA'),
+        ('library_ligation_product', 'Repair, dA-tail and attach the common adapter'),
+        ('native_library', 'Amplify with an indexed primer and recover the selected library'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_5pseq.html">Research notes</a></p>',
         info('Private diagram of the native 5′ phosphate route. Published Table S2 '
              'shows the rP5_RND order, common adapter pair and PCR primer family. '
              'The sample index member and full acquisition remain open.'),
+        '<h2>Sequencing readout</h2>',
+        info('Mapped transcript 5′ ends locate native monophosphorylated RNA decay intermediates. '
+             'The eight random bases in the ligated RNA tag allow molecule deduplication. '
+             'The indexed PCR primer supplies a separate sample identifier.'),
+        read_spec_table((
+            read_spec('Read 1', None, 'First mate of the paired-end library', 'include'),
+            read_spec('Read 2', None, 'Second mate of the paired-end library', 'include'),
+        ), 'The deposited layout does not assign physical primer footprints or a cycle mask.'),
+        deposited_read_layouts(plan),
+        panel(graph.materials['native_library'].state.rows(),
+              caption='INFERRED — recovered library with the RNA end tag and indexed PCR arm'),
+        sequencing_limitation(plan),
+        '<h2>From the RNA end tag to the paired-end library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>RNA capture, cDNA synthesis and full library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        sequencing_limitation(graph.sequencing['native_library']),
-        '<h2>Separate 5′ end controls</h2>',
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Independent capped and composite 5′ end controls</summary>',
         workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=True), 'cap_control_tap_product'), reference=True),
         workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=False), 'composite_control_tap_product'), reference=True),
+        '</details>',
         '</main>',
     ))
 

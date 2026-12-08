@@ -87,3 +87,16 @@ remain unassigned. [Published Online Methods mirror](https://www.researchgate.ne
 ### Archive scope of the mouse cerebellum acquisition
 
 Official GEO GSE25398 identifies the Illumina Genome Analyzer II platform (GPL9250), the P7 5hmC enrichment GSM623640, and adult enriched libraries beginning with GSM623641. Input and controls are separate records. The 38-cycle sequence length comes from Online Methods. Individual run masks and occupied primer sites remain open. [GEO GSE25398](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25398)
+
+## Exact enriched native cerebellum deposit
+
+In the defining series GSE25398, GSM623641 (Adult_F_Cb_5hmC_1) links
+SRX031164 / SRR072926. RunInfo records 20,687,958 single-end Genome
+Analyzer II spots and 786,142,404 bases, averaging 38 bases per spot.
+This corroborates the 38-cycle single-end acquisition described in the
+Online Methods. The input and control libraries are separate deposits.
+The folded reference contact is library PCR primer 2.1. The occupied
+sequencing primer and its contact in the native sample remain open.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3107705/)
+[Exact GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM623641)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP004445)

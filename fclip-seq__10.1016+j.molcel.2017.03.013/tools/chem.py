@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -297,8 +297,8 @@ def protocol_graph():
             "https://www.ncbi.nlm.nih.gov/sra/SRR5179103",
         ),),
         read_uses={
-            "Read 1": "Trim the listed 5′ adapter motif before paired-read merging.",
-            "Read 2": "Trim the listed 3′ adapter motif before paired-read merging.",
+            "Read 1": "Read from the RNA 5′ adapter side. Trim its listed motif before merging.",
+            "Read 2": "Read from the RNA 3′ adapter side. Trim its listed motif before merging.",
         },
         limitation="For the HiSeq 2500 preparation GSM2459873, the GEO processing entry reports Cutadapt "
                    "trimming, PEAR merging and STAR "
@@ -343,6 +343,9 @@ def render_page():
         info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
              "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
         '<h2>Sequencing readout</h2>',
+        info('Merged reads map the ends of DROSHA-associated RNA. Each library adapter '
+             'contains a junction-proximal four-base variable stretch. Its identifier use '
+             'is unassigned.'),
         read_spec_table(
             (read_spec(role, None, plan.read_uses[role], "include")
              for role in plan.acquired_roles),
@@ -351,8 +354,14 @@ def render_page():
         ),
         f'<p>The archive run <a href="{archive.source_url}">{archive.accession}</a> reports '
         f'{archive.reads[0][1]} and {archive.reads[1][1]} deposited bases for Read 1 and Read 2.</p>',
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "library_submitted")),
+        panel(graph.materials['library_submitted'].state.rows(),
+              caption='INFERRED — selected indexed duplex with the retained RNA interval'),
+        '<h2>From the selected RNA to the paired-end library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted',
+                                                    stop_steps={'recover_initial_rna'})),
+        '<details><summary>RNA recovery, end treatment and complete library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
         "</main>",

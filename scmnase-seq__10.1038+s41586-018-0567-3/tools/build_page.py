@@ -42,10 +42,12 @@ def sequencing(plan, lib) -> str:
         '<h2>Sequencing readout</h2>',
         f'<p>{html.escape(mates)} sequence opposite ends of each MNase-protected '
         'DNA fragment. Together the mates locate the protected interval in the genome. '
-        'Indexed PCR labels the library from each cell. The index read and cycle counts '
-        'remain unassigned.</p>',
-        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — TruSeq reference library and read directions"),
-        '<details><summary>Read settings and conditional TruSeq primer sites</summary>',
+        'Indexed PCR labels the library from each cell.</p>',
+        '<p>The <a href="https://www.ebi.ac.uk/ena/browser/view/SRR6426710">GB3722 deposit</a> '
+        'contains two 50-base reads per sampled spot. Some reads from each mate extend into '
+        'a matching reference adapter arm. Instrument cycles and index acquisition remain open.</p>',
+        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — Multiplexing kit reference and read directions"),
+        '<details><summary>Read settings and conditional primer sites</summary>',
         sp.read_spec_table(read_specs, "Reported paired-end HiSeq 2500 acquisition."),
         table(("Read", "Primer", "Primer site", "First bases"), rows),
         '</details>',
@@ -69,13 +71,16 @@ def render() -> str:
         'ligation after dA tailing. GB3722 cites '
         '<a href="https://doi.org/10.1038/nature15740">Jin et al.</a>, whose Illumina '
         'library method refers to <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805781/">Hu et al.</a>, '
-        'who name kit 1005709. The <a href="' + S.MULTIPLEX_OLIGO_URL +
-        '">Illumina oligo table</a> supplies both full strands.</p>',
+        'who name kit 1005709. The <a href="' + S.MULTIPLEX_GUIDE_URL +
+        '">Illumina guide (Rev. D)</a> specifies two InPE primers and a separate index primer. '
+        'The <a href="' + S.MULTIPLEX_OLIGO_URL + '">Illumina oligo table</a> gives the orders. '
+        'Hu does not specify the guide revision. The study index remains unassigned.</p>',
         '<seq>',
         oligo("Kit 1005709 universal adapter, 3′ dT strand", S.adapter_bottom()),
         oligo("Kit 1005709 universal adapter, 5′-phosphorylated strand", S.adapter_top(), mods="/5Phos/"),
-        oligo("PCR Primer 1.0 reference", S.p5_primer()),
-        oligo("Indexed multiplexing primer reference", S.indexed_p7_primer()),
+        oligo("PCR Primer InPE 1.0 reference", S.p5_primer()),
+        oligo("PCR Primer InPE 2.0 reference", S.p7_preindex_primer()),
+        oligo("PCR Primer Index 1–12 family reference", S.indexed_p7_primer()),
         '</seq>',
         '<p><a href="01_scmnase-seq.html">Research notes</a></p>',
         '</details>',

@@ -223,3 +223,15 @@ remain open. [SRR040506](https://www.ncbi.nlm.nih.gov/sra/SRR040506)
 
 
 The PCR inputs display the legacy PE Primer 1.0 and Primer 2.0 orders as **inferred reference candidates**. The cited Skene library method nominates the stock family, and the vendor table supplies those orders. The observed donor-body motif in one blood run supports a sequenced interval but does not establish either PCR reagent or its occupied site.
+
+## Default view of the selected blood library
+
+The first page shows one genomic Read 1 from enriched human blood and the
+36–72-base span across the five deposited runs. The main workflow follows
+adapter attachment, CXXC capture and recovery, then PCR and gel selection.
+The source DNA end-preparation and capture-matrix preparation have separate
+disclosures. The cited legacy reference, archive-length table and bounded
+read-motif observation are available individually. The archived run lengths
+do not establish the acquisition mask or lane-to-run crosswalk.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2944787/)
+[Selected blood experiment](https://www.ncbi.nlm.nih.gov/sra/SRX019589)

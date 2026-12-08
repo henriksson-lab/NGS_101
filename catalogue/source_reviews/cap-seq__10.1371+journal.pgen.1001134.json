@@ -185,6 +185,20 @@
   "conclusion": "The Skene supplement and legacy vendor orders support a conditional amplicon and full Read 1 contact; the native CAP adapter and loaded acquisition chemistry remain open.",
   "bounded_checks": [
     {
+      "round": "13720",
+      "reviewer": "checkpoint_13720_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "PMC2944787 CAP and Solexa methods; Table S1 human blood sample; GSM535953 / SRX019589 archived layouts already recorded",
+      "findings": "Read 1 and deposited length span lead the page. The selected DNA route starts at adapter ligation, with end preparation, matrix preparation, primer reference and prior motif observation behind labelled disclosures.",
+      "oligo_scraper": "Reran cached bundle; prior source-qualified candidate arms unchanged.",
+      "deferred": [
+        "Exact lane assignment, loaded primer and study-stock geometry remain unresolved. No new read analysis."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "post-7280",
       "reviewer": "checkpoint_7280_source_reader",
       "date": "2026-12-06",

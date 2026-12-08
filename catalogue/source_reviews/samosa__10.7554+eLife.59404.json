@@ -93,6 +93,20 @@
       "round": "checkpoint-9040",
       "reviewer": "checkpoint-9040-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "13720",
+      "reviewer": "checkpoint-13720-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 1,
+      "scope": "Matched controls for the native K562 SAMOSA preparation",
+      "locations": "Published eLife v2 JATS Methods lines 260–270, K562-derived oligonucleosomes and preparation of the SMRTbell samples",
+      "findings": "Accounts for the matched sample without EcoGII treatment, then the separate EcoGII treatment of an aliquot of the purified DNA and its second workup. Both control paths are exposed in separate disclosures. Their further stock allocations remain open.",
+      "deferred": [
+        "Native historical SMRTbell kit, ordered barcodes and hairpins, occupied junctions and sequencing contacts. No raw reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+      "verification": "16 native checks, direct private build and zero pairing findings. One source obligation unreviewed_assembly remains and visible sequence is missing."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

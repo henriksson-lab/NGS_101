@@ -6,7 +6,7 @@ import re,sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import molecule, role
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 
@@ -116,15 +116,35 @@ def _rna004_rta_views():
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, sequencing_limitation
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    workflow = workflow_from_protocol_graph(graph, 'chemical_capture_product',
+                                            stop_steps={'chemical_input'})
+    for material, title in (
+        ('rnl2_capture_product', 'Attach the enzymatic adapters to the recovered tRNA'),
+        ('rta_ligate_product', 'INFERRED — attach RTA at the capture-adapter tail'),
+        ('library', 'Recover the RLA-ligated RNA for direct sequencing'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>aa-tRNA-seq</h1>',
         info("Private schematic for endogenous yeast tRNA. The RTA attachment is a selected "
              "reference drawn from the published capture-adapter order and ONT design guide."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Sequencing readout</h2>',
+        info(plan.read_uses['Nanopore strand']),
+        info('The 3′ adapter class distinguishes aminoacylated and deacylated tRNA. '
+             'The pore measures native RNA together with the retained aminoacyl bridge.'),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — selected tRNA library region and its RTA junction'),
+        sequencing_limitation(plan),
+        '<h2>From recovered yeast tRNA to the direct RNA library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full yeast RNA and adapter preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<p><a href="01_aa-trna-seq.html">Research notes</a></p></main>',
     ))
 
@@ -180,10 +200,21 @@ def protocol_graph():
     clean('ampure_supernatant','Source.4xAMPure/RT2min/magnet RETAIN SUPERNATANT',extra=(reagent('ampure04','Actual.4xAMPure beads; excluded bead fraction',K.SELECTION,R.SELECTION),))
     aliquot('nanodrop_rna','ActualNanodropRNA analyticalaliquot; volumeunassigned',qc=True)
     aliquot('r1018_input','Source100ugRNA selected forR1018 smallRNAkit')
-    clean('r1018','SourceR1018 with10mMNaOAc4.5 dilution NOTwater; elute30ul10mMNaOAc4.5')
+    r1018_source = ('Published PMC12368100 JATS line 224 and Zymo RNA Clean & '
+                    'Concentrator-25 R1018 guide v2.0.7, p. 5')
+    clean('r1018_flowthrough', 'INFERRED — retain the small-RNA flow-through from the first column',
+          extra=(reagent('r1018_first_column', 'First Zymo-Spin column', K.SELECTION, R.SELECTION),
+                 reagent('r1018_binding', 'Adjusted RNA Binding Buffer and study acetate diluent')))
+    clean('r1018', 'INFERRED — bind the small RNA to a second column and recover the eluate',
+          extra=(reagent('r1018_second_column', 'Second Zymo-Spin column', K.SELECTION, R.SELECTION),
+                 reagent('r1018_elution', 'Study elution with 30 µL of 10 mM sodium acetate, pH 4.5')))
+    g.declare_reviewed_scope(('r1018_flowthrough', 'r1018_flowthrough_conditions',
+                              'r1018_first_column', 'r1018_binding', 'r1018', 'r1018_conditions',
+                              'r1018_second_column', 'r1018_elution'), r1018_source)
     aliquot('smallrna_qc','SourceNanodrop smallRNA analyticalaliquot',qc=True)
     aliquot('chemical_input','Source15–50pmolsmallRNA selected')
-    op('chemical_capture','Sourceactivatedcharged3adapter+universal5splint/100mMMES5.5/2.5mMMg/50mMHEI6.5/25C30min',S.CHEMICAL_CONVERSION,
+    op('chemical_capture', 'Preserve the aminoacyl group in an adapter bridge',
+        S.CHEMICAL_CONVERSION,
         ((activated,R.STRUCTURAL),(split[0],R.STRUCTURAL),reagent('hei','SourceHEI catalyst',K.CATALYST,R.CATALYST),reagent('chemical_conditions','Source MES/Mg/HEIbuffer; actualRNAmixture')),
         product='Selected aa-tRNA retains aminoacylester and gains amino-N–adapter-P phosphoramidate bridge; uncharged/native/freeadapter/otherclasses copresent',chemical_state=charged_product_descriptor(), state=molecule('RNA carried from chemical capture', (
             role('Chemically captured aminoacyl-tRNA class'),
@@ -267,10 +298,11 @@ def protocol_graph():
                reagent('rla_ligase','3 µL Watchmaker T4 DNA ligase, 600 U/µL',K.CATALYST,R.CATALYST),
                reagent('rla_conditions','8 µL T4 DNA ligase buffer in the reported 40 µL reaction')),
        source=rla_source)
-    clean('rla_bind_beads','Retain the ligated native RNA with 1.8× AMPure XP SPRI beads')
-    clean('final_cleanup','Wash the retained beads with RNA004 WSB and recover the library')
+    clean('final_cleanup', 'Recover the ligated RNA using one bead cleanup and WSB washes',
+          extra=(reagent('rla_ampure', '1.8× AMPure XP SPRI beads', K.SELECTION, R.SELECTION),
+                 reagent('rla_wsb', 'RNA004 WSB for the retained bead fraction')))
     g.declare_reviewed_scope(('rla_input', rla.id, 'rla_ligase', 'rla_conditions',
-                              'rla_ligate', 'rla_bind_beads_conditions', 'rla_bind_beads',
+                              'rla_ligate', 'rla_ampure', 'rla_wsb',
                               'final_cleanup_conditions', 'final_cleanup'), rla_source)
     lib=g.product('library','Source aa-tRNA direct RNA library; exact motor junction unassigned',
                   K.LIBRARY,state=x.state)
@@ -290,6 +322,28 @@ def protocol_graph():
                    'and exact read entry register '
                    'remain open. The amino acid bridge is not a nucleotide.',
     ))
+    g.declare_reviewed_scope((
+        'source', 'extract', 'acid_pci', 'aes', 'aqueous', 'aqueous_conditions',
+        'aqueous_transfer', 'ampure_supernatant', 'ampure_supernatant_conditions',
+        'ampure04', 'nanodrop_rna', 'r1018_input',
+        'smallrna_qc', 'chemical_input',
+    ), 'Published PMC12368100 JATS lines 222–224, isolation and recovery before ligation')
+    g.declare_reviewed_scope((
+        'universal_stock', 'charged_stock', 'uncharged_stock', 'universal_purify',
+        'charged_purify', 'uncharged_purify', 'universal_purification_conditions',
+        'charged_purification_conditions', 'uncharged_purification_conditions',
+        'activate_adapter', 'edc', 'imidazole', 'activation_conditions',
+        'activation_workup', 'activation_workup_conditions', 'activated_transfer',
+        'universal_allocations', 'chemical_capture', 'hei', 'chemical_conditions',
+        'tbu_selection', 'tbu_selection_conditions', 'glycoblue', 'gel_qc',
+    ), 'Published PMC12368100 JATS lines 226–230 and 238; Supplementary Table 2')
+    g.declare_reviewed_scope((
+        'rnl2_input', 'uncharged_allocations', 'rnl2_capture', 'rnl2', 'rnl2_conditions',
+        'rnl2_beads', 'rnl2_beads_conditions', 'rnl2_qc', 'rta_input', 'rta', 'rta_ligate',
+        'rta_ligase', 'rta_conditions', 'rta_beads', 'rta_beads_conditions',
+        'qubit', 'qubit_kit', 'qubit_measure', 'tapestation', 'tapestation_kit',
+        'tapestation_measure',
+    ), 'Published PMC12368100 JATS lines 236–242, enzymatic adapters, RTA and QC')
     g.add_source_item(SourceItem(
         'benchling_preparation',
         'Published Methods link the exact Benchling protocol 1vXce4Gw.',

@@ -100,6 +100,21 @@
         "locations": "Published Molecular Cell mmc1 Table S2, extracted lines 381–425; defining associated JATS Library construction lines 166–168.",
         "finding": "Table S2 assigns the first barcode family to the T7 adapter and the second to reverse PCR2. The manuscript puts the second identifier in PCR2 after recovery from PCR1. The source supports the family identities and separation of the two stages. Selected assay and pool members and full sequencer primer geometry remain open."
       }
+    },
+    {
+      "id": "illumina_multiplex_2015_index_primer_reference",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v00, October 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-13720-native-source-reader",
+        "date": "2026-12-08",
+        "locations": "Printed p. 30, multiplexing index read sequencing primer",
+        "finding": "The period manufacturer order has a 33-base complement on the conditional H3K27me3 PCR2 strand, pointing into the source eight-base assay barcode. Loaded stock and original acquisition remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -237,6 +252,20 @@
       "round": "checkpoint-9160",
       "reviewer": "checkpoint-9160-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "13720",
+      "reviewer": "checkpoint-13720-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native low-MNase K562 four-assay pool and conditional index readout",
+      "locations": "Associated PMC4707994 library construction and demultiplexing Methods, published Supplementary Figure S4B and Table S2, and Illumina 1000000002694 v00 p. 30",
+      "findings": "Checks an index-primer contact on the retained representative H3K27me3 PCR2 strand. The early readout identifies the separate six-base inline sample and eight-base assay identifiers. The open path follows the selected RNA to an indexed library; the full four-assay preparation is folded.",
+      "deferred": [
+        "Exact sample and assay member assignment, actual loading conditions and occupied native primer sites. No raw reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+      "verification": "14 native checks, direct private build, visible sequence and zero pairing findings. One source obligation identifier_scope remains."
     }
   ],
   "linked_information": {

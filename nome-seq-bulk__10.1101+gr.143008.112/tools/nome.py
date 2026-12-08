@@ -365,13 +365,12 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((hiseq.id, 'imr90_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
-                                     limitation=f'The defining Methods report HiSeq 2000 single-end {REPORTED_READ1_BASES} for IMR90. '
-                                     'The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end '
-                                     'runs SRR567398–SRR567410, whose reported average spot lengths are 95 or '
-                                     '105 bases. These archives leave the original cycle mask and primer '
-                                     'assignments unresolved. The separate GBM cultures #157 and #248 each '
-                                     'used a 50-base paired-end lane and a 100-base paired-end lane. '
-                                     'Those paired-end schedules do not establish the IMR90 acquisition.'))
+                                     limitation=f'The defining Methods report {REPORTED_READ1_BASES} bases '
+                                     'for single-end IMR90 sequencing on the HiSeq 2000. '
+                                     'Official RunInfo for the matching GSM1001125 / SRX186031 archive '
+                                     'reports mean deposited lengths of 95 bases for six runs and '
+                                     '105 bases for seven. The original acquisition mask and '
+                                     'occupied primer remain unresolved.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','footprint_incubation','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library',

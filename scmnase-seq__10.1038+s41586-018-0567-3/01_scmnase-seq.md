@@ -81,8 +81,26 @@ supports the conditional comparison to Illumina kit 1005709.
 [Lai Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-018-0567-3/MediaObjects/41586_2018_567_MOESM1_ESM.pdf) ·
 [GEO GB3722 extraction record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)
 
-The linked GB3722 run SRR6426710 is paired-end HiSeq 2500. Individual
-mate lengths, index acquisition and adapter trimming remain unassigned.
-Read sampling is deferred pending review of the kit procedure cited by
-the Jin–Hu chain.
-[ENA run record](https://www.ebi.ac.uk/ena/browser/view/SRR6426710)
+### Kit primer roles and the GB3722 archive
+
+Hu names kit 1005709 and its Multiplexing Sample Preparation Guide.
+The guide’s February 2011 revision D, pp. 3, 9 and 25–27, distinguishes
+InPE 1.0, InPE 2.0 and an index primer carrying six index bases. The
+vendor oligo table (v22, pp. 100–101) prints a shorter 3′ annealing
+sequence on the index primer than on InPE 2.0. The inferred kit view
+now shows the three separate primers. The study index member, study
+PCR contacts and the revision used by Hu remain unassigned.
+[Illumina guide, Rev. D](https://manualzz.com/doc/10606272/illumina-pe-930-1002--pe-102-1001--pe-102-1002-dna-sequen...) ·
+[Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm)
+
+The linked GB3722 run SRR6426710 is paired-end HiSeq 2500. A bounded SRA
+`vdb-dump` of `READ`, `READ_LEN` and `READ_TYPE` in spots 1–2,048 found
+two 50-base biological reads in every sampled spot. A mate-specific
+exact search used the first 18 bases of the reverse complement of the
+opposite multiplexing sequencing primer, then extended the match.
+The two consecutive blocks of 1,024 spots each contained matches on
+both mates. The longest exact span was 31 bases on each mate. This
+supports the sequenced adapter-arm intervals for GB3722. Physical stock,
+index acquisition, instrument cycles and prior trimming remain open.
+[ENA run record](https://www.ebi.ac.uk/ena/browser/view/SRR6426710) ·
+[GEO processing metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)

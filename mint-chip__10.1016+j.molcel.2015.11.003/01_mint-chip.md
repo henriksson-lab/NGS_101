@@ -170,3 +170,15 @@ buffer from either kit and leave the selected buffer unassigned.
 ### Matched archive example
 
 The low-input K562 record assigns the NextSeq 500 and describes paired-end alignment. The submitter states that the provided FASTQs were already demultiplexed by adapter barcode and trimmed. Their first reported base therefore cannot independently verify the original six-base inline barcode boundary or reconstruct the assay index. [GEO GSM1918629, SRA experiment SRX1383875](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1918629)
+
+## Conditional assay-index read contact
+
+Table S2 and Figure S4B distinguish the six-base sample barcode at the
+start of Read 1 from the eight-base PCR assay index on P7. The folded
+reference checks the legacy Illumina multiplexing index primer on the
+representative H3K27me3 PCR2 strand. It pairs along the SBS12 interval
+and points into the unknown assay barcode. This placement leaves the
+actual assay member, loaded primer and index cycle schedule open. The
+default workflow starts from recovered H3K27me3 assay RNA. The full
+four-assay preparation is expandable. No reads were sampled.
+[Published Table S2 and Figure S4B](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf) · [Illumina Adapter Sequences, p. 30](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30)

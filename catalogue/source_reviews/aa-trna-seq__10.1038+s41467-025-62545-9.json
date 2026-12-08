@@ -38,6 +38,23 @@
       "discovered_from": "source_0",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "zymo_r1018_v207",
+      "role": "linked_material",
+      "locator": "https://d2gsy6rsbfrvyb.cloudfront.net/media/amasty/amfile/attach/_R1017_R1018_RNA_Clean_Concentrator_-25_ver.2.0.7.pdf",
+      "source_version": "Zymo RNA Clean & Concentrator-25 R1017/R1018 instruction manual v2.0.7",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Page 5 Purification of small and large RNAs into separate fractions, small-RNA path and native study exceptions.",
+      "pass_1": {
+        "reviewer": "checkpoint_13720_native_reader",
+        "date": "2026-12-08",
+        "locations": "Printed p. 5; cached extracted lines 304–345 and corresponding PDF.",
+        "finding": "The 17–200 nt branch retains first-column flow-through, then binds to a second column. Study line 224 supplies sodium acetate dilution and elution. The kit manual does not establish yields or native RNA identities."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -114,6 +131,20 @@
         "Benchling redirects to sign-in. Historical RLA structure, occupied motor and pore-entry register, and remaining source inventory stay open."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "13720",
+      "reviewer": "checkpoint_13720_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Budding yeast native tRNA enrichment, final adapter recovery and first reading",
+      "locations": "Published PMC12368100 JATS lines 222–248; published Supplementary Table 2 and Fig. 1A/E assignments; exact Zymo RNA Clean & Concentrator-25 R1017/R1018 guide v2.0.7 p. 5.",
+      "findings": "The R1018 small-RNA branch retains first-column flow-through, then binds and elutes from a second column. The study acetate dilution and elution exceptions are retained. The final library undergoes one AMPure cleanup with WSB washes. The sequenced native RNA direction, known RTA tail junction and scope of unassigned RLA contact appear ahead of the retained material history.",
+      "deferred": [
+        "Cited Benchling 1vXce4Gw exact January 2025 procedure and study-era RNA004 RLA/loaded contact remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
+      "verification": "22 native checks, direct build, early readout and visible sequence, zero pairing findings. Source inventory audit drops from 60 findings to one actual source hold."
     }
   ],
   "linked_information": {

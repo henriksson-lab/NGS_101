@@ -51,3 +51,12 @@ protocol 1vXce4Gw redirected to sign-in during this review.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12368100/)
 [ONT RNA004 guide](https://nanoporetech.com/resources/technique/targeted-sequencing/document/direct-rna-sequencing-sqk-rna004)
 [Linked Benchling protocol](https://benchling.com/protocols/1vXce4Gw/acylated-deacylated-trna-library-preparation-for-rna004-sequencing-final)
+
+
+## Small-RNA recovery and reading the library
+
+The study names R1018 for small-RNA isolation. The manufacturer’s v2.0.7 small-RNA appendix supports an inferred two-column handoff. The first-column flow-through carries the small-RNA fraction into the second column, where it binds and is recovered by elution. The graph follows the study’s sodium acetate dilution and elution. The final RLA product goes through one AMPure bead recovery with WSB washes.
+
+The open workflow follows native yeast RNA through the adapter branches and leaves the full extraction and cleanup in a disclosure. The selected RNA enters the pore from its 3′ side. The study’s exact Benchling procedure and the RLA contact at the motor end remain open.
+
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12368100/) · [Zymo R1018 manual v2.0.7, p. 5](https://d2gsy6rsbfrvyb.cloudfront.net/media/amasty/amfile/attach/_R1017_R1018_RNA_Clean_Concentrator_-25_ver.2.0.7.pdf#page=7)

@@ -261,6 +261,21 @@
         "Study kit lot and exact wash formulation and volumes; whole selected primer sites and actual index member. The local E6040 HTML fetch returned HTTP 403 while the manufacturer page was readable using web access."
       ],
       "verification": "Original source review, checked local product–precursor relations, fresh page build and pairing lint. No raw reads sampled."
+    },
+    {
+      "round": "13720",
+      "reviewer": "checkpoint_13720_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected native yeast 5′ end ligation, indexed library and first reading",
+      "locations": "Published Cell Supplemental Experimental Procedures pp. 2–3 and Table S2; Wilkening 3′T-fill Materials and Methods (PMC3597643); author-deposited GSM1541704 and ENA SRR1646629 metadata.",
+      "findings": "The eight-base random RNA tag labels molecules, while the six-base index comes from the PE2_MPX family. The readout separates archived mate boundaries from the physical cycle configuration. The visible workflow follows the ligated RNA tag into the cDNA and selected indexed descendant; cap and composite controls stay in a separate disclosure.",
+      "deferred": [
+        "Native P5-side first-cycle occupancy and complete bead-bound amplification precursor.",
+        "Selected index member, acquired cycles and native sequencing contacts. Review remaining applicable procedural original/stock versions before read analysis."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
+      "verification": "19 native checks, direct build, early readout and visible sequence, zero pairing findings. Two existing graph holds remain."
     }
   ],
   "linked_information": {

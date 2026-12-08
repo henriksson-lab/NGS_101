@@ -125,3 +125,14 @@ The original supporting method separates the post-ligation bead transfer, bindin
 ### Archive and source scope at checkpoint 13440
 
 The [GSM455133 text record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM455133&targ=self&form=text&view=quick) identifies the HindIII GM06990 sample and links SRX011608. [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX011608) lists SRR027956, paired Genome Analyzer, with a mean of 152 deposited bases per spot. This matches the Supplementary Methods’ paired 76-base alignment inputs. The individual lane programs and occupied sequencing primers remain unassigned. No reads were sampled.
+
+### Conditional PE1.0 contact after copying the opposite adapter
+
+The existing local PE2.0 footprint starts on the retained representative
+strand. A separate reference assumes a compatible PE adapter seal at
+the distal end and copying through that arm. Its PE2.0 product exposes
+the full 33-base PE1.0 contact. The conditional panel leaves the native
+opposite seal, complete first-copy products and occupied sites unassigned.
+The verified local PE2.0 contact remains on the production graph. The
+readout still precedes the retained molecular workflow. No reads were
+sampled. [Illumina PE DNA oligo table](https://aphl.org/docs/default-source/global-health/illumina-adapter-sequences.pdf#page=80)

@@ -141,6 +141,20 @@
       "deferred": [
         "The physical occupied PE adapter junction and full PCR/read assembly remain open. The current retrieval attempt did not return the supplement body again."
       ]
+    },
+    {
+      "round": "13720",
+      "reviewer": "checkpoint-13720-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native human HindIII Hi-C conditional opposite PCR contact",
+      "locations": "Associated PMC2858594 article Figure 1 and Methods summary; Illumina Adapter Sequences 1000000002694 v16 p. 72 paired-end oligos. Earlier validated SOM Biotin pull-down and Paired End sequencing scope retained; fresh author-hosted PDF attempt failed.",
+      "findings": "Extends a separate reference through the distal PE arm to check the full PE1.0 suffix contact after a local PE2.0 first copy. The native production PCR preserves its one-end reference. Contact calculations are closed beneath the early paired readout.",
+      "deferred": [
+        "Native distal adapter occupancy, full first-copy population and original Genome Analyzer sequencing template and lane cycle settings. No raw reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+      "verification": "9 native checks, direct private build, visible sequence and zero pairing findings. Two source obligations remain."
     }
   ],
   "checkpoint_6480_sequential_contacts": {

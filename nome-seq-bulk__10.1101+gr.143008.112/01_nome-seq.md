@@ -172,3 +172,16 @@ The original Sequence alignment and extraction of CG and GC methylation levels s
 
 
 The selected IMR90 route now separates the reported single-end HiSeq 2000 acquisition from the conditional cBot cluster-generation reference. The deposited spot-length metadata still leave the original cycle mask and primer assignments unresolved. [IMR90 GSM1001125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1001125)
+
+## Official IMR90 archive record
+
+The published sequencing Methods gives 76 bases for the IMR90 single-end
+schedule. The exact GEO sample GSM1001125 resolves to SRX186031. Its official
+RunInfo lists thirteen HiSeq 2000 single-end runs. The 95-base mean group
+contains SRR567398 and SRR567403–SRR567407. The 105-base mean group contains
+SRR567399–SRR567402 and SRR567408–SRR567410. These are spot means from the
+deposit. The metadata cannot resolve the difference from the paper’s
+76-base acquisition description or identify a sequencing primer. No reads
+were sampled while linked originals remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3514679/)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX186031)

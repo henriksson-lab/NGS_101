@@ -279,10 +279,11 @@ def protocol_graph():
         SEQUENCING_METHOD)
     g.declare_reviewed_scope((instrument.id,), instrument_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
-        limitation="Online Methods reports 38-cycle single-end sequencing, "
-        "6 pM loading, and version 4 Cluster Generation and Sequencing Kits. "
-        "GEO GSE25398 identifies the mouse cerebellum cohort and the Illumina Genome Analyzer II platform. "
-        "It separates enriched samples from input and control libraries. Exact loaded primer geometry remains open."))
+        limitation="Online Methods reports 38-cycle single-end sequencing on the Genome Analyzer II. "
+        "The native adult female cerebellum enriched sample GSM623641 (SRR072926) "
+        "was deposited with 38 mean bases per single-end spot. "
+        "The input and control libraries have separate accessions. "
+        "Exact loaded primer geometry remains open."))
     g.add_source_item(SourceItem(
         "pending", "Historical kit workups and exact library oligos",
         "Online Methods prints 111257047 Rev. A. The vendor original with the matching title and revision "
@@ -311,7 +312,7 @@ def render_page():
              '11257047 Rev. A supplies the conditional end-preparation reference.'),
         '<details><summary>Full selected enrichment and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
-        '<details><summary>Conditional legacy sequencing primer footprint</summary>',
+        '<details><summary>Conditional library PCR primer 2.1 contact</summary>',
         panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),
         '</details>', '</main>',
     ))

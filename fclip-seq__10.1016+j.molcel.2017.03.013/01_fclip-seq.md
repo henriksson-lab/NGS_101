@@ -124,3 +124,10 @@ step sourced to the matched HEK293T run. The two archived mate lengths
 do not establish the acquisition mask or primer occupancy. The exact
 2017 STAR Methods remained inaccessible via the publisher route.
 [Matched author sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+
+
+## Reading the selected HEK293T library
+
+The authors’ GSM2459873 processing entry assigns the 5′ adapter trimming motif to Read 1 and the 3′ motif to Read 2. The mates are merged and aligned for DROSHA cleavage-site analysis. The sequencing panel shows the inferred complete copied strand pair and both variable windows, without assigning an identifier role to either window. The folded workflow preserves RNA recovery and end treatment ahead of the visible selected library preparation. Native loaded primer sites and the physical cycle recipe remain open.
+
+[Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx) · [Study sample GSM2459873](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)

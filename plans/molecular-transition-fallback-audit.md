@@ -7622,3 +7622,23 @@ Nine revised previews remain disabled. Continue from their named holds.
 Check prominent readout gaps before spending a round on the exact order of
 preparative steps already folded away. Keep the 471 public first-reading
 records and restart an individual review when its default view changes.
+
+### Checkpoint 13720 compare the ordered primer with the completed arm
+
+The scMNase-seq source chain leads to Illumina’s historical Multiplexing
+guide. The guide and oligo table distinguish two InPE primers from the
+separate index primer. Keep the primer inventory in the folded kit
+comparison. Use the matched GB3722 reads to qualify both sequenced
+adapter arms and describe the observed mate lengths in the readout.
+Keep the physical study stocks and original cycle schedule open.
+
+Use the [source ledger](../catalogue/curation_rounds/2026-12-08-source-13720.tsv)
+to pick the next named holds. Confirm the selected route from the
+publication, the delegated library interface and the archive record. If a
+read-through match supports an interval, record its mate, exact span and
+how it recurs across the bounded subset.
+
+Recheck the original scDNase-seq PCR inventory against Jin’s delegation
+and any local exceptions. The Illumina guide supplies a third stock for
+the kit comparison. Confirm which stock roles belong to the study’s
+selected library before changing the graph.

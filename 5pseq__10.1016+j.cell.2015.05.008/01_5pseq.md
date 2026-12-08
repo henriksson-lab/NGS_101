@@ -136,3 +136,10 @@ The publication check requires a source-supported route to both PCR
 contacts. The reference panel now checks the terminal PE1.0 footprint
 directly on the modeled PE2_MPX extension product. The complete P5-side
 flank and occupancy in the native bead-bound input remain unresolved.
+
+
+## Reading the native 5PSeq library
+
+The open diagram follows the tagged end of the RNA into the biotin-bearing cDNA and the recovered indexed library. The eight random RNA bases beside the captured 5′ end support molecule deduplication. The PE2_MPX primer supplies a separate six-base sample index. For GSM1541704 the archive establishes paired reads and the first deposited mate boundary. The exact cycle mask, selected index and occupied sequencing contacts remain open. The capped and composite preparations are shown separately from the native 5′ phosphate route.
+
+[Published Supplemental Experimental Procedures and Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf) · [Selected run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml)

@@ -6,7 +6,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import INDEX1_PRIMER, P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -148,9 +148,11 @@ PAGE_FILE = 'mint-chip.html'
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from chemdraw import panel
 
     graph = protocol_graph()
     title = 'Mint-ChIP — private pooled library schematic'
+    index = index_read_contact(graph.materials['h3k27me3_qc_retained'].state)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_mint-chip.html">Research notes</a></p>',
@@ -159,14 +161,31 @@ def render_page():
              'primer geometry remain open.'),
         '<h2>Sequencing readout</h2>',
         '<ul><li>Read 1 starts with the six-base sample barcode from the T7 adapter.</li>'
-        '<li>Index 1 reads the assay barcode on P7.</li>'
+        '<li>Index 1 reads the eight-base assay barcode on P7.</li>'
         '<li>Read 2 supplies the mate for alignment with trimmed Read 1.</li></ul>',
         info(graph.sequencing['submitted_assay_library_pool'].limitation),
-        '<h2>Library preparation</h2>',
+        '<h2>From the recovered H3K27me3 assay RNA to its indexed library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'h3k27me3_pool_input_selected',
+                                                    stop_steps={'h3k27me3_rna'})),
+        '<details><summary>Full four-assay pooled preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Conditional assay-index sequencing contact</summary>',
+        panel(index.rows(), caption='INFERRED — ' + index.statement),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
+
+
+def index_read_contact(library):
+    """Check the standard index primer on the conditional PCR2 product."""
+    primer = Construct([Segment('Illumina index read primer reference', INDEX1_PRIMER, inferred=True)])
+    template = Construct(library.strands['bottom'].segs, name='Conditional P7-side PCR2 strand')
+    return PrimerExtension(template, primer, len(primer),
+                           'The 2015 Illumina multiplexing index primer pairs to the copied SBS12 '
+                           'interval and points into the eight-base assay barcode. The selected '
+                           'stock and run register remain open.')
 
 
 def indexed_library_reference():

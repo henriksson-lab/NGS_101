@@ -18,8 +18,12 @@ from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 MULTIPLEX_OLIGO_URL = (
     "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm"
 )
-MULTIPLEX_OLIGO_SOURCE = "Illumina 1000000002694 v22, Multiplexing Adapters (kit 1005709)"
+MULTIPLEX_GUIDE_URL = (
+    "https://manualzz.com/doc/10606272/illumina-pe-930-1002--pe-102-1001--pe-102-1002-dna-sequen..."
+)
+MULTIPLEX_OLIGO_SOURCE = "Illumina 1000000002694 v22, pp. 100–101 (kit 1005709)"
 MULTIPLEX_PHOS_STRAND = "GATCGGAAGAGCACACGTCT"
+MULTIPLEX_INDEX_NT = 6
 
 PCR_CYCLES = 23
 SIZE_SELECTION_BP = (160, 300)
@@ -98,8 +102,14 @@ def p5_primer() -> list[Segment]:
 
 def indexed_p7_primer() -> list[Segment]:
     return [inferred("P7", il.P7, "p7"),
-            role("unassigned cell index",tag="cbc",molecular_feature=feature("cell_i7","cell_barcode","unknown"),inferred=True),
-            inferred("Read 2", il.TRUSEQ_READ2, "r2")]
+            inferred("kit index (member unassigned)", "N" * MULTIPLEX_INDEX_NT, "cbc",
+                     placeholder=True, feature=feature("cell_i7", "cell_barcode", "whitelist",
+                                                       whitelist="Illumina Multiplexing indexes 1–12")),
+            inferred("indexed primer 3′ end", il.TRUSEQ_READ2[:13], "r2")]
+
+
+def p7_preindex_primer() -> list[Segment]:
+    return [inferred("PCR Primer InPE 2.0", il.TRUSEQ_READ2, "r2")]
 
 
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
@@ -126,7 +136,7 @@ def final_library(insert_nt: int = 44, *, genomic_interval=None, junction=None) 
 
 def protocol_graph():
     source="Lai et al.2018,doi:10.1038/s41586-018-0567-3,Supplementary Methods pp2–3; cited Barski et al. 2007, Experimental Procedures pp835–836"
-    inferred_source=source+"; conditional TruSeq reference, not verified study reagents"
+    inferred_source = source + "; inferred kit 1005709 reference beside unassigned study stocks"
     g=ProtocolGraph("scMNase-seq",authority=source)
     cell=g.input("cell","one cell lysed in Triton/CaCl2 buffer",MaterialKind.BIOLOGICAL,primary=True)
     enzyme=g.input("nuclease","MNase1:3000 in lysis buffer,37°C5min",MaterialKind.CATALYST)
@@ -252,12 +262,14 @@ def protocol_graph():
                           state=ligated.state))
     primer_reference = Scene()
     primer_reference.strand("opposing reference", p5_primer(),
-                            label="INFERRED TruSeq P5-side compatibility reference")
+                            label="INFERRED kit 1005709 InPE 1.0")
+    primer_reference.strand("preindex reference", p7_preindex_primer(),
+                            label="INFERRED kit 1005709 InPE 2.0")
     primer_reference.strand("indexed reference", indexed_p7_primer(),
-                            label="INFERRED TruSeq indexed P7-side compatibility reference")
-    g.annotate(DetailView("indexed_pcr", "INFERRED — conditional TruSeq primer stocks",
-                          "The supplement names indexed PCR. These compatibility examples do not "
-                          "identify study oligo orders or occupy a verified site on its precursor.",
+                            label="INFERRED kit 1005709 indexed-primer family")
+    g.annotate(DetailView("indexed_pcr", "INFERRED — three primer roles in kit 1005709",
+                          "Illumina guide 1005361 Rev. D lists InPE 1.0, InPE 2.0 and one index primer. "
+                          "The study's primer orders and occupied contacts remain unresolved.",
                           state=primer_reference))
     selector=g.input("size_selection","E-gel 160–300 bp fraction",MaterialKind.SELECTION)
     library=g.product("library","size-selected scMNase library (conditional arms)",MaterialKind.LIBRARY,state=amplified.state,inferred=True,source=inferred_source)
