@@ -8843,3 +8843,21 @@ two fixed deposited mates while the ENA project summary labels the
 records SINGLE. Cappable-seq's 101-base enriched deposits likewise
 describe stored reads. The publication's 100-base acquisition statement
 and unresolved instrument cycle mask keep their own scope.
+
+### Checkpoint 15100 resolve source inventory against the selected library
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-15100.tsv)
+records ten updated private previews and their restoration holds. The
+run-level eTIPb and HyPro-seq records establish fixed deposited lengths
+for their selected samples. The HeLa m7G-seq run records give variable
+lengths for the populated read. PAL-seq distinguishes the deposited
+sequence from the reported sequencing cycles and the separate tail
+fluorescence measurement.
+
+For the next restoration pass, give priority to protocols with a named
+original or reviewable sequence evidence tied to the remaining publication
+hold. Verify that the evidence establishes the native reaction and its
+occupied contacts. Count an inventory finding as addressed only when the
+original supports the reaction already on the graph or the step belongs
+to a separately documented workflow. DRAP3R and HyPro-seq retain one
+historical source hold each after this reconciliation.

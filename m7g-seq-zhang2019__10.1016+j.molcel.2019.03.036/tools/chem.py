@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -271,9 +271,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 80},
         read_uses={'Read 1': 'Compare mapped cDNA misincorporation at guanosines with input and unenriched controls.'},
-        limitation='The manuscript reports 80-base single-end NextSeq 500 acquisition. The HeLa mRNA '
-                   'pulldown replicates SRR8113928 and SRR8113929 archive mean lengths of 51 and '
-                   '52 bases per spot, respectively. Their programmed cycles, exact primer landing '
+        limitation='Published Method S1 reports 80-base single-end NextSeq 500 acquisition. The HeLa mRNA '
+                   'pulldown replicates SRR8113928 and SRR8113929 have one variable-length '
+                   'deposited read per spot (means of 51.60 and 52.74 bases). Study cycle masks, exact primer landing '
                    'and placement and purpose of the N10 tract remain open.'))
     g.declare_reviewed_scope(('pcr', 'pcr_universal', 'pcr_indexed', 'pcr_polymerase',
                               'load', lib.id), run_source)
@@ -291,20 +291,47 @@ PAGE_FILE = 'm7g-seq.html'
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    materials = graph.materials
+    conditional_library = materials['library'].state
+    start = materials['rt_template']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('rt_product', 'Copy the enriched RNA',
+         'At a chemically generated abasic site, reverse transcription can incorporate a mismatching base. The cDNA is recovered for ligation.'),
+        ('dna_ligate_product', 'Add the printed cDNA-side adapter',
+         'The ligation adds the source N10 tract and adjacent constant sequence to the cDNA end.'),
+        ('library', 'Produce the single-end sequencing library',
+         'The full geometry and sample index of the actual PCR product remain open.'),
+    ):
+        material = materials[key]
+        rows = material.state.rows if isinstance(material.state, MolecularState) else material.state.rows()
+        retained.react(action, rows, name=material.label, note=note)
     return "\n".join((
         head('m7G-seq (Zhang 2019)'), '<main class="wrap"><h1>m7G-seq (Zhang 2019)</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('Read 1 sequences cDNA from the enriched human mRNA. The analysis compares '
-             'misincorporation at guanosines with input and unenriched controls.'),
-        info(graph.sequencing['library'].limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>One 80-base NextSeq Read 1 sequences cDNA made from enriched human mRNA. '
+        'The analysis compares mismatches at reference guanosines with those in separate '
+        'input and before-pulldown libraries to identify candidate internal m7G sites. '
+        'The physical position of the N10 linker tract is shown below. '
+        'Its occurrence and role in the acquired read remain open.</p>',
+        panel(conditional_library.rows[:2], cls='long',
+              caption='INFERRED — representative amplicon if both reference primers extend'),
+        '<p>The public HeLa pulldown replicates have variable-length deposits with mean spans '
+        'of 51.60 and 52.74 bases. Their run-specific programmed span and the reason for the shorter '
+        'deposits remain open.</p>',
         '<h2>From the recovered mRNA to the sequenced library</h2>',
-        info('Published Method S1 and Table S4 specify the three library oligos. '
-             'Method S1 uses 12 µL of 50% PEG8000 at cDNA ligation and the associated '
-             'manuscript describes 10 µL. This workflow follows the published protocol. '
-             'The complete amplified geometry and selected index remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'elute'})),
+        workflow_panel(retained, cls='long'),
+        info('Published Method S1 uses 12 µL of 50% PEG8000 at cDNA ligation. The '
+             'associated manuscript describes 10 µL. The molecular route follows Method S1.'),
+        '<details><summary>Mate, archive and primer-placement evidence</summary>',
+        read_spec_table((read_spec('Read 1', 80, plan.read_uses['Read 1'], 'include'),),
+                        plan.limitation),
+        '</details>',
         '<details><summary>Full enriched-branch preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',

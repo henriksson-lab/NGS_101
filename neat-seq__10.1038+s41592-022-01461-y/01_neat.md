@@ -91,3 +91,16 @@ sampled.
 [Exact delegated Rev A guide](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf)
 [Exact CD4 ATAC record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5396332)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE178707)
+
+## Separate gene-expression library readout
+
+The associated study Methods specify the recommended Multiome RNA
+sequencing configuration. CG000338 Rev A §7.5–7.6 separates dual sample
+indexing from the final two-stage SPRIselect recovery. Its Appendix p. 81
+specifies the standard regional cDNA architecture. The private model
+carries that inferred architecture through the two cleanup fractions.
+The recommendation gives a 28-base Read 1 covering the 16-base cell
+barcode and 12-base UMI, a 90-base Read 2 for transcript sequence, and
+two ten-base sample indexes. Actual native index members and occupied
+primer sites remain open.
+[10x CG000338 Rev A](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf)

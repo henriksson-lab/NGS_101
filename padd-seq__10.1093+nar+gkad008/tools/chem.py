@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
@@ -145,25 +145,53 @@ PAGE_FILE = 'padd-seq.html'
 
 def render_page():
     from page import head, info
-    from protocol_views import PlanLimitationSection, render_annotations
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    library = workflow_from_protocol_graph(
-        graph, 'library', stop_steps=frozenset(('cpd_clean',)),
-    )
+    materials = graph.materials
+    full_library = workflow_from_protocol_graph(graph, 'library', stop_steps={'cpd_clean'})
+    library = Workflow(full_library.initial, track_graph=False)
+    for key, action, note in (
+        ('extend_product', 'Copy toward the lesion',
+         'The lesion-stalled copy provides the boundary later used for mapping. Other extension products remain possible.'),
+        ('ad2_clean_kept', 'Attach Ad2 to the retained copy',
+         'The regional view shows one compatible splinted ligation followed by physical cleanup.'),
+        ('pcr_product', 'Amplify the ligated product',
+         'This conditional first copy shows a supported primer-arm interval. The complete historical primer geometry remains open.'),
+        ('size2_kept', 'Recover the final size-selected library',
+         'The first bead cut transfers the supernatant. The second retains and elutes the library from fresh beads.'),
+    ):
+        material = materials[key]
+        library.react(action, material.state.rows(), name=material.label, note=note)
+
     capture = workflow_from_protocol_graph(graph, 'cpd_clean_kept')
+    plan = graph.sequencing['library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_padd-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Paired-end NovaSeq reads locate the copied boundary next to a CPD lesion '
-        'in a fragment recovered with RNA polymerase II.</p>',
-        PlanLimitationSection('library').render(graph),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Paired-end NovaSeq reads cover copied human DNA fragments recovered with '
+        'RNA polymerase II. The analysis uses an aligned read end to infer a CPD lesion '
+        'two nucleotides upstream after filtering out reads that start with Ad1. '
+        'The detailed protocol specifies PE150. '
+        'Exact mate-specific primer positions and case-specific acquisition remain open.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — regional model of the size-selected PADD-seq library'),
         info('The later E7600 reference supports an i5 footprint and an internal i7 '
              'overlap. It supplies primers at 10 μM. The study supplement prints '
              '10 mM, leaving the historical working concentration open.'),
         '<h2>From the recovered lesion-bearing template to the size-selected library</h2>',
         workflow_panel(library),
+        '<details><summary>Paired-read settings and computational filters</summary>',
+        read_spec_table((read_spec('Read 1', None, 'Copied DNA insert', 'include'),
+                         read_spec('Read 2', None, 'Copied DNA insert', 'include')), plan.limitation),
+        '<p>The published data-availability section lists '
+        '<a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA844235">PRJNA844235</a>.</p>',
+        '</details>',
+        '<details><summary>Full retained library preparation</summary>',
+        workflow_panel(full_library),
+        '</details>',
         '<details><summary>Protein ChIP and CPD-fragment purification</summary>',
         workflow_panel(capture), '</details>',
         '<details><summary>Analytical ligation quality check</summary>',
@@ -342,6 +370,8 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         read_length_basis='recommended',
+        read_uses={'Read 1': 'Sequence the copied DNA insert.',
+                   'Read 2': 'Sequence the copied DNA insert.'},
         limitation='The published Methods report paired NovaSeq acquisition. PE150 is the '
                    'supplementary protocol setting. In data processing, Cutadapt excludes reads '
                    'with a 5′ Ad1 sequence. Damage sites are then inferred two nucleotides upstream '

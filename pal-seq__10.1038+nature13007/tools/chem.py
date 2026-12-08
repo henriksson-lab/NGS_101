@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, complement_segments, revcomp
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -46,17 +46,25 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
+HELA_PAL_DEPOSIT = DepositedReadLayout(
+    'SRR1146560', (('Read 1', 40),),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1146560&rettype=full&retmode=xml',
+)
+
+
 def finish(g, lib, limitation):
     g.declare_reviewed_scope((lib.id,), SOURCE)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
                                   read_uses={'Read 1': 'include'},
+                                  deposited_reads=(HELA_PAL_DEPOSIT,),
                                   limitation=limitation +
                                   ' The same flow cell undergoes three additional cleavage cycles before the '
                                   'wash, block and background image. Subsequent streptavidin binding and '
                                   'imaging measure incorporated biotin separately from base acquisition. '
                                   'The cytoplasmically enriched HeLa sample GSM1316812 independently '
-                                  'identifies Genome Analyzer II and lists separate raw and normalized '
-                                  'tail-imaging intensity files.'))
+                                  'identifies Genome Analyzer II. Its SRR1146560 archive stores one fixed '
+                                  '40-base read per spot alongside separate raw and normalized GEO tail '
+                                  'intensity files. The extra archive positions lack a verified origin.'))
     g.add_source_item(SourceItem(
         'cluster_stock_and_surface', 'Historical cluster kit stock and occupied surface strands',
         'Published PAL-seq Methods and the referenced cBot workflow show preparation before '
@@ -525,18 +533,22 @@ def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info, table
     from protocol_views import sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return ''.join((
         head('PAL-seq — library preparation and tail profiling'),
         '<main class="wrap"><h1>PAL-seq — library preparation and tail profiling</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Measurement', 'Reported output'), (
-            ('Read 1, 36 cycles', 'Read the RNA-derived insert after extension through the tail.'),
+        read_spec_table((read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
+                                   'RNA-derived insert for alignment after extension through '
+                                   'the poly(A) tail.', 'include'),)),
+        table(('Separate measurement', 'Reported output'), (
             ('Fluorescence on the same cluster', 'Measure biotin incorporated during tail copying. Subtract background, normalize by cluster sequencing fluorescence and calibrate with tail-length standards.'),
         )),
-        sequencing_limitation(graph.sequencing['library']),
+        sequencing_limitation(plan),
         info('Private schematic based on the published PAL-seq Methods. The RT views show '
              'an inferred contact and a representative poly(A) window. The flow-cell view shows '
              'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '

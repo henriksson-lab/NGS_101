@@ -311,11 +311,6 @@ def preparation_graph(branch='b'):
                 'DRR155003', (('Read 1', 101), ('Read 2', 101)),
                 'https://www.ebi.ac.uk/ena/browser/view/DRR155003',
             ),)
-            limitation += (' The two deposited mates have 101 bases in the sampled subset. The '
-                           'recurrent Read 1 read-through supports the inferred TruSeq-compatible '
-                           'interval in the amplified library. Align the two mates separately. '
-                           'Exclude reads starting at the joining adaptor and retain uniquely '
-                           'mapped pairs for analysis.')
         g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                       read_lengths={'Read 1': 100, 'Read 2': 100},
                                       read_uses={'Read 1': 'include', 'Read 2': 'include'},
@@ -471,11 +466,19 @@ def render_page():
         info('Private preview of the selected endogenous rat cerebellar granule neuron preparation.'),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
         '<h2>Sequencing readout</h2>',
+        '<p>The two mates identify the genomic intervals brought together by the internal joining '
+        'adaptor. The study maps each mate independently, excludes reads that start with the '
+        'joining adaptor, and retains pairs with two unique alignments.</p>',
         sp.read_spec_table(
             (sp.read_spec(role, plan.read_lengths[role],
                           'One end of the selected adaptor-joined chromatin fragment',
                           plan.read_uses[role]) for role in plan.acquired_roles), plan.limitation),
+        '<p>The archive reports 101 bases for each mate across run DRR155003. The Methods '
+        'report paired 100-base reads.</p>',
+        '<details><summary>Deposited run and read-through evidence</summary>',
         deposited_read_layouts(plan),
+        '<p>Recurrent Read 1 read-through in a subset supports the inferred '
+        'TruSeq-compatible interval in the amplified library.</p></details>',
         '<h2>Join internal adaptors and finish the sequencing library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'second_ligation_product',
                                                     stop_steps={'first_ligation'})),

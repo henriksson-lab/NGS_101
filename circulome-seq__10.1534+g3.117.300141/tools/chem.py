@@ -208,21 +208,21 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import assemble_page
-    from seqprimers import diagram, NEXTERA, unresolved_read_content_table
+    from seqprimers import diagram, NEXTERA, read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'Circulome-seq native nematode eccDNA'
     parts = [
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('For a circle cut once, Read 1 and Read 2 start in copies of the same 9 bases '
              'and run in opposite directions. The read starts match after reverse complementation. '
              'The <a href="https://www.encodeproject.org/experiments/ENCSR289XJB/">ENCODE WTexo '
              'files</a> list 76 bases per mate on MiSeq. In the first 4,096 pairs, both mates '
              'range from 35 to 76 bases. The tagmentation branch and run cycles remain open.'),
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('This preview follows the exonuclease-enriched nematode library. The conditional '
+        info('This private preview follows the exonuclease-enriched nematode library. '
+             'The reciprocal read starts support the once-cut circle model. The conditional '
              'Nextera XT reference leaves the actual study stock and occupied primer sites open.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
@@ -232,14 +232,19 @@ def render_page():
         parts.extend((
             diagram(graph.materials[endpoint].state, (NEXTERA['R1'], NEXTERA['R2']),
                     caption='INFERRED — indexed library with a 9-base target copy at each end'),
-            '<details><summary>Reported read handling and acquisition limits</summary>',
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ), '</details>',
             '<h2>From the enriched DNA to the paired library</h2>',
+            '<p>One staggered cut opens a representative circular duplex. '
+            'Fill-in copies the same target interval at both ends of the '
+            'linear insert. PCR preserves those intervals in the retained '
+            'paired library.</p>',
             workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product', stop_steps={'entry_boundary'})),
+            '<details><summary>Reported read handling and acquisition limits</summary>',
+            read_spec_table(
+                (read_spec(role, '76 in file metadata', 'Genomic sequence from one end of the '
+                           'insert, with a 9-base boundary copy on the once-cut reference', 'include')
+                 for role in plan.acquired_roles),
+                plan.limitation,
+            ), '</details>',
             '<details><summary>Full enrichment, library preparation and other outcomes</summary>',
             protocol_graph_panels(graph, private_preview=True, collapse_precursors=True), '</details>',
         ))

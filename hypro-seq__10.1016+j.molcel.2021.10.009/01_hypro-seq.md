@@ -93,3 +93,15 @@ quantification primer occupancy on the actual library remain open.
 The pool is submitted for single-read sequencing on a NextSeq 500 with a
 NextSeq 500/550 v2.5 75-cycle kit. The kit size alone leaves the acquired
 Read 1 and index cycle counts open.
+
+## Selected PNCTR archive records
+
+The two original HeLa PNCTR sample records in E-MTAB-10365 are
+ERX5445999 and ERX5446000. Their eight runs (ERR5731392–ERR5731399)
+each have one populated 75-base read per spot with zero length standard
+deviation. The sequence supports comparing transcript enrichment in
+the PNCTR sample with the independent infusion control. The control
+has its own reference graph. Kit revisions and native primer and index
+contacts remain open. No reads were sampled.
+[PNCTR replicate A archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERX5445999&rettype=full&retmode=xml) ·
+[PNCTR replicate B archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERX5446000&rettype=full&retmode=xml)

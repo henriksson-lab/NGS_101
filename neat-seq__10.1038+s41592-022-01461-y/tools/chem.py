@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
@@ -169,10 +169,59 @@ def protocol_graph():
     remain=g.product('preamp_remaining','Other unallocatedpreampmaterial;notpresumeddiscarded',K.MOLECULAR)
     g.react('library_allocations','Separate manufacturerGEX/ATACcontinuationsand22uLreporterlibraryaliquots;geometryunassembled',S.SPLIT,((pre,R.TEMPLATE),),(gene,atac,adt,hto,remain))
     g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Exact totalpreampvolume/remainderfatenotassignedfrominspectedSI.'))
-    gene_library = op('gene_library', gene, 'Historical Multiome gene library construction',
-                      'Historical manufacturer recipe unreviewed', kind=S.MAGIC,
-                      output_kind=K.LIBRARY)
-    end(g, gene_library, 'The generic Supplementary Protocol v1.0 GEX library remains a separate branch.')
+    gene_guide = ('10x CG000338 Rev A, §7.1–7.6, sequencing recommendations '
+                  'and Appendix p. 81; delegated by NEAT-seq Protocol v1.0 step 10')
+    gene_adapted = op('gene_library', gene, 'Prepare adapter-bearing gene-expression cDNA',
+                      'Rev A Gene Expression cDNA finishing before sample index PCR',
+                      kind=S.MAGIC)
+    gene_indexed_state = Scene.duplex((
+        Segment('P5', 'AATGATACGGCGACCACCGAGATCT'),
+        Segment('i5 sample index', 'N' * 10, placeholder=True),
+        Segment('Read 1 arm', il.TRUSEQ_READ1),
+        Segment('Gene-expression cell barcode', 'N' * 16, placeholder=True),
+        Segment('Transcript UMI', 'N' * 12, placeholder=True),
+        Segment('Poly(dT)', 'T' * 30),
+        Segment('Anchoring VN', 'VN', placeholder=True),
+        Segment('Transcript cDNA', 'X' * 20, placeholder=True),
+        Segment('Read 2 arm complement', revcomp(il.TRUSEQ_READ2)),
+        Segment('i7 sample index', 'N' * 10, placeholder=True),
+        Segment('P7 complement', il.P7_RC),
+    ), label='INFERRED — Rev A gene-expression library architecture')
+    gene_indices = g.input('gene_index_mix', 'Rev A Dual Index TT Set A paired sample-index stock',
+                           K.OLIGO, source=gene_guide)
+    gene_forward = g.product('gene_index_forward', 'Forward member of the paired index stock', K.OLIGO)
+    gene_reverse = g.product('gene_index_reverse', 'Reverse member of the paired index stock', K.OLIGO)
+    g.react('gene_index_components', 'Represent both primers of the same selected index stock',
+            S.GENERIC, ((gene_indices, R.TEMPLATE),), (gene_forward, gene_reverse),
+            changes_molecule=False, source=gene_guide)
+    gene_amp = g.input('gene_amp_mix', 'Rev A Gene Expression Amp Mix', K.CATALYST, source=gene_guide)
+    gene_indexed = g.product('gene_indexed', 'Indexed gene-expression library', K.MOLECULAR,
+                             state=gene_indexed_state, inferred=True)
+    g.react('gene_index_pcr', 'Amplify and index the gene-expression library', S.PCR,
+            ((gene_adapted, R.TEMPLATE), (gene_forward, R.STRUCTURAL),
+             (gene_reverse, R.STRUCTURAL), (gene_amp, R.CATALYST)), (gene_indexed,),
+            geometry=PCRGeometry.unavailable(Scene(), reason='The guide supplies the final architecture. '
+                                             'Native upstream ends and primer footprints remain open.'),
+            source=gene_guide)
+    gene_small = clean('gene_remove_large', gene_indexed,
+                       'Rev A first SPRIselect separation, retain supernatant')
+    gene_library = clean('gene_recover_library', gene_small,
+                         'Rev A second SPRIselect separation, recover DNA from beads',
+                         output_kind=K.LIBRARY)
+    g.declare_reviewed_scope(
+        ('gene_index_mix', 'gene_index_components', 'gene_amp_mix', 'gene_index_pcr',
+         'gene_remove_large', 'gene_remove_large_selection', 'gene_recover_library',
+         'gene_recover_library_selection', gene_library.id), gene_guide)
+    g.sequence(gene_library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
+        read_uses={'Read 1': 'Extract the 16-base cell barcode and 12-base UMI.',
+                   'Read 2': 'Sequence the transcript cDNA insert.',
+                   'Index 1 (i7)': 'Identify the sample.',
+                   'Index 2 (i5)': 'Identify the sample.'},
+        limitation='The associated Methods use the recommended Multiome RNA configuration. '
+                   'Rev A recommends 28-base Read 1, 90-base Read 2 and two 10-base '
+                   'sample indexes. Exact primer occupancy and index members remain open.',
+    ))
     atac_guide = '10x CG000338 Rev A, §5.1–5.2 and Appendix p. 80; delegated by NEAT-seq Step 10'
     atac_amp = g.input('atac_amp_mix', 'Rev A Amp Mix', K.CATALYST, source=atac_guide)
     atac_p5 = g.input('atac_primer_b', 'Rev A SI-PCR Primer B', K.OLIGO, source=atac_guide)
@@ -309,20 +358,49 @@ def protocol_graph():
     return incomplete(g)
 def render_page():
     from model_completeness import markup
+    import seqprimers as sp
 
     graph = protocol_graph()
+    atac = graph.sequencing['atac_recover_library_kept']
+    gene = graph.sequencing['gene_recover_library_kept']
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         '<p><a href="01_neat.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>ATAC reads both ends of each accessible DNA fragment. The recommended Multiome '
-        'layout reads the sample index in i7 and the cell barcode in i5. ADT, hashtag and '
-        'RNA libraries are separate. The printed reporter oligos carry a 12-base UMI '
-        'and a 36-base identity.</p>',
-        info(graph.sequencing['atac_recover_library_kept'].limitation),
-        '<h2>Index and recover the accessible DNA library</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h3>Accessibility</h3>',
+        '<p>Read 1 and Read 2 report the genomic fragment. In the recommended '
+        'layout, i7 identifies the sample and i5 carries the cell barcode.</p>',
+        panel(graph.materials['atac_recover_library_kept'].state.rows(), cls='long',
+              caption='INFERRED — Multiome ATAC library architecture'),
+        '<h3>Gene expression</h3>',
+        '<p>Read 1 reports a 16-base cell barcode and 12-base UMI. Read 2 '
+        'reports transcript cDNA. Both 10-base indexes identify the sample.</p>',
+        panel(graph.materials['gene_recover_library_kept'].state.rows(), cls='long',
+              caption='INFERRED — separate Multiome gene-expression library architecture'),
+        '<h3>Antibody tags and hashtags</h3>',
+        '<p>The antibody tag identifies the measured protein reporter. The '
+        'hashtag identifies the labeled sample. The printed reporter oligos '
+        'carry a 12-base UMI and 36-base identity. The associated barnyard '
+        'sequencing recipe applies to that experiment.</p>',
+        '<h2>Index and recover the separate genomic and cDNA libraries</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'atac_recover_library_kept', stop_steps={'library_allocations'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'gene_recover_library_kept', stop_steps={'gene_library'})),
+        '<details><summary>Multiome read tables and run evidence</summary>',
+        sp.read_spec_table(
+            (sp.read_spec(role, cycles, atac.read_uses[role], use)
+             for role, cycles, use in (
+                 ('Read 1', 50, 'include'), ('Read 2', 49, 'include'),
+                 ('Index 1 (i7)', 8, 'demultiplex'), ('Index 2 (i5)', 16, 'extract'))),
+            atac.limitation),
+        sp.read_spec_table(
+            (sp.read_spec(role, cycles, gene.read_uses[role], use)
+             for role, cycles, use in (
+                 ('Read 1', 28, 'extract'), ('Read 2', 90, 'include'),
+                 ('Index 1 (i7)', 10, 'demultiplex'), ('Index 2 (i5)', 10, 'demultiplex'))),
+            gene.limitation),
+        '</details>',
         '<details><summary>Antibody-derived tag workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "adt_production")), '</details>',
         '<details><summary>Separate hashtag workflow</summary>',

@@ -225,26 +225,60 @@ def protocol_graph():
                          K.CONDITION, source=loading_source)
     b.finish('library', 'DRAP3R selected poly(U) RNA nanopore library', SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Variable-length direct RNA read'},
+        read_uses={'Read 1': 'Native RNA bases enter from the captured 3′ end. Align the '
+                             'RNA-derived interval to identify endogenous poly(U)-bearing transcripts.'},
         limitation='The run duration is 24 hours. MinKNOW retains reads of at least 20 nt '
-                   'with Q-score filtering disabled. These are acquisition and filtering settings. '
+                   'with Q-score filtering disabled. The threshold is a minimum retained length. '
                    'The loaded mass, volume and native RNA/RTA/RLA landing remain unresolved.',
     ), instrument=instrument, source=loading_source)
+    g.declare_reviewed_scope((
+        'source', 'non_polya_precip', 'non_polya_precip_condition', 'ribominus_input',
+        'ribominus_stock', 'ribominus', 'depleted_precip', 'depleted_precip_condition',
+        'qubit', 'qubit_instrument', 'qubit_measure', 'library_input',
+    ), 'Published DRAP3R Methods, PMC12775064 lines 204–206, native isolation and depletion. '
+       'The kit-internal geometry remains open.')
+    g.declare_reviewed_scope((
+        'oligo_a', 'oligo_b', 'anneal_buffer', 'anneal', 'adapter_input', 'first_ligation_stock',
+        'first_stock_components', 'first_ligation', 'rt_stock', 'rt_stock_components',
+        'rt_components', 'rt', 'rnase_a_stock', 'rnase_conditions', 'rnase_a',
+        'pk_stock', 'pk_program', 'pk', 'library',
+    ), 'Published DRAP3R library preparation Methods and rendered Supplementary Table 4. '
+       'The named reagents and transfers are documented. Exact historical kit supply '
+       'components and native junctions remain open.')
+    g.add_source_item(SourceItem(
+        'historical_rna004_and_depletion',
+        'Historical RNA004, Dynabeads and RiboMinus procedural scope',
+        'The defining Methods delegate these procedures. The current RNA004 comparison '
+        'supports reagent roles only. Exact applicable revisions and native RLA occupancy '
+        'remain open.'))
     return g
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>DRAP3R</h1>',
+        '<p><a href="01_drap3r.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                        plan.limitation),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — RNA/cDNA interval retained in the motor-adapter library. '
+                      'The RNA is sequenced. The cDNA protects the selected interval during treatment.'),
         info("Private draft for endogenous poly(U) RNA. INFERRED — the selected RNA/cDNA "
              "interval persists through RLA ligation. The study-era kit revision and exact "
              "RLA junction remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        '<p><a href="01_drap3r.html">Research notes</a></p></main>',
+        '<h2>Capture the RNA end and retain the protected substrate</h2>',
+        protocol_graph_panels(graph, private_preview=True, first_view=(
+            ('rt_product', 'library_input_selected'),
+            ('rla_product', 'rnase_a_product'),
+        )),
+        '</main>',
     ))
 
 

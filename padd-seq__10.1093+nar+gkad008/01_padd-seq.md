@@ -98,3 +98,17 @@ copy and size-selected sequencing library. The readout shows the paired
 NovaSeq setting and the two-nucleotide offset used to interpret aligned
 reads. The ChIP and CPD workup and the analytical ligation aliquot appear
 in separate disclosures. [Published PADD-seq, Methods and Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
+
+
+## Copied boundary and reported lesion coordinate
+
+Published Genome Alignment and Visualization excludes reads with
+5′ Ad1 before mapping, then predicts the lesion two bases upstream.
+The expected CPD dinucleotide filter is a computational selection.
+The supplementary sequencing instruction specifies PE150. The
+reported paired NovaSeq acquisition and the exact cycle mask of a
+particular library remain separate. The initially open workflow
+starts with recovered lesion-bearing DNA and records physical size
+selection after PCR. The two bead cuts remain explicit.
+[Published Methods and detailed protocol](https://doi.org/10.1093/nar/gkad008)
+[Archive project](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA844235)

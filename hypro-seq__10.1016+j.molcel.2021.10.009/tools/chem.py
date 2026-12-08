@@ -5,10 +5,18 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene,Segment,revcomp,feature
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED, NEBNEXT_UNIVERSAL_PRIMER, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+
+PNCTR_DEPOSITS = tuple(
+    DepositedReadLayout(f'ERR{run}', (('Read 1', 75),),
+        f'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={experiment}&rettype=full&retmode=xml')
+    for experiment, first in (('ERX5445999', 5731392), ('ERX5446000', 5731396))
+    for run in range(first, first + 4)
+)
+
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -218,6 +226,24 @@ def protocol_graph():
     b.op('onbead_pk','Source100ulRNAbeadreleasebuffer/.80ugulPK50C45min',S.DEPROTEINIZATION,(b.cat('pk80','Actualsource.80ugulPKin100ulbuffer'),b.cond('rna_release_buffer','Source100mMNaCl/50mMTris7.5/1mMEDTA/1percentSDS')))
     b.clean('captured_rna_extract','Source300ulTRIzolLS+80ulchloroform/aqueousRNA/ZymoRNAcleanconcentratorR1015')
     b.op('deplete','SourceNEBNextE6350maturerRNAdepletion',inputs=(b.stock('depletion_stock','ActualhistoricalNEBNextE6350reagentinventory, wholeformulation/internalfractionsunassembled'),))
+    g.declare_reviewed_scope((
+        'source', 'dsp', 'dsp_conditions', 'dsp_fix', 'fix_wash_condition', 'fix_wash',
+        'ethanol', 'permeabilize', 'equil_buffer', 'equilibrate', 'dig_probe', 'hyb_conditions',
+        'hybridize', 'hyb_wash_condition', 'hyb_wash', 'block_bsa', 'block_inhib',
+        'block_buffer', 'block', 'hypro', 'bind_bsa', 'hypro_conditions', 'hypro_bind',
+        'hypro_wash_condition', 'hypro_wash', 'biotin_phenol', 'peroxide', 'label_conditions',
+        'label', 'trolox', 'ascorbate', 'quench_rinses', 'quench',
+    ), 'Published HyPro STAR Methods, native-cell hybridization and proximity labeling, '
+       'PMC8791277 lines 612–618. Supplied stock identities only.')
+    g.declare_reviewed_scope((
+        'rna_lysis_inhib', 'rna_lysis_buffer', 'rna_lysis', 'sonicate_program', 'sonicate',
+        'reverse_conditions', 'reverse_dsp', 'pk400', 'pk_pre_program', 'pre_capture_pk',
+        'total_rna_condition', 'total_rna', 'rna_capture_input', 'c1', 'capture_buffer',
+        'rna_capture', 'rna_bead_wash_condition', 'rna_bead_wash', 'pk80',
+        'rna_release_buffer', 'onbead_pk', 'captured_rna_extract_condition', 'captured_rna_extract',
+        'depletion_stock', 'deplete',
+    ), 'Published HyPro STAR Methods, RNA extraction and sequencing, PMC8791277 lines 626–632. '
+       'Published kit identities and physical handoffs are covered; internal reagent geometries remain open.')
     first, second, tailed = kit_precursor_states()
     b.op("kit_first", "INFERRED kit reference — random-prime and synthesize first-strand cDNA",
          S.REVERSE_TRANSCRIPTION,
@@ -279,36 +305,75 @@ def protocol_graph():
                          K.CONDITION, source=acquisition_source)
     b.finish('library', 'HyPro-seq RNA library pool', SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Stranded transcript-derived cDNA'},
+        deposited_reads=PNCTR_DEPOSITS,
+        read_uses={'Read 1': 'Stranded transcript-derived sequence for comparing RNA '
+                             'enrichment around PNCTR with the separate control.'},
         limitation='The published Methods specify single-read sequencing on NextSeq 500 '
-                   'using a 75-cycle kit. Exact Read 1 cycles, index acquisition and primer landing remain open.',
+                   'using a 75-cycle kit. The matched HeLa PNCTR replicates A and B have '
+                   'eight runs with one fixed 75-base deposited read each. Exact physical '
+                   'acquisition cycles, index reads and primer contacts remain open.',
     ), instrument=instrument, source=acquisition_source)
-    g.declare_reviewed_scope((instrument.id, 'library_load'), acquisition_source)
-    # A true separate control preparation; its downstream RNAseq products are not silently merged.
-    prior=b.x;b.x=g.input('infusion_cells','ActualseparateDSPfixed/permeabilizedpreparedcells forHyProinfusioncontrol; fullpreparationboundaryunassembled',K.BIOLOGICAL,primary=True)
-    b.op('infusion_control','Sourcecontrol5.4ugmlHyProinPBS5minthenproximitylabeling',inputs=(b.stock('infusion_hypro','Actualseparate5.4ugmlHyProfusioncontrolstock'),b.stock('infusion_bp','Actualcontrolbiotinphenoladdedsolution1mM'),b.stock('infusion_h2o2','Actualcontrolperoxideaddedsolution.2mM'),b.cond('infusion_program','Source5minPBSinfusionthen1minbiotinylation; controlallocation/quenchandRNAseqworkupnotinstantiated')))
-    g.mark_terminal(Terminal(b.x.id,Disposition.UNRESOLVED,'ActualindependentHyProinfusioncontrolstock; subsequentRNAseq/referenceanalysisoutsidepartialgraph.'));b.x=prior
+    g.declare_reviewed_scope((instrument.id, 'library_load', 'library'), acquisition_source)
+    g.declare_reviewed_scope((
+        'kit_random', 'kit_rt', 'kit_first', 'kit_dutp', 'kit_second_enzyme', 'kit_second',
+        'kit_second_cleanup_condition', 'kit_second_cleanup', 'kit_endprep_enzyme', 'kit_endprep',
+        'kit_adapter', 'kit_ligase', 'kit_ligation_enhancer', 'kit_ligate', 'kit_user_enzyme',
+        'kit_user', 'kit_ligation_cleanup_condition', 'kit_ligation_cleanup',
+    ), 'Published HyPro RNA sequencing names E7765. ' + KIT_REFERENCE
+       + ' supplies a conditional kit comparison for the selected stages.')
+    g.add_source_item(SourceItem(
+        'native_hypro_library_contacts', 'Historical depletion and directional library reagents',
+        'Published Methods name E6350 and E7765. The current-kit manual supports '
+        'the conditional duplex and primer relations. Exact study revisions, index stocks and '
+        'native sequencing contacts remain open.'))
     return g
+
+
+def infusion_control_graph():
+    b = B('HyPro infusion control', AUTHORITY,
+          'Separate fixed and permeabilized cell preparation for the published control', K.BIOLOGICAL)
+    b.op('infusion_control','Sourcecontrol5.4ugmlHyProinPBS5minthenproximitylabeling',inputs=(b.stock('infusion_hypro','Actualseparate5.4ugmlHyProfusioncontrolstock'),b.stock('infusion_bp','Actualcontrolbiotinphenoladdedsolution1mM'),b.stock('infusion_h2o2','Actualcontrolperoxideaddedsolution.2mM'),b.cond('infusion_program','Source5minPBSinfusionthen1minbiotinylation; controlallocation/quenchandRNAseqworkupnotinstantiated')))
+    b.g.mark_terminal(Terminal(b.x.id, Disposition.UNRESOLVED,
+                              'Downstream control RNA library preparation is outside this view.'))
+    b.g.declare_reviewed_scope(
+        ('source', 'infusion_hypro', 'infusion_bp', 'infusion_h2o2', 'infusion_program',
+         'infusion_control'),
+        'Published HyPro STAR Methods, infusion control.',
+    )
+    return b.g
 
 PAGE_FILE = "hypro-seq.html"
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(
-        graph, "library", stop_steps={"captured_rna_extract"},
-    )
+    plan = graph.sequencing['library']
     return "\n".join((
         head("HyPro-seq RNA library preparation"),
         '<main class="wrap"><h1>HyPro-seq RNA library preparation</h1>',
+        '<p><a href="01_hypro-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                        plan.limitation),
+        panel(graph.materials['kit_pcr_cleanup_kept'].state.rows(),
+              caption='INFERRED — representative indexed cDNA duplex before pooling. '
+                      'The reference kit supplies the modeled contacts.'),
+        '<h2>Make stranded cDNA and recover the indexed library</h2>',
         info("The workflow starts with the recovered RNA. The E7765 kit examples "
              "show conditional library structures. The study's adapter orders, "
              "occupied primer contacts and exact read cycles remain open."),
-        workflow_panel(workflow),
-        '<p><a href="01_hypro-seq.html">Research notes</a></p></main>',
+        protocol_graph_panels(graph, private_preview=True, first_view=(
+            ('kit_second_product', 'deplete_product'),
+            ('kit_pcr_cleanup_kept', 'kit_ligation_cleanup_kept'),
+        )),
+        '<details><summary>Independent HyPro infusion control</summary>',
+        workflow_panel(workflow_from_protocol_graph(infusion_control_graph(),
+                                                    'infusion_control_product'), reference=True),
+        '</details></main>',
     ))
 
 
@@ -323,7 +388,11 @@ def selftest():
     c('Actual other indexed library contribution',
       tuple(x.material for x in g.steps['pool_libraries'].inputs),
       ('pool_input_selected', 'other_libraries', 'quant_pool_constraint'))
-    c('Controlstocknotreturnedtoproduction',g.terminals['infusion_control_product'].disposition,Disposition.UNRESOLVED)
+    control = infusion_control_graph()
+    c('Control stock has an independent preparation and terminal',
+      ('infusion_control_product' in g.materials,
+       control.terminals['infusion_control_product'].disposition),
+      (False, Disposition.UNRESOLVED))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2021.10.009_PMC8791277.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2021.10.009')):
         import re

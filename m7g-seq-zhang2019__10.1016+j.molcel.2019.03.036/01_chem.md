@@ -43,8 +43,7 @@ duplex, and the adapter retains its 3′ C3 block. The genomic RNA sequence
 and final PCR primer placement remain open. The PCR graph uses the
 representative single-stranded cDNA ligation product, including the
 RT primer-derived region, unresolved copied tract, and C3-blocked
-DNA linker, as its input. The final publisher article and
-its Method S1 still need to be checked against this manuscript.
+DNA linker, as its input. The comparison with published Method S1 is below.
 
 The NEB E7335 family manual gives a candidate indexed-primer contact. Its
 printed Index 2 primer ends in a 22-base tract complementary to the published
@@ -76,13 +75,16 @@ extension endpoint and final amplicon remain unresolved.
 
 The associated Methods report 80-base single-end NextSeq 500 reads. The
 matching mRNA pulldown records GSM3447830 and GSM3447831 correspond to
-SRR8113928 and SRR8113929. NCBI reports mean deposited lengths of 51 and
-52 bases per spot on the specified platform. These are stored length
-summaries. The cycle program, processing that led to the shorter means,
+SRR8113928 and SRR8113929. Their SRA run records report one populated
+read per spot, with mean lengths of 51.60 and 52.74 bases and standard
+deviations of 14.91 and 15.40 bases, respectively. The cycle program,
+processing that led to the shorter deposited spans,
 and purpose and sequenced footprint of the N10 tract remain open. The
 readout compares cDNA misincorporation at guanosines with input and
-unenriched controls. The published Method S1 remains to be inspected.
+unenriched controls.
 No reads were sampled.
+
+[SRA replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR8113928) · [SRA replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRR8113929)
 
 [Reported run lengths](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4940294%2CSRX4940295)
 
@@ -92,3 +94,18 @@ No reads were sampled.
 The published Method S1 gives the full sequence of steps and a separate 2 µL allocation for the input and before-pulldown controls. The selected HeLa pulldown follows the remaining material. Supplementary Table S4 confirms the three library oligos, including the 10-base variable tract at the start of the cDNA linker. Its purpose and actual acquisition register remain unassigned. Method S1 gives 12 µL of 50% PEG8000 for cDNA adapter ligation. The associated manuscript gives 10 µL. The graph follows the published protocol for this input. The original specifies the NEBNext Multiplex Oligos family and 80-base single-end NextSeq acquisition. Exact primer pack, index member, occupied sites and instrument cycle mask remain open.
 
 [Published Method S1](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519302655-mmc3.pdf) · [Published Tables S1 and S4](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519302655-mmc1.pdf) · [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6588483/)
+
+
+## Readout of the enriched human mRNA preparation
+
+Published Method S1 §6 reports single-end 80-base NextSeq 500
+acquisition. On the enriched HeLa mRNA route, the single cDNA read
+can report substitutions at reference G positions after reverse
+transcription encounters an abasic site. RNA input and the RNA
+reserved before pulldown enter separate control libraries. The
+printed cDNA adapter bears N10 at its ligated end. Neither the
+published table nor the local landing model establishes a molecular
+identifier role or places that interval in Read 1. The deposited
+mean spans are reported independently of the Method S1 setting.
+[Defining article and supplements](https://doi.org/10.1016/j.molcel.2019.03.036)
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112276)

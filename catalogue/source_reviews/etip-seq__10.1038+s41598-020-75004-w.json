@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "drr155003_sra_run_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR155003&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "DRR155003, DRX145681, SAMD00019576",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-08",
+        "locations": "Experiment platform and library layout, sample attributes, run Statistics/Read",
+        "finding": "Paired HiSeq 2000 acquisition from DIV2 rat cerebellar granule cells. Both reads have count 218,868,606, average 101 bases and standard deviation zero. Confirms the deposited length independently of the earlier sampled subset."
+      },
+      "pass_2": null
+    },
+    {
       "id": "illumina_truseq_lt_rev_c",
       "role": "vendor",
       "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf",

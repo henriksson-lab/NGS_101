@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp,
+from chemdraw import (Construct, Scene, Segment, complement_segments, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -101,24 +101,45 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_methylsaferseqs.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('LA and LM are separate libraries sequenced as paired 100-base reads on NovaSeq 6000. '
-             'LA reads from the copied strands form duplex families for mutation analysis. LM '
-             'reads from the original strands are aligned to bisulfite-converted hg19 for methylation '
-             'analysis. A shared molecular identifier relates the two libraries. The EGA study '
-             'record describes this analysis; it does not disclose per-sample acquisition masks.'),
-        '<h2>Attach the methylated adapter and copy the molecule identifier</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'base_finish_ligation_product')),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 each cover 100 bases in each of two separately '
+        'sequenced NovaSeq 6000 libraries. LA reads report copied strands and are '
+        'grouped into duplex families for mutation analysis. LM reads report '
+        'bisulfite-treated original strands and are aligned to a converted reference '
+        'for methylation analysis. A shared molecule identifier ties the two '
+        'libraries to the same original duplex.</p>',
+        panel(graph.materials['la_sequencing_stock'].state.rows(), cls='long',
+              caption='INFERRED — representative LA WGS amplicon with primer-derived arms'),
+        '<p>The pictured arms are a conditional LA product. Complete LM primer '
+        'geometry, instrument index masks and exact sample indices remain open.</p>',
+        '<h2>Attach and copy the shared molecular identifier</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'bound', stop_steps={'first_ligation_cleanup'})),
+        '<p>The linked strands separate into two library preparations. Originals '
+        'released from the beads go to conversion and the LM library. Captured copies '
+        'released from the beads go to the LA library.</p>',
         '<details><summary>LM library from the original strands</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "lm_library")), '</details>',
+        workflow_panel(workflow_from_protocol_graph(graph, "lm_sequencing_stock",
+                                                    stop_steps={'capture'})), '</details>',
         '<details><summary>LA library from the copied strands</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "la_library")), '</details>',
+        workflow_panel(workflow_from_protocol_graph(graph, "la_sequencing_stock",
+                                                    stop_steps={'capture'})), '</details>',
+        '<details><summary>Mate assignments, earlier source steps and read evidence</summary>',
+        *(read_spec_table(
+            (read_spec(role, 100, plan.read_uses[role], 'include')
+             for role in ('Read 1', 'Read 2')),
+            branch + ' library. ' + plan.limitation)
+          for branch in ('LA', 'LM')
+          for plan in (graph.sequencing[branch.lower() + '_sequencing_stock'],)),
+        workflow_panel(workflow_from_protocol_graph(graph, 'base_finish_ligation_product')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '</main>',
     ))
 
@@ -362,6 +383,33 @@ def protocol_graph():
         'Published Methods, Library Preparation and Sequencing and Analysis '
         '(PMC10104560 lines 406–410)')
 
+    methods = 'Published MethylSaferSeqS, Library Preparation (PMC10104560)'
+    g.declare_reviewed_scope(
+        ('input', 'copy', 'copy_oligo_0', 'copy_stock', 'capture', 'capture_beads',
+         'heat1', 'heat2', 'heat_water', 'pool_originals'),
+        methods + '; cfDNA substrate, strand copying, bead capture and release, line 400',
+    )
+    g.declare_reviewed_scope(
+        ('bisulfite', 'bisulfite_stock', 'bind_wash', 'bind_wash_condition',
+         'desulfonate', 'desulfonate_stock', 'lm_elute_1', 'lm_elute_2',
+         'lm_elution_buffer', 'lm_pool_eluates', 'lm_wash', 'lm_wash_condition',
+         'lm_wash_first', 'lm_wash_first_condition'),
+        methods + '; LM bisulfite route and two eluates, line 402',
+    )
+    g.declare_reviewed_scope(
+        ('user', 'user_components', 'user_conditions', 'user_stock',
+         'la_release', 'la_release_condition'),
+        methods + '; USER treatment and LA release, line 404',
+    )
+    g.declare_reviewed_scope(
+        ('lm_pcr', 'lm_pcr_oligo_0', 'lm_pcr_oligo_1', 'lm_pcr_stock',
+         'lm_clean', 'lm_clean_condition', 'lm_wgs_input',
+         'lm_wgs_pcr_oligo_0', 'lm_wgs_pcr_oligo_1', 'lm_wgs_pcr_stock',
+         'la_pcr', 'la_pcr_oligo_0', 'la_pcr_oligo_1', 'la_pcr_stock',
+         'la_clean', 'la_clean_condition', 'la_wgs_input',
+         'la_wgs_pcr_oligo_0', 'la_wgs_pcr_oligo_1', 'la_wgs_pcr_stock'),
+        methods + '; specified branch PCR inputs, cleanup and WGS aliquots, line 406 and SI Table S1',
+    )
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

@@ -120,3 +120,16 @@ The recovered version of record prints the trace RNA and marks the position of i
 The publisher PDF Methods, “PAL-seq,” distinguishes the 36 SBS acquisition cycles from three subsequent cleavage cycles on the same flow cell. The preview now identifies the wash, block and background image before streptavidin fluorescence measurement. Occupied primer contacts and complete historical flow-cell geometry remain open.
 
 The graph retains the physical flow cell through background imaging and the three streptavidin images. The first 100 nM image supplies the published tail-intensity signal. The previous background record and sequencing signal are used in computational correction, and the second 100 nM image checks saturation (published Methods, Calculation of poly(A)-tail lengths).
+
+## HeLa insert-read archive and fluorescence measurements
+
+GSM1316812 links to SRX451689 / SRR1146560. The official archive
+reports one fixed 40-base read per spot, with zero length standard
+deviation. The paper reports 36 cycles of base acquisition followed by
+three cleavage cycles and separate fluorescence imaging. GEO lists
+separate raw and normalized intensity files for the exact HeLa sample.
+The relationship between the reported SBS length and 40 stored bases
+remains open. The archive comparison does not assign extra bases to
+cleavage or imaging. No reads were sampled.
+[GEO HeLa PAL-only sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1316812) ·
+[Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1146560&rettype=full&retmode=xml)

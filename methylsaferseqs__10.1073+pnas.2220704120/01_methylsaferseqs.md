@@ -105,3 +105,19 @@ no sample-level run records or acquisition masks for these two library
 preparations. No reads were accessed.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
 [Official EGA study record](https://ega-archive.org/studies/EGAS00001006839)
+
+
+## Physical separation and shared identity
+
+The defining Library Preparation and Fig. 1 track the original strands
+to the LM supernatant and the bead-captured complementary copies to
+LA. The schematic leads with the two paired 100-base readouts and
+makes the molecule identifier the link between the two libraries.
+Both mates carry sequence from their own library material. LM calls
+come from alignment to the converted reference; LA calls use
+duplex families. The displayed indexing arms are the representative
+LA WGS product. Actual LM primer occupancy and index acquisition
+remain open. The new source coverage records the specified physical
+separations and input roles; it leaves the inherited first-ligation
+details and complete junction geometry open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)

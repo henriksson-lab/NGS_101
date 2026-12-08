@@ -242,8 +242,12 @@ def protocol_graph():
                      K.CATALYST, inferred=True, source=ont_guide)
     buffer = g.input('ont_ligation_buffer', 'Reference SQK-LSK109 Ligation Buffer (LNB)',
                      K.CONDITION, inferred=True, source=ont_guide)
+    retained_insert = Scene.duplex(list(guide_insert),
+                                  label='Known insert regions of the indexed amplicon')
+    retained_insert.note('top', 'The barcode-containing amplicon survives adapter ligation. '
+                                'The native AMX strand, occupied end and junction remain open.')
     ligated = g.product('ont_ligated', 'Adapter-bearing amplicons and remaining ligation components',
-                        K.MOLECULAR, inferred=True, source=ont_guide)
+                        K.MOLECULAR, state=retained_insert, inferred=True, source=ont_guide)
     g.react('ont_ligate', 'INFERRED — ligate the SQK-LSK109 adapters to the prepared amplicons',
             S.LIGATION, ((end_prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
                          (ligase, R.CATALYST), (buffer, R.CONDITION)), (ligated,),
@@ -258,7 +262,7 @@ def protocol_graph():
     wash = g.input('ont_wash', 'Guide lists LFB or SFB; study choice unassigned',
                    K.CONDITION, inferred=True, source=ont_guide)
     recovered = g.product('ont_recovered', 'Adapter-bearing eluate for the loading handoff',
-                          K.MOLECULAR, inferred=True, source=ont_guide)
+                          K.MOLECULAR, state=ligated.state, inferred=True, source=ont_guide)
     waste = g.product('ont_cleanup_waste', 'Separated post-ligation supernatant and wash fractions',
                       K.WASTE)
     g.react('ont_recover', 'INFERRED — recover the ligated library from the bead fraction',
@@ -317,7 +321,8 @@ def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'NanoStrand-seq — private source preview'
@@ -325,9 +330,12 @@ def render_page():
              '<main class="wrap">', f'<h1>{title}</h1>', info('Selected GM12878 genomic library. The source provides the amplification primer and representative amplified derivative. Study barcode assignments, exact initial primer registers and native sequencing contacts remain open.')]
     for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
         parts.append(render_annotations(graph, slot))
-    parts.append('<h2>Sequencing readout</h2>')
-    for plan in graph.sequencing.values():
-        parts.append(sequencing_limitation(plan))
+    parts.append('<h2 id="sequencing-readout">Sequencing readout</h2>')
+    parts.append('<p>A variable-length nanopore read contains genomic sequence '
+                 'and barcodes at its ends. Their combination identifies a cell. '
+                 'A template read starts with the second barcode and ends in the '
+                 'reverse-complemented first barcode. Non-template reads have '
+                 'the opposite arrangement and are reoriented in analysis.</p>')
     cell, first_barcode, second_barcode = BARCODE_EXAMPLE
     example = amplified_reference(first_code=first_barcode, second_code=second_barcode)
     parts.append(info(f'The authors’ demultiplexing workbook assigns Bar9 first and Bar1 '
@@ -339,10 +347,24 @@ def render_page():
                        caption='INFERRED — tagged genomic duplex with the example cell’s barcode pair'))
     parts.append(info('The Methods specify a 3′ amino group on the ME oligo. Supplementary '
                       'Table S1 lists the 5′ phosphate and omits the amino group.'))
-    for endpoint in graph.sequencing:
-        parts.extend(('<h2>From the first tagged strand to the sequenced library</h2>',
+    for endpoint, plan in graph.sequencing.items():
+        parts.extend(('<h2>From the tagged strands to the sequenced library</h2>',
+                      '<p>The tagged DNA is copied and pooled. Long fragments '
+                      'are selected before library adaptation. The barcode-bearing '
+                      'amplicon is retained in the ligation, cleanup and loading '
+                      'views. The adapter junction remains unresolved.</p>',
                       workflow_panel(workflow_from_protocol_graph(
-                          graph, endpoint, stop_steps=frozenset({'tag1'}))),
+                          graph, 'pcr_product', stop_steps={'tag2_clean'})),
+                      workflow_panel(workflow_from_protocol_graph(
+                          graph, 'long_clean2_kept', stop_steps={'pool'})),
+                      workflow_panel(workflow_from_protocol_graph(
+                          graph, 'ont_recovered', stop_steps={'ont_aliquot'})),
+                      '<details><summary>Read table and run evidence</summary>',
+                      read_spec_table(
+                          (read_spec('Read 1', 'variable', 'Genomic sequence with '
+                                     'cell and strand identifiers at the read ends', 'extract_then_include'),),
+                          plan.limitation),
+                      '</details>',
                       '<details><summary>Full strand-tagging and library preparation</summary>',
                       workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>'))
     parts.extend((

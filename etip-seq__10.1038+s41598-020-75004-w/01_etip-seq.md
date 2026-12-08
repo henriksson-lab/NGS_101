@@ -94,8 +94,9 @@ The study assigns DRA007479 to eTIPb. ENA identifies its run DRR155003
 as the eTIP-PES genomic library prepared from rat cerebellar granule
 cells on culture day 2. The paper describes paired 100-base reads and
 removes reads beginning with the internal ligation adapter during
-analysis. Both mates of the first 50,000 archived pairs contain
-101 bases, so the deposited span is recorded separately.
+analysis. The SRA record for DRR155003 reports 218,868,606 reads
+for each mate, with a mean of 101 bases and zero standard deviation
+for both mates. The deposited span is recorded separately.
 
 🟢 An exact search for the predicted 38-base joining interval placed it
 at the start of 10,840 Read 1 records and 12,651 Read 2 records. An exact
@@ -108,4 +109,5 @@ complete historical sequencing adapter oligos, attachment sites and
 sample indexes remain unassigned.
 
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7596052/) ·
-[ENA run DRR155003](https://www.ebi.ac.uk/ena/browser/view/DRR155003)
+[ENA run DRR155003](https://www.ebi.ac.uk/ena/browser/view/DRR155003) ·
+[SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR155003&rettype=full&retmode=xml)

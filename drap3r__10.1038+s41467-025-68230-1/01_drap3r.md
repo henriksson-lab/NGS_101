@@ -37,3 +37,13 @@ the corresponding reaction. The study overrides the guide's cleanup by
 specifying 2× AMPure XP. The actual historical revision and physical
 adapter-facing junction remain open.
 [Published DRAP3R Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12775064/) · [ONT SQK-RNA004 guide, section 3](https://nanoporetech.com/resources/technique/targeted-sequencing/document/direct-rna-sequencing-sqk-rna004)
+
+The private first view follows the endogenous RNA from the selected
+input through its RNA/cDNA interval and into the motor-adapter handoff.
+Read 1 reports the RNA strand from its captured 3′ end. The MinKNOW
+20-nucleotide cutoff describes read retention and leaves read length
+variable. The graph source inventory now covers the paper's stated
+stock identities and transitions. Historical Dynabeads, RiboMinus and
+RNA004 procedures and the native RLA contacts remain open. The
+published project contains separate applications, and this pass assigns
+no archive run to the selected host RNA model. No reads were sampled.
