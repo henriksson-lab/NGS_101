@@ -618,10 +618,10 @@ def graph_for(protocol: str):
         read_uses={"Read 1":"include","Read 2":"extract",
                    **({"Index 1 (i7)": "demultiplex"} if exact_micro else {})},
         limitation=("" if exact_micro else
-                    "The cultured-cell comparison sample GSM3017262 links to paired NextSeq 550 run SRR6750056, "
-                    "with 160 bases per spot on average. The published assay combines the three "
-                    "cDNA barcode rounds with a fourth barcode introduced by PCR. Individual mate "
-                    "lengths, fourth-barcode acquisition and native primer contacts remain unassigned.")))
+                    "The cultured-cell comparison sample GSM3017262 links to paired NextSeq 550 run SRR6750056. "
+                    "Its deposited mates are fixed at 66 and 94 bases, respectively. The published "
+                    "assay combines three cDNA barcode rounds with a fourth barcode introduced by PCR. "
+                    "Instrument cycles, fourth-barcode acquisition and native primer contacts remain unassigned.")))
     graph.declare_reviewed_scope(("fixed_cells","round1_primer","reverse_transcriptase",
       "reverse_transcribe","dna_ligase","round2_adapter","round2_splint","ligate_round2",
       "round3_adapter","round3_splint","ligate_round3",*allocation_scope,"streptavidin","capture","tso",

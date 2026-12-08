@@ -80,8 +80,10 @@ from unligated ends (43–44); Klenow exo minus dA-tailing (48–49); NEB Quick 
 3 µl “Illumina indexed adapter”, recording the sample index (53–55); 4–12 PCR cycles off
 the beads with “Illumina primers and protocol (Illumina, 2007)”, optionally after 98 °C
 release (60); bead removal and AMPure XP 0.7× plus a 70 µl re-cleanup (61–70).
-Sequencing used MiSeq, HiSeq 2000 and HiSeq 2500 paired-end runs (I.a.10, line 6890);
-read and index cycle counts are not stated in these passages.
+Sequencing used MiSeq, HiSeq 2000 and HiSeq 2500 paired-end runs (I.a.10, line 6890).
+Most of the data used 101-base mates (II.a.1). The analysis aligned the mates
+independently and retained junction-crossing pairs with an unambiguous two-locus
+assignment (II.a.1–2). The native index-read cycles remain unassigned.
 
 Not inspected in this capped pass: the cited Illumina (2007) genomic-DNA sample-prep
 guide, the gated PMC supplement zip, and dilution/variant sections I.a.2–I.a.9 beyond

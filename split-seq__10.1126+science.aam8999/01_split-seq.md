@@ -310,9 +310,10 @@ sense for both dT- and hexamer-primed molecules.
 
 ## 5. Sequencing
 
-- **SPLiT-seq** 🟡 (upstream): Read 1 = `nextera.READ1_PRIMER`, 66 cycles, cDNA; Index 1
-  = `illumina.INDEX1_PRIMER`, 6 cycles, i7; Read 2 = `illumina.TRUSEQ_READ2`, **94 cycles**.
-  No i5 read needed (fixed i5).
+- **SPLiT-seq** 🟢: Read 1 reports transcript and Read 2 reports the UMI and
+  cellular barcodes. The matched cultured-cell archive below has fixed 66- and
+  94-base deposited mates. The source record leaves instrument cycles, index
+  acquisition and occupied native primer sites unassigned.
 - **microSPLiT** 🟢: MiSeq or NextSeq, 150-cycle kits, paired end; **Read 1 74 nt** =
   transcript, **Read 2 86 nt** = UMI + barcodes, **index 6 nt** = sublibrary (barcode 4).
   Read 1 would be the standard TruSeq Read 1 primer given BC_0243 🟡.
@@ -413,13 +414,16 @@ Exact handling and the full round-4 index set remain open.
 GEO GSM3017262 is the same-day cultured-cell/nuclei entry with
 HEK293, HeLa-S3 and NIH/3T3 material from the defining study.
 NCBI RunInfo for its experiment SRX3722699 lists one paired
-NextSeq 550 run, SRR6750056, with a mean of 160 bases per spot.
-This metadata gives a matched acquisition example. Individual mate
-lengths, index acquisition and native sequencing-primer geometry
-remain open. The publisher's Methods supplement was inaccessible
+NextSeq 550 run, SRR6750056. Its full SRA XML reports 218,683,580
+records for each mate with means of 66 and 94 bases and zero standard
+deviation for both reads. The total of 34,989,372,800 deposited bases
+corroborates those fixed spans. Instrument cycles, separate index
+acquisition and native sequencing-primer geometry remain open.
+The publisher's Methods supplement was inaccessible
 in this pass, so post-PCR recovery and QC cannot be assigned from it.
 [GEO GSM3017262](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3017262) ·
-[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3722699)
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3722699) ·
+[SRA run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6750056&rettype=full&retmode=xml)
 
 
 The defining split-pool workflow redistributes fixed cells after

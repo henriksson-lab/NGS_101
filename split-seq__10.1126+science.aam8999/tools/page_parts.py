@@ -42,6 +42,8 @@ def native_retained_route(graph, library_rows):
          "The second well barcode joins the retained RT strand."),
         ("round3_cdna", "Ligate the round-3 barcode",
          "The third barcode adds a capture handle and completes the three-part cDNA identifier."),
+        ("captured_cdna", "Recover the biotinylated cDNA",
+         "Streptavidin selects the cDNA carrying the round-3 oligo."),
         ("switched_cdna", "Retain the barcoded cDNA and add the opposite amplification handle",
          "The distal template-switch contact is inferred from the source orders."),
         ("amplified_cdna", "Amplify the three-barcode cDNA",
@@ -154,34 +156,38 @@ def render_page(protocol, *, graph_factory=None):
        if micro else ''),
       (table(("Read","Reports"),rows) if micro else ''),
       ("" if micro else info(
-          'NCBI RunInfo reports the cultured-cell comparison as paired-end NextSeq 550 acquisition '
-          'with a mean of 160 bases per spot in <a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR6750056">'
-          'SRR6750056</a>. Individual mate lengths and index acquisition remain unassigned.')),
-      sp.read_spec_table([
-          sp.read_spec("Read 1", 74 if micro else None, "transcript sequence", "include"),
-          sp.read_spec("Read 2", 86 if micro else None,
-                       "UMI, barcode 3, barcode 2, barcode 1", "extract"),
-          *(
-              [sp.read_spec("Index 1 (i7)", 6, "sublibrary barcode (round 4)", "demultiplex")]
-              if micro else [
-                  sp.read_spec("Index 1 (i7)", None, "Acquisition unassigned", "undetermined"),
-                  sp.read_spec("Index 2 (i5)", None, "Acquisition unassigned", "undetermined"),
-              ]
-          ),
-      ], ("Read contents and primer landing sites are derived from Supplementary Table S3; "
-          "cycle numbers are from the 2019 bioRxiv v2 supplement and 2024 protocol."
-          if micro else "Read roles and contents are source-declared; Table S12 prints the PCR oligos, but this model has not reconstructed the exact primer-binding geometry.")),
+          'SRA records fixed 66-base Read 1 and 94-base Read 2 for the same-day '
+          'cultured-cell comparison <a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR6750056">'
+          'SRR6750056</a> on NextSeq 550. The instrument cycle mask and separate '
+          'index acquisition remain unassigned.')),
+      (sp.read_spec_table([
+          sp.read_spec("Read 1", 74, "transcript sequence", "include"),
+          sp.read_spec("Read 2", 86, "UMI, barcode 3, barcode 2, barcode 1", "extract"),
+          sp.read_spec("Index 1 (i7)", 6, "sublibrary barcode (round 4)", "demultiplex"),
+      ], "Read contents and primer landing sites are derived from Supplementary Table S3; "
+         "cycle numbers are from the 2019 bioRxiv v2 supplement and 2024 protocol.") if micro else ""),
       ('' if micro else panel(library_rows, cls="long",
                               caption="Representative barcode-bearing cDNA library. "
                                       "Native contacts and the tagmentation boundary remain open.")),
-      ('' if micro else '<p>The article and the printed oligo table give different scopes '
-       'for the fourth barcode round. This view uses TSBC07 as its representative member.</p>'
+      ('' if micro else '<p>The article describes 24 possible fourth-round PCR barcodes '
+       'and 14 used in the brain experiment. Table S12 lists eight i7 primers and one '
+       'i5 primer. The diagram uses TSBC07 from that table as a representative member.</p>'
        '<h2>Retained molecular route</h2>'
-       '<p>Reverse transcription adds barcode 1. Two splinted ligations add barcodes 2 and 3. '
-       'Library PCR supplies the fourth sublibrary barcode.</p>'
+       '<p>The first state is cDNA from a selected RT well, carrying barcode 1 and the UMI. '
+       'The fixed cells are pooled and redistributed before each of the two splinted ligations. '
+       'Biotinylated products are recovered from the third round, and library PCR '
+       'supplies the fourth sublibrary barcode.</p>'
        + native_retained_route(graph, library_rows)
        + '<details><summary>Full split-pool preparation and material outcomes</summary>'
        + protocol_graph_panels(graph, cls="long", collapse_precursors=True) + '</details>'),
+      ('' if micro else '<details><summary>Read assignments and index acquisition</summary>'
+       + sp.read_spec_table([
+          sp.read_spec("Read 1", None, "transcript sequence", "include"),
+          sp.read_spec("Read 2", None, "UMI, barcode 3, barcode 2, barcode 1", "extract"),
+          sp.read_spec("Index 1 (i7)", None, "Acquisition unassigned", "undetermined"),
+          sp.read_spec("Index 2 (i5)", None, "Acquisition unassigned", "undetermined"),
+       ], "Read roles and contents are source-declared; Table S12 prints the PCR oligos, but this model has not reconstructed the exact primer-binding geometry.")
+       + '</details>'),
       ('' if micro else '<details><summary>Splinted ligation junctions</summary>'
        + _splint_panels(graph) + '</details>'),
       ('' if micro else '<details><summary>Oligo orders and fourth-barcode source limits</summary>'

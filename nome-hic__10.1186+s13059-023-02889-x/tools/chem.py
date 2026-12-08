@@ -1,19 +1,28 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 import seqprimers as sp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from protocol_model import role
 from restriction import DPNII, Digest
 
 PAGE_FILE = 'nome-hic.html'
+DNA_IMR90_DEPOSIT = DepositedReadLayout(
+    'SRR16978250', (('Read 1', 150), ('Read 2', 150)),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16978250&rettype=full&retmode=xml',
+)
+RNA_IMR90_DEPOSIT = DepositedReadLayout(
+    'SRR16978255', (('Read 1', 150), ('Read 2', 150)),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX13169044&rettype=full&retmode=xml',
+)
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -84,7 +93,10 @@ def smarter_rna_library(g, rna):
         g.declare_reviewed_scope((key, *(primer.id for primer in primers), enzyme.id), SMARTER_GUIDE)
         return copied
 
-    pcr1_view = scene('PCR 1 cDNA', '[first-PCR indexed cDNA, including rRNA-derived copies]')
+    indexed_segments = [Segment('First indexing end', 'XXXX', placeholder=True),
+                        Segment('Transcript-derived cDNA', 'XXXXXX', placeholder=True),
+                        Segment('Opposite indexing end', 'XXXX', placeholder=True)]
+    pcr1_view = Scene.duplex(indexed_segments, label='Representative indexed DNA duplex after PCR 1')
     indexed = amplify('rna_pcr1', switched, 'Install indexed Illumina ends in PCR 1', 'Indexing', pcr1_view)
     pcr1_eluate = clean(g, 'rna_pcr1_cleanup', indexed, 'Purify the PCR 1 products on AMPure beads and elute them',
                         state=indexed.state)
@@ -93,13 +105,18 @@ def smarter_rna_library(g, rna):
                     state=indexed.state)
     probes = g.input('rna_r_probes', 'Mammalian R-Probes v2', K.OLIGO, source=SMARTER_GUIDE)
     zapr = g.input('rna_zapr', 'ZapR v2 depletion nuclease', K.CATALYST, source=SMARTER_GUIDE)
-    depleted_view = scene('PCR 2 input', '[intact indexed cDNA and cleaved rRNA-derived cDNA]')
+    depleted_view = deepcopy(indexed.state)
+    depleted_view.note('top', 'Selected intact indexed cDNA remains physically present.')
+    depleted_view.strand('Cleaved material',
+                         [role('Cleaved rRNA-derived DNA; cleavage positions unassigned')],
+                         label='Separate molecules in the same depletion reaction')
     depleted = g.product('rna_zapr_treated', 'Uncut cDNA and cleaved rRNA-derived cDNA in the same reaction',
                          K.MOLECULAR, state=depleted_view)
     g.react('rna_deplete_cdna', 'Use R-Probes v2 and ZapR v2 to cleave rRNA-derived cDNA',
             S.DIGESTION, ((cleaned,R.TEMPLATE),(probes,R.STRUCTURAL),(zapr,R.CATALYST)),
             (depleted,), source=SMARTER_GUIDE, reason='Cleavage changes amplifiability. Physical removal is a separate workup.')
-    pcr2_view = scene('PCR 2 DNA', '[enriched, amplified intact indexed cDNA]')
+    pcr2_view = Scene.duplex(indexed_segments, label='Representative indexed DNA duplex after PCR 2')
+    pcr2_view.note('top', 'Representative descendants of the intact indexed molecule after PCR 2.')
     amplified = amplify('rna_pcr2', depleted, 'Enrich intact indexed DNA in PCR 2',
                         'Final amplification', pcr2_view)
     library = clean(g, 'rna_library_cleanup', amplified, 'Recover the final RNA-derived DNA library using AMPure beads',
@@ -251,8 +268,10 @@ def protocol_graph():
     rna = smarter_rna_library(g, selected)
     rna = reserve_miseq_qc(g, rna, 'rna')
     g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),
-                                limitation='The published RNA analysis uses paired-end reads. '
-                                           'RNA-specific cycle counts, sequencing-primer contacts and sample indexes remain open. '
+                                deposited_reads=(RNA_IMR90_DEPOSIT,),
+                                limitation='The published RNA analysis uses paired-end reads. IMR90 replicate 1 '
+                                           '(GSM5695532, SRR16978255) stores two fixed 150-base mates. '
+                                           'RNA acquisition cycles, primer contacts and sample indexes remain open. '
                                            +ALLOCATION))
     dna=op(g,'dna_decrosslink',dna,'SourcePK/SDS55C30min thenNaCl68C4h',S.DEPROTEINIZATION,reagent='SourceproteinaseK/SDS/NaCl',product='DNAbranchDNA plusRNA/protein/crosslinkreactionproducts untilprecipitation')
     dna=clean(g,'dna_precipitate',dna,'SourceEtOH/NaAc minus20Covernight precipitation and80%EtOHwashes')
@@ -539,8 +558,10 @@ def protocol_graph():
     g.sequence(load, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
+        deposited_reads=(DNA_IMR90_DEPOSIT,),
         limitation='HiSeq X Ten or NovaSeq S6000. The sample-specific balancing library choice, '
-                   'index reads, and original primer and adapter contacts remain unassigned. '
+                   'index reads, and original primer and adapter contacts remain unassigned. IMR90 '
+                   'replicate 1 (GSM5695527, SRR16978250) stores two fixed 150-base mates. '
                    + ALLOCATION,
     ))
     g.declare_reviewed_scope(('cells','crosslink_reagent','crosslink_conditions','crosslink','quench_reagent','quench_conditions','quench','sam','mcvi','footprint_buffer','footprint_first','sam_second','mcvi_second','footprint_second_conditions','footprint','stop_footprint_reagent','stop_footprint_conditions','stop_footprint','split_branches','rna_digestion_buffer','rna_decrosslink_reagent','rna_decrosslink','rna_library_allocation'),'Published main preparativeMethods and published SI text73–104. Literal inspected subset only; internal kit recipes, whole products and source allocation discrepancy remain unresolved.')
@@ -590,10 +611,19 @@ def render_page():
             (sp.read_spec(role, dna.read_lengths[role],
                           'One end of a bisulfite-treated contact fragment', 'include')
              for role in dna.acquired_roles), dna.limitation),
+        info('Use the two mapped positions to infer chromatin contacts. Use the same library’s '
+             'base calls to estimate HCG methylation and GCH accessibility. The analysis excludes '
+             'GCG from these two assignments because either methylation source could contribute.'),
+        panel(graph.materials['dna_sequencing_pool'].state.rows(),
+              caption='INFERRED — selected DNA library. PCR encodes converted-parent sequence '
+                      'and adds indexed ends whose occupied primer and index positions remain open.'),
         '<h3>RNA library</h3>',
         sp.read_spec_table(
             (sp.read_spec(role, None, 'One end of a transcript-derived cDNA fragment', 'include')
              for role in rna.acquired_roles), rna.limitation),
+        panel(graph.materials[rna_id].state.rows(),
+              caption='INFERRED — separate RNA-derived library duplex. The read pair supports '
+                      'transcript abundance estimates. Oligo sequences and exact contacts remain open.'),
         '<h2>Join biotin-filled DNA ends</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'contact_ligation_product',
                                                     stop_steps={'heat_inactivate'})),
@@ -636,6 +666,12 @@ def selftest():
     c('Second footprint phase consumes the first preparation',g.steps['footprint'].inputs[0].material,g.steps['footprint_first'].outputs[0])
     c('Second phase adds fresh SAM without a duplicate first-dose input',tuple(p.material for p in g.steps['footprint'].inputs if p.role is R.STRUCTURAL),('sam_second',))
     c('RNA kit receives the selected10ng stock contribution',g.steps['rna_library'].inputs[0].material,'rna_10ng')
+    rna_id = next(material_id for material_id in g.sequencing
+                  if material_id != 'dna_sequencing_pool')
+    c('Both selected IMR90 deposits store fixed 150-base mates',
+      (g.sequencing['dna_sequencing_pool'].deposited_reads[0].reads,
+       g.sequencing[rna_id].deposited_reads[0].reads, g.sequencing[rna_id].read_lengths),
+      ((('Read 1', 150), ('Read 2', 150)), (('Read 1', 150), ('Read 2', 150)), {}))
     p=Source(sources_root()/'nome-hic__10.1186+s13059-023-02889-x'/'s13059-023-02889-x_supp_13059_2023_2889_MOESM1_ESM.pdf.txt','get_sources --slugs nome-hic__10.1186+s13059-023-02889-x; originalSIp3rendered')
     if have(c,p,label='publishedallocation'):
         t=p.path.read_text();c('literalSIallocationretained','300µL for RNA-seq library preparation, 1200µL for whole-genome bisulfite' in t,True)

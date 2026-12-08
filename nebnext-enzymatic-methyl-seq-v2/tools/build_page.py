@@ -34,15 +34,18 @@ def render() -> str:
               cls="long", caption=M.FINAL_CAPTION),
         AnnotationSlot.INTRO,
         '<h2>How the sample gains its methylation readout</h2>',
-        '<p>This view follows the 0.1–10 ng route. The sample, unmethylated lambda control '
-        'and CpG-methylated pUC19 control share a tube as separate DNA populations. '
-        'Carrier DNA enters after adaptor ligation. '
-        'The indicated adaptor contact is inferred from the dA-tailed end. '
-        'The PCR view labels the manufacturer’s A1 i7 example separately.</p>',
+        '<p>This view follows the 0.1–10 ng sample route. End preparation leaves opposed '
+        '3′ dA overhangs. The shown adaptor contact is inferred from that end. '
+        'Protection modifies 5mC and 5hmC before deamination changes unmodified C to U '
+        'on the original strands. PCR copies that U as T in cytosine orientation and '
+        'adds the sample indexes before bead recovery.</p>',
+        '<p>Unmethylated lambda, CpG-methylated pUC19 and the carrier added after ligation '
+        'are drawn in their own labelled groups. The PCR view labels the manufacturer’s '
+        'A1 i7 example separately.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True, first_view=(
-            ("adapted", "dna"),
+            ("adapted", "fragmented"),
             ("protected", "carrier_added"),
-            ("pcr_product", "protected_cleanup_retained"),
+            ("pcr_cleanup_retained", "protected_cleanup_retained"),
         )),
         '<details><summary>Representative cytosine conversion and index windows</summary>',
         AnnotationSlot.AFTER_WORKFLOW,

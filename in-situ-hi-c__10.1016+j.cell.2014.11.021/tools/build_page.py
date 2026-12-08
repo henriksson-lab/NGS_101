@@ -52,16 +52,16 @@ def library(graph) -> str:
 '''
 
 
-def sequencing(graph) -> str:
+def read_table(graph) -> str:
     plan, = graph.sequencing.values()
     content = {"Read 1": "genomic locus on one side of the contact junction",
                "Read 2": "genomic locus on the other side of the contact junction"}
-    return ('<h2 id="sequencing-readout">Sequencing readout</h2><p>Paired reads begin in the two genomic loci at opposite ends of the selected molecule. Rao et al. report paired-end sequencing on Illumina MiSeq, HiSeq 2000 and HiSeq 2500 (Extended Experimental Procedures I.a.10) without stating read or index cycle counts.</p>' +
-        '<div class="info">The reviewed procedure names an indexed Illumina adapter and Illumina PCR primers. Their exact identities and the sequencing-primer positions remain unassigned for this library.</div>' +
-        sp.read_spec_table([
-            sp.read_spec(role, plan.read_lengths.get(role), content[role], plan.read_uses[role])
-            for role in plan.acquired_roles],
-            "Paired-read content is source-declared; adapter identity, primer sequences and cycle counts are unavailable."))
+    return sp.read_spec_table([
+        sp.read_spec(role, "101 bp for most data", content[role], plan.read_uses[role])
+        for role in plan.acquired_roles],
+        "Extended Experimental Procedures I.a.10 lists the sequencers and II.a.1 "
+        "reports 101-base mates for most data. Native index cycles and "
+        "sequencing-primer positions remain open.")
 
 
 def render() -> str:
@@ -73,21 +73,32 @@ def render() -> str:
         '<p class="research-notes"><a href="01_in-situ-hi-c.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'),
         info('Crosslink chromatin, digest with MboI, fill the cohesive ends with biotin-dATP, and ligate while the nuclei remain intact.'),
-        sequencing(graph),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 sequence opposite ends of a selected contact '
+        'molecule. Most reported data use 101-base mates. The analysis maps each read '
+        'independently, then associates the two loci to count a contact. '
+        'A read can cross the ligation junction if its mate resolves the '
+        'two-locus assignment. The source leaves the indexed adapter identity '
+        'and index acquisition open.</p>',
         panel(duplex_rows(final, label="representative selected library", unpaired=unpaired),
               cls="long", caption="The two genomic arms flank the copied GATCGATC "
                                   "junction. Adapter domains remain unresolved."),
         info(H.LIBRARY_CAVEAT),
         '<h2>From in-nucleus ligation to the sequenced contact</h2>',
-        '<p>After fill-in and ligation, shearing releases shorter contact DNA. '
-        'Streptavidin selects biotin-marked fragments. End repair, dA-tailing '
-        'and indexed adapter ligation prepare them for PCR.</p>',
+        '<p>After fill-in and ligation, sheared contact DNA is size-selected '
+        'for 300–500 bp fragments. Streptavidin then retains biotin-marked '
+        'DNA. End repair, dA-tailing and indexed adapter ligation prepare the '
+        'insert for PCR. The retained library is recovered by two AMPure cleanups.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("contacts", "nuclei"), ("sheared", "purified_dna"),
+            ("contacts", "nuclei"), ("decrosslinked", "contacts"),
+            ("sheared", "purified_dna"), ("size_selection_beads", "sheared"),
             ("selected", "fragments"), ("repaired", "selected"),
             ("tailed", "post_end_repair_wash_retained"),
             ("ligated", "post_da_tail_wash_retained"), ("amplified", "washed_ligated"),
+            ("library", "pcr_supernatant"),
         )),
+        '<details><summary>Read table and acquisition details</summary>',
+        read_table(graph), '</details>',
         '<details><summary>Supporting digests, junctions and library diagrams</summary>',
         digest(), fill_and_ligate(), library(graph), '</details></main>'])
 

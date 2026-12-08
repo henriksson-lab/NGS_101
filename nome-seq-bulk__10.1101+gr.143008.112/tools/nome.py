@@ -14,13 +14,24 @@ from illumina import TRUSEQ_READ1
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, DetailView, Disposition, SequencingPlan, SourceCoverage, SourceItem, Terminal)
 
 PAGE_FILE = 'nome-seq.html'
 SOURCE = ('Kelly et al.2012 DOI10.1101/gr.143008.112; published PMC3514679 '
           'Results JATS63/75 and Methods119–135; selected IMR90 branch')
 REPORTED_READ1_BASES = 76
+IMR90_ARCHIVE_SOURCE = (
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX186031&rettype=full&retmode=xml'
+)
+IMR90_DEPOSITED_READS = tuple(
+    DepositedReadLayout(f'SRR{run}', (('Read 1', length),), IMR90_ARCHIVE_SOURCE)
+    for length, runs in (
+        (95, (567398, *range(567403, 567408))),
+        (105, (*range(567399, 567403), *range(567408, 567411))),
+    )
+    for run in runs
+)
 ZYMO_WORKUP = "Zymo EZ DNA Methylation Kit D5001/D5002 manual v1.2.2, Protocol steps 6–12"
 ZYMO_CHEMISTRY = "Zymo bisulfite chemistry poster, Figure 2"
 LISTER_TAIL_REFERENCE = ('Ecker lab MethylC-seq library preparation v1, citing Lister et al. 2009, '
@@ -365,11 +376,12 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((hiseq.id, 'imr90_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
+                                     deposited_reads=IMR90_DEPOSITED_READS,
                                      limitation=f'The defining Methods report {REPORTED_READ1_BASES} bases '
                                      'for single-end IMR90 sequencing on the HiSeq 2000. '
-                                     'Official RunInfo for the matching GSM1001125 / SRX186031 archive '
-                                     'reports mean deposited lengths of 95 bases for six runs and '
-                                     '105 bases for seven. The original acquisition mask and '
+                                     'SRA read statistics for GSM1001125 / SRX186031 '
+                                     'show a fixed deposited length of 95 bases in six runs and '
+                                     '105 bases in seven. The original acquisition mask and '
                                      'occupied primer remain unresolved.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','footprint_incubation','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
@@ -389,7 +401,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'original_supplement_and_run_mask', 'Publisher supplement and original IMR90 run acquisition',
         'The publisher supplement endpoint remains inaccessible. The defining Methods report '
-        '76-base SE and the matching GEO SRX186031 archive reports longer average spots. '
+        '76-base SE and the matching SRA SRX186031 archive stores longer reads. '
         'The original cycle mask and occupied sequencing primer remain open.'))
     return g
 
@@ -410,9 +422,15 @@ def render_page():
              'include off-target marking. The diagram uses representative context classes.'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(
-            (sp.read_spec('Read 1', None,
-                          'Bisulfite-treated genomic insert for conversion and genotype calls',
+            (sp.read_spec('Read 1', f'{REPORTED_READ1_BASES} reported',
+                          'Bisulfite-treated genomic insert. The C/T strand supports '
+                          'accessibility and methylation calls, and the G strand supports '
+                          'genotype checks.',
                           plan.read_uses['Read 1']),), plan.limitation),
+        panel(graph.materials['selected_library'].state.rows(),
+              caption='INFERRED — selected library before clustering. The two example duplexes '
+                      'show alternative copied outcomes of the ambiguous GCG context. '
+                      'Exact adapter ends and sequencing primer placement remain open.'),
         info('IMR90 reads undergo MAQ bisulfite alignment to hg18, mapping-quality filtering and '
              'duplicate-start exclusion. The C/T strand supplies conversion states. The genotype '
              'G strand supplies variant checks.'),
@@ -461,7 +479,12 @@ def selftest():
         else:
             rejected=False
         c('selected-call boundary rejects '+label,rejected,True)
-    c('unreviewed originals prevent finished publication',protocol_graph().publishable,False)
+    graph = protocol_graph()
+    plan = graph.sequencing['imr90_acquisition_library']
+    c('Archive lengths remain separate from the reported IMR90 sequencing schedule',
+      (plan.read_lengths, sorted(item.reads[0][1] for item in plan.deposited_reads)),
+      ({}, [95] * 6 + [105] * 7))
+    c('unreviewed originals prevent finished publication',graph.publishable,False)
     c.report()
 
 

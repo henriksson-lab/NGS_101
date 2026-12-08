@@ -8733,3 +8733,20 @@ indexing. Keep pool and redistribution steps that define each barcode's
 provenance. Where the source distinguishes biological mates, dark
 intervals and PCR indexes, keep those roles visible and put the detailed
 cycle table in a labelled disclosure.
+
+### Checkpoint 14960 trace barcode and conversion products through recovery
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14960.tsv)
+records eight public presentation updates and two repairs to disabled
+schematics. Place table-level cycle detail behind a named disclosure while
+keeping each mate and index purpose visible. In split-pool libraries, keep
+barcode provenance and cDNA capture on the retained route. The matched
+SPLiT-seq archive reports 66- and 94-base deposited mates. Instrument cycles
+and index acquisition remain open.
+
+In methylation workflows, distinguish the converted physical original
+from its sequenced copy. Show controls and carrier DNA in independent
+molecular groups and keep the sample's selective recoveries visible.
+For contact workflows, explain how the paired reads and the relevant
+barcode identify a genomic contact or candidate complex, and retain
+source-specific size selection and cleanup in the first view.
