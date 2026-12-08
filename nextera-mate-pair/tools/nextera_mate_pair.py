@@ -35,19 +35,30 @@ TRUSEQ_STEM = ThreePrimeOverhangAdapter(
 INDEX_FEATURE = feature("sample_index_i7", "sample_index", "unknown")
 
 
-def junction_insert(left: str = "left distant end", right: str = "right distant end",
-                    *, duplicate: bool = True) -> list:
-    """A recovered shearing fragment spanning the original circle-closing bond."""
-    junction = ([seg("junction ME reverse complement", nx.ME_RC, "me"),
-                 seg("junction ME", nx.ME, "me")]
-                if duplicate else [seg("single junction ME", nx.ME_RC, "me")])
-    return [seg(left, "L" * 28, placeholder=True), *junction,
-            seg(right, "R" * 28, placeholder=True)]
+def long_molecule() -> Construct:
+    """Use one strand orientation consistently from tagging through closure."""
+    return Construct([
+        seg("junction ME", nx.ME, "me"),
+        seg("original left genomic end", "LLL...LLL", placeholder=True),
+        seg("intervening genomic DNA", "XXX...XXX", placeholder=True),
+        seg("original right genomic end", "RRR...RRR", placeholder=True),
+        seg("junction ME reverse complement", nx.ME_RC, "me"),
+    ], name="Long tagged genomic fragment")
 
 
-def recovered_truseq_library() -> tuple[Construct, tuple]:
+def junction_insert(closed: Construct | None = None) -> Construct:
+    """Take the terminal genomic intervals and tags across the circle closure."""
+    if closed is None:
+        closed = long_molecule()
+    right = list(closed.slice("original right genomic end", "junction ME reverse complement"))
+    left = list(closed.slice("junction ME", "original left genomic end"))
+    return Construct([*right, *left], name="Junction-spanning shear product")
+
+
+def recovered_truseq_library(insert: Construct | None = None) -> tuple[Construct, tuple]:
     """Single-index TruSeq library around a selected mate-pair junction."""
-    insert = junction_insert()
+    if insert is None:
+        insert = junction_insert()
     lib = Construct([
         # Single-index adapter: P5 and the Read 1 arm are one oligo, so their shared
         # ACAC occurs once (canonical universal adapter, illumina.TRUSEQ_P5_FULL).
@@ -65,35 +76,30 @@ def recovered_truseq_library() -> tuple[Construct, tuple]:
     return lib, primers
 
 
-def circularization_rows() -> list[Row]:
+def circularization_rows(long: Construct) -> list[Row]:
     """Long tagged molecule closed at the future mate-pair junction."""
-    long = Construct([
-        seg("left tag", nx.ME_RC, "me"),
-        seg("long genomic fragment", "G" * 48, placeholder=True),
-        seg("right tag", nx.ME, "me"),
-    ], name="long tagmented genomic molecule")
-    return circle_rows(long, "blunt intramolecular ligation")
+    return circle_rows(long, "One strand of the duplex closed by blunt ligation")
 
 
 def tagmentation_scene() -> Scene:
     """Long fragment with both transferred junctions anchored to named segments."""
-    parts = [seg("left ME tag", nx.ME_RC, "me"),
-             seg("long genomic fragment", "G" * 48, placeholder=True),
-             seg("right ME tag", nx.ME, "me")]
-    sc = Scene.duplex(parts, label="long tagmented molecule")
-    sc.junction("top", "left ME tag", "long genomic fragment", "Tn5 transfer")
-    sc.junction("top", "long genomic fragment", "right ME tag", "Tn5 transfer")
+    parts = long_molecule()
+    sc = Scene()
+    sc.strand("top", parts.segments, label="one strand of the tagmented fragment")
+    sc.note("top", "Tag boundaries are schematic before gap filling.")
+    sc.junction("top", parts.segments[0].name, parts.segments[1].name, "Tn5 transfer")
+    sc.junction("top", parts.segments[-2].name, parts.segments[-1].name, "Tn5 transfer")
     sc.labels("top")
     return sc
 
 
-def recovery_scene() -> Scene:
+def recovery_scene(con: Construct) -> Scene:
     """The short, junction-spanning product retained by streptavidin capture."""
-    con = Construct(junction_insert(), name="junction-spanning shear product")
-    sc = Scene.duplex(list(con), label="captured shear product")
+    sc = Scene.duplex(list(con), label="junction-spanning shear product")
     sc.junction("top", "junction ME reverse complement", "junction ME",
                 "circle-closing junction")
-    sc.mark("top", "junction ME reverse complement", "biotin / streptavidin capture")
+    sc.mark("top", "junction ME reverse complement", "biotin-bearing junction region",
+            through="junction ME")
     sc.labels("top")
     return sc
 
@@ -106,13 +112,6 @@ SOURCE = ('Commercial defining source: Illumina, <a href="https://support.illumi
           '<i>Nextera Mate Pair Library Prep Reference Guide</i>, document 15035209 v02</a>; '
           '<a href="https://support.illumina.com/content/dam/illumina-marketing/documents/'
           'products/technotes/technote_nextera_matepair_data_processing.pdf">junction-sequence technical note</a>.')
-SUMMARY = ("The view starts with circles formed by blunt-ligating the distant ends of "
-           "previously Tn5-tagged, gap-filled fragments. Shearing and streptavidin capture "
-           "recover fragments spanning that junction. Their genomic mates map outward.")
-CAVEAT = ("The drawn duplicated junction is the common product. The vendor also documents single-junction "
-          "products. The guide establishes blunt-to-dA geometry and leaves the 5′ chemical states unassigned here.")
-
-FINAL_LIBRARY, SEQ_PRIMERS = recovered_truseq_library()
 FINAL_CAPTION = ("Single-index TruSeq library containing a selected duplicated mate-pair junction. "
                  "The two genomic pieces flanking it were distant ends of one long input fragment.")
 SEQUENCING_INTRO = ("The final library supports TruSeq Read 1, a six-base physical i7 index "
@@ -148,24 +147,6 @@ def adapter_ligation_scene(captured_insert: Construct | None = None) -> Scene:
     return sc
 
 
-def sections():
-    return [
-        ("Tagment long genomic DNA", [*tagmentation_scene().rows(),
-            Row(chunks=[("strand displacement repairs the short single-stranded Tn5 gaps", None, False)]),
-        ], "Mate Pair Tagment Enzyme fragments long DNA and tags both ends with a biotinylated junction adapter; ** marks the transferred tag boundaries."),
-        ("Circularize long fragments", circularization_rows(),
-         "Blunt intramolecular ligation closes the two distant ends; exonuclease removes molecules that remain linear."),
-        ("Shear and recover the old circle junction", recovery_scene().rows(),
-         "Covaris shearing yields short pieces. Streptavidin beads retain the biotin-marked junction-spanning subset."),
-        ("End-repair and add one 3-prime dA to each end",
-         dA_tailed_scene(dA_tail_only(Construct(junction_insert()),
-                                      top_five_prime_phosphate=None, bottom_five_prime_phosphate=None)).rows(),
-         "The captured junction fragment is shown after dA-tailing and before the index adapter is added."),
-        ("Ligate TruSeq index adapter", adapter_ligation_scene().rows(),
-         "The final library uses the TruSeq DNA LT single-index workflow, not Nextera sequencing primers."),
-    ]
-
-
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
     dna=graph.input("genomic_dna","long genomic DNA",MaterialKind.MOLECULAR,primary=True)
@@ -173,20 +154,22 @@ def protocol_graph():
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","mate-pair Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagged","long Tn5-tagged genomic fragments",
-                         MaterialKind.MOLECULAR,state=tuple(tagmentation_scene().rows()))
+                         MaterialKind.MOLECULAR,state=tagmentation_scene())
     graph.react("tagment","Tagment long genomic DNA (55 °C, 30 min; Zymo column purification)",StepKind.TAGMENTATION,
                 ((dna,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,))
     fill_polymerase=graph.input("fill_polymerase","Strand Displacement Enzyme Mix with dNTPs (20 °C, 30 min)",
                                 MaterialKind.CATALYST)
-    filled=graph.product("filled","gap-filled long tagged fragments",MaterialKind.MOLECULAR)
+    repaired_long = Construct(tagged.state.strands["top"].segs, name="Gap-filled long tagged fragment")
+    filled=graph.product("filled","gap-filled long tagged fragments",MaterialKind.MOLECULAR,
+                         state=Scene.duplex(repaired_long.segments), chemical_state=repaired_long)
     graph.react("gap_fill","Repair the short single-stranded Tn5 gaps",StepKind.EXTENSION,
                 ((tagged,InputRole.TEMPLATE),(fill_polymerase,InputRole.CATALYST)),
                 (filled,))
     long_beads=graph.input("long_beads","AMPure XP beads, about 0.4x (gel-free 40 µl to 100 µl diluted reaction)",
                            MaterialKind.SELECTION)
     long_fragments=graph.product("long_fragments","purified long gap-filled tagged fragments",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR,state=filled.state, chemical_state=filled.chemical_state)
     short_waste=graph.product("short_waste","short tagmentation fragments (< 1500 bp) and reaction mix",
                               MaterialKind.WASTE)
     graph.react("remove_short","Remove short fragments with AMPure XP",StepKind.SELECTION,
@@ -196,7 +179,8 @@ def protocol_graph():
     circle_ligase=graph.input("circle_ligase","Circularization Ligase, up to 600 ng DNA in 300 µl, 30 °C overnight",
                               MaterialKind.CATALYST)
     circles=graph.product("circles","circularized long mate-pair molecules",
-                          MaterialKind.MOLECULAR,state=tuple(circularization_rows()))
+                          MaterialKind.MOLECULAR,state=tuple(circularization_rows(long_fragments.chemical_state)),
+                          chemical_state=long_fragments.chemical_state)
     residual_linear=graph.product("residual_linear","uncircularized long molecules",
                                   MaterialKind.MOLECULAR)
     graph.react("circularize","Close the distant tagged ends by blunt ligation",
@@ -209,7 +193,7 @@ def protocol_graph():
     linear_waste=graph.product("linear_waste","Digestion products and possibly other linear DNA",
                                MaterialKind.MOLECULAR)
     surviving=graph.product("surviving_circles","Surviving circular DNA in the same reaction",
-                             MaterialKind.MOLECULAR,state=circles.state)
+                             MaterialKind.MOLECULAR,state=circles.state, chemical_state=circles.chemical_state)
     graph.react("remove_linear","Treat the circularization mixture with exonuclease (37 °C, then 70 °C)",
                 StepKind.DIGESTION,
                 ((circles,InputRole.TEMPLATE),(residual_linear,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),
@@ -217,35 +201,36 @@ def protocol_graph():
     stop_source="Illumina Nextera Mate Pair 15035209 v02, Remove Linear DNA and Shear Circularized DNA, pp. 23–24"
     stop_buffer=graph.input("linear_removal_stop_buffer","Stop Ligation Buffer",MaterialKind.CONDITION)
     stopped=graph.product("linear_removal_stopped","Whole mixture after adding Stop Ligation Buffer",
-                          MaterialKind.MOLECULAR,state=surviving.state)
+                          MaterialKind.MOLECULAR,state=surviving.state, chemical_state=surviving.chemical_state)
     graph.react("stop_linear_removal","Add the stop buffer before transferring the complete sample",
                 StepKind.QUENCHING,((surviving,InputRole.TEMPLATE),(linear_waste,InputRole.TEMPLATE),
                                      (stop_buffer,InputRole.CONDITION)),(stopped,),changes_molecule=False,
                 source=stop_source)
     graph.declare_reviewed_scope((stop_buffer.id,"stop_linear_removal"),stop_source)
     shear=graph.input("shear_condition","Covaris S2/S220, 40 s at 6 °C (~300–1000 bp, 3′/5′ overhangs)",MaterialKind.CONDITION)
+    insert = junction_insert(stopped.chemical_state)
     sheared=graph.product("sheared","sheared circle fragments, junction-spanning and non-junction",
-                          MaterialKind.MOLECULAR,state=recovery_scene())
-    graph.react("shear","Shear circular molecules into short fragments",StepKind.FRAGMENTATION,
+                          MaterialKind.MOLECULAR,state=recovery_scene(insert), chemical_state=insert)
+    graph.react("shear","Shearing makes a short fragment across the old closure",StepKind.FRAGMENTATION,
                 ((stopped,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(sheared,))
     streptavidin=graph.input("streptavidin","Dynabeads M-280 Streptavidin (20 °C, 15 min; 4 Bead Wash Buffer and 2 RSB washes)",
                             MaterialKind.SELECTION)
     captured=graph.product("captured","captured biotin-marked junction fragments",
-                           MaterialKind.MOLECULAR,state=recovery_scene())
+                           MaterialKind.MOLECULAR,state=sheared.state, chemical_state=sheared.chemical_state)
     uncaptured=graph.product("uncaptured","non-junction shear fragments lacking the biotinylated adapter",
                              MaterialKind.WASTE)
-    graph.react("capture","Capture the old circle-junction fragments",
+    graph.react("capture","Streptavidin retains fragments carrying the biotin-tagged junction",
                 StepKind.AFFINITY_CAPTURE,
                 ((sheared,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,uncaptured))
     graph.discard(uncaptured,"supernatant and washes are discarded; the technote notes that incomplete enrichment can carry some over")
     endrepair=graph.input("endrepair","End Repair Mix, on bead (30 °C, 30 min)",MaterialKind.CATALYST)
-    insert = Construct(captured.state.strands["top"].segs, name="captured junction insert")
+    insert = captured.chemical_state
     repaired=graph.product("repaired","end-repaired captured junction fragments",
                            MaterialKind.MOLECULAR,
                            state=blunt_duplex_scene(insert, label="Bead-associated blunt junction fragment"),
                            chemical_state=insert)
-    graph.react("end_repair","Repair captured fragment ends",StepKind.END_REPAIR,
+    graph.react("end_repair","End repair makes the captured fragment blunt",StepKind.END_REPAIR,
                 ((captured,InputRole.TEMPLATE),(endrepair,InputRole.CATALYST)),(repaired,),
                 reason="The guide describes blunt fragments before A-tailing. The 5′ terminal groups are unassigned here.")
     tailing=graph.input("tailing_polymerase","A-Tailing Mix, on bead (37 °C, 30 min)",MaterialKind.CATALYST)
@@ -253,7 +238,7 @@ def protocol_graph():
                                 bottom_five_prime_phosphate=None)
     tailed=graph.product("tailed","3-prime-dA-tailed junction fragments",
                          MaterialKind.MOLECULAR, state=dA_tailed_scene(tailed_duplex))
-    graph.react("da_tail","Add one 3-prime dA to each end",StepKind.TAILING,
+    graph.react("da_tail","A single 3′ dA projects from each end",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,))
     adapter=graph.input("truseq_adapter","TruSeq DNA Adapter Index (one of 12)",
                         MaterialKind.ADAPTER, chemical_state=TRUSEQ_STEM,
@@ -266,7 +251,7 @@ def protocol_graph():
     adapter_geometry=AdapterLigationGeometry.known(
         "cohesive", tailed.state, adapter.chemical_state.scene(),
         statement="Mate Pair v02 names the TruSeq DNA LT adapter; Illumina Adapter Sequences v22 gives the single-index strands and the complementary 3′ T tip.")
-    graph.react("ligate_adapter","Ligate the TruSeq index adapter",StepKind.LIGATION,
+    graph.react("ligate_adapter","The TruSeq adapters join the dA-tailed fragment",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(adapted,),geometry=adapter_geometry)
     pcr_source = "Illumina Mate Pair 15035209 v02, Amplify Libraries and Clean Up Libraries, pp. 32–34"
@@ -279,15 +264,18 @@ def protocol_graph():
                 changes_molecule=False,source=pcr_source)
     pcr_polymerase=graph.input("pcr_polymerase","Enhanced PCR Mix, on bead; 10 or 15 cycles (98/60/72 °C)",
                                MaterialKind.CATALYST)
+    adapted_strand = Construct(adapted.state.strands["top"].segs)
+    copied_insert = adapted_strand.slice(insert.segments[0].name, insert.segments[-1].name)
+    final_library, primers = recovered_truseq_library(copied_insert)
     pcr_tube=graph.product("pcr_tube","amplified mate-pair library and capture beads in the PCR tube",
-                          MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    graph.react("library_pcr","Amplify the captured mate-pair library",StepKind.PCR,
+                          MaterialKind.MOLECULAR,state=final_library)
+    graph.react("library_pcr","PCR copies the adapter-flanked junction",StepKind.PCR,
                 ((adapted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
                 (pcr_tube,),source=pcr_source,geometry=PCRGeometry.unavailable(
                     adapted.state,reason="The vendor specifies PCR Primer Cocktail. The two forked strands identify the actual pre-PCR substrate; the exact cocktail strands remain unassigned."))
     amplified=graph.product("amplified","amplified mate-pair library in transferred PCR supernatant",
-                           MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+                           MaterialKind.LIBRARY,state=pcr_tube.state)
     retained=graph.product("pcr_bead_remainder","capture beads and untransferred PCR mixture",
                            MaterialKind.MOLECULAR)
     graph.react("transfer_pcr_supernatant","Magnetically separate the capture beads and transfer PCR supernatant",
@@ -296,7 +284,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,
                                  "This fraction stays in the PCR tube. Its molecular recovery is unassigned."))
     cleanup_beads=graph.input("cleanup_beads","AMPure XP beads on the 45 µl PCR supernatant",MaterialKind.SELECTION)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    library=graph.product("library",amplified.state.name,MaterialKind.LIBRARY,state=amplified.state)
     short_library=graph.product("short_library","short library fragments (< 300 bp) and PCR reagents",MaterialKind.WASTE)
     graph.react("clean_up","Clean up libraries with AMPure XP",StepKind.CLEANUP,
                 ((amplified,InputRole.TEMPLATE),(cleanup_beads,InputRole.SELECTION)),
@@ -337,8 +325,8 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_validation", analyzer.id, "measure_library",
                                   diluent.id, "normalize_library", normalized.id), normalization_source)
     graph.sequence(normalized, SequencingPlan(
-        library=FINAL_LIBRARY,
-        primers=tuple(SEQ_PRIMERS),
+        library=normalized.state,
+        primers=primers,
         acquisition="unspecified",
         limitation="The kit guide supports a single-index Illumina workflow. The technical note "
                    "illustrates paired-end processing. This preparation defines no executed cycle recipe.",

@@ -80,15 +80,16 @@ experiment or is a table error is not stated.
 🟢 HiSeq 4000 or NovaSeq 6000, paired-end 150, with the custom Read 1 primer. 🟡 Raw
 Read 1 enters barcode B (cycles 1–8), linker 2, barcode A (cycles 39–46), the two mosaic
 ends and the Tn5ME-A extension, and only then reaches genomic DNA (the page computes
-the cycle from the construct). The i7 index is read from the S7 side and Read 2 enters
-genomic DNA from the Tn5ME-B end. 🟢 The Methods convert raw Read 1 by filtering on the
+the cycle from the construct). The graph places the physical i7 index on the S7 side
+and Read 2 enters genomic DNA from the Tn5ME-B end. 🟢 The Methods convert raw Read 1 by filtering on the
 two linkers and moving the genomic part to a new Read 1 and barcodes to a new Read 2.
 
 ## Open questions
 
 - Whether the 2024 Farzad Table 1 Tn5ME-A reflects a different experiment.
-- Ad2 index used per sample and acquired index-read length (8-nt i7 assumed from the Ad2
-  names; the run's index cycles are not printed).
+- Ad2 index used per sample and acquired index-read length. Supplementary Table 3
+  establishes the eight-base physical index region. The executed index-read mask
+  remains unassigned.
 - The tagmented intermediate is drawn as a filled duplex; the single-stranded Tn5ME-A
   extension and the 9-nt Tn5 gaps before the 72 °C fill are described, not drawn.
 

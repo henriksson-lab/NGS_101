@@ -107,6 +107,22 @@
         "Exact ordered PCR Primer Cocktail strands, historical lot details, and selected Set A index."
       ],
       "verification": "Vendor suite, graph/page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "14240",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native genomic kit topology and gel-free sequencing readout.",
+      "documents": 3,
+      "locations": "Illumina Mate Pair 15035209 v02 circularization, shearing, sequencing and index guidance; Illumina data-processing technote Figure 2 and Table 1; Illumina Adapter Sequences 1000000002694 v22 pp. 80–81.",
+      "findings": "Derive the captured interval from the order of the already closed tagged fragment. Preserve both distant genomic ends and the published ME reverse-complement followed by ME through adapted and copied library states. Put the sequenced paired-end interpretation and six-base physical i7 beside the final duplex.",
+      "deferred": [
+        "Exact PCR Primer Cocktail strands",
+        "Selected Set A index and executed run cycles",
+        "Exact biotin attachment position and full transposome adapter architecture"
+      ],
+      "oligo_scraper": "Ran on the native source bundle. Verified the vendor original Table 1 and the named TruSeq vendor reference. No raw read data analyzed.",
+      "verification": "Five native checks including the source junction, closure continuity and both mate starts. Zero scoped chemistry contradictions. Graph and pairing verification."
     }
   ],
   "checkpoint_6260": {

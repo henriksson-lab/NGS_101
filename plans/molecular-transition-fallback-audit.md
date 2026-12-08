@@ -8071,3 +8071,19 @@ disclosures when the source reports a different native read layout.
 The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14220.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14240 preserve the closure through a topology-changing preparation
+
+Derive the captured interval from the same closed construct that supplies
+the shearing substrate. The Nextera Mate Pair model now carries the
+published reverse-complement ME followed by ME across the circle closure
+into the recovered fragment and the TruSeq library. The depicted original
+right and left genomic ends explain the outward alignment of the reads.
+The actual kit run cycles and selected Set A member remain open.
+
+Apply the same distinction between physical library and analysis to
+barcode trimming, nanopore concatemers and RNA modification readouts.
+Keep alternate insert classes and later protocol revisions separately
+labelled. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14240.tsv)
+records the ten pages and their remaining evidence limits.

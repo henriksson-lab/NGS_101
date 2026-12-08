@@ -413,34 +413,70 @@ def protocol_graph():
     return g.require_publishable()
 
 
+def retained_route(graph):
+    start = graph.materials["rna"]
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, note in (
+        ("abasic_mixture", "Create an abasic site at susceptible U",
+         "The selected yeast 18S U98 event illustrates the chemical change. Ψ is relatively protected."),
+        ("cleavage_mixture", "Cleave at the abasic site",
+         "Backbone scission leaves the upstream 3′ phosphate and downstream 5′ phosphate."),
+        ("repaired_fragments", "Remove the 3′ phosphate",
+         "ATP-free T4 PNK retains the 5′ phosphate from scission and provides a 3′ hydroxyl."),
+        ("kit_3prime_ligated", "Add the RNA 3′ adapter",
+         "The named kit family supports ligation to the repaired 3′ hydroxyl."),
+        ("kit_doubly_adapted", "Add the RNA 5′ adapter",
+         "The conditional kit workflow binds the RT primer to the 3′ adapter before this step."),
+        ("kit_first_strand", "Copy the adapted RNA",
+         "The copied fragment preserves the end later counted in the alignments."),
+        ("library", "Amplify the cDNA library",
+         "The exact historical adapter arms and index acquisition remain open."),
+    ):
+        material = graph.materials[endpoint]
+        workflow.react(title, material.state.rows(), name=material.label, note=note)
+    return workflow_panel(workflow, cls="long")
+
+
 def render_page():
     import seqprimers as sp
-    from chemdraw import protocol_graph_panels
-    from page import head, info
-    from protocol_views import assemble_page
+    from chemdraw import panel
+    from page import head
+    from protocol_views import WorkflowSection, assemble_page
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["loaded_at_run_concentration"]
+    library = graph.materials["loaded_at_run_concentration"].state
     return assemble_page(graph, (
         head("HydraPsiSeq — pseudouridine protection from cleavage"),
         '<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
-        '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',
-        info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and Supplementary Figure S1</a>'),
-        '<h2>Sequencing readout</h2>',
+        '<p>Map pseudouridine protection from cleavage in native RNA. '
+        '<a href="https://doi.org/10.1093/nar/gkaa769">Marchand et al. (2020)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The mapped 5′ end of a read reports an adjacent RNA cleavage event. In the illustrated '
+        'yeast 18S example, cleavage at U98 produces a downstream fragment starting at the next '
+        'base. Relative protection contributes to the Ψ score. RNA structure and other '
+        'modifications can also affect cleavage.</p>',
         sp.read_spec_table(
             [sp.read_spec("Read 1", plan.read_lengths["Read 1"],
                           "The mapped 5′ end reports a downstream RNA cleavage endpoint", "include")],
             "Published HiSeq 1000 single-read run. The index mask and occupied sequencing site remain open."),
-        '<h2>From the recovered RNA to a sequencing library</h2>',
-        info("Earlier hydrazine treatment makes abasic sites at susceptible uridines. "
-             "The illustrated yeast 18S U98 event is inferred from Figure 1C/D. "
-             "After scission and end repair, the recovered RNA enters the small-RNA library kit. "
-             "Historical kit references guide the inferred reaction order. The exact study kit edition and oligos remain unassigned."),
-        protocol_graph_panels(graph, first_view=(("library", "hydrazine_pellet"),)),
-        '<details><summary>Reaction conditions and the selected local cleavage event</summary>',
-        workflow_panel(walkthrough(graph)), AnnotationSlot.AFTER_WORKFLOW,
-        '</details>', '</div>',
-    ))
+        panel(library.rows(), cls="long",
+              caption="Regional multiplexed DNA library carrying the copied RNA fragment. "
+                      "Exact historical library arms remain open."),
+        AnnotationSlot.SEQUENCING,
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph),
+        '<details><summary>Full RNA preparation, library workup and material outcomes</summary>',
+        WorkflowSection("Complete molecular preparation"),
+        '</details>',
+        '<details><summary>Selected yeast 18S cleavage event and conditional kit contacts</summary>',
+        workflow_panel(walkthrough(graph)),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p></div>',
+    ), collapse_detail_views=True)
 
 
 def selftest():

@@ -61,6 +61,16 @@ the fragment spans the junction, the genomic pieces on either side were the dist
 original long molecule and align in outward-facing RF orientation. A sufficiently long read may
 cross the internal junction; that sequence is trimmed during analysis.
 
+The orientation shown starts the tagged long strand with the ME sequence
+and ends it with the reverse complement. Following the depicted circle
+from the original right genomic end across the closure puts ME reverse
+complement first and ME second, exactly as printed in the technote's
+duplicated junction. The sheared, captured and copied molecule retains
+both source genomic ends in this order. Read 1 starts in the right end
+of the original long molecule and Read 2 in its left end in this view.
+Figure 2 distinguishes junction-spanning pairs from single-sided and
+non-junction cases.
+
 ## 5. Open questions
 
 - Biotin position within the junction adapter and the full transposome adapter structure.

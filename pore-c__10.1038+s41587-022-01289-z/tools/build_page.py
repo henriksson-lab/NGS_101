@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import pore_c as P
 import seqprimers as sp
-from chemdraw import protocol_graph_panels
+from chemdraw import panel, protocol_graph_panels
 from page import head, info
 from protocol_views import sequencing_limitation
 
@@ -25,20 +25,34 @@ def render() -> str:
         for role in plan.acquired_roles
     )
     return "\n".join([
-        head("Pore-C library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+        head("Pore-C library chemistry"), '<main class="wrap" data-protocol-complete="true">',
         '<h1>Pore-C — intact multiway proximity concatemers</h1>',
         info('<a href="https://doi.org/10.1038/s41587-022-01289-z">Deshpande et al., Nature Biotechnology (2022)</a>.'),
-        '<h2>Sequencing readout</h2>',
+        '<p><a href="01_pore-c.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>A motor-bearing adapter feeds the intact concatemer into the pore without '
         'a sequencing primer. One read can span several restriction fragments. '
         'Their alignments are split computationally while retaining the read identity.</p>',
         sp.read_spec_table(reads, "Read length and the number of captured fragments depend on the molecule."),
+        panel(graph.materials["library"].state.rows(), cls="long",
+              caption="Representative NlaIII concatemer with two internal ligation "
+                      "junctions and inferred LSK109-compatible ends. Native AMX "
+                      "orientation and occupancy remain unassigned."),
         sequencing_limitation(plan),
         info('Kit scope differs across sources. The ONT Pore-C info sheet prints '
              'RPC_S1015_v1_revL_12Nov2019 but recommends SQK-LSK114. The article names '
              'SQK-LSK109, which supplies the reference for the inferred dA/dT adapter contact.'),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, annotations=True, collapse_precursors=True),
+        '<h2>From crosslinked chromatin to one nanopore concatemer</h2>',
+        '<p>NlaIII digestion and proximity ligation join several genomic '
+        'fragments. Recovery retains concatemers longer than 1.5 kb for '
+        'end preparation and motor-adapter ligation.</p>',
+        protocol_graph_panels(graph, annotations=True, collapse_precursors=True, first_view=(
+            ("crosslinked_concatemer", "chromatin"),
+            ("released_concatemer", "crosslinked_concatemer"),
+            ("selected_concatemer", "precipitated_concatemer"),
+            ("a_tailed_concatemer", "selected_concatemer"),
+            ("amx_ligated", "cleaned_tailed_concatemer"),
+        )),
         '<details><summary>Source scope and research notes</summary>',
         '<p>The paper and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE149117">GSE149117</a> '
         'report SPRI size selection for fragments greater than 1.5 kb. The extraction steps also '
@@ -47,9 +61,8 @@ def render() -> str:
         'AMX ligation and recovery. Sample-specific adapter orientation, lot and occupancy remain open. '
         'The MYC cut-end example uses the '
         '<a href="' + P.MYC_REFERENCE_URL + '">GRCh38 reference</a> for the region in Fig. 3c.</p>',
-        '<p><a href="01_pore-c.html">Research notes</a></p>',
         '</details>',
-        '</div>',
+        '</main>',
     ])
 
 

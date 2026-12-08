@@ -154,7 +154,7 @@ def library():
 
 
 FINAL_LIBRARY, SEQ_PRIMERS = library()
-READ_LENGTHS = {"Read 1": 150, "Index 1 (i7)": 8, "Read 2": 150}
+READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
 SHOW_READ_CONTENT = True
 def _read1_start(name: str) -> int:
     """Raw Read 1 cycle of a segment on the retained reference."""
@@ -392,9 +392,13 @@ def protocol_graph() -> ProtocolGraph:
     g.declare_reviewed_scope(("bioanalyzer_chip", "final_qc_allocation", "final_qc_measurement", "sequencing_library"), qc_source)
     g.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)",),
+        read_lengths=READ_LENGTHS,
         read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
-                   "Read 2": "include"}))
+                   "Read 2": "include"},
+        limitation="Supplementary Table 3 gives an eight-base Ad2 sample-index region. "
+                   "The Methods specify paired 150-base reads and a custom Read 1 primer. "
+                   "The acquired index-read mask and the Ad2 member used per sample remain open."))
     g.annotate(SourceDiscrepancy(
         "transposome", "Tn5ME-A loading oligo",
         (SourceClaim("Deng et al. 2022 Methods, 'Preparation of the transposome'",
