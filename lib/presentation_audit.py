@@ -4,9 +4,11 @@ Counts native diagram semantics rather than '<svg' strings or words in source
 code. Closed details are separate from the initially visible page. No browser,
 protocol imports, source downloads or chemistry execution are needed.
 """
+from collections import Counter
 from html.parser import HTMLParser
 import json
 import re
+from urllib.parse import unquote
 
 from model_completeness import level, SIGNALS
 
@@ -41,6 +43,9 @@ class Presentation(HTMLParser):
         self.visible_supplementary_headings = []
         self.readout_heading = ''
         self.diagrams_before_readout = None
+        self.ids = Counter()
+        self.readout_targets = set()
+        self.readout_links = []
 
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs);classes=set(attrs.get('class','').split())
@@ -93,6 +98,18 @@ class Presentation(HTMLParser):
                 f['fold_bases']=group
         if tag=='script' and 'data-model-completeness' in attrs:f['report']=True
         if tag=='pre' and not hidden:self.legacy_panels+=1
+        identifier = attrs.get('id')
+        if identifier:
+            self.ids[identifier] += 1
+        if not hidden and svg is None:
+            f['id'] = identifier
+            if tag == 'section':
+                label = ' '.join((attrs.get('aria-label') or '').casefold().split())
+                f['readout_section'] = bool(READOUT_HEADING.match(label))
+            if tag == 'a' and (href := attrs.get('href', '') or '').startswith('#'):
+                if not any(d['workflow'] and not d['hidden'] and
+                           any(g['label'] for g in d['groups']) for d in self.diagrams):
+                    self.readout_links.append(unquote(href[1:]))
         if not hidden:
             self.visible_outcomes += 'data-graph-disposition' in attrs
             self.visible_reaction_notes += 'reaction-notes' in classes
@@ -116,8 +133,10 @@ class Presentation(HTMLParser):
         if not tooltip and not hidden_in_visible_svg:
             row=next((f['row']for f in reversed(self.stack)if 'row'in f),None)
             if row is not None:row['text'].append(data)
+            visible = self.stack and not self.stack[-1]['hidden']
             for frame in self.stack:
-                if any(k in frame for k in ('reaction','bases','fold_bases','routed_base','report')) or frame.get('heading'):
+                if (any(k in frame for k in ('reaction','bases','fold_bases','routed_base','report'))
+                        or (visible and frame.get('heading'))):
                     frame['text'].append(data)
         if (self.stack and not any(f['hidden'] or f['tag'] in NONPROSE for f in self.stack)):
             self.words.extend(re.findall(r"[A-Za-z][A-Za-z’'-]*",data))
@@ -166,7 +185,16 @@ class Presentation(HTMLParser):
                 heading = ' '.join(text.casefold().split())
                 if heading in SUPPLEMENTARY_HEADINGS:
                     self.visible_supplementary_headings.append(text)
-                if not self.readout_heading and READOUT_HEADING.match(heading):
+                is_readout = READOUT_HEADING.match(heading)
+                section = next((parent for parent in reversed(self.stack)
+                                if parent['tag'] == 'section'), None)
+                if section is not None and not section.get('has_heading'):
+                    section['has_heading'] = True
+                    if section.get('id') and (is_readout or section.get('readout_section')):
+                        self.readout_targets.add(section['id'])
+                if is_readout and frame.get('id'):
+                    self.readout_targets.add(frame['id'])
+                if not self.readout_heading and is_readout:
                     self.readout_heading = text
                     self.diagrams_before_readout = len(self.diagrams)
             if 'report' in frame:
@@ -182,8 +210,11 @@ class Presentation(HTMLParser):
                 if diagram['workflow'] and not diagram['hidden']
                 for group in diagram['groups'] if group['label']
             })
+        readout_link = next(('#' + target for target in self.readout_links
+                             if target in self.readout_targets and self.ids[target] == 1), '')
         result={'visible_words':len(self.words),'legacy_panels':self.legacy_panels,
                 'visible_readout_heading': self.readout_heading,
+                'visible_readout_link': readout_link,
                 'visible_steps_before_readout': steps_before_readout,
                 'visible_material_outcomes': self.visible_outcomes,
                 'visible_reaction_note_lists': self.visible_reaction_notes,

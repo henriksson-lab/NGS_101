@@ -327,7 +327,11 @@ The readout-depth column counts distinct visible workflow reaction labels
 before the first recognized readout heading. A blank entry leaves custom
 headings and construct-only pages for manual inspection.
 Use `--first-view` to prioritize expanded secondary material and pages
-whose recognized readout follows a long workflow.
+whose readout follows the workflow without an early link. The
+`visible_readout_link` column identifies a link before the first visible
+reaction to a unique, visible heading or section with a recognizable
+readout label. This checks navigation. Read assignments and the route
+still need first-reading review.
 
 For sign-off, inspect the assembled page with all disclosures closed.
 At the top, identify what each read or index measures and which parts of

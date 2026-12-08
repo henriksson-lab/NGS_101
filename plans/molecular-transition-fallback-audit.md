@@ -7720,3 +7720,29 @@ have a top-of-page link, and a construct may have no sequencing readout.
 Apply the current sign-off to each public page. Use it for disabled
 previews when they approach restoration. Keep the standing source and
 molecular checks for publication.
+
+### Checkpoint 13820 distinguish early navigation from late readouts
+
+The original sort could not distinguish a delayed heading from a
+delayed readout that already had an early shortcut. The assembled
+baseline has 254 pages with a recognized readout after visible
+reactions. Of these, 190 have an early link to a unique, visible
+readout destination. Prioritize pages with open secondary material
+and the 64 later readouts without a recognized shortcut. Check the
+destination directly for custom headings. An early link addresses
+navigation. It still leaves the readout and molecular route to review.
+
+When revising a linked readout, put the assignments at the top if they
+explain where to begin reading the chemistry. When a chronological
+span includes a series of washes or measurements, use the same graph
+states before and after the handling and keep the full sequence of
+operations in a disclosure. Where a preparation yields distinct
+libraries, identify what each library measures and keep its workflow
+separate. Carry forward each sample, reference and geometry limit.
+Keep the structured read tables when replacing a shared page layout.
+Check the assembled page for a generated generic row, which can hide
+the loss of those tables behind a still-present “Sequencing readout”
+heading.
+
+The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13820.tsv)
+records nine public pages reviewed and revised in this round.

@@ -36,6 +36,24 @@ c('A closed readout does not take precedence over a visible one',
   'Read layout')
 c('Unrecognized heading leaves depth unassigned',
   measure(visible + '<h2>Output</h2>')['visible_steps_before_readout'], None)
+readout_link = '<a href="#reads">Sequencing readout</a>'
+readout_target = '<section id="reads"><h2>Sequencing readout</h2></section>'
+for label, markup, target in [
+    ('visible named section', readout_link + visible + readout_target, '#reads'),
+    ('visible heading', readout_link + visible + '<h2 id="reads">Read layout</h2>', '#reads'),
+    ('section with readout label', readout_link + visible +
+     '<section id="reads" aria-label="Sequencing readout"><h2>Final library</h2></section>', '#reads'),
+    ('closed target', readout_link + visible + '<details>' + readout_target + '</details>', ''),
+    ('section with closed readout content', readout_link + visible +
+     '<section id="reads" aria-label="Sequencing readout"><details><h2>Read layout</h2></details></section>', ''),
+    ('link after reactions', visible + readout_link + readout_target, ''),
+    ('closed link', '<details>' + readout_link + '</details>' + visible + readout_target, ''),
+    ('duplicate target', readout_link + visible + readout_target + '<div hidden id="reads"></div>', ''),
+    ('target without readout meaning', readout_link + visible + '<h2 id="reads">Oligos</h2>', ''),
+    ('target with hidden label', readout_link + visible +
+     '<h2 id="reads"><span hidden>Sequencing readout</span>Oligos</h2>', ''),
+]:
+    c(f'Early readout link with {label}', measure(markup)['visible_readout_link'], target)
 
 secondary = ('<section data-graph-disposition="discard"><p>Side product</p></section>'
              '<ol class="reaction-notes"><li>Repeat</li></ol><h2>Molecular <em>details</em></h2>')
@@ -180,10 +198,11 @@ from unittest.mock import patch
 first_view_fixture = {'page_status': 'built', 'score': 0, 'protocol': 'Fixture', 'dir': 'fixture'}
 first_view = [dict(first_view_fixture, dir=name, **measure(markup)) for name, markup in [
     ('early', readout + visible), ('late', visible + readout),
+    ('linked', readout_link + visible + readout_target),
     ('secondary', readout + visible + secondary),
 ]]
-c('First-view ordering prioritizes supplementary clutter and late readouts',
-  [row['dir'] for row in sorted(first_view, key=audit.first_view_order)], ['secondary', 'late', 'early'])
+c('First-view ordering prioritizes supplementary clutter and unlinked late readouts',
+  [row['dir'] for row in sorted(first_view, key=audit.first_view_order)], ['secondary', 'late', 'early', 'linked'])
 fixture={'dir':'presentation_fixture','protocol':'Fixture','status':'documented'}
 with TemporaryDirectory() as tmp:
     site=Path(tmp)

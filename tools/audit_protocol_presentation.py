@@ -23,7 +23,7 @@ COLUMNS=('score','protocol','dir','catalogue_status','page_status','page','model
     'visible_steps','visible_molecular_steps','visible_sequence_steps','visible_sequence_gate',
     'visible_contiguous_sequence_steps','visible_longest_sequence','hidden_steps',
     'visible_strand_states','visible_sequence_states','visible_words','legacy_panels',
-    'visible_readout_heading','visible_steps_before_readout',
+    'visible_readout_heading','visible_steps_before_readout','visible_readout_link',
     'visible_material_outcomes','visible_reaction_note_lists','visible_supplementary_headings',
     'visible_max_diagram_width','visible_max_strand_prefix_columns',
     'source_review_status','unread_relevant_sources','unavailable_relevant_sources','historical_disposition','reasons')
@@ -64,7 +64,11 @@ def first_view_order(row):
     secondary = bool(row['visible_material_outcomes'] or row['visible_reaction_note_lists']
                      or row['visible_supplementary_headings'])
     depth = row['visible_steps_before_readout']
-    return (row['page_status'] != 'built', not secondary, -(depth or 0),
+    unlinked = not row['visible_readout_link']
+    needs_readout_review = unlinked and (
+        bool(depth) or (depth is None and row.get('catalogue_status') == 'documented'))
+    return (row['page_status'] != 'built', not secondary, not needs_readout_review,
+            -(depth or 0) if unlinked else 0,
             -row['visible_steps'], -row['score'], row['protocol'].casefold(), row['dir'])
 
 
@@ -75,7 +79,7 @@ def main(argv=None):
     p.add_argument('--exclude-source-blocked',action='store_true',help='Exclude blocked reviews or explicitly unavailable relevant originals; ordinary unread sources stay reported')
     queue = p.add_mutually_exclusive_group()
     queue.add_argument('--first-view', action='store_true',
-                       help='Rank built pages by expanded secondary material and reaction labels before the readout')
+                       help='Rank open secondary material and late or unrecognized readouts without an early link')
     queue.add_argument('--restoration-queue',action='store_true',help='Rank disabled published entries by locally rendered sequence and recorded source blockers')
     p.add_argument('--built-only',action='store_true',help='Exclude missing pages from the presentation ranking')
     p.add_argument('--site',type=Path,help='Read pages from an assembled site directory instead of sibling build outputs')
@@ -135,7 +139,7 @@ def main(argv=None):
             out.write('Restoration queue uses private previews and recorded source checks. Verify current graph and source coverage before promotion.\n')
             out.write(f'{len(rows)} of {total} disabled entries.\n\n')
         elif a.first_view:
-            out.write('First-view queue puts open secondary material and deeper readouts first.\n')
+            out.write('First-view queue puts open secondary material and late or unrecognized readouts without an early link first.\n')
             out.write(f'{len(rows)} of {total} entries.\n\n')
         else:
             out.write('Priority = review need (0–100), not a quality verdict. Rebuild pages before comparing changes.\n')
@@ -159,6 +163,8 @@ def main(argv=None):
             if r['visible_readout_heading']:
                 out.write(f'       {r["visible_steps_before_readout"]} visible reaction labels before '
                           f'“{r["visible_readout_heading"]}”\n')
+            if r['visible_readout_link']:
+                out.write(f'       Early readout link to {r["visible_readout_link"]}\n')
     if a.output:
         a.output.write_text(out.getvalue());print(f'Wrote {len(rows)} of {total} entries to {a.output}')
     else:print(out.getvalue(),end='')
