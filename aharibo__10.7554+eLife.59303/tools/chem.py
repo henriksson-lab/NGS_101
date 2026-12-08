@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7_RC
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -67,7 +67,7 @@ def supplies(g,key,label,items):
     return components
 
 SOURCE='Published eLife59303v2 mainMethods335–365/405–407/453–465; primarypublisherXML/PDFidentity2021VOR checked. DOI10.7554/eLife.59303. Appendedreviewhistorynotoperativerecipe.'
-RNA_ARCHIVE = 'ENA SRX9865045 / SRR13452134 in PRJNA692822, library AHARIBO_mESC_2'
+RNA_ARCHIVE = 'SRA SRX9865045 / SRR13452134 in PRJNA692822, library AHARIBO_mESC_2'
 @dataclass(frozen=True)
 class NascentComplex:
     rna_id:str
@@ -261,10 +261,10 @@ def graph_for_scope(footprints=False,aha_present=True):
                                  sequencing_source)
         x = submitted
         if aha_present:
-            acquisition=('The matched mouse stem-cell RNA-seq sample AHARIBO_mESC_2 (SRR13452134) '
-                         'reports single-end HiSeq 2500 and approximately 100 deposited bases per spot '
-                         'from aggregate counts. The archive identifies the submitted files as processed '
-                         'BAM and BAI. The original acquisition cycles, index read and exact primer '
+            acquisition=('The matched AHARIBO_mESC_2 sample (SRR13452134) reports single-end '
+                         'HiSeq 2500. The archive gives a mean of 100.08 bases and a length '
+                         'standard deviation of 6.53 for the processed BAM deposit. '
+                         'The original acquisition cycles, index read and exact primer '
                          'contacts remain open.')
         else:
             acquisition = 'The sample-level readout for this AHA-minus comparison remains open.'
@@ -304,7 +304,8 @@ def graph_for_scope(footprints=False,aha_present=True):
             g.cover_source_item(SourceCoverage(
                 'rna_sample_acquisition', 'modelled', 'submit_rna_library',
                 'The RNA archive identifies the matched sample, named library kit and its '
-                'single-end HiSeq 2500 layout. Deposited lengths do not assign acquisition cycles.',
+                'single-end HiSeq 2500 layout. It reports variable BAM record length. '
+                'Original acquisition cycles remain open.',
             ))
     return g
 
@@ -498,13 +499,16 @@ PAGE_FILE = 'aharibo.html'
 
 
 def render_page():
-    from page import head, info, table
+    from page import head, info
     from protocol_views import sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     rna = protocol_graph()
     footprints = graph_for_scope(footprints=True)
     rna_endpoint = 'rna_library_submitted'
     footprint_endpoint = 'footprint_submission'
+    rna_plan = rna.sequencing[rna_endpoint]
+    footprint_plan = footprints.sequencing[footprint_endpoint]
     workflow = workflow_from_protocol_graph(
         rna, 'stranded_final_cleanup_kept', stop_steps={'library_allocate'},
         omit_unchanged={'stranded_pcr1_cleanup', 'stranded_second_bead_cleanup'},
@@ -513,13 +517,16 @@ def render_page():
         head('AHARIBO'), '<main class="wrap"><h1>AHARIBO</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        table(('Library', 'Reported use'), (
-            ('Associated RNA library, single-end Read 1',
-             rna.sequencing[rna_endpoint].read_uses['Read 1']),
-            ('Footprint library, Read 1 at 50 bases', footprints.sequencing[footprint_endpoint].read_uses['Read 1']),
-        )),
-        sequencing_limitation(rna.sequencing[rna_endpoint], 'associated RNA'),
-        sequencing_limitation(footprints.sequencing[footprint_endpoint], 'ribosome footprints'),
+        '<h3>Associated RNA library</h3>',
+        read_spec_table((read_spec('Read 1', None, rna_plan.read_uses['Read 1'], 'include'),)),
+        sequencing_limitation(rna_plan, 'associated RNA'),
+        panel(rna.materials[rna_endpoint].state.rows(),
+              caption='INFERRED — representative SMART-Seq Stranded library. The physical '
+                      'index orders and occupied sequencing primer remain open.'),
+        '<h3>Ribosome-footprint library</h3>',
+        read_spec_table((read_spec('Read 1', footprint_plan.read_lengths['Read 1'],
+                                   footprint_plan.read_uses['Read 1'], 'include'),)),
+        sequencing_limitation(footprint_plan, 'ribosome footprints'),
         info('Private schematic based on the published eLife Methods. The two workflows recover '
              'RNA associated with nascent peptides through capture of the labeled peptide. '
              'INFERRED — the RNA-seq kit diagram shows canonical P5 and P7 ends at the locations '

@@ -68,3 +68,11 @@ Bentley sends the reader to a Genome Analyser operating manual for
 instrument handling. The cited revision is unresolved, so this pass
 did not sample reads.
 [Bentley Experimental Methods, NLM archive](https://pmc-oa-opendata.s3.amazonaws.com/PMC2581791.2/NIHMS2586-supplement-1.doc)
+
+A period forum post lists two candidate manuals by filename,
+`11251649_Genome_Analysis_User_Guide.pdf` and
+`GenomeAnalyzer_Operations_15009918_A.pdf`. The PDFs could not be opened
+through their attachment endpoints. Neither printed identity nor
+applicability to Bentley's delegated instructions or Elshire's flow cell
+was established.
+[Candidate attachment listing](https://www.seqanswers.com/forum/sequencing-technologies-companies/illumina-solexa/4299-user-manual-request-for-gaii)

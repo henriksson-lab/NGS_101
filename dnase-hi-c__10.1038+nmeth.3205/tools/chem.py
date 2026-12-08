@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, Row, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Row, feature, revcomp, oligo, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
@@ -39,30 +39,48 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-        info('Private incomplete model. ' + CAVEAT),
-        render_annotations(g, AnnotationSlot.INTRO),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both mates report ends of the K562 whole-genome contact fragment. '
+        'The analysis extracts genomic intervals after removing adapter or primer '
+        'sequence and maps the two ends to assign a contact. The library Methods '
+        'and selected deposit support 101-base mates. The general mapping Methods '
+        'report 150 bases. The eight-base index in the reference identifies the '
+        'library. The study index member and acquired index recipe remain open.</p>',
+        panel(g.materials['library_at_acquisition'].state.rows(), cls='long',
+              caption='INFERRED — the conditional indexed library duplex. '
+                      'The native bridge/insert strand assembly remains open.'),
+        '<h2>From the in-gel contact to the sequencing library</h2>',
+        '<p>The biotin bridge records the contact during in-gel ligation. '
+        'Recovered DNA receives sequencing adapters. Streptavidin selects '
+        'bridge-bearing DNA. The retained copies are pooled and recovered as '
+        'the size-fractionated library.</p>',
+        protocol_graph_panels(g, private_preview=True, collapse_precursors=True,
+                              annotations=False, first_view=(
+            ('joined', 'phosphorylated'),
+            ('library_adapted', 'library_tail_clean'),
+            ('captured', 'library_adapter_clean'),
+            ('pcr_products', 'pcr_aliquot'),
+            ('pooled_pcr', 'pcr_products'),
+            ('library', 'pooled_pcr'),
+        )),
+        '<details><summary>Read table and acquisition evidence</summary>',
         sp.read_spec_table(
             (sp.read_spec(role, plan.read_lengths[role],
                           'One end of the contact fragment after adapter and primer removal',
                           'include') for role in plan.acquired_roles),
             plan.limitation),
-        info(READOUT),
-        '<h2>Join the biotin bridges in gel</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, 'joined', stop_steps={'tail_clean_step'})),
-        '<h2>Make the sequencing library from the captured contact DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, 'library_at_acquisition',
-                                                    stop_steps={'capture_resuspend'})),
-        '<details><summary>Full selected K562 preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(g, 'library_at_acquisition')), '</details>',
+        info(READOUT), '</details>',
         '<details><summary>Streptavidin capture reagent preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'washed_beads')), '</details>',
         '<details><summary>Final library quantification</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'nanodrop_measurement', stop_steps={'allocate_library_qc'}), reference=True),
         '</details>',
-        '<details><summary>Ordering oligos</summary>', *oligos(), '</details>',
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True), '</main>',
+        '<details><summary>Ordering oligos and source limits</summary>',
+        info(CAVEAT), *oligos(),
+        render_annotations(g, AnnotationSlot.INTRO),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details></main>',
     ))
 
 PAGE_FILE='dnase-hi-c.html'

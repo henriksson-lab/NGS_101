@@ -42,3 +42,15 @@ Protocol Exchange v1 steps 34–45 transfer the liquid above the old streptavidi
 Protocol Exchange v1 steps 46–55 use P7 for reverse transcription and fresh P7 with the five-base P5 index primer for PCR. The graph follows the recovered 130–300 bp gel slice through DNA extraction, records a separate Qubit dsDNA HS sample, and sends the retained stock to single-end sequencing. The defining Methods report single-end HiSeq 2500 sequencing at Novogene. The linked Protocol Exchange procedure also permits NextSeq 500. The defining Methods specify Exonuclease I after on-bead RT and before RNase H release, followed by the two disclosed final library primer classes. The conditional P7 copy pairs to the P5-primed daughter in a following cycle. The occupied native sites, selected index and read cycles remain open. [Published article Methods, full-text copy](https://www.researchgate.net/publication/352263048_Global_profiling_of_RNA-binding_protein_target_sites_by_LACE-seq) · [Cited low-input procedure, revision 1](https://doi.org/10.21203/rs.3.pex-1499/v1).
 
 The cited Protocol Exchange v1 assigns Qubit RNA HS to the IVT product aliquot and Qubit dsDNA HS to the final library aliquot (steps 45 and 54). The graph models those separate measurements and retains the production material at both stages.
+
+## Selected single-oocyte deposit
+
+The exact GSM4094532 Ddx4 single-oocyte replicate 1 deposit is
+SRX6895031 / SRR10173387. Its SRA read statistics show one populated
+read per spot with a fixed 58-base length. The submitted FASTQ filename
+contains AACCC. The study's five-base P5 index window makes this a
+candidate sample index. The filename leaves the actual ordered primer,
+index orientation, acquisition cycles and sequencing primer contact open.
+No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4094532) ·
+[Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX6895031&rettype=full&retmode=xml)

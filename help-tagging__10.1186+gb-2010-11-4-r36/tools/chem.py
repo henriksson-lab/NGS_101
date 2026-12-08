@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+import seqprimers as sp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -319,33 +320,51 @@ PAGE_FILE = 'help-tagging.html'
 
 
 def render_page():
+    hpaii = graph_for_channel('hpaii')
+    plan = hpaii.sequencing['library']
     ps_copy = opposite_pcr_contact_reference().product()
     pseq = conditional_pseq_contact(ps_copy)
     parts = [
         head('HELP-tagging — private source-qualified preview'),
         '<main class="wrap"><h1>HELP-tagging</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('One 36-base genomic read supplies a tag adjacent to a CCGG restriction site. '
-             'HpaII provides the methylation-sensitive channel, and separate MspI libraries '
-             'provide the reference counts. Reads with detected trailing adapter sequence '
-             'were masked and realigned over bases 2–28. Index acquisition remains open.'),
-        info('The two restriction-digest channels are independent library preparations. '
-             'Published Table S9 identifies the AE and AS adapters. The local cohesive-end views '
-             'show the 5′ CG and 3′ dA/dT contacts while the complete sealed junctions '
-             'and historical RT and PCR geometry remain unresolved.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>A 36-base single-end read gives a genomic tag adjacent to a CCGG '
+        'site. HpaII counts depend on methylation-sensitive cutting. Separate '
+        'MspI libraries provide reference counts for the same sites. When an '
+        'adapter is detected at the end of a read, analysis masks it and '
+        'realigns bases 2–28. Index acquisition remains open.</p>',
+        panel(hpaii.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — the retained PE-founded product interval. '
+                      'The full study library remains open.'),
         info(f'The authors report a 125-bp library band. The conditional two-primer '
              f'example with a 27-base genomic insert spans {len(ps_copy)} bases. '
              'The printed PSeq order points from the AS side into the tag on this reference. '
              'The full study library and loaded primer register remain unresolved.'),
     ]
     for channel, label in (('hpaii', 'HpaII channel'), ('mspi', 'MspI channel')):
-        graph = graph_for_channel(channel)
+        graph = hpaii if channel == 'hpaii' else graph_for_channel(channel)
         if channel == 'hpaii':
             parts.extend([
-                '<h2>From the recovered HpaII digest to the sequencing library</h2>',
+                '<h2>From the retained HpaII tag to the sequencing library</h2>',
+                '<p>The AE and AS ends flank the tag. Transcribed RNA that '
+                'passes cleanup becomes the input to cDNA synthesis. The '
+                'inferred PE-founded copy follows the product through final '
+                'cleanup. MspI is processed independently.</p>',
                 workflow_panel(workflow_from_protocol_graph(
-                    graph, 'library', stop_steps=frozenset({'digest_workup'}))),
+                    graph, 'ae_ligated', stop_steps={'allocate'})),
+                workflow_panel(workflow_from_protocol_graph(
+                    graph, 'as_ligated', stop_steps={'a_tail'})),
+                workflow_panel(workflow_from_protocol_graph(
+                    graph, 'rneasy_kept', stop_steps={'minelute'})),
+                workflow_panel(workflow_from_protocol_graph(
+                    graph, 'qiaquick_kept', stop_steps={'rneasy'})),
+                '<details><summary>Read table and acquisition details</summary>',
+                sp.read_spec_table(
+                    (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                                  'Mapped genomic tag adjacent to the CCGG site', 'include'),),
+                    plan.limitation),
+                '</details>',
                 '<details><summary>Conditional AS-side RT and PSeq contacts</summary>',
                 panel(conditional_as_rt_contact(graph.materials['rneasy_kept'].state).rows(),
                       caption='INFERRED — the PS suffix is compatible with the AS-side RNA interval. '

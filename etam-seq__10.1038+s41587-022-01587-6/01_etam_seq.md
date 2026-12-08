@@ -249,3 +249,16 @@ workflow. The source disagreement, actual primer in the matched sample,
 and final published library methods remain open.
 
 [HeLa sample GSM6463599](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6463599)
+
+## Read 2 and the retained HeLa library
+
+The accepted-manuscript analysis trims adapters, extracts a six-base
+identifier at the start of Read 2, then uses inserts longer than 39 bases.
+An inosine in RNA yields C in the complementary first cDNA and G in
+the RNA-oriented report. The deposited 60/160-base mates for the selected
+HeLa FTO-minus sample do not assign the run program. The private library
+view follows the primed RNA through the recovered first strand, the
+adapter-bearing strand and the regional sequenced product. The
+version-of-record production Methods, historical E6440S sequences and
+sample well, and actual index acquisition remain open.
+[Accepted manuscript, Data analysis section](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)

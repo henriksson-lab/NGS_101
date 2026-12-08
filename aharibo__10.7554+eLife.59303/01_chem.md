@@ -165,3 +165,11 @@ states remain in the full preparation. The matched ENA experiment
 SRX9865045 identifies the single-end SMART-Seq Stranded RNA library but
 does not specify spot coordinates. The deposit includes processed BAM and
 BAI files. Exact instrument cycles remain open. No reads were sampled.
+
+The matched SRA experiment identifies AHARIBO_mESC_2 and the submitted
+run SRR13452134. `Statistics/Read` describes 17,958,821 populated records
+with a mean length of 100.08 bases and a length standard deviation of
+6.53. The submission is a processed BAM. Its variable length leaves the
+original cycle recipe, index acquisition and native primer contacts open.
+The footprint readout remains scoped to the separate published 50-base
+library. [Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9865045&rettype=full&retmode=xml)

@@ -156,6 +156,7 @@ def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import PlanLimitationSection
+    from seqprimers import read_spec, read_spec_table
 
     title = "HiDEF-seq — private library preview"
     a_tailed = graph_for_mode("a_tailed").steps["adapter_ligation"].geometry
@@ -164,29 +165,38 @@ def render_page():
     retained = blunt.materials["postfrag_qubit_0"]
     workflow = Workflow(MolecularState("Recovered blunt genomic DNA fragment",
                                        tuple(retained.state.rows())), track_graph=False)
-    for material, title in (
+    for material, action in (
         ("nick_ligation_product", "Seal repairable nicks while retaining the blunt fragment ends"),
         ("klenow_product", "Treat the blunt DNA with Klenow and ddBTP"),
         ("ligated", "INFERRED — attach a blunt hairpin at each end to close the template"),
         ("submitted_library", "Recover closed molecules and prepare them for sequencing"),
     ):
-        workflow.react(title, blunt.materials[material].state.rows())
+        workflow.react(action, blunt.materials[material].state.rows())
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('A PacBio polymerase read makes repeated passes through both strands of the closed '
-             'DNA insert. The analysis builds one consensus per strand and compares the two to '
-             'distinguish strand-specific changes from paired-strand variants. The adapter barcode '
-             'identifies the sample.'),
-        PlanLimitationSection('submitted_library').render(blunt),
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>A PacBio polymerase read follows the closed template continuously, '
+        'traversing the insert in both orientations on successive passes. The '
+        'analysis builds one consensus per strand, then compares them to distinguish '
+        'strand-specific changes from paired-strand variants. Hairpin barcodes '
+        'identify the sample within the pool.</p>',
         panel(blunt.materials['ligated'].state.rows(),
               caption="INFERRED — two Hpy166II insert strands connected by the bcAd1001 hairpins"),
-        info("Supplementary Table 1 lists blunt kidney library 3 as PacBio Sequel II with "
-             "Klenow ddBTP and no dATP. The inferred molecule illustrates bcAd1001. "
-             "The sample's specific hairpin member and occupied v4 site remain unassigned."),
+        '<p>The example uses the blunt kidney preparation listed as library 3 '
+        'in Supplementary Table 1. Its PacBio Sequel II somatic pool is SRR28702456. '
+        'The specific hairpin member and occupied sequencing-primer site remain unassigned.</p>',
         '<h2>From the selected blunt fragment to the sequenced library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Polymerase read, sample assignment and archive scope</summary>',
+        read_spec_table((read_spec('Sequencing output', 'variable',
+                                   'One polymerase read with successive insert and hairpin passes',
+                                   'include'),)),
+        PlanLimitationSection('submitted_library').render(blunt),
+        info('Supplementary Table 1 lists SRR28702456 for several libraries. The table '
+             'links library 3 to that pool and leaves its particular barcode unassigned here. '
+             '<a href="https://www.ega-archive.org/studies/phs003604">Controlled-access study</a>.'),
+        '</details>',
         '<details><summary>Full blunt-fragment preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(blunt, "submitted_library")),
         '</details>',

@@ -15,6 +15,7 @@ from protocol_graph import (
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 SOURCE = 'Draycott et al. 2022, PMC9129914, Methods 155/159–164, Results 108 and Figure 1D'
 NOTICE = ('Published Figure 1D shows a 100–120 nt RNA selection, while the Methods '
           'state 70–80 nt. The diagram follows the Methods. The 90–100 nt full-length '
@@ -333,11 +334,12 @@ def protocol_graph():
  g.declare_reviewed_scope(
      ('pcr_gel', 'pcr_precip', 'pooling', sequencer.id, 'loading', lib.id), acquisition_source)
  g.sequence(lib, SequencingPlan(
+     acquisition='unspecified',
      limitation='The published library preparation names Illumina HiSeq 2500. Mate layout, cycles, '
-                'index acquisition and exact loaded primers remain open. After acquisition, '
-                'demultiplexed reads are adapter-trimmed, deduplicated with the UMI, and UMI-trimmed '
-                'before mapping. The strand-specific read end is called on uniquely mapped reads. '
-                'The reported RT stops 1 nt downstream of D are the measured readout. ' + NOTICE))
+                'index acquisition and loaded primer sites remain open. GSM5341468 describes '
+                'trimming the first ten bases as the UMI after adapter trimming and duplicate '
+                'collapse. The documented interval belongs to the processed read. Its position '
+                'in the original library and at instrument acquisition remains unassigned.'))
  g.declare_reviewed_scope(
      ('zinc_condition', 'fragment', 'fragment_precip_condition', 'fragment_precip',
       'bh4', 'reduce', 'acid', 'quench', 'reduce_precip_condition', 'reduce_precip',
@@ -375,6 +377,7 @@ def render_page():
         ('rt_product', 'Reverse transcription yields a truncated cDNA class'),
         ('cdna_select_kept', 'The 50–80 nt cDNA fraction is retained'),
         ('cdna_ligate_product', 'INFERRED — the stop-side linker joins the cDNA'),
+        ('silane_kept', 'Recover ligated cDNA from the Silane cleanup'),
         ('pcr_product', 'PCR copies the linker-bearing cDNA'),
         ('pcr_gel_kept', 'Gel-selected libraries enter the sequencing pool'),
     ):
@@ -382,17 +385,25 @@ def render_page():
     return '\n'.join((
         head('D-seq (Draycott 2022)'), '<main class="wrap"><h1>D-seq (Draycott 2022)</h1>',
         '<p><a href="01_d-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('The reported readout is the strand-specific mapped end from the trapped RT stop. '
-             'The BY4741 rep1 record lists HiSeq 2500 and supplies processed strand tracks. '
-             'Its archive links do not assign a matched run, mate layout or read cycles.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The strand-specific mapped read end reports the RT stop. In the published '
+        'assay, reduced dihydrouridine can cause a stop one nucleotide to its 3′ side. '
+        'The BY4741 replicate 1 deposit describes '
+        'a ten-base UMI trimmed from the start of the already adapter-trimmed reads '
+        'after duplicate collapse. The deposit supplies processed tracks and leaves '
+        'the mate layout and raw cycle positions unassigned.</p>',
+        info(NOTICE),
         info('INFERRED — the stop-side linker constant body comes from the authors’ later oWG920 '
              'order. The aliquot and ligation program agree with the 2022 paper. The later '
              'chapter uses a different RT program and specifies NEB M0204S (T4 RNA ligase 1). '
              'The original primer stocks, linker UMI and distal block remain open.'),
-        info(graph.sequencing[terminal].limitation),
         '<h2>From the selected RNA to the library pool</h2>',
         workflow_panel(workflow),
+        '<details><summary>Read processing and acquisition limits</summary>',
+        read_spec_table((read_spec('Sequencing output', 'Unassigned',
+                                   'RT-stop cDNA and UMI', 'extract_then_include'),),
+                        graph.sequencing[terminal].limitation),
+        '</details>',
         info('The published Methods place fragmentation before borohydride treatment. '
              'GEO GSM5341468 describes treatment before fragmentation and identifies T4 RNA '
              'ligase I for the first adapter ligation. The workflow follows the article order. '

@@ -58,8 +58,28 @@
       "relevance": "relevant",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468",
       "source_version": "Original GEO GSM5341468 SOFT, BY4741 rep1 D-seq, SAMN19337388.",
-      "inspection_scope": "Sample extraction, processing, supplementary files and relations. The record names T4 RNA ligase I and describes reduction before fragmentation, whereas the paper specifies fragmentation first. The record describes adapter trimming and UMI processing for aligned tracks. It links BioSample and wig tracks, with no SRA run relation. NCBI RunInfo for the three BY4741 D-seq BioSamples returned no matched rows. No reads were obtained.",
+      "inspection_scope": "Sample extraction, processing, supplementary files and relations, including the GSM5341468 block in archived GSE175549_family.soft.gz. The record names T4 RNA ligase I and describes reduction before fragmentation, whereas the paper specifies fragmentation first. The record gives ftl=10 as the UMI trim after adapter trimming and duplicate collapse. It links BioSample and wig tracks, with no SRA run relation. NCBI RunInfo for the three BY4741 D-seq BioSamples returned no matched rows. No reads were obtained.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "GSE175549 family SOFT, GSM5341468 data-processing fields and sample archive relations",
+        "finding": "The selected sample removes the first ten bases as the UMI at the documented processing step. The record supports a processed read interval and leaves raw mate roles, instrument cycles, and physical oligo coordinates open."
+      },
       "discovered_from": "geo_dseq_series"
+    },
+    {
+      "id": "bbduk_guide_ftl",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://raw.githubusercontent.com/BioInfoTools/BBMap/master/docs/guides/BBDukGuide.txt",
+      "discovered_from": "geo_by4741_rep1",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "BBDuk Guide, Force-trimming, example using ftl=10",
+        "finding": "The parameter removes the leftmost ten bases of the read passed to that step."
+      }
     },
     {
       "id": "carlile_2015_polya",

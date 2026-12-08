@@ -145,3 +145,12 @@ oligo concentrations in v4.0, and the supported multiplex kits in v5.0
 and v8.0. Its tables give a comparison for the kit family. The 2018
 study's procedure revision and ordered adaptor and PCR stocks remain open.
 [Manufacturer E7530 v10.1, revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=DB47CB277C42E13EA3AA9492F7FFC585&rev=071d46347b5c4d1aa116f27abd8f1d22#page=32)
+
+The selected HCC_dual_mRNA_1 record identifies SRR7895276. SRA
+`Statistics/Read` shows one populated 50-base read with zero length
+standard deviation in each of 1,537,461 spots. This verifies the
+fixed stored length for that mRNA sample. The study's small-RNA
+processing length is scoped separately. Instrument cycles, sample
+index acquisition and exact occupied primer contacts remain open.
+No reads were sampled.
+[Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7895276&rettype=full&retmode=xml)

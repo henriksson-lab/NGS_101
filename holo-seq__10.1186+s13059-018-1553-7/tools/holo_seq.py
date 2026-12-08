@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim
 SOURCE='Xiao et al.2018 DOI10.1186/s13059-018-1553-7; published PMC6193298 Methods181–197; Additionalfile4 step-by-step library recipes; FigS1 original carrier-template image'
 OLIGO_GUIDE = ('https://manualzz.com/doc/23807359/'
                'new-england-biolabs-nebnext-multiplex-oligos-for-illumina...')
@@ -12,6 +12,10 @@ OLIGO_GUIDE = ('https://manualzz.com/doc/23807359/'
 ADAPTER_REFERENCE = ('Additional file 4 names E7530 and a USER-treated NEBNext adaptor. '
                      'Conditional compatible E7335 guide v3.1 (4/16), Fig. 1 and p. 5: '
                      + OLIGO_GUIDE)
+HCC_MRNA_DEPOSIT = DepositedReadLayout(
+    'SRR7895276', (('Read 1', 50),),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7895276&rettype=full&retmode=xml',
+)
 
 
 def hairpin_ligation_reference(insert, substrate):
@@ -439,9 +443,11 @@ def full_mrna_graph():
     g.declare_reviewed_scope((instrument.id,'mrna_submit',loaded.id),run_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
+        deposited_reads=(HCC_MRNA_DEPOSIT,),
         read_uses={'Read 1': 'Map transcript-derived sequence for the mRNA expression analysis.'},
         limitation='NCBI PRJNA492821 HCC_dual_mRNA_1–32 describe single-end HiSeq 2500 deposits '
-                   'averaging 50 bases per spot. The article’s 50-base raw-read processing statement '
+                   'averaging 50 bases per spot. The exact HCC_dual_mRNA_1 record SRR7895276 '
+                   'stores one fixed 50-base read per spot. The article’s 50-base raw-read processing statement '
                    'applies to the small-RNA branch. The selected mRNA instrument recipe, '
                    'index acquisition, primer site and loading allocations remain open. Additional file 2 '
                    'Table S3 identifies the HCC_dual_mRNA cohort and reports mapped-read categories, '
@@ -471,7 +477,7 @@ PAGE_FILE = 'holo-seq.html'
 def render_page():
     from protocol_graph import AnnotationSlot
     from page import head,info
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels
     from protocol_views import assemble_page, render_annotations
     from seqprimers import read_spec, read_spec_table
     graph = protocol_graph()
@@ -482,9 +488,16 @@ def render_page():
       '<h2>Sequencing readout</h2>',
       read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
                       plan.limitation),
+      panel(graph.materials['mrna_library_loaded'].state.rows(),
+            caption='INFERRED — selected indexed mRNA library. The recovered insert includes '
+                    'a local copy of the modeled opened adaptor junction.'),
       '<h2>mRNA library preparation</h2>',
       info('Private preview of the selected mRNA / NotI route. The inferred E7337A reference shows compatible hairpin joints before USER opening. The actual study adaptor stock, index orders and read placements remain unresolved. NotI can also cut susceptible cellular cDNA.'),
-      workflow_panel(workflow_from_protocol_graph(graph, 'mrna_library_loaded')),
+      protocol_graph_panels(graph, private_preview=True, first_view=(
+          ('user_before_noti_product', 'adapter_ligation_product'),
+          ('digest_cleanup_kept', 'digest_template_selected'),
+          ('library_handoff_product', 'pcr_template_selected'),
+      )),
       AnnotationSlot.AFTER_WORKFLOW,
       '<details><summary>Separate small-RNA source comparison</summary>',
       render_annotations(graph_for_branch('small'), AnnotationSlot.INTRO),

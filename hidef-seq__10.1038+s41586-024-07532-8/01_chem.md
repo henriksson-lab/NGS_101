@@ -69,3 +69,15 @@ in the custom bcAd1001 loop through its 3′ end. The private page shows
 this contact as a legacy comparator. The earlier order does not identify
 the study's loaded primer v4 or occupied contact.
 [PacBio Template Preparation and Sequencing guide, p. 31](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=33)
+
+## Selected blunt-library acquisition
+
+Published Supplementary Table 1 assigns kidney library 3 to the
+PacBio Sequel II somatic pool SRR28702456. Several libraries share
+that accession. It supports the pool assignment and leaves this
+library's particular hairpin barcode unresolved. The private view
+depicts repeated forward and reverse insert passes within one
+polymerase read and the separate strand consensus interpretation.
+The occupied v4 primer contact still requires source evidence.
+[Published article and Supplementary Table 1](https://doi.org/10.1038/s41586-024-07532-8)
+[Controlled study metadata](https://www.ega-archive.org/studies/phs003604)

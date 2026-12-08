@@ -8812,3 +8812,19 @@ alongside the reported study acquisition. Keep variable lengths as per-mate
 statistics. An instrument assignment for a negative control applies to that
 control. A period instrument guide explains documented reagent capacity while
 the study's selected kit revision and cycle mask can remain open.
+
+### Checkpoint 15060 keep processed read evidence at its documented stage
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-15060.tsv)
+records another ten private previews and their restoration holds. Use the
+library diagram, acquisition record and downstream analysis to describe
+which part of a read is measured. In AHARIBO, archived BAM lengths are
+properties of the stored reads. In D-seq, the GEO replicate names a
+ten-base trim after adapter processing. That evidence establishes a
+processed read interval and leaves instrument cycles and the position on
+the intact library open.
+
+Keep the recovered substrate visible before a downstream library reaction
+that depends on cleanup or size selection. Where the source provides no
+raw run or exact primer contact, record the remaining evidence alongside
+the preview. Keep the publication gate tied to the native library.

@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,workflow_from_protocol_graph,workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, panel, workflow_from_protocol_graph, workflow_panel
 from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -139,21 +139,48 @@ def deaminated_template():
 def render_page():
     from seqprimers import read_spec, read_spec_table
 
-    title = "DM-Seq — private optimized GBM preview"
+    title = "DM-Seq — private glioblastoma library preview"
     graph = protocol_graph()
     plan = graph.sequencing["submitted_gbm_library"]
+    states = graph.materials
+    precursor = states["copied"]
+    route = Workflow(MolecularState(precursor.label, tuple(precursor.state.rows())),
+                     track_graph=False)
+    route.react("Recover the converted original DNA for indexing",
+                states["qpcr_retained"].state.rows(),
+                name="Adapter-bearing original alongside other carried DNA classes",
+                note="The methylated copy is separate from the original DNA that carries the readout.")
+    route.react("Add sample index regions to the retained DNA",
+                states["index_pcr_product"].state.rows(),
+                name="Indexed product class and possibly co-carried input DNA",
+                note="The selected index members and occupied primer sites remain unresolved.")
+    route.react("Recover and submit the library",
+                states["submitted_gbm_library"].state.rows(),
+                name="Recovered sequencing library",
+                note="The concentration and size checks use separate material.")
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
-        '<p><a href="01_dm_seq.html">Research notes</a></p>',
-        info("The new copy retains the published methylated v2 primer. The joined "
-             "genomic sequence, custom adapter-side ligation geometry and final PCR remain unresolved."),
-        '<h2>Sequencing readout</h2>',
+        '<p class="research-notes"><a href="01_dm_seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The glioblastoma library used one 75-base genomic read. In the '
+        'original-strand orientation, T at a CpG is the DM-Seq 5mC signal. '
+        'Protected unmodified CpG cytosines and protected 5hmC read as C. '
+        'The study’s actual index members and acquired index cycles remain open.</p>',
+        panel(states["submitted_gbm_library"].state.rows(),
+              caption="Regional indexing product with native primer geometry unresolved"),
+        '<h2>From the recovered DNA to the indexed library</h2>',
+        workflow_panel(route),
+        '<details><summary>Read assignment and acquisition evidence</summary>',
         read_spec_table((
             read_spec("Read 1", plan.read_lengths["Read 1"],
                       plan.read_uses["Read 1"], "include"),
         ), plan.limitation),
-        '<h2>Library preparation</h2>',
+        '</details>',
+        '<details><summary>Full molecular preparation and source limits</summary>',
+        info("The new copy retains the published methylated v2 primer. The joined "
+             "genomic sequence, custom adapter-side ligation geometry and final PCR remain unresolved."),
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_gbm_library")),
+        '</details>',
         "<details><summary>Analytical qPCR for the indexing cycle count</summary>",
         info("The detailed guide uses a separate aliquot to estimate the half-maximum cycle. "
              "The resulting decision informs indexing of the retained sample."),
@@ -173,6 +200,12 @@ def graph_for_branch(branch='optimized_gbm'):
     x=op(g,'shear',x,'SourceCovarisshearing; detailedSI~550bp example',S.FRAGMENTATION)
     x=cleanup(g,'shear_clean',x,'Source1.2xSPRI')
     x=qc(g,'input_qubit',x,'SourceanalyticalQubitquantification')
+    g.declare_reviewed_scope(
+        ('genomic', 'spikes', 'spike', 'shear_stock', 'shear',
+         'shear_clean_condition', 'shear_clean', 'input_qubit'),
+        'Published MOESM1 Supplementary Note, input fragmentation and recovery; '
+        'associated manuscript Tumor DNA and Spike-In Controls for the GBM input scope',
+    )
     end_prep_source = 'Published MOESM1 Supplementary Note, End-Repair DNA'
     host_insert = Segment('Human genomic DNA insert', 'N' * 12, placeholder=True)
     end_prep = dA_tailed_scene(
@@ -240,6 +273,15 @@ def graph_for_branch(branch='optimized_gbm'):
     x=op(g,'cx',x,'SourceMBP-M.MpeI-N374K/CxSAM37°Covernight;95°C5min',S.CHEMICAL_CONVERSION,reagent='Source carboxymethylation buffer and37Covernight/95C5min programme',product='SelectedoriginalunmodifiedCpGs→5cxmC; original5mCand5gmC/syntheticmCcopy/5pyCadaptersremainotherclasses; carryoverretained',extra_inputs=((mt,R.CATALYST),(donor,R.STRUCTURAL)))
     x=op(g,'pk',x,'SourceProteinaseK37°C15min',S.DEPROTEINIZATION,reagent='SourceProteinaseK',catalyst=True,product='ModifiedDNAplusproteolysisproducts/buffersuntilSPRI')
     x=cleanup(g,'pk_clean',x,'Source1.2xSPRI')
+    g.declare_reviewed_scope(
+        ('copy_allocate', 'copy_datp', 'copy_dgtp', 'copy_dttp', 'copy_dmctp', 'copy_primer',
+         'bst', 'copy', 'glucosylate_gt', 'glucosylate_sugar', 'glucosylate_stock', 'glucosylate',
+         'mungbean_stock', 'mungbean', 'mung_clean_condition', 'mung_clean',
+         'cx_mtase', 'cx_donor', 'cx_stock', 'cx', 'pk_stock', 'pk',
+         'pk_clean_condition', 'pk_clean'),
+        'Published Optimized DM-Seq workflow and Supplementary Table 1, v2 primer; '
+        'declared retained classes and reagent roles only',
+    )
     deaminase=g.input('deaminase','Source commercialAPOBEC contribution; SI-specific allocation' if branch=='si_commercial' else 'Source optimized A3A contribution; dose/conditions require citedACE reference, not SIcommercialAPOBEC substitution',K.CATALYST)
     if branch=='si_commercial':
         x=op(g,'denature',x,'SourceSI20%formamide85°C10min thencoldblock',S.THERMAL_TREATMENT,reagent='Source16µlDNA+4µlformamide; coolingblocknotationreportedinsource')
@@ -250,6 +292,10 @@ def graph_for_branch(branch='optimized_gbm'):
         x=op(g,'deaminate',x,'SourceoptimizedA3A50µlreactionperreference25',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',
              state=deaminated_template(),extra_inputs=((deaminase,R.CATALYST),))
     x=cleanup(g,'deamination_clean',x,'Source1.2xSPRI')
+    g.declare_reviewed_scope(
+        ('deamination_clean_condition', 'deamination_clean'),
+        'Published Optimized DM-Seq workflow and Supplementary Note; post-conversion purification',
+    )
     qpcr_source = 'Published MOESM1 Supplementary Note, qPCR steps 1–3 and Indexing PCR'
     analytical = g.product('qpcr_assay', 'Independent deaminated DNA aliquot for analytical qPCR',
                            K.QC, state=x.state)
@@ -290,6 +336,18 @@ def graph_for_branch(branch='optimized_gbm'):
                               'qpcr_amplify', 'qpcr_measure'), qpcr_source)
     x=index_pcr(g,'index_pcr',production,cycles,commercial=branch=='si_commercial')
     x=cleanup(g,'pcr_clean',x,'Source0.8xSPRI')
+    indexing_source = ('Published Supplementary Note, Indexing PCR; combined primer allocation'
+                       if branch == 'si_commercial' else
+                       'Published Methods, Optimized DM-Seq workflow; IDT indexing primers and KAPA Uracil+ ReadyMix')
+    g.declare_reviewed_scope(
+        ('index_pcr_master', 'index_pcr_components', 'index_pcr',
+         'pcr_clean_condition', 'pcr_clean'),
+        indexing_source + '; reagent classes and recovery only; exact primer contacts open',
+    )
+    if branch == 'si_commercial':
+        g.declare_reviewed_scope(('index_pcr_primer_mix', 'index_pcr_primer_components'), indexing_source)
+    else:
+        g.declare_reviewed_scope(('index_pcr_f', 'index_pcr_r'), indexing_source)
     if branch == 'si_commercial':
         final_qc_source = 'Published MOESM1 Supplementary Note, BioAnalyzer Quality Control'
         concentration = g.product('qubit_qc', 'Library concentration sample for Qubit HS',
@@ -308,12 +366,14 @@ def graph_for_branch(branch='optimized_gbm'):
         x = retained
     else:
         x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
+        g.declare_reviewed_scope(('final_qc',), 'Published Supplementary Note, BioAnalyzer Quality Control; analytical roles only')
     loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',
                       K.LIBRARY,state=x.state,chemical_state=x.chemical_state)
     untransferred=g.product('load_remainder','Untransferred postQC production stock; amount unassigned',
                             K.MOLECULAR,state=x.state,chemical_state=x.chemical_state)
     g.react('load_allocate','Select actual loading contribution without assuming whole library stock consumed',S.SPLIT,((x,R.TEMPLATE),),(loading,untransferred),changes_molecule=False)
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'Untransferred source production stock, not silently discarded.'));x=loading
+    g.declare_reviewed_scope(('load_allocate',), 'Published Supplementary Note, Illumina Sequencer; amount unassigned')
     limitation = ('Exact adapter, copy and primer geometry and SI elution-to-indexing scaling remain open. '
                   'Unamplified copies and computational filtering do not physically remove DNA.')
     if branch=='optimized_gbm':

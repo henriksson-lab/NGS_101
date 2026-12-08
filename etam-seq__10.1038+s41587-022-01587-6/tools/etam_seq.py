@@ -4,7 +4,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
@@ -164,11 +165,37 @@ def render_page():
     from seqprimers import read_spec, read_spec_table
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
-    preview = workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library'))
+    states = graph.materials
+    precursor = states['primed_rna']
+    retained = Workflow(MolecularState(precursor.label, tuple(precursor.state.rows())),
+                        track_graph=False)
+    for key, action, note in (
+        ('hybrid', 'Copy the treated RNA into cDNA',
+         'Converted inosine enters the complementary first copy as C. A retained '
+         'adenosine can give the RNA-oriented A call.'),
+        ('purified_cdna', 'Release and recover the first-strand DNA',
+         'The released DNA is separated from the bead-associated template population.'),
+        ('adapted_cdna', 'Attach the cDNA adapter carrying the random identifier',
+         'Its physical 3′ block stays on the donor strand.'),
+        ('submitted_library', 'Copy the adapter-bearing DNA into the sequencing library',
+         'The pictured interval is conditional. The native index contacts and run mask remain open.'),
+    ):
+        material = states[key]
+        retained.react(action, material.state.rows(), name=material.label, note=note)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Partial workflow from prepared bead-bound RNA through sequencing submission.'),
-        '<h2>Sequencing readout</h2>',
+        '<p class="research-notes"><a href="01_etam_seq.html">Research notes and remaining source review</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>After adapter trimming, the analysis extracts the first six bases '
+        'of Read 2 as a UMI and uses the remaining inserts longer than 39 bases. '
+        'In the RNA-oriented alignment, converted adenosine reads G and retained '
+        'adenosine reads A. For the selected HeLa FTO-minus sample, the deposited '
+        'mates have 60 and 160 bases. The programmed acquisition and index cycles remain open.</p>',
+        panel(states['submitted_library'].state.rows(), cls='long',
+              caption='INFERRED — retained cDNA interval with adapter-derived UMI and unresolved ends'),
+        '<h2>From the treated RNA to the retained cDNA library</h2>',
+        workflow_panel(retained, cls='long'),
+        '<details><summary>Mate assignments, dataset extent and acquisition evidence</summary>',
         read_spec_table((
             read_spec('Read 1', None, plan.read_uses['Read 1'], 'not_used'),
             read_spec('Read 2', None, plan.read_uses['Read 2'], 'extract_then_include'),
@@ -177,9 +204,11 @@ def render_page():
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'),
         deposited_read_layouts(plan),
-        '<h2>Selected library preparation</h2>', preview,
+        '</details>',
+        '<details><summary>Full selected preparation and conditional primer contacts</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
+        '</details></main>',
     ))
 
 

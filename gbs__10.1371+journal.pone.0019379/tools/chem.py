@@ -407,20 +407,37 @@ def render_page():
     return '\n'.join([
         head('GBS'), '<main class="wrap"><h1>GBS</h1>',
         '<p><a href="01_gbs.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The original maize study used one 86-base read per fragment. '
+        'The inline barcode identifies the sample. The four-base ApeKI '
+        'remnant confirms an eligible read, and the remaining sequence '
+        'identifies a genomic tag. The analysis removes the barcode and '
+        'builds 64-base tags starting at the remnant. When a common-adapter '
+        'sequence or full ApeKI motif interrupts a tag, the analysis pads the '
+        'trimmed tag with A bases.</p>',
         sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — PE1 contact on the retained heterotypic reference'),
+        '<p>The PE1 contact is supported by the printed barcode-side sequence. '
+        'The exact native flow-cell surface and cleavage setup remain open.</p>',
+        '<h2>From the ApeKI fragment to the copied library</h2>',
+        info('Both adapters are unphosphorylated. Ligation leaves one unsealed junction per end, '
+             'and copying the recessed ends supplies a duplex with both PCR primer sites. '
+             'The cleaned amplified stock is assessed before a sequencing contribution is taken.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'nicked', stop_steps={'digest_step'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'pcr_aliquot_split'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_cleanup', stop_steps={'amplify'})),
+        '<details><summary>Read table and acquisition details</summary>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                           'Inline sample barcode, ApeKI remnant and genomic sequence',
                           plan.read_uses['Read 1']),),
             plan.limitation),
+        '</details>',
+        '<details><summary>Full maize preparation, variants and source limits</summary>',
         render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>From the ApeKI fragment to the copied library</h2>',
-        info('Both adapters are unphosphorylated. Ligation leaves one unsealed junction per end, '
-             'and copying the recessed ends supplies a duplex with both PCR primer sites.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'preplate_step'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '<details><summary>Library assessment and inferred flow-cell preparation</summary>',
         '<p>The cited Bentley study describes different surfaces for its single- and paired-read '
         'libraries. The comparison here follows the preparation that uses PE1 for its first '

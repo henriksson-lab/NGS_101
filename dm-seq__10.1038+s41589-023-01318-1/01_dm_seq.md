@@ -77,3 +77,21 @@ The supplementary DM-Seq protocol lists E7546S in the reagent list and uses its 
 ### Separate final QC branches in the commercial APOBEC guide
 
 Published Supplementary Note, BioAnalyzer Quality Control, specifies Qubit HS concentration measurement and Bioanalyzer sizing to identify potential adapter dimers. The commercial guide branch now allocates these analytical samples separately from the retained stock. The guide makes extra SPRI cleanup conditional on the sizing result. This comparison branch leaves the actual result and deployed instrument schedule open. [Published supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC10763687/)
+
+## Glioblastoma readout and source inventory
+
+The published human glioblastoma comparison reports 75-base single-end
+NextSeq reads. In the original-strand orientation, the selected 5mC path
+reports T at CpGs. Protected unmodified CpG cytosines and protected 5hmC
+report C. The native sample index members and acquired index roles remain
+open. The repository graph now assigns source scope to the explicit
+input, copy-strand, protection, cleanup and indexing reagent classes
+described in the Methods and detailed Supplementary Note. The five
+delegated A3A preparation and reaction inventory entries remain open,
+along with the custom adapter and primer-contact geometry.
+[Published article](https://www.twangmdphd.com/dm-seq.pdf)
+
+The final article’s reference 42 and the accepted manuscript’s reference
+25 identify the 2021 Wang et al. ACE-seq chapter. The publisher page
+exposes the chapter identity and abstract and gates the complete method.
+[Delegated ACE-seq chapter](https://link.springer.com/protocol/10.1007/978-1-0716-0876-0_27)

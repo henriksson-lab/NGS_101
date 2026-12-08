@@ -95,3 +95,15 @@ remain open. No reads were sampled.
 The stop-side ligation in the published 2022 Methods matches the authors’ later oWG920 chapter for the cDNA and linker aliquots, DMSO, heating, ATP and PEG additions and overnight incubation. The chapter changes the RT program and gives NEB M0204S (T4 RNA ligase 1) for the stop-side ligation. The original describes T4 RNA ligase 2. The figure therefore uses the later constant body as an inferred interval. It leaves the original identifier position, distal block and PCR primer contacts open. The chapter prints the stop-side linker from 3′ to 5′, and the diagram shows the constant body from 5′ to 3′.
 
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9129914/) · [Authors’ chapter](https://austindraycott.com/wp-content/uploads/2023/11/Draycott_D-seq_MIE_2023.pdf) · [NEB M0204](https://www.neb.com/products/m0204-t4-rna-ligase-1-ssrna-ligase)
+
+## UMI processing in the selected D-seq deposit
+
+The original GEO family record for BY4741 replicate 1 (GSM5341468)
+describes adapter trimming, duplicate collapse and UMI trimming in that
+order. The BBDuk `ftl=10` setting removes the first ten bases of the read
+at that processing stage. The remaining strand-specific mapped ends
+report RT stops. The sample links to BioSample SAMN19337388 and two
+processed strand tracks. It leaves the original mate roles, instrument
+cycles and physical UMI placement open.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468) ·
+[BBDuk parameter guide](https://bbmap.org/tools/bbduk)

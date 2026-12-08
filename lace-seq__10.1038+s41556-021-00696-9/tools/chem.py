@@ -6,11 +6,11 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_READ1
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
@@ -21,6 +21,10 @@ T7_RT_PREFIX = "GATCACTAATACGACTCACTATAGGG"
 T7_RT_BODY = T7_RT_PREFIX + TRUSEQ_READ1
 LINKER_CONTACT = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT"
 DDX4_SAMPLE = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4094532"
+DDX4_DEPOSIT = DepositedReadLayout(
+    'SRR10173387', (('Read 1', 58),),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX6895031&rettype=full&retmode=xml',
+)
 
 
 def cdna_scene(label):
@@ -351,9 +355,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((platform.id, "submit_library", acquired.id), acquisition_source)
     graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1",),
+        deposited_reads=(DDX4_DEPOSIT,),
         read_uses={"Read 1": "Trim the adapter and 3′ poly(A), map the insert, and use the cDNA stop "
                              "to identify the RNA interval just downstream of the crosslink."},
         limitation="The defining article reports single-end HiSeq 2500 at Novogene. "
+                   "GSM4094532 / SRR10173387 stores one fixed 58-base read per spot. "
                    "Protocol Exchange v1 also permits NextSeq 500. The selected index member, "
                    "acquired cycle count and sequencing-primer landing remain open.",
     ))
@@ -380,8 +386,8 @@ def protocol_graph():
         "steps 46–50 give the primer classes. Native full-copy occupancy remains open."))
     graph.add_source_item(SourceItem(
         "selected_sample_index", "Selected P5 index member",
-        "Published Methods give a five-base P5 index window. The GSM4094532 sample label "
-        "contains AACCC, a candidate sample index. Physical primer assignment and index-read "
+        "Published Methods give a five-base P5 index window. The submitted SRR10173387 "
+        "FASTQ filename contains AACCC, a candidate sample index. Physical primer assignment and index-read "
         "orientation remain open."))
     graph.add_source_item(SourceItem(
         "sequencing_acquisition", "Sequencing primer landing and acquired Read 1 cycles",
@@ -392,8 +398,8 @@ def protocol_graph():
 
 
 def render_page():
-    from page import table
     from protocol_views import assemble_page, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing["library_on_instrument"]
@@ -401,17 +407,20 @@ def render_page():
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
         "<h2>Sequencing readout</h2>",
-        table(("Read", "Reported use"), (("Read 1", plan.read_uses["Read 1"]),)),
+        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),)),
         sequencing_limitation(plan),
-        info(f'The <a href="{DDX4_SAMPLE}">Ddx4 single-oocyte deposit GSM4094532</a> includes '
-             'AACCC in its label. This supports a candidate five-base sample index. The '
+        panel(graph.materials['library_on_instrument'].state.rows(),
+              caption='INFERRED — representative final library. The modeled primer-derived '
+                      'ends border the captured RNA-derived interval.'),
+        info(f'The <a href="{DDX4_SAMPLE}">Ddx4 single-oocyte sample GSM4094532</a> has a '
+             'submitted FASTQ filename with AACCC. This supports a candidate five-base sample index. The '
              'physical primer assignment and acquisition orientation remain open.'),
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
         "<h2>Capture the crosslink-proximal cDNA boundary</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "tailed_cdna")),
-        "<details><summary>Full cDNA and sequencing library preparation</summary>",
-        workflow_panel(workflow_from_protocol_graph(graph, "library_on_instrument")),
-        "</details>",
+        protocol_graph_panels(graph, private_preview=True, first_view=(
+            ('tailed_cdna', 'ip_template'),
+            ('gel_extracted_library', 'final_cdna'),
+        )),
         "<details><summary>Separate RNA and DNA concentration assays</summary>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"}), reference=True),
