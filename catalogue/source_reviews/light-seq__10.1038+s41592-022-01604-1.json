@@ -217,17 +217,6 @@
       "discovered_from": "kishi_2022_article"
     },
     {
-      "id": "nextera_xt_vendor",
-      "role": "vendor",
-      "discovered_from": "kishi_2022_article",
-      "locator": "Illumina Nextera XT guide for the kit revision used by Kishi et al.; not yet acquired for this review",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Exact ordinary index-side oligo selection and kit-revision details should be checked against vendor original; linked author protocol establishes custom GATE-side primer but vendor guide is not yet separately read.",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
       "id": "nextera_xt_rev_e_comparator",
       "role": "vendor",
       "availability": "read",
@@ -259,7 +248,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The source-printed oligos, parser and recognized kit discrepancy remain scoped. The original vendor-family Rev. E comparator is read. The study-specific revision and full tagmented precursor geometry remain unresolved.",
+  "conclusion": "The printed oligos, kit-family guide and observed retinal read boundary support the scoped page. Exact study kit revision, original instrument cycles and complete physical precursor geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -306,6 +295,47 @@
         "Exact study guide revision and complete occupied PCR geometry remain open. Seven targeted checks and schematic build passed."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-08-first-reading-14460",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native wild-type mouse retinal-layer library (Figure 4), one selected covalent dock and sequencing analysis of its published pooled deposit.",
+      "locations": "Kishi published Fig. 3a–b, Fig. 4, Library preparation and sequencing and Parsing and mapping; author protocols.io v1 Sample indexing PCR and Sequencing; authors’ RetinaCellTypeLayers/ExtractThreeBarcodes.py. Previously reviewed Supplementary Table 6 and Nextera XT 15031942 Rev. E source scope retained.",
+      "oligo_scraper": "Mandatory source-bundle primer scraper yielded 97 hits across six files; source primers and barcode patterns verified against the published oligo and protocol tables.",
+      "findings": "The graph now displays the 5′ RT dock and actual original covalently linked barcode before its copied daughter. Original templates and release remainder have unresolved material fates. Both deposited mates are present with 90/32 bases. Exact ROI plus constant-prefix reads show a variable following interval; the selected library no longer assigns the complete stock P domain to those reads.",
+      "read_evidence": {
+        "accession": "SRR20325843",
+        "sample": "GSM6359108 / SRX16359039, pooled wild-type mouse retinal layers, NovaSeq 6000",
+        "method": "SRA Toolkit 3.1.1 fastq-dump -N FIRST -X LAST --split-spot --readids --stdout SRR20325843; checked paired spot labels, lengths and exact ROI at cycles 13–18 and motif TGAGTTAT at cycles 19–26, with no added trimming.",
+        "subsets": [
+          {
+            "spots": "1–4096",
+            "mate_lengths": [
+              90,
+              32
+            ],
+            "paired_spots": 4096,
+            "exact_roi_and_constant": 383,
+            "exact_adjacent_p_domain": 0
+          },
+          {
+            "spots": "4097–8192",
+            "mate_lengths": [
+              90,
+              32
+            ],
+            "paired_spots": 4096,
+            "exact_roi_and_constant": 388,
+            "exact_adjacent_p_domain": 0
+          }
+        ]
+      },
+      "deferred": [
+        "Actual instrument cycles, index read acquisition and historical kit revision; occupancy and exact structure of the physical junction variants."
+      ],
+      "verification": "Eight native checks and direct build passed; zero pairing problems, visible sequence and closed site assembly checked."
     }
   ],
   "checkpoint_5440_scope": "Native RNA-derived library only. Kept local tagmentation loading separate from any assumption about a whole reagent kit or chosen index pair."

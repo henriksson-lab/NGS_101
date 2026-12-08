@@ -26,6 +26,7 @@ from protocol_model import chain, molecule, role
 
 
 RT_5N_3G = "TTTACACGATTGAGTTATNNNNNGGG"
+RT_DOCK = RT_5N_3G[:-8]
 GATE = "GGAGTTGGAGTGAGTGGATGAGTGATG"
 GATC = "GAGAATGTGAGTGAAGATGTATGGTGA"
 GATC_20T = GATC + "T" * 20
@@ -35,9 +36,10 @@ GATC_20T = GATC + "T" * 20
 BARCODE_1 = GATE + "D" * 12 + "TATGGATGAGTTATATAACTCA"
 BARCODE_2 = GATE + "D" * 12 + "GTTAGGTGAGTTATATAACTCA"
 BARCODE_3 = GATE + "D" * 12 + "AGGGTATGAGTTATATAACTCA"
-BARCODE_1_AS_WRITTEN = BARCODE_1 + "[cnvK]TCGTGTAAAT[Cy5-3]"
-BARCODE_2_AS_WRITTEN = BARCODE_2 + "[cnvK]TCGTGTAAAT[Cy3-3]"
-BARCODE_3_AS_WRITTEN = BARCODE_3 + "[cnvK]TCGTGTAAAT[Fl-3]"
+BARCODE_DOCK_TAIL = "TCGTGTAAAT"
+BARCODE_1_AS_WRITTEN = BARCODE_1 + "[cnvK]" + BARCODE_DOCK_TAIL + "[Cy5-3]"
+BARCODE_2_AS_WRITTEN = BARCODE_2 + "[cnvK]" + BARCODE_DOCK_TAIL + "[Cy3-3]"
+BARCODE_3_AS_WRITTEN = BARCODE_3 + "[cnvK]" + BARCODE_DOCK_TAIL + "[Fl-3]"
 
 READ1_PRIMER = "CGCC" + GATE
 INDEX2_PRIMER = revcomp(READ1_PRIMER)
@@ -67,8 +69,7 @@ def final_library() -> tuple[Construct, tuple]:
         seg("12-nt UMI", "D" * 12, "umi", placeholder=True, feature=UMI),
         seg("ROI barcode 1", "TATGGA", "cbc", feature=ROI),
         seg("barcode constant", "TGAGTTAT"),
-        seg("cross-junction P domain", "ATAACTCA"),
-        role("captured transcript cDNA", length_bp=40),
+        role("cross-junction and captured transcript cDNA", inferred=True),
         seg("right mosaic end reverse complement", nx.ME_RC, "me"),
         seg("S7 reverse complement", nx.S7_RC, "s7"),
         seg("i7 N701 reverse complement", revcomp(N701_INDEX), "cbc", feature=I7),
@@ -172,15 +173,57 @@ def _printed(name: str, sequence: str) -> Construct:
     return Construct([Segment(name, sequence)])
 
 
+def cdna_docking_scene(*, tailed=False, crosslinked=False, rna_present=True):
+    """Draw the selected retinal cDNA dock and its barcode contact."""
+    scene = Scene()
+    parts = [
+        Segment("Dock distal bases", RT_DOCK[:-9]),
+        Segment("Dock base opposite cnvK", RT_DOCK[-9:-8]),
+        Segment("Dock by the ROI junction", RT_DOCK[-8:]),
+        role("cDNA insert and RT priming bases"),
+    ]
+    if tailed:
+        parts.append(role("3′ poly(dA) tail"))
+    scene.strand("cdna", parts, label="Selected cDNA")
+    if crosslinked:
+        # The eight bases of the P domain pair with the last eight dock bases.
+        # cnvK carries the covalent connection in that duplex.
+        split = len(GATE)
+        barcode = [
+            Segment("GATE", GATE),
+            Segment("12-nt UMI", "D" * 12, "umi", placeholder=True, feature=UMI),
+            Segment("Outer nuclear layer barcode", BARCODE_1[split + 12:split + 18],
+                    "cbc", feature=ROI),
+            Segment("Barcode constant", BARCODE_1[split + 18:split + 26]),
+            Segment("P domain on the original barcode", BARCODE_1[-8:]),
+            Segment("cnvK crosslink", "X", placeholder=True),
+            Segment("Barcode docking tail", BARCODE_DOCK_TAIL[:-1]),
+            Segment("Terminal unpaired T", BARCODE_DOCK_TAIL[-1:]),
+        ]
+        scene.anneal(
+            "barcode", barcode, to="cdna",
+            pair=("P domain on the original barcode", "Dock by the ROI junction"),
+            unpaired=tuple(part.name for part in barcode[:4]) + ("cnvK crosslink",),
+            label="Original ONL barcode · Cy5",
+        )
+        scene.mark("barcode", "cnvK crosslink", "Covalent link to the cDNA dock")
+    if rna_present:
+        scene.strand("rna", [role("template RNA opposite the cDNA insert; exact occupancy open")],
+                     label="RNA component, insert pairing omitted")
+        scene.blank("rna")
+    return scene
+
+
 def stitched_barcode_strand() -> Construct:
     """Track one productive barcode-1 strand from the Fig. 3b cross-junction reaction."""
     roi = BARCODE_1[len(GATE) + 12:len(GATE) + 18]
-    constant_and_p = BARCODE_1[len(GATE) + 18:]
+    constant = BARCODE_1[len(GATE) + 18:len(GATE) + 26]
     return Construct([
         seg("GATC", GATC),
         seg("GATC.20T primer tract", GATC_20T[len(GATC):]),
         role("copied cDNA and transcript-specific boundaries", inferred=True),
-        seg("copied barcode constant and P domain", revcomp(constant_and_p), inferred=True),
+        role("cross-junction interval", inferred=True),
+        seg("copied barcode constant", revcomp(constant), inferred=True),
         seg("copied ROI barcode 1", revcomp(roi), "cbc", feature=ROI, inferred=True),
         seg("copied UMI", "H" * 12, "umi", placeholder=True, bottom="D" * 12,
             feature=UMI, inferred=True),
@@ -206,29 +249,39 @@ def _graph(spec):
     rt_enzyme = graph.input("reverse_transcriptase", "Maxima H Minus reverse transcriptase (22 °C, 12-cycle 8–42 °C ramp, 42 °C 30 min)",
                             MaterialKind.CATALYST)
     cdna = graph.product("cdna", "RNA–cDNA hybrids carrying the docking site",
-                         MaterialKind.MOLECULAR, state=rna.state)
+                         MaterialKind.MOLECULAR, state=cdna_docking_scene())
     graph.react("reverse_transcribe", "Random-prime total RNA in situ",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rt_enzyme, InputRole.CATALYST)), (cdna,))
     tdt = graph.input("tdt", "terminal transferase with 1 mM dATP and 25 µM ddATP (37 °C, 45 min)", MaterialKind.CATALYST)
     tailed = graph.product("tailed", "poly(dA)-tailed RNA–cDNA hybrids",
-                           MaterialKind.MOLECULAR, state=cdna.state)
+                           MaterialKind.MOLECULAR, state=cdna_docking_scene(tailed=True))
     graph.react("tail", "Add a 3-prime poly(dA) tail to cDNA", StepKind.TAILING,
                 ((cdna, InputRole.TEMPLATE), (tdt, InputRole.CATALYST)), (tailed,))
     barcode = graph.input("barcode", "cnvK ROI-barcode oligo", MaterialKind.OLIGO)
     uv = graph.input("uv_mask", "ROI-specific illumination condition", MaterialKind.CONDITION)
     linked = graph.product("linked", "photocross-linked barcode–cDNA complexes",
-                           MaterialKind.MOLECULAR, state=tailed.state)
+                           MaterialKind.MOLECULAR,
+                           state=cdna_docking_scene(tailed=True, crosslinked=True))
     graph.react("photocrosslink", "Hybridize barcode and illuminate the selected ROI",
                 StepKind.HYBRIDIZATION,
                 ((tailed, InputRole.TEMPLATE), (barcode, InputRole.STRUCTURAL),
                  (uv, InputRole.CONDITION)), (linked,))
     rnase = graph.input("rnase_h", "RNase H in ThermoPol buffer (37 °C), then 75 °C heat inactivation with GATC.20T", MaterialKind.CATALYST)
     released = graph.product("released", "released cross-linked DNA complexes",
-                             MaterialKind.MOLECULAR, state=linked.state)
+                             MaterialKind.MOLECULAR,
+                             state=cdna_docking_scene(tailed=True, crosslinked=True, rna_present=False))
+    release_remainder = graph.product("release_remainder", "Other material after RNase H release",
+                                      MaterialKind.MOLECULAR)
     graph.react("remove_rna", "Digest RNA and release selected cDNA", StepKind.DIGESTION,
-                ((linked, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (released,))
+                ((linked, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
+                (released, release_remainder))
+    graph.mark_terminal(Terminal(
+        release_remainder.id, Disposition.UNRESOLVED,
+        "RNA fragments and tissue-associated material are outside the illustrated selected "
+        "complex. Component-specific recovery is unassigned.",
+    ))
     gatc = graph.input("gatc_20t", "GATC.20T cross-junction primer", MaterialKind.OLIGO,
                        state=_printed("GATC.20T", GATC_20T), source=OLIGO_TABLE)
     bst = graph.input("bst", "Bst DNA polymerase large fragment (37 °C 30 min, 80 °C inactivation)", MaterialKind.CATALYST)
@@ -236,9 +289,16 @@ def _graph(spec):
     stitched = graph.product("stitched", "single stitched barcode–cDNA readout strands",
                              MaterialKind.MOLECULAR, state=_single_strand(stitched_reference),
                              chemical_state=stitched_reference, inferred=True)
+    stitched_template = graph.product("stitch_originals", "Possible original crosslinked templates",
+                                      MaterialKind.MOLECULAR, state=released.state)
     graph.react("stitch", "INFERRED productive strand — Extend GATC.20T across the cross-junction", StepKind.EXTENSION,
                 ((released, InputRole.TEMPLATE), (gatc, InputRole.STRUCTURAL),
-                 (bst, InputRole.CATALYST)), (stitched,))
+                 (bst, InputRole.CATALYST)), (stitched, stitched_template))
+    graph.mark_terminal(Terminal(
+        stitched_template.id, Disposition.UNRESOLVED,
+        "Copying produces an uncrosslinked strand. It does not determine the physical "
+        "fate of the original covalently linked complex.",
+    ))
     gate = graph.input("gate_primer", "GATE PCR primer", MaterialKind.OLIGO,
                        state=_printed("GATE", GATE), source=OLIGO_TABLE)
     gatc_pcr = graph.input("gatc_primer", "GATC PCR primer", MaterialKind.OLIGO,
@@ -310,9 +370,19 @@ def _graph(spec):
     tn5_adapter = graph.input("tn5_adapter", "Nextera XT Amplicon Tagment Mix adapters (2 ng input, 55 °C 5 min)",
                               MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Nextera XT Tn5", MaterialKind.CATALYST)
-    tagged = graph.product("tagged", "tagmented Light-Seq amplicons",
-                           MaterialKind.MOLECULAR, state=molecule("variable Nextera XT tagmentation products", (
-                               role("GATE-end fragment"), role("variable tagmented boundary"))))
+    tagged_state = Scene()
+    gate_end = gate_copy.segments[:-2]
+    tagged_state.strand(
+        "gate_end", [*gate_end, role("tagmented boundary and incomplete adapter end")],
+        label="Representative GATE-containing strand",
+    )
+    tagged_state.strand(
+        "other_fragments", [role("other fragment classes and original templates")],
+        label="Unresolved remainder of tagmentation mixture",
+    )
+    tagged_state.blank("other_fragments")
+    tagged = graph.product("tagged", "Tagmented Light-Seq amplicons",
+                           MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("tagment", "Tagment the Light-Seq amplicon", StepKind.TAGMENTATION,
                 ((amplicon, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,))
@@ -390,8 +460,11 @@ def _graph(spec):
     graph.discard(cleanup_rejected, "Physical cleanup fraction; molecular composition unassigned.")
     graph.sequence(library, SequencingPlan(
         library=library.state, primers=tuple(spec.SEQ_PRIMERS),
-        limitation="These primer positions show compatible roles for the modeled library. "
-                   "Platform-specific cycle counts and acquired role combinations remain unassigned here."))
+        acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        read_uses={"Read 1": "extract_then_include", "Read 2": "not_used"},
+        limitation="The deposited retinal-layer run contains both mates. The sampled "
+                   "deposited lengths do not establish original cycles or index acquisition."))
     graph.declare_reviewed_scope([
         "tissue_rna", "rt_primer", "reverse_transcriptase", "reverse_transcribe",
         "tdt", "tail", "barcode", "uv_mask", "photocrosslink", "rnase_h",
@@ -412,7 +485,9 @@ def get():
         CAVEAT="The productive Bst strand and founding PCR copies are inferred from published oligos and reaction order. The transcript interval and tail junction remain symbolic. S502/N701 is the displayed index pair.",
         oligos=oligos, workflow=workflow,
         FINAL_LIBRARY=final,
-        FINAL_CAPTION="Representative S502/N701 Light-Seq molecule. The custom Read 1 primer ends immediately before the 12-base UMI; the authors' parser then recognizes the six-base ROI code, fixed TGAGTTAT and eight-base P domain before transcript sequence. The right boundary is random Nextera tagmentation.",
+        FINAL_CAPTION="Representative barcode-1 Light-Seq library with S502/N701 indexes. "
+                      "Read 1 begins at the UMI. The exact cross-junction sequence and "
+                      "the right-hand tagmentation boundary vary.",
         SEQ_PRIMERS=primers,
         READ_LENGTHS=None,
         SEQUENCING_INTRO="The custom P5.GATE primer reads UMI, ROI barcode, fixed cross-junction bases and transcript. Read 2 approaches from the tagmented end. The authors report weak acquisition with the custom GATE*.P5* i5 primer on NovaSeq and recommend unique i7 indexes there.",

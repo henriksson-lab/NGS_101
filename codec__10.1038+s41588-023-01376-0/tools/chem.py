@@ -152,8 +152,10 @@ FINAL_LIBRARY = codec_final_library()
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["R2"])
 FINAL_CAPTION = DEFINITION.sequencing
 SEQUENCING_INTRO = DEFINITION.sequencing
-READ_LENGTHS = {"Read 1":166,"Read 2":166}
-SEQUENCING_ENDING = "The selected 166-cycle run is one published alternative; 260-cycle paired reads are also reported."
+READ_LENGTHS = {"Read 1": 260, "Read 2": 260}
+SEQUENCING_ENDING = ("Supplementary Table 1, CODEC WGS, assigns 260 bases per mate on "
+                     "NovaSeq SP to the native SPM sample with commercial end repair/dA-tailing. "
+                     "The same sample’s ddBTP-blocked preparation uses 166 bases per mate.")
 oligos = codec_oligos
 
 
@@ -185,7 +187,7 @@ def adapter_bound_scene():
 def _local_graph(d, final, primers):
     source = f"{d.source_label}; doi:{d.doi}"
     graph = ProtocolGraph(d.title, authority=source)
-    duplex = graph.input("duplex", "original genomic Watson/Crick duplex",
+    duplex = graph.input("duplex", "native SPM genomic Watson/Crick duplex",
                          MaterialKind.BIOLOGICAL,
                          state=Scene.duplex([role("original genomic strand")],unpaired=("original genomic strand'",)),
                          primary=True)
@@ -369,8 +371,9 @@ def _local_graph(d, final, primers):
                                    (bioanalyzer, InputRole.CONDITION)),
                 (measured,), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical material."))
-    acquisition_source = "Published CODEC Methods, Sequencing, PMC10181940 JATS line 220"
-    novaseq = graph.input("novaseq_6000", "Illumina NovaSeq 6000, selected 2 × 166 branch",
+    acquisition_source = ("Published CODEC Methods, Sequencing and Supplementary Table 1, "
+                          "CODEC WGS, SPM commercial ER/AT row")
+    novaseq = graph.input("novaseq_6000", "Illumina NovaSeq 6000 SP, 2 × 260 for SPM commercial ER/AT",
                           MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("loaded_library", "Retained CODEC library presented for paired-end acquisition",
                            MaterialKind.LIBRARY, state=stock.state)
@@ -382,12 +385,17 @@ def _local_graph(d, final, primers):
     graph.declare_reviewed_scope((novaseq.id, "load_library", loaded.id), acquisition_source)
     graph.sequence(loaded, SequencingPlan(library=loaded.state, primers=tuple(primers),
                     acquired_roles=("Read 1", "Read 2"),
-                    read_lengths={"Read 1":166,"Read 2":166},
+                    read_lengths=READ_LENGTHS,
                     read_uses={"Read 1":"extract_then_include", "Read 2":"extract_then_include"}))
     reviewed.extend(("deadenylase", "amplification_primer_mix", "amplification_primer_inventory", "amplification_primers", "amplification_partner", "pcr_enzyme", "library_pcr", "amplified",
                      *post_cleanup_scope, "library"))
     graph.annotate(Highlight(target="library", title="Representative adapter set and sequencing run",
-        explanation="Supplementary Table 5 prints eight matched four-oligo sets; this page displays set 1. Extended Data Fig. 1f and Supplementary Text also describe NNNA/NNNT read-start variants; the fixed three-position UMI model applies to set 1. The original Methods reports NovaSeq 6000 paired 166- or 260-cycle CODEC runs; the read spans shown select the 166-cycle option. Supplementary Table 1 (Key NGS metrics) assigns the 166-base CODEC WGS entries to NovaSeq S4 and includes a 260-base NovaSeq SP comparison. Sample indices are inline within Read 1/Read 2, rather than separately acquired index reads. The concatenated endpoint remains a region-level model, not a source-printed contiguous strand.",
+        explanation=("Supplementary Table 5 prints eight matched four-oligo sets. Set 1 "
+                     "represents the primer and read geometry only. Extended Data Fig. 1f and "
+                     "Supplementary Text describe NNNA/NNNT read-start variants. The three "
+                     "positions illustrated apply to set 1. " + SEQUENCING_ENDING
+                     + " Sample indexes are inline in both reads. The concatenated endpoint "
+                       "represents local sequence regions. The full linked strand remains unresolved."),
         slot=AnnotationSlot.AFTER_WORKFLOW))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

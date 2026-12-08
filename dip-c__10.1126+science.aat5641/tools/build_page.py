@@ -31,14 +31,23 @@ def render() -> str:
         info(M.SUMMARY),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         readout,
-        '<p>The reported META boundary describes the acquired reads. In the later protocol, '
-        'only the genomic portion contributes to genomic alignment. The prefix length does not '
-        'establish the complete physical adapter strands.</p>',
+        '<p>Mapped read segments identify genomic loci joined during proximity '
+        'ligation. Diploid structure and haplotype assignments are inferred from '
+        'contacts and sequence variation. The later protocol identifies a '
+        '39-base META prefix in each mate and aligns the remaining genomic portion.</p>',
         panel(duplex_rows(graph.materials["library"].state, label="sequencing library"),
               caption=M.LIBRARY_CAPTION),
         info(M.SEQUENCING_UNAVAILABLE),
-        '<h2>From the retained contact to the sequencing molecule</h2>',
-        protocol_graph_panels(graph, cls="long", first_view=(("library", "contacts"),)),
+        '<h2>How the reads are built</h2>',
+        '<p>Restriction digestion and proximity ligation join the genomic partners '
+        'before a single nucleus is selected. META tags and copies the retained '
+        'contact. The illustrated amplification stages are conditional; their '
+        'occupied primer sites remain open.</p>',
+        protocol_graph_panels(
+            graph, cls="long", collapse_precursors=True,
+            first_view=(("contacts", "sample"), ("tagged", "nucleus"),
+                        ("library", "meta_pcr_2_retained")),
+        ),
         '<details><summary>Conditional proximity-ligation and historical META evidence</summary>',
         info(M.LIBRARY_CAVEAT),
         '</details></main>',

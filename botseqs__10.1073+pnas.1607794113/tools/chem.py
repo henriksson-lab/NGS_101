@@ -252,9 +252,10 @@ def protocol_graph():
         ((wgs_amp,InputRole.TEMPLATE),(wgs_beads,InputRole.SELECTION)),(wgs_library,wgs_waste),changes_molecule=False)
     graph.discard(wgs_waste,"physically removed AMPure supernatant")
     graph.sequence(wgs_library,SequencingPlan(acquired_roles=("Read 1","Read 2"),
-        read_lengths={"Read 1":100,"Read 2":100},limitation="SI WGS route: HiSeq2500 PE2×100,>30×. "
-        "The matched reference was available for32/34 individuals; two used Sanger. "
-        "Exact primer/index geometry is unassigned; no index read is guessed."))
+        read_lengths={"Read 1":100,"Read 2":100},
+        limitation="The SI specifies paired 100-base reads on HiSeq 2500 for the matched WGS branch. "
+        "Thirty-two of 34 individuals had matched WGS, and two used Sanger sequencing. "
+        "Exact primer and index geometry remain unassigned."))
 
     dilution = graph.input(
         "dilution_bottleneck",

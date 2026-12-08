@@ -3,6 +3,14 @@
 Kishi et al., *Nature Methods* (2022),
 [doi:10.1038/s41592-022-01604-1](https://doi.org/10.1038/s41592-022-01604-1).
 
+## Pooled mouse retinal-layer sequencing
+
+The authors used the read starting at the barcode-bearing end for the UMI, retinal-layer barcode and a transcript stretch used for mapping. The outer nuclear layer uses TATGGA, the bipolar-cell layer uses GTTAGG and the ganglion-cell layer uses AGGGTA. The author parser extracts 12 UMI bases, searches for one of the layer codes and the following `TGAGTTAT` constant with up to two substitutions, then skips eight bases before retaining up to 40 for transcript alignment. That skip is a processing rule. [Figure 4](https://www.nature.com/articles/s41592-022-01604-1/figures/4) · [Retinal parser](https://github.com/Harvard-MolSys-Lab/Light-Seq-Nature-Methods-2022/blob/main/RetinaCellTypeLayers/ExtractThreeBarcodes.py)
+
+The deposited NovaSeq 6000 sample GSM6359108 (SRR20325843) supplied 90-base Read 1 and 32-base Read 2 in every examined spot across two disjoint 4,096-spot windows. Exact matches to a layer code at cycles 13–18 and `TGAGTTAT` at cycles 19–26 occurred in 383 and 388 Read 1 sequences respectively. None of those exact-prefix reads carry `ATAACTCA` or its first seven bases immediately after the constant. The following interval is variable in the sample. The molecular drawing shows the published P domain on the original barcode stock and leaves the sequenced cross-junction symbolic. The observed mate lengths apply to sampled deposited reads. Index-read acquisition, raw instrument cycles and which physical junction variants contributed to the deposit remain open. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6359108) · [SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX16359039)
+
+Sampled with SRA Toolkit 3.1.1 using `fastq-dump -N FIRST -X LAST --split-spot --readids --stdout SRR20325843` for spots 1–4096 and 4097–8192. Counts use exact prefixes at the specified positions and no added trimming. The paper's Nextera XT kit and custom primers were checked against the author protocol and the prior named vendor-family guide. The study's exact kit guide revision was unspecified in the inspected methods.
+
 ## Sources read
 
 - 🟢 Defining open-access article and Methods (PMCID: PMC9636025).
@@ -45,9 +53,9 @@ GATE primers amplify that product; a small qPCR aliquot determines the endpoint 
 
 🟡 The schematic tracks a productive barcode-1 strand initiated by GATC.20T. Bst
 copies the ROI, 12-base UMI and GATE handle in reverse-complement orientation.
-The drawn example uses the eight-base P-domain flank used for the published read
-layout. Fig. 3a also describes a seven-base intermediate. The transcript-specific
-sequence and poly(dA) junction remain symbolic. Within the single bulk GATE/GATC
+Figure 3a shows a seven-base P domain and a possible eight-base intermediate.
+The productive copy leaves the final junction sequence and its length symbolic.
+The transcript-specific sequence and poly(dA) junction also remain symbolic. Within the single bulk GATE/GATC
 PCR, GATE binds the copied GATE handle first and GATC can bind the new opposite
 strand. The two inferred copies establish a duplex with inward sites for both
 published primers before tagmentation. These drawings show molecular states
@@ -83,8 +91,8 @@ resource-list entry describes an alternate version remains unresolved.
 an ordinary Next.N7XX primer amplifies the tagmented end, while S5XX.GATE replaces an
 ordinary Nextera S5 primer and selects the original GATE end. Thus Read 1 is not an
 ordinary Nextera insert boundary. The required P5.GATE custom Read 1 primer places cycle
-1 at the 12-base UMI, followed by the six-base ROI code, fixed `TGAGTTAT`, the eight-base
-P domain and transcript cDNA. The authors extracted up to 40 transcript bases from R1;
+1 at the 12-base UMI, followed by the six-base ROI code, the expected `TGAGTTAT` motif, a variable
+cross-junction interval and transcript cDNA. The authors extracted up to 40 transcript bases from R1;
 R2 approaches the transcript from the random tagmentation boundary.
 
 🟢 A GATE*.P5* custom i5 sequencing primer is published. It worked on HiSeq, but the

@@ -187,12 +187,15 @@ def protocol_graph():
  placed=graph.product("placed_tissue","tissue registered to the spatial bead array",
                       MaterialKind.BIOLOGICAL)
  outside=graph.product("outside_array","tissue material outside usable bead positions",
-                       MaterialKind.WASTE)
+                       MaterialKind.BIOLOGICAL)
  graph.react("array_registration","Place the tissue on the sequenced bead array",
              StepKind.BINDING,
              ((tissue,InputRole.TEMPLATE),(array,InputRole.SELECTION)),(placed,outside),
              changes_molecule=False)
- graph.discard(outside,"material outside registered bead positions has no spatial barcode")
+ graph.mark_terminal(Terminal(
+     outside.id, Disposition.UNRESOLVED,
+     "Registration fixes which positions have usable spatial barcodes. Physical "
+     "removal of tissue outside those positions remains unassigned."))
  acid=graph.input("histone_removal","0.1 N HCl, 5 min (after 0.5% Triton-X permeabilization)",MaterialKind.CONDITION)
  exposed=graph.product("exposed_dna","histone-depleted tissue DNA",MaterialKind.MOLECULAR)
  graph.react("deproteinize","Remove histones to expose tissue DNA",StepKind.DEPROTEINIZATION,
@@ -203,12 +206,15 @@ def protocol_graph():
  tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
  tagged=graph.product("tagged_dna","custom-end-tagmented spatial tissue DNA",
                       MaterialKind.MOLECULAR)
- tag_waste=graph.product("tagmentation_waste","non-library tagmentation products",
-                         MaterialKind.WASTE)
- graph.react("tagmentation","Tagment histone-depleted DNA in situ (37 °C, 1 h; repeated 4× in the increased-tagmentation variant)",StepKind.TAGMENTATION,
+ other_tags=graph.product("other_tagmentation_products","Other possible initial tagmentation products",
+                          MaterialKind.MOLECULAR)
+ graph.react("tagmentation","Install the custom tagmentation arms on tissue DNA",StepKind.TAGMENTATION,
              ((exposed,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-              (tn5,InputRole.CATALYST)),(tagged,tag_waste))
- graph.discard(tag_waste,"molecules without usable paired custom insertions do not amplify")
+              (tn5,InputRole.CATALYST)),(tagged,other_tags))
+ graph.mark_terminal(Terminal(
+     other_tags.id, Disposition.UNRESOLVED,
+     "The illustrated paired custom ends support the spatial library. Later "
+     "physical recovery of fragments without those ends is unassigned."))
  bead_barcode=graph.input("bead_barcode","photocleaved two-block spatial bead oligo (365 nm, 3 min)",
                           MaterialKind.ADAPTER,
                           state=BEAD_OLIGO_5+"N"*7+BEAD_LINKER+"N"*7+BEAD_OLIGO_3)

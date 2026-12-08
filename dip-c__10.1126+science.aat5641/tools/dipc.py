@@ -125,7 +125,8 @@ def protocol_graph() -> ProtocolGraph:
                             f"Representative META round {stage} product",
                             MaterialKind.LIBRARY if stage == 3 else MaterialKind.MOLECULAR,
                             state=state, inferred=True, source=LIBRARY_CAVEAT)
-        g.react(prefix, f"META PCR round {stage}", StepKind.PCR,
+        label = "Copy the retained contact into the sequencing library" if stage == 3 else f"META PCR round {stage}"
+        g.react(prefix, label, StepKind.PCR,
                 ((precursor, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (product,),
                 geometry=PCRGeometry.unavailable(

@@ -70,8 +70,13 @@ The displayed set 1 has three `N` positions followed by the 18-base inline sampl
 index and a terminal T. Supplementary Text and Extended Data Figure 1f also show
 `NNNA`/`NNNT` read-start variants, so a uniform three-position identifier should
 not be generalized to every matched set. Both sample identifiers are sequenced
-within Read 1/Read 2. The graph selects the original paired 166-cycle NovaSeq
-option and labels the paired 260-cycle alternative separately.
+within Read 1/Read 2. Supplementary Table 1, **CODEC WGS**, identifies native
+sample SPM with commercial end repair/dA-tailing as 260 bases per mate on
+NovaSeq SP. The graph uses that sample and readout. The same sample’s
+ddBTP-blocked preparation uses 166 bases per mate on NovaSeq S4. Its separate
+Duplex-Repair preparation also uses 260 on NovaSeq SP. The illustrated set 1
+adapter geometry remains representative. The adapter set used for the SPM
+run remains unassigned.
 
 Extended Data Figure 2 describes putative blank-ligation, double-ligation and
 intermolecular-extension mechanisms. The graph includes these off-products by

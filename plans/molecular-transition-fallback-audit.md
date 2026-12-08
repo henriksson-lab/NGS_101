@@ -8254,3 +8254,18 @@ separate. Report donor geometry or sequencing cycle limits only for
 the route that supports them. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14440.tsv)
 records the ten pages and their verification.
+
+### Checkpoint 14460 distinguish the original barcode from the sequenced junction
+
+Model a covalent dock using the printed strands. Keep the unlinked copy
+and the possible original covalently linked complex distinct. In native
+retinal-layer Light-Seq, the author parser skips eight bases after the
+barcode constant, and two samples of the deposited run show variable
+bases there. Leave the sequenced junction symbolic. Scope the observed
+90- and 32-base mates to the sampled run.
+
+Match run settings to the selected preparation of each sample. The
+CODEC page distinguishes the native commercial end-repair run from
+the ddBTP alternative for the same sample. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14460.tsv)
+records the ten pages and their verification.
