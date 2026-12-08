@@ -367,6 +367,21 @@
       "deferred": [
         "Vendor-specific bridge intermediates, strand selection and exact amplification stock remain open."
       ]
+    },
+    {
+      "round": "13940",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "scope": "Native HDMI-DraI20 first-read contact and two-readout presentation",
+      "documents": 1,
+      "locations": "Published Cho et al. PMC8238917 STAR Methods: lines 217–245 for seed, first sequencing and cleavage; 267–281 for reverse transcription through library selection; 341–343 for read layout and processing.",
+      "oligo_scraper": "Bundle scraper run and exact Read1-DraI contact checked against the printed primer and selected seed.",
+      "findings": "Read1-DraI covers HR1 through the DraI adapter. The modeled first-run daughter copies the adjacent 20-base HDMI and five TR1 bases. The retained regional duplex after DraI uses the source primer suffix that still pairs to the surface oligo; NaOH washing removes it before capture. The public view distinguishes coordinate decoding from the expression library readout.",
+      "deferred": [
+        "Native MiSeq cluster linearization and full strand-selection intermediates.",
+        "Individual selected colon mate lengths and i7 acquisition.",
+        "Pending independent review of cited supplements and procedural sources. No raw reads analyzed."
+      ]
     }
   ],
   "checkpoint_5080_scope": "Added physical indexed expression-library pooling and distinguished raw first- and second-run barcode evidence from downstream record transforms. Exact per-provider cycles and peer library composition remain open."

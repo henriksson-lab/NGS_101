@@ -6,6 +6,8 @@ processing, tissue, RT, second strand, library PCR) and analysis lines 341-343.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
@@ -28,6 +30,8 @@ SEQUENCING = (
     "primer UMI, followed by transcript sequence. The i7 read length is not stated.")
 
 FINAL_LIBRARY, SEQ_PRIMERS = sc.final_library()
+FIRST_READ_TR1_BASES = 5
+FIRST_READ_CYCLES = len(sc.HDMI20) + FIRST_READ_TR1_BASES
 
 TITLE = 'Seq-Scope — flow-cell spatial transcriptomics'
 NOTES = '01_seq_scope.html'
@@ -66,15 +70,33 @@ def native(stage):
         scene.strand('seed',[*seed_parts(),Segment('remaining DraI half',sc.DRAI[3:]),Segment('DraI adapter',sc.DRAI_ADAPTER),Segment('source P5rc',sc.SEED_3P)],label='native IDT ssDNA seed; not completed transcript library')
     elif stage in ('clusters','decoded','cut','trimmed','array','captured','hybrid','cleared','first','second'):
         parts=seed_parts()
+        has_read1_daughter = stage in ('decoded', 'cut', 'trimmed')
+        if has_read1_daughter:
+            _, tr1, hdmi, *_ = parts
+            read_window = [Segment('decoded TR1 bases', tr1.top[-FIRST_READ_TR1_BASES:]), hdmi]
+            parts[1:3] = [replace(tr1, top=tr1.top[:-FIRST_READ_TR1_BASES]), *read_window]
         if stage in ('clusters','decoded'):parts += [Segment('remaining DraI half',sc.DRAI[3:]),Segment('DraI adapter',sc.DRAI_ADAPTER),Segment('source P5rc',sc.SEED_3P)]
         if stage in ('hybrid','cleared','first','second'):parts += [role('DNA extension copied from captured RNA; length/sequence variable')]
         scene.strand('anchored_DNA',parts,label='P7-bound cluster DNA; original capture lineage remains attached')
+        if has_read1_daughter:
+            # The article reports the entire HDMI and five TR1 bases. The primer
+            # starts at HR1 and spans the oligo-dT and DraI site before cleavage.
+            primer_start = next(i for i, seg in enumerate(parts) if seg.name == 'source HR1')
+            primer_template = parts[primer_start:-1] if stage == 'decoded' else parts[primer_start:]
+            primer = complement_segments(primer_template)
+            primer_bases = ''.join(seg.top for seg in primer)
+            retained_primer = (sc.READ1_DRAI if stage == 'decoded'
+                               else sc.READ1_DRAI[-len(primer_bases):])
+            if primer_bases != retained_primer:
+                raise ValueError('printed Read1-DraI primer differs from the seed contact')
+            daughter = [*primer, *complement_segments(read_window)]
+            scene.anneal('SBS_daughter', [replace(seg, inferred=True) for seg in daughter],
+                         to='anchored_DNA', pair=("source HR1'", 'source HR1'),
+                         label='INFERRED — representative first-read daughter; HDMI and five TR1 bases copied')
         if stage in ('clusters','decoded'):
             scene.strand('other_cluster_lineages',[role('possible native seed/other cluster strands; attachment, linearization and recovery unresolved')])
         if stage in ('cut','trimmed'):
             scene.strand('cleaved_ends',[role('released DraI-adapter/P5rc ends plus possible ExoI hydrolysates until actual wash')])
-        if stage in ('decoded','cut','trimmed'):
-            scene.strand('SBS_daughter',[role('Read1-DraI original primer plus25 copied DNA bases; retained duplex subset after DraI' if stage!='decoded' else 'Read1-DraI primer plus25 copied DNA bases; opposite to anchored seed')],label='independent SBS extension DNA; first-run HDMI read is reverse complement of spatial DNA')
         if stage in ('captured','hybrid','cleared'):
             scene.strand('RNA',[role('original tissue mRNA body; RNA nucleotides'),role('RNA polyA hybridized to capture dT')],label='independent RNA template; not covalently joined to array DNA')
         if stage=='second':
@@ -128,7 +150,7 @@ def _local_graph():
     graph.react("load_hdmi_seed", "Load 100 pM HDMI-DraI seed onto the MiSeq",
                 StepKind.GENERIC, ((seed, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False)
-    cluster_source = "Chen et al. published PMC8238917, Results on 1st-Seq and STAR Methods cluster generation"
+    cluster_source = "Cho et al. published PMC8238917, Results on 1st-Seq and STAR Methods cluster generation"
     cluster_reagents = graph.input("cluster_reagents", "MiSeq solid-phase amplification catalyst",
                                  MaterialKind.CATALYST, source=cluster_source)
     clusters = graph.product("clusters", "HDMI clusters on the MiSeq flow cell",
@@ -172,7 +194,7 @@ def _local_graph():
     drai = graph.input("drai", "DraI (NEB R0129), 1× CutSmart, 37 °C overnight", MaterialKind.CATALYST)
     cut = graph.product("drai_cut", "clusters with exposed 3′ oligo-dT", MaterialKind.MOLECULAR,
                         state=native("cut"))
-    graph.react("drai_digest", "DraI cuts TTT|AAA to remove the P5 end and expose oligo-dT",
+    graph.react("drai_digest", "DraI cleavage leaves the oligo(dT) tract on the attached strand",
                 StepKind.DIGESTION,
                 ((washed, InputRole.TEMPLATE), (drai, InputRole.CATALYST)), (cut,))
     exo1 = graph.input("exo1_array", "Exonuclease I (NEB M2903), 37 °C 45 min", MaterialKind.CATALYST)
@@ -186,7 +208,7 @@ def _local_graph():
                           MaterialKind.MOLECULAR, state=native("array"))
     primer_waste = graph.product("read1_drai_removed", "wash fractions: SBS primer/daughters, cleaved ends and hydrolysates",
                                  MaterialKind.WASTE)
-    graph.react("denature_array", "Denature and wash away the Read1-DraI strand",
+    graph.react("denature_array", "The Read1-DraI strand washes away, exposing the capture DNA",
                 StepKind.STRAND_SEPARATION,
                 ((trimmed, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (array, primer_waste))
     graph.discard(primer_waste, "Physically removed by water/NaOH/Tris washes; digestion alone was not a discard.")
@@ -208,14 +230,14 @@ def _local_graph():
     captured = graph.product("captured", "tissue poly(A) RNA hybridized to oligo-dT",
                              MaterialKind.MOLECULAR,
                              state=native("captured"))
-    graph.react("capture", "Capture released RNA on the HDMI-array oligo-dT",
+    graph.react("capture", "Tissue RNA hybridizes to the array oligo(dT)",
                 StepKind.HYBRIDIZATION,
                 ((array, InputRole.TEMPLATE), (rna, InputRole.STRUCTURAL)), (captured,))
     rt = graph.input("maxima", "Maxima H− RT, Ficoll PM-400, actinomycin D, 42 °C overnight",
                      MaterialKind.CATALYST)
     hybrid = graph.product("rt_hybrid", "surface cDNA:RNA hybrid", MaterialKind.MOLECULAR,
                            state=native("hybrid"))
-    graph.react("reverse_transcribe", "Extend the array oligo-dT on captured RNA",
+    graph.react("reverse_transcribe", "The array oligo(dT) extends along the captured RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((captured, InputRole.TEMPLATE), (captured, InputRole.SELF_PRIMER),
                  (rt, InputRole.CATALYST)), (hybrid,))
@@ -236,7 +258,7 @@ def _local_graph():
     first = graph.product("first_strand", "single-stranded surface cDNA", MaterialKind.MOLECULAR,
                           state=native("first"))
     rna_waste = graph.product("rna_removed", "NaOH/water wash RNA products, digested tissue and DNA hydrolysates", MaterialKind.WASTE)
-    graph.react("strip_rna", "Remove all mRNA with NaOH", StepKind.STRAND_SEPARATION,
+    graph.react("strip_rna", "The RNA washes away while the first cDNA stays attached", StepKind.STRAND_SEPARATION,
                 ((cleared, InputRole.TEMPLATE), (naoh2, InputRole.CONDITION)), (first, rna_waste))
     graph.discard(rna_waste, "removed by NaOH washes")
     random_primer = graph.input("random_primer", "TruSeq Read2-conjugated N9 random primer (IDT)",
@@ -257,7 +279,7 @@ def _local_graph():
     eluted = graph.product("eluted", "eluted second strand", MaterialKind.MOLECULAR,
                            state=native("eluted"), chemical_state=eluted_reference())
     surface = graph.product("surface_left", "array-anchored first-strand cDNA", MaterialKind.WASTE, state=native("first"))
-    graph.react("elute_second_strand", "Elute the second strand with NaOH",
+    graph.react("elute_second_strand", "The N9-primed copy leaves the array",
                 StepKind.STRAND_SEPARATION,
                 ((washed, InputRole.TEMPLATE), (naoh3, InputRole.CONDITION)), (eluted, surface))
     graph.discard(surface, "remains attached to the HDMI-array, which is not used further")
@@ -359,7 +381,7 @@ def _local_graph():
                 ((pcr2_template, InputRole.TEMPLATE), (f2, InputRole.STRUCTURAL),
                  (r2, InputRole.STRUCTURAL), (kapa2, InputRole.CATALYST)), (library,),
                 geometry=geometry2)
-    gel = _cleanup(graph, r, "gel_select", "Gel-excise 400–850 bp (Zymoclean)", library,
+    gel = _cleanup(graph, r, "gel_select", "Gel selection retains the 400–850 bp library", library,
                    "agarose gel, Zymoclean Gel DNA Recovery", "400–850 bp library",
                    "out-of-range gel products", "outside the excised 400–850 bp window",
                    kind=StepKind.SELECTION, material=MaterialKind.LIBRARY)

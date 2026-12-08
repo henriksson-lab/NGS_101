@@ -466,35 +466,40 @@ def seq_graph():
 SEQ_SCOPE=tuple("""chromatin nun1 nun_resuspend nun2 nun_treat chromatin_recover collected_chromatin chromatin_supernatant pbs chromatin_wash dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads capture net_washes wash_capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_end_prepare kit_adapter kit_ligate kit_user_open kit_prepare_beads kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels
     from page import head,info
-    from protocol_views import assemble_page,WorkflowSection
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
-    g=protocol_graph()
+    g=protocol_graph().require_publishable()
     plan = g.sequencing['loaded_library']
     return assemble_page(g, (
         head('POINT-seq'),
         '<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1>',
-        '<p>Pol-II affinity capture enriches nascent RNA. The selected POINT-seq '
-        'branch fragments that RNA and produces a directional DNA library.</p>',
-        '<p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a>'
-        ' · <a href="01_point.html">Research note</a></p>',
-        info('The workflow starts with the nuclear/chromatin pellet. The standard NEBNext adapter '
-             'interval is inferred. The native adapter set, index and primer sites remain open.'),
-        '<h2>Sequencing readout</h2>',
+        info('<a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a>'),
+        '<p class="research-notes"><a href="01_point.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(tuple(
             read_spec(role, 'unassigned', 'Mate from the directional nascent RNA cDNA library',
                       plan.read_uses[role])
             for role in plan.acquired_roles
         ), READOUT_DESCRIPTION),
-        '<h2>Library preparation</h2>',
-        WorkflowSection('POINT-seq source-selected preparation'),
-        '<details><summary>Isolated RNA size check</summary>',
-        workflow_panel(workflow_from_protocol_graph(
-            g, 'rna_qa_result', stop_steps={'rna_qa_allocate'})),
-        '</details>',
-        '<details><summary>Inferred adapter and primer references</summary>',
+        panel(g.materials['loaded_library'].state.rows(),
+              caption='INFERRED — regional NEBNext adapter arm and paired cDNA interior. Native complete adapter and read geometry remain open.'),
+        '<h2>From Pol-II-associated RNA to directional cDNA</h2>',
+        info('Pol-II affinity capture enriches polymerase-associated nascent RNA. After '
+             'RNA recovery, the selected POINT-seq preparation fragments it before '
+             'cDNA synthesis. The dated NEBNext kit supports an inferred directional '
+             'adapter and PCR route. The TapeStation size measurement uses a separate '
+             'aliquot of the isolated RNA.'),
+        protocol_graph_panels(g, collapse_precursors=True, first_view=(
+            ('captured', 'dilute_product'),
+            ('fragment_product', 'kit_input'),
+            ('kit_second_cdna', 'fragment_product'),
+            ('kit_opened', 'kit_recovered_cdna'),
+            ('dna_library', 'kit_precursor'),
+        )),
+        '<details><summary>NEBNext adapter, USER and primer-contact references</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
         '<details><summary>Method boundary and other POINT branches</summary>',

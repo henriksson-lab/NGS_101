@@ -7840,3 +7840,19 @@ can sit beside the study readout if the caption identifies whose
 structure it represents. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13920.tsv)
 records the checks across ten pages.
+
+### Checkpoint 13940 separate sequential readouts and physical handoffs
+
+Put each acquisition purpose beside its measured features. For
+Seq-Scope the coordinate read supplies an HDMI whitelist and leaves
+the flow cell for conversion into the capture array. The expression
+reads use that whitelist and acquire the UMI and transcript. Show the
+checked Read1-DraI contact and the retained fragment after cleavage
+before following capture and RNA library construction.
+
+Where a method finishes on a different sequencing platform, state the
+assay's actual read layout and label the linear precursor or
+compatibility drawing near the diagram. Keep the platform handoff
+visible when it changes the retained molecule. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13940.tsv)
+records the ten pages and their remaining boundaries.

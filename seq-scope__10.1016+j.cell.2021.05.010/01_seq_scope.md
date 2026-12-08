@@ -85,6 +85,15 @@ molecules that directly incorporate them.
 
 ## Flow-cell handoff before DraI digestion
 
+The reported 25-cycle HDMI-DraI read spans the 20-base HDMI and the
+five adjacent TR1 bases. The printed Read1-DraI primer maps antiparallel
+across HR1, oligo(dT), DraI and the DraI-adapter segment. The inferred
+retained duplex after DraI keeps the portion of the primer on the
+HR1–oligo(dT) side and its copied HDMI/TR1 tract. The later NaOH washes
+remove that daughter, leaving single-stranded oligo(dT) ends for capture.
+The exact structure and selection history of the instrument-made
+clusters remain unassigned.
+
 The published STAR Methods distinguish loading the HDMI-DraI seed,
 generating clusters, and reading HDMI coordinates in the first MiSeq run.
 The run stops after that first read, preserving the Read1-DraI duplex
