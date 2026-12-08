@@ -138,17 +138,19 @@ def indexed_product(template):
 def render_page():
     from page import head, info
     import seqprimers as sp
-    from chemdraw import protocol_graph_panels
+    from chemdraw import duplex_rows, panel, protocol_graph_panels
     from protocol_views import assemble_page
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     terminal, = graph.sequencing
     plan = graph.sequencing[terminal]
+    library = graph.materials[terminal].state
+    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
     return assemble_page(graph, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>Smart-3SEQ</h1>',
         info('Reference-RNA route from <a href="https://doi.org/10.1101/gr.234807.118">Foley et al.</a> and Supplemental File 2 (January 2019).'),
-        info('INFERRED — the switched duplex shows a representative local product with checked PCR sites. Transcript and sample index sequences vary.'),
-        '<h2>Reference-RNA read layout</h2>',
+        '<p class="research-notes"><a href="01_smart-3seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                          'Bases 1–5: UMI. Bases 6–8: switch junction. Remaining bases: transcript-derived sequence.',
@@ -157,16 +159,22 @@ def render_page():
                          'Sample index', 'demultiplex'),
         ), "Reference RNA on NextSeq 500 High Output v2 (FC-404-2005). Native primer sites "
            "and the selected sample index remain open."),
+        panel(duplex_rows(library, label="reference-RNA library", unpaired=unpaired),
+              caption="INFERRED — representative Smart-3SEQ library with 5-base UMI and 6-base sample-index positions"),
         info('The released parser moves the first five bases to the read name and drops bases '
              '6–8 before retaining transcript sequence for alignment.'),
-        '<h2>From template-switched cDNA to the sequencing library</h2>',
-        info('The opening duplex contains the UMI copied from the 2S template-switch oligo '
-             'and a representative three-base switch junction. The full preparation shows '
-             '1S first-strand copying followed by switching in the same incubation.'),
-        protocol_graph_panels(graph, collapse_precursors=True,
-                              first_view=((terminal, 'rt_ts_product'),)),
-        AnnotationSlot.AFTER_WORKFLOW,
-        '<p><a href="01_smart-3seq.html">Research notes</a></p></main>',
+        '<h2>From a poly(A)-anchored RNA fragment to an indexed library</h2>',
+        info("The 1S primer anchors to the poly(A) end, and the 2S oligo supplies "
+             "the UMI and switch junction during the same incubation. PCR adds P5, "
+             "P7 and i7. The selected reference-RNA preparation pools indexed PCR "
+             "products before SPRI recovery."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("rt_ts_product", "source"),
+            ("pcr_product", "rt_heat_product"),
+            ("pre_spri_pool", "pcr_product"),
+        )),
+        '<details><summary>Library quantification and conditional Quail primer contact</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details></main>',
     ))
 
 def protocol_graph():

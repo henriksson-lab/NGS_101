@@ -175,11 +175,22 @@ SEQ_PRIMERS=sp.TRUSEQ["R1"],sp.TRUSEQ["R2"]
 FINAL_CAPTION="Expected native PCR daughter from source primer flanks; actual PCR input remains RT2-derived single-stranded DNA."
 SEQUENCING_ENDING=READ_LIMIT
 SEQUENCING_INTRO=READ_LIMIT
-READ_SPECS=(sp.read_spec("Read 1",75 if IS_MARS2 else "unassigned",str(RANDOM_NT)+"adapter random bases+4-base pool barcode then transcript","extract_then_include"),sp.read_spec("Read 2",15 if IS_MARS2 else "unassigned",str(WELL_NT)+"well barcode+"+str(UMI_NT)+"UMI","extract"))
+READ_SPECS = (
+    sp.read_spec("Read 1", 75 if IS_MARS2 else "unassigned",
+                 f"{RANDOM_NT} random adapter bases, then 4-base inline pool barcode and transcript tag",
+                 "extract_then_include"),
+    sp.read_spec("Read 2", 15 if IS_MARS2 else "unassigned",
+                 f"{WELL_NT}-base well barcode, then {UMI_NT}-base UMI", "extract"),
+)
 if IS_MARS2:
  READ_SPECS+= (sp.read_spec("Index 1 (i7)","not acquired","source procedure explicitly no indices","not_applicable"),sp.read_spec("Index 2 (i5)","not acquired","source procedure explicitly no indices","not_applicable"))
 else:
- READ_SPECS+= (sp.read_spec("Index 1 (i7)","unassigned","acquisition not assigned; inlinepool does not establish instrument cycles","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","acquisition not assigned","undetermined"))
+ READ_SPECS += (
+     sp.read_spec("Index 1 (i7)", "unassigned", "Instrument index acquisition unassigned",
+                  "undetermined"),
+     sp.read_spec("Index 2 (i5)", "unassigned", "Instrument index acquisition unassigned",
+                  "undetermined"),
+ )
 def oligos():
  yield oligo("native RT1",rt_parts())
  yield oligo("representative ix1 pool adapter",adapter_parts(),mods="/5Phos/ … /3SpC3/")

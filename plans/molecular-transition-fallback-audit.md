@@ -8024,3 +8024,19 @@ An instrument recommendation, an observed protocol variant and an
 inferred compatibility diagram each need their own scope. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14160.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14180 revisit publisher supplements at source gates
+
+A publisher attachment can resolve details left open by an author
+manuscript. The recovered Micro-C supplement adds PNK, the three-base
+inline adapter barcode, named PE primers and the PE-50 recipe. Keep
+the observed read processing and the scoped vendor-derived primer
+sequences separate. The native adapter contacts and barcode position
+remain open.
+
+Where an original gives a sample type, read configuration or barcoding
+scope, put it beside the corresponding library. Preserve unresolved
+index acquisition when a legacy generated table implied that the
+index was absent. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14180.tsv)
+records the ten pages and their remaining evidence limits.

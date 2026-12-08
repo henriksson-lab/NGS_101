@@ -24,11 +24,15 @@
     {
       "id": "detailed_methods",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4509605/bin/NIHMS694804-supplement-1.docx",
-      "availability": "unavailable",
+      "locator": "Cell Supplemental Information 1-s2.0-S0092867415006388-mmc1.pdf, https://ars.els-cdn.com/content/image/1-s2.0-S0092867415006388-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original JATS supplementary material SD1. Browser retrieval did not expose a readable copy.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Supplemental Experimental Procedures §§1, 3B, 6C, 6E and 7.",
+        "finding": "Publisher original recovered and verified. PNK and ATP restore phosphates during end processing. Adapter has a 3-base inline barcode. PE1.0/PE2.0 and PE-50 are named. Glycine wording differs from the main Methods."
+      },
       "pass_2": null,
       "discovered_from": "paper"
     },
@@ -147,6 +151,22 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "102 checks and public build; pairing and oligo guards"
+    },
+    {
+      "round": "14180",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native budding-yeast library with recovered publisher supplement.",
+      "documents": 3,
+      "locations": "PMC4509605 Methods and Fig. 1A, published Cell mmc1 §§1, 3B, 4, 6C, 6E and 7, and Illumina Adapter Sequences 1000000002694 v22 p. 100.",
+      "findings": "Replace the historical unavailable supplement entry with the verified publisher copy. Add named T4 PNK, Fast-link ligase, Phusion, three-base inline adapter feature, PE1.0 and PE2.0 stocks, and PE-50. The vendor orders support inferred PCR terminal contributions. Report the two glycine values.",
+      "deferred": [
+        "Complete native ligating adapters and occupied PCR contacts",
+        "Inline barcode order, placement and read assignment",
+        "Separate index acquisition and other supplementary tables"
+      ],
+      "oligo_scraper": "Ran on the full local defining bundle after registering the publisher and vendor originals. Checked the matching source sections.",
+      "verification": "109 native checks including source transcriptions and focused phosphate checks. Zero scoped chemistry contradictions. Graph and pairing verification."
     }
   ],
   "checkpoint_6300_renderer_check": {

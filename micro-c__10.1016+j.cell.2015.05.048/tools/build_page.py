@@ -8,8 +8,10 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import micro_c as M
 import seqprimers as sp
-from chemdraw import Scene, annotation_rows, panel, protocol_graph_panels
+from chemdraw import duplex_rows, oligo, panel, protocol_graph_panels
 from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "micro-c.html"
 
@@ -20,27 +22,49 @@ def render():
     lib = graph.materials[terminal].state
     content = {"Read 1": "one nucleosome-derived genomic end",
                "Read 2": "the other nucleosome-derived genomic end"}
-    return "\n".join([
-        head("Micro-C library chemistry"), '<div class="wrap" data-protocol-complete="true">',
-        '<h1>Micro-C &mdash; nucleosome-resolution proximity ligation</h1>',
+    unpaired = tuple(part.name + "'" for part in lib if part.is_role_token())
+    return assemble_page(graph, (
+        head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        f'<h1>{M.TITLE}</h1>',
         '<p class="research-notes"><a href="01_micro-c.html">Research notes</a></p>',
-        info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.048">Hsieh et al., <i>Cell</i> (2015)</a>.'),
-        '<h2>Sequencing readout</h2>',
+        info(f'{M.SOURCE} {M.SUPPLEMENT}.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.ReadContent(role, str(plan.read_lengths.get(role, "not fixed")),
                            content[role], plan.read_uses[role])
             for role in plan.acquired_roles],
-            "The analysis extracted 50 bases from each HiSeq mate for mapping. The run cycles, exact adapter and index architecture, and physical primer contacts remain unassigned."),
-        panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)],
-              cls="small", caption="The retained contact junction lies between the genomic intervals read from opposite ends."),
-        '<h2>From labelled nucleosomal ends to the library</h2>',
-        info("Earlier MNase digestion yields nucleosomal fragments. End processing and fill-in "
-             "with biotin-dATP and biotin-dCTP create the labelled blunt ends shown here. "
-             "Proximity ligation places those labels inside the joined DNA for later capture."),
+            "The supplemental yeast protocol specifies PE-50. The analysis extracted and "
+            "mapped 50 bases from each mate independently."),
+        panel(duplex_rows(lib, label="one yeast contact library", unpaired=unpaired),
+              cls="long", caption="INFERRED — primer-derived outer sequences on one yeast contact library. "
+                                  "Example junction bases represent variable nucleosomal ends."),
+        f'<p>The adapter carries a {M.BARCODE_LENGTH}-base inline barcode. Its sequence, position '
+        'and mate assignment remain unassigned. The PE1.0 and PE2.0 stock names match an Illumina '
+        'reference. Their occupied sites on the original adapters remain unresolved.</p>',
+        '<h2>From two nucleosomal ends to one contact library</h2>',
+        '<p>MNase releases nucleosome-protected fragments. End processing restores '
+        '5′ phosphates and fill-in adds biotin. Ligation moves the labelled ends '
+        'inside the joined duplex. Exonuclease III removes exposed terminal labels '
+        'before size selection, and streptavidin later retains the internally labelled contacts.</p>',
         protocol_graph_panels(graph, cls="long",
-                              first_view=((terminal, "labelled_blunt_ends"),)),
+                              collapse_precursors=True, first_view=(
+            ("protected_contacts", "resected_ends"),
+            ("selected_contacts", "rnase_treated_contacts"),
+            ("amplified_library", "recovered_selected_contacts"),
+        )),
+        '<details><summary>Reference PE1.0 and PE2.0 orders and inline barcode</summary>',
+        info(f'INFERRED — the primer orders match the names in Supplemental Experimental '
+             f'Procedures §6E to <a href="{M.PRIMER_GUIDE}">Illumina Adapter Sequences v22</a>. '
+             'The barcode is an unplaced region of the study’s adapter.'),
+        '<seq>',
+        oligo("PE PCR Primer 1.0", graph.materials["pcr_forward"].state.segments),
+        oligo("PE PCR Primer 2.0", graph.materials["pcr_reverse"].state.segments),
+        oligo("Inline adapter barcode", [M.inline_barcode()]),
+        '</seq></details>',
+        '<details><summary>Upstream yeast fixation and quench</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '</div>'
-    ])
+    ), collapse_detail_views=True)
 
 
 def main():

@@ -4,17 +4,25 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from end_repair import fill_five_prime_overhang
-from single_cell_hic import unresolved_illumina_library
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
+import illumina as il
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
+from protocol_model import role
 
 TITLE = "Micro-C — nucleosome-resolution proximity ligation"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.048">Hsieh et al., <i>Cell</i> (2015)</a>.'
+SUPPLEMENT_URL = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415006388-mmc1.pdf"
+SUPPLEMENT = f'<a href="{SUPPLEMENT_URL}">Supplemental Experimental Procedures</a>'
+PRIMER_GUIDE = "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf"
+PE1_SEQUENCE = il.P5 + il.TRUSEQ_READ1[4:]
+PE2_SEQUENCE = il.P7 + "CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT"
+BARCODE_LENGTH = 3
+READ_LENGTHS = {"Read 1": 50, "Read 2": 50}
 
 
 def seg(name, top, tag=None, **kw):
@@ -40,10 +48,11 @@ def mnase_scene():
 
 
 def resected_end_scene():
-    top = [seg(f"overhang {i + 1}", b, "me")
+    top = [seg(f"overhang {i + 1}", b, "me", inferred=True)
            for i, b in enumerate(REPAIR.overhang_5p)]
     body = seg("nucleosomal DNA", "X" * 28, placeholder=True)
-    sc = Scene(); sc.strand("top", [*top, body], label="resected end")
+    sc = Scene()
+    sc.strand("top", [*top, body], label="Representative resected end", mod5="p")
     sc.anneal("bottom", complement_segments([body]), to="top",
               pair=("nucleosomal DNA'", "nucleosomal DNA"), label="resected end")
     sc.mark("top", "overhang 1", "5′ single-stranded end", through="overhang 4")
@@ -51,13 +60,14 @@ def resected_end_scene():
 
 
 def repaired_end_scene():
-    top = [seg(f"overhang {i + 1}", b, "me")
+    top = [seg(f"overhang {i + 1}", b, "me", inferred=True)
            for i, b in enumerate(REPAIR.overhang_5p)]
     body = seg("nucleosomal DNA", "X" * 28, placeholder=True)
-    fill = [seg(f"fill {i + 1}", b, "w1" if b in REPAIR.substituted_bases else "me")
+    fill = [seg(f"fill {i + 1}", b, "w1" if b in REPAIR.substituted_bases else "me", inferred=True)
             for i, b in enumerate(REPAIR.fill_5p)]
     bottom = [*complement_segments([body]), *fill]
-    sc = Scene(); sc.strand("top", [*top, body], label="blunt repaired end")
+    sc = Scene()
+    sc.strand("top", [*top, body], label="Representative blunt repaired end", mod5="p")
     sc.anneal("bottom", bottom, to="top", pair=("fill 1", "overhang 4"),
               label="blunt repaired end")
     for i in REPAIR.substituted_positions:
@@ -69,8 +79,8 @@ def contact_junction():
     """Representative blunt ligation; unlike restriction Hi-C it has no fixed motif."""
     return Construct([
         seg("nucleosome A", "X" * 28, placeholder=True),
-        seg("repaired end A", REPAIR.overhang_5p, "w1"),
-        seg("repaired end B", "ACGT", "w1"),
+        seg("repaired end A", REPAIR.overhang_5p, "w1", inferred=True),
+        seg("repaired end B", "ACGT", "w1", inferred=True),
         seg("nucleosome B", "X" * 28, placeholder=True),
     ], name="Micro-C proximity-ligation product")
 
@@ -114,7 +124,18 @@ def adapted_contact_scene(tailed):
 def final_library(insert: Construct | None = None) -> Construct:
     if insert is None:
         insert = selected_insert()
-    return unresolved_illumina_library(insert, "Micro-C sequencing library", indexed=None)
+    return Construct([
+        seg("PE1.0-derived end", PE1_SEQUENCE, "p5", inferred=True),
+        role("native left adapter junction unassigned"),
+        *insert,
+        role("native right adapter junction unassigned"),
+        seg("PE2.0-derived end", revcomp(PE2_SEQUENCE), "p7", inferred=True),
+    ], name="Micro-C sequencing library")
+
+
+def inline_barcode():
+    return seg("Three-base inline sample barcode", "N" * BARCODE_LENGTH, "cbc", placeholder=True,
+               feature=feature("micro_c_inline_barcode", "sample_index", "unknown"))
 
 
 def protocol_graph():
@@ -135,30 +156,33 @@ def protocol_graph():
                 ((mononucleosomes,InputRole.TEMPLATE),(phosphatase,InputRole.CATALYST)),(dephosphorylated,))
     t4pol=graph.input("t4_polymerase","T4 DNA polymerase",MaterialKind.CATALYST)
     resected=graph.product("resected_ends","resected heterogeneous MNase ends",
-                           MaterialKind.MOLECULAR,state=tuple(resected_end_scene().rows()))
+                           MaterialKind.MOLECULAR,state=resected_end_scene())
     atp = graph.input("resection_atp", "ATP present during T4 DNA polymerase end processing",
                       MaterialKind.CONDITION)
-    graph.react("resect_ends","Create repairable 5′ single-stranded ends",StepKind.END_REPAIR,
+    kinase = graph.input("resection_pnk", "T4 polynucleotide kinase",
+                         MaterialKind.CATALYST, source=SUPPLEMENT + " §3B")
+    graph.react("resect_ends","End processing exposes and phosphorylates 5′ termini",StepKind.END_REPAIR,
                 ((dephosphorylated,InputRole.TEMPLATE),(t4pol,InputRole.CATALYST),
-                 (atp,InputRole.CONDITION)),(resected,))
+                 (kinase,InputRole.CATALYST),(atp,InputRole.CONDITION)),(resected,),
+                source=SUPPLEMENT + " §3B")
     nucleotides = graph.input("biotin_fill_nucleotides", "biotin-dATP, biotin-dCTP, dTTP and dGTP",
                               MaterialKind.MOLECULAR)
     labelled=graph.product("labelled_blunt_ends","biotin-filled blunt nucleosomal ends",
-                           MaterialKind.MOLECULAR,state=tuple(repaired_end_scene().rows()))
-    graph.react("fill_label","Fill ends with biotin-dATP and biotin-dCTP",StepKind.EXTENSION,
+                           MaterialKind.MOLECULAR,state=repaired_end_scene())
+    graph.react("fill_label","Fill-in embeds biotin in the blunt end",StepKind.EXTENSION,
                 ((resected,InputRole.TEMPLATE),(t4pol,InputRole.CATALYST),
                  (nucleotides,InputRole.STRUCTURAL)),(labelled,))
     ligase=graph.input("dna_ligase","T4 DNA ligase",MaterialKind.CATALYST)
     contacts=graph.product("contact_products","blunt proximity-ligation products",
                            MaterialKind.MOLECULAR,state=contact_junction())
-    graph.react("proximity_ligate","Join nucleosomal ends held in proximity",
+    graph.react("proximity_ligate","Proximity ligation puts the labelled ends inside one duplex",
                 StepKind.PROXIMITY_LIGATION,
                 ((labelled,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(contacts,))
     exo3=graph.input("exonuclease_iii","Exonuclease III",MaterialKind.CATALYST)
     protected=graph.product("protected_contacts","contacts with internal biotin junctions",
                             MaterialKind.MOLECULAR,state=selected_insert())
     free_ends=graph.product("free_end_waste","exonuclease products from terminally labelled ends",MaterialKind.MOLECULAR)
-    graph.react("remove_free_ends","Remove unligated labelled ends",StepKind.DIGESTION,
+    graph.react("remove_free_ends","Exonuclease III removes exposed terminal labels",StepKind.DIGESTION,
                 ((contacts,InputRole.TEMPLATE),(exo3,InputRole.CATALYST)),(protected,free_ends))
     graph.mark_terminal(Terminal(free_ends.id,Disposition.UNRESOLVED,"The source uses exonucleaseIII to eliminate biotinylated unligated termini, not a demonstrated physical discard of every entire unligated molecule; product recovery remains unassigned."))
     reversal=graph.input("crosslink_reversal","crosslink-reversal and proteinase condition",
@@ -235,15 +259,16 @@ def protocol_graph():
         substrate_scenes=(tailed.state,), inferred=True,
         statement="The source dA-tails the insert before ligation. The compatible "
                   "adapter dT end is inferred; the exact kit and arms remain unresolved.")
-    adapter = graph.input("illumina_adapter", "Unspecified Illumina adapter",
+    adapter = graph.input("illumina_adapter", "Illumina-compatible adapter with a three-base inline barcode",
                           MaterialKind.ADAPTER, state=adapter_geometry.scenes[0],
-                          inferred=True, source=SOURCE + " (adapter kit not identified)")
+                          chemical_state=Construct([inline_barcode()]),
+                          inferred=True, source=SUPPLEMENT + " §6C")
     adapted=graph.product("adapted_contacts","Illumina-adapter-ligated contacts",
                           MaterialKind.MOLECULAR,state=adapted_contact_scene(tailed.state),inferred=True,
                           source=SOURCE+" (local dT join inferred from the source dA-tail route)")
-    lib_ligase = graph.input("library_adapter_ligase", "Library adapter ligase; identity unassigned",
-                             MaterialKind.CATALYST)
-    graph.react("adapter_ligation","INFERRED — ligate compatible Illumina adapters",StepKind.LIGATION,
+    lib_ligase = graph.input("library_adapter_ligase", "Fast-link DNA ligase",
+                             MaterialKind.CATALYST, source=SUPPLEMENT + " §6C")
+    graph.react("adapter_ligation","INFERRED — barcoded adapters join the dA-tailed contact",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (lib_ligase,InputRole.CATALYST)),(adapted,),
                 geometry=adapter_geometry)
@@ -252,16 +277,19 @@ def protocol_graph():
                             MaterialKind.MOLECULAR,state=adapted.state)
     uncaptured=graph.product("uncaptured_contacts","Unretained streptavidin capture fraction",
                              MaterialKind.WASTE)
-    graph.react("capture","Capture internal-biotin contact molecules",StepKind.AFFINITY_CAPTURE,
+    graph.react("capture","Streptavidin retains molecules with internal biotin",StepKind.AFFINITY_CAPTURE,
                 ((adapted,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,uncaptured))
     graph.discard(uncaptured,"Unretained capture fraction. The source aims to separate ligated contacts from undigested dinucleosomal DNA.")
-    primer_source = SOURCE + " Library preparation and sequencing (Illumina paired-end primers)"
-    fwd=graph.input("pcr_forward","Forward contribution of the Illumina paired-end primers",
-                    MaterialKind.OLIGO,source=primer_source)
-    rev=graph.input("pcr_reverse","Reverse contribution of the Illumina paired-end primers",
-                    MaterialKind.OLIGO,source=primer_source)
-    pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    primer_source = SUPPLEMENT + " §6E and Illumina Adapter Sequences 1000000002694 v22 p. 100"
+    fwd=graph.input("pcr_forward","PE PCR Primer 1.0", MaterialKind.OLIGO,
+                    state=Construct([seg("PE1.0 order", PE1_SEQUENCE, inferred=True)]),
+                    source=primer_source,inferred=True)
+    rev=graph.input("pcr_reverse","PE PCR Primer 2.0", MaterialKind.OLIGO,
+                    state=Construct([seg("PE2.0 order", PE2_SEQUENCE, inferred=True)]),
+                    source=primer_source,inferred=True)
+    pol=graph.input("pcr_polymerase","Phusion polymerase",MaterialKind.CATALYST,
+                    source=SUPPLEMENT + " §6E")
     captured_strand = Construct(captured.state.strands["top"].segs)
     copied_insert = captured_strand.slice("nucleosome A read end", "nucleosome B read end")
     final=final_library(copied_insert)
@@ -272,15 +300,15 @@ def protocol_graph():
                             source=SOURCE+" (adapter architecture not identified)")
     pcr_companions = graph.product("pcr_parent_and_beads", "Original captured DNA, beads and other PCR companions",
                                    MaterialKind.MOLECULAR,state=captured.state)
-    graph.react("library_pcr","Amplify the captured library directly from the streptavidin beads (12–15 cycles)",StepKind.PCR,
+    graph.react("library_pcr","INFERRED — PCR copies the captured contact into the sequencing library",StepKind.PCR,
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,pcr_companions),
                 geometry=PCRGeometry.unavailable(
                     captured.state,reason="The bead-bound adapter-ligated preparation is the "
-                    "PCR input. The modeled daughter carries its contact sequence. Hsieh et al. "
-                    "name Illumina adaptors and paired-end primers without a kit ID; the matching "
-                    "yeast GEO submission likewise uses generic stock names. The local adapter-seal "
-                    "model leaves both primer contacts and the precise kit family open."),
+                    "PCR input. The daughter carries its contact sequence. The published supplement "
+                    "names PE1.0 and PE2.0 and a three-base inline adapter barcode. Matching vendor "
+                    "primer orders support the inferred outer sequence. Native adapter strands, "
+                    "barcode placement and the two physical primer contacts remain open."),
                 source=primer_source)
     purification=graph.input("final_purification", "Post-PCR purification reagent; identity unassigned",
                              MaterialKind.SELECTION)
@@ -296,13 +324,21 @@ def protocol_graph():
     graph.declare_reviewed_scope((purification.id, "final_cleanup"), SOURCE + " Library preparation and sequencing")
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Read 2"),
+        read_lengths=READ_LENGTHS,
         read_uses={"Read 1": "Use the extracted 50-base first mate for mapping.",
                    "Read 2": "Use the extracted 50-base second mate for mapping."},
-        limitation="The original Library preparation and sequencing Methods report paired-end HiSeq "
-                   "acquisition. Sequence analysis and mapping describes the extracted 50-base mates. "
-                   "The acquired cycle counts, exact ordered primers and physical sites remain open."))
+        limitation="Supplemental Experimental Procedures §7 gives an Illumina PE-50 recipe. "
+                   "The article describes extracting 50 bases from each mate for mapping. "
+                   "Inline barcode placement, selected member and separate index acquisition remain open."))
+    graph.annotate(SourceDiscrepancy(
+        "crosslinked_chromatin", "Glycine concentration differs across the Micro-C sources",
+        (SourceClaim("Article, Chromatin digestion and end repair", "125 mM glycine"),
+         SourceClaim("Supplemental Experimental Procedures §1", "250 mM stated final glycine")),
+        "The schematic begins with already crosslinked yeast chromatin.",
+        "The two texts report different quench values. The supplement's listed stock value also gives a different dilution.",
+        "The intended stock and final concentration remain unassigned.", slot=AnnotationSlot.AFTER_WORKFLOW))
     graph.declare_reviewed_scope(("crosslinked_chromatin","mnase","mnase_digest",
-      "phosphatase","dephosphorylate","t4_polymerase","resection_atp","resect_ends","biotin_fill_nucleotides","fill_label","dna_ligase","proximity_ligate",
+      "phosphatase","dephosphorylate","t4_polymerase","resection_pnk","resection_atp","resect_ends","biotin_fill_nucleotides","fill_label","dna_ligase","proximity_ligate",
       "exonuclease_iii","remove_free_ends","crosslink_reversal","reverse_crosslinks",
       "contact_extraction","extract_contacts","contact_precipitant","recover_contacts","contact_rnase","digest_contact_rna",
       "gel_selection","size_select","library_endprep","library_endprep_step",

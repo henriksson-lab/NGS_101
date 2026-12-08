@@ -125,7 +125,13 @@ SEQUENCING_ENDING = (
     "trimming with Trim Galore. The 52 cycles describe the instrument read before trimming. "
     "Native primer entry and ordered index members remain open."
 )
-READ_SPECS=(sp.read_spec("Read 1",18,"UMI8+RTbarcode10; nucleus association includes PCRwellpair","extract"),sp.read_spec("Index 1 (i7)",10,"PCRwellindex1; sourcealso explicitly says10basepair","demultiplex"),sp.read_spec("Index 2 (i5)",10,"PCRwellindex2; sourcealso explicitly says10basepair","demultiplex"),sp.read_spec("Read 2",52,"transcript or independent hash molecule; processing differs by class","extract_then_include"))
+READ_SPECS = (
+    sp.read_spec("Read 1", 18, "8-base UMI, then 10-base RT barcode", "extract"),
+    sp.read_spec("Index 1 (i7)", 10, "First 10-base PCR-well index", "demultiplex"),
+    sp.read_spec("Index 2 (i5)", 10, "Second 10-base PCR-well index", "demultiplex"),
+    sp.read_spec("Read 2", 52, "Transcript or independent DNA hash, processed by molecule class",
+                 "extract_then_include"),
+)
 def library_state():
  sc=copies(True,True)
  for k in KINDS:

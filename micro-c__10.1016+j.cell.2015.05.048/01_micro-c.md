@@ -24,15 +24,20 @@ protein–protein crosslinker and is a separate 2016 variant.
   and sequencing.”
 - 🟢 The paper’s Figure 1 overview and description of the two-stage ligation-product
   purification.
-- 🔴 The paper names Illumina adaptors and paired-end primers but does not identify a kit,
-  index architecture, or oligo sequences. The schematic therefore does not assign TruSeq.
+- 🟢 [Published Supplemental Experimental Procedures](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415006388-mmc1.pdf)
+  §§3B, 6C, 6E and 7 identify T4 PNK, the 3-base inline barcode, PE1.0/PE2.0
+  for PCR and the PE-50 recipe.
+- 🟡 [Illumina Adapter Sequences v22](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+  p. 100 supplies the orders for the named obsolete PE primers. The
+  source-qualified model uses their inferred PCR contributions. The native
+  adapter strands and positions of the barcode and primer contacts remain unassigned.
 
 ## 3. Workflow
 
 1. 🟢 Fix budding yeast with **3% formaldehyde for 15 min**, quench with 125 mM glycine,
    spheroplast, and digest with MNase to **>95% mononucleosomes**.
 2. 🟢 Stop MNase, concentrate the chromatin and dephosphorylate with Antarctic phosphatase.
-3. 🟢 Treat crosslinked chromatin with **T4 DNA polymerase plus ATP** to leave 5′
+3. 🟢 Treat crosslinked chromatin with **T4 DNA polymerase, PNK and ATP** to leave phosphorylated 5′
    single-stranded termini. MNase is sequence-independent, so these are heterogeneous;
    Micro-C has no fixed restriction-junction motif.
 4. 🟢 Add **biotin-dCTP, biotin-dATP, dTTP and dGTP** to make biotinylated blunt dsDNA.
@@ -45,12 +50,12 @@ protein–protein crosslinker and is a separate 2016 variant.
    protected.
 7. 🟢 Reverse crosslinks overnight with proteinase K, purify DNA, treat with RNase A and
    gel-select **250–350 bp** products.
-8. 🟢 End-repair with End-It, dA-tail with exonuclease-minus Klenow and ligate Illumina
-   adapters.
+8. 🟢 End-repair with End-It, dA-tail with exonuclease-minus Klenow and ligate
+   the inline-barcoded adapter with Fast-link DNA ligase.
 9. 🟢 Capture adapter-ligated DNA on streptavidin beads. This second selection separates
    biotin-bearing ligation products from undigested dinucleosomal DNA.
-10. 🟢 PCR-amplify on beads for approximately **12–15 cycles** using Illumina paired-end
-    primers, then sequence paired-end on HiSeq.
+10. 🟢 PCR-amplify on beads for approximately **12–15 cycles** using Phusion and the
+    named paired-end primers. The detailed protocol gives Illumina PE-50.
 
 ## 4. Molecular distinctions from restriction Hi-C
 
@@ -63,11 +68,12 @@ protein–protein crosslinker and is a separate 2016 variant.
 
 ## 5. Final library and sequencing
 
-🔴 The paper specifies Illumina adapters without their bases or an index architecture.
-The page keeps the two outer arms explicitly unresolved:
+The inline barcode length is known. Its selected bases, position and mate
+assignment remain open. The schematic shows primer-derived outer sequence
+for the named PE stocks, with the original adapter junctions unassigned:
 
 ```
-[Illumina left arm] · nucleosome A DNA · variable repaired/ligated junction · nucleosome B DNA · [Illumina right arm]
+PE1.0-derived end · [adapter junction] · nucleosome A DNA · variable ligation junction · nucleosome B DNA · [adapter junction] · PE2.0-derived end
 ```
 
 Read 1 and Read 2 begin at opposite genomic ends. They are mapped separately to recover
@@ -92,4 +98,17 @@ describe T4 DNA polymerase treatment with ATP before supplementation
 with biotin-dATP, biotin-dCTP, dTTP and dGTP. The graph now shows
 those nucleotides as the molecular inputs for fill-in and keeps the
 earlier ATP input attached to end processing.
+
+## Recovered publisher supplement
+
+The supplemental method includes PNK in §3B. The selected model follows
+one phosphorylated 5′ end through fill-in. Section 6 names the inline
+adapter and PCR stocks. Section 7 documents the PE-50 recipe, while the
+article’s mapping section describes extracting 50 bases from each mate.
+Any separate index acquisition remains unresolved.
+
+The defining article gives a 125 mM glycine quench. Supplemental §1 gives
+250 mM as the final concentration and lists a 2.5 mM stock. The preparation
+of crosslinked input therefore retains a source discrepancy.
+
 [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509605/)
