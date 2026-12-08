@@ -8407,3 +8407,37 @@ versioned manual and matching parser for the internal oligos and masked
 index. Keep the two source scopes visible. The catalogue still uses the
 preprint DOI. Migrate its defining record to the publication in a later
 catalogue pass that also checks existing links and citation data.
+
+### Restart presentation sign-off with the sequencing summary above the route
+
+Use the revised scMNase-seq page as the pilot. With disclosures closed,
+read the first screen and follow the retained molecule from recovered
+protected DNA to the selected library. The reader should be able to say
+what the mates measure, what the PCR index identifies and whether index
+acquisition is documented. Keep the adapter reconstruction labelled
+at the diagram. A working shortcut to a later readout still needs a
+short read and index summary before the workflow. Assay and construct
+pages state their own endpoint and how it is read or used.
+The [pilot record](../catalogue/curation_rounds/2026-12-08-sequencing-first-restart.tsv)
+captures the assembled comparison.
+
+Generate the current queue with
+`python3 tools/audit_protocol_presentation.py --site _site --first-view`.
+The assembled pilot baseline has 511 built schematics. The triage tool
+found 38 pages with a recognized readout after visible reactions and
+without an early link. Three pages with a late readout have an early
+link. These counts establish inspection priority. The tool cannot
+determine whether the early read summary explains the experiment.
+Start with reported pages, open bench or reference material, and late
+readouts without a shortcut. Then check early shortcuts for a readable
+summary above the route, and check remaining pages. Open supporting
+sections individually to verify their contents and labels. Group related
+reference diagrams behind one closed control. Inspect the assembled
+default view again after edits, including sections added during assembly.
+
+Prior ledgers supply chemistry and source findings. Renew presentation
+sign-off against the assembled page and record the early read assignments,
+starting state, retained endpoint, source limits and disclosures checked.
+Track pages revised and pages verified as separate outcomes. Keep private
+source repairs in the restoration queue until publication gates pass.
+Use bounded batches and the existing push and CI cadence.

@@ -376,7 +376,9 @@ distinction does not waive source checks or establish that information is absent
   disclosures named for the material, contact or comparison inside. Put
   the closed supporting material after the route it explains when possible.
   Keep the purpose of each read and index in the open summary, including
-  when the detailed read table is folded. Distinguish an identifier carried
+  when the detailed read table is folded. Put that summary before the
+  molecular workflow even when the full readout is linked from the top.
+  Distinguish an identifier carried
   by the molecule from an index read actually reported by the source.
   At the diagram, say which preparation it represents and which parts of
   the readout are observed or inferred. Keep citation trails and repeated
@@ -385,7 +387,10 @@ distinction does not waive source checks or establish that information is absent
   should explain a change to the retained molecule, a contact needed for
   such a change, or a selection that determines what reaches sequencing.
   Fold any molecular detail that interrupts this route under a label
-  describing its material or purpose. Review the assembled page with all
+  describing its material or purpose. Group related reference diagrams under
+  one closed disclosure with separately labelled views inside. Check the
+  visible disclosure labels for clutter and duplication as well as their
+  contents. Review the assembled page with all
   disclosures closed, including any sections added during the site build.
   Verify that a reader can explain what each reported read or index
   measures and how the retained molecule acquired the features that allow

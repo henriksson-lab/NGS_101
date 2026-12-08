@@ -335,9 +335,13 @@ still need first-reading review.
 
 For sign-off, inspect the assembled page with all disclosures closed.
 At the top, identify what each read or index measures and which parts of
-the final structure are inferred. Then follow the retained molecule
+the final structure are inferred. Require the read and index summary
+above the workflow even on pages with a working early readout link.
+Then follow the retained molecule
 through the open diagrams. Fold bench instructions and separately label
-independent molecular details. Record the actual first-view route and
+independent molecular details. Inspect the visible disclosure labels
+and group related reference views under one closed section.
+Record the actual first-view route and
 its limits. Recheck a prior sign-off if the default view changes or a
 reader reports an issue.
 
