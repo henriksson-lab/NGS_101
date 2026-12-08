@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 import celseq as C
 import seqprimers as sp
 import illumina as il
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature, iupac_complement,
+from chemdraw import (Construct, Scene, Segment, complement_segments, duplex_rows, feature, iupac_complement,
                       oligo, panel, protocol_graph_panels, revcomp, strand_row)
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -595,14 +595,16 @@ def readout() -> str:
           Segment("cell barcode", "N" * DESIGN.barcode_nt, "cbc", placeholder=True),
           Segment("poly(T)", "T" * READ1_T_NT)]
     r2 = [Segment("transcript", "XXXXXXXX...", placeholder=True)]
-    return f"""<h2>Read layout</h2>
+    return f"""<h2>Sequencing readout</h2>
 {sp.read_spec_table([
     sp.read_spec("Read 1", READ1_CYCLES,
                  f"{DESIGN.umi_nt}-nt UMI, {DESIGN.barcode_nt}-nt cell barcode, then three T", "extract"),
     sp.read_spec("Index 1 (i7)", INDEX1_CYCLES, "indexed library identity", "demultiplex"),
     sp.read_spec("Read 2", READ2_CYCLES,
                  "transcript sequence from the random-primed end", "include"),
-], "Read roles, cycle counts and contents are source-declared; sequencing-primer placement remains unverified.")}
+], "The reported HiSeq 2500 rapid-mode recipe includes seven i7 cycles. "
+   "The representative RPI1 oligo has a six-base index; the exact index member "
+   "and sequencing-primer positions remain open.")}
 <details><summary>Read structure and sequencing-primer limits</summary>
 {sp.unavailable_diagram(FINAL_LIBRARY, "PCR primer positions are source-backed; exact sequencing-primer placement is not yet declared")}
 {panel([strand_row(Construct(r1), prefix="Read 1  ", suffix=""),
@@ -613,31 +615,44 @@ def readout() -> str:
 
 def render_page() -> str:
     from page_parts import oligos as family_oligos
-    from protocol_views import render_annotations
+    from protocol_views import assemble_page
 
     graph = protocol_graph()
+    plan = graph.sequencing["hiseq_input"]
     source = (f'Defining source: <a href="https://doi.org/{SOURCE[0]}">'
               f'Hashimshony et al., <i>{SOURCE[1]}</i> ({SOURCE[2]})</a>; '
-              f'RP1/RPI1 bases: <a href="{VENDOR_SOURCE}">Illumina TruSeq Small RNA '
+              f'RP1/RPI oligos: <a href="{VENDOR_SOURCE}">Illumina TruSeq Small RNA '
               'adapter sequences</a>, doc 1000000002694 v22.')
-    caveat = ("<div class='caveat'><b>Source and variant boundary.</b> The CEL-Seq2 author "
-              "protocol calls for Illumina RP1 and an indexed RPIX but refers their "
-              "sequences to Illumina. The vendor table supplies the RP1/RPI family; "
-              "RPI1 is a representative member, not an identified index used in the "
-              "2016 experiments. This schematic follows the manual well workflow; "
-              "the paper also supplies a distinct Fluidigm C1 protocol in Additional file 6. "
-              "The inferred PCR panels trace productive copying from the randomhexRT single strand. "
-              "The transcript insert and cell UMI/barcode remain variable. "
-              "sequencing-primer placement is not yet declared.</div>")
     pcr_oligos = ("<h2>Library PCR primers</h2><seq>" +
                   oligo("Illumina RP1", [Segment("RP1", RP1)]) +
                   oligo("Illumina RPI1", [Segment("RPI1", RPI1)]) + "</seq>")
-    return "\n".join((head(f"{PROTOCOL} library chemistry"),
-                      '<div class="wrap" data-protocol-complete="true">',
-                      f"<h1>{PROTOCOL} &mdash; barcoded 3' RNA-seq by T7 linear amplification</h1>",
-                      info(source), caveat,
-                      render_annotations(graph, AnnotationSlot.INTRO), readout(),
-                      "<h2>Library construction</h2>", render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-                      protocol_graph_panels(graph),
-                      "<details><summary>Oligo orders</summary>",
-                      family_oligos(PROTOCOL, DESIGN), pcr_oligos, "</details></div>"))
+    return assemble_page(graph, (
+        head(f"{PROTOCOL} library chemistry"),
+        '<div class="wrap" data-protocol-complete="true">',
+        f'<h1>{PROTOCOL} &mdash; barcoded 3′ RNA-seq by T7 linear amplification</h1>',
+        info(source), '<p><a href="01_cel-seq2.html">Research notes</a></p>',
+        readout(),
+        panel(duplex_rows(plan.library, label="library"), cls="long",
+              caption="INFERRED — productive library duplex using RPI1 as the index-family example"),
+        '<h2>From the barcoded RT primer to the indexed cDNA library</h2>',
+        '<p>The well primer adds the UMI, cell barcode and T7 promoter. '
+        'Second-strand synthesis makes the promoter double-stranded. T7 copies '
+        'the barcoded templates into antisense RNA. The tag-retaining aRNA '
+        'fragment is copied with randomhexRT, then RP1 and RPI primers produce '
+        'the indexed library.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("first_strand", "mrna"),
+                        ("duplex", "inactivated_first_strand"),
+                        ("arna", "clean_duplex"),
+                        ("pcr_template", "randomhex_rt_input"),
+                        ("rp1_first_product", "pcr_template"),
+                        ("amplified_library", "rp1_complete_product")),
+        ),
+        '<details><summary>Manual and C1 scope, T7 register and oligo orders</summary>',
+        info('This page follows the manual well workflow. Additional file 6 gives '
+             'a separate Fluidigm C1 protocol. RPI1 represents the published Illumina '
+             'RPI family; the study-specific index member is unassigned.'),
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
+        family_oligos(PROTOCOL, DESIGN), pcr_oligos, '</details></div>',
+    ), collapse_detail_views=True)

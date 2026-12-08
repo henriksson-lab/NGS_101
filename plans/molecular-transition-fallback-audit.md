@@ -7841,6 +7841,19 @@ structure it represents. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13920.tsv)
 records the checks across ten pages.
 
+### Checkpoint 14020 check the PCR amplicon against the physical primer species
+
+When one primer binds both inward-facing template sites, verify its
+contribution at both amplicon ends using the single declared reagent.
+Derive the copied interval from the binding coordinates. Drop-seq
+now excludes the bead linker from WTA and carries the amplified
+bead-derived region through the representative tagmentation class.
+
+Keep the reported replicate assignments visible when the same bead
+variant occurs at different read lengths. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14020.tsv)
+records the verified changes across the batch.
+
 ### Checkpoint 14000 retain the shared identity through separate libraries
 
 Place each modality's endpoint beside its actual read assignments.

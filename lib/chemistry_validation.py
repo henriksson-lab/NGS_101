@@ -358,7 +358,13 @@ def _transition(graph: ProtocolGraph, step,
         actual=[_chemical(graph.materials[o]) for o in output_ids if isinstance(_chemical(graph.materials[o]),Construct)]
         if len(templates)!=1 or not isinstance(templates[0],Construct) or templates[0].top()!=geom.template.top():
             return Claim(target,relation.value,Status.CONTRADICTORY,'PCR template differs from binding geometry')
-        if not all(isinstance(o,Construct) for o in oligos) or sorted(o.top() for o in oligos)!=sorted((geom.forward.sequence,geom.reverse.sequence)):
+        primer_orders = (geom.forward.sequence, geom.reverse.sequence)
+        if geom.symmetric_species:
+            if primer_orders[0] != primer_orders[1]:
+                return Claim(target, relation.value, Status.CONTRADICTORY,
+                             'one primer species cannot supply two different orders')
+            primer_orders = primer_orders[:1]
+        if not all(isinstance(o,Construct) for o in oligos) or sorted(o.top() for o in oligos)!=sorted(primer_orders):
             return Claim(target,relation.value,Status.CONTRADICTORY,'input primer polymers differ from geometry')
         retained = slice(geom.forward_hit.end, geom.reverse_hit.start)
         expected = geom.forward.sequence + templates[0].top()[retained] + revcomp(geom.reverse.sequence)
@@ -366,9 +372,10 @@ def _transition(graph: ProtocolGraph, step,
             return Claim(target,relation.value,Status.CONTRADICTORY,'product changes primer tails or retained template interval')
         retained_features = templates[0].feature_axis()[retained]
         actual_features = actual[0].feature_axis()
+        primer_pairs = ((oligos[0], oligos[0]),) if geom.symmetric_species else (oligos, oligos[::-1])
         if not any(actual_features == (*forward.feature_axis(), *retained_features,
                                        *reversed(reverse.feature_axis()))
-                   for forward, reverse in (oligos, oligos[::-1])
+                   for forward, reverse in primer_pairs
                    if forward.top() == geom.forward.sequence and reverse.top() == geom.reverse.sequence):
             return Claim(target, relation.value, Status.CONTRADICTORY,
                          "product changes identifier identity or position in the primer tails or retained template")

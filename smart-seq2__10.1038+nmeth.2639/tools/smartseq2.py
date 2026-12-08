@@ -20,7 +20,7 @@ from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, M
                             SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 from protocol_views import (OligoEntry, OligoSection, PrimerBindingSection,
-                            WorkflowSection, assemble_page)
+                            assemble_page)
 
 DT_LEN = 30
 DT_ANCHOR = "VN"
@@ -625,37 +625,46 @@ def source_section() -> str:
 
 
 def render_page() -> str:
-    graph = protocol_graph()
+    from chemdraw import protocol_graph_panels
+
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["hiseq_submission"]
-    preamble = (f'<div class="wrap" data-protocol-complete="true">\n'
-                f'<h1>SMART-seq2 &mdash; full-length single-cell mRNA</h1>\n\n'
-                + info(f'Defining source: <a href="https://doi.org/{DOI}">doi:{DOI}</a>.')
-                + '\n\n\n<details class="background">\n<summary>Background and interpretation</summary>\n'
-                + "<p>Template switching installs the 5' handle when MMLV adds "
-                  "untemplated Cs at the end of\nthe RNA template. Tn5 then fragments "
-                  "the amplified cDNA and adds the sequencing-adapter\nentry points. "
-                  "Cell identity is supplied by the well's i5/i7 index pair rather "
-                  "than by a\ncell barcode in the molecule.</p>\n</details>\n")
-    return assemble_page(graph, [head("SMART-seq2 library chemistry"), preamble,
-                                 AnnotationSlot.INTRO, '<h2>Sequencing readout</h2>',
-                                 info("The original HiSeq 2000 data contain 43-base Read 1 records "
-                                      "after demultiplexing. The i5/i7 pair identifies the source "
-                                      "well. Acquired read and index cycle counts remain open."),
-                                 sp.read_content_table(
-                                     plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                                     plan.acquired_roles),
-                                 WorkflowSection("Library preparation"),
-                                 AnnotationSlot.AFTER_WORKFLOW,
-                                 '<details><summary>Final library and compatible primer sites</summary>',
-                                 final_section(graph),
-                                 PrimerBindingSection(
-                                     "hiseq_submission", "Library sequencing",
-                                     "Sequencing primers: SMART-seq2",
-                                     show_read_content=False),
-                                 '</details>',
-                                 '<details><summary>Adapter and primer orders</summary>',
-                                 oligo_section(), '</details>',
-                                 source_section(), '</div>'])
+    return assemble_page(graph, (
+        head("SMART-seq2 library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+        '<h1>SMART-seq2 — full-length single-cell mRNA</h1>',
+        info(f'Defining source: <a href="https://doi.org/{DOI}">doi:{DOI}</a>.'),
+        '<p class="research-notes"><a href="01_smart-seq2.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info("Read 1 reports cDNA. The original HiSeq 2000 data contain 43-base "
+             "Read 1 records after demultiplexing. The i5/i7 pair identifies the "
+             "source well. Acquired read and index cycle counts remain open."),
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles),
+        final_section(graph),
+        '<h2>From full-length cDNA to well-indexed fragments</h2>',
+        info("Oligo(dT)-primed reverse transcription copies the RNA. Template switching "
+             "installs the 5′ handle for preamplification. Tn5 fragments the cDNA and adds "
+             "adapter entry points. Gap filling and index PCR produce the dual-indexed library."),
+        info("The template-switch diagram uses the longer ACAT linker from the 2014 protocol. "
+             "The defining 2013 tables give AC. The enrichment PCR diagram uses the "
+             "kit guide’s Nextera PCR Master Mix meaning for NPM and keeps the separate PPC stock."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("switched", "prepared_rt_input"),
+            ("preamplified", "heated_switched_cdna"),
+            ("tagmented", "cdna_for_tagmentation"),
+            ("pcr_library", "tagmented_clean"),
+        )),
+        '<details><summary>TSO linker and NPM source discrepancies</summary>',
+        AnnotationSlot.INTRO, '</details>',
+        '<details><summary>Nextera workup and original read-plan sources</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Compatible Nextera sequencing primer sites</summary>',
+        PrimerBindingSection("hiseq_submission", "Library sequencing",
+                             "Sequencing primers: SMART-seq2", show_read_content=False),
+        '</details>',
+        '<details><summary>Adapter and primer orders</summary>', oligo_section(), '</details>',
+        source_section(), '</div>',
+    ))
 
 
 def selftest() -> None:

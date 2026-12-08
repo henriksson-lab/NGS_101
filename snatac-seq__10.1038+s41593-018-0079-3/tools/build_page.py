@@ -14,7 +14,7 @@ import snatac as S
 from chemdraw import (Scene, Segment, annotation_rows, complement_segments, oligo,
                       panel, protocol_graph_panels)
 import nextera as nx
-from page import head, info, table
+from page import head, info
 import seqprimers as sp
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -30,7 +30,7 @@ def preamble() -> str:
     return f'''<div class="wrap">
 <h1>snATAC-seq &mdash; two-level combinatorial indexing of accessible chromatin</h1>
 {info('Defining source: <a href="https://doi.org/10.1038/s41593-018-0079-3">Preissl et al., 2018</a>.')}
-{info('The first barcode pair is carried by the two Tn5 adapters; a second i5/i7 pair is added in PCR. One nucleus is identified by all four 8-nt barcodes. There is no UMI.')}
+<p class="research-notes"><a href="01_snatac-seq.html">Research notes</a></p>
 '''
 
 
@@ -89,8 +89,7 @@ def pcr_scene() -> Scene:
     return sc
 
 
-def final() -> str:
-    lib = S.final_library()
+def final(lib) -> str:
     duplex = Scene.duplex(lib.segments)
     duplex.strands["top"].label = duplex.strands["bottom"].label = ""
     rows = [*duplex.rows(), *annotation_rows(lib)]
@@ -111,8 +110,6 @@ def steps() -> str:
 <h3>(3) Fill the 9-nt gaps and add the second barcode pair by PCR</h3>
 {panel(pcr_scene().rows(), caption="The i5 primer lands on s5; the i7 primer lands on s7. Their P5/P7 and 8-nt index tails are copied into the product.")}
 
-<h3>(4) Final library</h3>
-{final()}
 '''
 
 
@@ -145,7 +142,15 @@ def sequencing(plan) -> tuple[str, str]:
     landings = {role: sp.locate(lib, primer) for role, primer in primers.items()}
     if any(v is None for v in landings.values()):
         raise ValueError("incomplete snATAC read layout")
-    readout = '<h2>Sequencing readout</h2>' + info(html.escape(plan.limitation))
+    readout = (
+        '<h2 id="sequencing-readout">Sequencing readout</h2>'
+        '<p>The two 50-base HiSeq mates map opposite ends of an accessible genomic '
+        'fragment. Index 1 reads the p7 transposon barcode and then PCR i7. Index 2 '
+        'reads PCR i5 and then the p5 transposon barcode. The transposon pair '
+        'records the first well, and the PCR pair records the second. Together '
+        'the four eight-base tags identify the nucleus.</p>'
+        + info(html.escape(plan.limitation))
+    )
     readout += sp.read_content_table(
         lib, plan.primers, plan.read_lengths, plan.read_uses,
         acquired_roles=plan.required_roles, unplaced_reads=plan.unplaced_reads,
@@ -165,19 +170,39 @@ def sequencing(plan) -> tuple[str, str]:
     return readout, detail
 
 
-def main() -> None:
+def render() -> str:
     graph = S.protocol_graph()
-    readout, sequencing_detail = sequencing(graph.sequencing["loaded_main_lane"])
-    html = assemble_page(graph, [
-        head("snATAC-seq library chemistry"), preamble(), AnnotationSlot.INTRO, readout,
-        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+    plan = graph.sequencing["loaded_main_lane"]
+    readout, sequencing_detail = sequencing(plan)
+    page = assemble_page(graph, [
+        head("snATAC-seq library chemistry"), preamble(), readout, final(plan.library),
+        '<h2>From the indexed Tn5 ends to the two-level library</h2>',
+        '<p>Tagmentation attaches the first pair of barcodes. Nuclei are then '
+        'pooled and redistributed to PCR wells. Gap fill-in copies the compatible '
+        'adapter ends, and PCR adds the outer index pair. Two-sided bead selection '
+        'retains the indexed library for sequencing.</p>',
+        AnnotationSlot.INTRO,
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("tagged_a", "tagment_well_a"),
+            ("pcr_wells", "pooled_nuclei"),
+            ("amplified_wells", "quenched_well_dna"),
+            ("recovered_library", "selected_eluate"),
+        )),
         sequencing_detail,
-        '<details><summary>Key oligo orders and supporting molecular diagrams</summary>',
-        oligos(), steps(), '</details></div>',
+        '<details><summary>Conditional adapter and PCR diagrams</summary>',
+        steps(), '</details>',
+        '<details><summary>Source oligo orders and lane control</summary>',
+        oligos(),
+        '<p>The base-diversity library enters the lane independently and uses its '
+        'own oligos. The four indexed blocks in the main library are cell identifiers.</p>',
+        '</details></div>',
     ])
-    html = html.replace('<div class="wrap">',
+    return page.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
-    OUT.write_text(html, encoding="utf-8")
+
+
+def main() -> None:
+    OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

@@ -264,6 +264,20 @@
         "Exact index-read length and observed retina acquisition-to-index-member assignment remain separately unresolved."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "14020",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 1,
+      "scope": "Native Drop-seq WTA boundaries, retained bead end, and readout by bead batch and experiment.",
+      "locations": "Published Macosko et al. Supplemental Information, mmc1 PDF text: Supplemental Experimental Procedures, RT through library acquisition (lines 121–167); bead note (615–624); Table S6 (752–790).",
+      "oligo_scraper": "Scraped the selected original and verified the primer roles and bead assignments directly in the text.",
+      "findings": "One TSO_PCR order supplies both inward sites. The checked product excludes the bead linker and the regional tagmented bead end derives from that amplicon. The actual attached first DNA remains a single strand in the diagram. SeqA supports the human–mouse 20/50 readout and retina replicates 1–3 at 20/60. SeqB supports retina replicates 4–7 at 20/60. The source conflict over the SeqB primer's read assignment stays visible.",
+      "deferred": [
+        "Run-specific acquired index lengths, exact Tn5 sites and recovery of co-carried product classes, and formal confirmation of the published SeqB wording.",
+        "No raw reads analyzed."
+      ]
     }
   ],
   "checkpoint_6300": {

@@ -354,33 +354,49 @@ def _publication_coverage(g):
  return g.require_publishable()
 
 def render_page():
-    from page import head, caveat, table
-    from protocol_views import assemble_page, WorkflowSection
+    from chemdraw import panel, protocol_graph_panels
+    from page import head, info, table
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     return assemble_page(graph, [
         head('TCP-seq — translation-complex footprint preparation'),
         '<main class="wrap" data-protocol-complete="true"><h1>TCP-seq</h1>',
-        '<p>Formaldehyde preserves translation complexes on yeast mRNA. The workflow '
-        'recovers footprints that report small-subunit and ribosome positions. '
-        '<a href="https://doi.org/10.1038/nature18647">Archer et al. (2016)</a>.</p>',
-        caveat('The original probe table anchors the inferred local 18S-1 contact. '
-               'The authors’ 2017 protocol supplies the reference for local reverse '
-               'transcription. Complete historical cDNA and library primer sites remain open.'),
-        '<h2>Sequencing readout</h2>',
+        info('<a href="https://doi.org/10.1038/nature18647">Archer et al. (2016)</a>.'),
+        '<p class="research-notes"><a href="01_tcp-seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', 150, 'Single-end footprint-derived cDNA', 'include'),)),
-        '<p>The original Methods describe a HiSeq 2500 run, with quality and adapter trimming '
-        'before analysis. Index acquisition and native sequencing-primer placement remain open.</p>',
-        caveat('Table 3 labels the final probe “5S-1” and lists “5.8S rRNA” as its target. '
-               'The model retains the printed probe order and leaves the target assignment open.'),
-        WorkflowSection('Library preparation'),
+        panel(graph.materials["finish_product"].state.rows(),
+              caption="INFERRED — footprint-derived library duplex interval with unresolved arms"),
+        info("The original HiSeq 2500 single read reports a protected RNA fragment as cDNA. "
+             "The selected yeast small-subunit fraction is used to infer ribosome scanning "
+             "positions. Native primer placement and index acquisition remain open."),
+        '<h2>From protected small-subunit footprints to cDNA</h2>',
+        info("Crosslinked translating mRNA complexes enter the first sediment. Nuclease "
+             "digestion creates protected fragments, and fractionation selects the "
+             "small-subunit population. An inferred split-adapter preparation copies "
+             "footprints into cDNA. Circularization and probe-directed cDNA depletion "
+             "precede amplification of the recovered material."),
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ('translation_sediment', 'source'),
+            ('ssu_footprints', 'translation_sediment'),
+            ('ssu_rna_tailed', 'ssu_rna'),
+            ('footprint_first_strand', 'ssu_rna_prepared'),
+            ('cdna_boundary_product', 'digest_residual_rna_product'),
+            ('pdd_product', 'recover_circular_cdna_kept'),
+            ('finish_product', 'pdd_recovered'),
+        )),
+        info('Table 3 labels the final probe “5S-1” and lists “5.8S rRNA” as its target. '
+             'The order is retained as printed and target identity remains open.'),
         '<details><summary>Probe orders and preparation boundaries</summary>',
         '<p>The initial sediment contains mRNAs with at least one translating ribosome. '
         'The article discusses a potential 19–75 nt window. The applied preparation '
         'had no corresponding stringent size selection.</p>',
+        info('The original probe table anchors the inferred local 18S-1 contact. '
+             'The authors’ 2017 protocol supplies the reference for local reverse transcription.'),
         table(('Source ID', 'Whole DNA order'), tuple(PROBES.items())),
-        '</details><p><a href="01_tcp-seq.html">Research note and evidence scope</a></p></main>',
+        '</details></main>',
     ])
 
 

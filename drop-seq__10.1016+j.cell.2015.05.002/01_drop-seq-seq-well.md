@@ -360,6 +360,14 @@ references.
 The selected WTA drawing now follows the bead-derived first strand through
 the founding TSO_PCR copy within the same cycling reaction. The opposite
 SMART contact is checked on the duplex represented by that copy.
+The checked WTA amplicon starts at one SMART primer site and ends at the
+other. The upstream bead linker stays outside the copied interval. The
+representative tagmented molecule takes its bead-derived barcode and UMI
+from the retained WTA amplicon and uses a variable cDNA break location.
+
+The original retina replicates 1–3 used SeqA and replicates 4–7 used SeqB.
+Both retina groups used 20-base Read 1 and 60-base Read 2. The human–mouse
+SeqA comparison instead used 20/50-base reads.
 
 ### SeqA library PCR product check
 

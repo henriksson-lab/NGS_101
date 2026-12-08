@@ -8,7 +8,7 @@ sys.path.insert(0,str(HERE)); sys.path.insert(0,str(HERE.parents[1]/"lib"))
 import drop_seq as D
 import seqprimers as sp
 from protocol_views import PrimerBindingSection
-from chemdraw import Segment,oligo,protocol_graph_panels
+from chemdraw import Segment,duplex_rows,oligo,panel,protocol_graph_panels
 from page import caveat,head,info
 OUT=HERE.parent/"drop-seq.html"
 
@@ -34,53 +34,79 @@ def discrepancies()->str:
         "<b>Oligo names.</b> The Supplemental Experimental Procedures call the oligos Template_Switch_PCR primer, P5_TSO_Hybrid and Read1CustSeqA/B, while Table S6 heads them TSO_PCR, P5-TSO_Hybrid and Read1CustomSeqA/B. Each name pair has one printed sequence; this page uses the Table S6 names."))
 
 
-def construction(graph)->str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
-
-
-def sequencing(graph)->str:
+def sequencing_primers(graph)->str:
     seqb = sp.section(
         D.final_library(), D.seq_primers(), heading="SeqB libraries (retina replicates 4–7)",
         intro="NextSeq 500 with Read1CustomSeqB. The retina experiment acquired 20-base Read 1 and "
               "60-base Read 2. Its index acquisition remains unassigned.",
         required_roles=("Read 1", "Read 2"), unassigned_roles=D.UNASSIGNED_INDEX_ROLES,
         read_lengths={"Read 1": 20, "Read 2": 60},
-        read_uses={"Read 1": "extract", "Read 2": "include"},
+        read_uses={"Read 1": "extract", "Read 2": "include"}, show_read_content=False,
     )
     seqa = PrimerBindingSection(
         terminal="nextseq_ready", title="Selected sequencing plan",
         heading="SeqA library (human–mouse experiment)",
         intro_html="The library carries N701 on P7 and the common P5 hybrid. The later inventor-lab "
                    "guide specifies an 8-base i7 read when multiplexing.",
+        show_read_content=False,
     )
     return seqb + seqa.render(graph)
 
 
-def main()->None:
+def render()->str:
     graph = D.protocol_graph()
-    page = "\n".join([
+    seqa = graph.sequencing["nextseq_ready"]
+    seqb = D.final_library(variant="SeqB")
+    return "\n".join([
         head("Drop-seq library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">'
              'Macosko et al., <i>Cell</i> (2015)</a>. The workflow follows the SeqA '
              'human–mouse comparison from the Supplemental Experimental Procedures.'),
-        info('In both bead variants, 20-base Read 1 supplies the 12-base cell barcode '
-             'and eight-base UMI. Transcript Read 2 is 50 bases in the SeqA human–mouse '
-             'comparison and 60 bases in the SeqB retina libraries. Index acquisition '
-             'for these experiments remains unassigned.'),
-        '<p><a href="#sequencing-readout">Sequencing layouts</a></p>',
-        caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse '
-               'transcriptase (paired by the TSO rGrGrG) is inferred from the standard '
-               'template-switching mechanism; its length is not printed. Steps '
-               'carrying it are marked INFERRED.'),
-        discrepancies(),
-        construction(graph),
-        '<section id="sequencing-readout" aria-label="Sequencing layouts">',
-        sequencing(graph), '</section>',
-        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
+        '<p class="research-notes"><a href="01_drop-seq-seq-well.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h3>SeqA beads — human–mouse comparison</h3>',
+        panel(duplex_rows(seqa.library, label="SeqA library"), cls="long",
+              caption="Read1CustomSeqA enters after ACGT on the P5 side. Nextera Read 2 enters from the opposite end."),
+        sp.read_content_table(seqa.library, seqa.primers, seqa.read_lengths, seqa.read_uses,
+                              acquired_roles=seqa.acquired_roles, unassigned_roles=seqa.unassigned_roles),
+        '<h3>Retina libraries — SeqA and SeqB</h3>',
+        '<p>Retina replicates 1–3 used SeqA. Replicates 4–7 used SeqB. Both used the same '
+        '20-base barcode-and-UMI read and a 60-base transcript read.</p>',
+        panel(duplex_rows(seqb, label="SeqB library"), cls="long",
+              caption="Read1CustomSeqB enters after AC on the SeqB bead-derived flank."),
+        sp.read_content_table(seqb, D.seq_primers("SeqB"), {"Read 1": 20, "Read 2": 60},
+                              {"Read 1": "extract", "Read 2": "include"},
+                              acquired_roles=("Read 1", "Read 2"), unassigned_roles=D.UNASSIGNED_INDEX_ROLES),
+        '<p>The supplement’s final bead note calls the SeqB primer a Read 2 primer. '
+        'The primary sequencing procedure assigns it to Read 1, and its printed '
+        'sequence lands immediately before the SeqB cell barcode. Index acquisition remains open.</p>',
+        '<h2>From the barcoded bead to the retained 3′ library</h2>',
+        caveat('INFERRED — the template-switch model uses three untemplated C bases to '
+               'pair with the TSO. The study does not specify their number.'),
+        '<p>The bead barcode and UMI enter the first cDNA during reverse transcription. '
+        'Whole-transcriptome amplification copies the interval bounded by the two SMART '
+        'sites, leaving the bead linker outside the amplicon. Tagmentation and PCR '
+        'retain the bead end. The P5 hybrid pairs through AC on both bead batches, '
+        'so the extra GT on SeqA comes from the template.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("captured_rna", "cells"),
+            ("template_switched", "rt_ready_beads"),
+            ("amplified_cdna", "exo_washed"),
+            ("selected_tagmented", "tagment_input"),
+            ("indexed_aliquot", "stopped_tagmentation"),
+        )),
+        '<details><summary>Sample settings and primer placement</summary>',
+        info(seqa.limitation), sequencing_primers(graph), '</details>',
+        '<details><summary>Published oligo names and source wording</summary>',
+        discrepancies(), oligos(), '</details>',
         '</div>',
     ])
+
+
+def main()->None:
+    page = render()
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

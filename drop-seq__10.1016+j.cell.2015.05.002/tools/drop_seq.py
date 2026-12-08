@@ -16,7 +16,7 @@ Procedures pp. 3-5).  Table S6 prints two bead batches:
 The Supplemental note "Bead Surface Primers and Custom Sequencing Primers" assigns SeqA
 to the human-mouse experiments and retina replicates 1-3, SeqB to retina replicates 4-7,
 and pairs each bead with its Read 1 primer.  The drawn library uses SeqB (the bead the
-note says ChemGenes would manufacture); `final_library("SeqA")` builds the other batch.
+note says ChemGenes would manufacture); `final_library(variant="SeqA")` builds the other batch.
 The `SMART handle` is the canonical `rt.SMART_HANDLE`; P5, P7, s7 and the mosaic end are
 canonical `illumina` / `nextera` constants.  Only the untemplated `CCC` added by the
 reverse transcriptase is an inference (standard template-switching mechanism; its length
@@ -26,11 +26,14 @@ The scg_lib_structs drawn page is **not** a source here.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
+from assembly_geometry import pcr_product
 import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, Terminal,
                             StepKind)
@@ -119,11 +122,31 @@ def wta_product(variant: str=DRAWN_BEAD) -> Construct:
                      name="Drop-seq template-switched cDNA")
 
 
-def selected_tagmented_strand(insert_nt: int=34,variant: str=DRAWN_BEAD) -> Construct:
-    return Construct([seg("SMART handle",rt.SMART_HANDLE,"tso"),
+def bead_cdna_view(cdna: Construct) -> Scene:
+    scene = Scene()
+    scene.strand("bead cDNA", cdna.segments, label=cdna.name, mod5="bead")
+    return scene
+
+
+def selected_tagmented_strand(insert_nt: int=34,variant: str=DRAWN_BEAD, *,
+                               amplicon: Construct | None = None) -> Construct:
+    bead_end = [seg("SMART handle",rt.SMART_HANDLE,"tso"),
         seg("bead constant",BEAD_CONSTANT[variant]),seg("cell barcode","B"*12,"cbc",placeholder=True),
         seg("UMI","U"*8,"umi",placeholder=True),seg("poly(T)","T"*30),
-        seg("antisense cDNA","X"*insert_nt,placeholder=True),seg("mosaic end reverse complement",nx.ME_RC,"me"),
+        seg("antisense cDNA","X"*insert_nt,placeholder=True)]
+    if amplicon is not None:
+        # WTA is drawn in the founding daughter's orientation. Follow its
+        # opposite strand from the bead-derived SMART site to the variable cut.
+        bead_side = complement_segments(amplicon.segments)
+        template_interval = bead_side[:len(bead_end)]
+        retained = [(part.top.upper(), part.feature) for part in template_interval[:-1]]
+        expected = [(part.top, part.feature) for part in bead_end[:-1]]
+        if (len(template_interval) != len(bead_end) or retained != expected
+                or not template_interval[-1].placeholder):
+            raise ValueError("the retained tagmentation class needs the WTA bead handle and cDNA")
+        bead_end = [replace(source, name=shown.name, top=source.top.upper())
+                    for shown, source in zip(bead_end, template_interval, strict=True)]
+    return Construct([*bead_end, seg("mosaic end reverse complement",nx.ME_RC,"me"),
         seg("s7 reverse complement",nx.S7_RC,"s7")],name="Drop-seq bead-end fragment")
 
 
@@ -134,8 +157,10 @@ def seq_primers(variant: str=DRAWN_BEAD):
             sp.NEXTERA["I1"],sp.NEXTERA["R2"])
 
 
-def final_library(insert_nt: int=34,variant: str=DRAWN_BEAD) -> Construct:
-    selected=selected_tagmented_strand(insert_nt,variant)
+def final_library(insert_nt: int=34,variant: str=DRAWN_BEAD, *,
+                  selected: Construct | None = None) -> Construct:
+    if selected is None:
+        selected = selected_tagmented_strand(insert_nt, variant)
     lib=Construct([seg("P5",il.P5,"p5"),seg("spacer",SPACER,"r1"),*list(selected),
                    seg("i7 reverse complement",revcomp(N701_I7),"cbc"),
                    seg("P7 reverse complement",il.P7_RC,"p7")],name=f"Drop-seq library ({variant} bead)")
@@ -222,8 +247,10 @@ def protocol_graph() -> ProtocolGraph:
                                      MaterialKind.CATALYST)
     tso_input=graph.input("tso","Template_Switch_Oligo (2.5 uM)",
                           MaterialKind.OLIGO,state=tuple(tso()),source=rt_source)
-    first=graph.product("first_strand",first_strand(variant).name,MaterialKind.MOLECULAR,
-                        state=first_strand(variant),inferred=True,source=TS_INFERENCE)
+    first_reference = first_strand(variant)
+    first=graph.product("first_strand",first_reference.name,MaterialKind.MOLECULAR,
+                        state=bead_cdna_view(first_reference), chemical_state=first_reference,
+                        inferred=True,source=TS_INFERENCE)
     carried_tso=graph.product("tso_in_rt_mix","TSO already present in the RT mixture",
                               MaterialKind.OLIGO,state=tso_input.state)
     rt_in_mix=graph.product("rt_in_rt_mix","Maxima H- RT carried in the same reaction",
@@ -233,8 +260,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((rt_beads,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
                  (tso_input,InputRole.STRUCTURAL),(reverse_transcriptase,InputRole.CATALYST)),
                 (first,carried_tso,rt_in_mix),source=rt_source)
-    switched=graph.product("template_switched",wta_product(variant).name,MaterialKind.MOLECULAR,
-                           state=wta_product(variant),inferred=True,source=TS_INFERENCE)
+    switched_reference = wta_product(variant)
+    switched=graph.product("template_switched",switched_reference.name,MaterialKind.MOLECULAR,
+                           state=bead_cdna_view(switched_reference), chemical_state=switched_reference,
+                           inferred=True,source=TS_INFERENCE)
     graph.react("template_switch","INFERRED — Install the distal SMART handle in the same RT mixture",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first,InputRole.TEMPLATE),(carried_tso,InputRole.STRUCTURAL),
@@ -242,7 +271,8 @@ def protocol_graph() -> ProtocolGraph:
     post_rt_washes=graph.input("post_rt_wash_medium","TE/SDS, TE/TW and Tris washes before Exonuclease I",
                                MaterialKind.SELECTION,source=rt_source)
     pre_exo=graph.product("pre_exo_beads","Washed bead pellet retaining the switched cDNA",
-                          MaterialKind.MOLECULAR,state=switched.state,inferred=True)
+                          MaterialKind.MOLECULAR,state=switched.state,
+                          chemical_state=switched.chemical_state,inferred=True)
     rt_waste=graph.product("post_rt_waste","Removed post-RT wash fractions",MaterialKind.WASTE)
     graph.react("post_rt_wash","Wash the RT bead pellet before Exonuclease I treatment",
                 StepKind.CLEANUP,((switched,InputRole.TEMPLATE),(post_rt_washes,InputRole.SELECTION)),
@@ -251,13 +281,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("post_rt_wash_medium","post_rt_wash"),rt_source)
     exo=graph.input("exonuclease_i","exonuclease I (1 U/uL)",MaterialKind.CATALYST)
     exo_view = Scene()
-    exo_view.strand("retained cDNA", pre_exo.state.segments, mod5="bead",
+    exo_view.strand("retained cDNA", pre_exo.chemical_state.segments, mod5="bead",
                     label="Bead-bound template-switched cDNA")
     exo_view.strand("primer digestion products",
                     [seg("unextended bead-primer fragments", "[primer fragments]", placeholder=True)],
                     label="Copresent before the source bead washes")
     exo_beads=graph.product("exo_treated","bead-bound template-switched cDNA after exonuclease I",
-                            MaterialKind.MOLECULAR,state=exo_view, chemical_state=pre_exo.state,
+                            MaterialKind.MOLECULAR,state=exo_view, chemical_state=pre_exo.chemical_state,
                             inferred=True, source=TS_INFERENCE)
     graph.react("exo_digest","Treat washed beads with exonuclease I to remove unextended primers",
                 StepKind.DIGESTION,
@@ -267,7 +297,8 @@ def protocol_graph() -> ProtocolGraph:
     wash = graph.input("exo_wash_medium", "TE/SDS, TE/TW and water washes",
                        MaterialKind.SELECTION, source=SI)
     washed_beads = graph.product("exo_washed", "Washed beads carrying template-switched cDNA",
-                                 MaterialKind.MOLECULAR, state=exo_beads.chemical_state, inferred=True)
+                                 MaterialKind.MOLECULAR, state=bead_cdna_view(exo_beads.chemical_state),
+                                 chemical_state=exo_beads.chemical_state, inferred=True)
     exo_waste = graph.product("unextended_primer_digest", "Removed wash fractions including digestion products",
                               MaterialKind.WASTE)
     graph.react("exo_wash", "Wash exonuclease-treated beads before counting and PCR", StepKind.CLEANUP,
@@ -278,7 +309,7 @@ def protocol_graph() -> ProtocolGraph:
                       state=Construct(tso_pcr(), name="TSO_PCR"),source=source)
     preamp_pol=graph.input("preamp_polymerase","Kapa HiFi HotStart ReadyMix",
                            MaterialKind.CATALYST)
-    copied_strand = Construct(washed_beads.state.segments, name="Recovered switched cDNA")
+    copied_strand = washed_beads.chemical_state
     founding_copy = PrimerExtension(
         copied_strand, smart.state, len(rt.SMART_HANDLE),
         "The selected copy starts at the distal copied SMART handle.",
@@ -295,17 +326,20 @@ def protocol_graph() -> ProtocolGraph:
                 (preamp_pol,InputRole.CATALYST)),(founded,available_primer,available_mix),
                 geometry=founding_copy, source=SI+" PCR")
     graph.declare_reviewed_scope(("wta_found",), SI+" PCR")
+    wta_geometry = PCRGeometry.symmetric(
+        founded.state, PCRPrimer("TSO_PCR", rt.SMART_HANDLE),
+        statement="One TSO_PCR primer species binds the inward SMART sites. The bead linker lies outside the amplified interval.")
+    amplicon = pcr_product(wta_geometry, smart.state, smart.state,
+                           name="Drop-seq WTA amplicon", whole_placeholders=True)
     amplified=graph.product("amplified_cdna","amplified full-length barcoded cDNA",
-                            MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
+                            MaterialKind.MOLECULAR,state=amplicon,inferred=True,
                             source=TS_INFERENCE)
-    graph.react("preamp","INFERRED — Amplify template-switched cDNA from 1,000-bead aliquots (TSO junction CCC by mechanism)",StepKind.PCR,
+    graph.react("preamp","INFERRED — WTA copies the interval between the two SMART sites",StepKind.PCR,
                 ((founded,InputRole.TEMPLATE),(available_primer,InputRole.STRUCTURAL),
                  (available_mix,InputRole.CATALYST)),(amplified,),
                 source=SI+" PCR: 4 cycles at 65 C annealing then X cycles at 67 C "
                        "(X = 8 human-mouse, 9 retina); 0.6x AMPure",
-                geometry=PCRGeometry.symmetric(
-                    founded.state,PCRPrimer("TSO_PCR",rt.SMART_HANDLE),
-                    statement="The molecule carries the same SMART handle at both amplification boundaries, so one primer amplifies it."))
+                geometry=wta_geometry, relations=(MolecularRelation.PCR_PRODUCT,))
     def clean_pair(ident, first, second, *, state):
         combined = graph.product(ident + "_combined", "Pooled products from two PCR aliquots",
                                  MaterialKind.MOLECULAR, state=state)
@@ -353,7 +387,7 @@ def protocol_graph() -> ProtocolGraph:
     buffer = graph.input("tag_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION)
     tag_source = "Cell 2015 Table S6 and Extended Experimental Procedures; standard Nextera XT tagmentation"
     graph.declare_reviewed_scope((stock.id,buffer.id,"tag_reagent_roles"),tag_source)
-    selected=selected_tagmented_strand(variant=variant)
+    selected=selected_tagmented_strand(variant=variant, amplicon=tagment_input.state)
     tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,
                          state=selected,source=source)
     waste=graph.product("tagment_waste","tagmentation products without the bead end",
@@ -384,7 +418,7 @@ def protocol_graph() -> ProtocolGraph:
     p7=graph.input("p7_primer","Nextera_N701 (200 nM, main preparation)",MaterialKind.OLIGO,
                    state=Construct(n701(), name="Nextera_N701"),source=source)
     polymerase=graph.input("library_polymerase","Nextera XT PCR mix",MaterialKind.CATALYST)
-    final=final_library(variant=variant)
+    final=final_library(variant=variant, selected=selected)
     indexed=graph.product("indexed_aliquot",final.name,MaterialKind.MOLECULAR,state=final,
                           source=source)
     p5_sequence=il.P5+SPACER+rt.SMART_HANDLE+BEAD_CONSTANT["SeqB"]

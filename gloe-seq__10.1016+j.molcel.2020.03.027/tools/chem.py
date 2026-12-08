@@ -314,9 +314,47 @@ def protocol_graph():
  return g.require_publishable()
 
 def render_page():
- from batch_page import render
- return render(sys.modules[__name__], compact_first_view=True, link_readout=True,
-               collapse_precursors=True)
+ from batch_page import oligo_rows
+ from chemdraw import duplex_rows, panel, protocol_graph_panels
+ from page import head, info
+ from protocol_graph import AnnotationSlot
+ from protocol_views import assemble_page, sequencing_limitation
+
+ graph = protocol_graph().require_publishable()
+ plan = graph.sequencing["library"]
+ library = plan.library
+ unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+ return assemble_page(graph, (
+     head(TITLE), '<div class="wrap" data-protocol-complete="true">',
+     f'<h1>{TITLE}</h1>', info(SOURCE),
+     f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+     '<h2 id="sequencing-readout">Sequencing readout</h2>',
+     sp.read_spec_table(READ_SPECS),
+     panel(duplex_rows(library, label="single-index library", unpaired=unpaired),
+           caption=FINAL_CAPTION),
+     info("Read 1 starts with the complement of the captured fragment’s original 3′ end. "
+          "Direct-mode alignment assigns it to the opposite genomic strand to report the "
+          "original terminal nucleotide. The sequence represents a captured 3′ hydroxyl."),
+     sequencing_limitation(plan),
+     '<h2>From a native DNA 3′ end to the indexed library</h2>',
+     info("The proximal adapter tags a free 3′ hydroxyl while the DNA is still intact. "
+          "Sonication comes after tagging. Streptavidin recovery selects tagged fragments, "
+          "which are copied, end-prepared and joined to the distal adapter before PCR."),
+     protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+         ("fragmented", "denatured"),
+         ("bound_fragments", "clean_fragments_2"),
+         ("retained", "washed_beads"),
+         ("duplex", "retained_capture_eluate"),
+         ("preamp", "polishing_input"),
+         ("amplified", "pre_pcr_aliquot"),
+     )),
+     '<details><summary>Printed splinter, adapters and library primer orders</summary><seq>',
+     *oligo_rows(oligos()), '</seq></details>',
+     '<details><summary>Parallel yeast preparation, heat release and QC source differences</summary>',
+     info(CAVEAT), AnnotationSlot.AFTER_WORKFLOW, '</details>',
+     '<details><summary>Direct and lesion-conversion coordinate modes</summary>',
+     info(SEQUENCING_ENDING), '</details></div>',
+ ))
 
 def selftest():
  import re
