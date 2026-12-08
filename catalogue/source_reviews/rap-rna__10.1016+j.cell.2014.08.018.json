@@ -1,6 +1,6 @@
 {
   "dir": "rap-rna__10.1016+j.cell.2014.08.018",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
@@ -138,6 +138,62 @@
       "pass_2": null,
       "source_version": "Associatedacceptedmanuscript; finalequivalenceunverified",
       "reason": "full-text JATS XML (PMC Cloud)"
+    },
+    {
+      "id": "typeset_main",
+      "role": "defining",
+      "locator": "https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1-s2.0-S0092867414010502-main_Engreitz.pdf",
+      "original": "https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1-s2.0-S0092867414010502-main_Engreitz.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Cell 159:188–199, DOI 10.1016/j.cell.2014.08.018",
+      "inspection_scope": "Figure 1A preserves AMT crosslinks during RT and places the second adapter at the stopped cDNA 3′ end. Experimental Procedures describe the native U1 AMT preparation and GSE55914.",
+      "reason": "Figure 1A preserves AMT crosslinks during RT and places the second adapter at the stopped cDNA 3′ end. Experimental Procedures describe the native U1 AMT preparation and GSE55914."
+    },
+    {
+      "id": "caltech_mmc6_procedures",
+      "role": "supplement",
+      "locator": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc6.pdf?download=1",
+      "original": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc6.pdf?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Extended Experimental Procedures and figures, CaltechAUTHORS mmc6.pdf MD5 7c07fdc018df5bf9244fa7186a553fb3",
+      "inspection_scope": "Pages S1–S2, Probe Design and Generation, RNA sequencing and RAP-RNA with AMT Crosslinking. Establishes three 5′-biotinylated short U1 probes, six AMT washes, branch-specific RNase H elution and silane recovery, and a cross-reference to the 2013 strand-specific RNA library.",
+      "reason": "Pages S1–S2, Probe Design and Generation, RNA sequencing and RAP-RNA with AMT Crosslinking. Establishes three 5′-biotinylated short U1 probes, six AMT washes, branch-specific RNase H elution and silane recovery, and a cross-reference to the 2013 strand-specific RNA library."
+    },
+    {
+      "id": "caltech_mmc4_probes",
+      "role": "supplement",
+      "locator": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc4.xlsx?download=1",
+      "original": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc4.xlsx?download=1",
+      "availability": "unread",
+      "relevance": "relevant",
+      "source_version": "Published Table S4 attachment, CaltechAUTHORS mmc4.xlsx MD5 f4f214c167dff8745f176ed82f007ceb",
+      "inspection_scope": "Downloaded and matched MD5. Exact U1 ordered probe rows deferred to the next capped pass.",
+      "reason": "Downloaded and matched MD5. Exact U1 ordered probe rows deferred to the next capped pass."
+    },
+    {
+      "id": "caltech_mmc5_tags",
+      "role": "supplement",
+      "locator": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc5.xlsx?download=1",
+      "original": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc5.xlsx?download=1",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published Table S5 attachment, CaltechAUTHORS mmc5.xlsx MD5 c10daff63458a351147443f00722d19f",
+      "inspection_scope": "Sheet1, experiment, gene, left and right columns. Covers Malat1 and Hdac2 long-probe generation. The selected short U1 oligos are ordered directly, and this workbook is out of the selected U1 library route.",
+      "reason": "Sheet1, experiment, gene, left and right columns. Covers Malat1 and Hdac2 long-probe generation. The selected short U1 oligos are ordered directly, and this workbook is out of the selected U1 library route."
+    },
+    {
+      "id": "ena_u1_amt_run",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX490377",
+      "original": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX490377",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "GSE55914 GSM1348348, ENA SRX490377 / SRR1193456",
+      "inspection_scope": "Experiment identity, paired layout, custom strand-specific RNA-seq delegation and HiSeq 2500. The ENA PRJNA241313 run report gives 832,883,572 deposited bases in 13,433,606 spots. Neither record specifies individual mate lengths or instrument cycles.",
+      "reason": "Experiment identity, paired layout, custom strand-specific RNA-seq delegation and HiSeq 2500. The ENA PRJNA241313 run report gives 832,883,572 deposited bases in 13,433,606 spots. Neither record specifies individual mate lengths or instrument cycles.",
+      "discovered_from": "typeset_main"
     }
   ],
   "linked_information": {
@@ -153,16 +209,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-1.docx",
-      "scope": "ActualnamedSupplementalExperimentalProcedures routecooldown/PMCgate; notrequestedagain orsubstituted."
-    },
-    {
-      "locator": "PublishedfinalDOI10.1016/j.cell.2014.08.018 andactualTablesS4/S5",
-      "scope": "Sourcefinalversion applicability andexactprobe/librarychemistryunreviewed; allactualgatedattachmentURLs retainedinchecklist."
-    },
-    {
-      "locator": "http://www.lncrna.caltech.edu/RAP",
-      "scope": "DirectauthorsdetailedRAPprotocolcitedMethods139, uninspectedwithincap."
+      "locator": "https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc4.xlsx?download=1",
+      "scope": "Read exact ordered short U1 probe rows in the validated Table S4 download."
     },
     {
       "locator": "Engreitz2013RAPpredecessor citedMethods147/151",
@@ -170,7 +218,7 @@
     }
   ],
   "open_questions": [
-    "Fullpublishedversion/end/primer/index/readgeometry andexactphysicalfractions remainunassembled."
+    "Complete Engreitz 2013 first-adapter, RT and reciprocal PCR contacts. Check direct short U1 probe order from Table S4. Individual mate lengths, cycles and indexes remain unassigned."
   ],
   "conclusion": "Sourcequalifiedprivateincompletegraph; nofinishedpublication oracceptedabsence.",
   "bounded_checks": [
@@ -229,6 +277,20 @@
       "deferred": [
         "Published supplementary procedures and Tables S4/S5 are unreviewed. Exact complete library finishing, run platform and occupied primers remain open."
       ]
+    },
+    {
+      "round": "post-13660",
+      "reviewer": "checkpoint_13660_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Final native mouse U1 AMT preparation and directly matched readout metadata.",
+      "locations": "Typeset Cell Figure 1A and Experimental Procedures; published CaltechAUTHORS mmc6 pp. S1–S2; published Table S5 Sheet1. Exact GEO GSM1348348 and ENA SRX490377/SRR1193456 metadata.",
+      "findings": "The AMT supplement establishes separate low-/high-stringency washes, RNase H release, silane recovery and entry into strand-specific library preparation. The graph retains the selected cDNA through placement of the second adapter. The paired HiSeq 2500 archive gives 62 deposited bases/spot in aggregate. Table S5 concerns long-probe generation and is outside the selected short U1 route.",
+      "deferred": [
+        "Validated Table S4 short U1 probe rows and Engreitz 2013 procedure remain unread in this pass. Specific nuclear enrichment stock/recipe and RT primer/catalyst stocks remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran mandatory source scraper against the final article and recovered cap-scoped supplement texts. Findings checked in originals.",
+      "verification": "16 native checks, direct build, early readout and visible sequence pass. Zero pairing findings, four graph findings remain."
     }
   ],
   "unlinked_page_adjudication": {

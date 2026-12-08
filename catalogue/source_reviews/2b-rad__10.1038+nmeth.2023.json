@@ -131,6 +131,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
       "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint_13660_native_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Original Arabidopsis thaliana Ler-1 native SOLiD/AlfI genotyping route.",
+      "locations": "Version of record Online Methods, 2b-RAD sample preparation and sequencing; Supplementary Table 6, Table 10, oligo Appendix 1; AlfI cleavage diagram p. 1.",
+      "findings": "Depict a selected tag with both long adapter strands sealed at opposite ends, based on the 3′ NN pools and AlfI tag end geometry. Preserve both original 3′ dinucleotides and both paired ordinary short cores.",
+      "deferred": [
+        "Actual cap bonds and short-strand seals, native primer occupancy, assignment between alternative PCR descriptions and SOLiD acquisition remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 87 source hits; relevant source orders checked against Table 10 and Appendix 1.",
+      "verification": "19 native checks, direct build, visible sequence and pairing passed. Existing two source holds remain."
     }
   ],
   "source_transcription_review": {

@@ -313,10 +313,11 @@ def protocol_graph():
         state=alternative,
     ))
     sequencing_process = (
-        'Bentley et al. 2008, cited by Elshire et al., Fig. 1c; Elshire et al., Discussion'
+        'Bentley et al. 2008, cited by Elshire et al., Figure 1c and Experimental '
+        'methods, Processing of clusters for paired read experiments (Read 1 reference)'
     )
     linearization = g.input('cluster_linearization_context',
-                            'Reference cleavage and denaturation conditions',
+                            'Reference cleavage of one surface-tethered strand class',
                             K.CONDITION, source=sequencing_process, inferred=True)
     pcr_arm, barcode, cohesive_end, adjacent_base = clusters.state.segments[:4]
     if landing.strand != 'bottom' or landing.end != len(pcr_arm):
@@ -332,17 +333,37 @@ def protocol_graph():
     )
     linearized = g.product('linearized_cluster_reference', 'Representative single-stranded read template',
                             K.LIBRARY, state=regional_view, chemical_state=clusters.state, inferred=True)
-    regional_view.strand(
-        'Possible common–common molecules on the flow cell',
-        [role('Common-adapter class without a PE1 binding site')],
-        label='Source-reported non-readable class; abundance unassigned',
-    )
+    common_only = Scene()
+    common_only.strand('Possible common–common flow-cell molecule',
+                       [role('Common-adapter class without a PE1 binding site')])
+    prepared = g.product('cleaved_cluster_reference',
+                         'Reference clusters with one strand made removable',
+                         K.LIBRARY, state=clusters.state, inferred=True)
+    g.react('cleave_cluster_tether', 'INFERRED — one surface tether is cleaved',
+            S.CHEMICAL_CONVERSION, ((clusters, R.TEMPLATE), (linearization, R.CONDITION)),
+            (prepared,), source=sequencing_process)
+    blocking_enzyme = g.input('cluster_blocking_enzyme', 'Reference terminal transferase',
+                              K.CATALYST, source=sequencing_process, inferred=True)
+    blocking_bases = g.input('cluster_blocking_bases', 'Reference dideoxynucleotide supply',
+                             K.MOLECULAR, source=sequencing_process, inferred=True)
+    blocked = g.product('blocked_cluster_reference', 'Reference clusters with exposed ends blocked',
+                        K.LIBRARY, state=prepared.state, inferred=True)
+    g.react('block_cluster_ends', 'INFERRED — exposed 3′ ends are blocked',
+            S.CHEMICAL_CONVERSION,
+            ((prepared, R.TEMPLATE), (blocking_enzyme, R.CATALYST), (blocking_bases, R.NUCLEOTIDES)),
+            (blocked,), source=sequencing_process)
+    denaturation = g.input('cluster_denaturation', 'Reference strand separation before PE1 priming',
+                           K.CONDITION, source=sequencing_process, inferred=True)
     released = g.product('linearization_released',
                          'Molecules cleaved from the surface, including barcode–barcode DNA',
                          K.WASTE, inferred=True)
-    g.react('linearize_clusters', 'INFERRED — expose the selected cluster strand for single-end acquisition',
-            S.CHEMICAL_CONVERSION, ((clusters, R.TEMPLATE), (linearization, R.CONDITION)),
+    g.react('linearize_clusters', 'INFERRED — the cleaved strand separates from the retained template',
+            S.CLEANUP, ((blocked, R.TEMPLATE), (denaturation, R.CONDITION)),
             (linearized, released), source=sequencing_process)
+    g.annotate(DetailView(linearized.id, 'Other flow-cell material',
+                          'The study expects common–common library molecules to form clusters '
+                          'without a PE1 site. Their abundance is unassigned.',
+                          state=common_only))
     g.discard(released, 'The Elshire Discussion specifies removal of the barcode-only class prior to sequencing.')
     loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
                        K.LIBRARY, state=linearized.state, chemical_state=linearized.chemical_state,
@@ -353,7 +374,9 @@ def protocol_graph():
     g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
     g.declare_reviewed_scope((station.id, polymerase.id, 'cluster_reference', 'transfer_flowcell'),
                              station_source)
-    g.declare_reviewed_scope((linearization.id, 'linearize_clusters', linearized.id), sequencing_process)
+    g.declare_reviewed_scope(
+        (linearization.id, 'cleave_cluster_tether', blocking_enzyme.id, blocking_bases.id, 'block_cluster_ends',
+         denaturation.id, 'linearize_clusters', linearized.id), sequencing_process)
     g.sequence(loaded, SequencingPlan(
         library=loaded.chemical_state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
         read_lengths={'Read 1': 86}, read_uses={'Read 1': 'extract_then_include'},
@@ -370,9 +393,11 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'readout', 'Historical flow-cell setup and delegated cluster-generation methods',
         'Elshire Figure 1b establishes the PE1 sequence and barcode-side footprint. The 86-base '
-        'single-end mode comes from the study Methods. The cited Bentley main Figure 1 illustrates '
-        'bridge amplification and linearization but delegates their full method to its supplement. '
-        'Native surface chemistry and the exact implementation remain open.',
+        'single-end mode comes from the study Methods. The recovered Bentley supplement '
+        'describes distinct single-read and paired-read surface chemistries. Its paired-read '
+        'Read 1 preparation supplies a PE1-compatible comparison. The exact GBS flow cell '
+        'and linearization stock remain open. Bentley also delegates handling to the '
+        'Genome Analyser operating manual, whose specific revision remains unverified.',
     ))
     return g
 
@@ -381,10 +406,7 @@ def render_page():
     plan = graph.sequencing['loaded_library']
     return '\n'.join([
         head('GBS'), '<main class="wrap"><h1>GBS</h1>',
-        '<p><a href="01_gbs.html">Research notes</a></p>', info(SOURCE),
-        info('Private incomplete model of a representative ApeKI fragment with a barcode '
-             'adapter at one end and a common adapter at the other.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
+        '<p><a href="01_gbs.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — PE1 contact on the retained heterotypic reference'),
@@ -393,12 +415,16 @@ def render_page():
                           'Inline sample barcode, ApeKI remnant and genomic sequence',
                           plan.read_uses['Read 1']),),
             plan.limitation),
-        '<h2>Ligate the adapters and copy the recessed ends</h2>',
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From the ApeKI fragment to the copied library</h2>',
         info('Both adapters are unphosphorylated. Ligation leaves one unsealed junction per end, '
              'and copying the recessed ends supplies a duplex with both PCR primer sites.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'preplate_step'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<details><summary>Library assessment and inferred flow-cell preparation</summary>',
+        '<p>The cited Bentley study describes different surfaces for its single- and paired-read '
+        'libraries. The comparison here follows the preparation that uses PE1 for its first '
+        'read. The exact GBS flow cell remains unassigned.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library', stop_steps={'amplify'})),
         '</details>',
         '<details><summary>Ordering oligos and adapter stocks</summary>',

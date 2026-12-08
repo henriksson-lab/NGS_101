@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
@@ -45,8 +45,6 @@ class B:
 
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
-    def capture(self,key,label,inputs):
-        y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
         graph = self.g
@@ -63,7 +61,8 @@ class B:
         graph.react('submit_pool', 'Submit multiplexed libraries for paired-end sequencing',
                     S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
                     changes_molecule=False, source=source)
-        graph.declare_reviewed_scope((other.id, 'pool', instrument.id, 'submit_pool', library.id), source)
+        graph.declare_reviewed_scope(('loading_split', other.id, 'pool', instrument.id,
+                                      'submit_pool', library.id), source)
         read_use = ('Align both mates to hg19 and infer the protein-linked 5′ terminus '
                     'from the fully aligned pair with terminalMapper.')
         graph.sequence(library, SequencingPlan(
@@ -72,8 +71,10 @@ class B:
             limitation=limitation,
         ))
         graph.add_source_item(SourceItem(
-            'pending', 'Whole molecular products, historical kit internals and read landing remain open',
-            'Selected bounded pass only.'))
+            'native_cc_library_geometry', 'Native human CC-seq assembly and instrument acquisition',
+            'The selected human preparation uses a custom P7 before TDP2 and a custom P5 afterward. '
+            'The historical Ultra II protocol revision and PCR oligo stock, native P5 acceptor and '
+            'complete joins, occupied sequencing sites and selected mate and index cycles remain open.'))
         return graph
 
 from illumina import TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
@@ -148,17 +149,28 @@ def render_page():
     graph = protocol_graph()
     title = 'CC-seq — private human library schematic'
     plan = graph.sequencing['library']
+    retained = workflow_from_protocol_graph(graph, 'library', stop_steps={'qubit1'})
+    workflow = Workflow(retained.initial, track_graph=False)
+    for material, caption in (
+        ('endprep_product', 'The sheared end gains a 3′ dA'),
+        ('ligate_p7_product', 'INFERRED — the P7 adapter joins the sheared end'),
+        ('tdp2_product', 'TDP2 unmasks the formerly protein-linked end'),
+        ('ligate_p5_product', 'The P5 ligation targets the exposed end'),
+        ('pcr_product', 'INFERRED — PCR copies across the shown P7 junction'),
+        ('size_select_kept', 'The 200–600 bp library fraction is retained'),
+    ):
+        workflow.react(caption, graph.materials[material].state.rows())
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_cc-seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
                                       read_uses=plan.read_uses, declared_only=True),
-        info('The representative P7 seal follows the published sheared-end assignment and '
-             'Table 5 adapters. The opposite partner-strand terminus and its P5 ligation '
-             'geometry remain open.'),
+        info('In the untreated RPE-1 route, P7 marks the sheared end and P5 marks the '
+             'formerly protein-linked end. The representative P7 seal uses the Table 5 adapter. '
+             'The native P5 acceptor and the precise sequencing-primer sites remain open.'),
         '<h2>From the recovered DNA to the CC-seq library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'qubit1'})),
+        workflow_panel(workflow),
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -175,7 +187,11 @@ def render_page():
 
 
 def protocol_graph():
-    b=B('CC-seq selected human component','Publishedmain205–225/261 plusSI Table5originalp17;2originals. Initial nonproteolysed extraction described in notes, outside this selected component.','Source pooled1ml nonproteolysed/RNase-treated humanDNA; individual aliquot allocations/leftovers unassembled');g=b.g
+    b = B('CC-seq untreated asynchronous RPE-1',
+          'Published PMC6813358, Methods and Supplementary Table 5. This graph begins after extraction.',
+          'Pooled nonproteolysed, RNase-treated DNA from untreated asynchronous wild-type RPE-1 cells')
+    g = b.g
+    enrichment_source = 'Published CC-seq, Enrichment of covalent protein-linked DNA, PMC6813358 line 213'
     b.op('sonicate','Source Covaris300–400bp 15min',S.FRAGMENTATION,(b.cond('covaris','10percentduty75W200cycles/burst'),))
     b.op('binding_buffer','Source1mlTE dilution plus.3MNaCl/.2percentTriton/.1percentsarcosyl',S.GENERIC,(b.cond('binding_conditions','Source protein-binding buffer'),))
     selected, peers = b.split(
@@ -185,10 +201,21 @@ def protocol_graph():
     eluates = []
     for prefix, aliquots, scope in (('', selected, 'selected column'),
                                     ('peer_', peers, 'other columns independently')):
-        b.x = aliquots
-        b.capture(prefix + 'silica', 'Bind to silica and reapply flowthrough: ' + scope,
-                  (b.stock(prefix + 'silica_membrane', 'Source silica-fibre membranes',
-                           K.SELECTION, R.SELECTION),))
+        membrane = g.input(prefix + 'silica_membrane', 'Source silica-fibre membranes',
+                           K.SELECTION, source=enrichment_source)
+        bound = g.product(prefix + 'silica_first_bound', 'Silica membrane carrying the first-pass retained material',
+                          K.SELECTION)
+        flowthrough = g.product(prefix + 'silica_flowthrough', 'First-pass flowthrough for reapplication', K.MOLECULAR)
+        g.react(prefix + 'silica', 'Load the DNA onto the silica membrane: ' + scope,
+                S.AFFINITY_CAPTURE, ((aliquots, R.TEMPLATE), (membrane, R.SELECTION)),
+                (bound, flowthrough), source=enrichment_source)
+        captured = g.product(prefix + 'silica_bound', 'Membrane-retained material after reapplication', K.MOLECULAR)
+        unretained = g.product(prefix + 'silica_unbound', 'Unretained material after reapplication', K.MOLECULAR)
+        g.react(prefix + 'reapply_flowthrough', 'Reapply the first flowthrough to its membrane: ' + scope,
+                S.AFFINITY_CAPTURE, ((flowthrough, R.TEMPLATE), (bound, R.SELECTION)),
+                (captured, unretained), source=enrichment_source)
+        g.mark_terminal(Terminal(unretained.id, Disposition.UNRESOLVED, 'Later fate unassigned.'))
+        b.x = captured
         b.clean(prefix + 'wash', 'Wash each membrane six times with TEN: ' + scope)
         eluate = g.product(prefix + 'tes_eluate', 'Retained TES eluates: ' + scope, K.MOLECULAR)
         residual = g.product(prefix + 'silica_residual', 'Residual membranes: ' + scope, K.MOLECULAR)
@@ -197,9 +224,15 @@ def protocol_graph():
                 (eluate, residual))
         g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual membrane fraction'))
         eluates.append(eluate)
+        g.declare_reviewed_scope(
+            (membrane.id, prefix + 'silica', prefix + 'reapply_flowthrough', prefix + 'wash_condition',
+             prefix + 'wash', prefix + 'tes', prefix + 'elute'), enrichment_source)
     pool = g.product('pooled_eluates', 'Source 500 µL pooled TES eluates', K.MOLECULAR)
     g.react('elution_pool', 'Pool the separate column eluates', S.POOL,
             tuple((eluate, R.TEMPLATE) for eluate in eluates), (pool,), changes_molecule=False)
+    g.declare_reviewed_scope(('source', 'covaris', 'sonicate', 'binding_conditions',
+                              'binding_buffer', 'column_aliquot', 'elution_pool'),
+                             enrichment_source + '; extraction input and pooled eluates in Methods lines 209–217.')
     b.x = pool
     b.op('proteinase','Source1mg/mlPK30min60C',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),))
     b.op('carrier','Source.2mg/mlglycogen/200mMNaOAc/1.41mlethanol−80Covernight',S.GENERIC,(b.stock('glycogen','Sourcephysicalglycogencarrier',K.MOLECULAR,R.STRUCTURAL),b.cond('precip_conditions','Sourceethanol/acetate/temperature')))
@@ -218,7 +251,7 @@ def protocol_graph():
     sheared_end.overhang('Tailed strand', 'Sheared-end dA', polarity='3-prime', owner='substrate')
     sheared_end.note('Tailed strand', 'The Top2-side end is outside this view and remains unresolved.')
     b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
-         ((cat, R.CATALYST), (nt, R.STRUCTURAL)), state=sheared_end)
+         ((cat, R.CATALYST), (nt, R.NUCLEOTIDES)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
     b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
@@ -229,6 +262,15 @@ def protocol_graph():
     b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,p5.state,statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT donor end. The second ligation omits end repair, leaving its recipient overhang and seam unresolved.'),
          state=sealed_p7_reference(sheared_end, after_p5=True))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
+    g.declare_reviewed_scope(
+        ('pk', 'proteinase', 'glycogen', 'precip_conditions', 'carrier', 'precipitate_condition',
+         'precipitate', 'kit_stock', 'kit_components', 'endprep', 'p7', 'ligate_p7',
+         'p7_clean_condition', 'p7_clean', 'tdp2_enzyme', 'tdp2_buffer', 'bsa', 'tdp2',
+         'tdp2_clean_condition', 'tdp2_clean', 'p5', 'p5_ligase', 'ligate_p5',
+         'p5_clean_condition', 'p5_clean'),
+        'Published CC-seq, DNA end repair and adapter ligation, PMC6813358 line 217 and '
+        'Supplementary Table 5. The paper names the initial kit and the later reaction classes. '
+        'Exact historical kit and second ligation stocks remain unassigned.')
     b.qubit('qubit2', 'Withdraw 2 µL from the 17 µL P5-ligated stock', '15 µL PCR input',
             'Qubit; assay kit unassigned')
     pcr_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, p. 7; historical study formulation unresolved'
@@ -258,7 +300,7 @@ def protocol_graph():
                      label='INFERRED — one copy crossing the sheared-end junction')
     b.op('pcr', 'INFERRED — local P7 contact in Ultra II enrichment', S.PCR, (
         forward_primer, reverse_primer,
-        (enzyme, R.CATALYST), (nucleotide, R.STRUCTURAL),
+        (enzyme, R.CATALYST), (nucleotide, R.NUCLEOTIDES),
     ), state=amplified, geometry=geometry)
     b.op('pcr_dilution', 'Dilute the amplified library with 50 μL of 10 mM Tris-HCl',
          S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)
@@ -274,7 +316,9 @@ def protocol_graph():
     g.react('size_select', 'Recover the selected 200–600 bp library fraction', S.SELECTION,
             ((b.x, R.TEMPLATE), (size_window, R.SELECTION)), (selected, excluded), source=qc_source)
     g.discard(excluded, 'Outside the collected BluePippin fraction.')
-    g.declare_reviewed_scope((size_window.id, 'size_select'), qc_source)
+    g.declare_reviewed_scope(('p5_pcr_primer', 'p7_pcr_primers', 'pcr', 'pcr_dilution_buffer',
+                              'pcr_dilution', 'pcr_clean_condition', 'pcr_clean', size_window.id,
+                              'size_select'), qc_source)
     b.x = selected
     qc_aliquot = g.product('bioanalyzer_qc', 'Bioanalyzer molarity-measurement aliquot', K.QC, state=b.x.state)
     production = g.product('bioanalyzer_production', 'Size-selected production stock', K.MOLECULAR,
@@ -304,6 +348,10 @@ def selftest():
     c=Check();g=protocol_graph();c('P7 before unmask',g.steps['tdp2'].inputs[0].material,'p7_clean_kept');c('No secondendprep',g.steps['ligate_p5'].inputs[0].material,'tdp2_clean_kept');c('Qubitactualaliquot',g.terminals['qubit1_measured'].disposition,Disposition.QC);c('Qubitnotwholeproduction',g.steps['endprep'].inputs[0].material,'qubit1_production');c('SecondQubitnotPCR',g.steps['pcr'].inputs[0].material,'qubit2_production');c('Silicaunretainedopen',g.terminals['silica_unbound'].disposition,Disposition.UNRESOLVED);c('Actualcolumnpool',g.steps['elution_pool'].kind,S.POOL);c('OthercolumneluatesderivefromsameinitialDNA',g.steps['peer_silica'].inputs[0].material,'column_aliquot_others')
     c('P5wholeupper',P5TOP,'ACACTCTTTCCCTACACGACGCTCTTCCGATCT');c('P5wholelowerinclinvT',P5BOTTOM,'GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTT');c('P7wholeupperinclinvT',P7TOP,'GATCGGAAGAGCACACGTCTGAACTCCAGTCACT');c('P7wholelower',P7BOTTOM,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
     c('Invertedbaseinventoryretained',sum(len(z.top)for z in adapter(7).strands['top'].segs),len(P7TOP));c('Privatepartial',bool(g.publication_problems()),True)
+    c('Each column receives its own first-pass flowthrough before washing',
+      [(g.steps[key + 'reapply_flowthrough'].inputs[0].material,
+        g.steps[key + 'wash'].inputs[0].material) for key in ('', 'peer_')],
+      [('silica_flowthrough', 'silica_bound'), ('peer_silica_flowthrough', 'peer_silica_bound')])
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-019-12802-5_supp_41467_2019_12802_MOESM1_ESM.pdf.txt'
     if have(c,Source(path,'https://doi.org/10.1038/s41467-019-12802-5')):
         text=re.sub(r'\s+','',path.read_text())

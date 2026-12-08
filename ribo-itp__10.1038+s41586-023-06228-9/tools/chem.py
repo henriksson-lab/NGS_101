@@ -78,10 +78,10 @@ def converted_footprint():
     sc = tailed_footprint()
     rpf, tail = sc.strands["tailed RNA"].segs
     sc.anneal("first cDNA", [
-        Segment("RT primer region", "[D-Plex RT-primer-derived region]", placeholder=True, inferred=True),
+        Segment("D-Plex RT-primer-derived region", "X" * 8, placeholder=True, inferred=True),
         Segment("dT across the tail window", revcomp(tail.top), inferred=True),
         Segment("footprint copy", "x" * len(rpf), placeholder=True, inferred=True),
-        Segment("template switching region", "[D-Plex TSO-derived region]", placeholder=True, inferred=True),
+        Segment("D-Plex TSO-derived region", "X" * 8, placeholder=True, inferred=True),
     ], to="tailed RNA", pair=("dT across the tail window", tail.name),
        label="INFERRED — regional cDNA after template switching")
     sc.note("first cDNA", "Representative pairing window. Native primer boundaries, tail length "
@@ -89,33 +89,36 @@ def converted_footprint():
     return sc
 
 
-def amplified_footprint():
-    sc = Scene()
-    sc.strand('library', (
-        Segment('first library end', '[D-Plex end]', placeholder=True),
-        Segment('footprint-derived DNA', 'XXXX', placeholder=True),
-        Segment('opposite library end', '[D-Plex end]', placeholder=True),
-    ), label='Representative amplified footprint duplex')
-    sc.anneal('footprint complement', (
-        Segment('copied footprint', 'xxxx', placeholder=True),
-    ), to='library', pair=('copied footprint', 'footprint-derived DNA'))
-    sc.note('library', 'The insert is paired; exact adapter, UMI and index boundaries remain open.')
+def amplified_footprint(template):
+    converted = template.strands['first cDNA']
+    sc = Scene.duplex(converted.segs, label='INFERRED — duplex carrying the selected footprint copy')
+    sc.note('top', 'The poly(A)-derived interval and footprint remain together. '
+                   'Primer, UMI and index boundaries in the full amplified ends remain open.')
     return sc
 
 
 def graph_for_mode(mode='single_cell_mnase'):
     if mode not in {'single_cell_mnase','single_cell_rnasei','100_cell_mnase','mouse_mnase_single','mouse_mnase_udi'}:raise ValueError('Selectedsource sample/nuclease/indexbranch required')
     rnasei=mode=='single_cell_rnasei';mouse=mode.startswith('mouse');single_index=mode in {'100_cell_mnase','mouse_mnase_single'}
+    selected_human_mnase = mode == 'single_cell_mnase'
+    dual_index = selected_human_mnase or mode == 'mouse_mnase_udi'
+    human_mnase_source = 'Author GEO submission GSM7182544 (K562 single-cell replicate 5), SRX20001809'
+
     g=ProtocolGraph('Ribo-ITP — '+mode,authority=SOURCE,representation='published_instance')
-    x=g.input('cells','Source100K562cells' if mode=='100_cell_mnase' else ('Sourcemouseoocyte/embryo collectedindividually' if mouse else 'SourcesingletDAPInegativeK562cellFACScollection'),K.MOLECULAR,primary=True)
+    x=g.input('cells','Source100K562cells' if mode=='100_cell_mnase' else ('Sourcemouseoocyte/embryo collectedindividually' if mouse else ('Single K562 cell, MNase replicate GSM7182544' if selected_human_mnase else 'SourcesingletDAPInegativeK562cellFACScollection')),K.MOLECULAR,primary=True)
     x = op(g, 'lyse', x, 'Lyse in the Ribo-ITP working buffer',
            S.EXTRACTION, reagent='MOESM8 working lysis buffer: BisTris pH 7.2, Triton X-100, '
                                 'MgCl₂, CaCl₂, NaCl, cycloheximide and DTT')
     g.declare_reviewed_scope(('lyse_reagent', 'lyse'),
                              'Published Ribo-ITP Methods and Supplementary Table 6, '
                              'MOESM8 Sheet1, Lysis buffer – working solution')
-    x=op(g,'digest',x,'SourceRNaseI1:300stock37C15min' if rnasei else 'SourceMNase37C30min; dilutionselectedbysamplemode',S.DIGESTION,reagent='SourceRNaseIAmbion' if rnasei else 'SourceMNaseNEB',product='Nuclease-digestedcellularlysate containingRPFs/otherRNA/DNA/protein/debris; exactfragmentends/uniformprotectionnotasserted')
+    x=op(g,'digest',x,'SourceRNaseI1:300stock37C15min' if rnasei else 'SourceMNase37C30min; dilutionselectedbysamplemode',S.DIGESTION,reagent='SourceRNaseIAmbion' if rnasei else 'SourceMNaseNEB',catalyst=True,product='Nuclease-digestedcellularlysate containingRPFs/otherRNA/DNA/protein/debris; exactfragmentends/uniformprotectionnotasserted')
     x=op(g,'quench',x,'Source0.1%SDSstopRNaseI' if rnasei else 'Source10mMEGTAstopMNase',S.QUENCHING,reagent='SourceSDS' if rnasei else 'SourceEGTA',molecular=True)
+    capture_source = 'Published Ribo-ITP Methods, sample preparation and nuclease digestion'
+    if selected_human_mnase:
+        capture_source += '; ' + human_mnase_source
+    g.declare_reviewed_scope(('cells', 'digest', 'digest_reagent', 'quench', 'quench_reagent',
+                              'quench_environment'), capture_source)
     inputs=[(x,R.TEMPLATE)]
     for i,(written,body) in enumerate(MARKERS):
         m=BlockedMarkerDNA(body);a=g.input('marker_'+str(i),'SourcefluorescentDNAmarker '+written,K.OLIGO,state=m.scene('marker_'+str(i)),chemical_state=m);inputs.append((a,R.SPIKE_IN))
@@ -158,6 +161,8 @@ def graph_for_mode(mode='single_cell_mnase'):
             source=collection_source)
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Outside the collected eluate; later fate unassigned.'))
+    g.declare_reviewed_scope(('itp_chip', 'itp_migrate', 'elution_wash_water', 'wash_elution_well',
+                              'itp_collection_buffer', 'itp'), collection_source)
     library_source = 'Published Methods, library preparation; online Ribo-ITP v1 §4.10'
     dr = g.input('dephosphorylation_kit_reagent', 'D-Plex Dephosphorylation Reagent',
                  K.MOLECULAR)
@@ -180,6 +185,10 @@ def graph_for_mode(mode='single_cell_mnase'):
     x=op(g,'poly_a',x,'Polyadenylate selected RPF termini',S.TAILING,catalyst=True,
          reagent='D-Plex tailing reagent; historical kit formulation unassigned',
          state=tailed_footprint(),product='Representative tailed RPF with untailed RNA, markers and reaction companions')
+    g.declare_reviewed_scope(('dephosphorylation_kit_reagent', 'dephosphorylate_reagent',
+                              'dephosphorylation_conditions', 'dephosphorylate', 'poly_a',
+                              'poly_a_reagent'),
+                             library_source + '; published Fig. 2c and later D-Plex guide.')
     rt = g.input('rt_components', 'Actual D-Plex RT supplies; packaging and counts unassigned',
                  K.MOLECULAR, state=umi_inventory())
     rt_cat = g.product('rt_catalyst', 'Reverse transcriptase contribution', K.CATALYST)
@@ -199,9 +208,10 @@ def graph_for_mode(mode='single_cell_mnase'):
     g.react('dilute_tso', 'Dilute the template-switching oligo 1:2 before RT', S.GENERIC,
             ((tso, R.TEMPLATE), (water, R.CONDITION)), (diluted_tso,), changes_molecule=False)
     cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)
-    g.declare_reviewed_scope(('rt_primer', 'tso_stock', 'dilute_tso'),
-                             library_source + '; Diagenode C05030001 SDS cover and kit guide.')
     g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.NUCLEOTIDES),(rt_primer,R.STRUCTURAL),(diluted_tso,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
+    g.declare_reviewed_scope(('rt_components', 'rt_inventory', 'rt_primer', 'tso_stock', 'tso_water',
+                              'dilute_tso', 'rt'),
+                             library_source + '; Diagenode C05030001 SDS and later kit guide.')
     amplified_half = g.product('cdna_half', 'Selected half of the cDNA reaction',
                                K.MOLECULAR, state=cdna.state)
     saved = g.product('cdna_remainder', 'Backup half of the cDNA reaction',
@@ -217,7 +227,11 @@ def graph_for_mode(mode='single_cell_mnase'):
     g.react('replace_cdna_volume', 'Replace the reserved volume with water before PCR',
             S.GENERIC, ((amplified_half, R.TEMPLATE), (pcr_water, R.CONDITION)),
             (adjusted,), changes_molecule=False, source=library_source)
+    g.declare_reviewed_scope(('halve_cdna', 'cdna_replacement_water', 'replace_cdna_volume'),
+                             library_source)
     pcr_source = library_source + '; D-Plex guide v2 steps 4.1–4.2 comparator'
+    if selected_human_mnase:
+        pcr_source += '; ' + human_mnase_source
     master_mix = g.input('pcr_mix', 'D-Plex PCR Master Mix', K.MOLECULAR, source=pcr_source)
     polymerase = g.product('pcr_polymerase', 'Polymerase contribution in the master mix', K.CATALYST)
     nucleotides = g.product('pcr_nts', 'Nucleotide contribution in the master mix', K.MOLECULAR)
@@ -225,35 +239,38 @@ def graph_for_mode(mode='single_cell_mnase'):
     g.react('pcr_master_mix_roles', 'Identify the contributions from the D-Plex PCR master mix',
             S.GENERIC, ((master_mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
             changes_molecule=False, source=pcr_source)
+    g.declare_reviewed_scope((master_mix.id, 'pcr_master_mix_roles'), pcr_source)
     if single_index:
         forward = g.input('pcr_primer_f', 'D-Plex single-index module forward primer contribution',
                           K.OLIGO, inferred=True, source=pcr_source)
         reverse = g.input('pcr_primer_r', 'D-Plex single-index module indexed reverse primer contribution',
                           K.OLIGO, inferred=True, source=pcr_source)
+        g.declare_reviewed_scope((forward.id, reverse.id), pcr_source)
     else:
-        primer_label = ('D-Plex paired unique dual-index primer preparation' if mode == 'mouse_mnase_udi'
+        primer_label = ('D-Plex paired unique dual-index primer preparation' if dual_index
                         else 'D-Plex PCR primer supply; selected module unassigned')
         primer_stock = g.input('pcr_primer_stock', primer_label,
-                               K.MOLECULAR, inferred=True, source=pcr_source)
+                               K.MOLECULAR, inferred=not selected_human_mnase, source=pcr_source)
         forward = g.product('pcr_primer_f', 'Forward contribution to PCR', K.OLIGO)
         reverse = g.product('pcr_primer_r', 'Reverse contribution to PCR', K.OLIGO)
         g.react('pcr_primer_roles', 'Identify the two primer contributions',
                 S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
                 changes_molecule=False, source=pcr_source)
+        g.declare_reviewed_scope((primer_stock.id, 'pcr_primer_roles'), pcr_source)
     cycles = g.input('pcr_cycle_count', 'Source 17 PCR cycles', K.CONDITION,
                      source=library_source)
-    g.declare_reviewed_scope((cycles.id,), library_source)
     x = g.product('pcr_product', 'Amplified DNA and unseparated reaction companions',
-                  K.MOLECULAR, state=amplified_footprint())
+                  K.MOLECULAR, state=amplified_footprint(adjusted.state))
     g.react('pcr', 'Amplify the selected cDNA aliquot for 17 cycles',
             S.PCR, ((adjusted, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),
-                    (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION)), (x,),
+                    (nucleotides, R.NUCLEOTIDES), (buffer, R.CONDITION), (cycles, R.CONDITION)), (x,),
             geometry=PCRGeometry.unavailable(
                 adjusted.state, reason='The study cycles the adjusted cDNA input. The D-Plex guide '
                                        'supports stock roles, while the actual first-strand ends, selected '
                                        'primer members and occupied contacts remain unresolved.'),
             source=pcr_source)
+    g.declare_reviewed_scope((cycles.id, 'pcr'), pcr_source)
     qc_source = 'Published Ribo-ITP Methods, Library preparation, PMC10307641 JATS line 248'
     aliquot = g.product('qc_library_sample', 'Library aliquot for Bioanalyzer dilution',
                         K.MOLECULAR, state=x.state)
@@ -293,13 +310,16 @@ def graph_for_mode(mode='single_cell_mnase'):
         'bioanalyzer_assay_supply', 'bioanalyzer_assay', 'other_libraries', 'pool',
     ), qc_source)
     x=clean(g,'ampure',x,'Source1.8xAMPureXPcleanup',library=True)
+    g.declare_reviewed_scope(('ampure_condition', 'ampure'), library_source)
     if rnasei:selection='SourceRNaseIsingle-cell200bpproduct PAGEpurification'
     elif single_index:selection='SourceBluePippin3%dye-freeBDQ3010tight173–207bp window'
-    elif mode=='mouse_mnase_udi':selection='SourceBluePippin3%dye-freeBDQ3010tight183–217bp window'
+    elif dual_index:selection='BluePippin BDQ3010 dye-free 3% cassette, tight 183–217 bp window'
     else:selection='SourceBluePippinBDQ3010 sizeselection; single-cellhumanindexmodule/windowunassigned'
     if not rnasei:
         cassette_source = 'Sage Science BluePippin Operations Manual Rev H, §25.1, BDQ3010'
         selection += '; kit reference uses Q3 internal standards'
+        if selected_human_mnase:
+            cassette_source += '; ' + human_mnase_source
     else:
         cassette_source = 'Published Ribo-ITP Methods, RNase I-digested single-cell library preparation'
     selection_reagent = g.input('size_select_condition', selection, K.SELECTION, source=cassette_source)
@@ -334,15 +354,17 @@ def graph_for_mode(mode='single_cell_mnase'):
                                  recovery_qc_source)
         selected = retained
     sequencing_source = 'Published Ribo-ITP Methods, library preparation, PMC10307641'
-    device = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
-                     source=sequencing_source)
+    platform = 'Illumina HiSeq 2500' if selected_human_mnase else 'Illumina NovaSeq 6000'
+    if selected_human_mnase:
+        sequencing_source = human_mnase_source
+    device = g.input('sequencing_platform', platform, K.CONDITION, source=sequencing_source)
     x = g.product('sequencing_submission', 'Size-selected Ribo-ITP library submitted for sequencing',
                   K.LIBRARY, state=selected.state, source=sequencing_source)
-    g.react('submit_library', 'Submit the recovered library to the NovaSeq 6000', S.GENERIC,
+    g.react('submit_library', 'Submit the recovered library to the ' + platform, S.GENERIC,
             ((selected, R.TEMPLATE), (device, R.CONDITION)), (x,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((device.id, 'submit_library', x.id), sequencing_source)
-    limitation = ('Published NovaSeq 6000. The analysis extracts bases 1–12 as the UMI, drops '
+    limitation = ('The analysis extracts bases 1–12 as the UMI, drops '
                   'RT-derived bases 13–16 and trims the reported 3′ adapter motif. Downstream '
                   'analysis uses 29–35 nt footprints after processing. Physical index, priming '
                   'and junction geometry remain open.')
@@ -353,12 +375,16 @@ def graph_for_mode(mode='single_cell_mnase'):
                        'SRX12578706 runs SRR16299886 and SRR16299887 are listed as single-end '
                        'with 100 mean bases per deposited spot. The instrument cycle mask remains open.'))
     else:
+        if selected_human_mnase:
+            limitation += (' The study Methods name NovaSeq 6000 at study scope. The author’s '
+                           'GEO entry GSM7182544 assigns HiSeq 2500 and UDI to this exact '
+                           'single-cell MNase replicate. Acquired index reads and cycles remain open.')
         g.sequence(x, SequencingPlan(acquisition='unspecified', limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Historical D-Plex kit revision and native library geometry',
         'Supplementary Fig. 1 source-data lane descriptions identify marker mobility '
         'controls. Published library Methods assign modules by sample class. The historical '
-        'core kit primer orders, complete end geometry, sample indices and run geometry '
+        'core kit primer orders, complete end geometry, index members and acquired run geometry '
         'remain open.'))
     return g
 
@@ -393,6 +419,13 @@ def selftest():
       g.steps['bioanalyzer_assay'].inputs[0].material,'qc_library_diluted')
     c('Pooling uses the retained production material',
       g.steps['pool'].inputs[0].material,'production_library')
+    c('The selected human MNase replicate uses the submitted UDI, size window and platform',
+      ('unique dual-index' in g.materials['pcr_primer_stock'].label,
+       '183–217' in g.steps['size_select'].label, g.materials['sequencing_platform'].label),
+      (True, True, 'Illumina HiSeq 2500'))
+    c('PCR retains the selected first-copy intervals',
+      g.materials['pcr_product'].state.strands['top'].segs,
+      g.materials['cdna_for_pcr'].state.strands['first cDNA'].segs)
     c('RT catalyst is produced from actual supply inventory',g.producer_of('rt_catalyst').id,'rt_inventory')
     c('RT consumes supplied nucleotide class','rt_nts' in tuple(z.material for z in g.steps['rt'].inputs),True)
     c('PCR consumes supplied polymerase and nucleotides',{'pcr_polymerase','pcr_nts'} <= {z.material for z in g.steps['pcr'].inputs},True)
@@ -424,7 +457,8 @@ def render_page():
         sequencing_limitation(graph.sequencing[endpoint]),
         info('The 100-cell K562 reference has separate archived single-end runs with a mean of 100 bases per spot. '
              'The selected single-cell instrument mask remains open.'),
-        info('Selected single-cell MNase library. Supplementary Table 7 in the main article '
+        info('Selected single-cell MNase replicate GSM7182544. The author’s sample submission reports '
+             'D-Plex UDI and a 183–217 bp BluePippin window. Supplementary Table 7 in the main article '
              'links to the MOESM9 workbook titled Supplementary Table 5. The model uses '
              'the fluorescent DNA marker rows from that linked workbook. Full native '
              'junction occupancy and individual indexes remain open. The Methods identify '

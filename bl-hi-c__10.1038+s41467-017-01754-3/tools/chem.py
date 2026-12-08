@@ -4,12 +4,15 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (
+    Construct, Scene, Segment, Workflow, complement_segments, panel,
+    workflow_from_protocol_graph, workflow_panel,
+)
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -120,6 +123,22 @@ def sequencing_ligation_geometry(substrate, stock):
         'cohesive', substrate, sc, contact_pairs=((sc.overhangs[0], recipient),), statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
         'The local reference checks pairing to the second A-tailing product. Full contact DNA remains unassigned.')
 
+
+def conditional_universal_contact(graph):
+    """Use the opposite Y-R only in the reference with both ends ligated."""
+    joined = graph.materials['pcr_allocate_used'].state.strands['joined DNA']
+    opposite = graph.materials['y_adapter'].state.strands['Y-R']
+    index = graph.steps['pcr'].geometry.contacts[0]
+    template = Construct([*opposite.segs, *joined.segs], name='Conditional DNA with both Y ends')
+    first_copy = PrimerExtension(template, index.primer, index.anneal_nt,
+                                 'Use the checked Index Primer 1.0 footprint on the two-ended reference.')
+    daughter = first_copy.product('Conditional indexed daughter with the opposite Y-R copy')
+    universal = graph.materials['primer_universal'].chemical_state
+    return PrimerExtension(daughter, universal, len(opposite.segs[0]),
+                           'Universal Primer 1.0 pairs to the copied arm of the opposite Y-R. '
+                           'This assumes both ends sealed and the first copy reached that arm.')
+
+
 def split(g,key,x,label,storage=False):
     a=g.product(key+'_used','Source selected production aliquot',K.MOLECULAR,state=x.state);b=g.product(key+'_remainder','Independent source remainder',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.STORED if storage else Disposition.UNRESOLVED,'Source explicitly −20Cstored bead aliquots.' if storage else 'Unassigned fraction fate, no implicit discard.'));return a
 
@@ -224,13 +243,14 @@ def protocol_graph():
                      source=pcr_source)
     dntps = g.input('pcr_dntps', 'Separately dispensed dNTP mix', K.MOLECULAR, source=pcr_source)
     inputs.extend(((cat, R.CATALYST), (water, R.CONDITION), (buffer, R.CONDITION),
-                   (dntps, R.STRUCTURAL)))
+                   (dntps, R.NUCLEOTIDES)))
     g.declare_reviewed_scope((water.id, buffer.id, dntps.id), pcr_source)
     index = g.materials['primer_index'].chemical_state
-    contact = PCRStrandContact('joined DNA', 'primer_index', index, len(index.segments[-1]))
+    # The source-bracketed window ends in GT, within the verified 3′ footprint.
+    contact = PCRStrandContact('joined DNA', 'primer_index', index, len(index.segments[-1]) + 2)
     geometry = StrandPCRGeometry(
         x.state, (contact,),
-        'The ordered Index Primer 1.0 suffix pairs on the retained representative Y-F strand. '
+        'The 21-base Index Primer 1.0 footprint on Y-F includes two bases of the source-bracketed window. '
         'Native two-strand template assignment, occupied sites and the remaining contacts remain open.')
     daughter = geometry.bindings()[0].product('Conditional Index Primer 1.0 daughter')
     amplified = Scene.duplex(
@@ -305,13 +325,15 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'fixation_formulation', 'Selected-route fixation and quench formulation',
         'Published Supplementary Methods §2b–c provide incompatible stock additions, '
-        'working volume and nominal final concentrations. The graph preserves the '
-        'reported operations without choosing a corrected formulation.'))
+        'working volume and nominal final concentrations. A 10 ml starting volume '
+        'would reconcile the printed targets and fit the BL01 cell count and stated density. '
+        'The original formulation remains unconfirmed.'))
     g.add_source_item(SourceItem(
         'native_s2_library_geometry', 'Native S2 library joins and acquisition sites',
         'The selected HaeIII/two-step S2 workflow and local contacts follow the original. '
         'Exact occupied junctions, complete final-library end assembly and acquisition '
-        'primers remain open. The selected run mask could not be verified using BL01 '
+        'primers remain open. Supplementary Methods §10 delegates Q5 cycling, whose '
+        'study-specific settings remain open. The selected run mask could not be verified using BL01 '
         'public experiment metadata. The separately described S1 and overhang-enzyme routes '
         'do not define this preparation.'))
     return g
@@ -324,6 +346,17 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    universal = conditional_universal_contact(graph)
+    retained = workflow_from_protocol_graph(graph, 'library', stop_steps={'capture_wash'})
+    workflow = Workflow(retained.initial, track_graph=False)
+    for material, title in (
+        ('repair_product', 'INFERRED — the captured fragment ends become blunt'),
+        ('second_a_product', 'INFERRED — both ends gain a 3′ dA'),
+        ('adapter_ligated', 'INFERRED — a Y-adapter attaches at the shown end'),
+        ('pcr_product', 'INFERRED — the index primer contributes bases to the copied strand'),
+        ('ampure_elute_kept', 'The selected AMPure fraction supplies the library'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head('BL-Hi-C'), '<main class="wrap"><h1>BL-Hi-C</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
@@ -333,13 +366,19 @@ def render_page():
             (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
              for role in plan.acquired_roles), plan.limitation),
         info(plan.read_uses['Read 1']),
-        '<h2>Join the biotinylated bridge</h2>',
+        info('The printed Index Primer 1.0 window includes two bases that pair with Y-F. '
+             'The instrument’s index register and cycle count for BL01 remain open.'),
+        '<h2>From captured contact DNA to the sequencing library</h2>',
+        workflow_panel(workflow),
+        info('The published fixation and quench amounts conflict. A 10 ml starting volume '
+             'would fit the printed target concentrations and the BL01 cell count and density. '
+             'The native fixation formulation and complete library joins remain unconfirmed.'),
+        '<details><summary>Biotinylated S2 bridge assembly</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'ligated', stop_steps={'haeiii'})),
-        '<h2>Attach and copy the sequencing adapters</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product',
-                                                    stop_steps={'second_a'})),
-        info('The fixation and quench amounts conflict in the source. The drawings show '
-             'local pairing. Native sealed products and sequencing-primer placement remain open.'),
+        '</details>',
+        '<details><summary>Conditional Universal Primer 1.0 binding</summary>',
+        panel(universal.rows(), caption='INFERRED — ' + universal.statement),
+        '</details>',
         '<details><summary>Full preparation and separate library quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '</main>',
@@ -356,6 +395,11 @@ def selftest():
     g=protocol_graph();c('Linkerdebrisretaineduntilphysicalextraction',g.steps['proteinase'].inputs[0].material,'exo_product')
     c('BlockerDNAhasindependentphysicalinput',g.steps['block'].inputs[1].material,'salmon_dna')
     c('PCRusesonlyallocatedbeadaliquot',g.steps['pcr'].inputs[0].material,'pcr_allocate_used')
+    binding, = g.steps['pcr'].geometry.bindings()
+    c('Index primer uses the full local footprint, including two printed index-window bases',
+      (binding.anneal_nt, binding.site()[1]), (21, len(binding.template)))
+    universal = conditional_universal_contact(g)
+    c('Conditional universal primer contacts the copied distal Y-R arm', universal.anneal_nt, 21)
     c('Actualaliquotremainderstored',g.terminals['pcr_allocate_remainder'].disposition,Disposition.STORED)
     c('FirstAMPurestageretainssupernatant','retainSUPERNATANT' in g.steps['ampure_large'].label,True)
     c('Analyticalmaterialdoesnotfeedlibrary',g.steps['identity'].inputs[0].material,'qc_retained')

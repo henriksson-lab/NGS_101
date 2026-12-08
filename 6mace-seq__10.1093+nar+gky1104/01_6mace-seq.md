@@ -175,3 +175,16 @@ and index geometry remain open. No reads were sampled.
 🟡 Joining the Phi29 daughter’s 3′ hydroxyl to PG164 gives a candidate continuous template through the compatible RP1 contact. This strand requires a sealable end and a 5′ phosphate on PG164. The source order omits the phosphate assignment. The inferred RP1 copy carries the selected insert into the PG162-derived interval. The reciprocal native seal and the full library PCR remain open.
 
 Two original human HEK293T NextSeq 500 single-end replicates were checked after the defining Methods, Table S1 and the named TruSeq family reference. For each run, the first 2,000 complete reads were decoded from a 256 KiB ENA byte range. The exact PG160-compatible 17-base motif occurred in 18 reads from SRR7759388 and eight from SRR7759389. Four and six reads, respectively, contained two consecutive copies of that motif. Neither subset contained the full 22-base reverse complement of PG162. This supports a recurrent deposited sequence interval. The repeats may come from adapter-containing products, and the published Cutadapt processing targets 3′ adapter bases. The check leaves the native insert–adapter junction and loaded primer settings open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/) · [SRR7759388](https://www.ebi.ac.uk/ena/browser/view/SRR7759388) · [SRR7759389](https://www.ebi.ac.uk/ena/browser/view/SRR7759389)
+
+## Forward adapter in the native human route
+
+The Methods add the Table S1 PG163/PG164 adapter to the PG162/Phi29
+product. The selected conditional view keeps the original protected
+strand alongside its Phi29 daughter. It also shows PG163 still paired
+with PG164 on the same adapter-bearing molecule. The depicted seal
+joins the daughter 3′ end to a compatible PG164 5′ end. Table S1
+specifies 5′ phosphorylation for PG161 and gives the PG164 sequence
+without that modification. The actual PG164 activation, reciprocal
+PG163 seal and native PCR and sequencing contacts remain open. No reads
+were sampled in this review.
+[Published 6mACE-seq Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)

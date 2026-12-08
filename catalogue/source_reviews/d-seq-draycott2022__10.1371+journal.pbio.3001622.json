@@ -25,7 +25,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "2022 defining D-seq library preparation; author-hosted version of 2023 Methods in Enzymology §§3.4–3.9 and 4",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_13660",
+        "date": "2026-12-08",
+        "locations": "Author-hosted chapter, printed pp. 7, 14–15 and 17–18",
+        "finding": "The order table prints oWG920 3′ to 5′, from distal C3 spacer through its body to a ten-base UMI and 5′ phosphate. The matching stop-side role supports the inferred ligation end. The later RT program differs and cannot establish the exact ordered stocks in the original library."
+      },
       "pass_2": null
     },
     {
@@ -55,6 +60,18 @@
       "source_version": "Original GEO GSM5341468 SOFT, BY4741 rep1 D-seq, SAMN19337388.",
       "inspection_scope": "Sample extraction, processing, supplementary files and relations. The record names T4 RNA ligase I and describes reduction before fragmentation, whereas the paper specifies fragmentation first. The record describes adapter trimming and UMI processing for aligned tracks. It links BioSample and wig tracks, with no SRA run relation. NCBI RunInfo for the three BY4741 D-seq BioSamples returned no matched rows. No reads were obtained.",
       "discovered_from": "geo_dseq_series"
+    },
+    {
+      "id": "carlile_2015_polya",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7945874/",
+      "source_version": "Carlile et al., Methods in Enzymology 560, 2015",
+      "discovered_from": "main",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Ref. 38 in 2022 Methods delegates the poly(A) RNA isolation. Read that original in a follow-up.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -155,6 +172,20 @@
       "deferred": [
         "Native PCR and sequencing primer registers remain unresolved. Keep disabled."
       ]
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint_13660",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Original wild-type yeast selected RT-stop library and comparison linker.",
+      "locations": "2022 published Methods lines 155–164 and Fig. 1D; 2023 authored chapter pp. 7 and 14–18; GSM5341468 extraction, platform and archive relations.",
+      "findings": "The original RT component inventory is explicit and the selected cDNA persists into a compatible stop-side ligation. Show the later linker order only in a labelled comparison. NCBI RunInfo for GSM5341468 was empty, and ENA filereport for SAMN19337388 contained headings only.",
+      "deferred": [
+        "Carlile 2015 reference 38 poly(A) isolation, actual original study linker and primer orders and contacts, matched acquisition layout. No reads sampled."
+      ],
+      "verification": "Ten native checks, direct build and pairing passed. The source hold and visible-sequence gate remain open.",
+      "oligo_scraper": "Reran defining source bundle, including the cached follow-up; verified the order in the original table."
     }
   ],
   "linked_information": {
@@ -164,7 +195,7 @@
     "notes": "MainidentifiesS1–S3figures,S1–S3datatableworkbooks,S1rawimagePDF;availablebutunread. Citedchemistry/validationmethods andhistoricalvendororiginsunreviewed, notclaimedinaccessible. Noacceptedabsence."
   },
   "missing_claims": [],
-  "conclusion": "Source-positiveprivatepartiallibrarygraphfrompublishedmain;remainingreadableoriginals/wholemolecularstatesordinaryunassembledscope,nocompleteaudit.",
+  "conclusion": "The original Methods support the retained RNA-to-cDNA path and the stop-side junction class. The later chapter supports an inferred 5′ donor geometry, with exact study stocks and acquisition still open. No source-absence claim.",
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round29",
     "date": "2026-10-30",

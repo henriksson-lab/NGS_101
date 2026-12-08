@@ -2,6 +2,33 @@
 
 Minati et al.2021, DOI https://doi.org/10.7554/eLife.59303 . Private capped selected-source curation; no completed schematic or missing-information claim.
 
+## Matched associated RNA sample
+
+The publication's processed-data BioProject PRJNA692822 includes
+AHARIBO_mESC_2, SRX9865045 and SRR13452134. The original experiment
+record specifies 5 ng input for Takara SMART-Seq Stranded 634443.
+The ENA record reports single-end HiSeq 2500 sequencing, with
+1,797,231,141 deposited bases across 17,958,821 spots for this run,
+or approximately 100 bases per spot. The submitted files are BAM and
+BAI, consistent with the paper's description of this BioProject as
+processed. The exact acquisition cycles, index read and upstream primer
+footprints remain open. No reads were sampled. The separate footprint
+series is GSE167865.
+[Published data availability](https://elifesciences.org/articles/59303)
+[ENA experiment SRX9865045](https://www.ebi.ac.uk/ena/browser/api/xml/SRX9865045)
+[ENA run SRR13452134](https://www.ebi.ac.uk/ena/browser/view/SRR13452134)
+
+The guide specifies Read 1 antisense to the original RNA and describes
+the optional paired read separately. The inferred RNA-seq drawing
+retains a representative captured RNA interval through input allocation,
+then follows its copied DNA through PCR1. The guide's nontemplated 3′
+extension precedes copying the SMART handle. The extension's bases and
+length, exact library oligos and occupied primer sites remain open.
+The study's anisomycin-containing sBlock is named at its documented
+scope. The later bead-bound click route does not establish an RM8
+identity for the stock used in the published soluble-ligand preparation.
+[Takara manual 022819, Figures 2 and 3](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf#page=4)
+
 🟢 Published eLife article v2 XML mainMethods335–365/405–407/453–465 inspected; DOI/title and version identity checked against publisher original. Its appended peer-review correspondence is not the operative recipe. Protein AHA labeling/click capture is distinct from direct labeling of RNA. RNA-seq and protected-footprint branches have source-specific preparations; the proteomics Mag-DBCO branch is not substituted for the soluble DBCO-biotin RNA capture route. Exact historical kit internals and primer geometry remain open.
 
 ## Chemistry and physical fractions

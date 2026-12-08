@@ -164,6 +164,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "12 self-tests, private page build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint_13660_native_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native human HEK293T epigenetic DNA with source-defined PG163/PG164 forward adapter.",
+      "locations": "Published PMC6294517 genomic 6mACE-seq library preparation line 84 and human Results lines 112–116; published Supplementary Table S1 PG160–PG164.",
+      "findings": "The selected conditional PG164 seal retains the original protected strand and the PG163 partner in a checked shared view.",
+      "deferred": [
+        "Actual activation of PG164, reciprocal PG163 seal and native PCR or sequencing geometry remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 20 source hits; used only scoped native DNA adapter orders.",
+      "verification": "13 native checks, direct build, visible sequence and zero pairing findings. The pending_assembly source hold remains."
     }
   ]
 }

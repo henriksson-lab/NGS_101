@@ -9,7 +9,7 @@ from page import head, info
 from protocol_model import role
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 import seqprimers as sp
 
@@ -84,14 +84,6 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private preview of the reverse-labelled route. INFERRED — one RNA '
-             'tail is shown paired across the published capture oligo. Its cleavage '
-             'position and the actual RT primer assignment remain open.'),
-        info('The reverse RT primer printed in Supplementary Table 1 matches the '
-             'forward 3′ adapter, including its terminal ddC base. The preview '
-             'retains the source labels and leaves the branch-specific RT and PCR '
-             'geometry unresolved. The reference panels separate the cross-labelled '
-             'RT contact from conditional PCR contacts on copied 5′ adapters.'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec(
             'Read 1', reverse_plan.read_lengths['Read 1'],
@@ -106,7 +98,9 @@ def render_page():
             'include'),), 'Genome Analyzer IIx, forward sequencing from the RNA 5′ end.'),
         info(forward_plan.read_uses['Read 1'] + ' Exact loaded primer and index '
              'acquisition remain open for both preparations.'),
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        info('The RT primer labelled reverse in Supplementary Table 1 matches the '
+             'forward 3′ adapter, including its terminal ddC base. The actual branch '
+             'assignments and reciprocal PCR contacts remain open.'),
         '<h2>From the selected RNA fraction to the reverse-route library</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'sequencing_input', stop_steps={'capture_wash'})),
@@ -114,6 +108,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         '</details>',
         '<details><summary>Reverse-route primer and PCR comparisons</summary>',
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
         '<details><summary>Forward-route primer and PCR comparisons</summary>',
@@ -329,8 +324,13 @@ def graph_for_direction(direction='reverse'):
     p = g.input('rt_primer', f'Actual RT primer for the {direction} preparation; order unassigned',
                 K.OLIGO)
     cat = g.input('ssiii', 'Source SuperScript III', K.CATALYST)
-    first_strand = scene('selected first-strand cDNA', '[cDNA extent and ends unassigned]')
     adapted_rna = z.state.strands['selected ligation product'].segs
+    adapter_dna = adapted_rna[0].top.replace('U', 'T')
+    first_strand = Scene()
+    first_strand.strand('selected first-strand cDNA', [
+        role('RT primer, insert and origin remain open'),
+        Segment('Copy of the retained 5′ RNA adapter', revcomp(adapter_dna), inferred=True),
+    ], label='INFERRED — selected cDNA reaching the 5′ RNA adapter')
     first_strand.strand('carried RNA', adapted_rna,
                         label='Representative adapted RNA before PCR; hybrid occupancy unassigned')
     first_strand.junction('carried RNA', adapted_rna[0].name, adapted_rna[1].name,
@@ -359,7 +359,9 @@ def graph_for_direction(direction='reverse'):
         slot=AnnotationSlot.BEFORE_WORKFLOW))
     p5 = Segment('P5 tail', P5)
     landing = Segment('3′ annealing region', TRUSEQ_SMALL_RNA_RA5[:-5])
-    f = g.input('pcr_f', 'Published Table 1 forward PCR primer', K.OLIGO, state=Scene())
+    forward_primer = Construct([p5, landing], name='Published forward PCR primer')
+    f = g.input('pcr_f', 'Published Table 1 forward PCR primer', K.OLIGO, state=Scene(),
+                chemical_state=forward_primer)
     f.state.strand('f', [p5, landing])
     r = g.input('pcr_r', 'Published Table 1 reverse PCR primer with example index',
                 K.OLIGO, state=reverse_pcr_primer())
@@ -382,26 +384,18 @@ def graph_for_direction(direction='reverse'):
     cycles = g.input('pcr_cycles', '12 Phusion PCR cycles in the associated Methods',
                      K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope((cycles.id,), pcr_source)
-    geometry = PCRGeometry.unavailable(
-        first_strand,
-        reason='The printed reverse RT primer complements the forward 3′ adapter including '
-               'its terminal ddC base. The branch assignments of the actual RT products and '
-               'their downstream PCR primer sites remain unresolved.',
-    )
-    retained_five_adapter = z.state.strands['selected ligation product'].segs[0]
-    adapter_dna = retained_five_adapter.top.replace('U', 'T')
+    regional_copy = Construct(first_strand.strands['selected first-strand cDNA'].segs,
+                              name='Selected first-strand cDNA reaching the 5′ RNA adapter')
     if direction == 'reverse':
-        selected_primer = Construct(f.state.strands['f'].segs,
-                                    name='Published forward PCR primer')
+        selected_primer = forward_primer
+        selected_primer_id = f.id
         if not adapter_dna.startswith(landing.top):
             raise ValueError('Table 1 forward PCR footprint disagrees with the retained adapter')
-        reference_cdna = Construct([
-            role('cDNA extent'),
-            Segment('Copied reverse-route 5′ adapter', revcomp(adapter_dna), inferred=True),
-        ], name='Conditional cDNA copied through the reverse-route adapter')
         footprint = len(landing)
+        reference_cdna = regional_copy
     else:
         selected_primer = r.state
+        selected_primer_id = r.id
         # The Table 1 cross-labelled oligo is a compatible reference. The
         # reagent actually used on the forward route remains unresolved.
         cross_primer = Construct([Segment(
@@ -425,6 +419,13 @@ def graph_for_direction(direction='reverse'):
     first_pcr_copy = PrimerExtension(
         reference_cdna, selected_primer, footprint,
         'The printed PCR primer pairs to the copied terminal adapter in this reference.',
+    )
+    geometry = StrandPCRGeometry(
+        first_strand,
+        (PCRStrandContact('selected first-strand cDNA', selected_primer_id, selected_primer,
+                          footprint),),
+        'The printed primer contacts the copied 5′ RNA adapter on the selected first strand. '
+        'The formation of that complete 5′ copy is inferred. The opposite contact remains open.',
     )
     conditional_daughter = first_pcr_copy.product('One conditional PCR daughter')
     for selected_state in (amplification_mixture, amplified_duplex):
@@ -514,6 +515,13 @@ def selftest():
     g=protocol_graph();c('5adapterligationfollows3adapterligation',g.steps['five_ligate'].inputs[0].material,'three_ligated')
     c('CaptureRNAreleasedbeforephosphorylation',g.steps['pnk'].inputs[0].material,'organic_kept')
     c('AdjacentstandardRNAseqSAPnotimported','sap' not in g.steps,True)
+    for direction, primer_id in (('reverse', 'pcr_f'), ('forward', 'pcr_r')):
+        branch = graph_for_direction(direction)
+        geometry = branch.steps['pcr'].geometry
+        c(direction + ' founding PCR contact uses the retained RT state',
+          geometry.template is branch.materials['rt_product'].state, True)
+        c(direction + ' founding PCR contact uses the printed primer',
+          geometry.contacts[0].primer_id, primer_id)
     c('Unassembledprimergeometrypreventsfinishedclaim',bool(g.publication_problems()),True)
     src=Source(sources_root()/'3-reads__10.1038+nmeth.2288'/'nmeth.2288_41592_2013_BFnmeth2288_MOESM157_ESM.pdf.txt','get_sources --slugs3-reads__10.1038+nmeth.2288;originalp10rendered')
     if have(c,src,label='publishedTable1'):

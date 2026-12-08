@@ -7551,3 +7551,29 @@ preparation and run assignment, the defining Methods and RT delegation
 for 3′READS, and the BL-Hi-C fixation and library evidence. The previews
 already contain qualifying sequence. Start with their named holds and
 confirm that the chosen preparation is the one shown and sequenced.
+
+### Checkpoint 13660 separate historical reference chemistry from the selected study
+
+The [source and molecular ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13660.tsv)
+records ten updated previews. Bentley’s recovered Experimental Methods
+show that the historical single-read and paired-read surfaces differ.
+Use its PE1-compatible route to explain the GBS retained strand while
+keeping Elshire’s own single-read layout and unverified flow-cell
+implementation explicit. A directly delegated instrument manual is a
+separate original to resolve. For D-seq, preserve the carried cDNA
+stop boundary and keep the later authored linker order in a labelled
+comparison. The original processed tracks leave the acquisition layout
+open.
+
+Use the exact deposited sample to qualify a study-wide platform
+statement. The selected Ribo-ITP K562 replicate supplies a HiSeq 2500
+assignment, UDI class, and physical selection bounds. It leaves the
+historical oligos and acquisition mask open. In AHARIBO, the matched
+RNA-seq experiment and processed-BAM deposit establish a different
+readout from the footprint series.
+
+Continue from the named original and molecular holds. In particular,
+include RAP-RNA’s original Extended Experimental Procedures and the
+direct probe-order workbook in the next source review before considering
+a read subset. The completed checkpoint and 13640 give twenty protocols
+for this push.

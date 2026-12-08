@@ -211,6 +211,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the published table rows and associated Methods.",
       "verification": "12 existing checks, private page build, pairing lint with zero problems, scoped source validation, diff check."
+    },
+    {
+      "round": "post-13660",
+      "reviewer": "checkpoint_13660_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Original native 3′READS forward and reverse first-strand PCR contacts.",
+      "locations": "Associated PMC3560312 3′READS Methods 129–133; published MOESM157 Supplementary Table 1, PDF p. 10/text lines 839–858.",
+      "findings": "The actual forward and reverse RT stock assignments remain open. The reverse-labelled RT oligo complements the forward 3′ donor including its ddC. The forward candidate daughter still lacks its full reciprocal P5 contact in the known sequence. Each graph now checks the founding PCR contact on the modeled retained first-strand state, with a region copied from its ligated 5′ adapter.",
+      "deferred": [
+        "The version-of-record Methods still require review. Exact branch-specific RT and reciprocal PCR/loaded sequencing contacts remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Mandatory defining bundle scraper run. Primer orders and table labels were checked against the original.",
+      "verification": "16 native checks, direct build, visible sequence and pairing pass. Two existing graph holds remain."
     }
   ],
   "source_oligo_exemption_review": {

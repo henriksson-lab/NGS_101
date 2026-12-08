@@ -166,6 +166,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
       "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint-13660-source-reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Untreated asynchronous wild-type RPE-1 post-extraction human library",
+      "locations": "Published PMC6813358 lines 209–229, nonproteolysed DNA extraction, silica enrichment, end repair and ligation, PCR and deep sequencing; published Supplementary Table 5 p. 17",
+      "findings": "Models the explicit reapplication of each first-pass flowthrough to its own retained silica membrane. The checked source inventory now covers the named enrichment, end-preparation and ligation, PCR and loading materials. The readout assigns formerly protein-linked and sheared ends to P5 and P7 respectively, while keeping native junction and cycle details open.",
+      "deferred": [
+        "Historical Ultra II revision and exact primer stock, native P5 acceptor and whole junctions, occupied sequencing sites and selected mate and index acquisition remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle scraper and verified the custom P5 and P7 adapter orders in published Supplementary Table 5.",
+      "verification": "19 native checks, direct private build, visible sequence and zero pairing findings. The source inventory findings were resolved and one study-specific assembly hold remains."
     }
   ],
   "independent_implementation_recheck": {

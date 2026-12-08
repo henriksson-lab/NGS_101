@@ -56,6 +56,14 @@ def render_page():
 def selftest():
     from checks import Check
     c = Check(); g = protocol_graph()
+    predecessor = g.materials['extended'].state
+    product = g.materials['forward_ligation_product'].state
+    c('The forward-ligation view retains the original protected strand and the PG163 partner',
+      (product.strands['retained protected strand'].segs,
+       product.strands['paired PG163'].segs[0].top,
+       product.strands['paired PG163'].partner),
+      (predecessor.strands['recovered'].segs, SOURCE_OLIGOS['PG163'][0],
+       'PG164 in adapter-bearing class'))
     c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
     from source_oligo_check import candidates
     c('Known PG polymers reach the actual source transcription guard',{x.material for x in candidates(g)},{'reverse_adapter','pg162','forward_ligation_adapter'})
@@ -250,21 +258,31 @@ def protocol_graph():
         statement='Pairing the Table S1 oligos gives a blunt PG164 5′ / PG163 3′ '
                   'adapter boundary and a distal PG164 3′ overhang. The reacting '
                   'Phi29-product terminus, adapter 5′ chemistry and seal remain open.')
-    after_forward_ligation = deepcopy(extended.state)
-    after_forward_ligation.note(
-        'Phi29 copy',
-        'The PG162-derived interval is carried into the adapter-bearing library class. '
-        'The sealed PG163/PG164 junction is outside this partial view.',
-    )
+    # Show one conditional product with both original substrate strands and the
+    # published adapter duplex still present. Only the PG164 seal is assigned.
+    after_forward_ligation = Scene()
     adapter_arm = forward_adapter.strands['PG164']
+    adapter_partner = forward_adapter.strands['PG163']
     copy_parts = extended.state.strands['Phi29 copy'].segs
+    recovered_strand = extended.state.strands['recovered']
+    joined_name = 'PG164 in adapter-bearing class'
     after_forward_ligation.strand(
-        'PG164 in adapter-bearing class', [*copy_parts, *adapter_arm.segs],
+        joined_name, [*copy_parts, *adapter_arm.segs],
         label='INFERRED — candidate PG164 seal on the Phi29 daughter',
     )
-    after_forward_ligation.junction('PG164 in adapter-bearing class', copy_parts[-1].name,
+    after_forward_ligation.anneal(
+        'retained protected strand', recovered_strand.segs, to=joined_name,
+        pair=(pg160.name, annealed_arm.name),
+        unpaired=(recovered_strand.segs[-1].name,), label='Retained protected-strand interval',
+    )
+    after_forward_ligation.anneal(
+        'paired PG163', adapter_partner.segs, to=joined_name,
+        pair=(adapter_partner.segs[0].name, adapter_arm.segs[0].name),
+        label='PG163 remains paired with PG164; reciprocal seal unassigned',
+    )
+    after_forward_ligation.junction(joined_name, copy_parts[-1].name,
                                     adapter_arm.segs[0].name, 'Conditional Phi29 3′–PG164 5′ seal')
-    after_forward_ligation.note('PG164 in adapter-bearing class',
+    after_forward_ligation.note(joined_name,
                                 'This strand requires a sealable Phi29 end and a 5′-phosphorylated '
                                 'PG164 donor. The PG164 order does not specify that phosphorylation.')
     ligated = source_ligation(
@@ -299,7 +317,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'pending_assembly', 'Native adapter seals and amplification geometry',
         'Table S1 supports the PG162/Phi29 contact and the separate PG163/PG164 adapter. '
-        'One conditional forward seal carries the complete depicted donor and template intervals. '
+        'One conditional forward seal retains the depicted donor, partner, and template intervals. '
         'Native PG164 activation, the reciprocal seal and paired amplification remain open. '
         'Two human deposits corroborate the PG160-compatible read-through interval. '
         'Exact loaded primer stocks, index and instrument mask remain open.'))

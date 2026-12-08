@@ -448,6 +448,17 @@
         "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
         "finding": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff."
       }
+    },
+    {
+      "id": "ena_rna_srx9865045",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX9865045",
+      "original": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX9865045",
+      "source_version": "Original AHARIBO_mESC_2 experiment SRX9865045 and linked run SRR13452134, PRJNA692822",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_1",
+      "inspection_scope": "Experiment alias, DESIGN_DESCRIPTION, LIBRARY_LAYOUT and platform. The linked ENA PRJNA692822 run report lists the single-end layout, counts and submitted BAM/BAI for the exact run."
     }
   ],
   "linked_information": {
@@ -623,6 +634,20 @@
       ],
       "oligo_scraper": "Ran the source-bundle locator. Oligo roles and applicability were checked against the originals.",
       "verification": "Scoped source-review schema check and existing protocol self-test."
+    },
+    {
+      "round": "post-13660",
+      "reviewer": "checkpoint_13660_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native mESC associated RNA kit continuity, selected archive layout and sBlock formulation scope.",
+      "locations": "Published eLife v2 RNA preparation and library Methods and Data availability; Takara 634443 manual 022819 pp. 3–5 Figures 2 and 3; AHARIBO_mESC_2 ENA SRX9865045 XML and PRJNA692822 linked run row.",
+      "findings": "The 5 ng Takara 634443 library and single-end HiSeq 2500 layout are matched in the archive. 1,797,231,141 bases and 17,958,821 deposited spots average about 100 bases per spot. Submitted BAM/BAI are processed. The modeled RNA interval persists from recovery into library allocation and its copied interval reaches PCR1 after nontemplated extension and template switching. The graph leaves historical sBlock identity unassigned.",
+      "deferred": [
+        "Exact historical sBlock formulation and RNA kit oligo orders/occupied footprints remain open. Processed data and aggregate spot counts leave original cycles and indexes open. No reads sampled."
+      ],
+      "oligo_scraper": "Mandatory defining bundle scraper run. No study kit oligo order adopted.",
+      "verification": "18 native checks, direct build, early readout, visible sequence and pairing pass. Two graph source holds remain."
     }
   ],
   "unlinked_page_adjudication": {

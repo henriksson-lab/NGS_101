@@ -104,6 +104,22 @@
       "relevance": "relevant",
       "source_version": "Vos et al. 1995, Nucleic Acids Research 23:4407–4414",
       "inspection_scope": "Page 4410, nonphosphorylated adapters and recessed-end filling. Conditional mechanism support only; the two proposed routes are unresolved and AFLP oligo orders and cycling do not transfer to GBS."
+    },
+    {
+      "id": "bentley_experimental_methods_nlm",
+      "role": "linked_material",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC2581791.2/NIHMS2586-supplement-1.doc",
+      "source_version": "Bentley 2008 Experimental Methods, NLM PMC2581791.2 JATS attachment",
+      "discovered_from": "bentley_2008_sequencing",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13660",
+        "date": "2026-12-08",
+        "locations": "Preparation of flowcells; Cluster creation for single and paired read experiments; Processing of clusters for single and paired read experiments; Sequencing on the Genome Analyser",
+        "finding": "Distinguishes A/B and C/D surfaces and links PE1 to the paired-read branch Read 1 preparation. GBS explicitly uses PE1 with a single biological read. The original does not assign Elshire’s flow-cell recipe. Sequencing recipes are delegated to the operating manual."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -132,7 +148,7 @@
     "Main105QIAquick versus Fig2size-exclusion wording;not proven same cartridge or publication-wide error.",
     "CTCC/CAG selected component equations are source-defined representatives,not unique study molecule/assignment."
   ],
-  "conclusion": "Capped source-read private incomplete graph and selected nicked/copy classes;no publication completion or accepted absence.",
+  "conclusion": "The Bentley supplement was recovered and checked. It supports a conditional PE1-compatible flow-cell preparation, and the GBS run retains its own reported single-read layout. Instrument manual identity and native surface details remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-16",
@@ -177,6 +193,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
       "verification": "17 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint_13660",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Selected GBS plant genotyping library handoff to sequencing.",
+      "locations": "Elshire Methods, Fig. 1b and Discussion; Bentley NLM JATS attachment Experimental Methods, cluster creation and processing, sequencing on the Genome Analyser.",
+      "findings": "Use the recovered PE1-compatible comparison for cleavage, blocking and strand separation. Keep Elshire’s reported single acquisition distinct. Hide the common-only cohort in a separate view.",
+      "deferred": [
+        "Exact historical Genome Analyser operating manual cited by Bentley; native GBS flow cell, cleavage and occupied strands. No reads sampled."
+      ],
+      "verification": "17 native checks, direct build, visible sequence and pairing passed. The readout remains the sole graph hold.",
+      "oligo_scraper": "Reran defining bundle with the Bentley NLM source after normal cache fetch."
     }
   ],
   "implementation_review": {

@@ -431,6 +431,15 @@
       "inspection_scope": "Cenik lab V1 §4.10 and manufacturer UDI guide cover and revision history. Identify a period-relevant UDI original and its predecessor. The September 2022 revision added Sets C and D to the March 2021 initial revision. Since the lab January 2022 protocol documents both SI and UDI, the newer manual cannot assign the sets or exact study index orders.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gsm7182544_native_human_mnase",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7182544",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Author-deposited sample record released April 19, 2023; last updated April 20, 2023",
+      "inspection_scope": "Selected Homo sapiens K562 single-cell replicate 5; treatment 13.33 gel-units MNase. Extraction protocol records D-Plex UDI and 183–217 bp BluePippin window for MNase. Instrument model is Illumina HiSeq 2500. Linked experiment SRX20001809; its independent RunInfo did not resolve in this pass."
     }
   ],
   "linked_information": {
@@ -666,6 +675,20 @@
       ],
       "oligo_scraper": "Ran the source-bundle locator. Oligo roles and applicability were checked against the originals.",
       "verification": "Scoped source-review schema check and existing protocol self-test."
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint_13660_native_rpf_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human single-cell K562 MNase replicate 5. Defining published Methods, dated author protocol, exact participated-sample GEO metadata.",
+      "locations": "PMC10307641 JATS 246–260; author Ribo-ITP v1, printed January 20, 2022, §§4.9–4.10; GSM7182544 treatment, extraction protocol, instrument and experiment link.",
+      "findings": "Selected replicate explicitly uses D-Plex UDI, BluePippin 183–217 bp and Illumina HiSeq 2500. Global NovaSeq statement remains visible. Preserve the existing first-copy foothold and its poly(A)-derived interval through the selected PCR duplex. Attach scoped source inventory to the native production path.",
+      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding eight hits in three files; the 21 MB MOESM7 data workbook exceeded default size and was skipped. No sequence absence derived.",
+      "deferred": [
+        "The March 2024 kit guide is later; the original kit revision, actual oligos, occupied sites, index identities and acquisition mask remain open. Direct attempt to reopen the manual returned an access error; use previously reviewed comparison scope. No reads sampled."
+      ],
+      "verification": "20 native checks, direct build, visible sequence and pairing passed. All previously unaccounted scoped input/step inventory now tracked. Audit retains only the original pending D-Plex assembly source hold."
     }
   ],
   "unlinked_page_adjudication": {

@@ -1,18 +1,25 @@
 """Published D-seq WT borohydride/RT-stop route; source-owned private partial graph."""
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (
+    MolecularState, Scene, Segment, Workflow, feature, workflow_from_protocol_graph, workflow_panel,
+)
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,Terminal,Disposition,SequencingPlan
+from protocol_graph import (
+    AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+    StepKind as S, SourceItem, Terminal, Disposition, SequencingPlan,
+)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-SOURCE='PublishedPMC9129914 mainMethods155/159–164,Results108,actualFig1PDFp3. Oneoriginal; SIoriginals/vendor/manuals unreviewed, no confirmedabsence.'
-NOTICE='PUBLISHEDSOURCE DIFFERENCE: Fig1D saysRNA100–120nt selection, mainMethods159says70–80nt. ModelselectsexplicitMethods70–80nt; exact relation between figurescale andMethodsRNAwindowunresolved. Full-length90–100ntcDNAselection belongs separateRNA-seqcontrol.'
-
-def unknown(label):
- sc=Scene();sc.strand('unassembled',[Segment('unassembled','['+label+']',placeholder=True)]);return sc
+from protocol_views import render_annotations
+SOURCE = 'Draycott et al. 2022, PMC9129914, Methods 155/159–164, Results 108 and Figure 1D'
+NOTICE = ('Published Figure 1D shows a 100–120 nt RNA selection, while the Methods '
+          'state 70–80 nt. The diagram follows the Methods. The 90–100 nt full-length '
+          'cDNA selection belongs to the separate RNA-seq control.')
+FOLLOW_UP = 'Draycott et al. 2023 authored D-seq chapter, Key resources table and §3.8'
 
 def selected_rna_acceptor():
     sc = Scene()
@@ -30,19 +37,24 @@ def source_rna_adapter():
     return sc
 
 
-def stop_cdna(*, ligated=False):
- sc = Scene()
- parts = [
-  Segment('RT primer region', '[RT primer]', placeholder=True),
-  Segment('truncated RNA copy', '[truncated cDNA]', placeholder=True),
- ]
- if ligated:
-  parts.append(Segment('linker at RT stop', '[stop-side linker]', placeholder=True, inferred=True))
- sc.strand('stop product', parts, label='Representative truncated cDNA')
- if ligated:
-  sc.junction('stop product', 'truncated RNA copy', 'linker at RT stop',
-              'INFERRED stop-side junction from Figure 1D')
- return sc
+def stop_cdna(primer):
+    scene = Scene()
+    copied_rna = Segment('truncated RNA copy', '[truncated cDNA]', placeholder=True)
+    scene.strand('stop product', [primer, copied_rna],
+                 label='Representative truncated cDNA', mod3='OH')
+    return scene
+
+
+def linker_comparison():
+    """Authors' later linker order. Study stock identity remains unassigned."""
+    scene = Scene()
+    umi = Segment('Linker UMI', 'NNNNNNNNNN', placeholder=True, inferred=True,
+                  feature=feature('dseq.followup.umi', 'umi', 'fixed'))
+    body = Segment('oWG920 adapter body', 'GTGCAAGTCTCAAGATGTCAGGCTCGATC'[::-1],
+                   inferred=True)
+    scene.strand('oWG920', [umi, body], mod5='P', mod3='C3 spacer',
+                 label='INFERRED — 2023 comparison linker')
+    return scene
 
 def protocol_graph():
  g=ProtocolGraph('D-seq selectedWTmRNA borohydrideroute',authority=SOURCE,representation='published_instance')
@@ -68,6 +80,9 @@ def protocol_graph():
           S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(selected,rejected))
   g.discard(rejected,'Physical selection fractions; recovery by species is unassigned.')
   x=selected
+ g.declare_reviewed_scope(
+     ('total_rna', 'polya_beads_1', 'polya_capture_1', 'polya_beads_2', 'polya_capture_2'),
+     tail_source + '; both selection rounds are stated. The delegated capture recipe remains open.')
  def op(key,label,kind,items,product,geometry=None,reason=None,extra=(),state=None):
   nonlocal x
   ins=[(x,R.TEMPLATE)]
@@ -109,8 +124,32 @@ def protocol_graph():
      ('rna_ligase', 'rna_ligate'),
      'Published D-seq library Methods line 160 and GEO GSM5341468 extraction protocol.')
  clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
- primer=g.input('rt_primer','SourceRTprimer,wholeordering/modificationsunassembled',K.OLIGO);b=g.input('rt_anneal_condition','Source95C5minthenice5minRNA/primeranneal',K.CONDITION);template=g.product('rt_template','Same-tube adapter-ligated RNA template component after annealing',K.MOLECULAR,state=x.state);ret=g.product('rt_retained_primer','Co-retainedexternalRTprimercomponent;notanotherstockaddition',K.OLIGO);g.react('rt_anneal','SourceRNA/primerannealing',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(b,R.CONDITION)),(template,ret))
- rt=g.input('ssiii','Source1ulSSIII',K.CATALYST);nts=g.input('rt_dntps','Source1ul10mMdNTPsubstrates',K.MOLECULAR);buf=g.input('rt_conditions','Source1ul.1MDTT/1ulRNasin/3ul5xFirstStrandBuffer',K.CONDITION);y=g.product('rt_product','SourcecDNA/RNA/primerreactionincludingD-associatedstopsandfull-lengthproducts;notallstopsassignedtoD',K.MOLECULAR,state=stop_cdna());g.react('rt','Source50C1hSSIII',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST),(buf,R.CONDITION)),(y,));x=y
+ primer_region = Segment('RT primer region', '[RT primer]', placeholder=True)
+ primer_view = Scene()
+ primer_view.strand('RT primer', [primer_region], mod3='OH')
+ primer = g.input('rt_primer', 'Source RT primer; whole order unassigned', K.OLIGO,
+                  state=primer_view)
+ b = g.input('rt_anneal_condition', 'RNA and primer annealing conditions', K.CONDITION)
+ template = g.product('rt_template', 'Adapter-ligated RNA after primer annealing',
+                      K.MOLECULAR, state=x.state)
+ ret = g.product('rt_retained_primer', 'Primer carried forward from annealing',
+                 K.OLIGO, state=primer_view)
+ g.react('rt_anneal', 'The RT primer anneals to the tagged RNA', S.THERMAL_TREATMENT,
+         ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (b, R.CONDITION)), (template, ret))
+ rt = g.input('ssiii', 'SuperScript III reverse transcriptase', K.CATALYST)
+ nts = g.input('rt_dntps', 'RT nucleotide supply', K.MOLECULAR)
+ buf = g.input('rt_conditions', 'Source RT buffer, DTT and RNase inhibitor', K.CONDITION)
+ y = g.product('rt_product', 'RT mixture containing truncated and full-length cDNA',
+               K.MOLECULAR, state=stop_cdna(ret.state.strands['RT primer'].segs[0]))
+ g.react('rt', 'Reverse transcription yields a selected truncated cDNA class',
+         S.REVERSE_TRANSCRIPTION,
+         ((template, R.TEMPLATE), (ret, R.STRUCTURAL), (nts, R.NUCLEOTIDES),
+          (rt, R.CATALYST), (buf, R.CONDITION)), (y,))
+ g.declare_reviewed_scope(
+     ('three_adapter', 'rna_lig_buffer', 'rna_ligate_precip_condition', 'rna_ligate_precip',
+      'rt_primer', 'rt_anneal_condition', 'rt_anneal', 'ssiii', 'rt_dntps', 'rt_conditions', 'rt'),
+     'Published D-seq Methods, PMC9129914 lines 159–161, plus Figure 1D.')
+ x = y
  size_select('cdna_select', 'Excise the 50–80 nt truncated cDNA fraction from 8% urea–TBE PAGE')
  clean('cdna_gel_elute', 'Elute the selected cDNA overnight at room temperature in '
        '400 µL of 300 mM NaCl and 10 mM Tris pH 8.0')
@@ -120,7 +159,12 @@ def protocol_graph():
       'cdna_precipitate_condition', 'cdna_precipitate'),
      'Published D-seq library preparation, PMC9129914 Methods line 160.')
  used=g.product('cdna_5ul','Source5ulelutedcDNAselectedforlinkerligation',K.MOLECULAR,state=x.state);rest=g.product('cdna_remainder','UntransferredDNAeluate;actualrecoveredvolumeunassigned',K.MOLECULAR);g.react('cdna_aliquot','Source5ulactualtransferfromgel-elutedstock',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No400ulperfectrecovery/395ulremainderassumed.'));x=used
- linker_view = unknown('IDT cDNA linker; molecular ends unassigned')
+ linker_view = Scene()
+ linker_span = Segment('linker at RT stop', '[stop-side linker]', placeholder=True, inferred=True)
+ linker_view.strand('IDT linker', [linker_span], mod5='P',
+                    label='INFERRED — compatible 5′ end; complete study order unassigned')
+ linker_view.ligation_end('IDT linker', linker_span.name, kind='single-strand',
+                          polarity='5-prime', owner='adapter')
  linker = g.input('cdna_linker', 'Source 0.8 µL of 80 µM IDT linker called the 5′ adapter',
                   K.ADAPTER, state=linker_view)
  mix = g.input('linker_anneal_condition', 'Source 1 µL DMSO, 75 °C for 2 minutes, then ice for 2 minutes', K.CONDITION)
@@ -134,13 +178,28 @@ def protocol_graph():
  lig = g.input('cdna_ligase', 'Source 0.5 µL T4 RNA ligase 2; variant unassigned', K.CATALYST)
  buff = g.input('cdna_lig_condition', 'Source 2 µL ligase buffer, 0.2 µL of 0.1 M ATP, 6.5 µL PEG8000 and 3.6 µL water; overnight at 22 °C',
                 K.CONDITION)
+ cDNA_parts = tuple(bound.state.strands['stop product'].segs)
+ tagged = Scene()
+ tagged.strand('stop product', [*cDNA_parts, linker_span],
+               label='INFERRED — cDNA with a linker at its RT-stop end')
+ tagged.junction('stop product', cDNA_parts[-1].name, linker_span.name,
+                 'Inferred cDNA 3′ to linker 5′ junction')
+ acceptor = deepcopy(bound.state)
+ acceptor.ligation_end('stop product', cDNA_parts[-1].name, kind='single-strand',
+                       polarity='3-prime', owner='substrate')
  y = g.product('cdna_ligate_product', 'Source cDNA/linker ligation mixture with unligated and off-product classes',
-               K.MOLECULAR, state=stop_cdna(ligated=True))
+               K.MOLECULAR, state=tagged)
  g.react('cdna_ligate', 'Ligate the reported 5′ adapter to the selected RT-stop cDNA',
          S.LIGATION, ((bound,R.TEMPLATE),(link,R.STRUCTURAL),(lig,R.CATALYST),(buff,R.CONDITION)),
-         (y,), geometry=AdapterLigationGeometry.unavailable(
-             'The study calls this a 5′ adapter. Its chemical joining end and exact junction remain open.',
-             bound.state, link.state))
+         (y,), geometry=AdapterLigationGeometry.known(
+             'single-strand', acceptor, link.state,
+             statement='The published route puts the linker at the cDNA stop. The compatible '
+                       '5′-phosphorylated linker end is inferred from the authors’ later '
+                       'oWG920 procedure. The original complete linker order remains open.'))
+ g.annotate(DetailView(y.id, 'Authors’ 2023 stop-side linker comparison',
+                      FOLLOW_UP + '. The 2023 RT program differs from the original study; '
+                      'the later printed linker, UMI and distal block are comparison features.',
+                      state=linker_comparison()))
  x = y
  # The original guide supports the material transfers. The study's
  # cleanup buffer formulation and exact guide revision remain unassigned.
@@ -217,7 +276,10 @@ def protocol_graph():
      'The complete linker and primer orders are still unassigned.',
  )
  g.add_source_item(SourceItem('pending', 'Whole adapter/RT/PCR ends, junctions, purification and read layout',
-                              'Selected published main Methods and dataset identity GEO GSE175549 / BioProject PRJNA732699. Remaining procedural sources and the selected run layout are open.'))
+                              'Published Methods and processed dataset GSE175549 identify the route. '
+                              'Poly(A)-capture method reference 38, original adapter orders/contacts '
+                              'and matched run layout remain open. The later authors’ method uses '
+                              'a different RT program and cannot identify the original stocks.'))
  return g
 
 PAGE_FILE = 'd-seq.html'
@@ -226,16 +288,38 @@ PAGE_FILE = 'd-seq.html'
 def render_page():
     graph = protocol_graph()
     terminal = 'library'
+    starting_rna = graph.materials['rna_precip_kept'].state
+    workflow = Workflow(MolecularState('Recovered 70–80 nt RNA', tuple(starting_rna.rows())),
+                        track_graph=False)
+    for material, title in (
+        ('rna_ligate_product', 'The selected RNA gains a 3′ adapter'),
+        ('rt_product', 'Reverse transcription yields a truncated cDNA class'),
+        ('cdna_select_kept', 'The 50–80 nt cDNA fraction is retained'),
+        ('cdna_ligate_product', 'INFERRED — the stop-side linker joins the cDNA'),
+        ('pcr_product', 'PCR copies the linker-bearing cDNA'),
+        ('pcr_gel_kept', 'Gel-selected libraries enter the sequencing pool'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head('D-seq (Draycott 2022)'), '<main class="wrap"><h1>D-seq (Draycott 2022)</h1>',
         '<p><a href="01_d-seq.html">Research notes</a></p>',
-        info('Private schematic. Selected wild-type yeast library path. Inferred states preserve the cDNA stop end and its subsequent linkage. Full adapter orders and occupied primer sites remain open.'),
+        '<h2>Sequencing readout</h2>',
+        info('The reported readout is the strand-specific mapped end from the trapped RT stop. '
+             'The BY4741 rep1 record lists HiSeq 2500 and supplies processed strand tracks. '
+             'Its archive links do not assign a matched run, mate layout or read cycles.'),
+        info(graph.sequencing[terminal].limitation),
+        '<h2>From the selected RNA to the library pool</h2>',
+        workflow_panel(workflow),
         info('The published Methods place fragmentation before borohydride treatment. '
              'GEO GSM5341468 describes treatment before fragmentation and identifies T4 RNA '
              'ligase I for the first adapter ligation. The workflow follows the article order. '
              'The order used for that deposited sample remains unresolved.'),
+        '<details><summary>Full preparation and instrument handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
-        info(graph.sequencing[terminal].limitation),
+        '</details>',
+        '<details><summary>Authors’ later linker order</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -250,7 +334,9 @@ def selftest():
  c('RTconsumesproducedprimer',[i.material for i in g.steps['rt'].inputs if i.role==R.STRUCTURAL and g.materials[i.material].kind==K.OLIGO],['rt_retained_primer'])
  c('Actual5ulstockremainderretained','cdna_remainder'in g.terminals,True)
  c('Secondligationusesretainedlinker',[i.material for i in g.steps['cdna_ligate'].inputs if i.role==R.STRUCTURAL],['retained_linker'])
- c('Knownpartialfirstendandunassembledsecondend',(g.steps['rna_ligate'].geometry.availability,g.steps['cdna_ligate'].geometry.availability),('known','unavailable'))
+ c('The stop-side product retains the cDNA it receives',
+   g.materials['cdna_ligate_product'].state.strands['stop product'].segs[:-1],
+   g.materials['cdna_5ul'].state.strands['stop product'].segs)
  src=Source(sources_root()/'d-seq-draycott2022__10.1371+journal.pbio.3001622'/'journal.pbio.3001622_PMC9129914.xml.txt','PublishedmainMethods159/Fig1Doriginalp3')
  if have(c,src,label='Publishedmain'):
   t=''.join(src.path.read_text().split());c('SourceRNAselectionMethods70to80','RNAfragments(70to80nt)'in t,True);c('SourcecDNAtruncationwindow50to80','TruncatedcDNAsweresizeselected(50to80nt)'in t,True)

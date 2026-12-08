@@ -46,3 +46,24 @@ study index-read geometry open.
 [Published Supplementary Methods, section 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC5696378/) specify aqueous-phase separation in a MaXtract tube, then cold isopropanol precipitation, then centrifugal pellet collection and washes before resuspension. The private model follows the retained aqueous fraction through these separate boundaries. Species-specific retention and carryover remain unresolved.
 
 The selected Supplementary Methods describe two final-library assays, Qubit for concentration and Agilent 2100 Bioanalyzer for size. The private workflow shows both analytical samples and the retained sequencing stock. [Published Supplementary Methods, section 11](https://pmc.ncbi.nlm.nih.gov/articles/PMC5696378/).
+
+## Printed fixation amounts and primer contacts
+
+Supplementary Table 1 lists five million K562 cells for BL01. At the
+supplement’s stated density, that count implies 10 ml of medium. With
+additive volumes, the printed stocks added to 10 ml yield approximately
+1.00% formaldehyde before the quench and 0.200 M glycine after it. This
+supports a 10 ml interpretation of the contradictory §2 wording. The
+actual BL01 fixation volume remains unconfirmed.
+
+The ordered Index Primer 1.0 makes a 21-base local contact on Y-F.
+That footprint extends into the final two bases of the source’s eight-base
+bracketed index window. The physical contact leaves the actual index-read
+register and cycle count open. A separate conditional reference shows how
+Universal Primer 1.0 can bind after an index-initiated copy has reached the
+opposite Y-R arm. The native second seal and NTR contacts remain open.
+The current NEB M0493 instructions support the named Q5 enzyme family and
+give general thermocycling guidance. They do not establish the historical
+four-primer cycling program. No raw reads were sampled.
+[Published Supplementary Methods, Table 1 and §§2 and 9–11](https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM1_ESM.pdf) ·
+[NEB M0493 protocol](https://www.neb.com/en/protocols/pcr-using-q5-hot-start-high-fidelity-dna-polymerase-m0493?pdf=true)

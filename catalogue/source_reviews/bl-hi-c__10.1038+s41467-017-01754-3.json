@@ -60,6 +60,22 @@
         "finding": "The paper states HiSeq X Ten while the matching five-million-cell K562 HaeIII/two-step BL01 profile names HiSeq 2500 in its instrument field. The model now records the scope difference and leaves its pinned sample cycle mask open."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_q5_m0493_current_cycling",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/pcr-using-q5-hot-start-high-fidelity-dna-polymerase-m0493?pdf=true",
+      "source_version": "NEB Q5 Hot Start High-Fidelity polymerase M0493, current protocol export",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_1",
+      "pass_1": {
+        "reviewer": "checkpoint-13660-source-reader",
+        "date": "2026-12-08",
+        "locations": "Reaction setup, routine thermocycling, annealing and extension guidance",
+        "finding": "The guide matches the named polymerase family and separate component setup. Its routine two-primer cycle recommendations do not give the historical four-primer program. The study supplement specifies its own 9–12 cycles and delegates the rest."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -138,6 +154,20 @@
       "deferred": [
         "The complete incoming duplex, native contacts, and subsequent first-copy participation of the NTR primers remain unresolved."
       ]
+    },
+    {
+      "round": "13660",
+      "reviewer": "checkpoint-13660-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native K562 BL01 two-step HaeIII/S2 library and fixation formulation",
+      "locations": "Published PMC5696378 Methods; Supplementary Table 1, Methods §§1–2 and 9–11 and printed oligos pp. 10–11; NEB M0493 current protocol export, reaction setup and cycling guidelines",
+      "findings": "The BL01 cell count and the printed density imply 10 ml medium, which also reconciles both nominal final concentrations by additive-volume calculations. Show this as an inferred interpretation. Derive a 21-base Index Primer 1.0 footprint on Y-F, including two source-window bases, and a conditional Universal Primer 1.0 footprint on a first copy that reaches distal Y-R. The early readout leads into the retained captured-DNA library route.",
+      "deferred": [
+        "Actual BL01 fixation volume, selected historical Q5 instructions, native two-end occupancy and NTR roles, plus BL01 instrument run mask and index-read segmentation. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle scraper and verified the S2, Y, Universal and Index orders in the original published supplement.",
+      "verification": "13 native checks, direct build, visible sequence and zero pairing findings. Both original graph source holds remain."
     }
   ],
   "independent_implementation_review": {

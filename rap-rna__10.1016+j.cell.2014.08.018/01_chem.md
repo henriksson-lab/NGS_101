@@ -2,6 +2,35 @@
 
 Engreitz et al.2014, DOI https://doi.org/10.1016/j.cell.2014.08.018 . Private selected-source notes; no finished page or accepted missing-information claim.
 
+## Selected native mouse U1 AMT preparation
+
+The published Extended Experimental Procedures specify three
+low-stringency washes followed by three high-stringency washes for
+the AMT capture. RNase H then releases the captured RNA, which is
+recovered on silane-coated beads. The reported RNA library route
+prepares ends and starts with a 3′ adapter before reverse transcription.
+Figure 1A explicitly retains the AMT crosslinks during reverse
+transcription. The model carries the same cDNA interval into the
+second adapter ligation at its 3′ end. The later authors' guide
+supports a conditional second-adapter and PCR reference.
+[Published article, Figure 1A and Experimental Procedures](https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1-s2.0-S0092867414010502-main_Engreitz.pdf)
+[Published Extended Experimental Procedures, pp. S1–S2](https://authors.library.caltech.edu/records/mkv0b-w5q77/files/mmc6.pdf?download=1)
+
+GSM1348348 identifies the native U1 AMT sample. Its paired HiSeq 2500
+run SRR1193456 contains 832,883,572 deposited bases across 13,433,606
+spots, exactly 62 bases per spot in aggregate. The aggregate leaves
+individual mate lengths and original acquisition cycles open. The
+study uses the mapped 5′ end of Read 2 as the cDNA stop landmark.
+The exact U1 probe orders in Table S4, the delegated Engreitz 2013
+library protocol and the native primer and index assignments remain
+open. Table S5 supplies long-probe generation orders. No reads were
+sampled.
+[GEO GSM1348348](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1348348)
+[ENA SRR1193456](https://www.ebi.ac.uk/ena/browser/view/SRR1193456)
+[CaltechAUTHORS supplemental files](https://authors.library.caltech.edu/records/mkv0b-w5q77)
+
+## Earlier source audits
+
 🟢 Associated accepted manuscript PMC4177037 Methods137–163, overview69–91 and Fig1 caption403 read. Its manifest identifies the retrieved original as an author manuscript, not the final published original; complete final-version equivalence is unverified. Named Supplemental Experimental Procedures DOCX and tables are PMC-gated in the standard route. Mandatory scraper found zero exact oligos in retrieved text; this is not evidence of absence.
 
 🟢 The source distinguishes AMT direct RNA–RNA crosslinks from FA and FA–DSG protein-mediated complexes. Biotin belongs to antisense DNA probes, not automatically to captured RNA. The AMT branch retains crosslinks during RT and captures RT termination with a cDNA3′ adapter; a cDNA stop does not physically truncate the RNA template. The FA branches release material with RNase H and remove protein before RNA/DNA sequencing; the AMT branch has a distinct prior TRIzol/DNA-digestion order. Full selected source scope and local incomplete graph follow without importing a RAP/CLIP family recipe.

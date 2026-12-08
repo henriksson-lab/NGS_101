@@ -77,3 +77,17 @@ and study index member open.
 ### Inferred molecular continuity
 
 🟡 The selected compatible NN adaptor and tag can seal the Adapter 1 long-strand 3′ hydroxyl to the tag 5′ phosphate. The inferred copy is retained through the analytical/production split. Native cap and reciprocal seal, exact PCR branch mapping and SOLiD run mask remain open. The matched archive cannot identify cap chemistry or which PCR preparation was used.
+
+### Opposed long-strand ligation in the Ler-1 route
+
+Supplementary Table 6 identifies the Ler-1 AlfI library as Arabidopsis
+thaliana. Table 10 and the detailed appendix give two adapter stocks with
+3′ NN ends. The selected drawing shows one complementary member from
+each stock with the long strand sealed to the tag's opposite 5′ end.
+Both original tag strands and their 3′ dinucleotides remain present.
+The capped short cores retain their local pairing. The complementary
+short-strand seals, inverted-dT bonds, actual NN members, correspondence
+between the two published amplification descriptions and instrument
+read mask remain open. No reads were sampled.
+[Published article](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf) ·
+[Supplementary Methods and Table 10](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf)

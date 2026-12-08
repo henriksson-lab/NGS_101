@@ -75,3 +75,20 @@ The selected budding-yeast Top2 archive SRP186446 contains twelve paired runs. S
 ## Paired-end readout of the selected human branch
 
 The published Deep sequencing Methods describe paired MiSeq or NextSeq 500 acquisition and terminalMapper calls of the protein-linked 5′ terminus. In human Top2 study SRP187576, untreated asynchronous wild-type RPE-1 replicates SRR8670109 and SRR8670118 are paired on NextSeq 500 and MiSeq respectively, with average spot lengths of 82 and 148 bases. The matched replicates establish the two instrument assignments without identifying cycle or index masks for the representative library. The source reports a physical 200–600 bp BluePippin library selection before Bioanalyzer molarity assessment. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [Human archive](https://www.ncbi.nlm.nih.gov/sra?term=SRP187576)
+
+## Silica enrichment and library source coverage
+
+The original enrichment method reloads each column’s first flowthrough
+onto that column before washing. The graph now follows the reload from the
+first-pass flowthrough and the same membrane, then carries the retained
+material into washing, TES elution and pooling. The checks cover the
+selected column and its peers independently. The final unretained fraction
+has no assigned later fate.
+
+The source inventory covers the named Proteinase K and recovery supplies,
+custom adapters, TDP2 treatment, PCR contributions and final allocation
+for sequencing. The schematic distinguishes the formerly protein-linked
+P5 end from the sheared P7 end of the untreated RPE-1 route. The historical
+Ultra II revision and PCR oligos, native P5 acceptor and whole seals, and
+the occupied sequencing sites and cycle masks remain open. No raw reads
+were sampled. [Published Methods and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)

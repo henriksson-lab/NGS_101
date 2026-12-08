@@ -109,3 +109,26 @@ The 2021 D-Plex safety document lists RT primer M and the template-switching oli
 ## Source follow-up
 
 The published ribosome-footprint library Methods specify BDQ3010 for BluePippin library size selection. Sage Science Operations Manual Rev H, §25.1, identifies Q3 as the named cassette’s internal standard. The graph follows physical size selection into its recovered production fraction and preserves the independently reported PAGE route. Historical D-Plex oligo geometry and actual read mask remain open. [Sage Science Operations Manual](https://sagescience.com/wp-content/uploads/2021/06/BluePippin-Operations-Manual-460013-Rev-H.pdf#page=79).
+
+## Archive-matched single-cell human MNase library
+
+The displayed route follows the native K562 single-cell replicate 5.
+The authors' GEO submission GSM7182544 identifies this sample as MNase
+digested and gives the D-Plex unique dual-index module and the 183–217 bp
+BluePippin selection window. The same record identifies Illumina HiSeq 2500
+and links SRX20001809. The article's Methods name NovaSeq 6000 at study
+scope. The graph uses the sample-specific platform for this replicate.
+The sample's acquired index roles, exact cycles and index members remain
+open.
+
+The author protocol prints v1, January 20, 2022. Section 4.10 gives
+RTPM, diluted template-switching oligo and the cDNA-aliquot backup for
+low-input preparations. The March 2024 D-Plex guide remains a later
+comparison for stock roles. The graph retains the paired footprint and
+poly(A)-derived interval through PCR and library recovery. These intervals
+use schematic widths. Historical primer orders, full template-switching
+and UMI boundaries, and occupied amplification and sequencing primer sites
+remain open. No reads were sampled.
+[Author's GEO sample GSM7182544](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7182544) ·
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10307641/) ·
+[Cenik lab Ribo-ITP v1 §4.10](https://ceniklab.github.io/ribo_itp/)

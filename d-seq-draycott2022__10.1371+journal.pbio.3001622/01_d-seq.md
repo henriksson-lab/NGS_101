@@ -55,3 +55,23 @@ which is the order shown. The record gives adapter-trimming and UMI
 processing details for the aligned tracks. RunInfo returned no matched
 raw runs for the three BY4741 D-seq BioSamples checked.
 [GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468)
+## Selected RT-stop junction and later adapter evidence
+
+The published Methods support the route from the annealed primer to
+truncated cDNA, its recovery and its ligation to the reported 5′ adapter.
+The model carries the same cDNA parts through recovery and joins the
+inferred 3′ hydroxyl to a compatible linker 5′ end. The later authors’
+protocol describes a 5′-phosphorylated oWG920 linker with ten UMI
+positions and a distal C3 spacer. Its oligo table prints the order
+3′ to 5′. The drawing reverses the order for standard 5′ to 3′ display.
+The original study uses a different RT program, so the complete 2023
+order stays in a comparison panel.
+
+The original BY4741 rep1 record identifies HiSeq 2500 and publishes
+strand-specific processed tracks. The GEO sample relations and both
+NCBI RunInfo and ENA sample lookup do not identify a matched primary run.
+Its read layout and acquisition cycles remain open. No reads were
+sampled. The depicted RT-stop library follows the fragmentation and
+selection order in the 2022 paper.
+[Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468) ·
+[Authors’ 2023 methods chapter](https://austindraycott.com/wp-content/uploads/2023/11/Draycott_D-seq_MIE_2023.pdf)

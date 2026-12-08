@@ -3,7 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (
+    MolecularState, Scene, Segment, Workflow, complement_segments,
+    workflow_from_protocol_graph, workflow_panel,
+)
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, DetailView, SourceClaim, SourceDiscrepancy, SourceItem,
@@ -193,24 +196,38 @@ def protocol_graph():
                   K.MOLECULAR, source=ligation_source)
     buffer = g.input('ligation_buffer', '2 µL of 10× T4 ligase buffer and 11.5 µL nuclease-free water',
                      K.CONDITION, source=ligation_source)
-    tag_interior = remain.state.strands['central top'].segs[:-1]
-    ligated_view = Scene.duplex(tag_interior, label='Selected AlfI tag duplex interior')
-    ligated_view.note('top', 'Adapter arms, inverted caps and occupied junctions lie outside this view.')
-    selected_donor = duplexes[0].state.strands['long strand'].segs
-    ligated_view.strand(
-        'Conditional Adapter 1 seal',
-        [Segment('Source Adapter 1 long arm', LONG1, inferred=True),
-         Segment('Selected complementary NN member', selected_donor[-1].top, placeholder=True),
-         *remain.state.strands['central top'].segs],
-        label='INFERRED — one adapter 3′ end sealed to the tag 5′ end',
-    )
-    ligated_view.junction('Conditional Adapter 1 seal', 'Selected complementary NN member',
-                         tag_interior[0].name, 'Conditional adapter 3′ hydroxyl–tag 5′ phosphate seal')
-    ligated_view.note('Conditional Adapter 1 seal', 'One compatible NN member and one tag end are '
-                      'assumed. Neither the occupied partner backbone nor inverted cap bond is assigned.')
-    ligated = g.product('ligated', 'Adapter-tag ligation mixture with a selected duplex interior',
+    # Condition on one molecule with a complementary member of each NN pool.
+    # The long strands can each seal to a tag 5′ phosphate without assigning the other seals.
+    tag_top = remain.state.strands['central top'].segs
+    tag_bottom = remain.state.strands['central bottom'].segs
+    arms = []
+    for number, stock in enumerate(duplexes, start=1):
+        flank, core, end = stock.state.strands['long strand'].segs
+        arms.append((
+            Segment(f'Adapter {number} flank', flank.top, inferred=True),
+            Segment(f'Adapter {number} paired core', core.top, inferred=True),
+            Segment(f'Adapter {number} complementary NN', end.top, placeholder=True),
+        ))
+    ligated_view = Scene()
+    ligated_view.strand('top', [*arms[0], *tag_top],
+                         label='INFERRED — Adapter 1 long strand sealed to the tag')
+    ligated_view.anneal('bottom', [*arms[1], *tag_bottom], to='top',
+                        pair=(tag_bottom[-2].name, tag_top[0].name),
+                        label='INFERRED — Adapter 2 long strand sealed to the opposite tag end')
+    for strand, arm, tag, cap in (('top', arms[0], tag_top, SHORT1),
+                                 ('bottom', arms[1], tag_bottom, SHORT2)):
+        ligated_view.junction(strand, arm[-1].name, tag[0].name,
+                              'Conditional adapter 3′ hydroxyl–tag 5′ phosphate seal')
+        label = f'Adapter {1 if strand == "top" else 2} short core'
+        short = Segment(label, cap.core, inferred=True)
+        ligated_view.anneal(label, [short], to=strand, pair=(short.name, arm[1].name),
+                            mod3='inverted dT follows the core; exact bond unassigned',
+                            label=label)
+    ligated_view.note('top', 'Both 3′ dinucleotides are retained. The opposed short-strand '
+                      '5′ seals, actual NN members, cap bonds and stock orientation remain open.')
+    ligated = g.product('ligated', 'Selected tag with two conditional long-strand seals',
                         K.MOLECULAR, state=ligated_view, inferred=True)
-    g.react('ligate','INFERRED — one AlfI adapter–tag seal during ligation at 16 °C for 1 h',
+    g.react('ligate','INFERRED — seal the two AlfI adapter long strands during ligation at 16 °C for 1 h',
             S.LIGATION, ((remain,R.TEMPLATE), *((a,R.STRUCTURAL) for a in duplexes),
                          (ligase,R.CATALYST), (atp,R.STRUCTURAL), (buffer,R.CONDITION)),
             (ligated,), geometry=ligation_geometry(remain.state, tuple(stock.state for stock in duplexes)),
@@ -234,7 +251,7 @@ def protocol_graph():
                          K.CONDITION, source=pcr_source)
         water = g.input(key + '_water', f'{6.5 * scale:g} µL nuclease-free water',
                         K.CONDITION, source=pcr_source)
-        tag_parts = substrate.state.strands['top'].segs
+        tag_parts = substrate.state.strands['top'].segs[len(arms[0]):]
         copied_reference = Construct([
             Segment('sld-3-derived arm', P3, inferred=True),
             Segment('Left junction region', 'XXXX', placeholder=True),
@@ -255,7 +272,7 @@ def protocol_graph():
         out = g.product(key + '_mixture', 'PCR products and remaining reaction components',
                         K.QC if key == 'test_pcr' else K.MOLECULAR, state=copied_tag)
         inputs = [(substrate, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
-                  (enzyme, R.CATALYST), (nts, R.STRUCTURAL),
+                  (enzyme, R.CATALYST), (nts, R.NUCLEOTIDES),
                   (buffer, R.CONDITION), (water, R.CONDITION)]
         if key == 'prep_pcr':
             inputs.append((cycles, R.CONDITION))
@@ -375,21 +392,38 @@ def render_page():
         plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
         declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
     )
+    tag = graph.materials['digest_product'].state
+    workflow = Workflow(MolecularState('AlfI tags with opposed overhangs', tuple(tag.rows())),
+                        track_graph=False)
+    for material, title in (
+        ('ligated', 'INFERRED — the tag gains adapter long strands at both ends'),
+        ('prep_pcr_mixture', 'INFERRED — PCR copies the tag and its barcode'),
+        ('eluate', 'The selected gel band supplies the sequencing library'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     title = '2b-RAD'
     return "\n".join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_2b_rad.html">Research notes</a></p>',
-        info('Private SOLiD/AlfI preview. INFERRED — the displayed restriction tag uses the '
-             'enzyme cleavage diagram to define its two opposing dinucleotide overhangs. '
-             'Actual genomic sites and inverted cap geometry remain open.'),
+        '<h2>Sequencing readout</h2>',
+        info('Read 1 covers the restriction tag in the selected Arabidopsis Ler-1 AlfI library. '
+             'The published filtering excludes tag positions 1 and 33.'),
+        readout,
         render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From the AlfI tag to the gel-selected library</h2>',
+        info('The tag view uses the enzyme cleavage diagram for the two opposed dinucleotide '
+             'overhangs. Actual genomic sites and inverted cap geometry remain open.'),
+        workflow_panel(workflow),
+        '<details><summary>Full SOLiD library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'solid_submitted')),
+        '</details>',
+        '<details><summary>Local sld-3 and sld-4 primer contacts</summary>',
         panel(sld3_short_adapter_contact().rows(),
               caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),
         panel(sld4_short_adapter_contact().rows(),
               caption='INFERRED — sld-4 contact on the isolated adapter 2 short core. '
                       'The study barcode and additional fixed sequence are outside the paired tract.'),
-        readout, '</main></body></html>',
+        '</details>', '</main></body></html>',
     ))
 
 
@@ -414,9 +448,12 @@ def selftest():
     c('testreactionisanalyticalQCkind',g.materials['test_pcr_mixture'].kind,K.QC)
     c('testPCRnotpreparative',{i.material for i in g.steps['prep_pcr'].inputs if i.role==R.TEMPLATE},{'prep_input'})
     c('unallocatedligationfractionunresolved',g.terminals['ligation_remainder'].disposition,Disposition.UNRESOLVED)
-    digest = g.materials['digest_remaining'].state.strands['central top'].segs[:-1]
-    c('Preparative PCR retains the selected paired digest interior',
-      g.materials['prep_input'].state.strands['top'].segs, digest)
+    digest_state = g.materials['digest_remaining'].state
+    ligated = g.materials['prep_input'].state
+    for strand in ('top', 'bottom'):
+        digest_parts = digest_state.strands['central ' + strand].segs
+        c('Ligation retains the entire selected ' + strand + ' tag strand',
+          ligated.strands[strand].segs[-len(digest_parts):], digest_parts)
     c('SOLiD submission retains the tag interval recovered from preparative PCR',
       g.materials['solid_submitted'].state.strands['top'].segs,
       g.materials['prep_pcr_mixture'].state.strands['top'].segs)

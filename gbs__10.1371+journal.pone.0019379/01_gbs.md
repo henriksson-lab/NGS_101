@@ -51,3 +51,20 @@ The conditional Genome Analyzer II view uses the period PE1 sequence to place th
 ### Inferred molecular continuity
 
 🟡 The alternative source CWG adapter produces the second compatible ApeKI remnant. The page derives the inferred alternate read-through of CAGC or CTGC after the same sample barcode without changing the PE1 register. Bentley delegated Supplementary Methods and actual flow-cell chemistry remain open. No reads were sampled before delegated source review.
+## Bentley cluster preparation supplement
+
+The NLM archive links the original Experimental Methods directly to
+Bentley et al. Its cluster-creation and processing sections distinguish
+single-read surface oligos A/B from paired-read oligos C/D and describe
+Read 1 priming with the same PE1 sequence printed by Elshire. This makes
+Bentley's PE1 route a relevant reference for the selected heterotypic
+cluster. The model separately tracks cleavage of the surface tether,
+blocking exposed 3′ ends, and strand separation before transfer. It
+keeps the common–common class available in a supplementary view.
+
+Elshire reports one 86-base acquisition. The exact GBS flow cell,
+cleavage stock and native occupied surface strands remain unassigned.
+Bentley sends the reader to a Genome Analyser operating manual for
+instrument handling. The cited revision is unresolved, so this pass
+did not sample reads.
+[Bentley Experimental Methods, NLM archive](https://pmc-oa-opendata.s3.amazonaws.com/PMC2581791.2/NIHMS2586-supplement-1.doc)

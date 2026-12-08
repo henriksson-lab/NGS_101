@@ -2,6 +2,25 @@
 
 Hoque et al., DOI https://doi.org/10.1038/nmeth.2288. Published online16December2012, issue2013. Private capped source-positive notes, no public promotion or accepted absence claim.
 
+## Checked founding PCR contacts
+
+The inferred first strand for each preparation now carries a copy of
+its own 5′ RNA adapter as part of the retained RT output. The reverse
+route can accept the printed P5-side primer at that local site. The
+forward route can accept the printed P7-side primer on its copied 5′
+adapter. The graph checks both contacts on the respective RT states.
+The full RT primer assignments and reciprocal PCR contacts remain open.
+The primer printed as reverse matches the forward 3′ adapter, and
+the complete candidate forward daughter lacks the printed P5-side
+primer's full 3′ contact in its known sequence.
+[Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/)
+[Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2288/MediaObjects/41592_2013_BFnmeth2288_MOESM157_ESM.pdf#page=10)
+
+The readout shows the associated manuscript's 72-base GAIIx acquisition
+for both directions before the molecular workflow. The version-of-record
+Methods and native loaded primer assignments were not verified in this
+pass. No reads were sampled.
+
 Sources read: associated accepted manuscript PMC3560312 method-development overview73–79 and Methods129–141; published MOESM157 SupplementaryTable1 text839–863, original PDFp10 rendered and inspected. The selected manuscript recipe and published oligo inventory have explicit identities; this is not whole final-version equivalence. Remaining supplement discussion/figures/data and named historical vendor/predecessor originals remain uninspected within the cap. Mandatory scraper found20 candidates in two source texts.
 
 PolyAPuristMAG enrichment and RNA fragmentation precede capture by5′biotin DNA45T/RNA5U chimeric oligo on C1 beads. Low-salt/formamide washing is source-known. RNaseH release leaves a distribution of terminal As; RNA-RNA pairing near U5 can protect residues, but the model does not force every molecule to retain exactly five As. Eluted RNA is organically recovered and5′phosphorylated by T4kinase, then RNeasy-purified. Sequential3′preadenylated-adapter and5′RNA-adapter ligations precede SSIII RT and12cycle PhusionPCR. The adjacent standard RNA-seq shrimp alkaline phosphatase step and CLIP workflow are not imported.

@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7_RC
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from protocol_views import render_annotations
 from protocol_model import role
@@ -67,6 +67,7 @@ def supplies(g,key,label,items):
     return components
 
 SOURCE='Published eLife59303v2 mainMethods335–365/405–407/453–465; primarypublisherXML/PDFidentity2021VOR checked. DOI10.7554/eLife.59303. Appendedreviewhistorynotoperativerecipe.'
+RNA_ARCHIVE = 'ENA SRX9865045 / SRR13452134 in PRJNA692822, library AHARIBO_mESC_2'
 @dataclass(frozen=True)
 class NascentComplex:
     rna_id:str
@@ -86,7 +87,10 @@ class NascentComplex:
 def graph_for_scope(footprints=False,aha_present=True):
     if type(footprints)is not bool or type(aha_present)is not bool:raise ValueError('Explicitsourcepreparation/controlchoice required')
     g=ProtocolGraph('AHARIBO — '+('RPF' if footprints else 'RNAseq'),authority=SOURCE,representation='published_instance')
-    x=g.input('cells','SourceAHARIBOmESC/early-neuronRNAexperiment orselectedRPFcellpreparation; actualsampleunassigned',K.MOLECULAR,primary=True)
+    sample = ('Selected mouse embryonic stem-cell AHARIBO RNA sample'
+              if not footprints and aha_present else
+              'Source ribosome-footprint preparation or AHA-minus analytical comparison')
+    x=g.input('cells',sample,K.MOLECULAR,primary=True)
     x=op(g,'methionine_deplete',x,'Source40minmethionine-depletionmedium',S.GENERIC,reagent='Sourcemethionine-freeculturemedium/leucine aslocallyspecified')
     if aha_present:
         aha=g.input('aha','Source250uML-azidohomoalanine, incorporatedintonascentprotein ratherthanRNA',K.MOLECULAR);medium=g.input('pulse_conditions','Source30minAHA pulse/cultureconditions',K.CONDITION);p=g.product('labeled_cells','NascentproteinAHA-containingcellpopulation plusunlabeledproteins/RNA andcompanions; incorporation/yield/siteoccupancynotpredicted',K.MOLECULAR)
@@ -96,7 +100,8 @@ def graph_for_scope(footprints=False,aha_present=True):
         x=op(g,'rpf_preparation',x,'SourceRPFMethods453CYHpretreatment, rapidiceharvest andRL001-1lysis; relationtocommonsBlocktimingnotunified',reagent='SourceRPFlysisRL001-1/CYH; exactschedulingrelativecommonmetabolicpulseunassembled',product='SourceRPFcelllysate beforeclarifiedinput; exactkitlysischemistryunreviewed, no commonRNAseqwash/DNaseI/proteaseinhibitorrecipeimposed')
         x=clean(g,'rpf_clarify',x,'SourceRPFclarifiedlysaterecovery; exactclarificationparametersunreviewed')
     else:
-        x=op(g,'sblock',x,'Sourceanisomycin-containingproprietarysBlock10min thenice',S.GENERIC,reagent='SourcesBlockRM8; nocovalentRNAmodificationasserted')
+        x=op(g,'sblock',x,'Sourceanisomycin-containingproprietarysBlock10min thenice',S.GENERIC,
+             reagent='Study sBlock stock; historical formulation unassigned')
         x=clean(g,'cell_wash',x,'SourcecoldPBS/sBlockwash; recovercellpreparation')
         salts,detergents,sblock,dnase,ribolock,inhibitors= supplies(g,'lysis','Actual source hypotonic lysis supplies',[
             ('buffer','Source 0.01M NaCl/0.01M MgCl2/0.01M Tris-HCl',K.CONDITION),
@@ -158,7 +163,13 @@ def graph_for_scope(footprints=False,aha_present=True):
     wash_mix=g.product('ethanol_wash_mixture','Actual precipitation/wash material before final recovered pellet',K.MOLECULAR)
     g.react('ethanol_add','Source ethanol wash inventory; physical centrifugation boundary follows',S.GENERIC,((precipitated,R.TEMPLATE),(ethanol,R.STRUCTURAL)),(wash_mix,),changes_molecule=False)
     x=wash_mix
-    pellet = clean(g, 'pellet', x, 'Centrifuge the wash and air-dry the retained RNA pellet')
+    recovered_rna = Scene()
+    recovered_rna.strand('recovered RNA', [
+        Segment('Selected recovered RNA interval', 'N' * 24, placeholder=True,
+                note='Sequence unknown. The drawn width does not specify native RNA length.')
+    ])
+    pellet = clean(g, 'pellet', x, 'Centrifuge the wash and air-dry the retained RNA pellet',
+                   state=recovered_rna)
     recovery_source = 'Published eLife v2 RNA extractions, PMC7932693 JATS 360 and 466'
     water = g.input('pellet_water', '10 µL nuclease-free water', K.CONDITION, source=recovery_source)
     x = g.product('resuspended_rna', 'Recovered RNA resuspended in water', K.MOLECULAR,
@@ -225,8 +236,10 @@ def graph_for_scope(footprints=False,aha_present=True):
             g.mark_terminal(Terminal(result.id, Disposition.QC, 'Optional analytical material.'))
             g.declare_reviewed_scope((key+'_allocate', method.id, key+'_measure'), rna_qc_source)
             x = retained
-        selected=g.product('library_rna_5ng','Actual 5 ng RNA selected from recovered RNA stock',K.MOLECULAR)
-        stock=g.product('rna_stock_remainder','Untransferred recovered RNA stock if any; amount and later fate unassembled',K.MOLECULAR)
+        selected=g.product('library_rna_5ng','Actual 5 ng RNA selected from recovered RNA stock',
+                           K.MOLECULAR,state=x.state)
+        stock=g.product('rna_stock_remainder','Untransferred recovered RNA stock if any; amount and later fate unassembled',
+                        K.MOLECULAR,state=x.state)
         g.react('library_allocate','Source 10 ul RNA recovery then 5 ng library-input allocation; no invented concentration',S.SPLIT,((x,R.TEMPLATE),),(selected,stock))
         g.declare_reviewed_scope(('library_allocate',),
                                  'Published eLife v2 Method lines 359 and 407, extraction and library input')
@@ -247,13 +260,24 @@ def graph_for_scope(footprints=False,aha_present=True):
         g.declare_reviewed_scope((core.id, instrument.id, 'submit_rna_library', submitted.id),
                                  sequencing_source)
         x = submitted
-        acquisition=('Published RNA-seq Methods name HiSeq 2500. The archived GSE167865 samples '
-                     'belong to the separate ribosome-footprinting arm. The RNA-seq sample-level '
-                     'mate layout, cycles, and kit-specific primer contacts remain open.')
+        if aha_present:
+            acquisition=('The matched mouse stem-cell RNA-seq sample AHARIBO_mESC_2 (SRR13452134) '
+                         'reports single-end HiSeq 2500 and approximately 100 deposited bases per spot '
+                         'from aggregate counts. The archive identifies the submitted files as processed '
+                         'BAM and BAI. The original acquisition cycles, index read and exact primer '
+                         'contacts remain open.')
+        else:
+            acquisition = 'The sample-level readout for this AHA-minus comparison remains open.'
     if footprints:
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
             read_uses={'Read 1': 'Trim the source 5′ adapter and one further 5′ base after short-read '
                                 'filtering. Map surviving footprints to the mouse transcriptome.'},
+            limitation=acquisition)
+    elif aha_present:
+        plan = SequencingPlan(
+            acquired_roles=('Read 1',),
+            read_uses={'Read 1': 'Read associated RNA as antisense to the original transcript '
+                                 'in the named SMART-Seq Stranded kit layout.'},
             limitation=acquisition)
     else:
         plan = SequencingPlan(acquisition='unspecified', limitation=acquisition)
@@ -273,18 +297,24 @@ def graph_for_scope(footprints=False,aha_present=True):
             'stranded_library_contacts', 'Occupied SMART-Seq Stranded library contacts',
             'Takara 634443 User Manual 022819 Figure 3 supports the regional kit layout. '
             'The study oligo orders and native occupancy remain unassigned.'))
-        g.add_source_item(SourceItem(
-            'rna_sample_acquisition', 'Associated RNA-seq sample and physical read layout',
-            'The defining RNA Methods name HiSeq 2500. GSE167865 is the footprint '
-            'series and leaves the associated RNA-seq sample and cycles unassigned.'))
+        if aha_present:
+            g.add_source_item(SourceItem(
+                'rna_sample_acquisition', 'Associated RNA-seq sample and physical read layout',
+                RNA_ARCHIVE + '; sample identity, single-end layout and platform only.'))
+            g.cover_source_item(SourceCoverage(
+                'rna_sample_acquisition', 'modelled', 'submit_rna_library',
+                'The RNA archive identifies the matched sample, named library kit and its '
+                'single-end HiSeq 2500 layout. Deposited lengths do not assign acquisition cycles.',
+            ))
     return g
 
-def stranded_indexed_duplex():
+def stranded_indexed_duplex(insert=None):
     """Regional kit-family view of an intact indexed cDNA molecule."""
     i5 = feature('aharibo.i5', 'sample_index', 'unknown')
     i7 = feature('aharibo.i7', 'sample_index', 'unknown')
-    insert = Segment('cDNA insert', 'N' * 24, placeholder=True,
-                     note='Schematic width; insert length varies')
+    if insert is None:
+        insert = Segment('cDNA insert', 'N' * 24, placeholder=True,
+                         note='Schematic width; insert length varies')
     parts = [
         Segment('Canonical P5 flow-cell end', P5, inferred=True),
         Segment('i5 sample index', 'N' * 8, placeholder=True, feature=i5),
@@ -326,10 +356,13 @@ def stranded_library(g, rna):
     rt = g.input('smartscribe', 'SMARTScribe reverse transcriptase', K.CATALYST, source=guide)
     tso = g.input('smart_sctso', 'Template-switching contribution of the SMART scTSO Mix',
                   K.OLIGO, source=guide)
+    source_interval, = rna.state.strands['recovered RNA'].segs
+    copied_interval = Segment('cDNA copied from the recovered RNA interval',
+                              'N' * len(source_interval.top), placeholder=True, inferred=True)
     first_view = Scene()
-    first_view.strand('cDNA', (role('scN6-derived end'), role('first copied RNA interval')),
+    first_view.strand('cDNA', (role('scN6-derived end'), copied_interval),
                       label='Random-primed first-strand product class')
-    first_view.strand('source RNA', (role('source RNA retained in the RT preparation'),),
+    first_view.strand('source RNA', (source_interval,),
                       label='RNA and cDNA pairing register unassigned')
     first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template',
                       K.MOLECULAR, state=first_view)
@@ -338,15 +371,25 @@ def stranded_library(g, rna):
             S.REVERSE_TRANSCRIPTION,
             ((rna,R.TEMPLATE), (n6,R.STRUCTURAL), (tso,R.STRUCTURAL), (rt,R.CATALYST)),
             (first,carried_tso), source=guide)
+    tailed_view = Scene()
+    tailed_view.strand('cDNA', [
+        *first_view.strands['cDNA'].segs,
+        role('nontemplated 3′ bases with length and sequence unassigned'),
+    ], label='INFERRED — selected cDNA with a nontemplated 3′ extension')
+    tailed_view.strand('source RNA', first_view.strands['source RNA'].segs)
+    tailed = g.product('stranded_tailed_cdna', 'First strand with nontemplated 3′ bases',
+                       K.MOLECULAR, state=tailed_view, inferred=True)
+    g.react('stranded_tail', 'Add nontemplated 3′ bases in the same SMARTScribe reaction',
+            S.TAILING, ((first,R.TEMPLATE), (rt,R.CATALYST)), (tailed,), source=guide)
     switched_view = Scene()
-    switched_view.strand('cDNA', (*first_view.strands['cDNA'].segs,
+    switched_view.strand('cDNA', (*tailed_view.strands['cDNA'].segs,
                          role('copied SMART adapter region; exact ends unassigned')),
                          label='Selected template-switched cDNA class')
     switched_view.strand('source RNA', first_view.strands['source RNA'].segs)
     switched = g.product('stranded_switched', 'Template-switched cDNA preparation',
                          K.MOLECULAR, state=switched_view)
     g.react('stranded_switch', 'Copy the SMART handle in the same first-strand reaction',
-            S.TEMPLATE_SWITCHING, ((first,R.TEMPLATE), (carried_tso,R.STRUCTURAL), (rt,R.CATALYST)),
+            S.TEMPLATE_SWITCHING, ((tailed,R.TEMPLATE), (carried_tso,R.STRUCTURAL), (rt,R.CATALYST)),
             (switched,), source=guide,
             reason='Both guide options add scTSO Mix and SMARTScribe together before RT. '
                    'The study does not select a fragmentation option or exact ordered TSO.')
@@ -369,7 +412,7 @@ def stranded_library(g, rna):
     pcr1_5 = g.input('stranded_pcr1_forward', '5′ PCR Primer HT, member unassigned', K.OLIGO, source=guide)
     pcr1_3 = g.input('stranded_pcr1_reverse', '3′ PCR Primer HT, member unassigned', K.OLIGO, source=guide)
     indexed = amplify('stranded_pcr1', switched, 'PCR1 adds the sequencing adapters and indexes',
-                       (pcr1_5, pcr1_3), stranded_indexed_duplex(), 'stranded_indexed')
+                       (pcr1_5, pcr1_3), stranded_indexed_duplex(copied_interval), 'stranded_indexed')
     g.annotate(DetailView(
         'stranded_pcr1', 'INFERRED — regional PCR1 contacts',
         'Figure 2 places the 5′ PCR Primer at the SMART adapter region and the 3′ PCR Primer '
@@ -442,7 +485,7 @@ def stranded_library(g, rna):
     recovered = clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
                       state=indexed.state)
     g.declare_reviewed_scope((
-        'smart_scn6', 'smart_sctso', 'smartscribe', 'stranded_rt', 'stranded_switch',
+        'smart_scn6', 'smart_sctso', 'smartscribe', 'stranded_rt', 'stranded_tail', 'stranded_switch',
         'stranded_seqamp', 'stranded_pcr1_forward', 'stranded_pcr1_reverse', 'stranded_pcr1',
         'stranded_scr_probes', 'stranded_sczapr', 'stranded_zapr_buffer', 'stranded_pcr2',
         'stranded_final_cleanup_condition', 'stranded_final_cleanup',
@@ -462,12 +505,25 @@ def render_page():
     footprints = graph_for_scope(footprints=True)
     rna_endpoint = 'rna_library_submitted'
     footprint_endpoint = 'footprint_submission'
+    workflow = Workflow(MolecularState('Recovered associated RNA',
+                                       tuple(rna.materials['library_rna_5ng'].state.rows())),
+                        track_graph=False)
+    for material, title in (
+        ('stranded_first_copy', 'Random-prime and copy the recovered RNA'),
+        ('stranded_tailed_cdna', 'INFERRED — add nontemplated 3′ bases'),
+        ('stranded_switched', 'INFERRED — copy the SMART template-switching handle'),
+        ('stranded_indexed', 'Add flow-cell adapters and sample indexes by PCR'),
+        ('stranded_depleted', 'Deplete susceptible ribosomal cDNA'),
+        (rna_endpoint, 'Amplify and recover the associated RNA sequencing library'),
+    ):
+        workflow.react(title, rna.materials[material].state.rows())
     return '\n'.join((
         head('AHARIBO'), '<main class="wrap"><h1>AHARIBO</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         table(('Library', 'Reported use'), (
-            ('Associated RNA library', 'Sequence the RNA recovered with nascent-peptide-associated ribosomes.'),
+            ('Associated RNA library, single-end Read 1',
+             rna.sequencing[rna_endpoint].read_uses['Read 1']),
             ('Footprint library, Read 1 at 50 bases', footprints.sequencing[footprint_endpoint].read_uses['Read 1']),
         )),
         sequencing_limitation(rna.sequencing[rna_endpoint], 'associated RNA'),
@@ -478,7 +534,7 @@ def render_page():
              'in Takara manual 022819 Figure 3. Exact ordered oligos, study indexes and primer '
              'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(rna, rna_endpoint, stop_steps={'library_allocate'})),
+        workflow_panel(workflow),
         '<details><summary>Full associated RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(rna, rna_endpoint)), '</details>',
         '<details><summary>Associated RNA library sizing and quantification</summary>',
@@ -489,7 +545,8 @@ def render_page():
         '<details><summary>SMART-Seq Stranded reference</summary>',
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '
              'For paired acquisition, Read 2 is sense and begins with three adapter-derived '
-             'nucleotides. The study reports HiSeq 2500 without its complete acquisition schedule.'),
+             'nucleotides. This manufacturer comparison represents a paired acquisition '
+             'option, while the selected RNA-seq deposit is single-end.'),
         render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '<details><summary>Separate ribosome-footprint preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(footprints, footprint_endpoint)),
@@ -521,5 +578,12 @@ def selftest():
     c('RNA stock remainder is unresolved not library input',g.terminals['rna_stock_remainder'].disposition,Disposition.UNRESOLVED)
     c('Ethanol wash follows actual precipitation centrifugation',g.steps['ethanol_add'].inputs[0].material,'precipitation_spin_kept')
     c('Retained analytical-QC remainder is a DNA library',g.materials['library_qc_retained'].kind,K.LIBRARY)
+    c('Matched RNA-seq sample has one application read',
+      g.sequencing['rna_library_submitted'].acquired_roles, ('Read 1',))
+    c('Template switching uses the nontemplated 3′ intermediate',
+      g.steps['stranded_switch'].inputs[0].material, 'stranded_tailed_cdna')
+    c('Selected RNA kit molecule preserves the copied insert through PCR1',
+      g.materials['stranded_first_copy'].state.strands['cDNA'].segs[1],
+      g.materials['stranded_indexed'].state.strands['top'].segs[3])
     c.report()
 if __name__=='__main__':selftest()
