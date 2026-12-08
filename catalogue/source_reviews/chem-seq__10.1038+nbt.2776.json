@@ -29,7 +29,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2776/MediaObjects/41587_2014_BFnbt2776_MOESM5_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI5actualPDFp3 bio-JQ1(S/R) andbio-AT7519 synthesis/chemicalmarks; selectedpreparedbio-JQ1capturehandleclass only. Compoundfactory/othercomparativeSIresults notmerged.",
+      "inspection_scope": "Published Supplementary Methods p. 3 identifies the prepared bio-JQ1(S) probe; later supplementary figure and table material has no additional library preparation method for the selected route.",
       "pass_1": null,
       "pass_2": null
     },
@@ -61,13 +61,18 @@
     {
       "id": "marson2008_supplement",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867408009380-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The associated XML names NIHMS65551-supplement-01.pdf. PMC returned a preparation gate, and the file was unavailable in the PMC Cloud object set.",
-      "inspection_scope": "Identity and cited scope only. The original methods supplement remains open.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "ChIP-Seq Sample Preparation and Analysis, printed pp. 7–8. The publisher attachment contains the cited ChIP-seq procedure; the alternate PMC manuscript attachment remains gated.",
+      "pass_1": {
+        "reviewer": "checkpoint-13840-root",
+        "date": "2026-12-08",
+        "locations": "Supplemental Data, p. 7 Sample Preparation, Polony generation and Sequencing; p. 8 analysis handoff.",
+        "finding": "End repair, single dA addition, Illumina adaptor mix, 18 cycles of linker-mediated PCR and a 150–300 bp agarose band. Chem-seq GEO agrees on PCR cycles and selection for the matched sample. Marson Genome Analyzer acquisition is a separate run. ChIP preparation and not small-RNA oligos are in scope."
+      },
+      "pass_2": null,
+      "source_version": "Publisher Supplemental Data, Cell 134, Marson et al. 2008 (S0092-8674(08)00938-0)"
     },
     {
       "id": "solexa_genomic_oligos",
@@ -178,16 +183,29 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "checkpoint-13840",
+      "reviewer": "checkpoint-13840-root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Matched in vivo JQ1 library and source delegation. Original Marson supplement, historical Illumina table and attempted published Chem-seq Methods access; primary record and supplement scope cross-referenced from prior checks.",
+      "locations": "Marson publisher Supplemental Data pp. 7–8; Illumina Legacy Genomic DNA orders; Chem-seq publisher DOI/PDF and existing matched GEO sample metadata.",
+      "findings": "The original Marson supplemental method corroborates end repair, dA tailing and the directional Solexa ligation. Its 18 PCR cycles and 150–300 bp selection match the deposited Chem-seq sample. Check both dA/dT contacts on the reconstructed duplex and keep the studied stocks inferred. The retained library route follows sequencing and has seven visible reaction labels.",
+      "deferred": [
+        "The publisher PDF route returned HTML. The final Chem-seq Methods and exact study adapter stocks, loaded primer and index acquisition remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Re-ran bundle scraper after acquisition. Verified the four inferred library-building orders and the sequencing primer in the original vendor table. Oligos listed under Marson small-RNA preparation were outside the inherited ChIP-seq procedure.",
+      "verification": "21 native checks, both route publication and explicit end-pair checks, scoped source guard, read-content identity, visible sequence and pairing passed."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Reviewed Lee for DNA purification, Marson main for the Solexa method, and the original Illumina legacy oligo table. The Marson supplement and final Chem-seq Methods remain unavailable. Raw-read sampling is deferred.",
+    "notes": "Reviewed the Lee workup, the Marson ChIP-seq original and publisher supplement, and the historical Illumina oligo table. The final Chem-seq Methods remain uninspected, so read sampling stays deferred.",
     "deferred_targets": [
       "Full published Chem-seq Methods",
-      "Marson NIHMS65551-supplement-01.pdf, detailed ChIP-seq methods",
       "Associated Chem-seq manuscript supplement scope beyond the previously reviewed ligand evidence"
     ]
   },
@@ -196,10 +214,6 @@
     {
       "url": "https://www.nature.com/articles/nbt.2776.pdf",
       "why": "ActualdeclaredpublishedmainPDFreturnedHTMLnotPDF; fullfinal/associatedAMpreparationequivalenceunverified."
-    },
-    {
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf",
-      "why": "Marson refers to its Supplemental Text for detailed materials and methods. PMC gated the attachment and the Cloud object was unavailable."
     }
   ],
   "conclusion": "Source-qualified public schematic with both adapter strands, both PCR primers and Read 1 placement under the stated legacy Solexa inference. The precise historical stocks, source version comparison and raw-read check remain open.",

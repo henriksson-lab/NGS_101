@@ -2,8 +2,8 @@
 
 Anders et al., *Nature Biotechnology* 32, 92–96 (2014). The capture
 workflow follows the associated author manuscript, which has a different
-title from the final article. Published Supplementary Figure 5, p. 3,
-identifies the prepared bio-JQ1(S) probe. The final published Methods
+title from the final article. The published Supplementary Methods on
+p. 3 identify the prepared bio-JQ1(S) probe. The final published Methods
 remain unavailable for comparison. [Article](https://doi.org/10.1038/nbt.2776) ·
 [Author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/)
 
@@ -39,14 +39,19 @@ The workflow uses that order after the Chem-seq digestions.
 🟢 The manuscript cites Marson et al. for sequencing. Its published
 Experimental Procedures, p. 530, identify the modified Solexa Genomic
 DNA preparation and linker-mediated PCR with Illumina oligos.
-The authors' contemporaneous patent, paragraph 166, also describes
-blunt end repair, addition of a single dA, and directional ligation
-using the Illumina Adaptor Oligo Mix.
+Their published Supplemental Data, p. 7, describe end repair,
+addition of a single dA, directional ligation using the Illumina
+Adaptor Oligo Mix, 18 cycles of linker-mediated PCR and a 150–300 bp
+band. The Chem-seq sample record independently agrees on the cycle
+count and selection window. The 26 cycles on the Genome Analyzer
+describe the Marson run.
 [Marson et al.](https://bartellab.wi.mit.edu/publication_reprints/Marson_Cell08.pdf) ·
-[Patent](https://patents.google.com/patent/WO2010017518A2/en)
+[Supplemental Data, p. 7](https://ars.els-cdn.com/content/image/1-s2.0-S0092867408009380-mmc1.pdf#page=7)
 
 🟡 Illumina's legacy Genomic DNA orders supply the following inferred
 stock assignments. The adapter has a 12-base stem and a 3′ dT overhang.
+In the representative ligation, separate copies of that adapter pair to
+the opposed 3′ dA ends on the captured DNA.
 After ligation, primer 2.1 pairs across the adapter and the neighboring
 genomic dA. Primer 1.1 uses its 3′ end to bind the copied Read 1 arm
 and adds P5 through its 5′ extension. The modeled sequencing primer
@@ -72,9 +77,8 @@ unassigned. [GSM1078906](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1
 [SRR675382](https://www.ncbi.nlm.nih.gov/sra/SRR675382)
 
 The corresponding 30-minute sample has the same reported read layout.
-Raw read files are listed for both runs. The cited Marson supplement
-was gated at the original PMC download and unavailable in PMC Cloud.
-That open procedural source and the unread final Chem-seq Methods
-leave raw-read sampling deferred.
+Raw read files are listed for both runs. The publisher archive supplied
+the Marson supplement. The final Chem-seq Methods remain uninspected,
+so raw-read sampling remains deferred.
 [GSM1078907](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1078907) ·
-[Marson supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf)
+[Published Chem-seq article](https://doi.org/10.1038/nbt.2776)

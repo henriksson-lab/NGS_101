@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -81,7 +81,7 @@ def _linear_cdna() -> Construct:
     """BamHI-relinearized ES-1 cDNA strand, written 5′→3′."""
     return Construct([
         Segment("RT-primer 3′ part after BamHI", RT_ARM3),
-        role("antisense chimera cDNA; variable RT extent"),
+        *chimera_cdna_parts(),
         _umi("part 1", 2),
         Segment("sample barcode", ES1_INDEX, "cbc", feature=_INDEX),
         _umi("part 2", 3),
@@ -111,10 +111,6 @@ def _final() -> tuple[Construct, tuple]:
     return lib, primers
 
 
-LINEAR_CDNA = _linear_cdna()
-FINAL_LIBRARY, SEQ_PRIMERS = _final()
-
-
 def rt_primer_parts():
     return (_umi("part 1", 2), Segment("sample barcode", ES1_INDEX, "cbc", feature=_INDEX), _umi("part 2", 3), Segment("RT-primer body including BamHI", mc.RT_BODY))
 
@@ -136,6 +132,20 @@ def linker_parts():
 
 def chimera_parts():
     return (role("RNA1 fragment; upstream terminal occupancy unassigned"), *linker_parts(), role("RNA2 fragment"))
+
+
+def chimera_cdna_parts():
+    """Track a representative first strand that copies both sides of the linker."""
+    names = ("RNA2-derived cDNA", "copy of linker right arm", "copy of internal biotin-dT",
+             "copy of linker left arm", "RNA1-derived cDNA")
+    return tuple(
+        replace(part, name=name, inferred=True)
+        for part, name in zip(complement_segments(chimera_parts()), names, strict=True)
+    )
+
+
+LINEAR_CDNA = _linear_cdna()
+FINAL_LIBRARY, SEQ_PRIMERS = _final()
 
 
 def rt_adapter_parts():
@@ -172,18 +182,21 @@ def hybrid_state(adapted):
     footprint = len(mc.RT_ADAPTER)
     upstream = Segment("RT-primer unpaired 5′ body", primer_body.top[:-footprint])
     binding = Segment(site_name, primer_body.top[-footprint:])
-    extension = role("Antisense cDNA extension; product length and pairing unassigned")
-    scene.anneal("cDNA", (*barcode, upstream, binding, extension), to="RNA",
+    extension = chimera_cdna_parts()
+    scene.anneal("cDNA", (*barcode, upstream, binding, *extension), to="RNA",
                  pair=(site_name, "RT adapter core"), mod5="P",
-                 unpaired=tuple(part.name for part in (*barcode, upstream, extension)),
-                 label="First-strand cDNA")
-    scene.note("cDNA", "The 19-base primer contact is checked. The linked RNA extends "
-                       "beyond the locally checked region.")
+                 unpaired=tuple(part.name for part in (*barcode, upstream)) +
+                 tuple(part.name for part in extension if part.is_role_token()),
+                 label="INFERRED — linker-spanning first-strand cDNA")
+    scene.note("cDNA", "The adapter contact uses the printed 19-base tract. The selected "
+                       "copy pairs across the printed linker. RNA fragment lengths, native RT "
+                       "endpoints and occupancy remain unassigned.")
     return scene
 
 
 def cdna_construct():
-    return Construct((*rt_primer_parts(), role("antisense chimera cDNA; variable RT extent")), name="actual ES-1 first-strand cDNA")
+    return Construct((*rt_primer_parts(), *chimera_cdna_parts()),
+                     name="representative linker-spanning ES-1 first-strand cDNA")
 
 
 def protocol_graph():
@@ -427,12 +440,12 @@ def protocol_graph():
     dsn_prep = g.input("dsn_preparation", "ES-1: reanneal the eluate for DSN without pre-DSN gel selection",
                        MaterialKind.CONDITION)
     dsn = g.input("dsn", "Duplex-specific nuclease", MaterialKind.CATALYST)
+    digest_state = Scene()
+    digest_state.strand("remaining DNA", [role("Remaining cDNA species with unresolved ends")])
+    digest_state.strand("hydrolysis products", [role("Co-present DNA hydrolysis products")])
     digested = g.product(
         "dsn_digest_mixture", "Digest mixture with remaining DNA and hydrolysis products",
-        MaterialKind.MOLECULAR, state=molecule("Post-DSN digest", (
-            role("Remaining cDNA species with unresolved ends"),
-            role("Co-present DNA hydrolysis products"),
-        )),
+        MaterialKind.MOLECULAR, state=digest_state,
     )
     g.react("dsn_deplete", "ES-1: reanneal and digest rapidly forming duplexes",
             StepKind.DIGESTION, ((pre_dsn, InputRole.TEMPLATE), (dsn_prep, InputRole.CONDITION),

@@ -7746,3 +7746,25 @@ heading.
 
 The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13820.tsv)
 records nine public pages reviewed and revised in this round.
+
+### Checkpoint 13840 inspect the retained sequence before approving the layout
+
+Continue the ranked queue alongside the previously reported Chem-seq,
+MARIO and scMethyl-HiC pages. Check inferred base tracts where a
+readout depends on them. A panel can pass pairing lint with a known
+paired region still represented as an unpaired placeholder. Compare
+the graph contact and copy with the source-owned strand. Keep any
+unknown insert lengths, template occupancy or stock identity scoped
+to the relevant diagram.
+
+For the Chem-seq reference, check the candidate adapter's contact at
+both ends of the retained fragment. The default route begins with
+purified captured DNA and ends at the selected library band. Keep
+the alternate capture preparation and the full source conditions
+available in their own disclosures or research notes. The recovered
+Marson supplement gives the historical library preparation directly.
+Carry the unresolved published Chem-seq Methods into the next source
+pass before attempting read analysis.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13840.tsv)
+records the ten inspected pages and their remaining source limits.

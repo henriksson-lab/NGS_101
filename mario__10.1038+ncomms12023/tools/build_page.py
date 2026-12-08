@@ -26,21 +26,33 @@ def render() -> str:
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         '<p>The ES-1 library captures RNA pairs joined by a biotinylated linker. '
-        'Paired-end reads report the two RNA-derived ends. Native post-DSN strand pairing '
-        'remains unassigned.</p>',
-        AnnotationSlot.INTRO,
+        'Read 1 starts with the reverse complement of the printed inline sample and '
+        'duplicate-removal barcode. The two mates report opposite chimera-derived ends.</p>',
         '<h2>Sequencing readout</h2>',
         panel(duplex_rows(library, label="ES-1 library", unpaired=unpaired), caption=chem.FINAL_CAPTION),
         sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
         sequencing_limitation(plan),
         AnnotationSlot.SEQUENCING,
+        AnnotationSlot.INTRO,
+        '<h2>From the RNA–linker junction to the selected ES-1 library</h2>',
+        '<p>The linked RNA is copied from its 3′ adapter and captured by the '
+        'internal biotin. Released cDNA is circularized and reopened for the first '
+        'PCR. Duplex-specific digestion removes rapidly reannealing templates. '
+        'The recovered survivors feed the final PCR and size selection. Their native '
+        'strand pairing remains unassigned.</p>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("chimera", "p5_rna"),
+            ("captured", "ligation_rna"),
+            ("linear", "captured"),
+            ("dsn_digest_mixture", "dsn_preamp_eluate"),
+            ("selected_library", "production_pcr_template"),
+        )),
         '<details><summary>Read 1 primer placement</summary>',
         sp.section(library, plan.primers, required_roles=plan.acquired_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                    unplaced_reads=plan.unplaced_reads, show_read_content=False),
         '</details>',
-        '<h2>Library preparation</h2>', AnnotationSlot.BEFORE_WORKFLOW,
-        protocol_graph_panels(graph, collapse_precursors=True),
         '<details><summary>DP5 and DP3 primer contacts</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',

@@ -103,9 +103,24 @@ def oligos():return [
 
 FINAL_LIBRARIES=(("ATAC library",ATAC_LIBRARY,ATAC_PRIMERS,"SourceRevA structure and localN70X index; complete native precursor geometry bounded.","Published SupplementaryMethods149/8/24/149."),("RNA library",GEX_LIBRARY,GEX_PRIMERS,"SourceRevA GEX structure; published acquisition statements conflict.","RNA run acquisition remains unassigned; both published alternatives shown below."),("Enriched mtDNA library",MT_LIBRARY,ATAC_PRIMERS,"Same indexedATAC architecture enriched by capture; first-copy substrate is bead-bound DNA.","Published SupplementaryMethods149/8/24/149."))
 SHOW_READ_CONTENT=False
-READ_SPECS={name:tuple(sp.read_spec(read,cycles,"genomic/mtDNA insert" if read in ("Read 1","Read 2") else "N70X sample index" if read=="Index 1 (i7)" else "source8ntspacer and16ntcellbarcode", "include" if read in ("Read 1","Read 2") else "demultiplex" if read=="Index 1 (i7)" else "extract") for read,cycles in ATAC_READ_LENGTHS.items()) for name in ("ATAC library","Enriched mtDNA library")}
-READ_SPECS["RNA library"]=tuple(sp.read_spec(read,"unassigned",content+"; conflicting published run descriptions", "undetermined") for read,content in (("Read 1","source16ntbarcode/12ntUMI"),("Index 1 (i7)","physical10ntsampleindex"),("Index 2 (i5)","physical10ntsampleindex"),("Read 2","transcript cDNA")))
-READ_SPECS_NOTE="ATAC/mtDNA positive source acquisition retained; RNA conflicting run alternatives do not establish a selected mask. Physical index widths are separate from acquired cycles."
+READ_SPECS = {
+    name: (
+        sp.read_spec("Read 1", ATAC_READ_LENGTHS["Read 1"], f"One end of the {insert}", "include"),
+        sp.read_spec("Index 1 (i7)", ATAC_READ_LENGTHS["Index 1 (i7)"], "N70X sample index", "demultiplex"),
+        sp.read_spec("Index 2 (i5)", ATAC_READ_LENGTHS["Index 2 (i5)"],
+                     "8-base spacer followed by the 16-base cell barcode", "extract"),
+        sp.read_spec("Read 2", ATAC_READ_LENGTHS["Read 2"], f"Opposite end of the {insert}", "include"),
+    )
+    for name, insert in (("ATAC library", "accessible genomic DNA fragment"),
+                         ("Enriched mtDNA library", "mitochondrial DNA fragment"))
+}
+READ_SPECS["RNA library"] = (
+    sp.read_spec("Read 1", "unassigned", "16-base cell barcode and 12-base UMI", "undetermined"),
+    sp.read_spec("Index 1 (i7)", "unassigned", "10-base sample-index region", "undetermined"),
+    sp.read_spec("Index 2 (i5)", "unassigned", "10-base sample-index region", "undetermined"),
+    sp.read_spec("Read 2", "unassigned", "Transcript-derived cDNA", "undetermined"),
+)
+
 
 def cell_state(label,*,tagged=False,copied=False,amplified=False):
     sc=Scene()

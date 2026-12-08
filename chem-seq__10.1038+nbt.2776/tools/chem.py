@@ -11,10 +11,11 @@ from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 AUTHORITY = ("Anders et al. 2014, associated manuscript PMC4189815, Methods for the selected "
-             "bio-JQ1 routes, and published Supplementary Figure 5 for the affinity probe. "
+             "bio-JQ1 routes, and published Supplementary Methods p. 3 for the affinity probe. "
              "The full published Methods remain to be checked.")
-LIBRARY_SOURCE = ("Marson et al. 2008 Experimental Procedures, ChIP-seq; "
+LIBRARY_SOURCE = ("Marson et al. 2008 Supplemental Data p. 7, ChIP-seq Sample Preparation; "
                   "Illumina Adapter Sequences 1000000002694, Legacy Genomic DNA")
+MARSON_SUPPLEMENT = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867408009380-mmc1.pdf"
 OLIGO_URL = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm"
 SOLEXA_PCR2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 SOLEXA_PHOSPHORYLATED = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
@@ -74,9 +75,9 @@ class Trace:
     def __init__(self,g,x):self.g=g;self.x=x
     def inp(self,key,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.inp(key,label,K.CATALYST,R.CATALYST)
-    def op(self,key,label,ports=(),kind=S.MAGIC,product=None,chemical_state=None):
+    def op(self,key,label,ports=(),*,kind,product=None,chemical_state=None):
         y=self.g.product(key+'_product',product or 'Preparation carried into the next step',K.MOLECULAR,**({'chemical_state':chemical_state}if chemical_state else{}))
-        kw={'reason':'The source identifies the operation.'}if kind==S.MAGIC else({'changes_molecule':False}if kind==S.GENERIC else{})
+        kw={'changes_molecule':False}if kind==S.GENERIC else{}
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y
     def cleanup(self,key,label,ports=()):
         y=self.g.product(key+'_kept','Retained fraction',K.MOLECULAR);w=self.g.product(key+'_excluded','Removed fraction',K.WASTE)
@@ -91,7 +92,7 @@ REVIEWED_COMMON = ('cells', 'bio_jq1', 'quench', 'tris_quench', 'quench_conditio
 REVIEWED_IN_VIVO = ('drug_fix', 'fa', 'drug_fix_conditions')
 REVIEWED_IN_VITRO = ('fix', 'fa', 'fix_conditions', 'bead_loading_wash', 'loading_wash_bsa', 'loading_wash_conditions')
 def reviewed_inventory(g, route):
-    g.declare_reviewed_scope(REVIEWED_COMMON, 'Anders et al. associated manuscript Methods, JQ1 capture and recovery. Published Supplementary Figure 5 identifies the probe. Marson et al. identifies the Solexa library family.')
+    g.declare_reviewed_scope(REVIEWED_COMMON, 'Anders et al. associated manuscript Methods, JQ1 capture and recovery. Published Supplementary Methods p. 3 identifies the probe. Marson et al. identifies the Solexa library family.')
     g.declare_reviewed_scope(REVIEWED_IN_VIVO if route=='in_vivo' else REVIEWED_IN_VITRO, 'Anders et al. associated manuscript Methods, in vivo and in vitro Chem-seq.')
     g.cover_source_item(SourceCoverage('source_version','modelled','library'))
     g.cover_source_item(SourceCoverage('molecular_relations','modelled','capture'))
@@ -103,7 +104,7 @@ def preparation_graph(route='in_vivo'):
     if route not in ('in_vivo','in_vitro'):raise ValueError('Select a sourceJQ1route, notAT7519/psoralenrecipeinheritance')
     g=ProtocolGraph('Chem-seq, MM1.S bio-JQ1, '+route,authority=AUTHORITY,representation='published_instance')
     cells=g.input('cells','Exponentially growing MM1.S cells, 200 million per in vivo sample',K.BIOLOGICAL,primary=True);b=Trace(g,cells)
-    g.add_source_item(SourceItem('source_version','The final paper is titled Genome-wide localization of small molecules. The author manuscript is titled Genome-wide determination of drug localization.','The preparation follows the author manuscript. Published Supplementary Figure 5 identifies the probe. The final Methods remain open.'))
+    g.add_source_item(SourceItem('source_version','The final paper is titled Genome-wide localization of small molecules. The author manuscript is titled Genome-wide determination of drug localization.','The preparation follows the author manuscript. Published Supplementary Methods p. 3 identifies the probe. The final Methods remain open.'))
     g.add_source_item(SourceItem('molecular_relations','Biotin is covalently linked to JQ1. The probe binds BET proteins, formaldehyde fixes the associated chromatin, and streptavidin captures the biotin.','Probe occupancy and the exact crosslinks remain unassigned.'))
     g.add_source_item(SourceItem('finishing_scope','Manuscript Methods references 34 for DNA purification and 33 for sequencing.','Reference 33 describes modified Solexa genomic DNA preparation and linker-mediated PCR. The modeled adapter, PCR and Read 1 geometry use the legacy Illumina orders as an inference.'))
     probe=g.input('bio_jq1','Prepared biotinylated JQ1(S)',K.MOLECULAR,chemical_state=PROBE.copy())
@@ -128,7 +129,7 @@ def preparation_graph(route='in_vivo'):
         g.react('bead_loading_wash','Wash the loaded beads four times in PBS with 0.5% BSA',S.CLEANUP,((loaded,R.TEMPLATE),b.inp('loading_wash_bsa','BSA in the wash buffer',K.MOLECULAR,R.STRUCTURAL),b.inp('loading_wash_conditions','PBS wash buffer')),(prepared,unbound));g.discard(unbound,'Remove free probe with the washes.')
     else:g.react('prepare_beads','Block streptavidin beads in PBS with 0.5% BSA',S.BINDING,prep_ports,(prepared,),changes_molecule=False)
     bound=g.product('captured_chromatin','Bead-bound ligand and associated chromatin',K.MOLECULAR,chemical_state={'biotin_streptavidin':'Affinitycaptureclass','probe_target':'NoncovalentBETbindingclass','protein_DNA':'Sourcefixedchromatinclasses','exact_occupancy':'unassembled'});unbound=g.product('unbound_chromatin','Unbound sonicate',K.WASTE)
-    g.react('capture','Capture ligand-associated chromatin on the beads for 16–20 h at 4°C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(prepared,R.SELECTION)),(bound,unbound));g.discard(unbound,'Remove the unbound fraction.');b.x=bound
+    g.react('capture','Streptavidin retains bio-JQ1 and its associated chromatin',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(prepared,R.SELECTION)),(bound,unbound));g.discard(unbound,'Remove the unbound fraction.');b.x=bound
     wash_source = 'Associated PMC4189815 Methods, in vivo and in vitro JQ1 bead recovery'
     capture_washes = (
         ('capture_sonication_wash_1', 'First sonication-buffer wash', 'Sonication buffer'),
@@ -175,12 +176,12 @@ def preparation_graph(route='in_vivo'):
                               'dna_pellet_wash', 'dna_pellet_wash_conditions',
                               'dna_resuspension_buffer', 'dna_resuspension'), purification_source)
     b.allocation('sequencing_allocation','Take purified DNA into library preparation')
-    end_reference = "Marson et al. 2008 Experimental Procedures and WO2010017518A2 §166"
+    end_reference = "Marson et al. 2008 Supplemental Data p. 7, Sample Preparation"
     insert = Construct([Segment("Selected captured genomic fragment", "XXXX", placeholder=True)])
     repaired = g.product("repaired_precursor", "Representative blunt repaired fragment",
                          K.MOLECULAR, state=Scene.duplex(tuple(insert)), inferred=True)
     repair_enzymes = g.input("library_end_enzymes", "Solexa end-repair enzyme contribution", K.CATALYST)
-    g.react("library_end_repair", "INFERRED — polish the selected captured DNA ends",
+    g.react("library_end_repair", "INFERRED — the captured DNA ends become blunt",
             S.END_REPAIR, ((b.x, R.TEMPLATE), (repair_enzymes, R.CATALYST)),
             (repaired,), source=end_reference)
     tail_polymerase = g.input("library_tail_polymerase", "Polymerase role for terminal dA addition",
@@ -189,7 +190,7 @@ def preparation_graph(route='in_vivo'):
     tailed = g.product("tailed_precursor", "Representative genomic DNA with opposed 3′ dA overhangs",
                        K.MOLECULAR, inferred=True, state=dA_tailed_scene(EndPreparedDuplex(
                            insert, five_prime_phosphates=(None, None), overhang_inferred=True)))
-    g.react("library_a_tail", "INFERRED — add the dA ends described for directional ligation",
+    g.react("library_a_tail", "INFERRED — each strand gains a terminal 3′ dA",
             S.TAILING, ((repaired, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)),
             (tailed,), source=end_reference)
     adaptor_stock = legacy_adapter()
@@ -199,11 +200,13 @@ def preparation_graph(route='in_vivo'):
     template = g.product("ligated_precursor", "Linker-ligated genomic DNA",
                          K.MOLECULAR, state=ligated_reference(tailed.state, adaptor_stock),
                          inferred=True)
-    g.react("ngs_finishing", "INFERRED — ligate the forked Solexa adapters", S.LIGATION,
+    g.react("ngs_finishing", "INFERRED — forked Solexa adapters join both DNA ends", S.LIGATION,
             ((tailed, R.TEMPLATE), (finishing, R.STRUCTURAL), (ligase, R.CATALYST)),
             (template,), source=end_reference, geometry=AdapterLigationGeometry.known(
-                "cohesive", finishing.state, tailed.state,
-                statement="The inferred adapter's 3′ dT pairs with the genomic 3′ dA."))
+                "cohesive", tailed.state, finishing.state,
+                statement="A separate copy of the inferred adapter supplies a 3′ dT at each genomic 3′ dA end.",
+                contact_pairs=tuple((finishing.state.overhangs[0], end)
+                                    for end in tailed.state.overhangs)))
     g.declare_reviewed_scope(("library_end_enzymes", "library_end_repair", "library_tail_polymerase",
                               "library_datp", "library_a_tail", "library_ligase"), end_reference)
     forward_oligo = inferred_oligo("Genomic PCR primer 1.1", TRUSEQ_P5_FULL, "p5")
@@ -225,8 +228,7 @@ def preparation_graph(route='in_vivo'):
                          K.LIBRARY, state=Scene.duplex(amplicon.segments), inferred=True)
     sample = "GEO GSM1078906, InVivo_Chemseq_JQ1S_20mins, extraction protocol"
     matched = route == 'in_vivo'
-    amplification = "amplify with 18 cycles of linker-mediated PCR" if matched else "amplify the ligated DNA"
-    g.react("library_pcr", f"INFERRED — {amplification}", S.PCR,
+    g.react("library_pcr", "INFERRED — PCR amplifies the adapter-bearing library", S.PCR,
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,), source=sample if matched else LIBRARY_SOURCE,
             geometry=StrandPCRGeometry(
@@ -237,15 +239,15 @@ def preparation_graph(route='in_vivo'):
     g.annotate(DetailView(
         "library_pcr", "INFERRED — primer 1.1 binds the daughter strand",
         forward_copy.statement + " " + LIBRARY_SOURCE, state=forward_copy.rows()))
-    selection_source = sample if matched else "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
+    selection_source = sample if matched else end_reference
     window = "150–300 bp agarose band" if matched else "size-selected agarose band"
     gel = g.input("library_size_gel", f"Select DNA in the {window}", K.SELECTION,
                   source=selection_source)
     selected_band = g.product("selected_library_band", "Agarose band containing the selected DNA",
                               K.MOLECULAR, state=amplified.state, inferred=True)
     excluded = g.product("library_size_excluded", "Fractions outside the selected gel band", K.WASTE)
-    g.react("library_size_selection", f"Isolate amplified DNA in the {window}" if matched else
-            f"INFERRED — isolate amplified DNA in the {window}",
+    g.react("library_size_selection", f"The {window} is retained" if matched else
+            f"INFERRED — the {window} is retained",
             S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (selected_band, excluded),
             changes_molecule=False, source=selection_source)
     g.discard(excluded, "Only the selected band proceeds to purification.")
@@ -319,33 +321,48 @@ def selftest():
 PAGE_FILE = 'chem_seq.html'
 def render_page():
     from page import head, info
-    from protocol_views import PrimerBindingSection, WorkflowSection, assemble_page
+    from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from protocol_views import PrimerBindingSection, assemble_page
 
     graph = protocol_graph().require_publishable()
     adapter = graph.materials["ngs_finishing_inventory"].state
     forward = graph.materials["library_forward"].state
     reverse = graph.materials["library_reverse"].state
     read1 = inferred_oligo("Genomic DNA sequencing primer", TRUSEQ_READ1, "r1")
+    plan = graph.sequencing["loaded_library"]
     return assemble_page(graph, [
         head("Chem-seq — bio-JQ1 chromatin capture"),
         '<div class="wrap" data-protocol-complete="true"><h1>Chem-seq</h1>',
-        "<p>Capture chromatin associated with biotinylated JQ1 in MM1.S cells. "
-        "Recover the DNA and prepare it for single-end sequencing.</p>",
-        info('The capture workflow follows the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/">'
-             'Anders et al. author manuscript</a>. <inf>Inferred</inf> library geometry follows '
-             'the cited Solexa preparation and the legacy Illumina orders below. The exact study '
-             'stocks and final published Methods remain open.'),
         AnnotationSlot.INTRO,
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(
-            [sp.read_spec("Read 1", "40 bases on average in the deposit", "Captured chromatin DNA", "include")],
-            'The matched sample was sequenced single-end on HiSeq 2000. '
-            'The inferred Solexa primer enters the genomic insert. The exact loaded primer and '
-            'index acquisition remain unassigned.'),
-        WorkflowSection("Capture, DNA recovery and library preparation"),
+            [sp.read_spec("Read 1", "40 bases on average in the deposit", "Genomic DNA recovered "
+                          "with bio-JQ1-associated chromatin", "include")],
+            'The matched in vivo MM1.S sample was sequenced single-end on HiSeq 2000.'),
+        sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the captured genomic DNA"),
+        info('The adapter and primer assignments follow the historical Solexa reference. '
+             'The exact study oligos, loaded primer and index acquisition remain open. '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR675382">Matched run SRR675382</a>'),
+        '<h2>From captured chromatin to the selected library</h2>',
+        '<p>Streptavidin retains the biotinylated ligand and its associated chromatin. '
+        'The retained fraction yields purified DNA after elution, crosslink reversal '
+        'and digestion of RNA and protein.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "selected_library_band", stop_steps={"sequencing_allocation"}),
+            caption="Purified captured DNA to the size-selected Solexa library"),
+        '<details><summary>Full capture, DNA recovery and library preparation</summary>',
+        info('The capture workflow follows the associated author manuscript. '
+             'The final published Methods remain open for comparison. '
+             '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/">Anders et al. manuscript</a>'),
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</details>',
         '<details><summary>Conditional primer sites and Solexa oligo orders</summary>',
-        f'<p>The <a href="{OLIGO_URL}">Illumina legacy genomic DNA reference</a> supplies these '
-        "orders. Their use in the selected Chem-seq sample is inferred.</p>",
+        '<p>The cited preparation repairs fragment ends, adds a single dA, and uses '
+        'linker-mediated PCR before selecting a 150–300 bp band. The matched Chem-seq '
+        'record agrees on the PCR cycle count and selection window. The oligo orders '
+        'below are the historical Illumina reference. Their assignment to the study is inferred. '
+        f'<a href="{MARSON_SUPPLEMENT}#page=7">Marson et al. Supplemental Data</a> · '
+        f'<a href="{OLIGO_URL}">Illumina legacy genomic DNA orders</a></p>',
         oligo("Adapter strand with 3′ dT", adapter.strands["long"].segs),
         oligo("5′-phosphorylated adapter strand", adapter.strands["short"].segs, five="5′-P-"),
         oligo(forward.name, forward.segments),

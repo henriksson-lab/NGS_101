@@ -7,6 +7,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import mario_chem as m
+import chem
 from checks import Check, Source, have
 from storage import sources_root
 
@@ -27,4 +28,14 @@ if have(c, source, label="published modified MARIO oligos"):
     )
     for name, oligo in written:
         c(name + " whole source transcription", oligo.upper() in text, True)
+
+g = chem.protocol_graph()
+linker_copy = "TCCTCGCATTGCATGGGCTACTAG"
+for material, strand in (("hybrid", "cDNA"), ("cdna", "molecule"), ("linear", "molecule")):
+    parts = g.materials[material].state.strands[strand].segs
+    c(f"{material} retains the inferred linker copy",
+      "".join(part.top for part in parts if part.name.startswith("copy of")), linker_copy)
+preamp = g.materials["preamp"].state
+c("preamp carries the embedded cDNA linker copy",
+  "".join(part.top for part in preamp if part.inferred and not part.placeholder), linker_copy)
 c.report()

@@ -473,11 +473,7 @@ def render_page() -> str:
     left_label = len("one contact") + 1 + len("5'- ")
     contact_rows = [*rows[:2], junction_row(contact, "locus A", "contact junction",
                     "ligation", prefix_width=left_label), *rows[2:]]
-    caveat = ("INFERRED — D501, D701 and AD002 are published example oligos. Their actual "
-              "well assignments remain open. The 2022 successor guide prints the completed P7 "
-              "adapter and the same P7L primer family. Its candidate fixed stub includes "
-              "the P7L binding tract and a distinguishable seven-base region copied during extension. "
-              "The variable synthetic tail and exact 2019 ordering remain open.")
+    inferred_stub_extension, _ = adaptase_stub()
     oligos = [("P5L_AD002 random primer", "/5SpC3/" + P5_RANDOM_PREFIX +
                INLINE_4PLEX["AD002"] + "(N1:25252525)(N1)×8"),
               ("P5L_D501 indexing PCR", P5_D501),
@@ -496,14 +492,39 @@ def render_page() -> str:
     return "\n".join((
         head(TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{html.escape(TITLE)}</h1>',
-        '<p>Published enzyme-label difference: the main Methods and supplementary reagent list specify DpnII; the shared Biotin Fill-in step1 says Inactivate MboI. The model retains DpnII from the main Methods; the intended heat-inactivation instruction remains unresolved.</p>',
         '<p class="research-notes"><a href="01_scmethyl-hic.html">Research notes</a></p>',
         info(f'Defining source: <a href="{SOURCE}">Li et al., <i>Nature Methods</i> (2019)</a>; '
              'original Supplementary Protocol, single-cell branch and oligo table.'),
-        info("DpnII proximity ligation is followed by single-nucleus sorting and bisulfite conversion. "
-             "A P5-tailed random primer carries one of four six-base pool indexes; Adaptase and "
-             "dual-index PCR finish the sequencing library."),
-        info(caveat),
+        '<h2>Sequencing readout</h2>',
+        '<p>The paired genomic reads identify contacting loci and provide the bases used '
+        'to call DNA methylation. Read 1 traverses the inline six-base pool tag from the '
+        'P5L random primer. Read 2 faces the variable Adaptase tail before reaching '
+        'the genomic insert. The P5 and P7 indexing primers supply separate eight-base tags.</p>',
+        readout,
+        panel(duplex_rows(plan.library, label="library"), cls="long",
+              caption="Representative D501, D701 and AD002 library. INFERRED — fixed "
+                      "P7 stub, variable synthetic tail and copied converted junction."),
+        info(f'INFERRED — the 2022 successor manual prints the completed adapter and matching '
+             f'P7L primer family. The inferred stub contains the adjacent fixed sequence '
+             f'<code>{inferred_stub_extension.top}</code> and the P7L binding tract. The exact '
+             f'2019 Swift reagent sequence, tail sequence and length, and assignment to wells remain open.'),
+        '<p>' + html.escape(plan.limitation) + '</p>',
+        '<h2>From the DpnII contact junction to the indexed library</h2>',
+        '<p>Filled DpnII ends form the contact junction. In the illustrated conversion, '
+        'junction cytosines become deoxyuridine. The indexed P5L primer copies the '
+        'converted strand, Adaptase adds the P7-side template, and indexing PCR completes '
+        'both ends. Size selection retains the library for sequencing.</p>',
+        info('The main Methods and supplementary reagent list specify DpnII. The shared '
+             'fill-in step says to inactivate MboI. The model uses DpnII, and the intended '
+             'heat-inactivation instruction remains open.'),
+        protocol_graph_panels(g, cls="long", collapse_precursors=True, first_view=(
+            ("contact", "cut"),
+            ("primed", "nucleus"),
+            ("pooled", "clean"),
+            ("amplified", "denatured_pool"),
+            ("size_selected_pool", "indexed_library_pool"),
+        )),
+        '<details><summary>Bisulfite kit and sorting source discrepancies</summary>',
         info("SOURCE DISCREPANCY — The article's single-cell Methods (PMC6765429 "
              "extracted line 85) names Zymo D5020; the Supplementary Protocol reagent "
              "list (MOESM1 lines 202–204) names D5023, deep-well format. The graph "
@@ -512,12 +533,7 @@ def render_page() -> str:
         info("SOURCE DISCREPANCY — The article's single-cell Methods describe 9 µL PBS per "
              "sorting well. The detailed protocol specifies 10 µL Zymo lysis buffer with "
              "proteinase K and fragmented lambda DNA. The graph follows the detailed protocol."),
-        '<h2>Sequencing readout</h2>', readout,
-        '<p>Read 1 starts at the P5 side. Read 2 starts at the inferred P7 stub and faces '
-        'the variable synthetic tail before the genomic insert. The inline four-plex '
-        'tag is separate from the dual PCR indexes.</p>',
-        '<p>' + html.escape(plan.limitation) + '</p>',
-        '<h2>Library preparation</h2>', protocol_graph_panels(g, cls="long", collapse_precursors=True),
+        '</details>',
         '<details><summary>Reaction settings and analytical aliquot</summary>',
         '<p>The source specifies 17 index-PCR cycles and two final 0.8× SPRI purifications.</p>',
         info("A separate analytical aliquot represents qPCR and TapeStation quantification "
@@ -534,10 +550,6 @@ def render_page() -> str:
         '<h2>Proximity-ligation product</h2>',
         panel(contact_rows, cls="small", caption="DpnII filled contact junction; ** marks the ligation."),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Final sequencing molecule</h2>',
-        panel(duplex_rows(plan.library, label="library"), cls="small",
-              caption="INFERRED — fixed P7 stub separated from the variable synthetic tail; "
-                      "D501, D701 and AD002 are published illustrative members."),
         r1,
         '</details>',
         '<details><summary>Source review and reagent version</summary>',

@@ -1,10 +1,81 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
-H=Path(__file__).resolve().parent; sys.path.insert(0,str(H.parents[1]/"lib"))
-from multimodal_page import render
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
+
 import chem
-OUT=H.parent/"redeem.html"
+from batch_page import oligo_rows
+from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
+import seqprimers as sp
+
+OUT = HERE.parent / "redeem.html"
+
+
+def render_page():
+    graph = chem.protocol_graph().require_publishable()
+    plans = {plan.library.name: plan for plan in graph.sequencing.values()}
+    return "\n".join((
+        head(chem.TITLE), '<main class="wrap" data-protocol-complete="true">',
+        f'<h1>{chem.TITLE}</h1>', f'<p><a href="{chem.NOTES}">Research notes</a></p>',
+        info(chem.SOURCE),
+        '<h2>Sequencing readout</h2>',
+        '<h3>Enriched mtDNA library</h3>',
+        sp.read_spec_table(chem.READ_SPECS["Enriched mtDNA library"],
+                           "Fragment ends and the cell barcode identify mitochondrial molecules for genotyping."),
+        panel(duplex_rows(chem.MT_LIBRARY, label="enriched mtDNA"), cls="long",
+              caption="Rev A library architecture with the ReDeeM sample index retained after capture."),
+        '<h3>ATAC library</h3>',
+        sp.read_spec_table(chem.READ_SPECS["ATAC library"],
+                           "Reads report accessible DNA from the indexed library before capture."),
+        '<h3>RNA library</h3>',
+        sp.read_spec_table(chem.READ_SPECS["RNA library"],
+                           "The publications give conflicting schedules. The physical RNA library "
+                           "has 10-base sample-index regions. Acquired RNA index cycles remain open."),
+        info("The Supplementary Methods give 149/8/24/149 for all three libraries. The "
+             "supplementary protocol gives 150/8/24/150 for ATAC and mtDNA and 28/10/10/90 "
+             "for RNA. The read tables use the Supplementary Methods for ATAC and mtDNA."),
+        '<h2>Enrich mitochondrial fragments from the indexed ATAC library</h2>',
+        info("Four independent capture wells use different probe sets. After the individual "
+             "on-bead PCRs, the four products are pooled. The printed probe inventories differ "
+             "between supplements. The model uses Supplementary Data 1 for the sequences."),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "mt_library", stop_steps={"split_atac_library"}), cls="long"),
+        '<details><summary>ATAC indexing before mitochondrial capture</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "atac_library", stop_steps={"split_branches"}), cls="long"), '</details>',
+        '<details><summary>Independent RNA library</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "rna_library", stop_steps={"split_branches"}), cls="long"), '</details>',
+        '<details><summary>Complete preparation, capture wells and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Library structures, primer contacts and oligo orders</summary>',
+        *(
+            '\n'.join((
+                f'<h3>{heading}</h3>',
+                panel(duplex_rows(library, label=heading), cls="long", caption=caption)
+                if library is not chem.MT_LIBRARY else '',
+                sp.section(library, primers, intro=intro,
+                           required_roles=plans[library.name].required_roles,
+                           read_lengths=plans[library.name].read_lengths or None,
+                           show_read_content=False,
+                           acquisition_unspecified=plans[library.name].acquisition_unspecified),
+            ))
+            for heading, library, primers, caption, intro in chem.FINAL_LIBRARIES
+        ),
+        '<seq>', *oligo_rows(chem.oligos()), '</seq>', '</details>',
+        '<details><summary>Probe, guide revision and readout evidence</summary>',
+        info(chem.CAVEAT),
+        *(render_annotations(graph, slot, collapse_detail_views=True) for slot in AnnotationSlot),
+        '</details>',
+        '</main>',
+    ))
+
+
 if __name__ == "__main__":
-    OUT.write_text(render(chem, compact_first_view=True), encoding="utf-8")
+    OUT.write_text(render_page(), encoding="utf-8")
     print(f"wrote {OUT}")
