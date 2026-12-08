@@ -26,15 +26,21 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from protocol_views import PlanLimitationSection
+
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             '<p>Read 1 maps enriched genomic fragments. Their distribution supports the '
+             'analysis of exposed DNA regions.</p>',
+             PlanLimitationSection('ssdna_acquisition').render(g),
              info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -66,7 +72,6 @@ TITLE='ssDNA-Seq (permanganate)'
 NOTES='01_ssdna-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2013.04.033">Defining article</a>; Associated accepted manuscript PMC3684982 Results104–110/Fig3 and Methods146–148; detailed originalSI gated'
 CAVEAT='Selected original2013 permanganate/mung-bean/TdT route. Oxidation, blocked original3′ends and new nuclease-associated/TdT-accepted ends are separate source classes; exact lesion constitution,5′geometry, quantities and workups require originalSI. Later2017S1/detailed library recipe is not silently substituted. Molecular digestion products remain until actual source separation. INFERRED — TdT-accepted3′OH is a selected end interpretation from source tailing; exact nuclease end geometry remains unreviewed.'
-READOUT='Source Illumina deep sequencing of biotin-selected fragments near200bp; exact adapter/library and acquired read/cycle/index geometry remain unassembled.'
 PREVIEWS=(("Source-qualified molecular operation route","ssdna_acquisition"),)
 
 @dataclass(frozen=True)
@@ -164,8 +169,9 @@ def protocol_graph():
     prep=g.input('illumina_prep','Actual source-delegated Illumina library molecular supplies; stock packaging, tail removal/end repair/adapters/PCR unreviewed',K.MOLECULAR)
     library=g.product('library','source Illumina end-associated genomic library roles',K.LIBRARY,state=EndHistory('library'))
     g.react('library_boundary','Original genomic Illumina library boundary; no2017S1/tail-removal/adapter recipe inherited',S.MAGIC,((selected,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Source main/Fig3 establishes Illumina endpoint; gated2013SI determines actual molecular construction and biotin-tail fate.')
-    acquisition_source = 'Associated PMC3684982 Results lines 104–106 and Figure 3A'
-    instrument = g.input('illumina_instrument', 'Illumina deep-sequencing platform; instrument model open',
+    acquisition_source = ('Associated PMC3684982 Results lines 104–106 and Figure 3A, '
+                          'and Raji archive experiments SRX263006 and SRX263007')
+    instrument = g.input('illumina_instrument', 'Genome Analyzer II or HiSeq 2000, depending on replicate',
                          K.CONDITION, source=acquisition_source)
     submitted = g.product('ssdna_acquisition', 'Selected ssDNA-seq library at acquisition',
                           K.LIBRARY, state=library.state)
@@ -179,10 +185,14 @@ def protocol_graph():
         'streptavidin selection. Coverage is limited to this transfer and preparation boundary. '
         'The delegated library reagent identity, chemistry and biotin-tail fate remain open.')
     g.sequence(submitted, SequencingPlan(
-        acquisition='unspecified',
-        limitation='The published study reports Illumina sequencing of the selected genomic fragments. '
-                   'The associated manuscript leaves the assay-specific GEO series as a placeholder. '
-                   'Acquired read layout, cycle allocation and occupied primer sites remain open.'))
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Map the sequenced genomic fragment to the selected Raji DNA reference.'},
+        limitation='Raji replicates SRX263006 and SRX263007 use single-end Illumina sequencing. '
+                   'Replicate 1 has Genome Analyzer II deposits with mean lengths of 26 or 36 bases. '
+                   'Replicate 2 has a HiSeq 2000 deposit with a 50-base mean. ENA sample titles '
+                   'say Mus musculus, while the submitter descriptions, organism fields and cell-line '
+                   'attributes identify human Raji. Exact run cycles, index acquisition and primer '
+                   'sites remain open.'))
     # Literal main-supported inputs and operations. The exact workup and native library chemistry remain open.
     g.declare_reviewed_scope(('cells','permanganate_reagent','permanganate_environment','permanganate','blocking_tdt','cordycepin','block_original_ends','mungbean_reagent','mungbean','tagging_tdt','biotin_nucleotides','biotin_tail','sonicate_reagent','sonicate','streptavidin','capture'),'Associated manuscript PMC3684982 Results104–106. Selected operational classes only; exact molecular ends, doses, recovery and Illumina producer remain unreviewed.')
     g.add_source_item(SourceItem('gated_original_si','Original2013ExtendedExperimentalProcedures/figures and tables','https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf ; actual preparing-download gate. Companion02.xls also gated.'))

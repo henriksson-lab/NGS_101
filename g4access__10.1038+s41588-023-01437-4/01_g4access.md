@@ -91,3 +91,8 @@ retained digest proceeds through phenol–chloroform purification and gel
 size selection. A separate Bioanalyzer check verifies the recovered
 short-fragment DNA before library allocation.
 [Published Methods copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)
+
+
+## Raji fragment readout
+
+Supplementary Table 1 distinguishes Raji DMSO G4access from other profiles in GSE187007. The selected DMSO replicates GSM5665731 and GSM5665732 match paired NextSeq 500 runs SRR16700957 and SRR16700958, both averaging 151 deposited bases per spot. The published reported 75-base mates and the archive spot averages describe different quantities. The supported end geometry remains local. The exact study ligating adapter arms, index cycles and occupied contacts remain unresolved. [Study archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE187007)

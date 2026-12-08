@@ -129,10 +129,16 @@ def protocol_graph_for(variant='yeast_combined'):
             changes_molecule=False, source=acquisition)
     g.declare_reviewed_scope(('minion_flowcell', 'load_minion', 'minion_library'), acquisition)
     lib = loading
+    if variant == 'yeast_combined':
+        interpretation = ('Basecall with Albacore 2.3.3, align the nanopore signal to sacCer3 '
+                          'with Tombo 1.3, and call base modifications with its de novo model.')
+    else:
+        interpretation = ('Interpret EcoGII-marked adenines in native GM12878 reads for human '
+                          'chromatin accessibility. The paper names sacCer3 in the shared '
+                          'data-processing section, so the human reference build remains unassigned.')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Basecall with Albacore 2.3.3, align the nanopore signal to sacCer3 '
-                   'with Tombo 1.3, and call base modifications with its de novo model.'},
+        read_uses={'Read 1': interpretation},
         limitation='R9.4 MinION native DNA acquisition with a variable-length read. '
                    'The Methods describe acquisition for up to 48 hours. The Tombo and '
                    'Albacore stages interpret the signal computationally.',
@@ -168,6 +174,7 @@ PAGE_FILE = 'smac-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import PlanLimitationSection
 
     graph = protocol_graph_for('human_eco')
     workflow = workflow_from_protocol_graph(
@@ -176,11 +183,18 @@ def render_page():
     return "\n".join((
         head('SMAC-seq native human DNA library'), '<main class="wrap"><h1>SMAC-seq native human DNA library</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info(graph.sequencing['minion_library'].read_uses['Read 1']),
+        PlanLimitationSection('minion_library').render(graph),
+        '<p>The <a href="https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html">'
+        'author archive</a> lists a separate GM12878 download. The linked SRA BioProject '
+        'records are labelled as yeast.</p>',
         info(
             'Private downstream preview begins with isolated GM12878 genomic DNA. INFERRED — the '
             'historical ONT guide supports the illustrated kit end class. Exact study adapter strands '
             'and occupied junctions remain open.'
         ),
+        '<h2>From genomic DNA to the native sequencing library</h2>',
         workflow_panel(workflow), '</main>',
     ))
 

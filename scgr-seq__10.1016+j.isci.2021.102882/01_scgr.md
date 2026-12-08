@@ -74,3 +74,8 @@ RNA reads against GRCh38. These records leave the glycan barcode library
 and the native RamDA primer contacts unassigned. No reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151642)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX8454229%2CSRX8454230)
+
+
+## Selected archive metadata
+
+STAR Methods report paired MiSeq reads for the released tags and paired NovaSeq reads for the separate same-cell RNA library. Barcode analysis describes trimming three leading bases before matching lectin tags without assigning that operation to one mate. GSE151642 lists the RNA runs only for this comparison. iPS A03/A04 (GSM4587397/8) match SRR11907647/8, both paired NovaSeq deposits with an average of 302 bases per spot. That aggregate supports the pairing; the individual 151-base read settings come from the Methods. Glycan counts are distributed in supporting tables and these runs do not establish the MiSeq index mask. [GEO RNA series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151642)

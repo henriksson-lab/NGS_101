@@ -52,7 +52,10 @@ def finish(g,x,limitation):
  g.declare_reviewed_scope((platform.id, 'library_identity', lib.id), acquisition_source)
  g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                read_lengths={'Read 1': 100, 'Read 2': 100},
-                               read_uses={'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include'},
+                               read_uses={
+                                   read_role: 'Search for the well barcode and partial restriction site; align accepted pairs.'
+                                   for read_role in ('Read 1', 'Read 2')
+                               },
                                limitation=limitation))
  g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
                              'The institutional copy links File S1 (adapter orders) and File S3 (sample barcodes). '
@@ -149,6 +152,13 @@ def protocol_graph():
          ((release_mix, R.TEMPLATE), (recovery, R.CONDITION)), (released, beads), changes_molecule=False)
  g.discard(beads, 'The bead fraction is left behind when the supernatant is collected.')
  x=cleanup(g,'ampure_release',released,'Source1xAMPureXP purification;elute55.5ul lowTE')
+ g.declare_reviewed_scope(
+     ('gdna', sbfi.id, 'sbfi_digest', adapter.id, ligase.id, 'ligation', 'well_aliquot',
+      other.id, 'plate_pooling', 'ampure_pool_condition', 'ampure_pool', 'shear_stock',
+      'shear', 'rad_streptavidin_condition', 'rad_streptavidin', enz.id, 'release',
+      recovery.id, 'recover_release', 'ampure_release_condition', 'ampure_release'),
+     'Ali et al., published Genetics, New RAD Protocol pp. 396–397. The operations and reported '
+     'stock roles are scoped here; the adapter sequence and historical ordered primer members remain open.')
  kit_reference = "NEBNext Ultra DNA E7370L manual v9.1_1/23, Figure 1 and §§1–4"
  native_rad = Construct((role("RAD-derived insert and retained well barcode"),),
                         name="Conditional released RAD DNA duplex")
@@ -184,17 +194,20 @@ def protocol_graph():
            'Recover the enriched DNA library from MYbaits capture; historical wash and bait removal details remain open',
            state=unknown('Captured trout RAD-tag library DNA; native ends and strand occupancy open'))
  copied_parts = (
-     role('Unassigned sequencing arm'),
+     Segment('Forward primer-written end', POSTCAP_F, inferred=True),
      Segment('Copied well barcode window', 'N' * 8, placeholder=True,
              feature=feature('rapture_well', 'sample_index', 'whitelist',
                              whitelist='Ali et al. File S3', note='Eight-base well barcode')),
      role('Partial restriction site and linked RAD interval; orientation unassigned'),
      role('Plate index region; occupied strand and width unassigned',
           molecular_feature=feature('rapture_plate', 'sample_index', 'unknown')),
+     Segment('Opposite primer-written end, top-strand complement', revcomp(POSTCAP_R), inferred=True),
  )
- copied = Scene.duplex(copied_parts, label='Representative captured RAD copy with both identities',
+ copied = Scene.duplex(copied_parts, label='INFERRED — fixed primer-written ends of a successful post-capture copy',
                        unpaired=tuple(part.name + "'" for part in copied_parts if part.is_role_token()))
- x=pcr(g,'postcapture_pcr',x,'Source final capture-library amplification with universal source primers; program/kit stock unassigned in inspected main',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))), state=copied)
+ copied.note('top', 'The published universal primers bound a successful doubly primed copy. '
+                    'The picture leaves exact primer landing and interior/index geometry open.')
+ x=pcr(g,'postcapture_pcr',x,'INFERRED — final capture-library amplification with both published universal primers',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))), state=copied)
  g.declare_reviewed_scope(
      ('mybaits_hybridization_stock', 'mybaits_hybridization', 'mybaits_capture',
       'postcapture_pcr_p0', 'postcapture_pcr_p1', 'postcapture_pcr'),
@@ -204,6 +217,9 @@ def protocol_graph():
                'and partial restriction site and discards pairs with a match on both mates. '
                'For the Fall River SNP analysis, the first 16 bases were removed only from '
                'the cut-site mate, leaving 84 positions on that mate after trimming. '
+               'The Plate 1 RAD Capture deposit SRR2650312 is paired-end on HiSeq 2500 '
+               'with an average of 200 bases per spot. The archive identifies the capture '
+               'library separately from New RAD without capture and the diluted capture comparison. '
                'The separate plate index acquisition, full adapter and occupied primer sites '
                'remain unassigned. Random shearing endpoints provide positional duplicate detection.')
 
@@ -219,11 +235,19 @@ def render_page():
  return "\n".join((
      head(title), '<main class="wrap">', f"<h1>{title}</h1>",
      '<p><a href="01_chem.html">Research notes</a></p>',
+     '<h2>Sequencing readout</h2>',
+     info(graph.sequencing['library'].limitation),
+     '<h2>From the recovered RAD-tag capture to the sequenced library</h2>',
+     info('The primer-written termini of a successful doubly primed final copy are inferred '
+          'from the published orders. Exact occupied precursor sites remain open.'),
+     workflow_panel(workflow_from_protocol_graph(
+         graph, "library", stop_steps=frozenset({'mybaits_capture'}))),
+     '<details><summary>Full newRAD preparation and capture</summary>',
      info("The representative SbfI junction shows how the compatible adapter "
           "can restore the site used for DNA release. The complete adapter order "
           "and historical downstream library geometry remain unresolved."),
      workflow_panel(workflow_from_protocol_graph(graph, "library")),
-     info(graph.sequencing['library'].limitation),
+     '</details>',
      "</main>",
  ))
 

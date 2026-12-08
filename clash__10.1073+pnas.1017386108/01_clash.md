@@ -103,3 +103,8 @@ order remain open. No reads were sampled.
 ### Checkpoint 4040 source follow-up
 
 The cited CRAC Figure 1C and Discussion show proteinase K release before RNA copying, with possible crosslink-derived residue on the template. The selected yeast CLASH graph uses that precedent conditionally between linker-bearing RNA and RT. The precise CLASH release substrate and conditions remain open. The CLASH SI locator returned a PMC verification page and the official PMC Cloud listing contained no files. [Cited CRAC, Figure 1C and Discussion](https://www.pure.ed.ac.uk/ws/portalfiles/portal/7570014/PNAS_2009_Granneman.pdf) [CLASH SI](https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf)
+
+
+## Selected readout evidence
+
+The published Chimeric Reads in CLASH Data and Bioinformatics Analyses sections assign the 50-nt Solexa reads to an analysis that separately maps the two intervals in a selected chimeric cDNA. Neither section establishes an instrument mate layout for that historical preparation. The complete CLASH and delegated CRAC supplements remain open. [Published CLASH article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/)

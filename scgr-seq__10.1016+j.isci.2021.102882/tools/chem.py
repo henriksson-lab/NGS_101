@@ -250,10 +250,14 @@ def protocol_graph():
     g.react('click', 'Couple the 5′ azide reporter to the activated lectin',
             S.CHEMICAL_CONVERSION, ((x,R.TEMPLATE),(dna,R.STRUCTURAL),(coupling,R.CONDITION)),
             (out,), source=conjugation_source)
-    g.declare_reviewed_scope((lectin.id, linker.id, activation.id, 'activate', 'quench_reagent',
-                              'quench', dna.id, coupling.id, 'click'), conjugation_source)
     x=clean('affinity',out,'Appropriatesugar–Sepharoseaffinitychromatography;removeunboundDNA/recoveractivelectinconjugates')
-    x=clean('dialysis',x,'SourceTube-O-DIALYZERdialysis then10kDaMWCOconcentration;actualseparations')
+    x=clean('dialysis',x,'Dialyze the retained DNA-barcoded lectins with Tube-O-DIALYZER')
+    x=clean('concentrate',x,'Concentrate retained dialyzed lectins by centrifugal filtration')
+    g.declare_reviewed_scope((lectin.id, linker.id, activation.id, 'activate', 'quench_reagent',
+                              'quench', 'desalt_selection', 'desalt',
+                              dna.id, coupling.id, 'click', 'affinity_selection', 'affinity',
+                              'dialysis_selection', 'dialysis', 'concentrate_selection',
+                              'concentrate'), conjugation_source)
     cells=g.input('cells','Source cellsinsuspension;singlecellpreparationmodel',K.BIOLOGICAL,primary=True)
     stained=g.product('stained','Cellswithboundlectinconjugates plusunboundpanel/buffer',K.MOLECULAR,state=LectinReporter('conjugated').scene())
     stain_source = 'Published scGR-seq STAR Methods, PMC8349903 line 338'
@@ -318,7 +322,8 @@ def protocol_graph():
             changes_molecule=False, source=multina_source)
     g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Assay chemistry and aliquot amount are unresolved.'))
     lib = library_loading(g, 'barcode', lib, '4 nM', quantification=measurement)
-    g.declare_reviewed_scope((multina.id, 'barcode_qa_measure', 'barcode_loading_allocation'), multina_source)
+    g.declare_reviewed_scope((multina.id, 'barcode_qa_allocation', 'barcode_qa_measure',
+                              'barcode_loading_allocation'), multina_source)
     miseq = g.input('barcode_miseq', 'Illumina MiSeq with v2 50-cycle reagent kit',
                     K.CONDITION, source=multina_source)
     barcode_acquisition = g.product('barcode_at_acquisition', 'Lectin barcode library at acquisition',
@@ -359,7 +364,33 @@ def protocol_graph():
                    'contacts and physical index acquisition remain open.'))
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_at_acquisition','rna_at_acquisition'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
+    g = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<p><a href="01_scgr.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('Paired MiSeq reads identify the released lectin tags for glycan analysis. '
+             'The cell identities originate in the barcode PCR indexing primers. '
+             'Paired NovaSeq reads from the corresponding cell pellet supply transcript alignments.'),
+        info(g.sequencing['barcode_at_acquisition'].limitation),
+        info(g.sequencing['rna_at_acquisition'].limitation),
+        '<h2>Recovered lectin tags to the barcode library</h2>',
+        info('The Results specify a photocleavable linker and the Methods abbreviate the '
+             'reagent as DBCO-NHS. The released tag has an unresolved 5′ remnant.'),
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'barcode_at_acquisition', stop_steps=frozenset({'separate'}))),
+        '<details><summary>Full lectin-tag preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'barcode_at_acquisition')),
+        '</details>',
+        '<details><summary>Independent cDNA library from the same cell pellet</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'rna_at_acquisition', stop_steps=frozenset({'separate'}))),
+        '</details>',
+        '<details><summary>Historical references and local contact views</summary>',
+        info(LIMIT), render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '</main>',
+    ))
 def selftest():
     from checks import Check
     from storage import sources_root

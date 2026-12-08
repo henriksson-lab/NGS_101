@@ -14,6 +14,14 @@ from page import head, info
 
 PAGE_FILE = 'chip-bs-seq.html'
 SOURCE = 'Brinkman et al.2012 DOI10.1101/gr.133728.111; published PMC3371717 Methods140–150 and Fig1A.'
+READOUT = (
+    'Read 1 measures bisulfite-derived genomic DNA enriched for H3K27me3. '
+    'The Methods describe a standard 36-base acquisition on Genome Analyzer IIx '
+    'or HiSeq 2000, with low and high size-fraction reads combined after sequencing. '
+    'The matched HCT116 H3K27me3 ChIP-BS deposit GSM699327 (SRR363943) is '
+    'single-end on Genome Analyzer IIx with an archived mean of 35 bases per spot. '
+    'The deposited length does not establish cycles or separate assignments for the two fractions.'
+)
 
 
 def protocol_graph():
@@ -306,7 +314,11 @@ def protocol_graph():
                 S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((instrument.id, branch+'_submit', submitted.id), run_source)
-        g.sequence(submitted, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
+        g.sequence(submitted, SequencingPlan(
+            acquired_roles=('Read 1',),
+            read_lengths={'Read 1': 36},
+            read_uses={'Read 1': 'Map the bisulfite-derived read and infer cytosine methylation from the aligned base.'},
+            limitation=READOUT + ' Occupied sequencing-primer sites and index acquisition remain open.'))
     g.declare_reviewed_scope(('gel','gel_ladder','marker_stain','mark_size_windows','marker_windows','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),
                              'Published PMC3371717 Methods, gel selection and analytical PCR, JATS lines 146–148')
@@ -363,7 +375,28 @@ def protocol_graph():
 
 def render_page():
     g = protocol_graph()
-    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. The local adapter dT contact and adjacent seals are inferred from the cited Smith method. The paired adapter window represents only the region next to one insert end. The terminal EpiTect workup follows the 09/2009 FFPE handbook by inference; the study does not identify its handbook edition. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_submitted')), workflow_panel(workflow_from_protocol_graph(g, 'high_submitted')), '</main>'])
+    return '\n'.join((
+        head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>',
+        '<p><a href="01_chip_bs.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>', info(g.sequencing['low_submitted'].limitation),
+        '<h2>From the low-size gel slice to the retained library</h2>',
+        info('The private diagram follows the retained low-size branch. '
+             'The terminal EpiTect workup is inferred from the 09/2009 FFPE handbook. '
+             'The study edition and historical adapters and primers remain open.'),
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'low_submitted', stop_steps=frozenset({'size_split'}))),
+        '<details><summary>Full low-size preparation</summary>',
+        info(SOURCE),
+        info('The adapter contact and adjacent seals are inferred from the cited Smith method. '
+             'The paired window describes one insert end. Original modification, bisulfite '
+             'conversion and base copying remain distinct.'),
+        workflow_panel(workflow_from_protocol_graph(g, 'low_submitted')),
+        '</details>',
+        '<details><summary>Independent high-size library</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'high_submitted')),
+        '</details>',
+        '</main>',
+    ))
 
 
 def selftest():

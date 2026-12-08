@@ -45,3 +45,8 @@ The regional view now shows a paired DNA interval and the 3′ addition on
 the selected strand. The aligned interval omits the opposing terminal
 register. Neither overhang polarity nor exact ends or tail sequence are
 assigned, and the original extended procedures remain open.
+
+
+## Selected archive layout
+
+The accepted manuscript leaves the assay-specific GEO series as a placeholder. The later study links SRA072844, which contains read records for the original Raji replicates SRX263006 and SRX263007. Replicate 1 lists single-end Genome Analyzer II runs with mean lengths of 26 or 36 bases. Replicate 2 lists single-end HiSeq 2000 run SRR823514 with a 50-base mean. The ENA sample titles for SAMN01998279 and SAMN01998280 say Mus musculus, while the submitter alias, description, scientific name and cell-line attribute specify human Raji. The model follows those sample-specific fields. Run cycles, index read and occupied library contacts remain unassigned. [Later study and archive locator](https://pmc.ncbi.nlm.nih.gov/articles/PMC7432990/) [Replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX263006) [Replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX263007)

@@ -202,10 +202,20 @@ def render_page():
     terminal = next(iter(graph.sequencing))
     return '\n'.join((
         head('CLASH'), '<main class="wrap"><h1>CLASH</h1>',
-        info('Private yeast preview of the source Figure 2A selected hybrid and its sequencing '
-             'library boundary. The native linker stock and sequencing contacts remain open.'),
+        '<h2>Sequencing readout</h2>',
+        info('The reported 50-nt Illumina–Solexa reads can span the cDNA copy of a directly '
+             'joined yeast RNA junction. The analysis searches for two separately mappable '
+             'intervals in one read. The run layout, native linker stock and sequencing '
+             'contacts remain open.'),
+        '<h2>From the recovered RNA complex to the sequenced cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, terminal, stop_steps={'capture_nickel'})),
+        '<details><summary>Full yeast complex recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        '</details>',
+        '<details><summary>Reported RNA pairing reference</summary>',
         panel(paired_arm_reference().rows(), caption='Reported RDN18–snR55 paired intervals'),
+        '</details>',
         '</main>',
     ))
 

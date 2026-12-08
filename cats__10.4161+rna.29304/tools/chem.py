@@ -155,7 +155,7 @@ def finish(g,x,reference,limitation,template):
  g.sequence(lib, SequencingPlan(
      library=reference, primers=(CUSTOM_PRIMER,), acquired_roles=('Read 1',),
      unassigned_roles=('Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
-     read_uses={'Read 1': 'include'},
+     read_uses={'Read 1': 'Trim adapter and poly(A) sequence and align the selected RNA-control reads to cel-miR-39.'},
      limitation=limitation))
  g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, miseq.id, 'load_miseq', lib.id), acquisition_source)
  g.declare_reviewed_scope(
@@ -344,21 +344,30 @@ def render_page():
         head('CATS — selected RNA control'),
         '<main class="wrap"><h1>CATS — selected RNA control</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private preview of the RNA control branch. The representative amplicon uses the '
-             'printed PCR primers and a selected template-switch junction. The 77-cycle '
-             'MiSeq run establishes the custom-primed Read 1. Read 2 and index acquisition '
-             'remain unassigned, along with the cycle allocation. Figure 2B uses 3% agarose '
-             'for the control comparison. The Methods use 4% agarose for preparative '
-             'library recovery. The selected RNA-control excision interval is open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'column_bioanalyzer_measured',
-                                                    stop_steps={'column'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'bioanalyzer_measured',
-                                                    stop_steps={'gel_extraction'})),
+        '<h2>Sequencing readout</h2>',
+        info('The custom-primed MiSeq Read 1 is trimmed and aligned to the cel-miR-39 control. '
+             'The Methods describe a 77-cycle run. The individual read cycles and the acquisition '
+             'of Read 2 or index reads remain unassigned.'),
         sp.diagram(graph.sequencing['library'].library, (CUSTOM_PRIMER,),
                    caption='INFERRED — custom primer landing on the selected RNA-control amplicon'),
-        info('Data analysis trims adapter and poly(A) sequence, selects read lengths, and '
-             'quality-trims before alignment to the cel-miR-39 control.'),
+        '<h2>From the first RNA-control cDNA to the sequenced amplicon</h2>',
+        info('The representative amplicon uses the printed PCR primers and a conditional '
+             'template-switch junction. Figure 2B uses 3% agarose '
+             'for the control comparison. The Methods use 4% agarose for preparative '
+             'library recovery. The selected RNA-control excision interval is open.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'library', stop_steps={'first_synthesis'})),
+        '<details><summary>Full RNA-control preparation, including tailing and reverse transcription</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Column purification comparison and its sizing assay</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'column_bioanalyzer_measured',
+                                                    stop_steps={'column'})),
+        '</details>',
+        '<details><summary>Sizing of the gel-recovered library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'bioanalyzer_measured',
+                                                    stop_steps={'gel_extraction'})),
+        '</details>',
         '</main>',
     ))
 

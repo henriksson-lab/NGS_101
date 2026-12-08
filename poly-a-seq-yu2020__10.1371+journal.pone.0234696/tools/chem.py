@@ -426,7 +426,8 @@ def add_acquisition(g, stock, mode, *, library_id):
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
         read_uses={'Read 1': 'Trim poly(G) and adapters, then use pA-finder to identify '
-                             'poly(A) regions and map their upstream sequence.'} if mode == 'nextseq' else {},
+                             'poly(A) regions and map their upstream sequence.'} if mode == 'nextseq'
+                  else {'Read 1': 'Call poly(A) tails on end 1 and compare the spike-ins.'},
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
                    'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
 
@@ -456,21 +457,35 @@ def render_page():
                   'prepared library set. The Results describe sequencing that set again on NovaSeq.')]
     nextseq = protocol_graph_for('nextseq')
     later = protocol_graph_for('hiseq')
-    parts.extend(('<h2>NextSeq 500 · Read 1 300 nt</h2>',
+    parts.extend(('<h2>Sequencing readout</h2>',
+                  '<p>Read 1 reads the tail and can supply upstream sequence for alignment. The '
+                  'NextSeq 500 method reports one 300-base read. The HiSeq X Ten runs use 150-base '
+                  'mates and the NovaSeq 6000 runs use 250-base mates. Their poly(A) analysis '
+                  'uses Read 1. The analytical role of Read 2 remains open.</p>',
+                  '<h2>From the recovered poly(A) fragments to the NextSeq library</h2>',
+                  workflow_panel(workflow_from_protocol_graph(
+                      nextseq, 'library', stop_steps={'capture'})),
+                  '<details><summary>Full NextSeq preparation</summary>',
                   workflow_panel(workflow_from_protocol_graph(nextseq, 'library')),
+                  '</details>',
+                  '<details><summary>Conditional NextSeq library contacts</summary>',
                   render_annotations(nextseq, AnnotationSlot.AFTER_WORKFLOW),
-                  '<h2>Shared HiSeq X Ten and NovaSeq 6000 preparation</h2>',
+                  '</details>',
+                  '<details><summary>Separate HiSeq X Ten and NovaSeq preparation</summary>',
                   workflow_panel(workflow_from_protocol_graph(later, 'hiseq_library'),
                                  caption='HiSeq X Ten · paired 150 nt'),
                   workflow_panel(workflow_from_protocol_graph(
                       later, 'novaseq_library', stop_steps={'allocate_acquisitions'}),
                       caption='NovaSeq 6000 · paired 250 nt'),
-                  render_annotations(later, AnnotationSlot.AFTER_WORKFLOW)))
-    parts.append(panel(reported_spike_adapter_interval().rows(),
-                       caption='HiSeq X Ten and NovaSeq spike-in reference, published Fig. 6M'))
-    parts.append(info('Fig. 6M prints the first 30 adapter bases after the final ten poly(A) bases. '
-                      'The panel records the article’s read reference. The complete ordered oligo, '
-                      'terminal modifications and exact RT primer contact remain open.'))
+                  render_annotations(later, AnnotationSlot.AFTER_WORKFLOW),
+                  '</details>',
+                  '<details><summary>Published spike-in read reference</summary>',
+                  panel(reported_spike_adapter_interval().rows(),
+                        caption='HiSeq X Ten and NovaSeq spike-in reference, published Fig. 6M'),
+                  info('Fig. 6M prints the first 30 adapter bases after the final ten poly(A) bases. '
+                       'The panel records the article’s read reference. The complete ordered oligo, '
+                       'terminal modifications and exact RT primer contact remain open.'),
+                  '</details>'))
     return '\n'.join((*parts, '</main>'))
 
 

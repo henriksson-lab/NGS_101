@@ -76,3 +76,8 @@ The NEB E7335 Set 1 primer table prints the order for Index 1 with a terminal ph
 ### Published kit designation
 
 The published Methods subsection “m6A-SEAL-seq and library construction” names NEBNext Ultra II RNA Library Prep Kit for Illumina. The HEK293T GEO metadata adds “Directional.” The period-relevant NEB E7770/E7775 manual v3.1 (May 2020) prints the paper’s nonspecific catalog-family name, and NEB distinguishes that family from E7760/E7765. The diagram retains the depositor-specific directional route as a conditional reference while the actual kit, second-strand marking and study adapter remain unassigned. The published human acquisition is HiSeq X Ten paired-end 150 bp. [Publisher-formatted article copy](https://www.scribd.com/document/901009473/Antibody-free-Enzyme-Assisted-Chemical-Approach-for-Detection-of-N6-Methyladenosine), [NEB E7770/E7775 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7770.pdf), [HEK293T GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615).
+
+
+## Selected readout evidence
+
+The first HEK293T input and enriched samples, GSM4487614 and GSM4487610, link to paired HiSeq X Ten runs SRR11581703 and SRR11581699. Both report 300 bases per spot on average. Their spot counts agree with the corresponding human replicate 1 input and IP entries in Supplementary Table 1, which separately reports paired 150-base acquisition. The archive does not resolve the input collection point described differently in the article and in GEO. No reads were sampled. [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129979) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE129979)

@@ -39,7 +39,12 @@ def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
      acquired_roles=('Read 1', 'Index 1', 'Index 2'),
      read_lengths={'Read 1': 35, 'Index 1': 8, 'Index 2': 12},
-     limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','The published emulsion Methods delegates the soluble indexing primer to Dataset S3 '
+     read_uses={'Read 1': 'Identify the probe and reporter UMI.',
+                'Index 1': 'The computational pipeline uses this for the bead barcode.',
+                'Index 2': 'The computational pipeline demultiplexes by the well barcode.'},
+     limitation=limitation + ' GSM4783936 links the high-expression K562 example to NextSeq 550 '
+                'run SRR12646008, archived as paired with a mean of 53 bases per spot. The archive '
+                'aggregate does not settle the disagreement about index assignments.'));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','The published emulsion Methods delegates the soluble indexing primer to Dataset S3 '
  'pnas.2010738117.sd03.xlsx. Its linked workbook was inaccessible. The article’s '
  'protocols.io link redirects to version 1 without a readable body. Exact occupied '
  'droplet products and sample-to-platform assignment remain open.'));return g
@@ -224,6 +229,8 @@ PAGE_FILE = 'hypr-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     workflow = workflow_from_protocol_graph(
@@ -232,13 +239,24 @@ def render_page():
     return "\n".join((
         head('HyPR-seq native transcript reporter readout'), '<main class="wrap"><h1>HyPR-seq native transcript reporter readout</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('Read 1 identifies the probe and the reporter UMI. The Methods list 35 bases for Read 1 '
+             'and lengths of 8 and 12 bases for Index 1 and Index 2. The computational pipeline uses '
+             'Index 1 for the bead barcode, which it treats as 12 bases, and Index 2 for the well barcode. '
+             'The physical index cycle mask remains open.'),
+        info('GEO GSM4783936 identifies a native K562 high-expression panel. Its linked NextSeq 550 '
+             'run SRR12646008 is filed as paired with a mean of 53 archived bases per spot. The archive '
+             'label alone leaves the biological read roles and the deposited index allocation open.'),
+        '<h2>From the associated probe preparation to the recovered reporter library</h2>',
         info(
             'Private preview begins with the associated probe preparation for an endogenous host '
             'transcript. INFERRED — the ligation schematic shows local reporter contact. The full study '
-            'probe panel, soluble indexing primer and exact emulsion products remain open. The Methods '
-            'cycle labels and computational index assignments differ; see the research notes.'
+            'probe panel, soluble indexing primer and exact emulsion products remain open.'
         ),
-        workflow_panel(workflow), '</main>',
+        workflow_panel(workflow),
+        '<details><summary>Conditional copied-reporter contact</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>', '</main>',
     ))
 
 

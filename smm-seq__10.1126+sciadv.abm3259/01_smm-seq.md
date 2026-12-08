@@ -54,3 +54,8 @@ priming occupancy, sealed junctions and later PCR primer registers
 remain open. The sequencing endpoint records the reported
 NovaSeq paired-end 150-base acquisition.
 [Published Figure 1A and SMM library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8993124/)
+
+
+## Selected SMM-seq preparation and readout
+
+The published Methods distinguish the pulse-RCA library and the undiluted conventional comparison. The pulse-RCA graph now accounts separately for the reported primer, polymerase, dNTP mix, solution components and cycle program. The selected full dumbbell and native indexing PCR remain unresolved. The normal human hepatocyte deposit DS2_L11 (SRX11966074/SRR15669412) confirms paired NovaSeq 6000 and a mean of 300 archived bases per spot. The archive mean cannot assign per-mate cycles or an index mask. [ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX11966074) · [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR15669412)

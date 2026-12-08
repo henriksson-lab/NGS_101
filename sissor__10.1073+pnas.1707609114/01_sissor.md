@@ -121,3 +121,8 @@ remain unassigned.
 [Peters Supplementary Methods](https://pmc-oa-opendata.s3.amazonaws.com/PMC3397394.1/NIHMS377834-supplement-3.pdf)
 
 Both route graphs now track the chamber MDA initiation chemistry and native sequencing geometry separately. The CoRE route tracks occupied historical NEBNext contacts and the transposon route tracks occupied Nextera and two-stage PCR contacts. The main article and SI Appendix §§ I.3–I.5 establish the distinct routes and sequencing programs. The corresponding source requirements remain open.
+
+
+## Selected archive metadata
+
+SI Appendix §§I.3–I.5 assign all Cell 3 chambers to CoRE, all Cell 2 chambers to tagmentation, and describe successive acquisition rounds. The chamber-resolved archive records label all 72 runs paired while reporting zero spots with mates. Cell 3 Chamber 01 (SRR5514743, CoRE) and Cell 2 Chamber 01 (SRR5514717, tagmentation) each average 98 bases per deposited spot. This does not assign an archived record to a physical acquisition round or determine the occupied index or primer. [NCBI study](https://www.ncbi.nlm.nih.gov/sra/?term=SRP106579)

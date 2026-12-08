@@ -37,3 +37,8 @@ remain open. The sequencing plan records the reported paired
 sampled.
 [Defining Rapture Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4788223/)
 [NEBNext Ultra E7370L reference, Figure 1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf#page=2)
+
+
+## Selected archive metadata
+
+The published forward and reverse universal primers define outer sequence intervals for an inferred successfully amplified final copy. The two terminal phosphorothioate marks belong to the separate primer orders. A positive primer sequence at the product end does not establish exact occupied precursor sites or the internal well and plate index geometry. In SRP064715, Plate 1 RAD Capture SRR2650312 is paired-end on HiSeq 2500 with a mean of 200 bases per spot. Do not equate it with the Plate 1 New RAD pre-capture comparison or diluted capture library. The printed original File S1 link returned HTTP 403 and Europe PMC reported that it could not distribute the supplementary archive. The File S1 adapter workbook and exact assignment remain unresolved. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR2650312) [Original File S1 locator](https://www.genetics.org/lookup/suppl/doi:10.1534/genetics.115.183665/-/DC1/FileS1.xls)

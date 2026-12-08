@@ -277,6 +277,13 @@ def protocol_graph():
                                    (final_beads, InputRole.SELECTION)),
                 (library, excluded), source=ARTICLE)
     graph.discard(excluded, "Study cleanup removes free adapters; exact carryover remains open.")
+    graph.declare_reviewed_scope(
+        ("allocate_library", adapter.id, "ligate", beads.id,
+         "ligation_cleanup", forward.id, reverse.id, "pcr"),
+        ARTICLE + ". The source assigns the fragment input, compatible adapter use, "
+        "physical workup and PCR, with actual primer and adapter orders unassigned.")
+    graph.declare_reviewed_scope((master.id, "pcr_mix_roles"),
+                                  KIT + ", PCR enrichment components; conditional kit representation")
     platform = graph.input("nextseq", "Illumina NextSeq 500 (selected Raji branch)",
                            MaterialKind.CONDITION, source=ARTICLE)
     acquired = graph.product("raji_library_at_acquisition", "Recovered Raji library at NextSeq acquisition",
@@ -284,7 +291,10 @@ def protocol_graph():
     graph.react("submit_raji_library", "Submit the recovered Raji library for sequencing",
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
                 (acquired,), changes_molecule=False, source=ARTICLE)
-    graph.declare_reviewed_scope((platform.id, "submit_raji_library", acquired.id), ARTICLE)
+    graph.declare_reviewed_scope((final_beads.id, "final_cleanup"),
+                                  ARTICLE + ", post-PCR cleanup")
+    graph.declare_reviewed_scope((platform.id, "submit_raji_library", acquired.id),
+                                  ARTICLE + "; matched Raji DMSO archive records")
     graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
@@ -318,18 +328,23 @@ def render_page():
     graph = protocol_graph()
     title = 'G4access Raji library preparation'
     endpoint = 'raji_library_at_acquisition'
-    workflow = workflow_from_protocol_graph(graph, endpoint)
     plan = graph.sequencing[endpoint]
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_g4access.html">Research notes</a></p>',
-        info('The preview begins with the treated MNase digest. A separate aliquot is checked before the retained digest is purified. Kit-family end preparation is shown with unresolved study adapter and primer orders.'),
-        workflow_panel(workflow),
+        '<h2>Sequencing readout</h2>',
         unresolved_read_content_table(
             plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
             declared_only=True, read_uses=plan.read_uses,
         ),
+        info('This Raji preview traces DNA selected from the MNase digest. The kit family '
+             'supports the inferred end preparation. Study adapter and primer orders remain open.'),
+        '<h2>From the selected short fragments to the recovered Raji library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'allocate_library'})),
+        '<details><summary>Full retained digest and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+        '</details>',
         '</main>',
     ))
 

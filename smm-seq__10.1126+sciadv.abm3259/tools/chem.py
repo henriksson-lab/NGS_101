@@ -11,7 +11,11 @@ from protocol_model import closed_circle, role
 TITLE='SMM-seq selected pulse-RCA route'
 AUTHORITY='PublishedPMC8993124 main76/82/134–140;originalPDFp4verified; the local adapter end is inferred from the filled hairpin and the NEB HpyCH4III cut rule; publishedSI tablesS1–S3/FigS1–S4captions.2originals;historicalkits/predecessorsdeferred.'
 INITIAL='Quick-gDNA-extracted genomic DNA from the published healthy-donor human hepatocyte route'
-READOUT='SourceNovaSeqPE150. SourceUID/strand-family consensus and>=7-readfiltersarecomputational, not physical DNA removal or guaranteed independent error-free copies. SeparateundilutedUSER-conventionalcontrolis not thisselectedpulseRCAroute.'
+READOUT = ('The Methods report paired 150-base reads on NovaSeq. The normal human '
+           'hepatocyte L11 record SRR15669412 is paired on NovaSeq 6000 and averages '
+           '300 deposited bases per spot. The archive mean leaves the mate cycle mask '
+           'and index acquisition unassigned. The analysis groups read pairs into UMI '
+           'families and compares evidence from both original strands.')
 DEFERRED='HistoricalNEB/Bioroncomponentoriginals;full hairpin cleavage population, dumbbell junctions and RCA/PCR geometry; sourcepulsegoto3vsnarrativedenaturationdifference preserved, notsilentlyfixed.'
 
 def inventory_state(label):return None
@@ -187,7 +191,26 @@ def protocol_graph():
         'The contact retains the source deoxyuridine. Figure 1A places equivalent sites '
         'on both ends of a successful dumbbell; the view leaves actual occupancy and '
         'the complete sealed junctions open.', state=rca_contact()))
-    op('pulse_rca','Source92C2min(step1),92C30s(step2),60C30s(step3),65C150s(step4),goto3ninetimes;4Chold',S.EXTENSION,'BIORONstranddisplacementpolymeraseHS25U/2ulbuffer/1ul10mMdNTP/0.6ul100mMMgCl2','Source pulse-RCAproduct mixture containing concatemerizedrepresentations ofbothoriginalstrands;fullcopycounts/ends/fidelityunassembled',('P5-RCA1ul concentrationunassigned',), state=concatemer_scene())
+    rca_source = 'Published PMC8993124 Methods, line 138, pulse-RCA mix and cycle program'
+    rca_primer = g.input('pulse_rca_oligo_0', 'P5-RCA primer', K.OLIGO,
+                         state=inventory_state('P5-RCA'), source=rca_source)
+    polymerase = g.input('pulse_rca_polymerase', 'BIORON strand-displacement polymerase HS',
+                         K.CATALYST, source=rca_source)
+    nucleotides = g.input('pulse_rca_nucleotides', 'Source dNTP mix',
+                          K.MOLECULAR, source=rca_source)
+    medium = g.input('pulse_rca_medium', 'Source buffer, magnesium chloride and water',
+                     K.CONDITION, source=rca_source)
+    program = g.input('pulse_rca_program', 'Source Methods cycle program including return to step 3',
+                      K.CONDITION, source=rca_source)
+    rca_product = g.product('pulse_rca_product', 'Pulse-RCA mixture with concatemer copies and retained material',
+                            K.MOLECULAR, state=concatemer_scene(), inferred=True, source=rca_source)
+    g.react('pulse_rca', 'Copy the selected templates in the pulse-RCA reaction', S.EXTENSION,
+            ((x, R.TEMPLATE), (rca_primer, R.STRUCTURAL), (polymerase, R.CATALYST),
+             (nucleotides, R.NUCLEOTIDES), (medium, R.CONDITION), (program, R.CONDITION)),
+            (rca_product,), source=rca_source)
+    g.declare_reviewed_scope((rca_primer.id, polymerase.id, nucleotides.id, medium.id,
+                              program.id, 'pulse_rca'), rca_source)
+    x = rca_product
     clean('rca_clean','Source1.5xAMPure/elute23ulTE')
     amplified = Scene.duplex([
         Segment('Individual amplified RCA interval and unassigned index ends',
@@ -241,6 +264,8 @@ PAGE_FILE = 'smm-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
     from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
@@ -248,16 +273,27 @@ def render_page():
     plan = graph.sequencing[terminal]
     return "\n".join((
         head('SMM-seq'), '<main class="wrap"><h1>SMM-seq</h1>',
-        info('Private preview. The selected SMM library enters NovaSeq as a pool after quantification. The diagram shows source-derived adapter and inferred fragment geometry. The conventional control library and the instrument index recipe are outside this preview.'),
-        "<h2>Prepare the P5_HP6N hairpin adapter</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "ready_hp")),
-        "<h2>Prepare and sequence the genomic library</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        '<h2>Sequencing readout</h2>',
         unresolved_read_content_table(
             None, plan.limitation, read_lengths=plan.read_lengths,
             acquired_roles=plan.acquired_roles, declared_only=True,
             read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
         ),
+        info('Private pulse-RCA preview. The published adapter supports the local comparison. '
+             'The full dumbbell seals and occupied PCR contacts remain open. '
+             'The Results describe repeated denaturation in pulse-RCA. The written Methods '
+             'return to the annealing step. The exact cycle history remains open.'),
+        '<h2>From the recovered genomic fragments to the SMM library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'digest_clean'})),
+        '<details><summary>Full retained preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        '</details>',
+        '<details><summary>Independent P5_HP6N hairpin preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ready_hp')),
+        '</details>',
+        '<details><summary>Conditional pulse-RCA primer contact</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         "</main>",
     ))
 

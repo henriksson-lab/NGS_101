@@ -136,3 +136,8 @@ The final ChIP-BS library QC branches now carry separate aliquots through the TB
 ### Checkpoint 4360
 
 Smith et al. 2009 (PMC2864123) names the same LPX 1.1 and 2.1 Illumina primers, but the inspected text does not establish their exact orders. The low and high size fractions remain separate through submission, and the Methods combine the resulting reads in analysis.
+
+
+## Selected archive metadata
+
+For the selected HCT116 ChIP-BS preparation, GEO GSM699327 links to SRR363943. RunInfo lists a single-end Illumina Genome Analyzer IIx deposit with a 35-base mean, while the article describes a standard 36-base acquisition on Genome Analyzer IIx or HiSeq 2000. The archive aggregate does not establish when trimming occurred or how the low and high size fractions were assigned. The article says those fractions were combined after sequencing. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM699327) [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR363943)

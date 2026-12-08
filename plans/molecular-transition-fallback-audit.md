@@ -7452,3 +7452,23 @@ stock components into a single unspecified reagent. The
 [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13560.tsv)
 tracks the known molecular handoffs and remaining publication gates
 for twenty private previews.
+
+### Checkpoint 13580 reconcile conflicting archive identifiers
+
+When an archive title conflicts with more specific submitter fields,
+check the original sample record and the matching run. Record which
+fields establish identity and keep the discrepancy next to the readout.
+Use explicit experiment aliases to distinguish closely related samples
+such as nuclei and spheroplast libraries. Keep a project-level accession
+distinct from independently listed author data, and assign computational
+references only to the organism and preparation they describe.
+
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13580.tsv)
+records verified readouts and the remaining native geometry and source
+holds across twenty private previews.
+
+Prioritize the remaining single source holds in sequence-bearing
+CLAPS-seq and RELACS previews in the next restoration pass. Use the
+named source obligations rather than rerunning the broad readout pass.
+G4access also has a specific remaining source hold and still needs a
+visible production sequence.

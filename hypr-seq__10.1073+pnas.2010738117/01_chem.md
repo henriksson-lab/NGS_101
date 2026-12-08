@@ -35,3 +35,8 @@ and occupied molecular products remain open. No reads were sampled.
 ```
 {{scene: chem.bead_primer_reference()}}
 ```
+
+
+## Selected readout evidence
+
+The institution-hosted published reprint, pp. 33410–33411, gives the printed acquisition lengths and the separate pipeline field assignments. The native K562 high-expression panel GSM4783936 links to NextSeq 550 run SRR12646008, archived as paired with a mean of 53 bases per spot. The archive aggregate does not establish a biological Read 2 or settle the assignment of lengths to the two indexes. Dataset S3 and the cited protocols.io revision remain unresolved. No reads were sampled. [Published reprint](https://www.broadinstitute.org/files/publications/2021/04/HyPR-seq-%20Single-cell%20quantification%20of%20chosen%20RNAs%20via%20hybridization%20and%20sequencing%20of%20DNA%20probes.pdf) [Native sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4783936) [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR12646008)

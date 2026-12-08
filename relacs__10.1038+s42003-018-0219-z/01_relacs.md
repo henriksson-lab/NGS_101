@@ -125,3 +125,8 @@ pool composition remain unresolved.
 Library pooling Methods place desired-molarity normalization after Qubit DNA HS and Fragment Analyzer quality control. The graph now gives that normalization its own material handoff before pooling and PhiX addition. Exact normalization concentration, buffer and aliquot volumes remain open. [Published Methods, Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
 
 The published NEXSON operation releases HepG2 nuclei from a fixed-cell suspension. The schematic now models that extraction before pelleting the released nuclei, distinct from downstream chromatin fragmentation. It also labels the reported NaCl addition as ligase inhibition. [Published Methods, Nuclei extraction through Nuclei barcoding](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
+
+
+## Mate barcode and index interpretation
+
+Supplementary Figure 1 places the eight-base nuclear barcode at the start of each mate and the separate sequencing-library index on the P7 side. Both mates also carry chromatin-derived sequence. The published Methods reject mate assignments with missing barcodes or excessive disagreement before mapping. The stated HiSeq 3000 acquisition and the matched HepG2 H3K27ac HiSeq 2000 archive record remain distinct. The period Protocol Exchange procedure provides a recommended rather than a run-specific cycle setting. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/) · [HepG2 H3K27ac run](https://www.ncbi.nlm.nih.gov/sra/SRR6761485)

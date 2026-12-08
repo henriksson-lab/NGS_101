@@ -167,3 +167,8 @@ NovaSeq 6000 result groups. The workbook establishes the sample labels
 for each group. The Results identify the NovaSeq material as the same set of
 libraries previously sequenced on HiSeq X Ten. The withdrawal amount and lane
 assignment remain open. [Published Table S4](https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx)
+
+
+## Selected readout evidence
+
+The Results for the later paired acquisitions describe tail counts on end 1 and report the HiSeq X Ten and NovaSeq reads from the shared library set. The native Read 2 analytical role remains unassigned. The NextSeq workflow stays independent of that paired preparation. [Published Results and Fig. 6](https://doi.org/10.1371/journal.pone.0234696)

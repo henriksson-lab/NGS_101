@@ -70,3 +70,8 @@ The selected budding-yeast Top2 archive SRP186446 contains twelve paired runs. S
 ### Inferred molecular continuity
 
 🟡 The selected covalent junction puts the genomic dA just before the custom P7 core. Their contiguous bases supply the full compatible 34-base indexed-primer tract. The inferred first copy now carries that relation into library recovery. Historical P7 stock, opposite P5 end and primer occupancy, actual paired cycle mask and index remain open. Prior run record was yeast and does not apply to this human route.
+
+
+## Paired-end readout of the selected human branch
+
+The published Deep sequencing Methods describe paired MiSeq or NextSeq 500 acquisition and terminalMapper calls of the protein-linked 5′ terminus. In human Top2 study SRP187576, untreated asynchronous wild-type RPE-1 replicates SRR8670109 and SRR8670118 are paired on NextSeq 500 and MiSeq respectively, with average spot lengths of 82 and 148 bases. The matched replicates establish the two instrument assignments without identifying cycle or index masks for the representative library. The source reports a physical 200–600 bp BluePippin library selection before Bioanalyzer molarity assessment. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [Human archive](https://www.ncbi.nlm.nih.gov/sra?term=SRP187576)

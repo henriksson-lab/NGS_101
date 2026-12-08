@@ -59,7 +59,11 @@ def finish(g, pool, limitation):
          S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
          changes_molecule=False, source=source)
  g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), source)
- g.sequence(submitted, SequencingPlan(limitation=limitation))
+ g.sequence(submitted, SequencingPlan(
+     acquired_roles=('Polymerase read',),
+     read_uses={'Polymerase read': 'Demultiplex by hairpin adapter barcode and build separate '
+                                 'forward- and reverse-strand consensus sequences from the passes.'},
+     limitation=limitation))
  g.add_source_item(SourceItem(
      'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
      'The primer-loaded pool and named polymerase are established regionally. The v4 order, '
@@ -143,6 +147,7 @@ PACBIO_OVERHANG_REFERENCE = (
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import PlanLimitationSection
 
     title = "HiDEF-seq — private library preview"
     a_tailed = graph_for_mode("a_tailed").steps["adapter_ligation"].geometry
@@ -151,17 +156,30 @@ def render_page():
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('A PacBio polymerase read makes repeated passes through both strands of the closed '
+             'DNA insert. The analysis builds one consensus per strand and compares the two to '
+             'distinguish strand-specific changes from paired-strand variants. The adapter barcode '
+             'identifies the sample.'),
+        PlanLimitationSection('submitted_library').render(blunt),
         info("The representative nuclear insert keeps the Hpy166II half-sites. "
              "The inferred closed example uses the printed bcAd1001 hairpin at both ends. "
              "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
+        '<h2>From the selected blunt fragment to the sequenced library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            blunt, "submitted_library", stop_steps=frozenset({"postfrag_qubit"}))),
+        '<details><summary>Full blunt-fragment preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(blunt, "submitted_library")),
-        '<h2>Conditional cleanup of pooled blunt libraries</h2>',
+        '</details>',
+        '<details><summary>Conditional cleanup of pooled blunt libraries</summary>',
         info("For some blunt libraries, residual dimers detected on ScreenTape triggered "
              "a final cleanup after pooling."),
         workflow_panel(workflow_from_protocol_graph(
             with_dimers, "detected_adapter_dimers", stop_steps={"final_qc"})),
         workflow_panel(workflow_from_protocol_graph(
             with_dimers, "conditional_pool_cleanup_kept", stop_steps={"pooling"})),
+        '</details>',
+        '<details><summary>Separate A-tailed route and earlier primer comparison</summary>',
         info(PACBIO_OVERHANG_REFERENCE),
         panel(a_tailed.rows(), caption="INFERRED — matching end classes in the separate A-tailed route"),
         info("The earlier PacBio guide prints a primer that has a partial exact contact on "
@@ -169,6 +187,7 @@ def render_page():
              "occupied site remain unassigned."),
         panel(older_smrtbell_primer_contact().rows(),
               caption="INFERRED — earlier PacBio primer comparator on the custom loop"),
+        '</details>',
         "</main>",
     ))
 
@@ -282,7 +301,9 @@ def graph_for_mode(mode, *, residual_dimers=False):
   pool = cleanup(g, "conditional_pool_cleanup", pool,
                  "Remove residual dimers from the pooled blunt libraries with 1.3× diluted AMPure beads",
                  conditions=((dimer_signal,R.CONDITION),))
- return finish(g,pool,'SequelII/IIe,8MSMRTCell,Binding2.0/Sequencing2.0,primerv4,1hbinding/diffusionload125–160pM/2hpreextension/30hmovie. NativeDNAnoPCR;A-tailedandbluntbranchesnotmerged. ActualUdamagepreservedchemicallyunlessexplicitlytreated;C>TcallnotliteralU→Tconversion. Ancillarystockanneal95Cseparatefrom≤37ClibraryDNAprocessing.')
+ return finish(g, pool, 'The Methods describe PacBio Sequel II or IIe with an 8M SMRT Cell '
+               'and sequencing primer v4. Read lengths vary by molecule. The exact v4 order, '
+               'occupied primer contact and historical preparation kit revision remain open.')
 def protocol_graph():return graph_for_mode('blunt')
 def selftest():
  from checks import Check,Source,have

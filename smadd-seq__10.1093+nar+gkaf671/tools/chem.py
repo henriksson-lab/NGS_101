@@ -160,7 +160,9 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Basecall with Dorado, align to sacCer3, and align the current '
                              'signal to k-mers with Uncalled4 before adduct inference.'},
-        limitation='The published Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run with MUX scans every six hours. '
+        limitation='The Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run with MUX scans '
+                   'every six hours. ENA experiment SRX28217673 identifies the aligned yeast '
+                   'spheroplast library, and SRR32943364 is a single-read MinION deposit. '
                    'Historical adapter, motor and native read-start geometry remain open.',
     ))
     g.declare_reviewed_scope(
@@ -197,9 +199,15 @@ def render_page():
     return '\n'.join((
         head('SMAdd-seq'), '<main class="wrap"><h1>SMAdd-seq</h1>',
         '<p><a href="01_smadd-seq.html">Research notes</a></p>',
-        info('Private schematic. Host genomic DNA sequencing begins with the already selected DNA aliquot. Inferred end preparation follows the historical kit reference; adapter and motor geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'library_input'})),
+        '<h2>Sequencing readout</h2>',
+        '<p>A variable-length nanopore read reports the yeast genomic molecule. The analysis '
+        'aligns the current trace to the sequence and uses it to infer adducts and accessibility.</p>',
         info(graph.sequencing[terminal].limitation),
+        '<h2>From the selected yeast DNA aliquot to the sequencing library</h2>',
+        info('The end preparation shown here follows the historical kit reference and remains conditional.'),
+        info('The published nominal angelicin concentration and the concentration implied by the '
+             'printed preparation volumes differ. The exact exposure for this library remains open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'library_input'})),
         '</main>',
     ))
 

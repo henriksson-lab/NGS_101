@@ -134,12 +134,24 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'RELACS — private H3K27ac library schematic'
+    plan = graph.sequencing['library']
+    reads = (
+        read_spec('Read 1', None, 'Eight-base nuclear barcode, then chromatin sequence from one end',
+                  plan.read_uses['Read 1']),
+        read_spec('Index 1 (i7)', None, 'Separate index identifying the ChIP or input library',
+                  plan.read_uses['Index 1 (i7)']),
+        read_spec('Read 2', None, 'Eight-base nuclear barcode, then chromatin sequence from the other end',
+                  plan.read_uses['Read 2']),
+    )
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_relacs.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(reads, plan.limitation),
         info('Supplementary Figure 1C supports the closed and then USER-opened '
              'representative. Bar1 illustrates one published adapter order. The study Methods '
              'report 100 mM hairpin stock, 15 mM for annealing and a 0.9× first post-PCR '
@@ -148,9 +160,14 @@ def render_page():
              'the study report for the selected experiment. The concentration actually used remains open. '
              'Actual molecular occupancy and PCR and '
              'sequencing contacts remain open.'),
+        '<h2>From the recovered chromatin DNA to the indexed library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'chip_dna'})),
+        '<details><summary>Full nuclei barcoding, ChIP and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional adapter and PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info(graph.sequencing['library'].limitation),
+        '</details>',
         '</main>',
     ))
 
@@ -462,9 +479,9 @@ def protocol_graph():
             changes_molecule=False, source=archive_url)
     g.declare_reviewed_scope((hiseq.id,), archive_url)
     g.sequence(library, SequencingPlan(
-        acquired_roles=('Read 1', 'Index 1', 'Read 2'),
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_uses={
-            'Read 1': 'extract_then_include', 'Index 1': 'extract', 'Read 2': 'extract_then_include',
+            'Read 1': 'extract_then_include', 'Index 1 (i7)': 'extract', 'Read 2': 'extract_then_include',
         },
         limitation='Supplementary Figure 1 identifies the nuclear barcodes and the separate index read. '
                    'The main Methods report 75-base paired ends on HiSeq 3000. The matched HepG2 H3K27ac '

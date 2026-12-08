@@ -231,10 +231,12 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",
-        read_uses={"Read 1": "include", "Read 2": "include"},
+        read_uses={"Read 1": "Map the first 50 bases to locate one genomic fragment end.",
+                   "Read 2": "Map the first 50 bases to locate the opposite end of the same fragment."},
         limitation="Ishii et al. report paired-end HiSeq 2000/2500 reads with at least "
                    "50 bases per end. GEO GSM1692816 links a matching J1 mouse MPE-seq "
-                   "replicate to a HiSeq 2000 and SRA experiment SRX1034703. The study "
+                   "replicate to HiSeq 2000 run SRR2034489, which has a mean of 200 deposited "
+                   "bases per paired spot. The study "
                    "aligned the first 50 bases of each mate, and the GEO record specifies "
                    "3′ trimming for 100-base reads. Actual cycle masks and primer geometry "
                    "remain open."))
@@ -282,12 +284,15 @@ def render_page():
     )
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
-                    info("Private preview of the standard MPE-seq DNA library handoff."),
+                    '<h2>Sequencing readout</h2>', readout,
+                    '<h2>From chromatin fragments to the recovered DNA library</h2>',
                     workflow_panel(workflow_from_protocol_graph(graph, "library")),
                     render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+                    '<details><summary>Independent library concentration measurement</summary>',
                     workflow_panel(workflow_from_protocol_graph(
                         graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
-                        caption="Analytical concentration measurement"), readout, "</main>"))
+                        caption="Analytical concentration measurement", reference=True),
+                    '</details>', "</main>"))
 
 
 def selftest():

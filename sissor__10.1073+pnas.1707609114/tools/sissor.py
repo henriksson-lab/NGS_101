@@ -15,6 +15,12 @@ SOURCE='Chu et al.2017 DOI10.1073/pnas.1707609114,publishedPMC5703283 mainResult
 CHAMBERS=24
 PRIMER_NOTE='Main Methods164/originalPDFp6 prints 84µM “3′ phosphorylated random hexamers”. That wording is retained;full source priming/initiation chemistry is unassembled. No ordinary3′OH,phosphorothioate protection or deblocking reaction is substituted.'
 CHAMBER_INDEX=feature('sissor.chamber_library','sample_index','unknown',note='Identifies a separately recovered chamber library;not a unique genomic molecule or cell barcode.')
+ARCHIVE_LAYOUT = (
+    'NCBI RunInfo for SRP106579 labels all 72 chamber runs as paired and records '
+    'zero spots with mates. For example, Cell 3 Chamber 01 (CoRE) and Cell 2 '
+    'Chamber 01 (tagmentation) each average 98 bases per deposited spot. These '
+    'records leave the original mate acquisition and sequencing-round assignments open.'
+)
 
 @dataclass(frozen=True)
 class Strand:
@@ -373,20 +379,41 @@ CORE_SCOPE=tuple('core_incision core_klenow core_dntps core_fill neb_loop core_l
 TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_poly2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
-def _route_page(route):
+def _route_page(route, title):
     graph = graph_for_route(route)
-    return ('<h2>' + route + '</h2>'
+    return ('<details><summary>' + title + '</summary>'
             + workflow_panel(workflow_from_protocol_graph(graph, 'submitted_cell_pool'))
-            + info(graph.sequencing['submitted_cell_pool'].limitation))
+            + '</details>')
 
 
 def render_page():
-    return head('SISSOR — source-limited strand/compartment model')+'<main class="wrap"><h1>SISSOR</h1><p><a href="01_sissor.html">Research notes</a></p>'+info('Private incomplete published-source model. Two source library routes are independent options for chamber products. No loss-free strand separation,one-haplotype chamber,full primer geometry or error-free amplification is claimed.')+info(PRIMER_NOTE)+''.join(_route_page(route) for route in ('core','transposon'))+table(
-        ('Sequencing round (SI Appendix §I.5)', 'Reported equipment and reads'),
-        (('Initial library assessment', 'Genome Analyzer II, 36 bp single-end, PGP1#21 and #22; MiSeq, 50 bp single-end, PGP1#A1'),
-         ('Second round', 'HiSeq rapid run, 100 bp single-end'),
-         ('Third round as needed', 'HiSeq rapid and high-output modes, 100 bp single-end or paired-end')),
-    )+'</main>'
+    graph = protocol_graph()
+    return '\n'.join((
+        head('SISSOR — source-limited strand and chamber model'),
+        '<main class="wrap"><h1>SISSOR</h1>',
+        '<p><a href="01_sissor.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('Genomic reads report strand-specific fragments from separately indexed chambers. '
+             'The reported second HiSeq round uses 100-base single-end reads; '
+             'third-round acquisition can use either single- or paired-end reads.'),
+        info(ARCHIVE_LAYOUT),
+        '<h2>CoRE chamber library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'submitted_cell_pool', stop_steps=frozenset({'retrieve'}))),
+        '<details><summary>Published acquisition programs and source limits</summary>',
+        table(
+            ('Sequencing round (SI Appendix §I.5)', 'Reported equipment and reads'),
+            (('Initial library assessment', 'Genome Analyzer II, 36 bp single-end, PGP1#21 and #22; MiSeq, 50 bp single-end, PGP1#A1'),
+             ('Second round', 'HiSeq rapid run, 100 bp single-end'),
+             ('Third round as needed', 'HiSeq rapid and high-output modes, 100 bp single-end or paired-end')),
+        ),
+        info(PRIMER_NOTE),
+        info(graph.sequencing['submitted_cell_pool'].limitation),
+        '</details>',
+        _route_page('core', 'Full CoRE preparation including chamber recovery'),
+        _route_page('transposon', 'Independent transposon library route'),
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check

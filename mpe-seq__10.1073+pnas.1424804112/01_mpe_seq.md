@@ -17,3 +17,8 @@ end inferred from the dA-tailed input. The historical adapter stock and
 ligation junction, End-It and TruSeq versions, exact qPCR/PCR oligos and
 acquired read geometry remain open. The lower-input MPE-ChIP library
 route is separate.
+
+
+## Selected readout evidence
+
+GSM1692816 is the J1 mouse MPE-seq 20-minute replicate 2. Experiment SRX1034703 links it to paired HiSeq 2000 run SRR2034489, which reports a mean of 200 deposited bases per spot. The Methods distinguish sequencing at least 50 bases per end from the analytical alignment of the first 50 bases of each mate. The archive aggregate does not assign a per-mate cycle recipe. No reads were sampled. [Native J1 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1692816) [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR2034489)

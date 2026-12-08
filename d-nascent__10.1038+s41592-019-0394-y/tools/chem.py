@@ -30,12 +30,18 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>', info(READOUT),
+             info(g.sequencing['minion_library'].limitation),
              info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+        parts.extend(['<h2>' + html.escape(label) + '</h2>',
+                      workflow_panel(workflow_from_protocol_graph(
+                          g, terminal, stop_steps=frozenset({'workup_digest'}))),
+                      '<details><summary>Full yeast preparation and library recovery</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -75,8 +81,11 @@ PAGE_FILE='d-nascent.html'
 TITLE='D-NAscent'
 NOTES='01_d-nascent.html'
 SOURCE='Associated manuscript EMS82269 Methods106/118/124; published SI MOESM1 selected genomic branch scope; 10.1038/s41592-019-0394-y.'
-CAVEAT='Selected original yeast HU/BrdU-depletion genomic1DLSK109 route. Synthetic2D/1D2, barcoded training,8kb training shearing and BrdU-IP Illumina validation are separate. Historical end/adaptor assembly and final-VOR method applicability remain unreviewed.'
-READOUT='Native MinIONMk1/R9.4 acquisition retains incorporatedBrdU chemical identity. HMM calls, segmentation and fork inference are computational; a calledT does not chemically remove the bromine or imply perfect incorporation/detection. No fixed native read length.'
+CAVEAT='This preview follows unsheared yeast genomic DNA from the HU experiment. The synthetic and training libraries, BrdU-depletion comparison, and short-read BrdU-IP validation are separate. Historical end and adapter assembly remain open.'
+READOUT = ('The native MinION read supplies a genomic alignment and its associated current '
+           'events. The analysis uses these events to infer incorporated BrdU positions '
+           'and replication tracks. The base call and BrdU call describe different '
+           'measurements of the same original DNA.')
 PREVIEWS=(('SelectedHU native genomic branch','minion_library'),)
 from dataclasses import dataclass
 @dataclass(frozen=True)
@@ -111,7 +120,10 @@ def protocol_graph():
     g.react('transfer_chase', 'Transfer the chased cells into fresh thymidine-containing YPD',
             S.GENERIC, ((x, R.TEMPLATE), (fresh_medium, R.STRUCTURAL)),
             (continued,), changes_molecule=False, source=chase_source)
-    g.declare_reviewed_scope((fresh_medium.id, 'transfer_chase'), chase_source)
+    g.declare_reviewed_scope(
+        ('yeast', 'arrest_stock', 'arrest', 'label_supplies', 'label_components',
+         'label_stock', 'label', 'chase_stock', 'chase', fresh_medium.id, 'transfer_chase'),
+        chase_source)
     x = continued
     workup_source = 'Associated D-NAscent manuscript PMC7617212, Yeast cell cycle experiments, line 106'
     x = cleanup(g, 'extract', 'Recover genomic DNA by phenol–chloroform extraction',
@@ -126,8 +138,9 @@ def protocol_graph():
             reason='Enzyme order and overlap are unassigned.')
     x = cleanup(g, 'workup_precipitate', 'Recover DNA by ethanol precipitation', digested,
                 pop('Precipitated genomic DNA containing BrdU and possible carryover'))
-    g.declare_reviewed_scope(('extract', 'workup_rnase', 'workup_pk', 'workup_digest',
-                              'workup_precipitate'), workup_source)
+    g.declare_reviewed_scope(('extract_condition', 'extract_step', 'workup_rnase',
+                              'workup_pk', 'workup_digest', 'workup_precipitate_condition',
+                              'workup_precipitate_step'), workup_source)
     end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
     nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
     body = Segment('BrdU-bearing genomic duplex', 'N' * 24, placeholder=True)
@@ -155,6 +168,11 @@ def protocol_graph():
     g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry.unavailable(
         'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.',
         x.state, donor.state))
+    g.declare_reviewed_scope(
+        (end_repair.id, nick_repair.id, 'repair', 'repair_cleanup_condition',
+         'repair_cleanup_step', donor.id, enzyme.id, 'ligate'),
+        'Associated D-NAscent manuscript PMC7617212, Nanopore sequencing, line 118. '
+        'This covers named modules and operations while the historical adapter contacts remain open.')
     beads = g.input('library_beads', '0.4× AMPure XP beads', K.SELECTION)
     binding_view = Scene.duplex(x.state.strands['DNA'].segs,
                                 label='Genomic interval in the bead-binding mixture')
@@ -179,10 +197,13 @@ def protocol_graph():
     g.declare_reviewed_scope((device.id, 'submit_minion_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Align the genomic strand and associate measured current events with candidate BrdU positions.'},
         limitation='Reported 1D MinION Mk1/R9.4 translocation. The yeast reads were '
                    'basecalled with Albacore 2.1.10. BrdU positions were called in a separate '
-                   'analysis of current events aligned to those base calls. Historical adapter '
-                   'and motor contacts and native read lengths remain open.'))
+                   'analysis of current events aligned to those base calls. The matched t4 HU '
+                   'sample GSM3450329 has a single-read MinION deposit SRR8992077, averaging '
+                   '16,866 bases per deposited spot. Native read lengths vary. Historical '
+                   'adapter and motor contacts remain open.'))
     g.declare_reviewed_scope(
         ('library_beads', 'library_bind', 'library_condition', 'library_step', 'library'),
         'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 498–501 of the PDF text.')

@@ -32,3 +32,8 @@ starts with the paper's irradiated spheroplasts and leaves the exact
 extraction settings, recovery and nanopore adapter geometry open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12276009/)
 [Monarch T3060 manual, yeast route](https://www.neb.com/en-us/-/media/nebus/files/manuals/manualt3060.pdf?rev=667e1391e07b4684a8ca19682aac7c5d#page=25)
+
+
+## Spheroplast archive layout
+
+The submission alias for SRX28217673 identifies the aligned yeast spheroplast library. Its run SRR32943364 is recorded as single-read MinION and is distinct from the aligned nuclei replicates. This record supports sample identity and layout. Its archive files were not sampled. [ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX28217673)

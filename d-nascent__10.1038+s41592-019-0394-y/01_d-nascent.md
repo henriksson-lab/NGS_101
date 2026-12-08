@@ -60,3 +60,8 @@ The selected yeast HU experiment adds thymidine to the existing culture,
 then transfers the cells 15 minutes later to fresh YPD with thymidine.
 The preview separates that transfer from the initial chase. Cell
 separation mechanics, harvest time and nucleotide occupancy remain open.
+
+
+## Selected archive metadata
+
+GEO labels GSM3450329 as the t4 HU nanopore sample. The matching nonempty MinION run SRR8992077 is listed as single-read with a mean of 16,866 deposited bases per spot. The archive mean does not set a fixed length for the native yeast strand. This is separate from the training and corresponding short-read BrdU-IP data. No current signals or raw reads were sampled because relevant historical kit records remain open. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450329) [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR8992077)

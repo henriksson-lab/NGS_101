@@ -121,3 +121,8 @@ check or specify the selected indexing oligos.
 ### Inferred molecular continuity
 
 🟡 Carry both previously checked ends of the first-copy reference into the selected amplified DNA class. The universal primer arm now remains visible alongside the Extension Primer-derived terminal interval. No stock choice between E7335/E7600, acquired index, exact cycles or full reaction occupancy assigned. Paired deposited application reads cannot distinguish the two compatible indexing kits.
+
+
+## Genomic readout and retained extension product
+
+The genomic HeLa readout follows the complementary extension strand collected during alkaline release. Published Data processing tests the reference base one nucleotide upstream of the oriented read boundary, using the start for forward alignments and the end for reverse alignments. The three endogenous HeLa-S3 records in GSE181312 (SRR15324464–SRR15324466) report paired NovaSeq 6000 and an average of 300 deposited bases per spot. The other records belong to genomic input and the distinct treated groups. These data describe the archive and do not assign per-mate cycles or the exact library PCR and read contacts. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/) · [Study archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE181312)

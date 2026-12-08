@@ -63,9 +63,14 @@ class B:
         graph.react('submit_pool', 'Submit multiplexed libraries for paired-end sequencing',
                     S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
                     changes_molecule=False, source=source)
-        graph.declare_reviewed_scope(('pool', instrument.id, 'submit_pool', library.id), source)
-        graph.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                               limitation=limitation))
+        graph.declare_reviewed_scope((other.id, 'pool', instrument.id, 'submit_pool', library.id), source)
+        read_use = ('Align both mates to hg19 and infer the protein-linked 5′ terminus '
+                    'from the fully aligned pair with terminalMapper.')
+        graph.sequence(library, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_uses={'Read 1': read_use, 'Read 2': read_use},
+            limitation=limitation,
+        ))
         graph.add_source_item(SourceItem(
             'pending', 'Whole molecular products, historical kit internals and read landing remain open',
             'Selected bounded pass only.'))
@@ -138,24 +143,33 @@ PAGE_FILE = 'cc-seq.html'
 
 def render_page():
     from page import head, info
+    from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
     title = 'CC-seq — private human library schematic'
+    plan = graph.sequencing['library']
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_cc-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
+                                      read_uses=plan.read_uses, declared_only=True),
         info('The representative P7 seal follows the published sheared-end assignment and '
              'Table 5 adapters. The opposite partner-strand terminus and its P5 ligation '
              'geometry remain open.'),
+        '<h2>From the recovered DNA to the CC-seq library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'qubit1'})),
+        '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>DNA concentration measurements</h2>',
+        '</details>',
+        '<details><summary>DNA concentration and library molarity measurements</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'qubit1_measured', stop_steps={'qubit1'})),
+            graph, 'qubit1_measured', stop_steps={'qubit1'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'qubit2_measured', stop_steps={'qubit2'})),
-        '<h2>Library molarity assessment</h2>',
+            graph, 'qubit2_measured', stop_steps={'qubit2'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'bioanalyzer_measured', stop_steps={'bioanalyzer'})),
+            graph, 'bioanalyzer_measured', stop_steps={'bioanalyzer'}), reference=True),
+        '</details>',
         '</main>',
     ))
 
@@ -250,8 +264,18 @@ def protocol_graph():
          S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)
     b.clean('pcr_clean', 'Isolate amplified DNA with AMPure XP at 84:100 beads to input '
             'and elute in 30 μL of 1 mM Tris-HCl, pH 8.1')
-    b.clean('size_select','SourceBluePippin200–600bpactualphysicalselection')
     qc_source = 'Gittens et al., PCR and deep sequencing Methods, PMC6813358 lines 221–225'
+    size_window = g.input('size_select_window', 'BluePippin 200–600 bp selection window',
+                          K.SELECTION, source=qc_source)
+    selected = g.product('size_select_kept', 'Recovered 200–600 bp library fraction',
+                         K.MOLECULAR, state=b.x.state)
+    excluded = g.product('size_select_waste', 'Physically excluded size-selection fraction',
+                         K.WASTE)
+    g.react('size_select', 'Recover the selected 200–600 bp library fraction', S.SELECTION,
+            ((b.x, R.TEMPLATE), (size_window, R.SELECTION)), (selected, excluded), source=qc_source)
+    g.discard(excluded, 'Outside the collected BluePippin fraction.')
+    g.declare_reviewed_scope((size_window.id, 'size_select'), qc_source)
+    b.x = selected
     qc_aliquot = g.product('bioanalyzer_qc', 'Bioanalyzer molarity-measurement aliquot', K.QC, state=b.x.state)
     production = g.product('bioanalyzer_production', 'Size-selected production stock', K.MOLECULAR,
                            state=b.x.state)
@@ -267,7 +291,12 @@ def protocol_graph():
                              'The study does not give a Bioanalyzer-based allocation rule for the pool.'))
     g.declare_reviewed_scope(('bioanalyzer', analyzer.id, 'measure_molarity'), qc_source)
     b.x = production
-    return b.finish('The human CC-seq Results report paired-end reads aligned to hg19. The paper describes 75-base MiSeq and 42-base NextSeq schedules in the shared acquisition Methods. The exact schedule for the modeled human library, index acquisition and native read contacts remain open.')
+    return b.finish(
+        'The Methods report 75-base MiSeq or 42-base NextSeq 500 mates. Untreated '
+        'asynchronous wild-type RPE-1 replicates SRR8670109 and SRR8670118 are paired '
+        'deposits on NextSeq 500 and MiSeq respectively, with average spot lengths of '
+        '82 and 148 bases. These archive means do not establish mate cycles, index '
+        'acquisition or occupied sequencing-primer sites.')
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

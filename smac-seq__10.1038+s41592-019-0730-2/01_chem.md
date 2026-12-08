@@ -44,3 +44,8 @@ ends and sealed native junction remain unresolved. No reads were sampled.
 [Historical SQK-LSK108 guide](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf#page=3)
 
 The SQK-LSK108 1D Lambda Control guide, “AMPure XP bead binding,” distinguishes the magnet-retained fraction, two ABB washes, and clear ELB eluate. The graph depicts those three operations as a same-kit comparator after the native DNA adapter stage. The study’s exact genomic-guide revision, formulation and adapter junction remain open.
+
+
+## Human and yeast readouts
+
+The GM12878 Results and Methods describe the EcoGII-only experiment and its human accessibility profiles. The common Nanopore data processing paragraph explicitly names sacCer3. The graph assigns that reference to yeast and leaves the assembly used for the selected human branch open. The linked SRA BioProject PRJNA594057 contains yeast records. The authors list a separate GM12878 download. The archive index was inspected without retrieving reads. [Author archive listing](https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html)

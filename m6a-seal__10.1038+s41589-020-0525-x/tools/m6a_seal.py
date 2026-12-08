@@ -290,6 +290,10 @@ def add_library(graph, prefix, preparation):
                                  acquisition_source)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={
+            'Read 1': 'Map one end of the RNA-derived cDNA fragment for IP/input comparison.',
+            'Read 2': 'Map the opposite end of the same fragment for the paired comparison.',
+        },
         limitation='Published Table 1, human HiSeq X Ten runs. Physical read-primer sites '
                    'and sample index geometry remain open.'))
     graph.declare_reviewed_scope((prefix + '_rt', prefix + '_rt_primer', prefix + '_make_first',
@@ -305,6 +309,12 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_m6a-seal.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('The 150-base mates of the human HiSeq X Ten acquisition map the RNA-derived '
+             'fragments. The enrichment call compares mapped IP and input coverage. '
+             'The sequence reads themselves supply fragment identity. Among the deposited '
+             'HEK293T runs, input SRR11581703 and IP SRR11581699 both have a mean of 300 '
+             'bases per paired spot. The native index and primer sites remain open.'),
         info('Private partial reconstruction. RNA labeling is a selected molecular path. '
              'The cDNA steps are inferred at kit-family scope. The historical adapter and '
              'primer assignments remain open.'),
@@ -317,11 +327,18 @@ def render_page():
              'biotin-labeled RNA before affinity capture. Author-deposited GSM4487614, Extraction '
              'protocol, describes saving fragmented RNA before labeling. The schematic follows '
              'the published collection point. Its applicability to GSM4487614 remains open.'),
-        '<h2>Matched input</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'input_submitted_library')),
-        '<h2>Affinity-enriched RNA</h2>',
+        '<h2>From recovered poly(A) RNA to the affinity-enriched library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'enriched_submitted_library', stop_steps={'recover_polya'})),
+        '<details><summary>Full affinity-enrichment route</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'enriched_submitted_library')),
+        '</details>',
+        '<details><summary>Independent matched-input library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_submitted_library')),
+        '</details>',
+        '<details><summary>Conditional historical kit contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 

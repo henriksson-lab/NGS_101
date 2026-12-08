@@ -131,7 +131,9 @@ def index_primer_contact(first_copy, *, dual_index=False):
 
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('dna','Source8–10ug extractedHeLa genomicDNA; chosen endogenous or treated cohort unassigned; extraction/ELISA outside boundary',K.MOLECULAR,primary=True)
+    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input(
+        'dna', 'Extracted genomic DNA from the endogenous HeLa-S3 sample class',
+        K.MOLECULAR, primary=True)
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
     def op(k,label,kind,ins=(),geometry=None,product='Source mixture with residual/unconverted substrates and copresent reagents until workup', *, state=None):
@@ -379,9 +381,11 @@ def protocol_graph():
             'Read 2': 'Align jointly to hg19 with BWA MEM and deduplicate.',
         },
         limitation='The Methods filter mapped reads for a reference guanine one nucleotide '
-                   'upstream of the strand-oriented read end. The report specifies Illumina '
+                   'upstream of the strand-oriented 5′ boundary. They use the alignment start '
+                   'on the forward strand and the end on the reverse strand. The report specifies Illumina '
                    'HiSeq X or NovaSeq and paired-end '
-                   'alignment. All ten HeLa GSE181312 records report paired NovaSeq 6000 and 300 mean '
+                   'alignment. The three endogenous HeLa-S3 records (SRR15324464–SRR15324466) '
+                   'report paired NovaSeq 6000 and 300 mean '
                    'deposited bases per spot. Per-mate lengths, sequencing primer sites and the role of the '
                    'degenerate adapter positions remain open.',
     ))
@@ -391,6 +395,15 @@ def protocol_graph():
          'release_ethanol_condition','release_ethanol'),
         'Published CLAPS-seq Figure 1A, Affinity purification and primer extension Methods '
         '(PMC8643665 JATS lines 113–117), and Supplementary Table S1.')
+    g.declare_reviewed_scope(
+        ('dna', 'biotin_probe', 'label_buffer', 'label', 'g50_condition', 'g50',
+         'ethanol_label_condition', 'ethanol_label'),
+        'Published CLAPS-seq Methods, PMC8643665 lines 79, 97 and 105–107. '
+        'The endogenous HeLa-S3 sample follows the described genomic labeling and G50 workup.')
+    g.declare_reviewed_scope(
+        ('extension_reaction_stock', 'extension_reagent_components'),
+        'Published CLAPS-seq Methods, PMC8643665 line 117, report KAPA HiFi extension. '
+        'The catalyst and nucleotide roles are local bookkeeping; formulation and supply mode remain open.')
     capture_source = ('Published CLAPS-seq Methods, Affinity purification and primer extension, '
                       'PMC8643665 lines 115–117.')
     wash_steps = tuple(
@@ -420,15 +433,24 @@ def render_page():
         head('CLAPS-seq'),
         '<main class="wrap"><h1>CLAPS-seq</h1>',
         '<p><a href="01_claps-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(GENOMIC_READS, plan.limitation),
         info('Private schematic of the genomic HeLa route. INFERRED — one extension stops before '
              'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
              'geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
-        '<h2>Analytical ligation-quality check</h2>',
+        '<h2>From the recovered extension product to the CLAPS-seq library</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'ligation_qc_assayed', stop_steps={'qc_split'})),
+            graph, 'acquired_library', stop_steps={'release_split'})),
+        '<details><summary>Full retained preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
+        '</details>',
+        '<details><summary>Analytical ligation-quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'ligation_qc_assayed', stop_steps={'qc_split'}), reference=True),
+        '</details>',
+        '<details><summary>Conditional adapter and PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        read_spec_table(GENOMIC_READS, plan.limitation),
+        '</details>',
         '</main>',
     ))
 
