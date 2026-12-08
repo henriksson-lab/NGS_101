@@ -2,6 +2,27 @@
 
 [Sun et al., sc-rDSeq: a robust and cost-effective full-length total RNA sequencing method for single cells reveals multilayered heterogeneity in drug-resistant lung cancer cells](https://doi.org/10.1093/nar/gkag312), Nucleic Acids Research2026.
 
+## Conditional two-primer library from the second RT
+
+Supplementary Figure S1 and Table S1 give the anchor and round-1 donor
+PE1 region. The reverse complement of the printed round-1 PE1 segment
+agrees with the last 24 bases of the anchor and extends it by six
+bases. A selected aRNA fragment retaining that region can yield a
+second-RT cDNA with a 30-base 3′ footprint for the PE1 indexing primer.
+The complementary PE1-founded DNA then supplies the 21-base PE2
+contact derived from the PE2-linked random RT primer. The displayed
+conditional duplex preserves both sample-index positions. Its exact
+cell barcode, UMI arrangement and native occupancy remain unassigned.
+
+The single-cell NovaSeq layout is 50, 70, 8 and 8 cycles. Read 1 supplies
+cell and molecular barcodes for filtering and deduplication. Read 2
+supplies the transcript-derived sequence. The post-fragmentation Methods
+still list 10 µL of eluate and 12 µL entering second RT. The selected
+diagram preserves the fragment class while leaving the transfer and
+the complete inherited upstream production route open. No reads were
+sampled. [Published Methods, Library preparation and Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC13076218/)
+[Supplementary Figure S1 and Table S1](https://doi.org/10.1093/nar/gkag312)
+
 🟢 Closed three-original source pass: published PMC13076218 Introduction70–76/Methods98–142; published supplementary_data.pdf, actual FigureS1p2 and TableS1p20; published nested SupplementaryFile2 barcode-primer archive member `rDS_220.xlsx`, first-sheet header/rows1–6 only. Its first ordering is rDS1 `TGC GCA NNN`, with printed complement `NNN TGC GCA`. Other barcode XLS files, cost workbook, later Biomethods protocol, vendor and predecessor originals were not opened. Mandatory bundle-scraper pointers were verified against the selected originals. This is a private partial model.
 
 ## Preparation boundary

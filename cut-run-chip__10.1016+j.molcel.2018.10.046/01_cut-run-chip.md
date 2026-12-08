@@ -99,3 +99,30 @@ preparation. The saved-input route remains separately expandable. The
 archived manuscript gives the adapter family. Exact native adapter orders,
 primer contacts and the instrument index mask remain open. No reads were
 sampled. [Associated manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6475595/)
+
+## Exact serial ChIP deposit and the shared adapter arm
+
+GSM3262853 identifies Sth1/H3K4me3 replicate 1 and links SRX4373869
+to the paired HiSeq 2500 run SRR7504519. NCBI reports 25 bases with
+zero standard deviation for each deposited mate, consistent with the
+25-cycle paired acquisition in the associated manuscript. The matched
+deposit covers the selected serial ChIP library. The saved input
+is a separate graph branch. [GEO GSM3262853](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3262853)
+[NCBI SRA XML for SRR7504519](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7504519&rettype=full&retmode=xml)
+
+The authors’ dated July 6, 2018 GEO extraction protocol links both
+the ChIP and input to separate dissolved DNA fractions. It identifies
+the second spike-in as the reference used to normalize the reported
+plots. The author deposit lists approximately 5 × 10⁷ cell equivalents
+and 300 µL ConA beads per aliquot. The associated manuscript gives
+approximately 5 × 10⁸ cell equivalents and 200 µL ConA beads. The
+extraction document ends at the DNA
+recovery step, leaving library construction to the article’s account.
+The associated Methods identify TruSeq adapters and KAPA preparation.
+The private view now shows a conditional common TruSeq adapter interval
+beside the ligating dT. It carries that selected arm through PCR. The
+other fork arms, exact native oligo orders and primer sites remain open.
+No reads were sampled.
+[Author-deposited extraction protocol](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE116nnn/GSE116853/suppl/GSE116853_CUT_RUN.ChIP_protocol.pdf)
+[Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6475595/)
+[Illumina TruSeq Universal Adapter](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)

@@ -6,11 +6,13 @@ import chem
 import seqprimers as sp
 from chemdraw import Scene, panel, protocol_graph_panels
 from page import head, info
+from protocol_views import deposited_read_layouts
 OUT=H.parent/"drip-seq.html"
 
 
 def render():
     graph = chem.protocol_graph()
+    plan = graph.sequencing["sequencing_library"]
     library = graph.materials["sequencing_library"].state
     recovered_dna = Scene()
     for name in ("sequencing library DNA", "ligated adaptor region"):
@@ -19,10 +21,10 @@ def render():
     return "\n".join([
         head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
-        '<h2>Sequencing readout</h2>',
-        '<p>Mapped DNA reads locate fragments enriched by capture with the S9.6 '
-        'RNA:DNA-hybrid antibody. Read direction and index acquisition are unassigned.</p>',
-        sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1</strong> maps DNA fragments enriched by the S9.6 RNA:DNA-hybrid '
+        'antibody. Two original NT2 runs deposit one read per spot. The assay leaves the '
+        'RNA strand identity unresolved, and index acquisition is unassigned.</p>',
         panel(recovered_dna.rows(), cls="long",
               caption="Final DNA library and reported barcoded adaptor. The source leaves "
                       "the adaptor’s position, DNA ends and junctions unassigned."),
@@ -33,9 +35,14 @@ def render():
         'The fate of the captured RNA after pull-down remains open.</p>',
         protocol_graph_panels(
             graph, annotations=True, collapse_precursors=True,
-            first_view=(("captured_rloops", "extracted_nucleic_acid"),
-                        ("sequencing_library", "capture_for_library")),
+            first_view=(("sequencing_library", "extracted_nucleic_acid"),),
         ),
+        '<details><summary>Original NT2 read lengths and barcode limits</summary>',
+        info(plan.limitation), sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
+        deposited_read_layouts(plan),
+        '<p>For SRR393964, the formal platform record says Genome Analyzer II and the '
+        'run alias says GAIIx. The deposited read length comes from the run statistics.</p>',
+        '</details>',
         '<details><summary>Source limits and research notes</summary>',
         info(chem.CAVEAT), f'<p><a href="{chem.NOTES}">Research notes</a></p>',
         '</details></div>',

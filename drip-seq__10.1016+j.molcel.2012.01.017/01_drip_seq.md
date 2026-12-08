@@ -93,3 +93,16 @@ Its exact bead stock, wash count and downstream adaptor orders remain
 open. [Published supplemental Figure S5, p. 8](https://ars.els-cdn.com/content/image/1-s2.0-S1097276512000834-mmc1.pdf#page=8)
 
 The size-selected captured preparation now feeds adaptor ligation directly. The drawing marks DNA as the molecular substrate for adaptor ligation and preserves uncertainty about whether RNA remains in the mixture. The 2012 methods do not establish a separate RNA fraction or a specific RNA-removal step. [Ginno et al., Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/)
+
+### Original deposited read layouts
+
+The defining NT2 DRIP-seq submission [SRA048940](https://www.ebi.ac.uk/ena/browser/api/xml/SRA048940)
+contains distinct DRIP-seq and DRIVE-seq experiments. The experiment
+descriptors identify the following DRIP-seq runs as single-end.
+The SRA per-read statistics show 41 deposited bases with standard
+deviation zero for SRR393964 and 58 with standard deviation zero
+for SRR393965. These are run-specific spans. The formal platform field
+for SRR393964 says Genome Analyzer II and the run alias says GAIIx.
+Instrument cycles, any index acquisition and native adapter geometry
+remain unassigned. No read sequences were sampled.
+[SRR393964](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR393964&rettype=full&retmode=xml) · [SRR393965](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR393965&rettype=full&retmode=xml)

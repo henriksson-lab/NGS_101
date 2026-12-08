@@ -15,7 +15,7 @@ TITLE="Start-seq — start-site-associated RNA sequencing"
 NOTES="01_start_seq.html"
 SOURCE=('Defining source: <a href="https://doi.org/10.1126/science.1181421">Nechaev et al., Science (2010)</a>; '
         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298">original 5′-read deposit</a> and '
-         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463301">original 3′-read deposit</a>. '
+         '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463299">original untreated 3′-read deposit</a>. '
         '<a href="https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/11251913_smallrna_sample_prep.pdf">'
         'Illumina 11251913 Rev. A</a> and '
         '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/">contemporary SRA kit preparation</a> '
@@ -26,8 +26,8 @@ SUMMARY = ("Separate Genome Analyzer II libraries report the RNA 5′ and 3′ e
            "selection to the earlier polyphosphatase and exonuclease treatment, "
            "shown for each preparation in the full workflow.")
 CAVEAT = (
-    "The untreated 5′-read and LacZ-depleted 3′-read deposits represent independent "
-    "samples. The standard branch's 5′ linker body is inferred from historical "
+    "The two untreated S2 deposits represent independent library preparations. "
+    "The standard branch's 5′ linker body is inferred from historical "
     "Illumina reagent continuity and a contemporary preparation. Its exact kit "
     "revision, 3′ linker, primers, and acquisition masks remain open. The original "
     "Science supporting methods remain inaccessible. The custom branch retains "
@@ -136,7 +136,7 @@ def protocol_graph():
                                        polarity="5-prime", text="5′ joining end; activation unassigned")
             geometry3 = AdapterLigationGeometry.known(
                 "single-strand", enriched_view, adapter3_view,
-                statement="GSM463301 specifies 3′ linker ligation to the capped RNA. The "
+                statement=f"{source_sample} specifies 3′ linker ligation to the capped RNA. The "
                           "regional view identifies the RNA 3′ and linker 5′ joining polarity. "
                           "The ordered custom linker and activation chemistry remain open.")
         adapter3 = reagent('adapter3', kind + ' 3′ small-RNA linker; ordered strand unassigned',
@@ -206,7 +206,7 @@ def protocol_graph():
                                        polarity="3-prime", owner="adapter", text="3′ joining end")
             geometry5 = AdapterLigationGeometry.known(
                 "single-strand", decapped.state, adapter5_view,
-                statement="GSM463301 specifies TAP before the custom 5′ linker. The regional "
+                statement=f"{source_sample} specifies TAP before the custom 5′ linker. The regional "
                           "view joins the linker 3′ end to the TAP-exposed RNA 5′ phosphate. "
                           "The ordered custom linker and its other terminus remain open.")
             linked = molecule("Custom two-linker RNA", (linker5, insert, linker3),
@@ -331,11 +331,11 @@ def protocol_graph():
         return library
 
     branch('five','GSM463298','untreated 5-prime-read sample','standard Illumina small-RNA',FIVE_LIBRARY)
-    branch('three','GSM463301','LacZ-depleted 3-prime-read sample','custom',THREE_LIBRARY)
-    g.annotate(Highlight('five_library_pcr','Separate source preparations, not a paired-end run',
-        'The displayed 5′ and 3′ libraries come from different deposited sample conditions. No literal split of one physical RNA sample is asserted for this displayed pair; '
-        'the article (main text, 3′-adapter paragraph) states its 3′-read libraries were prepared from the same RNA samples as its 5′-read libraries, which the unread GEO children may match. '
-        'Both records report Genome Analyzer II; their 26-nt trimming rule is computational, not proof of acquisition length or a sample-index read.'))
+    branch('three','GSM463299','untreated 3-prime-read sample','custom',THREE_LIBRARY)
+    g.annotate(Highlight('five_library_pcr','Separate single-end preparations from untreated S2 cells',
+        'The article states that its 3′-read libraries were prepared from the same RNA samples as its '
+        '5′-read libraries. GSM463298 and GSM463299 identify the untreated condition and separate library '
+        'preparations. Both report Genome Analyzer II acquisition and 26-nt trimming before alignment.'))
     g.annotate(Highlight('three_ligate3','Historical kit and custom branch remain distinct',
         'The August 2010 manufacturer Rev. D guide is later than the original experiment and uses standard 5′-then-3′ ligation. '
         'The original deposits explicitly use 3′-then-5′ ligation with intervening gel, alkaline phosphatase and TAP. '

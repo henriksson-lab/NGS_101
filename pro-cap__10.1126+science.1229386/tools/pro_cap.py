@@ -22,9 +22,9 @@ CAVEAT = ('The original 2013 branch omits fragmentation and PNK; Antarctic phosp
            'The 3-prime reagent, full RT/PCR oligos, index configuration and loaded run primers remain unassigned. '
            'INFERRED — the Small RNA v1.5 3-prime adapter is shown as a candidate, with its documented 5-prime rApp and 3-prime ddC. '
           'INFERRED — possible uncapped, biotin-labelled 5-prime-OH RNA is a logical outcome class, not a physically separated fraction. Its later fate is unresolved; streptavidin selects biotin rather than cap status.')
-FINAL_LIBRARY = Construct((role('original Illumina library end; architecture unassigned'),
-                           role('nascent-RNA-derived cDNA; unknown length'),
-                           role('opposite library end and indexing configuration unassigned')),
+FINAL_LIBRARY = Construct((role('library end unresolved'),
+                           role('nascent RNA-derived cDNA'),
+                           role('opposite end and index unresolved')),
                           name='original 2013 PRO-cap role-level endpoint')
 FINAL_CAPTION = 'Original 2013 library roles only. The complete historical adapter/primer architecture and index width are unassigned; later comparator oligos are not asserted as historical reagents.'
 SEQ_PRIMERS = ()
@@ -51,7 +51,8 @@ ADAPTER_5_SOURCE = (
     'Small RNA v1 and v1.5 oligonucleotide sequences</a>.'
 )
 ADAPTER_5 = Segment('standard Illumina 5′ RNA adapter', il.TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), 'r1')
-NAS_CAPPED = role('nascent RNA after decapping')
+NAS_CAPPED = role('cap-origin nascent RNA')
+NAS_UNCAPPED = role('uncapped nascent RNA', inferred=True)
 ADAPTER_3_REGION = role('3′ RNA adapter; selected reagent unassigned')
 
 
@@ -74,6 +75,22 @@ def _three_prime_reference():
     return ready, joined
 
 
+def _show_uncapped_class(scene):
+    scene.strand('possible uncapped RNA', (NAS_UNCAPPED, ADAPTER_3_REGION), mod5='OH',
+                 label='INFERRED — co-carried uncapped RNA')
+    scene.junction('possible uncapped RNA', NAS_UNCAPPED.name, ADAPTER_3_REGION.name,
+                   'retained 3′ adapter junction')
+
+
+def _cap_selection_state(label, end):
+    scene = Scene()
+    scene.strand('cap-origin RNA', (NAS_CAPPED, ADAPTER_3_REGION), mod5=end, label=label)
+    scene.junction('cap-origin RNA', NAS_CAPPED.name, ADAPTER_3_REGION.name,
+                   'retained 3′ adapter junction')
+    _show_uncapped_class(scene)
+    return scene
+
+
 def _cap_ligation_product():
     scene = Scene()
     scene.strand('ligated RNA', (ADAPTER_5, NAS_CAPPED, ADAPTER_3_REGION),
@@ -82,6 +99,7 @@ def _cap_ligation_product():
                    'sealed 5′ adapter junction')
     scene.junction('ligated RNA', NAS_CAPPED.name, ADAPTER_3_REGION.name,
                    'retained 3′ adapter junction')
+    _show_uncapped_class(scene)
     return scene
 
 
@@ -195,18 +213,14 @@ def protocol_graph():
     graph.react('enrich_three_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 3-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated3, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched3, rejected3))
     graph.discard(rejected3, 'lacks the run-on biotin label')
     phosphatase = graph.input('phosphatase', 'Antarctic phosphatase (original 2013)', MaterialKind.CATALYST)
-    ap_rna = role('Protected capped RNA and possible uncapped 5′-OH RNA', inferred=True)
-    ap_view = molecule('INFERRED — RNA after AP', (ap_rna, ADAPTER_3_REGION),
-                       junctions=((ap_rna.name, ADAPTER_3_REGION.name, 'retained 3′ adapter junction'),))
+    ap_view = _cap_selection_state('RNA with its cap retained after AP', 'cap')
     dephosphorylated = graph.product('dephosphorylated_rna', '3-prime-ligated RNA after uncapped-end blocking',
                                      MaterialKind.MOLECULAR, state=ap_view, inferred=True)
     graph.react('dephosphorylate', 'INFERRED — AP removes uncapped 5-prime phosphates while capped ends remain protected', StepKind.DEPHOSPHORYLATION, ((enriched3, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,))
     tap = graph.input('tap', 'tobacco acid pyrophosphatase', MaterialKind.CATALYST)
     cap_selected = graph.product('cap_selected_rna', 'RNA mixture after TAP, with possible uncapped RNA carried along',
-                                 MaterialKind.MOLECULAR, state=molecule('Representative ligatable RNA after TAP',
-                                     (NAS_CAPPED, ADAPTER_3_REGION),
-                                     junctions=((NAS_CAPPED.name, ADAPTER_3_REGION.name,
-                                                 'retained 3′ adapter junction'),)))
+                                 MaterialKind.MOLECULAR,
+                                 state=_cap_selection_state('Decapped RNA with 5′ phosphate', 'P'))
     graph.react('decap', 'INFERRED — TAP creates ligatable ends from capped RNA; uncapped 5-prime-OH class remains', StepKind.CHEMICAL_CONVERSION,
         ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected,))
     ethanol = graph.input('tap_ethanol', 'Ethanol precipitation', MaterialKind.SELECTION)
@@ -237,6 +251,7 @@ def protocol_graph():
     rt_preparation.strand('cDNA', copied_strand.segments, label=copied_strand.name)
     rt_preparation.strand('RNA template', enriched5.state.strands['ligated RNA'].segs,
                           label='Co-carried adapter-bearing RNA. Occupancy after RT is unassigned.')
+    _show_uncapped_class(rt_preparation)
     cdna = graph.product('cdna', 'PRO-cap first-strand RT preparation', MaterialKind.MOLECULAR,
                          state=rt_preparation, inferred=True)
     excess_rt_primer = graph.product(

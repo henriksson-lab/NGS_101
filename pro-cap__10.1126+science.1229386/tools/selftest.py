@@ -18,4 +18,14 @@ if have(check,source,label='later2016 original comparator table'):
  check('complete comparator RTP',chem.RTP_2016 in text,True)
  check('complete comparator RP1',chem.RP1_2016 in text,True)
  check('complete comparator RPI-n family',chem.RPI_2016 in text,True)
+graph = chem.protocol_graph()
+ap = graph.materials['dephosphorylated_rna'].state
+tap = graph.materials['cap_selected_rna'].state
+linked = graph.materials['five_prime_product'].state
+check('AP and TAP expose a phosphate only on the selected cap-origin class',
+      (ap.strands['cap-origin RNA'].mod5, tap.strands['cap-origin RNA'].mod5),
+      ('cap', 'P'))
+check('The possible uncapped 5′-OH class remains separate through 5′ ligation',
+      tuple(scene.strands['possible uncapped RNA'].mod5 for scene in (ap, tap, linked)),
+      ('OH', 'OH', 'OH'))
 check.report()

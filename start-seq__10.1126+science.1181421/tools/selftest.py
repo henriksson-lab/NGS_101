@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Original library-order and nonphysical-fate regression checks."""
+import gzip
+import re
 from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent
@@ -13,10 +15,27 @@ g=M.protocol_graph()
 source_order=("5' polyphosphatase","5' terminator exonuclease","3' small RNA linker","purification on a gel",
               "alkaline phosphatase","tobacco acid pyrophosphatase","5' small RNA linker","reverse transcription","library amplification")
 model_order=('treat_polyphosphate','digest_uncapped','ligate3','purify_linked3','dephosphorylate','decap','ligate5','reverse_transcribe','library_pcr')
-for prefix,accession in (('five','GSM463298'),('three','GSM463301')):
-    source=Source(root/('geo-'+accession+'-self-full.txt'),'Registered original GEO sample; tools/get_sources.py --slugs '+H.parent.name)
+for prefix,accession in (('five','GSM463298'),('three','GSM463299')):
+    c(accession+' labels the selected untreated library input',
+      accession in g.materials[prefix+'_nuclear_rna'].source and
+      'untreated' in g.materials[prefix+'_nuclear_rna'].label)
+    sample_path = root / ('geo-' + accession + '-self-full.txt')
+    family_paths = (root / 'GSE18643_family.soft', root / 'GSE18643_family.soft.gz')
+    source_path = sample_path if sample_path.is_file() else next(
+        (path for path in family_paths if path.is_file()), sample_path)
+    source=Source(source_path,'Original GEO sample or GSE18643 family SOFT record')
     if have(c,source,label=accession+' original extraction method'):
-        text=source.path.read_text()
+        if source.path.suffix == '.gz':
+            with gzip.open(source.path, 'rt') as archive:
+                text = archive.read()
+        else:
+            text = source.path.read_text()
+        if source.path != sample_path:
+            match = re.search(
+                rf'^\^SAMPLE = {accession}\r?\n(.*?)(?=^\^|\Z)', text, re.M | re.S)
+            if match is None:
+                raise ValueError(f'{accession} not found in {source.path.name}')
+            text = match[1]
         protocol=next(x.split(' = ',1)[1] for x in text.splitlines() if x.startswith('!Sample_extract_protocol_ch1'))
         positions=[protocol.index(token) for token in source_order]
         c(accession+' original enzyme/linker/gel order',positions,sorted(positions))

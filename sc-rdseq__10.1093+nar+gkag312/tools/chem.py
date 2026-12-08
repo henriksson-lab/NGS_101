@@ -3,12 +3,14 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import (AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, DetailView, Terminal, Disposition, SequencingPlan, SourceItem)
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 AUTHORITY='PublishedPMC13076218main70–76/98–142; SIactualFigS1p2/TableS1p20; nestedrDS_220.xlsxfirstsheetrows1–6. Closed3originals.'
 INDROPS_HANDOFF = (
     "Zilionis et al. 2017, https://doi.org/10.1038/nprot.2016.154, steps 129 and 131–142. "
@@ -38,23 +40,25 @@ def random_rt_scene():return scene([Segment('PE2 arm',TRUSEQ_READ2[-21:]),Segmen
 def index_scene(which):
     if which not in ('pe1','pe2'):raise ValueError('Select PE1/PE2')
     return scene([Segment('flowcell arm',P5 if which=='pe1'else P7),Segment('sample index','NNNNNNNN',placeholder=True,feature=feature('scrdseq.sample.'+which,'sample_index','unknown')),Segment('read arm',TRUSEQ_READ1 if which=='pe1'else TRUSEQ_READ2)])
+def retained_pe1_arm():
+    # Supplementary Figure S1 and Table S1. Round 1 completes the arm in a successful product.
+    arm = revcomp(bc1_scene().strands['oligo'].segs[-1].top)
+    inherited = arm[:-6]
+    if not ANCHOR.endswith(inherited) or not TRUSEQ_READ1.endswith(arm):
+        raise ValueError('The completed PE1 contact must follow the printed anchor and round-1 donor')
+    return arm
+
+
 def second_rt_cdna():
-    # The second RT incorporates the whole PE2-N6-v2 oligo at its 5′ end.
     primer = random_rt_scene().strands['oligo'].segs
-    return scene([*primer, Segment('copied aRNA', '[copied aRNA]', placeholder=True)])
-def pe2_reference_contact():
-    """The PE2 indexing primer contacts a copy of the second RT primer's core."""
-    arm = random_rt_scene().strands['oligo'].segs[0]
-    copy = Segment('copied second-RT PE2 core', revcomp(arm.top), inferred=True)
-    primer = index_scene('pe2').strands['oligo'].segs[-1]
-    if not primer.top.endswith(arm.top):
-        raise ValueError('PE2 index primer must contain the second-RT core at its 3′ end')
-    unpaired_tail = Segment('PE2 upstream read-arm interval', primer.top[:-len(arm.top)])
-    sc = Scene()
-    sc.strand('reference copy', [copy])
-    sc.anneal('PE2 index primer read arm', [unpaired_tail, arm],
-              to='reference copy', pair=(arm.name, copy.name), unpaired=(unpaired_tail.name,))
-    return sc
+    copied_arm = Segment('Copied PE1 interval on a fragment retaining it',
+                         revcomp(retained_pe1_arm()), inferred=True)
+    view = scene([*primer, Segment('Unassigned RNA-derived and barcode intervals', 'X' * 24,
+                                  placeholder=True), copied_arm],
+                 label='INFERRED — selected cDNA copied across the PE1 region')
+    view.note('oligo', 'The represented cDNA came from an aRNA fragment retaining the PE1 arm. '
+              'Read-through length, native barcode geometry and competing products remain open.')
+    return view
 
 
 def seq(sc):return ''.join(s.top for st in sc.strands.values()for s in st.segs)
@@ -167,15 +171,22 @@ def protocol_graph():
     clean('arna_clean','Source1.3xAMPureafterIVT/elute20ul10mMTris')
     saved=g.product('arna_backup','Actual9ulaRNAbackup-80C',K.MOLECULAR);used=g.product('arna_used','Actual9ulaRNAproduction',K.MOLECULAR);rest=g.product('arna_rest','Nominal2ulaRNAunallocated',K.MOLECULAR)
     g.react('arna_split','Actual20uleluate→9backup/9production/nominal2unassigned',S.SPLIT,((x,R.TEMPLATE),),(saved,used,rest));g.mark_terminal(Terminal(saved.id,Disposition.STORED,'SourceaRNAbackup'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UnallocatedaRNA'));x=used
+    fragment_view = scene([
+        Segment('Inferred RNA copy of the completed PE1 arm', retained_pe1_arm().replace('T', 'U'),
+                inferred=True),
+        Segment('RNA-derived and barcode intervals', 'X' * 24, placeholder=True),
+    ], label='INFERRED — fragment spanning the PE1 region')
     op('fragment_arna','Fragment the production aRNA with the named fragmentation reagent',
        S.FRAGMENTATION,(inp('fragment_reagent','Invitrogen AM8740 fragmentation reagent',
                             K.CONDITION,R.CONDITION),),
-       product='Fragmented aRNA before reaction stop')
+       product='Fragmented aRNA before reaction stop', state=fragment_view)
     op('stop_arna_fragmentation','Cool and add the fragmentation stop mix',S.QUENCHING,
        (inp('fragment_conditions','Fragmentation stop solution diluted in Tris'),),
-       product='Quenched fragmented aRNA before bead cleanup')
-    clean('fragment_clean','Source1.3xAMPure/elute10ulTris')
-    op('second_rt_input','Source10uleluate→specified12ulRNAinput, unresolvedstockorigin/dilution/allocation',reason='Sourceallocationtraceunreconciled; no2ultopup, invented physicalsplit/remainder ornormalization.',product='Source-specifiedsecondRT RNAinput; actual12ulstockorigin/reconciliationwith10uleluateunassembled')
+       product='Quenched fragmented aRNA before bead cleanup', state=x.state)
+    clean('fragment_clean','Source1.3xAMPure/elute10ulTris', state=x.state)
+    op('second_rt_input','Carry the fragmented RNA to second RT; source volume differs',
+       reason='The source does not reconcile the fragment eluate and RT input volumes.',
+       product='Source-specified second RT RNA input with the selected fragment class', state=x.state)
     op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Second RT buffer, DTT and inhibitor; 25 °C for 10 min followed by 50 °C for 60 min')),
        state=second_rt_cdna())
     op('second_rt_stop','Heat-terminate the post-fragmentation reverse transcription at 80 °C for 10 minutes',
@@ -189,23 +200,40 @@ def protocol_graph():
     g.react('cdna_split','Actual40ul→20backup/20production',S.SPLIT,((x,R.TEMPLATE),),(keep,save));g.mark_terminal(Terminal(save.id,Disposition.STORED,'SourcecDNAbackup'));x=keep
     clean('cdna_clean','Source1.2xAMPure/elute11.5ulTris',state=x.state)
     primers=g.input('index_primer_mix','ActualONE1ul25uM PE1/PE2 index-primer mix',K.MOLECULAR)
-    f=g.product('pe1_index','PE1 oligo copresent in same1ul primer mix',K.OLIGO,state=index_scene('pe1'));r=g.product('pe2_index','PE2 oligo copresent in same1ul primer mix',K.OLIGO,state=index_scene('pe2'))
+    pe1 = Construct(index_scene('pe1').strands['oligo'].segs, name='Table S1 PE1 index primer')
+    pe2 = Construct(index_scene('pe2').strands['oligo'].segs, name='Table S1 PE2 index primer')
+    f = g.product('pe1_index', 'PE1 oligo in the index-primer mix', K.OLIGO, state=pe1)
+    r = g.product('pe2_index', 'PE2 oligo in the same index-primer mix', K.OLIGO, state=pe2)
     g.react('index_primer_components','Expose two copresent oligos of ONE source1ul mix; no fresh second addition',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
     pm=prepared('kapa_mix','Actual12.5ul2xKAPAHiFiHotStartReadyMix',[('enzyme',K.CATALYST,R.CATALYST,'SameReadyMixpolymerase'),('nts',K.MOLECULAR,R.STRUCTURAL,'SameReadyMixnucleotides'),('buffer',K.CONDITION,R.CONDITION,'SameReadyMixconditions')])
-    g.annotate(DetailView(
-        x.id, 'INFERRED — PE2 contact on the copied RT arm',
-        'The PE2 indexing primer’s 3′ core can anneal to a complement of the second RT primer. '
-        'This is a derived contact on a reference copy. The actual incoming cDNA is single-stranded.',
-        state=pe2_reference_contact()))
-    op('pcr','Source11.5cDNA+12.5ReadyMix+1primer-mix;2lowanneal+8highannealcycles',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+pm,geometry=PCRGeometry.unavailable(
-        x.state, reason='The incoming cDNA carries the PE2-N6-v2 primer in the same orientation as the PE2 indexing oligo. '
-        'The PE2 indexing oligo can pair to a complementary copy of the recovered production aliquot. PE1 placement and the complete two-primer precursor remain unresolved.'),
-        source='Published sc-rDSeq post-IVT library preparation, PMC13076218 JATS line 118')
+    first_template = Construct(x.state.strands['oligo'].segs, name='Selected second-RT cDNA')
+    pe1_contact = PrimerExtension(first_template, pe1, len(retained_pe1_arm()),
+                                  'PE1 binds a regional contact retained on the selected cDNA. '
+                                  'Its outer tail is free.')
+    pe2_contact = PrimerExtension(pe1_contact.product(), pe2,
+                                  len(random_rt_scene().strands['oligo'].segs[0].top),
+                                  'The PE1-founded copy supplies an oppositely oriented PE2 binding '
+                                  'site. The full second-RT template occupancy remains open.')
+    amplified = Scene.duplex(list(pe2_contact.product()),
+                             label='INFERRED — regional duplex from sequential PE1 and PE2 copying')
+    g.annotate(DetailView(x.id, 'INFERRED — PE2 contact after an initial PE1 copy',
+                          pe2_contact.statement, state=pe2_contact))
+    op('pcr', 'Amplify the recovered cDNA with both index primers', S.PCR,
+       ((f, R.STRUCTURAL), (r, R.STRUCTURAL)) + pm, state=amplified,
+       geometry=StrandPCRGeometry(
+           x.state, (PCRStrandContact('oligo', f.id, pe1, len(retained_pe1_arm())),),
+           pe1_contact.statement + ' The PE2 site belongs to the conditional first DNA copy.'),
+       source='Published sc-rDSeq post-IVT library preparation, PMC13076218 JATS line 118')
     g.add_source_item(SourceItem(
         'pcr_reaction_vs_cost', 'Published Methods and Supplementary File 1, In house cost calculation',
         'The methods specify 12.5 µL ReadyMix per indexing PCR. The workbook budgets 25 µL '
         'per 3,000-cell sample and does not specify the per-reaction aliquot.'))
-    clean('library_clean','Source.7xAMPure/elute20ulwater')
+    clean('library_clean','Source.7xAMPure/elute20ulwater', state=x.state)
+    g.declare_reviewed_scope(('index_primer_mix', 'index_primer_components', 'kapa_mix',
+                              'kapa_mix_components', 'pcr', 'library_clean_conditions', 'library_clean'),
+                             'Published PMC13076218, Library preparation line 118 and Supplementary Table S1. '
+                             'Primer orders, shared mix allocations, PCR program and post-PCR cleanup are reported. '
+                             'The local precursor and contacts are inferred for a selected product.')
     library_source = 'Published PMC13076218 library preparation and Sequencing Methods, lines 118 and 136'
     qc_aliquot = g.product('library_qc_selected', 'TapeStation analytical aliquot',
                            K.QC, state=x.state)
@@ -269,15 +297,40 @@ PAGE_FILE = 'sc-rdseq.html'
 
 
 def render_page():
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    states = graph.materials
+    route = Workflow(MolecularState('Fragmented amplified RNA retaining the candidate PE1 region',
+                                    tuple(states['fragment_clean_kept'].state.rows())), track_graph=False)
+    route.react('Copy the selected fragment with the PE2-linked random hexamer',
+                states['cdna_clean_kept'].state.rows(), name='Conditional second-RT cDNA',
+                note='The Methods list 10 µL of fragmented RNA eluate and 12 µL entering second RT. '
+                     'The exact transfer remains open.')
+    route.react('Copy with the PE1 index primer first, then with the PE2 index primer',
+                states['library'].state.rows(), name='Conditional indexed duplex for sequencing',
+                note='The shown contact order applies to the selected product class. Bead cleanup '
+                     'and a separate TapeStation QC aliquot precede acquisition.')
     return "\n".join((
         head('sc-rDSeq'), '<main class="wrap"><h1>sc-rDSeq</h1>',
-        info(
-            'Private preview of the PC9 control RNA assay. The single-cell run layout and retained '
-            'production library are source-reported. A transfer between the listed aRNA eluate and '
-            'second reverse transcription, and exact inherited molecular contacts, remain open.'
-        ),
+        '<p><a href="01_sc-rdseq.html">Research notes</a></p>',
+        '<p>Private preview of the PC9 control single-cell RNA library.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], 'Cell barcode and molecular barcode intervals', 'extract'),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Transcript-derived sequence used for alignment', 'include'),
+            read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'], 'P7-side sample index', 'extract'),
+            read_spec('Index 2 (i5)', plan.read_lengths['Index 2 (i5)'], 'P5-side sample index', 'extract'),
+        ), plan.limitation),
+        panel(states['library'].state.rows(), caption='INFERRED — recovered duplex with two sample-index windows'),
+        '<h2>From fragmented amplified RNA to the indexed library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full droplet preparation and single-cell library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         "</main>",
     ))
 
@@ -325,6 +378,10 @@ def selftest():
     c('PCRusescopresentindexcomponents',set(p.material for p in g.steps['pcr'].inputs if p.material in ('pe1_index','pe2_index')),{'pe1_index','pe2_index'})
     c('Physicalwellpool',g.steps['well_pool'].kind,S.POOL)
     c('Pooledwellcontributions',set(p.material for p in g.steps['well_pool'].inputs),{'first_well','other_wells'})
-    c('WholePCRproductsunassembled',g.materials['pcr_product'].state,None)
+    c('PE1 contact uses the completed round-1 arm on the selected second-RT material',
+      g.steps['pcr'].geometry.contacts[0].anneal_nt, 30)
+    c('The recovered duplex carries the two printed index positions',
+      {p.feature.id for p in g.materials['library'].state.strands['top'].segs if p.feature},
+      {'scrdseq.sample.pe1', 'scrdseq.sample.pe2'})
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

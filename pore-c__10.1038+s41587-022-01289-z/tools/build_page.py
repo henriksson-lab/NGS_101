@@ -30,22 +30,25 @@ def render() -> str:
         info('<a href="https://doi.org/10.1038/s41587-022-01289-z">Deshpande et al., Nature Biotechnology (2022)</a>.'),
         '<p><a href="01_pore-c.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A motor-bearing adapter feeds the intact concatemer into the pore without '
-        'a sequencing primer. One read can span several restriction fragments. '
-        'Their alignments are split computationally while retaining the read identity.</p>',
-        sp.read_spec_table(reads, "Read length and the number of captured fragments depend on the molecule."),
+        '<p>A motor-bearing adapter feeds one DNA strand of the intact concatemer '
+        'into the pore. One read can span several restriction fragments. Split '
+        'alignments identify the host genomic segments while retaining their '
+        'shared read identity. Adjacent aligned fragments can span a physical '
+        'ligation junction. The same read can also supply virtual contact pairs '
+        'between nonadjacent segments.</p>',
         panel(graph.materials["library"].state.rows(), cls="long",
               caption="Representative NlaIII concatemer with two internal ligation "
                       "junctions and inferred LSK109-compatible ends. Native AMX "
                       "orientation and occupancy remain unassigned."),
-        sequencing_limitation(plan),
         info('Kit scope differs across sources. The ONT Pore-C info sheet prints '
              'RPC_S1015_v1_revL_12Nov2019 but recommends SQK-LSK114. The article names '
              'SQK-LSK109, which supplies the reference for the inferred dA/dT adapter contact.'),
         '<h2>From crosslinked chromatin to one nanopore concatemer</h2>',
         '<p>NlaIII digestion and proximity ligation join several genomic '
-        'fragments. Recovery retains concatemers longer than 1.5 kb for '
-        'end preparation and motor-adapter ligation.</p>',
+        'fragments. Reversing the crosslinks releases the joined DNA. '
+        'SPRI selection enriches concatemers longer than 1.5 kb before '
+        'end preparation and AMX ligation. The same-kit guide supplies '
+        'the inferred recovery of the adapter-bearing library for loading.</p>',
         protocol_graph_panels(graph, annotations=True, collapse_precursors=True, first_view=(
             ("crosslinked_concatemer", "chromatin"),
             ("released_concatemer", "crosslinked_concatemer"),
@@ -53,7 +56,9 @@ def render() -> str:
             ("a_tailed_concatemer", "selected_concatemer"),
             ("amx_ligated", "cleaned_tailed_concatemer"),
         )),
-        '<details><summary>Source scope and research notes</summary>',
+        '<details><summary>Read table and guide-specific library evidence</summary>',
+        sp.read_spec_table(reads, "Read length and the number of captured fragments depend on the molecule."),
+        sequencing_limitation(plan),
         '<p>The paper and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE149117">GSE149117</a> '
         'report SPRI size selection for fragments greater than 1.5 kb. The extraction steps also '
         'use Oxford Nanopore’s later restriction-enzyme Pore-C procedure. The '

@@ -8658,3 +8658,25 @@ In private fCLIP-seq, treat the printed terminal ddC as a physical base
 and verify the RT primer contact separately from the PCR primer contact.
 For Nano-C, carry the exact conditional splint register into the copied
 reference and keep the study kit assignment open.
+
+### Checkpoint 14880 connect measured inserts to the material selected
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14880.tsv)
+records eight public first views and two private source repairs.
+DRIP-seq maps DNA enriched with RNA:DNA hybrids. DRIPc-seq maps the RNA
+through its retained first-strand cDNA. Keep the two interpretations
+visible before the molecular route. Follow the material between
+selection and sequencing through the full graph, including an unresolved
+library-end step when a source leaves its chemistry open.
+
+Use original experiment and run identifiers to check archival lengths.
+The 2012 DRIP collection contains both DRIP-seq and a separate DRIVE-seq
+experiment. The two selected DRIP-seq runs have distinct deposited
+lengths. The 2016 DRIPc-seq NT2 sample provides one 50-base application read.
+Archive orientation labels leave native primer geometry open.
+
+For independent control or endpoint libraries, explain each purpose
+above the workflow. Preserve the actual total-digest input in ORGANIC
+profiling and the separate untreated short-RNA endpoint libraries in
+Start-seq. The author GEO family export supplies the sample-level
+metadata when the individual SOFT route is unavailable.

@@ -2,9 +2,12 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+                            SourceCoverage, SourceItem, SequencingPlan, DepositedReadLayout,
+                            Terminal, Disposition, DetailView)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from illumina import TRUSEQ_READ1
@@ -76,19 +79,21 @@ def library_geometry(prepared, adapter):
                   "local contacts belong to opposite ends of this selected kit-reference "
                   "fragment. The ordered adapter and full duplex remain unassigned.")
 
-    outer_5 = role("upstream adapter")
+    outer_5 = Segment('Conditional common TruSeq adapter region', TRUSEQ_READ1[:-1], inferred=True)
     outer_3 = role("downstream adapter")
     parts = [outer_5, d_t, duplex_insert, d_a, outer_3]
     joined = Scene()
-    joined.strand("product strand", parts, label="INFERRED locally sealed product")
-    joined.anneal("opposite product strand", parts, to="product strand",
+    joined.strand("product strand", parts, label="INFERRED — selected TruSeq-family ligation product")
+    reverse_5 = role('Unknown upstream adapter arm on the opposite strand')
+    joined.anneal("opposite product strand", [reverse_5, *parts[1:]], to="product strand",
                   pair=(duplex_insert.name, duplex_insert.name),
-                  unpaired=(outer_5.name, outer_3.name))
+                  unpaired=(reverse_5.name, outer_3.name))
     for strand in joined.strands:
         joined.junction(strand, d_t.name, duplex_insert.name, "Sealed adapter-to-fragment bond")
         joined.junction(strand, d_a.name, outer_3.name, "Sealed fragment-to-adapter bond")
-    joined.note("product strand", "Only the insert and the two A/T contacts specify pairing. "
-                "Structure and bases of the distal adapter arms remain unassigned.")
+    joined.note("product strand", "KAPA and the named TruSeq adapter family support the shown candidate "
+                "arm next to the dT junction. Only the insert and the two A/T contacts specify pairing. "
+                "Other fork arms and the study’s oligo orders remain open.")
     return ligation, joined
 
 
@@ -192,9 +197,9 @@ def protocol_graph():
                 source=KAPA_SOURCE)
         g.declare_reviewed_scope((mix.id, components_id), KAPA_SOURCE)
         retained = b.x
-        _, left_tip, retained_insert, right_tip, _ = retained.state.strands['product strand'].segs
+        common_arm, left_tip, retained_insert, right_tip, _ = retained.state.strands['product strand'].segs
         amplified_view = Scene.duplex(
-            [Segment('uncertain left library arm', 'X' * 8, placeholder=True),
+            [common_arm,
              left_tip, retained_insert, right_tip,
              Segment('uncertain right library arm', 'X' * 8, placeholder=True)],
             label='INFERRED — representative amplified library')
@@ -215,13 +220,9 @@ def protocol_graph():
             name + '_remove_free_adapters_condition', name + '_p5', name + '_p7',
             name + '_library_pcr',
         ), KAPA_SOURCE)
-        # The study names TruSeq adapters without resolving the exact flavor.
-        # Test one family contact separately from the native PCR relation.
-        _, *retained_parts = retained.state.strands['product strand'].segs
-        contact_template = Construct([
-            Segment('Conditional common TruSeq adapter region', TRUSEQ_READ1[:-1], inferred=True),
-            *retained_parts,
-        ], name='TruSeq reference replacing only the unassigned upstream arm')
+        # Check a family reference without assigning a native primer or complete duplex.
+        contact_template = Construct(retained.state.strands['product strand'].segs,
+                                     name='Conditional TruSeq arm with both local bonds')
         contact = PCRGeometry.single_contact(
             contact_template, PCRPrimer('TruSeq reference primer', TRUSEQ_READ1),
             strand='bottom',
@@ -254,12 +255,19 @@ def protocol_graph():
                 ((b.x, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((sequencer.id, name + '_load', library.id), run_source)
+        deposits = ()
+        deposit_context = ''
+        if name == 'histone':
+            deposits = (DepositedReadLayout('SRR7504519', (('Read 1', 25), ('Read 2', 25)),
+                'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7504519&rettype=full&retmode=xml'),)
+            deposit_context = ' GSM3262853 matches Sth1/H3K4me3 replicate 1 and has a verified 25+25-base deposit.'
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 25, 'Read 2': 25},
-            limitation='The associated Methods report paired-end sequencing for 25 cycles. '
-                       'The 63 yeast archive records are paired and average 50 deposited bases per spot. '
-                       'Exact adapter strands, native primer contacts and the index cycle mask remain open.',
+            deposited_reads=deposits,
+            limitation='The associated Methods report paired-end sequencing for 25 cycles.'
+                       + deposit_context + ' Exact adapter strands, native primer contacts and '
+                       'the index cycle mask remain open.',
         ))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))
     g.cover_source_item(SourceCoverage('native_serial_scope', 'modelled', 'split_released'))
@@ -281,26 +289,39 @@ def protocol_graph():
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['histone_library']
+    states = graph.materials
+    final = states['histone_library'].state
+    route = Workflow(MolecularState('Retained H3K4me3 DNA after end repair and dA tailing',
+                                    tuple(states['histone_end_prep_product'].state.rows())), track_graph=False)
+    route.react('Ligate both ends of a selected fragment and recover the attached class',
+                states['histone_remove_free_adapters_kept'].state.rows(),
+                name='Conditional TruSeq-family ligation product')
+    route.react('Amplify the ligated material for paired-end sequencing', final.rows(),
+                name='Conditional amplified library')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_cut-run-chip.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('Paired 25-base reads mark opposite ends of recovered DNA fragments. '
-             'The H3K4me3 ChIP and saved input produce separate libraries. The yeast '
-             'fragments report chromatin occupancy, and reads from reference DNA '
-             'are used for normalization. The index read and physical primer contacts remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 25, 'Genomic sequence from one recovered fragment end', 'include'),
+            read_spec('Read 2', 25, 'Genomic sequence from the opposite recovered fragment end', 'include'),
+        ), plan.limitation),
+        deposited_read_layouts(plan),
+        panel(final.rows(), caption='INFERRED — regional H3K4me3 library with a candidate TruSeq arm'),
+        info('The H3K4me3 ChIP and saved input produce separate libraries. Yeast fragments '
+             'report occupied chromatin. The second reference DNA supplies normalization reads.'),
         info('Private schematic based on the associated author manuscript. Inferred adapter-end '
              'geometry is a kit-family reference. The cited Skene et al. 2018 protocol '
              'describes rapid library PCR and recommends paired 25-base reads. The variant '
              'reports its own PE25 run and AMPure XP adapter cleanup. The exact study '
              'PCR cycle count, TruSeq orders and primer contacts remain open.'),
         '<h2>From the selected H3K4me3 ChIP to the library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'histone_library', stop_steps={'histone_elute'},
-        )),
+        workflow_panel(route),
         '<details><summary>Full H3K4me3 ChIP preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'histone_library')),
         '</details>',
@@ -320,6 +341,9 @@ def selftest():
       g.steps['con_a'].inputs[1].material, 'cona_equilibrated')
     c('Primary antibody incubation uses the magnet-retained preparation',
       g.steps['flag_ab'].inputs[0].material, 'nuclei_wash_kept')
+    c('Exact archived H3K4me3 library match remains separate from the input branch',
+      (g.sequencing['histone_library'].deposited_reads[0].accession,
+       g.sequencing['input_library'].deposited_reads), ('SRR7504519', ()))
     for name in ('histone', 'input'):
         ligation = g.steps[name+'_adapter_ligation']
         pcr = g.steps[name+'_library_pcr']
@@ -327,6 +351,9 @@ def selftest():
         c(name+' adapter geometry checks both fragment and adapter ends',
           [end.owner for end in ends], ['substrate', 'adapter', 'substrate', 'adapter'])
         c(name+' PCR takes the kept adapter-cleanup fraction',pcr.inputs[0].material,name+'_remove_free_adapters_kept')
+        c(name+' selected copy retains the source-family TruSeq region and the ligating dT',
+          ''.join(p.top for p in g.materials[name+'_library'].state.strands['top'].segs[:2]),
+          TRUSEQ_READ1)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2018.10.046_PMC6475595.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2018.10.046')):
         t=p.read_text();c('Original serial supernatant split','divided into 7–8 aliquots for ChIP' in t,True);c('Original no size selection','without size-selection' in t,True);c('Original literal antiFLAG preserved','1:2 00' in t,True)

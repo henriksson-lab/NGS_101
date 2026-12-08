@@ -3,7 +3,7 @@ import seqprimers as sp
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (DepositedReadLayout, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -23,7 +23,7 @@ SUMMARY = ("This view starts with RNA recovered from selected S9.6-captured hybr
 CAVEAT = (
     "The 2016 manuscript reports oligo(dT) and random hexamers in its first-strand "
     "reaction. The oligo(dT) drawing shows a representative local sequence window. "
-    "Stock length, primer occupancy, 2016 library adapters and sequencing acquisition remain open. "
+    "Stock length, primer occupancy, 2016 library adapters and instrument cycle settings remain open. "
     "The 2019 PCR primers are comparison inventory. UDG affects the uracil-containing "
     "strand; its physical recovery remains unassigned."
 )
@@ -36,16 +36,17 @@ FINAL_LIBRARY = Construct([
 ], name="2016 DRIPc-seq role-level sequencing library")
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
-SEQUENCING_INTRO = ("The defining article reports HiSeq 2000 sequencing. Read roles, lengths, "
-                    "index acquisition and primer direction relative to the original RNA remain unassigned. "
-                    "The later 2019 protocol's SE100 example is not an acquisition declaration for 2016.")
+ARCHIVE_READS = DepositedReadLayout('SRR2075679', (('Read 1', 50),),
+                                    'https://www.ebi.ac.uk/ena/browser/api/xml/SRR2075679')
+SEQUENCING_INTRO = ("The archived NT2 replicate 1 HiSeq 2000 run contains one 50-base application read. "
+                    "Instrument cycles, index acquisition and primer direction relative to the original RNA "
+                    "remain unassigned. The later 2019 SE100 protocol is a separate example.")
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE = "Exact 2016 sequencing-primer sites and acquisition mask await the applicable originals."
-READ_SPECS = (sp.read_spec("Sequencing output", "unassigned",
+READ_SPECS = (sp.read_spec("Read 1", None,
                           "Library derived from first-strand cDNA of RNA in the captured hybrids",
                           "include"),)
-READ_SPECS_NOTE = ("The 2016 HiSeq 2000 acquisition leaves read roles, cycle counts, indexing "
-                   "and primer direction open. The later 2019 SE100 example is separate.")
+READ_SPECS_NOTE = SEQUENCING_INTRO
 FINAL_CAPTION = "INFERRED — unknown-length 2016 library ends; strand selection retains first-strand cDNA."
 
 
@@ -270,7 +271,7 @@ def protocol_graph():
             changes_molecule=False,source=SOURCE)
     g.declare_reviewed_scope((platform.id,"load_library",loaded.id),SOURCE)
     g.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
-                                     limitation=SEQUENCING_INTRO))
+                                     limitation=SEQUENCING_INTRO, deposited_reads=(ARCHIVE_READS,)))
     g.annotate(Highlight("digest_dna", "Separate protocol versions",
         "The 2016 graph uses its source value: 4 U DNase I for 35 min. The later 2019 protocol states 6 U for 45 min; that later procedure and its exact P5/P7 primers are comparators, not a conflict or substitutes for the 2016 implementation."))
     g.declare_reviewed_scope(("rloop_chromatin", "extraction_condition", "extract", "restriction_mix", "restriction_digest",

@@ -20,7 +20,7 @@ The adjacent reverse PRO-seq adapters are assigned to the other branch. They are
 
 ## Uncapped material and index boundary
 
-🟡 AP/TAP chemistry permits an uncapped, biotin-labelled 5′-OH outcome. The graph shows this as an inferred logical class with unresolved downstream fate, not as a physically separated fraction. Streptavidin recognizes the run-on label; capture alone does not prove that every uncapped molecule or incompletely adapter-ligated molecule was removed.
+🟡 AP/TAP chemistry permits an uncapped, biotin-labelled 5′-OH outcome. The graph shows separate capped and uncapped RNA classes after AP and tracks the possible uncapped 5′-OH class through the 5′ adapter and RT preparations. TAP exposes the 5′ monophosphate on the cap-origin class. Streptavidin recognizes the run-on biotin label, and the recovery of the uncapped class remains unresolved.
 
 The original 3′ adapter, exact RT/PCR oligos and sample-index configuration remain unassigned in the molecular model. A shared helper's previous eight-base index was unsupported and has been removed. The local graph declares RT, PCR and purification without importing a generic cDNA-finishing recipe. These are repository modelling corrections, not publication errors.
 

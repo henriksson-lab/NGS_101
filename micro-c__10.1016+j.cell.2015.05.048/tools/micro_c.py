@@ -140,11 +140,15 @@ def inline_barcode():
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
+    chromatin_view = mnase_scene()
     chromatin=graph.input("crosslinked_chromatin","crosslinked chromatin",
-                          MaterialKind.BIOLOGICAL,state=tuple(mnase_scene().rows()),primary=True)
+                          MaterialKind.BIOLOGICAL,state=chromatin_view,primary=True)
     mnase=graph.input("mnase","micrococcal nuclease",MaterialKind.CATALYST)
+    protected_dna = chromatin_view.strands["top"].segs[1]
+    fragment_view = Scene.duplex((protected_dna,), label="Nucleosome-protected DNA interval")
+    fragment_view.note("top", "Internal paired interval; physical MNase termini remain unresolved.")
     mononucleosomes=graph.product("mononucleosomes","mononucleosome-protected chromatin fragments",
-                                  MaterialKind.MOLECULAR,state=tuple(mnase_scene().rows()))
+                                  MaterialKind.MOLECULAR,state=fragment_view)
     linker_waste=graph.product("linker_waste","MNase linker-digestion products; recovery unassigned",MaterialKind.MOLECULAR)
     graph.react("mnase_digest","Digest linker DNA to mononucleosomes",StepKind.DIGESTION,
                 ((chromatin,InputRole.TEMPLATE),(mnase,InputRole.CATALYST)),

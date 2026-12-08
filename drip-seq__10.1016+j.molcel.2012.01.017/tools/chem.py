@@ -6,7 +6,7 @@ import seqprimers as sp
 from chemdraw import Scene,Segment,revcomp
 from restriction import ECORI
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import (Highlight,InputRole,MaterialKind,ProtocolGraph,
+from protocol_graph import (DepositedReadLayout,Highlight,InputRole,MaterialKind,ProtocolGraph,
                             Disposition,SequencingPlan,StepKind,Terminal)
 from protocol_model import role
 
@@ -27,11 +27,17 @@ CAVEAT = ("Immunoprecipitation retains the RNA:DNA hybrid. Its subsequent RNA fa
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 FINAL_CAPTION="2012 barcoded-adaptor DNA library; molecular ends and lengths remain unassigned."
-SEQUENCING_INTRO=("The2012 Methods report Illumina GAIIx and HiSeq sequencing. Exact read roles, "
-                  "lengths, index acquisition and primer assignments remain unassigned.")
+SEQUENCING_INTRO = ("Two NT2 DRIP-seq runs in the original submission SRA048940 contain one "
+                    "application read per spot. Instrument cycles, index acquisition and native "
+                    "primer assignments remain unassigned.")
+DEPOSITED_READS = tuple(
+    DepositedReadLayout(run, (("Read 1", length),),
+                        f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={run}&rettype=full&retmode=xml")
+    for run, length in (("SRR393964", 41), ("SRR393965", 58))
+)
 READ_LENGTHS=None
 SEQUENCING_ENDING=SEQUENCING_INTRO
-READ_SPECS=(sp.read_spec("Sequencing output",None,"hybrid-associated DNA; read and index roles unassigned","include"),)
+READ_SPECS = (sp.read_spec("Read 1", None, "DNA from captured hybrids in the matched single-read runs", "include"),)
 READ_SPECS_NOTE = ("The source reports barcoded Illumina adaptors, with physical barcode "
                    "width and acquired index roles unassigned. The EcoRI recognition duplex "
                    "belongs to the earlier restriction reaction, upstream of sonication.")
@@ -206,7 +212,8 @@ def protocol_graph():
             "material into ligation. The earlier digestion sites do not identify the later "
             "ligation-ready ends. The exact adaptor stock, RNA carryover and sealed junction remain open.",
             selected.state, adapters.state))
-    g.sequence(library,SequencingPlan(limitation=SEQUENCING_INTRO))
+    g.sequence(library, SequencingPlan(limitation=SEQUENCING_INTRO, acquisition="unspecified",
+                                       deposited_reads=DEPOSITED_READS))
     g.annotate(Highlight("restriction_digest", "Representative EcoRI substrate and cut end",
         "EcoRI is one of the source's five enzymes. The input shows the intact GAATTC recognition duplex outside the RNA:DNA hybrid. Its cleavage produces the illustrated 5′ AATT overhang. Its genomic locus and survival during later sonication are unassigned."))
     g.annotate(Highlight("immunoprecipitate","Control samples are separate libraries",

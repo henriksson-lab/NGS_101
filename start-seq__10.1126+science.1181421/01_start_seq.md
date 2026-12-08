@@ -4,7 +4,7 @@
 
 ## Original deposited library routes
 
-The defining [GSE18643 series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE18643) links nine samples. The displayed examples are the untreated [5′-read sample GSM463298](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298) and LacZ-depleted [3′-read sample GSM463301](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463301). Their independently read original extraction fields specify:
+The defining [GSE18643 series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE18643) links nine samples. The displayed examples are the untreated [5′-read sample GSM463298](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298) and untreated [3′-read sample GSM463299](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463299). Their original extraction fields specify:
 
 1. Select **25–100-nt nuclear RNA** on a gel.
 2. Treat sequentially with 5′ polyphosphatase and Terminator 5′ exonuclease.
@@ -14,7 +14,7 @@ The defining [GSE18643 series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?ac
 
 The 5′-read sample uses standard Illumina small-RNA linkers. The 3′-read sample specifies two custom linkers and a custom RT primer. No standard or later TruSeq oligos are substituted for that branch. The new protocol-owned graph expands this order explicitly; shared constructors no longer choose its adapters, RT/PCR formulation or endpoint.
 
-The two displayed deposits have different sample conditions. The graph starts from two independent nuclear-RNA inputs and does not claim they were physically split from one recovered sample. A common enzyme-type input expresses the shared named polyphosphatase reagent, not shared biological identity or a known reagent lot.
+Both displayed deposits use untreated S2 cells. The article says the 5′ and 3′ libraries were made from the same RNA samples, while GSM463298 and GSM463299 document separate preparations. The graph draws the library routes independently and leaves physical allocation unspecified. The original series SOFT archive supplies the untreated 3′ sample record used by the source checks. [Article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3435875/) · [Untreated 3′ acquisition, SRX015111](https://www.ebi.ac.uk/ena/browser/view/SRX015111) · [GSE18643 family SOFT](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE18nnn/GSE18643/soft/GSE18643_family.soft.gz)
 
 ## Molecule fates and read processing
 
@@ -41,7 +41,7 @@ standard Illumina small-RNA linkers. The inferred RNA body is
 ligation order, so the model keeps the study’s 3′-first order and uses the
 standard 5′ linker only after TAP. The exact kit revision, distal adapter
 chemistry, 3′ linker, and primers remain open. The custom branch in
-GSM463301 supplies independent linker and primer roles. No public reads
+GSM463299 supplies independent linker and primer roles. No public reads
 were sampled.
 
 [Henriques et al., Molecular Cell (2013)](https://doi.org/10.1016/j.molcel.2013.10.001) is a later study: its scRNA-seq section delegates the 3′ library method to Nechaev 2010 and adds synthetic capped spike-ins for selected experiments. Its short-RNA qPCR uses a distinct poly(A)/RT procedure; that is not assigned to the 2010 sequencing library. Its extended-methods original remains access-blocked.
@@ -54,7 +54,7 @@ The missing source remains an access blocker, not confirmed scientific absence. 
 
 ## Bounded pass 2026-10-17 (round breadth-first-19)
 
-Re-read the defining PMC3435875 JATS main text (`science.1181421_PMC3435875.xml.txt` lines 36–60) and both displayed GEO sample records (GSM463298 and GSM463301 SOFT lines 1–43, extraction line 21, processing line 22); the full-bundle scraper found no oligo sequences (0 hits), and the model at that checkpoint left linkers, RT and PCR strands unassigned. Two supported refinements were made. The GEO extraction fields give the input as **10 µg nuclear RNA** extracted with Trizol from nuclei prepared by hypotonic lysis and centrifugation through a 2 M sucrose cushion; the graph inputs now say so. The article states that its 3′-read libraries were "prepared from the same RNA samples" as its 5′-read libraries (JATS line 44). That is an article-level statement; the displayed GEO pair (untreated 5′, LacZ-dsRNA 3′) differ in condition, so the graph keeps two independent inputs and the page highlight now cites the article statement. GSM463298 is titled `rep1+rep2`: the deposit merges two biological replicates. The original supplement (NIHMS401007) and the seven unread GEO samples remain the named deferrals.
+Re-read the defining PMC3435875 JATS main text (`science.1181421_PMC3435875.xml.txt` lines 36–60) and the GEO records used in that pass (GSM463298 and GSM463301 SOFT lines 1–43, extraction line 21, processing line 22); the full-bundle scraper found no oligo sequences (0 hits), and the model then left linkers, RT and PCR strands unassigned. The GEO extraction fields specify **10 µg nuclear RNA** extracted with Trizol from nuclei prepared by hypotonic lysis and centrifugation through a 2 M sucrose cushion. The article reports preparing the 3′ and 5′ libraries from the same RNA samples (JATS line 44). This pass used two examples with different conditions and kept their graph inputs independent. GSM463298 is titled `rep1+rep2`, which records merging of two biological replicates. The original supplement (NIHMS401007) and seven GEO records were deferred at that checkpoint.
 
 
 [Illumina’s Small RNA v1 and v1.5 component reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
@@ -80,8 +80,8 @@ The custom 3′-read preparation has a separate primer assignment.
 
 ### Acquisition of the two end-reading libraries
 
-The experiment records linked from GSM463298 and GSM463301 identify
-separate single-end Genome Analyzer II runs. The standard library reads
+The previously reviewed experiment records linked from GSM463298 and
+GSM463301 identify separate single-end Genome Analyzer II runs. The standard library reads
 from the RNA 5′ end, and the custom library reads from the RNA 3′ end.
 The 26-nt processing length does not establish a run cycle count. No
 reads were sampled.
