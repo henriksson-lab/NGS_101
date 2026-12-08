@@ -59,3 +59,12 @@ The page draws insert/backbone hybridization and ligation as separate states
 
 PLAYR is read by flow cytometry or mass cytometry together with antibody measurements.
 It does not create an NGS library.
+
+## The measured reporter
+
+The system-1 detection probe pairs to one complementary insert copy in the
+amplified DNA reporter, across the repeat boundary defined by the illustrated
+Probe 1 priming register. Its 5′ label carries fluorescence or a metal isotope.
+The label identifies the channel assigned to a target RNA. The measured signal
+comes from the labeled DNA reporter generated next to that RNA. The illustrated
+RNA-binding arms remain symbolic. [Frei et al., Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4767631/)

@@ -83,23 +83,33 @@ _initial.strand("mRNA", [seg("BCR transcript", "R" * 54, placeholder=True),
 INITIAL_ROWS = tuple(_initial.rows()); INITIAL_NAME = "Bulk BCR mRNA"
 
 
-def workflow():
+def workflow(graph):
+    states = graph.materials
+    cdna_product = states["switched"].state
     cdna = Scene()
-    cdna.strand("cDNA", list(SWITCHED_CDNA), label=SWITCHED_CDNA.name)
+    cdna.strand("cDNA", list(cdna_product), label=cdna_product.name)
     cdna.mark("cDNA", UMI_REGION.name, "one UMI per parental cDNA")
-    pcr1 = Scene.duplex(list(PCR1_TEMPLATE), label=PCR1_TEMPLATE.name,
-                        unpaired=tuple(s.name + "'" for s in PCR1_TEMPLATE if s.is_role_token()))
+    pcr1_product = states["pcr1_product"].state
+    pcr1 = Scene.duplex(list(pcr1_product), label=pcr1_product.name,
+                        unpaired=tuple(s.name + "'" for s in pcr1_product if s.is_role_token()))
     pcr1.mark("top", "outer constant-region PCR1 end", "IgG / IgM / IgK / IgL reverse primer")
-    final = Scene.duplex(list(FINAL_LIBRARY), label="semi-nested PCR2 library",
-                         unpaired=tuple(s.name + "'" for s in FINAL_LIBRARY if s.is_role_token()))
-    w = Workflow(MolecularState(INITIAL_NAME, INITIAL_ROWS))
-    w.react("Prime reverse transcription from poly(A)", cdna.rows(), name="UMI-tagged first-strand cDNA",
-            note="SMARTScribe adds non-templated bases; the SMART UMI oligo template-switches and copies a 12-nt UMI plus universal handle.")
+    final = library_scene(states["library"].state)
+    w = Workflow(MolecularState(INITIAL_NAME, states["bcr_mrna"].state), track_graph=False)
+    w.react("Copy the RNA and add a UMI by template switching", cdna.rows(), name="UMI-tagged first-strand cDNA",
+            note="Reverse transcription starts at poly(A). Template switching copies the 12-base "
+                 "UMI and universal handle onto the first strand.")
     w.react("PCR1 from universal handle to constant region", pcr1.rows(), name="Chain-specific PCR1 amplicon",
             note="Separate IgG, IgM, kappa and lambda reverse primers retain complete V(D)J plus part of the constant region.")
-    w.react("Semi-nested PCR2 and dual indexing", final.rows(), name="Sequencing library",
-            note="PCR2 uses chain-specific nested reverse primers and indexed universal forward primers to add P5, P7, i5 and i7.")
+    w.react("Add sample-indexed ends and recover the library size fraction", final.rows(),
+            name="Retained dual-index library",
+            note="Semi-nested PCR2 adds the platform arms and both indexes. Two-sided bead "
+                 "selection recovers the retained size fraction.")
     return w
+
+
+def library_scene(construct):
+    return Scene.duplex(list(construct), label="semi-nested PCR2 library",
+                        unpaired=tuple(s.name + "'" for s in construct if s.is_role_token()))
 
 
 def protocol_graph():

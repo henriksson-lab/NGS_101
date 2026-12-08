@@ -18,11 +18,11 @@ from proximity_topology import ProximityNetworkTopology
 
 TITLE = "PNA — Pixelgen Proximity Network Assay"
 NOTES = "01_pna.html"
-PAPER = "https://doi.org/10.1101/2025.06.19.660329"
+PAPER = "https://doi.org/10.1038/s41592-026-03318-0"
 MANUAL = "https://www.pixelgen.com/user-manual-v2/"
 SOURCE = (
-    'Defining source: <a href="https://doi.org/10.1101/2025.06.19.660329">'
-    'Karlsson et al., <i>bioRxiv</i> (2025; updated 2026)</a>; '
+    f'Defining source: <a href="{PAPER}">'
+    'Karlsson et al., <i>Nature Methods</i> (2026)</a>, Proxiome Immuno 155 v1.0; '
     '<a href="https://www.pixelgen.com/user-manual-v2/">Pixelgen Proxiome Kit v2 manual</a>; '
     '<a href="https://github.com/PixelgenTechnologies/pixelator">Pixelator assay definitions</a>; '
     '<a href="https://patents.google.com/patent/WO2025158200A1/en">related Pixelgen patent WO2025158200A1</a>.'
@@ -34,7 +34,7 @@ SUMMARY = (
     "ligated into a paired UMI–protein-ID sequencing molecule."
 )
 CAVEAT = (
-    "The reviewed paper and manual establish the reaction order and index windows, while the exact kit oligo molecules are still under source review. Pixelator publishes "
+    "The article establishes the linkage mechanism. The v2 manual establishes the displayed commercial preparation and index windows. Pixelator publishes "
     "the Proxiome v2 internal amplicon schema, both fixed linker-binding sequences and PID "
     "panels, so those regions are drawn base by base. The padlocks, conjugate oligos and "
     "complete PCR/flow-cell ends remain unresolved; patent examples are not assumed to be "
@@ -121,10 +121,11 @@ FINAL_CAPTION = (
     "UM002 STEP 6.1 states the cleaned indexed library is approximately 271 bp."
 )
 PAPER_V1_REFERENCE = (
-    "Paper dataset: Proxiome v1 internal amplicon",
+    "Historical Proxiome v1 internal amplicon",
     PAPER_V1_AMPLICON,
-    "The manuscript's released FASTQs are from UM001 / Proxiome v1. Pixelator defines "
-    "this 141-nt internal amplicon, and the FASTQs confirm its orientation: R1 (44 nt) "
+    "The final article names Proxiome Immuno 155 v1.0. Pixelator's Proxiome v1 "
+    "reference has a 141-nt internal amplicon. Earlier analysis of released preprint "
+    "FASTQs supported its orientation: R1 (44 nt) "
     "contains UMI-1(28) + PID-1(10) + 6 nt of LBS-1; R2 (78 nt) contains, in reverse-"
     "complement view, UMI-2(28) + PID-2(10) + LBS-2(18) + UEI(15) + 7 nt of LBS-1. "
     "The current v2 construct above shortens LBS-1 by 4 nt and LBS-2 by 4 nt.",
@@ -262,14 +263,13 @@ def protocol_graph():
         "digestion; they lack the linker amplicon, but no physical separation is described."))
     g.annotate(SourceDiscrepancy(
         "rca", "Rolling-circle amplification time",
-        (SourceClaim("Karlsson et al. bioRxiv v3, Methods 'Proximity Network Assay'",
+        (SourceClaim("Karlsson et al. Nature Methods 2026, Methods 'Proximity network assay'",
                      "Localized rolling circle amplification of gap-filled padlock probes for 10 minutes."),
          SourceClaim("Pixelgen UM002 v1.00 STEP 4.3 E (and UM001 v1.01 RCA step E)",
                      "Incubate each pool in a thermal cycler for 15 min at 30 °C.")),
         "The drawn v2 kit follows UM002: 15 min at 30 °C.",
-        "Both values are printed; the preprint says the manufacturer's instructions were followed.",
-        "Which manual revision the paper experiments used, and whether 10 min reflects an "
-        "earlier kit protocol or a reporting slip, is not stated."))
+        "The article identifies its reagent kit as Immuno 155 v1.0. UM002 specifies the commercial v2 workflow.",
+        "The article leaves the historical user-manual revision and oligo correspondence with v2 open."))
 
     digest = g.input("digest_enzyme", "cell/RCP digestion enzymes", MaterialKind.CATALYST)
     released = g.product("released", "Released proximity links in the digested pool",

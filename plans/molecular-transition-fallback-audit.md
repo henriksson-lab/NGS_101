@@ -8390,3 +8390,20 @@ pinned reference transcripts. The two strings printed under IL-2 match
 adjacent IL21 intervals in the antisense orientation. Keep the printed
 gene label beside the corrected reference assignment and leave commercial
 probe tails open.
+
+### Checkpoint 14640 show which molecule carries an optical signal
+
+For PLAYR, lead with a single verified labeled-probe contact in the repeated
+DNA reporter. Put the separate adjacent-probe and circle-priming views after
+the retained route. Explain the fluorescence and metal-isotope outputs in
+the first view. Keep the representative reporter channel distinct from the
+unresolved RNA-binding arm sequences. Use the same evidence distinction for
+native repertoire and spatial readouts in the
+[checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14640.tsv).
+
+For Proximity Network Assay, the published article establishes the v1.0
+experiment and its biological mates. The commercial v2 view uses the
+versioned manual and matching parser for the internal oligos and masked
+index. Keep the two source scopes visible. The catalogue still uses the
+preprint DOI. Migrate its defining record to the publication in a later
+catalogue pass that also checks existing links and citation data.

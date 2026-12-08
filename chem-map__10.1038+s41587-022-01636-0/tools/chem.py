@@ -362,13 +362,21 @@ def molecular_walkthrough(graph):
          'Each of the five samples contributes its own DNA to indexing.'),
         ('INFERRED — attach the indexed boundaries by PCR', 't1_pcr_product',
          'The fixed v2Ad1 and v2Ad2 regions come from the cited primer families. Study index members remain unassigned.'),
-        ('Pool the independently cleaned and indexed libraries', 'balanced_pool',
-         'The balanced pool follows separate analytical checks and physical sample allocations.'),
-        ('Size-select the pool and retain the loading aliquot', 'library',
-         'Retain the first supernatant, then the second bead-bound fraction. The acquired reads come from this selected pooled library.'),
     ):
         material = graph.materials[key]
         workflow.react(action, material.state.rows(), name=material.label, note=note)
+    loaded = graph.materials['library'].state
+    top = loaded.strands['PCR tube 1']
+    bottom = loaded.strands['PCR tube 1 complement']
+    selected = Scene()
+    selected.strand('top', top.segs, label='Representative contribution to the sequenced pool')
+    selected.anneal('bottom', bottom.segs, to='top',
+                    pair=(bottom.segs[-1].name, top.segs[0].name),
+                    label='Complementary strand')
+    workflow.react('Retain the selected fraction of the indexed pool', selected.rows(),
+                   note='Five cleaned libraries contribute to the pool. The first size '
+                        'selection retains the supernatant, and the second retains '
+                        'the bead-bound fraction used for sequencing.')
     return workflow
 
 
@@ -383,22 +391,28 @@ def render_page():
     parts = [
         head('Chem-map — small-molecule recruitment and DNA library preparation'),
         '<div class="wrap" data-protocol-complete="true"><h1>Chem-map</h1>',
-        '<p>JQ1-biotin recruits adapter-loaded pA–Tn5 to chromatin through antibodies. '
-        'The selected K562 experiment generates five separately indexed libraries before pooling.</p>',
+        '<p>Paired reads map genomic fragments tagged near JQ1-associated chromatin '
+        'in the selected K562 experiment.</p>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01636-0">Yu et al., Nature Biotechnology (2023)</a>. '
              'The loaded-adapter component comes from the directly cited '
              '<a href="https://doi.org/10.1038/s41598-021-02943-3">Hui et al. Supplementary Information</a>.'),
-        '<h2>Sequencing readout</h2><p>NextSeq 500 High Output, paired 36-base genomic reads.</p>',
+        '<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+        '<p>The NextSeq 500 High Output run acquired two 36-base genomic mates.</p>',
         sp.read_spec_table(
             [sp.ReadContent(role, str(plan.read_lengths[role]), 'Genomic DNA from the size-selected pool',
                           plan.read_uses[role]) for role in plan.acquired_roles],
             'The fixed v2Ad1 and v2Ad2 families each carry an eight-base physical index window. '
             'Selected index members, index acquisition and exact read entry remain unassigned.',
         ),
+        panel(g.materials['t1_pcr_product'].state.rows(), cls='long',
+              caption='INFERRED — the representative A/B fragment is bounded by the '
+                      'source-supported library primer regions. The mates sample opposite '
+                      'ends of genomic DNA. Native read contacts and individual sample '
+                      'index members remain open.'),
         PlanLimitationSection('library'),
         caveat('INFERRED — local transfer and indexing classes use source-supported fixed ends. '
                'Occupied transposome/genome junctions and complete end-repair products remain open.'),
-        '<h2>Tagged genomic DNA to the sequencing pool</h2>',
+        '</section>', '<h2>Retained molecular route</h2>',
         workflow_panel(molecular_walkthrough(g)),
         '<details><summary>Independent ME adapter preparations and transposome loading</summary>',
         '<p>The cited source prepares ME-A and ME-B duplexes independently with phosphorylated MErev. '

@@ -617,9 +617,12 @@ def molecular_walkthrough(graph):
 def overlap_readout_walkthrough(graph):
     from chemdraw import MolecularState, Workflow
 
-    start = graph.materials['hydrogel_product']
-    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    source_rna = graph.materials['cells']
+    workflow = Workflow(MolecularState('Selected endogenous GAPDH RNA window',
+                                       tuple(source_rna.state.rows())), track_graph=False)
     stages = (
+        ('Copy the selected RNA with a UMI-bearing primer', 'rt_product',
+         'The GAPDH RNA contact represents the first-strand step in the mixed preparation.'),
         ('Copy the tagged cDNA in the gel', 'beacon_copy',
          'The beacon copy is shown. Target copies carry the other overlap end.'),
         ('INFERRED — anneal the beacon and target copies', 'overlap_pair',
@@ -664,24 +667,24 @@ def render_page():
     read_specs = (
         read_spec('Read 1', sequencing.read_lengths['Read 1'],
                   f'SBS3 ({TRUSEQ["R1"].seq}). Begins on the beacon-UMI side, '
-                  'reading toward the concatemer interior.', 'extract'),
+                  'reading inward toward the beacon side of the event code.', 'extract'),
         read_spec('Index 1 (i7)', sequencing.read_lengths['Index 1 (i7)'],
                   'Sample index beside SBS12 on the reverse primer. Sample 1 is i388.',
                   'demultiplex'),
         read_spec('Read 2', sequencing.read_lengths['Read 2'],
                   f'SBS12 ({TRUSEQ["R2"].seq}). Begins on the target-UMI side, '
-                  'reading toward the concatemer interior and covering target sequence.',
+                  'reading inward through the target-side event sequence and target cDNA.',
                   'extract_then_include'),
     )
     return assemble_page(graph, [
         head('DNA microscopy — fourplex spatial transcript imaging'),
         '<main class="wrap" data-protocol-complete="true"><h1>DNA microscopy</h1>',
-        '<p>Fourplex sample 1 uses ACTB as a beacon and GAPDH, GFP and RFP as targets. Paired-end '
-        'sequencing reads the concatemer library, and counts of unique joining events connect the '
-        'original transcript molecules for spatial reconstruction.</p>',
+        '<p>The molecular view follows endogenous ACTB beacon and GAPDH target RNA in '
+        'the published mixed fourplex preparation. Paired reads recover the joined cDNA '
+        'from both transcripts. Distinct joining events provide links for spatial reconstruction.</p>',
         '<p><a href="https://doi.org/10.1016/j.cell.2019.05.019">Weinstein et al., Cell (2019)</a> · '
         '<a href="01_chem.html">Research notes and source evidence</a></p>',
-        '<h2>NextSeq 550 read layout</h2>',
+        '<h2 id="sequencing-readout">NextSeq 550 readout</h2>',
         read_spec_table(read_specs, 'Run lengths are from Table S1. R1 and R2 face inward. '
                         'Exact cycle offsets depend on the complete sample-specific template.'),
         panel(sequencing_sites(graph.materials['library'].state).rows(),
@@ -689,11 +692,8 @@ def render_page():
         '<p>After demultiplexing, the authors parse both transcript UMIs and the two OE-derived '
         'parts of the event identifier. They cluster these identifiers and count distinct events '
         'linking each beacon–target pair for spatial reconstruction.</p>',
-        caveat('The diagrams follow the published fourplex sample 1 bead-plate preparation. Bracketed '
-               'segments stand for regions of undisplayed sequence. The figure and tables establish '
-               'the UMI and UEI regions, local overlap junction and SBS sites. The inferred annealed '
-               'intermediate is reconstructed from Table S2 and Figure S1D. Exact sample-index '
-               'bases, complete rev-ill-X and base-by-base read coordinates remain unresolved.'),
+        '<p>The local join is inferred from Figure S1D and Table S2. Exact sample index '
+        'bases and complete read coordinates remain open.</p>',
         '<p><strong>Final indexing evidence.</strong> STAR Methods assigns rev-ill-214 to '
         're-amplification and rev-ill-X to final indexing. Figure S1D labels the reverse '
         'post-amplification oligo rev-ill-214. The final model retains the 8-base barcode '
@@ -716,7 +716,10 @@ def render_page():
         '<h2>Step-by-step preparation</h2>',
         workflow_panel(molecular_walkthrough(graph), caption='From fixed-cell RNA to the indexed concatemer library'),
         '</details>',
-        '<details><summary>Sample 1 oligo orders</summary>',
+        '<details><summary>Sample 1 oligo orders and mixed-target scope</summary>',
+        caveat('The source pool includes ACTB, GAPDH, GFP and RFP. The bead-plate workflow '
+               'shows the selected endogenous contact and the source pool retains all members. '
+               'The complete rev-ill-X order remains open.'),
         '<h2>Sample 1 oligos</h2><p>Table S1 gives the RT pool. Table S2 gives the amplification primers. '
         'The lowercase stretches retain the authors’ read-parsing tolerance notation.</p>',
         table(('Oligo', 'Published 5′→3′ sequence'), oligos),

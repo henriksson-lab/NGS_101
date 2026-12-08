@@ -66,7 +66,7 @@ def hybridized_reporter_rows() -> list[Row]:
   return [
     strand_row(Construct([seg("target-specific insert",INSERT,"cbc")]),prefix="Insert 1  5′-p-",suffix="-3′"),
     strand_row(Construct([seg("universal backbone",BACKBONE,"r3")]),prefix="Backbone  5′-p-",suffix="-3′"),
-    Row(chunks=[("Both oligos are docked on the probe tails as in the topology panel above; two nicks remain (one insert/backbone junction on each probe).",None,False)]),
+    Row(chunks=[("Regional views of the two docked oligos. The folded topology shows both unsealed junctions on the probe pair.",None,False)]),
   ]
 
 def rca_priming_scene() -> Scene:
@@ -94,9 +94,9 @@ def rca_priming_rows() -> list[Row]:
           Row(chunks=[("Primer-binding junction expanded below",None,False)]),
           *rca_priming_scene().rows()]
 
-def rolony() -> Construct:
+def rolony(copies: int = RCA.copies) -> Construct:
   parts=[]
-  for i in range(1,4):
+  for i in range(1, copies + 1):
     p1_insert=("Probe 1 insert-binding primer" if i == 1
                else f"Probe 1 insert-site copy {i}")
     p1_backbone=("Probe 1 backbone-binding 3'-OH" if i == 1
@@ -109,33 +109,48 @@ def rolony() -> Construct:
       seg(f"Probe 2 insert-binding copy {i}",PROBE2_INSERT_SITE,"cbc"),
       seg(f"insert spacer complement {i}",revcomp(INSERT_SPACER),"cbc"),
     ])
-  product=Construct(parts,"PLAYR RCA concatemer (three repeats drawn)")
-  if product.top() != RCA.sequence:
+  product=Construct(parts,"PLAYR RCA concatemer excerpt")
+  if product.top() != RCA.unit * copies:
     raise AssertionError("drawn PLAYR concatemer drifted from rolling-circle construction")
   return product
 
-def rolony_scene() -> Scene:
+def rolony_scene(*, compact: bool = False) -> Scene:
   sc=Scene()
-  sc.strand("rolony",list(rolony()),label="single-stranded RCA concatemer")
-  sc.note("rolony","three circle traversals shown; the physical product can contain hundreds")
+  sc.strand("rolony", list(rolony(2 if compact else RCA.copies)),
+            label="single-stranded RCA concatemer excerpt", mod3="…")
   return sc
 
-def detection_scene() -> Scene:
-  product=rolony(); target="Probe 2 insert-binding copy 2"
-  sc=Scene(); sc.strand("rolony",list(product),label="phi29 RCA concatemer")
+def detection_scene(*, compact: bool = False) -> Scene:
+  target = "Probe 2 insert-binding copy 2"
+  parts = list(rolony())
+  if compact:
+      start = next(index for index, part in enumerate(parts) if part.name == target)
+      parts = parts[start:start + 3]
+      if "".join(part.top for part in parts) != revcomp(DETECTION):
+          raise ValueError("The local readout must show the entire detection-probe contact")
+  sc = Scene()
+  continuation = "…" if compact else ""
+  sc.strand("rolony", parts, label="RCA reporter", mod5=continuation, mod3=continuation)
   # Detection oligo is identical to the published insert; its complement occurs in the RCA product.
-  sc.anneal("detection oligo",[seg("system-1 detection sequence",DETECTION,"umi")],to="rolony",pair=("system-1 detection sequence",target),label="fluorescent or metal-tagged detection oligo")
-  sc.arrow("detection oligo","measure reporter abundance by flow or mass cytometry")
+  sc.anneal("detection oligo", [seg("system-1 detection sequence", DETECTION, "r2")],
+            to="rolony", pair=("system-1 detection sequence", target),
+            label="Labeled detection probe", mod5="Z")
   return sc
 
-def workflow() -> Workflow:
+def workflow(*, compact: bool = False) -> Workflow:
   w=Workflow(MolecularState("adjacent PLAYR probes on target RNA",
     (Row(chunks=[("Two adjacent target-bound probes expose the split docking site",None,False)]),)),track_graph=False)
-  w.react("Dock the phosphorylated insert and backbone on the probe tails",
+  w.react("The insert and backbone dock on the neighboring probe tails",
     hybridized_reporter_rows(),name="ligation-ready insert/backbone on the probe pair",
     note="Frei 2016 Online Methods 'PLAYR protocol'; Nature Protocols reagent setup and Steps 23–24. Insert/backbone hybridization is a separate incubation before ligation.")
-  w.react("Seal both nicks to close the reporter circle",CIRCLE.rows("closed reporter circle"),name="RNA-templated reporter circle",note="Both circle oligos and their probe-tail docking sequences are published.")
-  w.react("Position a probe-pair member's 3'-OH as the RCA primer",rca_priming_rows(),name="Probe-primed reporter circle (Probe 1 shown)",note="The return path above is the covalently closed circle; the lower expansion shows its exact primer-binding junction. No separate RCA primer is added.")
-  w.react("Copy the reporter circle into tandem repeats",rolony_scene().rows(),name="single-stranded reporter RCA concatemer",note="Phi29 extends the bound probe around the circle into complementary tandem repeats in the fixed cell.")
-  w.react("Bind the labeled detection probe to the reporter repeats",detection_scene().rows(),name="cytometry-ready PLAYR signal",note="Z is a 5′-C6-thiol (metal-polymer conjugate, mass cytometry) or a fluorophore (flow cytometry). The detection oligo reports the insert identity; no nucleotide sequencing follows.")
+  w.react("Ligation closes the insert–backbone reporter circle",CIRCLE.rows("closed reporter circle"),name="RNA-dependent reporter circle",note="Both circle oligos and their probe-tail docking sequences are published.")
+  if not compact:
+      w.react("The bound probe supplies a 3′-OH to start copying", rca_priming_rows(),
+              name="Probe-primed reporter circle (Probe 1 example)",
+              note="The local view expands the compatible Probe 1 priming site on the closed circle.")
+  w.react("The bound probe extends around the circle into tandem repeats",
+          rolony_scene(compact=compact).rows(), name="single-stranded reporter RCA concatemer",
+          note="Phi29 extends a member of the RNA-bound probe pair. The representative Probe 1 contact is shown separately.")
+  w.react("Labeled probes bind copies of the reporter insert", detection_scene(compact=compact).rows(),
+          name="Cytometry-ready reporter", note="Z denotes the 5′ detection label or the thiol used to attach the metal-polymer label.")
   return w

@@ -505,27 +505,27 @@ def render_page():
                      'include'),
     )
     return assemble_page(graph, [
-        head('Spatial VDJ — spatial receptor sequencing, short-read TRB'),
+        head('Spatial VDJ — human tonsil, short-read TRB'),
         '<div class="wrap" data-protocol-complete="true"><h1>Spatial VDJ</h1>',
         info('<a href="https://doi.org/10.1126/science.adf8486">Engblom, Thrane, Lin et al., '
-             '<i>Science</i> (2023)</a>. This page shows the short-read TRB route from full-length '
-             'Visium cDNA to a tissue map of receptor clonotypes.'),
+             '<i>Science</i> (2023)</a>. In the human tonsil short-read TRB route, '
+             'full-length Visium cDNA connects a receptor transcript to a tissue capture spot.'),
         '<h2 id="readout">Sequencing readout</h2>',
         sp.read_spec_table(read_specs, 'Reported NovaSeq 6000 SP run for short-read TRB. '
                            'The exact short-read primer register and complete cycle boundaries remain open.'),
-        '<p>The short-read analysis groups reads by spatial barcode and UMI. The published '
-        'long-read analysis reports a 16-base spatial barcode and a 12-base UMI. Each '
-        'spatial barcode identifies a capture spot. CDR3 calls locate clonotypes on the tissue '
-        'map. The assay captures individual receptor transcripts.</p>',
+        '<p>Read 1 starts at the Visium-tag end. Its spatial barcode identifies a capture spot '
+        'and its UMI helps group copies of the same captured molecule. Read 2 starts on the '
+        'TRB V side and crosses CDR3 toward the constant region. The i7 read identifies the sample. '
+        'The assay captures individual receptor transcripts, so receptor chains are unpaired in the output.</p>',
         panel(product_scene(graph.materials['index_clean_kept'].state,
                             'INFERRED — indexed TRB library').rows(),
               caption='INFERRED — representative indexed TRB product. '
               'The spatial tag is inherited from the Visium cDNA. The cited Ståhl primers supply '
               'the sample-index position. The occupied V sites, full amplicons and sample-specific '
               'index values remain unresolved.'),
-        '<h2 id="preparation">How the library is made</h2>',
+        '<h2 id="preparation">Retained molecular route</h2>',
         '<p>Capture enriches full-length receptor cDNA. Outer and inner PCR retain the original '
-        'spatial tag and bring CDR3 into reach of the long read. The four inner products for one '
+        'spatial tag and position CDR3 for Read 2. The four inner products for one '
         'sample are pooled before adding a shared sample index.</p>',
         workflow_panel(retained_walkthrough(graph), caption='One retained replicate through its '
                        'inner TRB product and the representative indexed sample library. '
@@ -533,6 +533,8 @@ def render_page():
         '<h3>Published source discrepancies</h3>', AnnotationSlot.BEFORE_WORKFLOW,
         '<details><summary>Visium input and sequencing evidence</summary>', HandoffSection(),
         PlanLimitationSection('library'),
+        '<p>The separate long-read analysis reports a 16-base Visium spatial barcode and a '
+        '12-base UMI. The short-read primer register and cycle boundaries remain unresolved.</p>',
         '<p>The linked <a href="https://doi.org/10.1126/science.aaf2403">Ståhl et al. supplement</a> '
         'supplies three indexing primer patterns on pp. 8–9. The 2023 Methods supply the selected '
         'indexing programme. The exact 2023 reagent formulation and sample-sheet values remain open.</p>',

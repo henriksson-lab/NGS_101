@@ -33,16 +33,37 @@ UMI_F=feature("qbc_umi","umi","random")
 def bc_feature(n): return feature(f"qbc_cell_bc_{n}","cell_barcode","whitelist",group="cell_barcode",part=f"round {n}",whitelist="QBC 60-well subcode set")
 AHCA_F=feature("qbc_antibody_code","feature_barcode","whitelist",whitelist="QBC AHCA set")
 
-def indexed_core(protein=True) -> Construct:
-    parts=[seg("10-nt UMI","N"*10,"umi",placeholder=True,feature=UMI_F),
-      seg("SC3 cell subcode","B"*7,"cbc",placeholder=True,feature=bc_feature(4)),seg("SC3 right arm",SC3_RIGHT),
-      seg("SC2 left arm",SC2_LEFT),seg("SC2 cell subcode","C"*7,"cbc",placeholder=True,feature=bc_feature(3)),seg("SC2 right arm",SC2_RIGHT),
-      seg("SCN left arm",SCN_LEFT),seg("SCN cell subcode","D"*7,"cbc",placeholder=True,feature=bc_feature(2)),seg("SCN right arm",SCN_RIGHT),
-      seg("SC1 left arm",SC1_LEFT),seg("SC1 cell subcode","E"*7,"cbc",placeholder=True,feature=bc_feature(1)),seg("SC1 right arm",SC1_RIGHT),
-      seg("QBC anchor",ANCHOR)]
-    if protein: parts.append(seg("9-nt antibody-handle code","H"*9,"cbc",placeholder=True,feature=AHCA_F))
-    else: parts.append(seg("target-specific cDNA","X"*40,placeholder=True))
+def indexed_core(protein=True, *, rounds=4) -> Construct:
+    """Retain only the subcodes added by the completed split-pool rounds."""
+    groups = (
+        (seg("10-nt UMI", "N" * 10, "umi", placeholder=True, feature=UMI_F),
+         seg("SC3 cell subcode", "B" * 7, "cbc", placeholder=True, feature=bc_feature(4)),
+         seg("SC3 right arm", SC3_RIGHT)),
+        (seg("SC2 left arm", SC2_LEFT),
+         seg("SC2 cell subcode", "C" * 7, "cbc", placeholder=True, feature=bc_feature(3)),
+         seg("SC2 right arm", SC2_RIGHT)),
+        (seg("SCN left arm", SCN_LEFT),
+         seg("SCN cell subcode", "D" * 7, "cbc", placeholder=True, feature=bc_feature(2)),
+         seg("SCN right arm", SCN_RIGHT)),
+        (seg("SC1 left arm", SC1_LEFT),
+         seg("SC1 cell subcode", "E" * 7, "cbc", placeholder=True, feature=bc_feature(1)),
+         seg("SC1 right arm", SC1_RIGHT)),
+    )
+    parts = [part for group in groups[len(groups) - rounds:] for part in group]
+    parts.append(seg("QBC anchor", ANCHOR))
+    if protein:
+        parts.append(seg("9-nt antibody-handle code", "H" * 9, "cbc", placeholder=True, feature=AHCA_F))
+    else:
+        parts.append(seg("target-specific cDNA", "X" * 40, placeholder=True))
     return Construct(parts, "QBC antibody reporter" if protein else "QBC targeted-RNA reporter")
+
+
+def barcoded_reporter(protein, rounds):
+    core = indexed_core(protein, rounds=rounds)
+    if rounds < 4:
+        return core
+    return Construct((seg("partial Read 1 arm", LEFT_PARTIAL_R1, "r1"), *core), name=core.name)
+
 
 def final_library(protein=True) -> Construct:
     p5_end = [seg("P5", il.P5, "p5")]
@@ -156,7 +177,7 @@ def protocol_graph() -> ProtocolGraph:
     rtprimer=g.input("target_rt_primers","5′-phosphorylated anchor–target-specific RT primers (Supplementary Data 5–7)",MaterialKind.OLIGO)
     antibodies=g.input("dna_antibodies","La4FB-conjugated antibodies pre-hybridized to 5′-phosphorylated AHCA oligos",MaterialKind.OLIGO,state=AHCA_OLIGO)
     rt=g.input("reverse_transcriptase","ProtoScript II reverse transcriptase with aminoallyl-dUTP",MaterialKind.CATALYST)
-    reporters=g.product("reporters","cells carrying targeted cDNA and antibody DNA reporters",MaterialKind.MOLECULAR,state=(indexed_core(False),indexed_core(True)))
+    reporters=g.product("reporters","cells carrying targeted cDNA and antibody DNA reporters",MaterialKind.MOLECULAR,state=(barcoded_reporter(False, 0), barcoded_reporter(True, 0)))
     g.react("capture","In-cell RT of selected RNAs, DTSSP crosslinking of aminoallyl cDNA, then antibody staining and refixation",StepKind.REVERSE_TRANSCRIPTION,
       ((cells,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(antibodies,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(reporters,))
     current=reporters; reviewed=["fixed_cells","target_rt_primers","dna_antibodies","reverse_transcriptase","capture"]
@@ -183,7 +204,7 @@ def protocol_graph() -> ProtocolGraph:
       for suffix, aliquot in zip(("", "_other_wells"), aliquots):
         key = f"round_{n}{suffix}"
         joined = g.product(f"joined_{key}", f"{name} ligation products in {aliquot.label}",
-                           MaterialKind.MOLECULAR, state=(indexed_core(False), indexed_core(True)))
+                           MaterialKind.MOLECULAR, state=(barcoded_reporter(False, n), barcoded_reporter(True, n)))
         ligate = f"ligate_{key}"
         g.react(ligate, f"Ligate {name} subcodes in {aliquot.label.lower()}", StepKind.LIGATION,
                 ((aliquot,InputRole.TEMPLATE),(ol,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),
@@ -215,7 +236,7 @@ def protocol_graph() -> ProtocolGraph:
       g.discard(pooled_waste, "Excluded by the pooled-cell wash.")
       g.declare_reviewed_scope((pool_step, wash_pool), split_source)
     rna_cells = g.product("rna_cells", "barcoded cell aliquot for the targeted-RNA preparation",
-                          MaterialKind.MOLECULAR, state=indexed_core(False))
+                          MaterialKind.MOLECULAR, state=current.state[0])
     ab_t = g.product("protein_template", "barcoded cells for direct protein-only PCR",
                      MaterialKind.MOLECULAR, state=pcr_template(True))
     g.react("separate_branches", "Follow separate targeted-RNA and protein-only cell preparations",

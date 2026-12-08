@@ -1,6 +1,24 @@
 # PNA / Pixelgen Proxiome — research notes
 
-## Defining sources read
+## Current published scope
+
+Karlsson et al., [Cells as single-molecule protein proximity networks](https://doi.org/10.1038/s41592-026-03318-0),
+*Nature Methods* (2026), is the version of record for this assay. Its Figure 1 and
+Methods, “Proximity network assay,” establish the paired PID–UMI order and
+the experiment’s 44-cycle Read 1 and 78-cycle Read 2. The Methods identify the
+reagent kit as Proxiome Immuno 155 v1.0, local RCA for 10 minutes and transfer of
+1,000 cells for amplification. The article establishes the topology and mate
+lengths for v1.0; the selected commercial v2 view uses the UM002 recommendations
+and its separate 133-base internal-amplicon definition from pinned Pixelator.
+The published article leaves the historical primer orders, index mask and
+transfer of individual v2 bases to v1.0 unresolved.
+
+In the v2 view, the manual’s 8,000-cell preparation uses 15 minutes of RCA and
+a 44/8/8/78 readout. The commercial variant preserves the documented shorter
+linker-binding regions relative to the historical v1 reference.
+Source review below that names bioRxiv v3 is retained as historical evidence.
+
+## Earlier sources read
 
 - 🟢 Karlsson F, Simonetti M, Galonska C, *et al.* **Cells as Single-Molecule Protein Proximity Networks.** bioRxiv (2025; version 3 posted 2026). DOI: [10.1101/2025.06.19.660329](https://doi.org/10.1101/2025.06.19.660329).
 - 🟢 Pixelgen Technologies. **UM002: User Manual Pixelgen Proxiome Kit v2, Immuno 155 v2**, v1.00 (2026). The current download is linked from the [vendor manual page](https://www.pixelgen.com/user-manual-v2/).

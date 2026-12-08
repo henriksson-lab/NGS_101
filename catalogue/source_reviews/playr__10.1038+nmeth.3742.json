@@ -389,6 +389,17 @@
   "conclusion": "Source-positive reporter systems found; first pass recorded and second reader pending.",
   "bounded_checks": [
     {
+      "round": "2026-12-08-first-reading-14640",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Closed first view for the published system-1 RNA-linked cytometry reporter.",
+      "locations": "Frei 2016 Results and Fig. 1 with Online Methods; original Supplementary Table 1 workbook system-1 probe tails, Insert 1 and Detection 1; Frei 2019 Nature Protocols Fig. 1, PLAYR and detection-probe setup. Mandatory source scraper.",
+      "findings": "Show the entire computed detection-probe contact in one region of the amplified reporter and mark the 5′ label. The source supports per-cell fluorescence or metal isotope detection. Put general reporter topology and the compatible priming contact in separate closed views.",
+      "deferred": ["Exact target-specific arms and lengths for the representative system-1 reporter channel."],
+      "verification": "Two native assertions, checked repeat sequence and full local contact, visible sequence and closed-view pairing passed."
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",
