@@ -22,6 +22,7 @@ RT_PRIMERS = ('NNNCAAGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC',
               'NNNTGAGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC')
 LINEARIZATION_PRIMER = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 PCR_PRIMERS = (PE_PCR_PRIMER_2, TRUSEQ_P5_FULL)
+R1_REFERENCE = sp.TRUSEQ['R1']
 BOUNDARY = ('Actual occupied BamHI/PCR products remain unassembled. '
             'Conditional designed-site opening and source-primer end references are available; '
             'variant discrepancies and exact acquired sequencing-primer geometry remain deferred.')
@@ -176,7 +177,7 @@ def walkthrough(graph):
         'One0.3µl paired-end primer mix plus10µl2×Immomix.95°C10min;35cycles95°C10s/65°C10s/72°C20s;72°C3min. On this reference source P7 primer has a20nt inward foot and P5 a19nt opposite foot;5′flowcell/read-primer portions begin as overhangs. Source primer/template contributions and preservation of the random barcode/CA identifier are checked. Actual complete occupied library products remain unassembled in the preparation graph.')
     add('9 · Desalt and sequence a selected library contribution',materials['g25_desalt_retained'].state.rows(),
         'INFERRED — same prepared DNA reference; acquisition boundaries retained',
-        'Pre-spin the resuspended Microspin G-25 column before applying PCR products. Recover the library from the separate elution spin, then select the loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. Actual run-primer polymers and extra index-read mask remain unassigned; the inline random3/experiment2 are distinct from an invented Illumina sample index. Replicate2/identifier discrepancies remain stated below.')
+        'Pre-spin the resuspended Microspin G-25 column before applying PCR products. Recover the library from the separate elution spin, then select the loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. Actual run-primer polymers and extra index-read mask remain unassigned; the inline random3/experiment2 are distinct from an invented Illumina sample index. The replicate-2 RT arm length and printed volumes remain source limits.')
     return w
 
 
@@ -376,10 +377,11 @@ def protocol_graph():
                               'replicate_lane_pool'), lane_source)
     g.sequence(pooled, SequencingPlan(
         read_lengths={'Read 1': 54}, acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Separate hnRNP C replicates by the inline experiment barcode; retain the random barcode for molecule handling'},
+        read_uses={'Read 1': 'extract_then_include'},
         limitation='The published GA2 lane contains the three hnRNP C replicates. The report '
                    'describes a 54-nt run and observed 2-nt experiment barcodes TG, TC and CA. The '
-                   'representative duplex shows only the selected replicate’s insert and identifier. '
+                   'conditional P5-side read geometry accounts for their orientation relative to the RT primer. '
+                   'The representative duplex shows only the selected replicate’s insert and identifier. '
                    'The study experiment ERX006813 has three single-end archived runs, '
                    'all with uniform 54-base reads. Exact loaded primer and index mask remain unresolved.'))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
@@ -415,23 +417,30 @@ def render_page():
     plan = g.sequencing['replicate_lane_pool']
     return assemble_page(g,(head('iCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>iCLIP</h1>',info('König et al. 2010, <a href="https://doi.org/10.1038/nsmb.1838">Nature Structural &amp; Molecular Biology</a>. Publisher Supplementary Methods governs this selected replicate-1 post-IP preparation.'),
     '<p>iCLIP recovers cDNA that stops at an RNA–protein crosslink. Circularization and reopening expose the PCR handles while preserving the inline identifiers.</p>',
-    '<h2>Sequencing readout</h2>',
+    '<h2 id="sequencing-readout">Sequencing readout</h2>',
     sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-        'Three-base random barcode, two-base replicate identifier and RNA-derived sequence',
-        'extract_then_include'),),
-        'Illumina GA2 single-end. The selected replicate uses CA. The exact loaded primer '
-        'and separate index acquisition remain unassigned.'),
-    '<p>The three hnRNP C replicates share one lane. The archive contains three uniform 54-base '
-    'single-end runs and leaves the CA-to-run assignment open. '
+        'Inferred P5-side order: bases 1–2 identify the replicate, bases 3–5 are the random '
+        'barcode, and the remaining insert reports the cDNA stop',
+        plan.read_uses['Read 1']),),
+        'Illumina GA2 single-end. In this read direction, the selected replicate’s CA primer code '
+        'is read as TG. The historical loaded primer and separate index acquisition remain open.'),
+    '<p>The study calls the nucleotide immediately upstream of the aligned cDNA '
+    'the crosslink site.</p>',
+    '<p>The three hnRNP C replicates share one lane. The archive contains three 54-base '
+    'single-end runs. The assignment of the selected replicate to an archived run remains open. '
     '<a href="https://www.ncbi.nlm.nih.gov/sra/ERX006813">ERX006813</a></p>',
     panel(g.materials['replicate_lane_pool'].state.rows(),
-          caption='INFERRED — one representative CA-bearing library in the pool. Exact sequencing-primer landing is unassigned.'),
-    '<h2>How the library is made</h2>', workflow_panel(library_walkthrough(g)),
-    '<details><summary>Source oligos and adapter reference</summary>',
+          caption='Inferred selected library in the pool. The P5-side reference enters beside '
+                  'the replicate code and the random barcode before the cDNA stop.'),
+    '<h2>How the crosslink stop reaches the library</h2>', workflow_panel(library_walkthrough(g)),
+    '<details><summary>Source oligos, barcode orientation and adapter reference</summary>',
+    '<p>The printed RT primer codes CA, GA and TG reverse-complement to the reported '
+    'read-code set TG, TC and CA. The second printed RT primer still has a shorter arm.</p>',
     panel(l3_scene().rows(),caption='Source L3 retains its printed 5′ phosphate, mixed U/T and 3′ puromycin. The complete sugar partition is unassigned.'),
     '<p>Replicate-1 RT primer <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7 <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5 <seq>'+PCR_PRIMERS[1]+'</seq></p></details>',
-    info('Source discrepancies remain unresolved. The replicate-2 RT primer has GA and a shorter arm, while the mapping section lists TG, TC and CA. The printed RT and gel methods give 1 ml and 400 ml respectively, and the components of the stated 6 µl mix total 7 µl.'),
     '<details><summary>Detailed selected material route and conditions</summary>',
+    info('The printed RT and gel methods give 1 ml and 400 ml respectively, and the components '
+         'of the stated 6 µl mix total 7 µl.'),
     workflow_panel(walkthrough(g)), AnnotationSlot.AFTER_WORKFLOW, '</details>',
     '<details><summary>Full selected workflow and unresolved molecular checks</summary>',WorkflowSection('Post-IP RNA → source cDNA circle → BamHI → library'),'</details>',
     '<p><a href="01_iclip.html">Source notes and limitations</a></p></div>'))
@@ -439,7 +448,16 @@ def render_page():
 def selftest():
     from checks import Check
     c = Check()
-    pcr_reference();bamhi_binding();rt_binding()
+    library, _ = pcr_reference()
+    bamhi_binding();rt_binding()
+    spans = sp.feature_spans(library, (R1_REFERENCE,), {'Read 1': 54})
+    c('conditional Read 1 reaches the replicate code before the random barcode',
+      tuple((span.feature.id, span.cycle_start, span.cycle_end) for span in spans),
+      (('iclip_replicate', 1, 2), ('iclip_umi', 3, 5)))
+    c('P5-side reference reads the selected CA-coded primer as TG',
+      sp.locate(library, R1_REFERENCE).reads[:2], 'TG')
+    c('ordered primer-code complements match the reported read-code set',
+      {revcomp(primer[3:5]) for primer in RT_PRIMERS}, {'TG', 'TC', 'CA'})
     # Regression for the exact, non-terminal RT landing interval in the printed L3.
     expected = revcomp(L3.replace('U', 'T'))
     c('printed RT1 lands exactly within L3',

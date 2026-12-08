@@ -300,16 +300,27 @@ def render_page():
         'The reported MiSeq v2 single-read run counts antibody tags by cell. UMI counts '
         'remove duplicate copies. Exact cycle spans and primer landing remain unresolved.')
     return assemble_page(g,(head('Abseq — original droplet protein reporters'),'<main class="wrap" data-protocol-complete="true"><h1>Abseq</h1><p>DNA-tagged antibodies report cell-surface proteins. Droplet SOE-PCR physically links reporter identity and UMI material to a clonal cell barcode.</p><p><a href="https://doi.org/10.1038/srep44447">Shahi et al. (2017)</a> · <a href="01_abseq.html">Research note</a></p>',
-        '<h2>Sequencing readout</h2>', readout,
-        caveat('The linked-duplex view follows Figure 1d and uses a symbolic shared interval. '
-               'The complete tag strands, occupied overlap geometry and bulk-PCR primers remain unresolved.'),
+        '<section id="sequencing-readout"><h2>Sequencing readout</h2>', readout,
+        panel(g.materials['linked_1'].state.rows(), cls='long',
+              caption='INFERRED — the retained reporter region joins the cell barcode, '
+                      'antibody identity and UMI. The CD3 identity is the drawn example. '
+                      'The shared interval is symbolic, and the exact sequencing-primer '
+                      'landing remains open.'),
+        caveat('The Results and Figure 5f show ten-base cell barcodes. The Methods use '
+               'eight N characters. The exact study preparation width remains open.'),
+        '</section>',
         '<h2>From the droplet to the sequenced reporter</h2>',
-        '<p>The open path follows one productive daughter droplet through joining, then rejoins '
-        'the other daughter fractions at emulsion break. A separate aliquot of the bulk-amplified '
-        'stock is used for sequencing.</p>',
-        AnnotationSlot.BEFORE_WORKFLOW,
+        '<p>Overlap-extension PCR in one daughter droplet links the cell barcode to '
+        'that cell’s antibody tags. After the daughter fractions are combined, Exonuclease I '
+        'removes unlinked single-stranded tags. Bulk PCR amplifies the retained reporter '
+        'for the single-end run. The complete overlap and bulk-PCR primers remain unresolved.</p>',
         protocol_graph_panels(g, cls='long', collapse_precursors=True,
-                              first_view=(('library', 'cycled_input_1'),)),
+                              first_view=(('linked_1', 'cycled_input_1'),
+                                          ('treated', 'recovered'),
+                                          ('library', 'treated'))),
+        '<details><summary>Cell-barcode width evidence</summary>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        '</details>',
         '<details><summary>Preparation conditions and reference components</summary>',
         '<h2>Preparation</h2><ol><li>Block and stain Jurkat/Raji cells with purified antibody–DNA complexes, then wash away unbound material.</li><li>Lyse in proteinase-K droplets, heat-inactivate the protease and separately prepare a dilute clonal-barcode emulsion.</li><li>Merge lysate, barcode and reagent droplets; mix and split each mother droplet into four actual portions before 11 cycles of SOE-PCR.</li><li>Break the emulsion, recover DNA, digest unlinked ssDNA with ExoI and carry out source-positive bulk PCR with its detailed supplies left unassigned.</li><li>Allocate Qubit/Bioanalyzer/qPCR material and sequence a 15 pM library contribution on MiSeq v2: single-read 50 cycles.</li></ol>',
         '<h2>Known components</h2>',panel(identity_components().rows(),caption='Source identity components displayed separately; CD3/CD19 alternatives and random eight-base UMI do not reconstruct full tag order'),panel(primer_scene().rows(),caption='Printed P5 and P7 primers for SOE analysis (20 and 24 bases). Native occupied sites and bulk-PCR primer orders remain open.'),

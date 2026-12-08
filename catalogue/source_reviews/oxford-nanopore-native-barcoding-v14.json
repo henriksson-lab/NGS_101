@@ -81,6 +81,19 @@
   "conclusion": "Current official sequence table provides adapter and barcode families; proprietary assembly claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-08-first-reading-14580",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Closed first view for genomic DNA in the SQK-NBD114.24 revision X route.",
+      "locations": "NBE_9169_v114 rev X barcode table, barcode ligation and pooling, Native Adapter ligation and loading; CHTD_500 v1 rev AV §§1 and 14–16; Native Barcoding Kit 24 V14 product Workflow and deconvolution statement.",
+      "findings": "Show the NB01 sample identifier on a regional read-bearing strand. Align both published barcode analysis contexts with the Native Adapter in a folded conditional comparison. The inferred reverse extension pairs with the six-base Native Adapter overhang and the inferred forward terminal dT remains exposed. The physical library graph does not assign that modeled hook register as an observed connection.",
+      "deferred": [
+        "Historical stock-specific barcode adapter ends, occupied hook and sealed junction, motor position and raw read offset. No unique commercial validation run identified in these guides."
+      ],
+      "verification": "All 29 native checks including forward and reverse source context transcription passed. Visible sequence and duplex pairing checks passed."
+    },
+    {
       "round": "post-6140",
       "reviewer": "checkpoint_6140_source_reader",
       "date": "2026-12-06",

@@ -34,7 +34,7 @@ L3 uses mixed U/T notation in the original. It is preserved, without assuming th
 
 🟢 `NNN` is a three-base random barcode; the bold two bases after it identify the experiment. 🟡 The replicate-1 terminal `GAACCGCTC` pairs exactly to an internal L3 interval, leaving two L3 3′ nucleotides beyond that interval. The extension adds the reverse complement of the upstream L3 portion and then the variable RNA. This is computed in `tools/iclip.py`, not eyeballed. The initial manual suspicion of an RT1 mismatch was rejected by this calculation; there is no such discrepancy.
 
-The printed replicate-2 primer is shorter and carries `GA` where mapping text reports the set `TG`, `TC`, `CA`. These observations need a dedicated orientation/variant comparison before any discrepancy interpretation. No repaired primer or whole-family equivalence is used here; the partial model scopes only replicate 1.
+The printed RT-primer codes `CA`, `GA` and `TG` reverse-complement to the reported read-code set `TG`, `TC` and `CA`. An exact P5-side Read 1 contact on the conditional amplicon places the selected replicate's `TG` at cycles 1–2 and the random barcode at cycles 3–5. This orientation inference uses the published primer orders and mapping section, and leaves the historical loaded sequencing primer unresolved. The shorter replicate-2 arm remains a distinct printed order. The model scopes the selected preparation to replicate 1.
 
 ## Reaction order
 
@@ -95,7 +95,7 @@ as overhangs; a derived expected duplex preserves source primer/template sequenc
 three random bases and CA. The actual preparation graph retains unavailable
 occupied BamHI/PCR geometry, and exact acquisition primers/Read2/index mask are
 not inferred from the phrase paired-end. The source reports54nt reads on GA2.
-Existing replicate2/experiment-code and printed volume discrepancies remain public.
+The source records retain the distinct replicate-2 arm and the printed volume discrepancies.
 
 ## Initial copying of the opened cDNA
 

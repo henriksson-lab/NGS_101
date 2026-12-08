@@ -303,6 +303,7 @@ def protocol_graph():
                                  'Source reports assessing library quality before sequencing.'))
         reviewed.append(retained.id)
         g.sequence(retained,SequencingPlan(library=final,primers=(),acquired_roles=('Read 1',),read_lengths={'Read 1':READ_CYCLES},
+                                        read_uses={'Read 1': 'extract_then_include' if prefix == 'ion' else 'include'},
                                         limitation='SR100 is source-reported; exact study primer/member assignment and native-end reach remain conditional.'))
 
     library_branch('ion',ion_rna,ION_LIBRARY,'Ion P1-side oligo(dT) primer','Ion A-side random second-strand primer with inline barcode',
@@ -357,34 +358,45 @@ def render_page():
     g = protocol_graph()
     ion_plan = g.sequencing['ion_library']
     fwd_plan = g.sequencing['fwd_library']
+    endpoint_panels = []
+    for _, con, caption in EXTRA_MOLECULAR_STATES:
+        scene = Scene.duplex(list(con), unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),
+                             label=con.name)
+        endpoint_panels.append(panel(scene.rows(), caption=caption))
+    ion_endpoint, fwd_endpoint = endpoint_panels
     parts = [
         head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>SNU-Seq</h1>',
-        '<p>'+SUMMARY+'</p>', info(SOURCE), info(CAVEAT), AnnotationSlot.INTRO,
-        '<h2>Sequencing readout</h2>', AnnotationSlot.SEQUENCING, '<p>'+SEQUENCING_ENDING+'</p>',
+        '<p>SNU-Seq enriches pulse-labelled endogenous RNA and adds poly(A) after '
+        'the recovered RNA 3′ end. Reads that reach the added tail help locate that end.</p>',
+        info(SOURCE),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec('Read 1', ion_plan.read_lengths['Read 1'],
                          'Ion Torrent guide: TCAG, inline barcode and CGAT within the first 17–19 raw bases before RNA-derived sequence.',
-                         'extract_then_include'),
+                         ion_plan.read_uses['Read 1']),
             sp.read_spec('Read 1', fwd_plan.read_lengths['Read 1'],
                          'Illumina FWD guide: starts in the copied RNA and reads toward poly(A).',
-                         'include'),
+                         fwd_plan.read_uses['Read 1']),
         ), 'The dated Ion guide ordinarily removes the whole prefix during instrument demultiplexing. '
            'The FWD guide defines a six-base physical i7 family. Study index acquisition and selected members are unassigned.'),
-        AnnotationSlot.BEFORE_WORKFLOW,
+        '<p>Both platforms acquired single-end 100-base reads. Native-end coverage depends '
+        'on insert length and processing. The historical vendor architectures are conditional.</p>',
+        ion_endpoint,
         '<h2>Recovered RNA to the Ion Torrent library</h2>', workflow_panel(walkthrough(g)),
-        AnnotationSlot.AFTER_WORKFLOW,
-        '<details><summary>Independent Illumina FWD preparation</summary>',
+        '<p>The 2026 supplement prints 1 mM NaCl for the wash, while the predecessor '
+        'prints 1 M. The graph leaves the concentration unassigned.</p>',
+        '<details><summary>Independent Illumina FWD library and preparation</summary>',
+        fwd_endpoint,
         workflow_panel(workflow_from_protocol_graph(g, 'fwd_library_before_qc',
                                                   stop_steps={'assign_fwd_platform'})),
         '</details>',
+        '<details><summary>Source bounds, reagent evidence and read processing</summary>',
+        info(CAVEAT), '<p>'+SEQUENCING_ENDING+'</p>',
+        AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING, AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
     ]
     for title, markup in TOPOLOGY_PANELS:
         parts.extend(['<details><summary>'+title+'</summary>', markup, '</details>'])
-    for title, con, caption in EXTRA_MOLECULAR_STATES:
-        sc = Scene.duplex(list(con), unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),
-                          label=con.name)
-        parts.extend(['<details><summary>'+title+'</summary>', panel(sc.rows(), caption=caption),
-                      '</details>'])
     parts.extend([
         '<details><summary>Independent analytical checks</summary>',
         workflow_panel(workflow_from_protocol_graph(

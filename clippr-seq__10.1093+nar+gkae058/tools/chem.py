@@ -355,13 +355,18 @@ def capture_walkthrough(graph):
      ('INFERRED — capture the mRNA tail and associated RNA', 'captured_rna'),
      ('Release captured RNA and reverse the crosslinks', 'photoreverse_product'),
      ('Select the treated branch and enrich circles with RNase R', 'rnase_r_product'),
+     ('INFERRED — attach Collibri helper-adapter regions to retained RNA', 'clippr_helper_ligation_product'),
+     ('INFERRED — copy retained RNA into cDNA', 'clippr_rt_product'),
+     ('INFERRED — recover the indexed CLiPPR library', 'clippr_library'),
  ):
-  workflow.react(action, graph.materials[material].state, name=action)
+  state = graph.materials[material].state
+  workflow.react(action, state.rows() if isinstance(state, Scene) else state, name=action)
  return workflow
 
 
 def render_page():
  from page import head,caveat
+ from chemdraw import panel
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
  libraries=[]
@@ -373,15 +378,21 @@ def render_page():
                     '</details>'))
  return assemble_page(g,[head('CLiPPR-seq — capture of mRNA-associated circular RNA'),
  '<main class="wrap" data-protocol-complete="true"><h1>CLiPPR-seq</h1><p>AMT crosslinking preserves RNA-duplex associations before poly(A) capture. Photoreversal releases the associated RNAs; RNase R enriches circular RNA for sequencing. A separate untreated CLiPP library supplies the mRNA comparison.</p><p><a href="https://doi.org/10.1093/nar/gkae058">Singh et al., Nucleic Acids Research (2024)</a> · <a href="01_clippr-seq.html">Research note and evidence scope</a></p>',
- '<h2>Sequencing readout</h2>',
+ '<h2 id="sequencing-readout">Sequencing readout</h2>',
  read_spec_table(tuple(read_spec('Read 1', g.sequencing[prefix+'_library'].read_lengths['Read 1'],
                                 content, 'include')
                        for prefix, content in (
-                        ('clippr', 'CLiPPR cDNA from the RNase R-enriched RNA fraction'),
-                        ('clipp', 'CLiPP cDNA from the untreated RNA comparison fraction'))),
+                        ('clippr', 'CLiPPR cDNA from RNase R-enriched RNA. Backsplice alignments identify candidate circles.'),
+                        ('clipp', 'CLiPP cDNA from the untreated fraction supplies the comparison mRNA sequences.'))),
                  'Illumina NextSeq 550, single-end. Each library has its own readout. Primer occupancy and acquired index roles remain unresolved.'),
- '<p>Candidate RNA partners are inferred by comparing the two data sets. The published Methods heading says “proximity ligation.” Figure 1 and Results describe crosslinking and photoreversal that preserve RNA associations for isolation without joining them into one read. Methods prints “254 nM,” and the workflow follows the 254 nm wavelength given in Figure 1 and Results.</p>',
- '<h2>How RNA associations are captured</h2>',
+ panel(g.materials['clippr_library'].state.rows(),
+       caption='Inferred CLiPPR library region with an RNA-derived insert. Adapter and index '
+               'positions and the actual backsplice coordinate remain open.'),
+ '<p>Candidate partners are assigned computationally by comparing circRNA sequences with '
+ 'mRNAs from CLiPP. The Methods heading says “proximity ligation.” Figure 1 shows '
+ 'AMT crosslinking and photoreversal, followed by separate reads from the recovered RNAs. '
+ 'Figure 1 gives 254 nm where Methods prints “254 nM.”</p>',
+ '<h2>From captured RNA associations to the CLiPPR library</h2>',
  caveat('INFERRED — the oligo-dT25 duplex shows a representative local contact. Native tail length, occupied crosslinks and complete Collibri library molecules remain unassembled.'),
  workflow_panel(capture_walkthrough(g)),
  *libraries,

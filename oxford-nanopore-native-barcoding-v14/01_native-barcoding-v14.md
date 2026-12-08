@@ -102,6 +102,18 @@ The barcode adapter's partner strand, occupied register and exact sealed
 junction remain open.
 [Oxford Nanopore Chemistry Technical Document, §15](https://nanoporetech.com/document/chemistry-technical-document)
 
+## Conditional barcode-hook comparison
+
+The forward and reverse NB01 analysis contexts from §14 pair across the
+barcode and adjacent flanks. This alignment leaves one 3′ dT at the forward
+end and a six-base 3′ extension on the reverse strand. The latter is
+complementary to the six-base 3′ overhang derived from the two Native Adapter
+strands in §15. The folded comparison checks these contacts directly. Its
+scope is the alignment of the printed analysis strings with the Native
+Adapter DNA component. The physical native barcode adapter, the sealed
+junction and exact motor-side read entry remain open in the retained route.
+[Oxford Nanopore Chemistry Technical Document, §§14–15](https://nanoporetech.com/document/chemistry-technical-document)
+
 The SQK-NBD114.24 vendor protocol allocates a 1 µL Qubit sample
 from the cleaned eluate and selects a fragment-length-appropriate DNA
 contribution for loading. The schematic now shows the 12 µL library

@@ -34,7 +34,7 @@ SEQUENCING_INTRO = ("MAN-10153-01 specifies paired-end 2×27 plus two 8-cycle in
                     "reads. Read 1 sees UMI then RTS ID; Read 2 sees RTS ID then UMI. "
                     "Index 2 orientation depends on the Illumina instrument workflow. "
                     "The defining article's own runs used longer reads (MiSeq 2×75 or "
-                    "NextSeq 2×37); see the source note above.")
+                    "NextSeq 2×37).")
 
 
 def oligos():
@@ -155,8 +155,8 @@ def protocol_graph():
                      "Paired-end Read 1 = 27, Index 1 = 8, Index 2 = 8, Read 2 = 27.")),
         "The page draws the commercial 2×27 run with two 8-cycle index reads, because "
         "the page describes the commercial Seq Code library prepared per MAN-10153-01.",
-        "The article and manual agree on the PCR program and cleanups; only the run "
-        "length differs. The 26 informative tag bases fit within all three read lengths.",
+        "The reported PCR program and cleanup steps agree. The mate lengths differ. "
+        "A 26-base target interval fits within each reported mate length.",
         "The article does not state its index-read lengths or whether its prototype tag "
         "arms equal the commercial SPR1/SPR2 lengths."))
     graph.sequence(library,SequencingPlan(

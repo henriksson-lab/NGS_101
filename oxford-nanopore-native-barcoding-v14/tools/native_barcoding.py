@@ -23,16 +23,6 @@ SOURCE = ('Commercial defining source: Oxford Nanopore '
           'NBE_9169_v114 rev X (15 Jul 2026)</a>; barcode flanks and Native Adapter strands from the '
           '<a href="https://nanoporetech.com/document/chemistry-technical-document">Chemistry Technical '
           'Document</a> CHTD_500 v1 rev AV, sections 14–15.')
-SUMMARY = ("The view starts with equimolar end-prepared DNA. Earlier end repair and dA-tailing "
-           "supply the compatible ends for dT-tailed barcode ligation. The pooled material receives "
-           "the Native Adapter, and the view ends at the cleaned library before flow-cell handling.")
-CAVEAT = ("The selected genomic-DNA route is NBE_9169_v114_revX_15Jul2026. "
-          "CHTD_500_v1_revAV_24July2026 publishes barcode analysis contexts and Native "
-          "Adapter DNA strands. Analysis contexts do not establish a complete physical "
-          "barcode adapter. The native graph retains the known dT-tail ligation and "
-          "cohesive-hook operation and shows the sequencer adapter’s computed 3′ overhang. The complete assembly geometry and "
-          "motor association remain unassigned. The barcoded state shows the published NB01 core as one kit example, with its surrounding physical bases unassigned. Separate rows denote distinct populations or "
-          "unplaced components, never a covalent DNA–protein polymer.")
 
 NATIVE_BARCODES = {
     "NB01": "CACAAAGACACCGACAACTTTCTT", "NB02": "ACAGACGACTACAAACGGAATCGA",
@@ -65,14 +55,7 @@ def prepared_population():
     return sc
 BARCODE_FEATURE = feature("native_barcode", "sample_index", "whitelist",
                           whitelist="Oxford Nanopore NB01–NB24 published barcode set")
-FINAL_LIBRARY = None
-SEQ_PRIMERS = ()
-SEQUENCING_MECHANISM = "nanopore_motor"
 MOTOR_ADAPTER_NAME = "Native Adapter"
-SEQUENCING_ENDING = ("The motor-associated Native Adapter captures a DNA strand at a nanopore. "
-                     "The modeled NB01 core is part of the genomic library and supports "
-                     "demultiplexing. The unassigned motor linkage and strand-entry polarity "
-                     "leave the first sequenced bases and barcode offset unresolved.")
 MOTOR_LIMITATION = ("Rev X describes basecalling genomic strand signals and demultiplexing with the "
                     "SQK-NBD114.24 kit option. The inline barcode is part of the variable-length strand read. "
                     "Native Adapter DNA strands and barcode analysis contexts are published; "
@@ -95,11 +78,35 @@ def native_adapter_scene():
     return sc
 
 
+def barcode_analysis_contact() -> Scene:
+    """Test a possible contact using only the reported analysis contexts."""
+    forward_left, forward_right = NB_FLANK_FORWARD
+    reverse_left, reverse_right = NB_FLANK_REVERSE
+    paired_flank_length = len(forward_left)
+    scene = native_adapter_scene()
+    scene.anneal("reverse context", (
+        Segment("reverse insert-side flank", reverse_left, inferred=True),
+        Segment("reverse NB01 core", revcomp(NB01), "cbc", inferred=True, feature=BARCODE_FEATURE),
+        Segment("reverse paired flank", reverse_right[:paired_flank_length], inferred=True),
+        Segment("candidate barcode hook", reverse_right[paired_flank_length:], inferred=True),
+    ), to="NA top", pair=("candidate barcode hook", "Native Adapter 3′ overhang"),
+        label="INFERRED reverse barcode context")
+    scene.anneal("forward context", (
+        Segment("forward paired flank", forward_left, inferred=True),
+        Segment("forward NB01 core", NB01, "cbc", inferred=True, feature=BARCODE_FEATURE),
+        Segment("forward paired insert-side flank", forward_right[:len(reverse_left)], inferred=True),
+        Segment("candidate terminal dT", forward_right[len(reverse_left):], inferred=True),
+    ), to="reverse context", pair=("forward NB01 core", "reverse NB01 core"),
+        label="INFERRED forward barcode context")
+    scene.overhang("forward context", "candidate terminal dT", polarity="3-prime")
+    return scene
+
+
 def barcoded_scene(*, pooled=False, adapted=False):
     sc=Scene()
     sc.strand(
         "DNA",
-        (role("genomic insert and unassigned junction", inferred=True),
+        (role("genomic DNA insert", inferred=True),
          Segment("NB01 sample-barcode core", NB01, "cbc", feature=BARCODE_FEATURE),
          role("outer adapter context unassigned", inferred=True)),
         label="Example barcoded genomic DNA, local reference strand",
@@ -313,6 +320,8 @@ def protocol_graph():
     g.declare_reviewed_scope((flow_cell.id, priming_mix.id, "prime_flow_cell", "load_spoton", delivered.id), load_source)
     g.declare_reviewed_scope((ligation_buffer.id,), SOURCE)
     g.sequence(delivered, SequencingPlan(
+        library=Construct(tuple(delivered.state.strands["DNA"].segs),
+                          name="regional NB01 read-bearing strand"),
         acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "Yes — analyze genomic reads after inline barcode demultiplexing"},
         limitation=MOTOR_LIMITATION))

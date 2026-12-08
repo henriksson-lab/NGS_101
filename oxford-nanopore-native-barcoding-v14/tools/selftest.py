@@ -13,6 +13,10 @@ if have(c,s):
  c("source identity","CHTD_500_v1_revAV_24July2026" in text,True)
  c("source transcription LA_TOP", M.LA_TOP in text, True)
  c("source transcription NATIVE_ADAPTER_BOTTOM", M.NATIVE_ADAPTER_BOTTOM in text, True)
+ for orientation, (left, right) in (("Forward", M.NB_FLANK_FORWARD),
+                                     ("Reverse", M.NB_FLANK_REVERSE)):
+  context = f"{orientation}sequence:5'-{left}-barcode-{right}-3'"
+  c(f"source {orientation.lower()} native-barcode analysis context", context in text, True)
  for name,seq in M.NATIVE_BARCODES.items():
   c("source barcode row "+name, name+seq+M.revcomp(seq) in text, True)
 c.report()

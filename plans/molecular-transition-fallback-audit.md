@@ -8352,3 +8352,13 @@ CaBagE remains in the queue. Its downstream native library route lacks an
 established sequence interval that would pass the visible-reaction gate.
 Revisit that interval from the cited library-preparation originals before
 signing off on a compact readout. Review Nextera XT in this checkpoint.
+
+### Checkpoint 14580 distinguish an inferred contact from the retained library
+
+For native nanopore barcoding, keep the inline barcode on the sequenced
+strand in the first view. Show how sample-specific barcoding precedes pooling
+and motor-adapter attachment. Put the candidate hook in its own closed
+comparison. Compute both local contacts from the vendor's printed sequence
+contexts, while retaining the actual sealed junction and motor-entry limits.
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14580.tsv)
+records the individual source scopes and changes.
