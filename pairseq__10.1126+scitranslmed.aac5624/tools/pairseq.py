@@ -13,6 +13,8 @@ from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
 TITLE = 'pairSEQ — endogenous TCR sequencing from human blood'
 PAGE_FILE = 'pairseq.html'
 SOURCE = 'Howie et al. 2015, corrected Methods pp. 6–7, Amplification of cognate pairs'
+VILO_REFERENCE = ('Invitrogen SuperScript VILO cDNA Synthesis Kit, part 100002609, '
+                  '15 April 2008, Description and First-Strand cDNA Synthesis')
 TARGETS = 'Supplementary Tables S1–S2 remain unread. The oligo orders and binding sites are unresolved.'
 INDEXES = 'Supplementary Table S3 remains unread. The barcode identities and primer-end geometry are unresolved.'
 
@@ -30,13 +32,18 @@ def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     rna = graph.input('well_rna', 'Endogenous human blood RNA from one well', K.MOLECULAR,
                       primary=True, state=interval('Representative TCR RNA'))
-    primer_mix = graph.input('rt_primers', 'SuperScript VILO priming mixture', K.OLIGO)
-    rt = graph.input('rt', 'SuperScript VILO reverse transcriptase contribution', K.CATALYST)
+    primer_mix = graph.input('rt_primers', 'VILO Reaction Mix with random primers',
+                             K.MOLECULAR, source=VILO_REFERENCE, inferred=True)
+    rt = graph.input('rt', 'SuperScript Enzyme Mix containing SuperScript III and RNaseOUT',
+                     K.CATALYST, source=VILO_REFERENCE, inferred=True)
     cdna = graph.product('cdna', 'First-strand TCR cDNA in the same well', K.MOLECULAR,
                          state=interval('Representative single-stranded TCR cDNA'))
     graph.react('reverse_transcribe', 'Reverse-transcribe the RNA independently in each well',
                 S.REVERSE_TRANSCRIPTION,
-                ((rna, R.TEMPLATE), (primer_mix, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+                ((rna, R.TEMPLATE), (primer_mix, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,),
+                source=SOURCE)
+    graph.declare_reviewed_scope(('rt_primers', 'rt'), VILO_REFERENCE)
+    graph.declare_reviewed_scope(('reverse_transcribe', 'cdna'), SOURCE)
     forward = graph.input('target_forward', 'TCRA and TCRB V-specific forward primer pool', K.OLIGO)
     reverse = graph.input('target_reverse', 'One C-segment reverse primer per receptor chain', K.OLIGO)
     multiplex = graph.input('multiplex_mix', 'Qiagen Multiplex PCR Plus enzyme mix', K.CATALYST)
@@ -114,6 +121,11 @@ def protocol_graph():
                 S.GENERIC, ((retained, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
                 changes_molecule=False, source=SOURCE)
     graph.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), SOURCE)
+    graph.declare_reviewed_scope((
+        'well_rna', forward.id, reverse.id, multiplex.id, 'target_pcr',
+        beads.id, 'spri_cleanup', 'allocate_index_pcr', left.id, right.id,
+        'index_pcr', others.id,
+    ), SOURCE)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=('Well barcode', 'Receptor insert'),
         read_lengths={'Well barcode': 15, 'Receptor insert': 150},
@@ -121,6 +133,11 @@ def protocol_graph():
                    'one orientation. Physical landing and barcode-cycle positions remain open.'))
     graph.add_source_item(SourceItem('target_oligos', 'Supplementary Tables S1 and S2', TARGETS))
     graph.add_source_item(SourceItem('well_barcodes', 'Supplementary Table S3', INDEXES))
+    graph.add_source_item(SourceItem(
+        'vendor_versions', 'Historical extraction, cDNA and sequencing guides',
+        'The VILO guide establishes the kit-family stock roles. The study does not '
+        'identify its guide revision or random primer members. The historical '
+        'QIAsymphony RNA and Illumina loading instructions remain unread.'))
     return graph
 
 
@@ -129,8 +146,12 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_pairseq.html">Research notes</a></p>',
-        info('Private workflow. Unknown insert bases are schematic placeholders. '
-             'Receptor pairing is computed from shared wells after sequencing.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('A 15-cycle barcode read locates the well. A 150-cycle read starts from '
+             'the receptor constant-region side and covers the receptor sequence in one '
+             'direction. Pairing is inferred from shared wells across the plate. The '
+             'two receptor chains remain separate molecules.'),
+        '<h2>From the recovered RNA to the indexed well library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
         '</main>',
     ))

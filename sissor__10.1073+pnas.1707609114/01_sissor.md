@@ -140,3 +140,9 @@ actual stock revision, and chamber PCR/index contacts therefore stay
 open. The literal 3′-phosphorylated MDA hexamer notation remains visible
 on the private preview.
 [Published article and SI Appendix §I.3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5703283/) · [Period vendor manual](https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs) · [Current NEB E7335 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7500.pdf)
+
+## CoRE gap and ligation handoff
+
+The published SI Appendix §I.3 describes a single-nucleotide gap at an incorporated dU and copies from the incised site. The private model now shows one representative intact complementary strand with an exposed dA opposite the gap and a separate extendable 3′ end. The dA and local end state are inferred from the representative dU:dA substrate and productive Klenow copying. The surrounding sequence, full fragment ends and competing cleavage products remain open. Peters et al. describe the earlier CoRE scheme. The selected graph follows SISSOR’s reaction order and enzymes. [SISSOR SI Appendix §I.3](https://doi.org/10.1073/pnas.1707609114) · [Peters et al. CoRE Supplementary Methods](https://pmc-oa-opendata.s3.amazonaws.com/PMC3397394.1/NIHMS377834-supplement-3.pdf)
+
+The SISSOR Appendix places a 75 °C hold after Klenow and before adding the NEBNext loop adapter. The modeled ligation now receives that held product. The classes eligible for ligation, historical MDA primer initiation, CoRE adapter and PCR contacts, and run and index geometry remain open.

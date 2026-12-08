@@ -143,6 +143,14 @@ No public reads were sampled.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
 [NEB M0269 Product Information](https://www.neb.com/en/products/m0269-phi29-dna-polymerase)
 
+The full copy of PG161 shown in the fill-in step also gives a second,
+conditional register for the post-release PG162 contact. Its 21 bases are
+complementary to the 3′-most 21 bases of PG162, which places one PG162 5′ base
+beyond that interval. The private page shows this comparison in the
+polymerase reference disclosure. The original Methods and Supplementary
+Table S1 establish the synthesis and ordered oligos. Whether the four distal
+bases of that full copy survive the intervening digestions remains open.
+
 ## Forward-adapter end geometry
 
 🟡 Main Methods 84 places the forward T4 DNA ligation after PG162/Phi29

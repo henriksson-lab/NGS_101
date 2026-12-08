@@ -252,6 +252,27 @@ def protocol_graph():
     g.react('extend', 'INFERRED — local PG162 contact during source Phi29 extension',
             S.EXTENSION, ((current, R.TEMPLATE), (primer, R.STRUCTURAL), (phi, R.CATALYST)),
             (extended,), geometry=extension)
+    # This comparison assumes the full illustrated fill survives the digestions.
+    full_fill = g.materials['fill_product'].state.strands['opposing genome'].segs
+    full_adapter_copy = Segment(
+        'Full PG161 copy', ''.join(part.top for part in full_fill[1:]), inferred=True,
+    )
+    full_pg162_arm = Segment('Complementary PG162 arm', primer_bases[1:], inferred=True)
+    single_base = Segment('PG162 5′ base beyond copied interval', primer_bases[:1])
+    comparison = Scene()
+    comparison.strand('complete fill', [full_fill[0], full_adapter_copy],
+                      label='Candidate recovered strand if the full fill survives')
+    comparison.anneal('PG162', [single_base, full_pg162_arm], to='complete fill',
+                      pair=(full_pg162_arm.name, full_adapter_copy.name),
+                      label='PG162', unpaired=(single_base.name,))
+    g.annotate(DetailView(
+        'extend', 'INFERRED — PG162 contact if the full PG161 copy survives',
+        'The complete PG161 copy could pair with the last 21 bases of PG162, '
+        'leaving its first 5′ base beyond the depicted interval. This comparison '
+        'uses the Table S1 orders and the earlier fill-in product; the extent '
+        'of survival through the exonuclease treatment remains open.',
+        state=comparison,
+    ))
     forward_adapter = adapter_duplex("PG163", "PG164")
     forward_adapter.ligation_end('PG164', 'paired interval', kind='blunt',
                                  polarity='5-prime', owner='adapter')

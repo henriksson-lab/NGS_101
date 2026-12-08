@@ -196,3 +196,11 @@ No reads were sampled.
 [Matched ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX3733781) ·
 [Illumina HiSeq 3000/4000 Cluster Kit Reference Guide, Rev. A](https://abcdocz.com/doc/791039/hiseq-3000-4000-cluster-kit-reference-guide) ·
 [Illumina HiSeq Denature and Dilute Libraries Guide revision history](https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseqkits/hiseq-ga-denaturing-diluting-libraries-reference-guide-15050107-06.pdf#page=15)
+
+The matched GEO sample independently assigns NEBNext Ultra II (E7645L) to the
+library PCR finish after ChIP DNA purification and lists HiSeq 2000. Its
+extraction paragraph distinguishes the RELACS route from the parallel
+traditional ChIP-seq preparation. The matched sample record leaves the actual
+loading document and conditions open. The compact view follows the graph
+through USER opening and PCR. The full view carries the indexed product into
+library pooling before denaturation. [GEO GSM3019929](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3019929)

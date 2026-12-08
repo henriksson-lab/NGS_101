@@ -68,3 +68,9 @@ specifies hairpin ligation in 64 wells. That partition is now an
 explicit material transfer. The schematic follows one well to ligation
 and leaves peer nuclei counts, remaining volume, exact oligo orders
 and final publisher Table S5 unresolved.
+
+## Local gap-extension product and sequencing handoff
+
+The final Figure 2C and STAR Methods p. e6 show that Bst extension makes a duplex promoter at a successful hairpin ligation. The private graph carries that local DNA duplex into IVT. It derives the paired region from the printed T7 loop and leaves the rest of the molecule unresolved. One successful join supports one promoter-bearing end and two successful joins support both ends. The exact full product classes and their occupancy remain open. Figure 2E retains two candidate RT mechanisms, an inherited foldback for a two-end precursor and the supplied RNA primer for a one-end precursor. [Published Figure 2C/E and STAR Methods](https://shendure-web.gs.washington.edu/documents/yin_mol_cell_2019.pdf#page=22)
+
+The three tags identify the cell in combination. The third-round primer also supplies an RNA-copy UMI. Analysis reorders mates before reading the barcode fields, leaving the instrument-side landing unresolved. Table S5 ordering members, historical WGS adapter ends and loaded primer sites remain open.

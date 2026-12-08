@@ -4,13 +4,15 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Scene,Segment,complement_segments,revcomp,feature,oligo,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments, feature,
+                      oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from adapter_ligation import AdapterLigationGeometry
 from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED
 from pcr import PCRGeometry
 from page import head,info,table
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='sissor.html'
 SOURCE='Chu et al.2017 DOI10.1073/pnas.1707609114,publishedPMC5703283 mainResults64–74/Methods164,SIAppendixI.1–I.5'
 CHAMBERS=24
@@ -65,7 +67,6 @@ def index_inventory(label):
     sc=Scene();sc.strand('index',[role(label,molecular_feature=CHAMBER_INDEX)],label='Known chamber-index meaning;sequence,width,member and strand order unassembled');return sc
 
 def core_fragment_state(*, filled):
-    scene = Scene()
     prefix = 'INFERRED representative CoRE DNA'
     if filled:
         scene = Scene.duplex(
@@ -73,8 +74,19 @@ def core_fragment_state(*, filled):
             label=prefix+' after Klenow copying',
         )
     else:
-        scene.strand('gapped',[role('MDA DNA with an incised dU-derived site')],
-                     label=prefix+' before copying')
+        left = Segment('Flank left of dU site', 'X' * 12, placeholder=True)
+        exposed = Segment('Template base facing the dU-derived gap', 'A', inferred=True)
+        right = Segment('Flank right of dU site', 'X' * 12, placeholder=True)
+        opposite_left, = complement_segments((left,))
+        opposite_right, = complement_segments((right,))
+        scene = Scene()
+        scene.strand('intact template', [left, exposed, right], label=prefix+' before copying')
+        scene.anneal('left fragment', [opposite_left], to='intact template',
+                     pair=(opposite_left.name, left.name), label='Separate fragment across the gap')
+        scene.anneal('extendable fragment', [opposite_right], to='intact template',
+                     pair=(opposite_right.name, right.name), mod3='OH',
+                     label='Representative 3′ end from which Klenow can extend')
+        scene.mark('intact template', exposed.name, 'One-base gap in the opposing strand')
     scene.strand('other',[role('co-carried original DNA and reaction products')],
                  label='Complete strand boundaries and recovery unassigned')
     return scene
@@ -164,6 +176,11 @@ def graph_for_route(route='core'):
         x=op('core_fill',x,'Source Klenow copies from incised sites to produce duplex fragments',
              S.EXTENSION,((pol,R.CATALYST),(dntp,R.STRUCTURAL)),
              state=core_fragment_state(filled=True), source=core_source)
+        heat_fill = inp('core_fill_heat', '75 °C hold after CoRE Klenow copying',
+                        K.CONDITION, source=core_source)
+        x = op('core_fill_hold', x, 'Heat the copy products before adding the loop adapter',
+               S.THERMAL_TREATMENT, ((heat_fill, R.CONDITION),), state=x.state, source=core_source)
+        g.declare_reviewed_scope((heat_fill.id, 'core_fill_hold'), core_source)
         adapter=inp('neb_loop','Historical sourceNEBNext loop adapter containing uracil;full polymer/ends unreviewed',K.ADAPTER,state=unknown('Source NEBNext loop adapter'))
         ligase=inp('core_ligation','T4 DNA ligase in the source ligation mixture',source=core_source)
         buffer=inp('core_rapid_buffer','KAPA rapid ligation buffer in the same mixture',K.CONDITION,
@@ -408,21 +425,43 @@ def loop_adapter_reference():
     return scene
 
 
+def retained_core_route(graph):
+    states = graph.materials
+    route = Workflow(MolecularState('Separated genomic strands in one chamber',
+                                    tuple(states['representative'].state.rows())),
+                     track_graph=False)
+    route.react('Produce dU-bearing copies in one chamber',
+                states['retrieve_mixture'].state.rows(), name='Separately recovered MDA product',
+                note='The published primer notation leaves the initiation chemistry open.')
+    route.react('Excise dU and incise the copied strand',
+                states['core_incision_mixture'].state.rows(), name='INFERRED — representative productive gap',
+                note='The complementary strand retains the template base opposite the gap.')
+    route.react('Copy from the incised site and attach the loop adapter',
+                states['loop_cleanup'].state.rows(), name='Recovered CoRE duplex after USER opening',
+                note='The copy products are heated before ligation. The published adapter '
+                     'assignment leaves the actual insert junction open.')
+    route.react('Add the chamber index and recover the library',
+                states['submitted_cell_pool'].state.rows(), name='Representative CoRE contribution to sequencing',
+                note='Index PCR and size selection preserve chamber identity in the pooled reads.')
+    return workflow_panel(route, cls='long')
+
+
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_cell_pool']
     return '\n'.join((
         head('SISSOR — source-limited strand and chamber model'),
         '<main class="wrap"><h1>SISSOR</h1>',
         '<p><a href="01_sissor.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('Genomic reads report strand-specific fragments from separately indexed chambers. '
-             'The reported second HiSeq round uses 100-base single-end reads; '
-             'third-round acquisition can use either single- or paired-end reads.'),
-        info(ARCHIVE_LAYOUT),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                                   'Genomic sequence from one separately recovered chamber library',
+                                   'include'),),
+                        'Reported second HiSeq round. The sample index identifies a chamber. '
+                        'Independent complementary fragments can support consensus when recovered.'),
         info(PRIMER_NOTE),
-        '<h2>CoRE chamber library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'submitted_cell_pool', stop_steps=frozenset({'retrieve'}))),
+        '<h2>Retained CoRE molecular route</h2>',
+        retained_core_route(graph),
         '<details><summary>Published acquisition programs and source limits</summary>',
         table(
             ('Sequencing round (SI Appendix §I.5)', 'Reported equipment and reads'),
@@ -430,7 +469,7 @@ def render_page():
              ('Second round', 'HiSeq rapid run, 100 bp single-end'),
              ('Third round as needed', 'HiSeq rapid and high-output modes, 100 bp single-end or paired-end')),
         ),
-        info(graph.sequencing['submitted_cell_pool'].limitation),
+        info(plan.limitation), info(ARCHIVE_LAYOUT),
         '</details>',
         '<details><summary>NEBNext free loop adapter and USER reference</summary>',
         info('The NEB E7335 v2.0 manual identifies the 5′ phosphate, internal dU '
@@ -441,8 +480,8 @@ def render_page():
               mods='phosphate'),
         panel(loop_adapter_reference().rows(), caption='INFERRED — USER opening of the free vendor adapter'),
         '</details>',
-        '<details><summary>Chamber separation and amplification before CoRE</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'retrieve_mixture')), '</details>',
+        '<details><summary>Full chamber separation, CoRE preparation and sequencing handoff</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_cell_pool')), '</details>',
         _route_page('transposon', 'Independent transposon library route'),
         '</main>',
     ))
@@ -470,6 +509,13 @@ def selftest():
     c('CoRE fill consumes the heat-treated, incised preparation',
       tuple(g.steps[key].inputs[0].material for key in ('core_incision_inactivate', 'core_fill')),
       ('core_incision_mixture', 'core_incision_inactivate_mixture'))
+    c('Loop ligation consumes the separately heated Klenow product',
+      tuple(g.steps[key].inputs[0].material for key in ('core_fill_hold', 'core_ligate')),
+      ('core_fill_mixture', 'core_fill_hold_mixture'))
+    incision = g.materials['core_incision_mixture'].state
+    c('CoRE incision retains one base opposite a gap and a 3′ extension end',
+      (incision.strands['intact template'].segs[1].top, incision.strands['extendable fragment'].mod3),
+      ('A', 'OH'))
     c('CoRE PCR geometry references the recovered USER-treated precursor',
       g.steps['core_pcr'].geometry.template is g.materials['loop_cleanup'].state, True)
     for route_graph, route_item in ((g, 'core_library_contacts'),

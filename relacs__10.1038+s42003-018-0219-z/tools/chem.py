@@ -5,7 +5,7 @@ from copy import deepcopy
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from hairpin import Hairpin
 from circular import ClosedCircle
@@ -152,19 +152,10 @@ def render_page():
         read_spec('Read 2', None, 'Eight-base nuclear barcode, then chromatin sequence from the other end',
                   plan.read_uses['Read 2']),
     )
-    recovered = graph.materials['chip_dna_kept']
-    workflow = Workflow(MolecularState('Recovered H3K27ac chromatin DNA',
-                                       tuple(recovered.state.rows())), track_graph=False)
-    for material, title in (
-        ('user_open_product', 'Use USER to open the two attached barcode hairpins'),
-        ('pcr_product', 'INFERRED — copy the opened DNA and add the sequencing arms and i7'),
-        ('library', 'Recover and denature the selected library for paired-end sequencing'),
-    ):
-        workflow.react(title,graph.materials[material].state.rows())
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_relacs.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(reads, plan.limitation),
         panel(graph.materials['pcr_product'].state.rows(),
               caption='INFERRED — Bar1 library showing both barcode-bearing ends'),
@@ -178,7 +169,13 @@ def render_page():
              'vendor primer sequences. The exact i7 interval, occupied sites and applicable '
              'Illumina loading instructions remain open.'),
         '<h2>From the recovered chromatin DNA to the indexed library</h2>',
-        workflow_panel(workflow),
+        '<p>USER opens the two attached barcode hairpins. PCR adds sequencing '
+        'arms and the ChIP library index while keeping the nuclear barcode '
+        'on each end. The matched archive names NEBNext Ultra II for library '
+        'PCR and lists HiSeq 2000. It leaves the loading instructions unassigned. '
+        'Pooling with other finished libraries and PhiX precedes denaturation.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'pcr_product', stop_steps=frozenset({'pcr_input'}))),
         '<details><summary>Full nuclei barcoding, ChIP and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -574,7 +571,9 @@ def protocol_graph():
         'and preparation for loading. Companion Protocol Exchange v1 §7 step 58 also refers '
         'to unnamed Illumina guidelines. The HiSeq 3000/4000 cluster guide 15066495 Rev. A '
         'and HiSeq 2000-compatible dilution guide 15050107 v06 describe distinct workflows. '
-        'The exact study guide and selected run conditions remain unassigned.'))
+        'Matched GEO sample GSM3019929 names NEBNext Ultra II for the PCR finish '
+        'and specifies the HiSeq 2000 instrument. Its sample description leaves '
+        'the loading guide and conditions unassigned.'))
     return g
 
 def selftest():

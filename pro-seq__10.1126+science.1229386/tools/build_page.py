@@ -27,18 +27,16 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS),
+        '<p><strong>Read 1</strong> begins with the complement of the nascent RNA 3′ end. '
+        'After reverse complementation and alignment, the mapped 3′ end locates the '
+        'polymerase active site. Historical index acquisition and cycles remain open.</p>',
         panel(duplex_rows(library, label="library", unpaired=unpaired), caption=M.FINAL_CAPTION),
-        info("The original Drosophila PRO-seq supplement reports Genome Analyzer 2 or "
-             "HiSeq 2000. Read 1 begins with the complement of the nascent RNA 3′ end. Analysis "
-             "reverse-complements the reads before alignment, then uses mapped 3′ ends "
-             "to locate polymerase active sites. The i7 region belongs to the later "
-             "RPI-n comparator. Historical index acquisition and cycles remain open."),
+        '<p>The displayed i7 region comes from the later RPI-n comparator.</p>',
         '<h2>From the RNA 3′ end to the RP1/TruSeq library</h2>',
         info(M.SUMMARY),
         info("After the first streptavidin recovery, VRA3 ligates to the informative RNA "
              "3′ end. A second capture precedes TAP and PNK processing of the RNA 5′ end. "
-             "VRA5 ligation and a third capture precede RP1-primed copying and final indexing."),
+             "VRA5 ligation and a third capture precede RP1-primed copying and library PCR."),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("labelled", "nascent_rna"),
             ("fragmented_rna", "extracted_runon_rna"),
@@ -55,6 +53,7 @@ def render() -> str:
         '<details><summary>Conditional PCR contacts from the later mammalian protocol</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Historical acquisition limits and read trimming</summary>',
+        sp.read_spec_table(M.READ_SPECS),
         info(M.SEQUENCING_ENDING),
         sp.unavailable_diagram(library, M.SEQUENCING_UNAVAILABLE), '</details>',
         '</div>',

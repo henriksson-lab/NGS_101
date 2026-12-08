@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import (Construct, MolecularState, Scene, Segment, complement_segments, feature,
+                      panel, workflow_from_protocol_graph, workflow_panel, Workflow)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -26,7 +27,6 @@ def inventory_state(label):return None
 def inventory_chemistry(label):return None
 
 from nextera import ME,ME_RC
-from chemdraw import feature
 SP2='GGGATGCAGCTCGCTCCTG'
 RNA_PRIMER=ME.replace('T','U')
 def inventory_chemistry(label):
@@ -84,6 +84,18 @@ def bc2_ligation_views():
     joined.junction('locally ligated strand', hairpin.name, pad.name,
                     'hairpin 3′ end to phosphorylated transposon 5′ end')
     return geometry, joined
+
+
+def gap_extension_view(hairpin):
+    """Local promoter duplex formed wherever the hairpin was successfully joined."""
+    promoter = next(part for part in hairpin.strands['hairpin'].segs if part.name == 'sourceT7loop')
+    scene = Scene.duplex([promoter], label='INFERRED — copied T7 promoter interval')
+    scene.note('top', 'One local promoter window. Figure 2C supports promoter duplexes at both '
+               'ends after two successful joins and at one end after one successful join.')
+    scene.strand('other precursors',
+                 [role('Unligated or incompletely extended material; exact inventory undeclared')],
+                 label='Independent co-present material')
+    return scene
 
 
 def protocol_graph():
@@ -170,7 +182,13 @@ def protocol_graph():
     x = sorted_wells
     aliquot('chosen_sorted_well','Sourcechosenwell100–300nuclei;otherwells/uncollectednucleiremainunassigned')
     op('lysis','Source75C45min/4C;Qiagenprotease2mgml55C8h/75C30min',S.DEPROTEINIZATION,'SourceQiagenprotease','SourceDNAlysateandprotein/RNAremnants; optional-80Cstorage',state=x.state)
-    op('gap','SourceBstWarmStart2.0/68C5min',S.EXTENSION,'2ulwater/0.7ul10xtagmentbuffer/0.35ul10mMdNTP/0.35ulBst','Sourcegap-extendedpromoterduplexclasses;one/two/noT7ligationclassesremainunassembled')
+    gap_source = 'Yin et al., version-of-record Figure 2C and STAR Methods p. e6, Gap Extension'
+    hairpin = g.materials['bc2_ligate_oligo_0'].state
+    op('gap', 'Copy the T7 promoter interval on hairpin-bearing fragments (68 °C for 5 min)', S.EXTENSION,
+       'Source 2 µL water, 0.7 µL 10× tagmentation buffer, 0.35 µL 10 mM dNTP and 0.35 µL Bst WarmStart 2.0',
+       'Gap-extension preparation with representative promoter duplex and other retained species',
+       state=gap_extension_view(hairpin))
+    g.declare_reviewed_scope(('gap', 'gap_stock'), gap_source)
     op('ivt','Source20ulHiScribeT7QuickHighYield37C10–16h',S.TRANSCRIPTION,'2ulwater/2ulT7Polmix/10ulrNMPmix','SourceRNAampliconsandtemplateDNA/reagents;noexactlinearcopyyieldguarantee')
     op('stop_ivt','Add2.2ul0.5MEDTA',S.QUENCHING,'EDTA','StoppedRNA/DNAreactionmixture')
     clean('rna_clean','SourceRCC5/elute18ul0.1xTE')
@@ -257,22 +275,47 @@ PAGE_FILE = 'sci-l3-wgs.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
     terminal = "library"
     plan = graph.sequencing[terminal]
+    states = graph.materials
+    route = Workflow(MolecularState(
+        'Representative local join between the second barcode hairpin and transposon',
+        tuple(states['bc2_ligate_product'].state.rows())), track_graph=False)
+    route.react('Copy the promoter at a successfully ligated end',
+                states['gap_product'].state.rows(), name='INFERRED — local T7 promoter duplex',
+                note='Both one-end and two-end products can contribute. '
+                     'The exact full duplex and the occupancy of those classes remain open.')
+    route.react('Make RNA copies and add the third barcode during second-strand synthesis',
+                states['sss_product'].state.rows(), name='Selected third-barcode and UMI-bearing DNA window',
+                note='IVT supplies RNA copies, followed by reverse transcription. The third barcode '
+                     'identifies a cell with the first two tags. Its UMI labels an individual RNA copy.')
+    route.react('Attach sequencing adapters and recover the amplified WGS library',
+                states[terminal].state.rows(), name='Selected regional WGS amplicon',
+                note='A-tailing and adapter ligation can place P5 or P7 at either end. '
+                     'The exact historical adapter and primer positions remain open.')
     return "\n".join((
         head('sci-L3-WGS'), '<main class="wrap"><h1>sci-L3-WGS</h1>',
-        info('Private preview. The selected cultured-cell whole genome library uses paired acquisition. The inferred ligation and primer contacts are local. Computational mate reordering leaves a fixed instrument-side barcode assignment unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        '<p>Private preview of the cultured-cell whole-genome sequencing route.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         unresolved_read_content_table(
             None, plan.limitation, read_lengths=plan.read_lengths,
             acquired_roles=plan.acquired_roles, declared_only=True,
             read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
         ),
+        panel(states[terminal].state.rows(), cls='long',
+              caption='Regional WGS amplicon. The tag and UMI window is established by its primer order.'),
+        info('The three barcodes identify the cell and the UMI traces an individual IVT copy. '
+             'The analysis reorders the paired reads before extracting the barcodes, so the '
+             'processed Read 1 name does not indicate the instrument-side mate.'),
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(route, cls='long'),
+        '<details><summary>Full tagmentation, split-pool tagging and WGS library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
+        '<p><a href="01_sci-l3-wgs.html">Research notes</a></p>',
         "</main>",
     ))
 
@@ -282,6 +325,13 @@ def selftest():
     c=Check();g=protocol_graph()
     c('Hairpinligation followsactualredistribution',g.steps['bc2_ligate'].inputs[0].material,'redistribute_product')
     c('IVTafterBstgapextension',g.steps['ivt'].inputs[0].material,'gap_product')
+    promoter = g.materials['gap_product'].state
+    stock = g.materials['bc2_ligate_oligo_0'].state
+    c('Gap extension copies the source hairpin promoter interval',
+      tuple(''.join(segment.top for segment in promoter.strands[side].segs)
+            for side in ('top', 'bottom')),
+      (stock.strands['hairpin'].segs[3].top,
+       complement_segments(stock.strands['hairpin'].segs[3:4])[0].top))
     c('RNAcleavageafterRT',g.steps['rna_digest'].inputs[0].material,'rt_product')
     c('ThirdbarcodeaddedafterRNAcleavage',g.steps['sss'].inputs[0].material,'rna_digest_product')
     c('WGSkitsnotreplacedbytargetedPCR',g.steps['pcr'].inputs[0].material,'library_kit_product')

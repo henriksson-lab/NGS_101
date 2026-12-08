@@ -6,11 +6,11 @@ Brinkman et al.(2012), *Sequential ChIP-bisulfite sequencing enables direct geno
 
 🟢 Published main PMC3371717, original JATS identity/version and Methods140–150, Results58–72/Fig1A, and separate validation Methods154 inspected. The manifest identifies the main as published, not an author manuscript. The mandatory bundle scraper was run again after source retrieval completed: zero oligo hits. This is not evidence that primers are unpublished. The acquired supplementary ZIP contains only figure JPG/GIF aliases; its inventory is not inspected chemical SI. Main names SupplementalTableS1 and directly points to the publisher DOI page for supplemental material; actual attachment identity remains unresolved. A candidate publisher supplement-index route returned HTTP403; no attachment filename is invented.
 
-One chemistry original read within the bounded pass. Directly cited ChIP/library predecessors and the historical kit edition remain unreviewed. No two-reader source/absence audit or public promotion.
+The initial bounded pass covered one chemistry original. Subsequent passes reviewed the primary ChIP workup and selected library precedents. The remaining delegated library sources and historical kit assignments are listed below.
 
 ## Selected preparation
 
-🟢 The source captures H3K27me3-associated DNA by ChIP before bisulfite library preparation; exact chromatin harvesting/ChIP conditions refer to Denissov2007 and remain an opaque local boundary. The main assay uses100ngChIP DNA. Its10ngHIGH-fraction MethylCap route is a separate source branch using an MBD capture reagent, not an antibody replacement inside the selected graph. Cell lines, histone marks and knockout comparisons are not new catalogue protocols.
+🟢 The source captures H3K27me3-associated DNA by ChIP before bisulfite library preparation. The graph follows the operation order in the delegated Denissov method, with exact study-specific harvest settings unassigned. The main assay uses100ngChIP DNA. Its10ngHIGH-fraction MethylCap route is a separate source branch using an MBD capture reagent, not an antibody replacement inside the selected graph. Cell lines, histone marks and knockout comparisons are not new catalogue protocols.
 
 T4 DNA polymerase/Klenow/PNK end repair precedes phenol:chloroform:isoamyl alcohol extraction and ethanol precipitation. Exo-minus Klenow/dATP adenylation is followed by a second organic extraction/precipitation. Preannealed ATDBio Illumina genomic adapters contain5mC in place of cytosine; T4 ligation occurs before bisulfite treatment, then another extraction/precipitation. Full adapter bodies, exact cohesive ends and junctions remain unassembled. No contemporary Illumina adapter sequence is imported on endpoint resemblance.
 
@@ -152,3 +152,14 @@ with the H3K27me3 antibody named by Brinkman. Denissov’s TBP antibody,
 serial cloning workflow and exact U2OS conditions are outside this scope.
 The native methylated adapter and LPX primer orders remain open. No reads
 were sampled. [Denissov et al., ChIP and ChIP cloning](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1038/sj.emboj.7601550) · [Brinkman et al., Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
+## HCT116 chromatin input to ChIP
+
+The defining Methods delegates both chromatin harvesting and ChIP to Denissov
+et al. 2007. Its primary ChIP section describes fixation and quenching, followed
+by washing, resuspension, sonication, centrifugation and then immunocapture. The
+graph uses that order for the selected HCT116 preparation and infers clarified
+soluble chromatin as the retained fraction after centrifugation. The defining
+study supplies the H3K27me3 antibody. Denissov’s exact settings were reported
+for U2OS and anti-TBP, so this graph carries the operation order and leaves
+study-specific harvest settings open. The subsequent TBP serial IP and cloning
+are specific to Denissov’s assay. [Brinkman Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/) · [Denissov Methods, p. 952](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1038/sj.emboj.7601550#page=9)

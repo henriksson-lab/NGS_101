@@ -40,8 +40,27 @@ def protocol_graph():
         g.react(key + '_step', label, S.CLEANUP, ((material, R.TEMPLATE), (reagent, R.STRUCTURAL if molecular_reagent else R.SELECTION)), (retained, waste), source=source)
         g.discard(waste, 'Source physical separation; no ideal depletion or recovery claim.')
         return retained
-    chromatin = g.input('chromatin', 'Prepared source chromatin for H3K27me3 capture',
-                        K.BIOLOGICAL, primary=True)
+    chip_source = ('Brinkman 2012, Methods line 140, delegates chromatin harvesting and ChIP; '
+                   'Denissov 2007, ChIP and ChIP cloning, p. 952, primary IP route.')
+    source_cells = g.input('source_cells', 'HCT116 source cells', K.BIOLOGICAL,
+                           primary=True, source=SOURCE)
+    fixed = operation('fix_chromatin', 'Fix chromatin before harvesting', S.CROSS_LINKING,
+                      source_cells, 'Formaldehyde fixation from the delegated method',
+                      output_label='Fixed HCT116 chromatin in the retained cell material',
+                      source=chip_source)
+    quenched = operation('quench_fixation', 'Quench residual fixative', S.QUENCHING,
+                         fixed, 'Glycine from the delegated method', source=chip_source)
+    sheared = operation('shear_chromatin', 'Shear fixed chromatin before immunocapture',
+                        S.FRAGMENTATION, quenched, 'Cell wash and resuspension, then sonication',
+                        output_label='Sheared chromatin with soluble and insoluble material',
+                        source=chip_source)
+    chromatin = recover('chromatin', sheared, 'Clarify the sheared chromatin by centrifugation',
+                         retained_label='INFERRED — clarified soluble chromatin for H3K27me3 capture',
+                         source=chip_source)
+    g.declare_reviewed_scope(('source_cells', 'fix_chromatin_reagent', 'fix_chromatin',
+                              'quench_fixation_reagent', 'quench_fixation',
+                              'shear_chromatin_reagent', 'shear_chromatin',
+                              'chromatin_procedure', 'chromatin_step'), chip_source)
     antibody = g.input('chip_reagent', 'Anti-H3K27me3 (Millipore 07-449)', K.SELECTION)
     captured = g.product('chip_bound', 'Capture fraction containing H3K27me3-associated chromatin',
                          K.MOLECULAR)
@@ -50,8 +69,6 @@ def protocol_graph():
             ((chromatin, R.TEMPLATE), (antibody, R.SELECTION)), (captured, unbound))
     g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
                              'The fate of nonretained chromatin is unassigned.'))
-    chip_source = ('Brinkman 2012, Methods line 140, delegates ChIP; Denissov 2007, '
-                   'ChIP and ChIP cloning, p. 952, primary IP workup.')
     eluted = recover('chip_elution', captured, 'Elute the captured chromatin from the affinity support',
                      retained_label='Released chromatin before cross-link reversal', source=chip_source)
     reversed_links = operation('chip_release', 'Reverse cross-links in the recovered eluate',
@@ -385,7 +402,7 @@ def render_page():
     return '\n'.join((
         head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>',
         '<p><a href="01_chip_bs.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>', info(g.sequencing['low_submitted'].limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>', info(g.sequencing['low_submitted'].limitation),
         info('The alignment compares C and T calls at reference cytosine sites on '
              'H3K27me3-enriched fragments. Bisulfite conversion precedes copying and sequencing.'),
         '<h2>From the low-size gel slice to the retained library</h2>',

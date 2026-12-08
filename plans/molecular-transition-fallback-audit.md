@@ -8493,3 +8493,20 @@ library in a labelled disclosure. In scRICA-seq, preserve the published
 barcode-length disagreement next to the read it affects. For the next
 source round, continue from recorded precise blockers, including the
 2012 CEL-Seq kit revision and the 2019 original Adaptase documentation.
+
+### Checkpoint 14720 repair partial graphs before reconsidering publication
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-source-14720.tsv)
+records eight private source repairs alongside PAIso-seq and PRO-seq
+first-reading checks. Keep the recovered molecular state at the entrance
+to a local reference. In FLAM-seq the primer anchors on the carried
+G/I-tailed RNA. In RELACS the shortened USER and PCR view follows the
+production graph. Record resolved kit-family roles or confirmed archival
+instrument fields separately from omitted historical instructions.
+
+Private builds and paired, visible sequence can establish progress while
+a relevant original or necessary native contact remains unresolved.
+Before restoration, check the exact remaining inventory and publication
+findings again. In pairSEQ, continue from the publisher’s DC1 supplement
+with Tables S1–S3 and the delegated extraction and loading originals.
+In FLAM-seq, continue from the cited pex-398/v1 original.

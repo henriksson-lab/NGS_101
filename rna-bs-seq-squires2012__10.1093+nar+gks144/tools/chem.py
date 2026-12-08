@@ -256,7 +256,7 @@ def protocol_graph():
     graph.react("deposit_beads", "Deposit prepared templated beads for color-space acquisition",
                 StepKind.GENERIC, ((prepared, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (deposited,), changes_molecule=False, source=acquisition_source)
-    graph.declare_reviewed_scope((instrument.id, "deposit_beads"), acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, "deposit_beads", deposited.id), acquisition_source)
     graph.sequence(deposited, SequencingPlan(
         acquired_roles=("SOLiD color-space read",),
         read_lengths={"SOLiD color-space read": 50},
@@ -340,6 +340,8 @@ def selftest():
     check("Independent PCR reactions use the central gel slices",
           tuple(graph.steps[f"amplify_{index}"].inputs[0].material for index in (1, 2)),
           ("gel_slice_1", "gel_slice_2"))
+    check("Defining Methods account for the deposited bead material",
+          graph.source_coverage["source_deposited_beads"].target, "deposited_beads")
     check("Source-limited model does not pass publication",
           graph.publishable, False)
     check.report()

@@ -89,3 +89,16 @@ revision. The Univ. RV relationship and full native duplex remain open.
 [Clontech PT3041-1, p. 8](https://takara.co.kr/file/manual/pdf/PT3041-1.pdf#page=8)
 
 🟢 The Supplementary Protocol distinguishes preparing 85 µL per SMRT cell and loading that mixture. The acquisition plan keeps the Sequel movie separate from the computational CCS pass criterion.
+
+### Retained 3′ end at the first copying step
+
+The private view follows one poly(A) RNA with a terminal AAA into the
+G/I tailing product. The appended tract is shown as a placeholder with
+its composition class, while its order and length remain unassigned.
+Quenching and bead recovery retain that representative view. The RT
+anchor is drawn on the recovered RNA itself. The three dTs pair locally
+to the native AAA; the upstream dC tract targets the appended G/I region
+with its occupied register unresolved. Supplementary Protocol MOESM3,
+GI tailing and cDNA synthesis, and Supplementary Note 1 establish this
+end structure. The exact Protocol Exchange pex-398/v1 body remains
+unread. No sequencing reads were examined.

@@ -4,7 +4,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
@@ -82,15 +81,24 @@ def rt1_segments():
     ]
 
 
-def primed_rna_reference():
-    """Local anchor on an RNA with a terminal AAA before G/I addition."""
-    reference = Scene()
-    reference.strand('rna', [
+def terminal_rna(*, tailed):
+    """Track one RNA class with a terminal AAA before tailing."""
+    scene = Scene()
+    parts = [
         role('RNA body and preceding poly(A)'),
         Segment('Terminal native RNA adenosines', 'AAA'),
-        role('Added G/I tail, composition and length unassigned'),
-    ], label='Selected G/I-tailed RNA with terminal AAA at the boundary')
-    primer = rt1_segments()
+    ]
+    if tailed:
+        parts.append(role('Added G/I tail; individual bases and length unassigned'))
+    label = ('Selected G/I-tailed RNA with native AAA at the boundary' if tailed
+             else 'Representative poly(A) RNA with a terminal AAA')
+    scene.strand('rna', parts, label=label)
+    return scene
+
+
+def primed_rna_reference(tailed_rna, primer):
+    """Draw the local dT anchor on the retained tailing product."""
+    reference = deepcopy(tailed_rna)
     reference.anneal('rt1', primer, to='rna',
                      pair=(primer[-1].name, 'Terminal native RNA adenosines'),
                      unpaired=tuple(part.name for part in primer[:-1]),
@@ -163,10 +171,14 @@ def protocol_graph():
     x = clean(g, 'capture2wash', x, 'Wash the retained beads and remove the wash fraction')
     x = op(g, 'elute2', x, 'Heat the washed beads in water and cool before collection',
            S.THERMAL_TREATMENT, reagent='Water elution, 70 °C heat treatment and cooling on ice',
-           product='Eluted RNA and beads before magnetic collection')
+           product='Eluted RNA and beads before magnetic collection',
+           state=terminal_rna(tailed=False))
     x=clean(g,'rna_elute',x,'Source magnetically collect16ul RNA supernatant; bead fraction separated')
     x=qc(g,'rna_qc',x,'Source optional1ul Bioanalyzer aliquot; allocated RNA scope')
-    x=op(g,'gi_tail',x,'Extend RNA ends by GI tailing for 60 min at 37 °C',S.TAILING,reagent='USBpolyAtail-lengthassay5xtailbuffer/10xtailenzymemix; exactenzyme/nucleotidecompositionunreviewed',product='SourceGI-taggedRNA classes plus original/freeRNA and kit/remnant reagents; no knownGIlength/composition asserted')
+    x=op(g,'gi_tail',x,'Extend poly(A) RNA with a terminal G/I tract',S.TAILING,
+         reagent='USB poly(A) tail-length assay tailing mix; MOESM3 GI tailing step 1',
+         product='G/I-tailed RNA classes with possible unreacted RNA and reagent carryover',
+         state=terminal_rna(tailed=True))
     stop_source = 'Published Supplementary Protocol MOESM3, GI tailing step 2'
     stop = g.input('tail_stop_solution', '1.5 µL source tail stop solution', K.MOLECULAR,
                    source=stop_source)
@@ -194,7 +206,8 @@ def protocol_graph():
                    K.CONDITION)
     primed = g.product('rna_primer_preheat_product',
                        'Cooled RNA and RT primer preparation with a selected anchor contact',
-                       K.MOLECULAR, state=primed_rna_reference())
+                       K.MOLECULAR, state=primed_rna_reference(x.state, primer.strands['rt1'].segs),
+                       inferred=True)
     g.react('rna_primer_preheat', 'Heat the RNA and RT primer, then cool for annealing',
             S.HYBRIDIZATION, ((x, R.TEMPLATE), (heat, R.CONDITION), (rt, R.STRUCTURAL)),
             (primed,), source='MOESM3, cDNA synthesis steps 2–4; MOESM1, terminal poly(A) discussion')
@@ -559,6 +572,10 @@ def selftest():
     except ValueError:rejected=True
     c('Selected extension requires actual anchored register',rejected,True)
     g=protocol_graph();c('Tailing stop/cleanup precedes RT',g.steps['rna_primer_preheat'].inputs[0].material,'gi_clean_kept')
+    recovered_rna = g.materials['gi_clean_kept'].state.strands['rna']
+    primed = g.materials['rna_primer_preheat_product'].state.strands
+    c('RT anchoring retains the recovered G/I-tailed template',
+      (primed['rna'].segs, primed['rt1'].partner), (recovered_rna.segs, 'rna'))
     c('PCR retains source RNA remnant scope', 'original RNA' in g.materials['pcr_product'].label,True)
     c('Exonuclease digestion precedes actual separation',g.steps['smrt_clean1'].inputs[0].material,'exo_product')
     c('TwoSMRTbellcleanupsarephysical',g.steps['smrt_clean2'].inputs[0].material,'smrt_clean1_kept')
