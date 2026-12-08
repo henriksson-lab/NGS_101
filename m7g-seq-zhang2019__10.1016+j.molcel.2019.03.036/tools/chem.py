@@ -9,7 +9,9 @@ from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 TITLE='m7G-seq: Zhang2019 selected enriched mRNA branch'
-AUTHORITY='Associated AM PMC6588483.1/NIHMS1526211 main211–215, Fig3B97; proteinase reference207. Final published body and cited MethodS1 not checked for complete equivalence.'
+METHOD_S1 = 'Published Molecular Cell Method S1, S1097276519302655 mmc3.pdf'
+TABLE_S4 = 'Published Molecular Cell Supplementary Table S4, S1097276519302655 mmc1.pdf'
+AUTHORITY = (METHOD_S1 + '; ' + TABLE_S4 + '; associated manuscript PMC6588483, Methods.')
 RNA_BODY=revcomp(TRUSEQ_READ1)[:19]
 DNA_BODY=revcomp(TRUSEQ_READ2)[:22]
 RT_PRIMER=TRUSEQ_READ1[13:]
@@ -101,7 +103,7 @@ def candidate_universal_contact(first_copy):
 
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('mrna','Source4–6ug human mRNA after two polyA purification rounds; cell line unassigned',K.MOLECULAR,primary=True)
+    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('mrna','Selected HeLa mRNA after two poly(A) purification rounds',K.MOLECULAR,primary=True)
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
     def op(k,label,kind,ins=(),geometry=None,product='Source molecular mixture, residual substrates and reagents retained until workup',state=None):
         nonlocal x
@@ -113,16 +115,31 @@ def protocol_graph():
     def clean(k,label,*,state=None):
         nonlocal x
         c=g.input(k+'_condition',label,K.CONDITION);y=g.product(k+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Source physical workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not perfect substrate specificity.');x=y
+    def reserve_control(key, label):
+        nonlocal x
+        production = g.product(key + '_production', 'RNA retained in the selected pulldown route',
+                               K.MOLECULAR, state=x.state)
+        aliquot = g.product(key + '_aliquot', label, K.MOLECULAR, state=x.state)
+        g.react(key, 'Reserve a separate RNA control aliquot', S.SPLIT,
+                ((x, R.TEMPLATE),), (production, aliquot), source=METHOD_S1)
+        g.mark_terminal(Terminal(aliquot.id, Disposition.UNRESOLVED,
+                                 'The original processes this separately through its own library.'))
+        x = production
+
     def nt(k,label):return inp(k,label,K.MOLECULAR,R.STRUCTURAL)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
     op('fragment', 'Fragment purified messenger RNA', S.FRAGMENTATION,
        (cond('fragmentation_reagent', 'Source AM8740 fragmentation reagents'),),
        product='Fragmented RNA, with source target length 50–100 nt')
+    clean('fragment_clean', 'Pool and recover fragmented RNA before decapping')
     op('decap','SourceTobaccoDecappingPlus2 standard procedure',S.CHEMICAL_CONVERSION,(inp('decapping_stock','SourceTobaccoDecappingPlus2 preparation'),))
     clean('decap_clean','SourceOligoCleanConcentrator')
     op('pnk','Source5ulPNK+5ul10xbuffer50ul37C1h,3prime dephosphorylation',S.DEPHOSPHORYLATION,(inp('pnk_enzyme','SourceT4PNK EK0032'),cond('pnk_buffer','Source B0201S buffer; no ATP addition specified here')))
-    op('rsap','Source5ulrSAP50ulCutSmart37C1.5h;5prime/3prime dephosphorylation',S.DEPHOSPHORYLATION,(inp('rsap_enzyme','Source rSAP'),))
-    a=g.product('rna20','Source20ul repaired/dephosphorylated RNA',K.MOLECULAR);r=g.product('rna_remainder','Untransferred repaired RNA stock; amount/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Source20ul selected from preceding50ul preparation',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
+    clean('pnk_clean', 'Recover RNA after the PNK end repair')
+    op('rsap','Remove residual end phosphates with rSAP',S.DEPHOSPHORYLATION,
+       (inp('rsap_enzyme','Source rSAP'),))
+    clean('rsap_clean', 'Recover the RNA and adjust the preparation for adapter ligation')
+    a=g.product('rna20','Source20ul repaired/dephosphorylated RNA',K.MOLECULAR);r=g.product('rna_remainder','Untransferred repaired RNA stock; amount/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Carry 20 µL from the recovered RNA preparation',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
     ad=g.input('rna_adapter','Source1.6ul100uM3linker '+SOURCE_ORDERINGS['rna_adapter'],K.ADAPTER,state=adapter('rna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['rna_adapter'],'five_prime':'rApp','three_prime':'C3spacer'})
     op('rna_anneal','Source70C2min/immediateice withRNAadapter',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),product='Same-tube RNA and adapter component before ligase addition')
     t=g.product('rna_template_component','Same-tube RNA component',K.MOLECULAR);p=g.product('retained_rna_adapter','Same-tube retained adapter, not a new stock addition',K.ADAPTER,state=adapter('rna'));g.react('rna_components','Same-tube components, no physical fractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
@@ -132,9 +149,19 @@ def protocol_graph():
     op('deadenylate','Source dilute97ul+3ul5Deadenylase30C1h',S.CHEMICAL_CONVERSION,(inp('deadenylase','Source5Deadenylase'),), state=selected_adapter_template)
     op('recjf','Source1.5ulRecJf37C1h',S.DIGESTION,(inp('recjf_enzyme','SourceRecJf'),),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim',
        state=selected_adapter_template)
-    clean('ligated_clean','SourceRNAcleanconcentrator', state=x.state)
+    clean('ligated_clean','Recover 3′-adapted RNA before the input-control allocation', state=x.state)
+    reserve_control('input_control', '2 µL adapted RNA reserved as input control')
+    g.declare_reviewed_scope((
+        'mrna', 'fragment', 'fragmentation_reagent', 'fragment_clean_condition', 'fragment_clean',
+        'decap', 'decapping_stock', 'decap_clean', 'decap_clean_condition', 'pnk', 'pnk_buffer',
+        'pnk_enzyme', 'pnk_clean_condition', 'pnk_clean', 'rsap', 'rsap_enzyme', 'rsap_clean',
+        'rsap_clean_condition', 'rna_aliquot', 'rna_adapter', 'rna_anneal', 'rna_components',
+        'rna_ligate', 'rnl2', 'deadenylase', 'deadenylate', 'recjf', 'recjf_enzyme',
+        'ligated_clean', 'ligated_clean_condition', 'input_control',
+    ), METHOD_S1 + ', §§1–2 and ' + TABLE_S4)
     op('reduce','Source1MNaBH4 stock as5x,25C45–60min; conversion incomplete',S.CHEMICAL_CONVERSION,(nt('nabh4','Source freshly aqueous NaBH4 reducing reagent; final convention from5xstock'),cond('reduction_condition','Source25C45–60minaqueous reaction'),),state=x.state)
-    quench_source = 'Associated PMC6588483 Methods line 213, host RNA preparation for pulldown'
+    quench_source = METHOD_S1 + ', §3a, host RNA preparation for pulldown'
+    g.declare_reviewed_scope(('reduce', 'nabh4', 'reduction_condition'), quench_source)
     buffer = g.input('reduction_quench_buffer','RNA Clean & Concentrator RNA Binding Buffer',
                      K.CONDITION,source=quench_source)
     stopped = g.product('reduction_quenched','Quenched adaptor-bearing RNA preparation',
@@ -145,9 +172,10 @@ def protocol_graph():
     x = stopped
     clean('reduction_workup','Recover the quenched adaptor-bearing RNA by column purification',state=x.state)
     g.declare_reviewed_scope((buffer.id,'stop_reduction'),quench_source)
-    op('biotinylate','Source35ulRNA+5ul1MMESpH4.5+10ul50mMhydrazidebiotininDMSO55C1h',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','SourceEZLinkHydrazideBiotin, incorporated tag contribution'),cond('mes','SourceMES/DMSO')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted')
-    clean('biotin_clean','SourcequickRNApurification')
-    pulldown_source = 'Associated PMC6588483 Methods line 213, m7G-seq reduction, biotinylation and pulldown'
+    op('biotinylate','Source35ulRNA+5ul1MMESpH4.5+10ul50mMhydrazidebiotininDMSO55C1h',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','SourceEZLinkHydrazideBiotin, incorporated tag contribution'),cond('mes','SourceMES/DMSO')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted', state=x.state)
+    clean('biotin_clean', 'Recover derivatized RNA before the pulldown allocation', state=x.state)
+    reserve_control('before_pulldown_control', '2 µL derivatized RNA reserved before pulldown')
+    pulldown_source = METHOD_S1 + ', §3, RNA biotinylation and pulldown'
     resin = g.input('streptavidin', 'Prepared MyOne Streptavidin C1 beads',
                     K.SELECTION, source=pulldown_source)
     bound = g.product('capture_product', 'Bead-retained RNA-containing pulldown fraction', K.MOLECULAR)
@@ -166,7 +194,7 @@ def protocol_graph():
           state=selected_adapter_template)
     g.declare_reviewed_scope((
         'reduction_workup_condition', 'reduction_workup', 'biotinylate', 'hydrazide_biotin',
-        'mes', 'biotin_clean_condition', 'biotin_clean', resin.id, 'capture',
+        'mes', 'biotin_clean_condition', 'biotin_clean', 'before_pulldown_control', resin.id, 'capture',
         'capture_wash_condition', 'capture_wash', 'pk_enzyme', 'pk',
         'release_pulldown_condition', 'release_pulldown', 'elute_condition', 'elute',
     ), pulldown_source)
@@ -198,13 +226,13 @@ def protocol_graph():
     op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),
        state=x.state)
     t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR,state=x.state);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna(x.state, p.state))
+    op('dna_ligate','Ligate the printed 3′ cDNA linker',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','Method S1 uses ATP, ligation buffer and 12 µL of 50% PEG8000')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna(x.state, p.state))
     g.declare_reviewed_scope((
         'rt_primer', 'rt_anneal_conditions', 'rt_anneal', 'rt_components', 'hiv_rt',
         'rt_nt', 'rt_buffer', 'rt_rnaseout', 'rt', 'rt_stop_heat', 'rt_inactivate',
         'cdna_clean_condition', 'cdna_clean', 'dna_adapter', 'dna_anneal',
         'dna_components', 'rnl1', 'atp', 'dna_ligate',
-    ), 'Associated PMC6588483 Methods line 215, selected pulldown RT and cDNA 3′ ligation')
+    ), METHOD_S1 + ', §§4–5, and ' + TABLE_S4)
     first_copy = candidate_indexed_contact(x.state)
     second_copy = candidate_universal_contact(first_copy)
     g.annotate(DetailView(
@@ -227,12 +255,12 @@ def protocol_graph():
     op('pcr', 'INFERRED — amplify with the named NEBNext universal and indexed primers', S.PCR,
        (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
-        inp('pcr_polymerase', 'PCR polymerase; study stock unassigned')),
+        inp('pcr_polymerase', 'High-Fidelity 2× PCR Master Mix; exact stock unassigned')),
        state=mixture,
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
                            'The candidate contacts use the NEB E7335 reference. Exact study stock and full products remain open.'))
-    run_source = 'Associated manuscript PMC6588483 Methods, line 215'
+    run_source = METHOD_S1 + ', §6, amplification and acquisition'
     device = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=run_source)
     lib = g.product('library', 'Enriched m7G-seq library submitted to the NextSeq 500',
                     K.LIBRARY, state=x.state)
@@ -247,9 +275,15 @@ def protocol_graph():
                    'pulldown replicates SRR8113928 and SRR8113929 archive mean lengths of 51 and '
                    '52 bases per spot, respectively. Their programmed cycles, exact primer landing '
                    'and placement and purpose of the N10 tract remain open.'))
-    g.declare_reviewed_scope(('pcr', 'load', lib.id),
-                             'Associated manuscript PMC6588483 Methods, line 215, named oligo family and acquisition')
-    g.add_source_item(SourceItem('pending','Cited MethodS1 actual supplement1 PDF PMC gated; associated AM recipe not claimed entirely equivalent to final published body. Input/beforepulldown companion branches and complete sealed constructs unassembled.','No source absence claim.'));return g
+    g.declare_reviewed_scope(('pcr', 'pcr_universal', 'pcr_indexed', 'pcr_polymerase',
+                              'load', lib.id), run_source)
+    g.add_source_item(SourceItem(
+        'pending', 'Native primer stock and selected prepared library',
+        'Published Method S1 and Table S4 are now reviewed. Method S1 names the NEBNext '
+        'Multiplex Oligos family; the exact study pack, selected index, occupied '
+        'primer sites and cycle mask remain open. Other delegated historical '
+        'reagent protocols and full published body comparison remain under review.'))
+    return g
 
 
 
@@ -260,13 +294,16 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head('m7G-seq (Zhang 2019)'), '<main class="wrap"><h1>m7G-seq (Zhang 2019)</h1>',
-        info(AUTHORITY),
+        '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         info('Read 1 sequences cDNA from the enriched human mRNA. The analysis compares '
              'misincorporation at guanosines with input and unenriched controls.'),
         info(graph.sequencing['library'].limitation),
         '<h2>From the recovered mRNA to the sequenced library</h2>',
-        info('Private preview. Published Method S1, full precursor geometry and the selected index remain open.'),
+        info('Published Method S1 and Table S4 specify the three library oligos. '
+             'Method S1 uses 12 µL of 50% PEG8000 at cDNA ligation and the associated '
+             'manuscript describes 10 µL. This workflow follows the published protocol. '
+             'The complete amplified geometry and selected index remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'elute'})),
         '<details><summary>Full enriched-branch preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
@@ -286,5 +323,10 @@ def selftest():
     path=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2019.03.036_PMC6588483.xml.txt'
     if have(c,Source(path,'https://doi.org/10.1016/j.molcel.2019.03.036')):
         text=path.read_text();c('OriginalRNAwholeordering',"5’rApp-"+RNA_BODY+'-3SpC3' in text,True);c('OriginalRTprimer',RT_PRIMER in text,True);c('OriginalcDNAwholeordering',"5’ Phos-"+'N'*10+DNA_BODY[:10]+' '+DNA_BODY[10:]+'-3SpC3' in text,True)
+    published_method = path.with_name('1-s2.0-S1097276519302655-mmc3.pdf.txt')
+    if have(c, Source(published_method, 'Published m7G-seq Method S1')):
+        method = published_method.read_text()
+        c('Published Method S1 uses two named controls and a separate pulldown',
+          all(name in method for name in ('“input”', '“before pulldown”', '“pulldown”')), True)
     c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -3,18 +3,42 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,DepositedReadLayout
 from pcr import PCRGeometry, PCRPrimer
 import nextera as nx
 
+WTEXO_MATES = (
+    DepositedReadLayout('ENCFF399GKD', (('Read 1', 76),), 'https://www.encodeproject.org/files/ENCFF399GKD/'),
+    DepositedReadLayout('ENCFF393LJC', (('Read 2', 76),), 'https://www.encodeproject.org/files/ENCFF393LJC/'),
+)
+
 def filled_xt_reference():
-    """Compatible A/B class for the paper's Nextera XT chemistry."""
+    """One filled A/B library class from a circular molecule with one insertion."""
+    boundary = Segment('9-base target copy at Read 1', 'N' * nx.TAGMENTATION_GAP,
+                       placeholder=True, inferred=True)
     return Construct([
         Segment('S5 adapter and mosaic end', nx.ADAPTOR_S5, inferred=True),
-        Segment('genomic fragment', 'X' * 40, placeholder=True),
+        boundary,
+        Segment('remaining circle sequence', 'X' * 31, placeholder=True),
+        replace(boundary, name='same 9-base target at Read 2'),
         Segment('S7 adapter and mosaic end complement', revcomp(nx.ADAPTOR_S7), inferred=True),
-    ], name='INFERRED Nextera XT-compatible filled A/B duplex')
+    ], name='INFERRED filled duplex for one insertion in a circle')
+
+
+def tagged_xt_reference(filled: Construct) -> Scene:
+    """The covalent strands before copying the two staggered ends."""
+    s5, left, interior, _, _ = filled.segments
+    s7, right, opposite_interior = complement_segments(filled.segments[-3:])
+    tagged = Scene()
+    tagged.strand('top', [s5, left, interior], label='one adapter-tagged strand')
+    tagged.anneal('bottom', [s7, right, opposite_interior], to='top',
+                  pair=(opposite_interior.name, interior.name),
+                  unpaired=(s5.name, left.name, s7.name, right.name))
+    tagged.junction('top', s5.name, left.name)
+    tagged.junction('bottom', s7.name, right.name)
+    return tagged
+
 
 def indexed_xt_reference(filled):
     return Construct([
@@ -47,8 +71,10 @@ SOURCE='PublishedPMC5633380 Methods90–106/Fig1; originalPPTXSupplementFigureS1
 def selected_single_insertion_filled_insert(circle,cut):
     # Caller-selectedsingle-eventclassafterpolymerasegapfill, notanassayprediction.
     # This isinsert-only: fullTn5adapter/junction/readprimergeometryunassembled.
-    if not circle or set(circle)-set('ACGT') or len(circle)<9 or type(cut)is not int or not 0<=cut<len(circle):raise ValueError('explicitcircularDNAandcutwith9bpwindowrequired')
-    rotated=circle[cut:]+circle[:cut];return rotated+rotated[:9]
+    if set(circle) - set('ACGT') or len(circle) < nx.TAGMENTATION_GAP or type(cut) is not int or not 0 <= cut < len(circle):
+        raise ValueError('a circular DNA sequence and cut with a 9-base window are required')
+    rotated = circle[cut:] + circle[:cut]
+    return rotated + rotated[:nx.TAGMENTATION_GAP]
 
 def graph_for_enrichment(enrichment='exo',attenuated=True):
     if enrichment not in {'exo','gradient','both'} or type(attenuated)is not bool:raise ValueError('sourceenrichmentandtagmentationbranchrequired')
@@ -93,17 +119,20 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     enzyme=g.product('tagmentase','CopresentTn5 catalystcomponent ofsame loadedstock',K.CATALYST);adapters=g.product('tagment_adapters','CopresentsourceXTadaptorclasses ofsame loadedstock; wholebodies/lengthsunreviewed',K.ADAPTER);other=g.product('tagment_other','Otheractualloaded-stockcomponents; occupancy/freecompanionstatesunassembled',K.MOLECULAR)
     g.react('tagment_parts','Sameactualloaded-stockfunctionalcomponents, notadditionalfresh enzyme/adapterdoses',S.GENERIC,((tn5,R.TEMPLATE),),(enzyme,adapters,other),changes_molecule=False)
     conditions=g.input('tagment_conditions','Source37C3minwithoutshaking attenuated' if attenuated else 'Source37C30min low-input; genomic1ng/1.5ulcontrolnotinherited',K.CONDITION)
-    y=g.product('tagged','Tn5-fragmentedDNA plusunreactednativecircles/linearDNA/adaptors/sourcecompanions;9bpduplicationnotcompleteuntilcopying',K.MOLECULAR)
-    g.react('tagment','Actualsource0.5ulXT loadedstock tagmentation',S.TAGMENTATION,((x,R.TEMPLATE),(adapters,R.STRUCTURAL),(enzyme,R.CATALYST),(other,R.STRUCTURAL),(conditions,R.CONDITION)),(y,))
+    filled_reference = filled_xt_reference()
+    y = g.product('tagged', 'Covalently tagged strands from one insertion', K.MOLECULAR,
+                  state=tagged_xt_reference(filled_reference), inferred=True, source=SOURCE)
+    g.react('tagment','INFERRED — Tn5 opens one circle at a staggered site',S.TAGMENTATION,((x,R.TEMPLATE),(adapters,R.STRUCTURAL),(enzyme,R.CATALYST),(other,R.STRUCTURAL),(conditions,R.CONDITION)),(y,))
     g.declare_reviewed_scope(('nextera', 'tagment_parts', 'tagment_conditions', 'tagment'),
                              'Published low-input Nextera preparation and Figure 1B, PMC5633380')
     supplies=g.input('pcr_supplies','AggregateactualsourceXT-PCRpreparation supplies; originalkit/polymer/primer/dosesunreviewed, stockcount/packagingunassigned',K.MOLECULAR)
     pol=g.product('pcr_polymerase','ActualsourcePCRpolymerasefunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualsourcePCRnucleotides; dose/identityconventionunassembled',K.MOLECULAR);f=g.product('pcr_f','ActualsourceforwardPCRprimerclass, wholebodyunreviewed',K.OLIGO);r=g.product('pcr_r','ActualsourcereversePCRprimerclass, wholebodyunreviewed',K.OLIGO);buf=g.product('pcr_conditions','Buffer contribution of the PCR preparation; formulation unassigned',K.CONDITION)
     g.react('pcr_parts','ActualonePCRpreparationfunctionalcomponents, notnewextra stocks',S.GENERIC,((supplies,R.TEMPLATE),),(pol,nt,f,r,buf),changes_molecule=False)
-    filled=g.product('gapfill_product','DNAcontext aftersourcefirstPCRcyclegapfill; same-tube catalyst/unusedprimers/NTfunctions representedseparately; wholebackboneunassembled',K.MOLECULAR,state=filled_xt_reference())
+    filled=g.product('gapfill_product','Filled duplex with the 9-base target at both ends',
+                     K.MOLECULAR,state=filled_reference,inferred=True,source=SOURCE)
     retained_pol=g.product('retained_pcr_polymerase','SamePCRenzyme carriedfromgapfillcycle, notfreshaddition',K.CATALYST);retained_nt=g.product('retained_pcr_nt','SamePCRunincorporatednucleotidefunctions, amountunassembled',K.MOLECULAR);retained_f=g.product('retained_pcr_f','Sameactualforwardprimer component',K.OLIGO);retained_r=g.product('retained_pcr_r','Sameactualreverseprimercomponent',K.OLIGO)
     retained_buffer = g.product('retained_pcr_buffer', 'Same reaction buffer carried into cycling', K.CONDITION)
-    g.react('gapfill','SourcefirstPCRcycle fillsTn5gaps; conditional9bpduplicationclass',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(filled,retained_pol,retained_nt,retained_f,retained_r,retained_buffer))
+    g.react('gapfill','INFERRED — fill-in leaves the same 9 bases at both ends',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(filled,retained_pol,retained_nt,retained_f,retained_r,retained_buffer))
     gel_source = 'Published Methods, Library preparation and low-input Nextera protocol, PMC5633380 line 106.'
     trial_products = g.input('cycle_trial_products', 'PCR products at varied cycle counts; allocation of trials unassigned',
                              K.MOLECULAR, source=gel_source)
@@ -114,8 +143,8 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
             S.GENERIC, ((trial_products,R.TEMPLATE), (gel,R.CONDITION)), (assayed,cycle_choice),
             changes_molecule=False, source=gel_source)
     g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Gel-tested material is an analytical contribution.'))
-    amplified=g.product('library_pcr_product','SourceamplifiedDNA plusoriginaltemplates/reagents; nativecircle/gappedintermediate/linearcopiedlibrary aredistinct',K.MOLECULAR,state=indexed_xt_reference(filled.state),inferred=True)
-    g.react('library_pcr', 'Continue the same PCR program at the gel-informed cycle count', S.PCR,
+    amplified=g.product('library_pcr_product','Indexed library for the selected single-insertion class',K.MOLECULAR,state=indexed_xt_reference(filled.state),inferred=True)
+    g.react('library_pcr', 'PCR adds the indexed flow-cell arms', S.PCR,
             ((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),
              (retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),
              (retained_buffer,R.CONDITION),(cycle_choice,R.CONDITION)),
@@ -134,12 +163,22 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     g.declare_reviewed_scope(('cycle_trial_products','cycle_gel','analytical_gel'),gel_source)
     loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.LIBRARY,state=x.state);rest=g.product('loading_remainder','UntransferredsourceDNAstock; fateunassigned',K.MOLECULAR)
     g.react('loading','ActualsourceDNA-libraryallocation afteranalyticalQA',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='Actualpaired-endreadmapping/9bpduplicationanalysisestablishedbyFig1andMethods; preciseplatform/run/adapter/readprimergeometryunreviewed. Computational9bp-circleevidenceisnotaperfectselectionorphysicaldiscardrule; sourceuntreatedgenomiccontrolsseparate.'))
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=WTEXO_MATES if enrichment == 'exo' else (),
+        limitation='Figure 1 and the mapping Methods establish paired reads. The WTexo files '
+                   'identify the exonuclease-treated class. Their exact tagmentation branch, native '
+                   'sequencing primer assignments and instrument cycles remain open.'))
     g.declare_reviewed_scope(('genomic', 'pcr_supplies', 'pcr_parts', 'gapfill', 'library_pcr',
                               'loading', 'loading_selected'),
                              'Published Methods, Library preparation and low-input Nextera, and paired-read analysis. '
                              'Kit geometry and exact selected loading conditions remain open.')
-    g.add_source_item(SourceItem('pending','HistoricalNexteraXToligo/primer/kitoriginalandexovcleanupgeometry','PublishedsourceS1/S2supplementcaptionsread; otherdataZIPinventoriesnotchemicaldisclosure. NoRCAorCircleSeq/CIDERfamilyrecipeimported.'))
+    g.add_source_item(SourceItem('xt_stock', 'Historical Nextera XT stocks in the selected route',
+        'The representative A/B class follows the named chemistry. The historical stock, '
+        'index members and occupied sites remain open.'))
+    if enrichment in {'exo', 'both'}:
+        g.add_source_item(SourceItem('exov_transfer', 'ExoV-to-library transfer',
+            'The Methods describe final heat inactivation and low-input tagmentation. '
+            'The native intervening recovery or cleanup remains unresolved.'))
     return g
 
 def protocol_graph():return graph_for_enrichment()
@@ -151,8 +190,8 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from protocol_views import assemble_page, deposited_read_layouts
+    from seqprimers import diagram, NEXTERA, unresolved_read_content_table
 
     graph = protocol_graph()
     title = 'Circulome-seq native nematode eccDNA'
@@ -160,7 +199,9 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
         '<h2>Sequencing readout</h2>',
-        info('The paired reads locate the candidate circle junction. The matching '
+        info('For a circle cut once, Read 1 and Read 2 start in copies of the same 9 bases '
+             'and run in opposite directions. The read starts match after reverse complementation. '
+             'The corresponding '
              '<a href="https://www.encodeproject.org/ENCSR984FML/">ENCODE project</a> labels '
              'ENCFF399GKD and ENCFF393LJC as paired WTexo files, with 76 bases per mate '
              'and an Illumina MiSeq platform. The file names identify the enriched class. '
@@ -174,13 +215,16 @@ def render_page():
 
     for endpoint, plan in graph.sequencing.items():
         parts.extend((
+            diagram(graph.materials[endpoint].state, (NEXTERA['R1'], NEXTERA['R2']),
+                    caption='INFERRED — indexed library with a 9-base target copy at each end'),
+            '<details><summary>Reported read handling and acquisition limits</summary>',
             unresolved_read_content_table(
                 plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
                 declared_only=True, read_uses=plan.read_uses,
                 read_length_basis=plan.read_length_basis,
-            ),
+            ), deposited_read_layouts(plan), '</details>',
             '<h2>From the enriched DNA to the paired library</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'exov_heat'})),
+            workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product', stop_steps={'entry_boundary'})),
             '<details><summary>Full enrichment and library preparation</summary>',
             workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
         ))
@@ -195,6 +239,7 @@ def render_page():
 def selftest():
     from checks import Check
     from chemdraw import revcomp
+    from seqprimers import NEXTERA, locate
     c=Check();circle='ACGTGCAATTGCCGTA';product=selected_single_insertion_filled_insert(circle,3)
     c('selectedone-insertionfilledinsertretainscircleonceplus9bp',len(product),len(circle)+9)
     c('duplicationconnectsbothinsertboundaries',product[:9],product[-9:])
@@ -203,6 +248,10 @@ def selftest():
     except ValueError:bad=True
     c('single-insertionclassrejectsinadequateexplicitcircle',bad,True)
     g=protocol_graph();c('ExoVdebrisnotimplicitlydiscardedbeforeentry',g.steps['entry_boundary'].inputs[0].material,'exov_inactivated')
+    library = g.materials['loading_selected'].state
+    forward, reverse = (locate(library, NEXTERA[mate]) for mate in ('R1', 'R2'))
+    c('Each read starts in a copy of the 9-base target',
+      (forward.reads[:10], reverse.reads[:10].upper()), ('N' * 9 + 'X', 'N' * 9 + 'X'))
     c('gradientmethodkeepsotherphysicalfractions',graph_for_enrichment('gradient').terminals['other_fractions'].disposition,Disposition.UNRESOLVED)
     c('sourcealternativesremainbranchesnotnewentries',len({graph_for_enrichment(k).name for k in ('exo','gradient','both')}),3)
     c('Tagmentationusesproducedloaded-stockenzyme',g.steps['tagment'].inputs[2].material,'tagmentase')

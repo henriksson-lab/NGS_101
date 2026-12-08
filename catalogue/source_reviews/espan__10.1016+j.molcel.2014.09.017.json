@@ -144,6 +144,20 @@
       ],
       "oligo_scraper": "Current local bundle scanned after registering and retrieving the cited main and supplement. CL78-2 and CL9 verified in supplement Table S2 (converted lines 3616–3619); their exact use in eSPAN remains open.",
       "verification": "10 focused tests, private build, pairing lint, scoped docs and source review checks."
+    },
+    {
+      "round": "13760",
+      "reviewer": "checkpoint_13760_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Selected endogenous yeast genomic fragment library after BrdU isolation.",
+      "locations": "Associated eSPAN manuscript Results l. 68 and Methods ll. 152–156; directly cited Meyer Supporting Materials pp. 4–5, 75 and 101 (Fig. S2C and Table S2). Retried eSPAN supplement and erratum plus Viggiani access.",
+      "findings": "Compare the CL73 5′ phosphorylated donor against the terminally blocked CL53 strand as a separate predecessor adapter, preserving eSPAN-specific orders and end geometry as open. Assign study-confirmed reagent role inventory and register the gated Viggiani method as its own source obligation.",
+      "deferred": [
+        "Published eSPAN supplementary procedures and correction body unavailable. Viggiani full protocol requires subscription. Local Meyer adoption, primer/index orders and library occupancy remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Ten native tests, direct build, scoped notes and source review pass. Four source-only holds and no qualifying visible sequence remain, with zero pairing errors."
     }
   ],
   "checkpoint_5580_scope": "Exact linked supplement and eSPAN sequencing statement checked. The exact eSPAN supplementary procedure and erratum full text still block study-specific closure."

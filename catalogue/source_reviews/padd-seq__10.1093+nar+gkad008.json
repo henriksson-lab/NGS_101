@@ -23,6 +23,19 @@
       "source_version": "PublishedTableS1originalp2andwholeSupplementaryProtocol160–413/printedpp13–17;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7600_v6_common_i7_interval",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf?hash=CA0DE7577BD9C2786397BFBADA6051EA&rev=cb9607f8d9b9466a834ef3c206ff2600",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13760_source_reader",
+        "date": "2026-12-08",
+        "locations": "June 2024 v6.0, pp. 11–12; NEBNext i501–i508 and i701–i712 primer sequence tables.",
+        "finding": "Verifies the common comparator i5 and i7 arms, phosphorothioate bond and reference 10 μM stock. The study names i5/i7 roles without assigning this later revision or specific indexes."
+      }
     }
   ],
   "linked_information": {
@@ -83,6 +96,20 @@
         "Native splint occupancy, whole indexed PCR geometry and exact study primer assignments."
       ],
       "verification": "Scoped self-test, private render and pairing."
+    },
+    {
+      "round": "13760",
+      "reviewer": "checkpoint_13760_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected polymerase II / CPD readout and conditional nested primer geometry in the native fibroblast library.",
+      "locations": "Published main Methods ll. 99 and 115; published Table S1 and Supplementary Protocol, CPD recovery and steps 52–56; NEB E7600 manual v6.0 June 2024 pp. 11–12.",
+      "findings": "On the conditional i5 daughter, E7600 i7 has a 31-base O3P-derived internal pair. Its terminal T faces an unresolved first insert base and no productive i7 contact is assigned. Separate the CPD capture and analytical QC from the library walkthrough. Account for source-defined CPD, Q5 and size-selection roles and preserve the primer concentration discrepancy.",
+      "deferred": [
+        "Actual E7600 revision or other historical oligo set, study indexes and assay stock, complete Ad2/PCR and study acquisition geometry, and Damage-seq delegated original review remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Twenty-one native tests, direct build, scoped notes and source review pass. Audit 21 graph findings to ad2_reference and pending, with visible sequence and zero pairing."
     }
   ],
   "independent_implementation_recheck": {

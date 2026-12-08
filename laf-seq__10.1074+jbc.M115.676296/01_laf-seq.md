@@ -89,3 +89,10 @@ alignment. The 2014 OT2 200 kit guide identifies one compatible period
 workflow for OneTouch 2. The exact study template kit and native read
 configuration remain open.
 [Thermo Fisher OT2 200, MAN0007220 Rev. A.0](https://manualzz.com/doc/4140558/life-technologies-ot2-200-kit-ion-pgm-template-user-guide)
+
+
+## BRAF exon 15 contact at the P1 ligation
+
+Figure 1 identifies two consecutive functional regions of the biotinylated splint. For BRAF15-1, the 3′ arm is the exact complement of P1. Table 1 assigns the 5′ arm to the nontranscribed strand of BRAF exon 15. The schematic computes an inferred genomic 5′ contact from that arm and pairs both sides of the intended nick. This applies to a selected BRAF molecule, with the downstream insert and lesion boundary still symbolic. The figure shows the selected copied barcode-1 duplex with the Ion readout.
+
+[Published Figure 1, Table 1 and library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)

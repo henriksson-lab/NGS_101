@@ -7659,3 +7659,20 @@ For archived barcode assignments, verify sample identity and the precise
 author file revision before accepting the design, lane key or a copied
 barcode feature. Keep the published and archive records visible when
 they disagree on a consequential sequence or acquisition detail.
+
+### Checkpoint 13760 retain the molecule that explains the readout
+
+Circulome-seq’s readout depends on the same nine target bases appearing at
+both ends of a library from one insertion. Draw each covalently tagged
+strand before fill-in, then carry both copies into the indexed molecule.
+Check that the two reference primers start in those copies. Keep the
+original circle size and sequence open. The WTexo ENCODE files establish
+the paired deposited layout for the exonuclease-treated class. Their
+metadata leave the exact tagmentation branch and run cycles open.
+
+Continue from the [source ledger](../catalogue/curation_rounds/2026-12-08-source-13760.tsv).
+Review the recovered Caruccio chapter's applicability to the historical
+Nextera XT route before drawing further conclusions from the archive.
+Treat the ExoV-to-library transfer and the historical kit stocks as
+separate source questions. A comparator can support a local contact
+while the study's ordered stocks remain unassigned.

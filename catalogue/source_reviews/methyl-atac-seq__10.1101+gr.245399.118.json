@@ -187,6 +187,32 @@
         "finding": "Product 600410 identifies PfuTurbo Cx Hotstart DNA Polymerase. The manual independently establishes uracil read-through for the converted native parental-template PCR and identifies the stock class. Generic vendor conditions cannot assign the protocol’s primer choices, and the published study-specific cycling remains the authority."
       },
       "pass_2": null
+    },
+    {
+      "id": "adey_shendure_2012_transposome_original",
+      "role": "predecessor",
+      "locator": "https://krishna.gs.washington.edu/documents/adey_genome_research_2012.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13760_source_reader",
+        "date": "2026-12-08",
+        "locations": "Published Methods p. 1141, Tn5mC-seq library construction and sequencing.",
+        "finding": "The cited loading precedent contains a different 16-base bottom strand and their method replaces an adaptor. The selected methyl-ATAC branch uses separate source-printed A/B duplex stocks."
+      }
+    },
+    {
+      "id": "neb_m0212_2015_product_specification",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/m/0/m0212s_l_v1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13760_source_reader",
+        "date": "2026-12-08",
+        "locations": "Product specification v1, effective August 2015, p. 1.",
+        "finding": "Verifies the manufacturer's M0212S catalogue number for the named exonuclease-deficient Klenow enzyme. The study's M2012S spelling is preserved as a discrepancy."
+      }
     }
   ],
   "linked_information": {
@@ -201,10 +227,6 @@
   },
   "missing_claims": [],
   "pending_linked_targets": [
-    {
-      "locator": "Main Methods, Tn5 production and assembly; Adey and Shendure 2012",
-      "scope": "Review the cited loading precedent and its applicability to the specific local route and comparator."
-    },
     {
       "locator": "MainMethods108/112 Corces2017OmniATAC andLu2015T-WGBS/Suzuki2018X-WGBS",
       "scope": "Actual citedcomponent predecessors; only local sourceprinted lysis/inactivation/sizeselection/endrepair used."
@@ -304,6 +326,20 @@
       "deferred": [
         "Historical conversion and polymerase stocks, exact matching converted-template sites and index acquisition remain open."
       ]
+    },
+    {
+      "round": "13760",
+      "reviewer": "checkpoint_13760_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Parental HCT116 library with protected gap fill, conversion and NextSeq single-end acquisition.",
+      "locations": "Defining Methods lines 104, 108, 112 and 116; Adey and Shendure 2012 published Methods, Tn5mC-seq library construction and sequencing on p. 1141; NEB M0212S/L Product Specification v1 (2015), p. 1.",
+      "findings": "Product documentation supports likely M0212S for the printed Klenow enzyme name while preserving the M2012S discrepancy. The Adey–Shendure assembly used their own 16-nt donor duplex and oligo replacement. The 2019 study uses its separately specified A/B duplexes and methyl-protected Klenow gap fill. Cover accepted inventory across the chemistry and label the selection, independent QC and readout.",
+      "deferred": [
+        "Loaded complex populations, Corces and Lu/Suzuki original applicability, exact historical kit revisions, native primer occupancy and index acquisition remain open."
+      ],
+      "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Fourteen native tests, direct build, scoped notes and source review pass. Audit 34 graph findings to sole pending hold, with visible sequence and zero pairing."
     }
   ],
   "unlinked_page_adjudication": {

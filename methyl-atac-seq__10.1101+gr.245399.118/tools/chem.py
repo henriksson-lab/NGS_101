@@ -206,7 +206,12 @@ def protocol_graph():
     x=clean(g,'size_select',smaller_fraction,'Recover DNA at the final 1.8× AMPure XP ratio')
     fill_nt=g.input('fill_nt','Actual0.5mM each dATP,dGTP,dTTP,5-methyl-dCTP molecular contribution',K.MOLECULAR)
     fill_buffer=g.input('fill_buffer','Actual1xNEBBuffer2',K.CONDITION)
-    x=op(g,'fill',x,'INFERRED contact — Klenow exo− end repair with 5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, other ends unresolved',state=repair_contact(filled=True, incoming=x.state))
+    x=op(g,'fill',x,'INFERRED contact — fill recessed ends with Klenow exo− and 5-methyl-dCTP',
+         S.END_REPAIR,reagent='5 U Klenow fragment (3′→5′ exo−), likely NEB M0212S',
+         catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),
+         product='End-repaired DNA with synthetic 5mC at newly copied C positions; '
+                 'other end and population states remain open',
+         state=repair_contact(filled=True, incoming=x.state))
     x=clean(g,'fill_cleanup',x,'Source1.8xAMPure cleanup')
     selection = 'Published Methods and Supplemental Figure S6A'
     qc_input = g.product('saved_ten_percent_assay', 'Ten percent of end-repaired DNA reserved for QC',
@@ -338,11 +343,33 @@ def protocol_graph():
                    'primers. Exact index cycles and converted-template primer contacts remain '
                    'open. fastp removes adapters and filters by quality and length after acquisition; '
                    'the nine-base exclusion at each end is computational.'))
+    g.declare_reviewed_scope(
+        ('lambda', 'tagment', 'sds_buffer', 'proteinase_reagent', 'proteinase', 'glycoblue',
+         'precipitate_condition', 'precipitate', 'large_fragment_beads', 'remove_large_fragments',
+         'size_select_condition', 'size_select', 'fill_reagent', 'fill_buffer', 'fill_nt',
+         'fill', 'fill_cleanup_condition', 'fill_cleanup', 'saved_ten_percent',
+         'final_cleanup_condition', 'final_cleanup', 'qubit'),
+        'Spektor published Methods, Omni-ATAC-seq, Methyl-ATAC-seq and Data analysis '
+        '(PMC6581052 lines 108–116). The likely Klenow reference is NEB M0212S '
+        'product specification v1, effective August 2015.',
+    )
+    g.declare_reviewed_scope(
+        ('qc_forward', 'qc_reverse', 'qc_taq', 'qc_pcr', 'qc_gel', 'qc_run_gel'),
+        'Published Supplementary Figure S6A. Individual QC primer sequences remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('i5', 'i7', 'i5_extension', 'i7_extension', 'pcr'),
+        'Published Methods prescribe PCR after conversion. Supplementary Table S3 and '
+        'Figures 1A and S6B support the inferred local A/B anchor geometry. '
+        'Study index orders and actual occupied template fractions remain open.',
+    )
     g.add_source_item(SourceItem(
         'pending', 'Native assembly, library geometry and acquisition settings',
         'The D5030T guide supports the conditional column workup and 600410-12 Rev. A.01 '
-        'supports uracil read-through by the named PfuTurbo Cx polymerase. The exact study '
-        'revisions, Adey–Shendure assembly, primer placements and index acquisition remain open.',
+        'supports uracil read-through by the named PfuTurbo Cx polymerase. The study '
+        'specifies full-length methyl-ATAC A/B duplex stocks, distinct from the original '
+        'Adey–Shendure 16-base reference used in their Tn5mC-seq. Exact loaded populations, '
+        'study revisions, primer placements and index acquisition remain open.',
     ))
     return g
 
@@ -365,12 +392,17 @@ def render_page():
                                         'Bisulfite-treated accessible DNA for genomic position '
                                         'and methylation calls', plan.read_uses['Read 1']),),
                            plan.limitation),
-        '<h2>Preserve the adapter contacts through conversion and copying</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'converted_pool',
-                                                    stop_steps={'bisulfite_bind'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'amp', stop_steps={'bisulfite_recover'})),
-        '<details><summary>Full selected preparation and separate quality checks</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library')), '</details>',
+        info('The paper prints Klenow catalogue number M2012S. The manufacturer lists '
+             'the named 3′→5′ exo− enzyme as M0212S, the likely intended stock.'),
+        '<h2>From size-selected DNA through protected gap fill, conversion and sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library',
+                                                    stop_steps={'size_select'})),
+        '<details><summary>Chromatin tagging and size selection</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'size_select_kept')), '</details>',
+        '<details><summary>Separate pre-conversion quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'qc_gel_readout',
+                                                    stop_steps={'saved_ten_percent'}),
+                       reference=True), '</details>',
         '</main>',
     ))
 

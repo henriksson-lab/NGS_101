@@ -15,12 +15,12 @@ from protocol_model import molecule, role
 TITLE='Methyl-CODEC selected hydroxy-dCTP route'
 AUTHORITY='Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirstpage andoriginalTableS1p9 inspected; originalp8FigS7 viewed while locating table, no chemistry adopted;2originals. No genericCODEC constructor inherited.'
 INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydroxymethyl-dCTP-copy route, otheranalogues/HCT116controls independent'
-READOUT = ('The selected NA12878 NovaSeq S4 run used no index cycles. The HCT116 '
-           'NovaSeq X run used a separate 161-base mate length and eight index cycles. '
-           'Adapter UMIs support deduplication with paired alignment endpoints. The analysis '
-           'classifies mates after trimming. The separate NA12878 5mC archive '
-           'supports a candidate 3-base UMI interval before the adapter tracts; exact '
-           'placement in the selected hydroxy-dCTP library remains open.')
+READOUT = ('The NA12878 Methods report two 169-base mates with no index cycles. '
+           'Read classification and adapter UMIs support duplex calls and deduplication. '
+           'The selected hydroxy-dCTP record SRR32914310 currently reports no deposited bases. '
+           'The separately archived 5mC library confirms a compatible read length and supports '
+           'a candidate three-base UMI interval. Exact UMI placement in the '
+           'selected preparation remains open.')
 
 PAGE_FILE = "methyl-codec.html"
 ADAP5_1_INDEX_ARM = "CTTGAACGGACTGTCCAC"
@@ -62,7 +62,9 @@ def render_page():
                                       plan.acquired_roles, declared_only=True,
                                       read_uses=plan.read_uses),
         '<details><summary>Candidate UMI position in the separate 5mC preparation</summary>',
-        '<p>The first 2,000 paired spots from SRR32914307 contained 169 bases per mate. '
+        '<p>RunInfo assigns the separate NA12878 5mC library to SRR32914307, '
+        'with 338 mean deposited bases per paired spot. The earlier 2,000-spot '
+        'subset contained 169 bases per mate. '
         'Read 1 showed <code>CTTGAACGGACTGTCCACT</code> at cycles 4–22 '
         '(1,783 exact matches), and Read 2 showed <code>CACCGAGCGTTAGACTACT</code> '
         'at the same cycles (1,496 exact matches). The variable preceding bases '
@@ -77,8 +79,14 @@ def render_page():
              '<a href="https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515">'
              'lists M0515 as an enzyme supplied with a separate buffer</a>. '
              'The formulation and transfer used in the study remain unresolved.'),
-        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'copy_product', stop_steps={'end_clean'})),
+        '<h2>Convert the native strand and recover both read orientations</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'pcr_product', stop_steps={'copy_clean'})),
+        '<details><summary>Full library preparation and quantitative checks</summary>',
+        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True), "</main>",
     ))
 
 

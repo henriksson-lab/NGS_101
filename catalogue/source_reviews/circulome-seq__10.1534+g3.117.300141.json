@@ -49,6 +49,44 @@
         "finding": "Positive scoped originalidentity/chemicalsteps; no complete source review or missing-information acceptance."
       },
       "pass_2": null
+    },
+    {
+      "id": "encff399gkd",
+      "role": "other",
+      "locator": "https://www.encodeproject.org/files/ENCFF399GKD/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-13760-root",
+        "date": "2026-12-08",
+        "locations": "ENCODE structured file metadata: dataset, paired_end, paired_with, technical_replicates, read_length, platform and submitted_file_name",
+        "finding": "Read 1 of ENCSR289XJB WTexo technical replicate 1_1 points to ENCFF393LJC. The record specifies 76 bases and Illumina MiSeq."
+      },
+      "discovered_from": "original_1"
+    },
+    {
+      "id": "caruccio_2011",
+      "role": "linked_material",
+      "locator": "Caruccio 2011 doi:10.1007/978-1-61779-089-8_17, published chapter in USPTO exhibit 1008",
+      "original": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1556755/download-documents?artifactId=q_Uu4zmRKpy__AGDCPIpktGqD6igHG2YvA4PwoOF0mxOoYReN5y9E4A",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Original PDF validated and cached. Review of the Nextera versus XT procedural scope is deferred to the next pass.",
+      "discovered_from": "original_1"
+    },
+    {
+      "id": "encff393ljc",
+      "role": "other",
+      "locator": "https://www.encodeproject.org/files/ENCFF393LJC/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-13760-root",
+        "date": "2026-12-08",
+        "locations": "ENCODE structured file metadata: dataset, paired_end, paired_with, technical_replicates, read_length, platform and submitted_file_name",
+        "finding": "Read 2 of ENCSR289XJB WTexo technical replicate 1_1 points to ENCFF399GKD. The record specifies 76 bases and Illumina MiSeq."
+      },
+      "discovered_from": "original_1"
     }
   ],
   "linked_information": {
@@ -119,6 +157,20 @@
         "Owning historical Nextera XT oligo and preparation original, native primer contacts, selected indexes and actual sequencing recipe."
       ],
       "verification": "14 focused script checks and zero chemistry contradictions; private graph only."
+    },
+    {
+      "round": "checkpoint-13760",
+      "reviewer": "checkpoint-13760-root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native nematode one-insertion class and the matching WTexo ENCODE file pair",
+      "locations": "Published Figure 1B and Library preparation methods, PMC5633380; reciprocal ENCODE files ENCFF399GKD and ENCFF393LJC in ENCSR289XJB.",
+      "findings": "The selected covalent tagged strands and filled A/B duplex now share one symbolic target repeat. Both copies are carried into the indexed product. Conditional primer placements start on opposite 9-base copies. The archive file pair supplies 76 bases per mate and a MiSeq assignment for the exonuclease-treated class.",
+      "deferred": [
+        "Exact historical loaded stock and native occupied primer contacts, ExoV-to-library transfer, and ENCODE tagmentation branch and cycles. No reads sampled."
+      ],
+      "oligo_scraper": "Re-ran the defining bundle scraper. Its empty output establishes no absence.",
+      "verification": "15 native checks, direct private build and measured readout before three visible reactions. Visible sequence and pairing passed. Two named source obligations remain."
     }
   ]
 }

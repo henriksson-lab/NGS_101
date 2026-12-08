@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -44,28 +44,36 @@ def rc_a1_regions():
 def protocol_graph():
     graph = ProtocolGraph("LAF-Seq: first copy of the adapter-ligated DNA", authority=SOURCE,
                           representation="published_instance")
-    insert = Segment("Lesion-adjoining human DNA (symbolic length)", "N" * 8, placeholder=True)
-    rc_a1 = rc_a1_regions()
-    original = Construct([Segment("5′ adapter P1", P1), insert, *rc_a1],
-                         name="Recovered P1/RC-A1 single strand")
-    rc_only = Construct([insert, *rc_a1], name="Eluted RC-A1-ligated human DNA")
-    incoming = graph.input("rc_a1_ligated_dna", rc_only.name, MaterialKind.MOLECULAR,
-                           state=strand(rc_only, mod3="inverted dT"),
-                           chemical_state=rc_only, primary=True)
     braf_splint = "GAGTTTAGGTAAGAGATCTAATTTCTATAATTCTGTAATATAATATTCTTTAATCACCGACTGCCCATAGAGAGG"
     splint_contact = braf_splint[-len(P1):]
     if splint_contact != revcomp(P1):
         raise ValueError("The published BRAF15-1 terminal interval does not match P1.")
+    braf_contact = braf_splint[:-len(P1)]
+    insert = Segment("INFERRED — BRAF exon 15 5′ contact", revcomp(braf_contact), inferred=True)
+    remainder = Segment("Remaining lesion-adjoining DNA", "N" * 8, placeholder=True)
+    rc_a1 = rc_a1_regions()
+    original = Construct([Segment("5′ adapter P1", P1), insert, remainder, *rc_a1],
+                         name="Recovered P1/RC-A1 single strand")
+    rc_only = Construct([insert, remainder, *rc_a1], name="Eluted RC-A1-ligated human DNA")
+    incoming = graph.input("rc_a1_ligated_dna", rc_only.name, MaterialKind.MOLECULAR,
+                           state=strand(rc_only, mod3="inverted dT"),
+                           chemical_state=rc_only, primary=True)
     adapter_segment = Segment("P1 adapter", P1)
-    rest = Segment("Other BRAF15-1 interval; occupancy unassigned", braf_splint[:-len(P1)])
+    rest = Segment("BRAF15-1 genomic capture interval", braf_contact)
     contact = Segment("BRAF15-1 P1-complementary interval", splint_contact)
     ready = Scene()
     ready.strand("P1", [adapter_segment], mod3="OH")
     ready.anneal("BRAF15-1", [rest, contact], to="P1",
-                 pair=(contact.name, adapter_segment.name), unpaired=(rest.name,), mod3="biotin")
+                 pair=(contact.name, adapter_segment.name), mod3="biotin")
+    ready.anneal("BRAF acceptor", [insert, remainder, *rc_a1], to="BRAF15-1",
+                 pair=(insert.name, rest.name),
+                 unpaired=(remainder.name, *(segment.name for segment in rc_a1)),
+                 mod5="P (inferred)", mod3="inverted dT")
     ready.ligation_end("P1", adapter_segment.name, kind="splinted",
                         polarity="3-prime", owner="adapter")
-    table_source = "Li, Ko and Li, published LAF-Seq Methods and Table 1, PMC4645595."
+    ready.ligation_end("BRAF acceptor", insert.name, kind="splinted",
+                        polarity="5-prime", owner="substrate")
+    table_source = "Li, Ko and Li, published LAF-Seq Methods, Figure 1 and Table 1, PMC4645595."
     adapter = graph.input("p1_adapter", "P1 adapter for the 5′ end ligation",
                           MaterialKind.ADAPTER, state=Construct([adapter_segment]), source=table_source)
     splint_state = Scene()
@@ -91,17 +99,17 @@ def protocol_graph():
                             chemical_state=original, inferred=True)
     ligated.state.junction("dna", "5′ adapter P1", insert.name, "P1 ligation junction")
     ligated.state.anneal("BRAF15-1", [rest, contact], to="dna",
-                         pair=(contact.name, original.segments[0].name),
-                         unpaired=(rest.name,), mod3="biotin")
-    ligated.state.note("BRAF15-1", "Independent affinity splint; only its P1 contact is drawn.")
+                         pair=(contact.name, original.segments[0].name), mod3="biotin")
+    ligated.state.note("BRAF15-1", "The two intervals pair to P1 and the inferred BRAF 5′ interval.")
     graph.react("ligate_p1", "INFERRED — join P1 to the 5′ end using a biotinylated splint",
                 StepKind.LIGATION,
                 ((annealed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (splint, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (ligated,), geometry=AdapterLigationGeometry.known(
                     "splinted", ready,
-                    statement="Table 1 verifies the P1 contact with the BRAF15-1 splint. "
-                              "The human DNA contact and exact occupied nick are unresolved."))
+                    statement="Figure 1 identifies consecutive P1- and genomic-contact regions "
+                              "on the Table 1 splint. Compute both local pairs for the selected "
+                              "BRAF nontranscribed strand. Actual occupancy remains open."))
     capture = graph.input("second_capture_beads", "Streptavidin magnetic beads",
                           MaterialKind.SELECTION)
     bound = graph.product("bead_bound_reporter", "Washed capture beads bearing selected dual-adapter DNA",
@@ -322,8 +330,8 @@ def protocol_graph():
                    "The physical sequencing primer and acquired length remain open."))
     graph.add_source_item(SourceItem(
         "native_ligation_occupancy", "Native RC-Ai and P1 ligation occupancy",
-        "Published Methods and Table 1 identify donor orders and report the two ligations. "
-        "Native RC-Ai junction geometry and the occupied P1 splint contact remain open."))
+        "Published Methods, Figure 1 and Table 1 support a representative P1 splint. "
+        "Native RC-Ai junction geometry and direct verification of P1 occupancy remain open."))
     graph.add_source_item(SourceItem(
         "ion_acquisition", "Actual Ion particle template and acquisition geometry",
         "The paper names OneTouch 2 and the Ion 318 chip. MAN0007220 Rev. A.0 is a "
@@ -340,12 +348,18 @@ def render_page():
     return "\n".join([
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. The human insert is symbolic."),
+        info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. Figure 1 and Table 1 support the inferred local BRAF contact. Remaining insert bases are symbolic."),
         '<h2>Sequencing readout</h2>',
         read_spec_table((read_spec("Read 1", None, plan.read_uses["Read 1"],
                                    "extract_then_include"),), plan.limitation),
-        '<h2>Library preparation</h2>',
+        panel(graph.materials['loaded'].state.rows(),
+              caption='INFERRED — barcode-1 library duplex from the selected BRAF region'),
+        '<h2>From the recovered DNA to the barcode-1 library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "amplified",
+                                                    stop_steps={"anneal_p1_stock"})),
+        '<details><summary>Full ligation, amplification and particle handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
+        '</details>',
         '<details><summary>Ligation assessment</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "ligation_qpcr_result",
                                                     stop_steps={"sample_ligation_qc"}),
@@ -379,4 +393,8 @@ def selftest():
         main = src.path.read_text()
         check("All selected adapter orderings match published Table 1",
               all(oligo in main for oligo in (P1, A, "Phosphate-" + RC_A1 + "-inverted T")), True)
+        splint = graph.materials['p1_splint'].state.strands['BRAF15-1']
+        ordering = ''.join(part.top for part in splint.segs) + '-biotin'
+        check('The selected BRAF affinity and P1 splint matches the published order',
+              ordering in main, True)
     check.report()

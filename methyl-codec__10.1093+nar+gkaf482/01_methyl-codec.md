@@ -68,3 +68,17 @@ fold and USER cleavage geometry remain open.
 Published Supplementary Methods identify NEB USER M5505 after adapter ligation. The vendor identifies uracil DNA glycosylase and Endonuclease VIII as components of the same dose. The graph follows the treated material to Phi29 and leaves the occupied cleavage register and complete fragment distribution open. [Published supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/) · [NEB M5505](https://www.neb.com/en/products/m5505-user-enzyme)
 
 The Methyl-CODEC article specifies 25 µL for NEB M0515. The [NEB M0515 instructions](https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515) identify a standalone enzyme with a separate reaction buffer and a separately added nucleotide mix. The source leaves the formulation delivering that volume unresolved. A separate [NEB M0597 EM-seq example](https://www.neb.com/protocols/reaction-setup-nebnext-q5u-master-mix-m0597) lists both volumes reported in the article. Its reagent is a different product, and the example leaves the study stock and the transfer from the reported conversion eluate unassigned. [Roche KR0408 v8.17](https://rochesequencingstore.com/wp-content/uploads/2017/10/KR0408_KAPA-Library-Amplification-Kit-V.-8.17_KK2610-11-12-20-21-23.pdf) identifies the separately reported KK2623 primer premix as targeting the P5 and P7 arms. The tested first-copy panels remain conditional canonical-arm references.
+
+## Native NA12878 archive status
+
+For the selected hydroxy-dCTP preparation, SRR32914310 metadata identify
+a paired NovaSeq 6000 record, with zero spots and bases reported. The
+separate 5mC preparation SRR32914307 reports 166,089,466 paired spots and
+56,138,239,508 bases, a mean of 338 bases per spot. This is compatible
+with the Methods’ two 169-base mates across the NA12878 group. The
+existing bounded 5mC motif observation therefore remains specific to that
+preparation. The default molecular view follows conditional adapter
+attachment, linked copy generation, conversion and PCR. The full method
+and independent QC are folded. No new read analysis was done.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1243995)

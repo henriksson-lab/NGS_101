@@ -17,12 +17,38 @@
       }
     },
     {
-      "id": "pending1",
+      "id": "published_method_s1",
       "role": "detailed_protocol",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6588483/bin/NIHMS1526211-supplement-1.pdf",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519302655-mmc3.pdf",
+      "source_version": "Molecular Cell Volume 74 publisher asset, PII S1097276519302655",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual cited MethodS1 detailed protocol; PMC challenge/cooldown/notCloudTDM. No inferred disclosure or confirmed absence. Checkpoint 12500: exact NIHMS supplement basename, article-relative PMC route, Europe PMC article attachment and supplementaryFiles routes did not return a readable original. The University of Chicago dissertation Zhang_uchicago_0330D_14691.pdf documents related methods but has distinct document identity. No raw-data analysis."
+      "discovered_from": "source1",
+      "inspection_scope": "Method S1 §§1–6",
+      "pass_1": {
+        "reviewer": "checkpoint_13760_native_reader",
+        "date": "2026-12-08",
+        "locations": "Method S1 §§1–6",
+        "finding": "Published native procedure identifies both 2 µL control allocations, original linker sequences, cDNA ligation and amplification schedule. It gives 12 µL of 50% PEG8000 at cDNA ligation, while associated manuscript gives 10 µL."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_oligos_s4",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519302655-mmc1.pdf",
+      "source_version": "Molecular Cell Volume 74 publisher asset, PII S1097276519302655",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Tables S1 and S4",
+      "pass_1": {
+        "reviewer": "checkpoint_13760_native_reader",
+        "date": "2026-12-08",
+        "locations": "Tables S1 and S4",
+        "finding": "Table S1 identifies the native HeLa input, before-pulldown and pulldown groups. Table S4 confirms all three exact library oligo sequences and modifications."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -95,6 +121,20 @@
       "deferred": [
         "Final published Method S1, precise whole-library configuration and final-version checked source inventory remain open."
       ]
+    },
+    {
+      "round": "13760",
+      "reviewer": "checkpoint_13760_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native HeLa library and recovered published Method S1",
+      "locations": "Official Molecular Cell Method S1 mmc3 §§1–6, published mmc1 Tables S1/S4 and associated PMC6588483 Methods 211–215.",
+      "findings": "Review the exact delegated publication protocol and confirm all three oligo orders. Track separate 2 µL input and before-pulldown controls, upstream cleanup and the selected HeLa production branch. Document the 12 µL PEG8000 detail in Method S1 and the 10 µL value in the associated manuscript.",
+      "deferred": [
+        "Exact study NEB multiplex oligo pack, selected index, historical reagent instructions still delegated by the originals, occupied sites and cycle mask. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals or separately documented tracked reads.",
+      "verification": "10 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 31 to one."
     }
   ],
   "linked_information": {
@@ -102,12 +142,7 @@
     "notes": "Capped selected-source review only; named deferred material and actual retrieval limitations retained. Not complete linked-source or absence audit."
   },
   "missing_claims": [],
-  "pending_sources": [
-    {
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6588483/bin/NIHMS1526211-supplement-1.pdf",
-      "why": "Actual cited MethodS1 detailed protocol; PMC challenge/cooldown/notCloudTDM. No inferred disclosure or confirmed absence."
-    }
-  ],
+  "pending_sources": [],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round30",
     "date": "2026-10-30",

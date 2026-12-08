@@ -196,8 +196,21 @@ def protocol_graph():
                   'local contact. Exact occupied products and study stock remain open.')
     g.react('ligate', 'INFERRED — ligate Index PE adapters to dA-tailed DNA', S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=geometry)
+    cleanup_source = ('Illumina 2009 catalog, PE-400-1001 workflow, p. 71; '
+                      'historical kit-family reference')
+    cleanup_condition = g.input('ligation_cleanup_condition', 'Kit-reference removal of free adapters',
+                                K.CONDITION, source=cleanup_source, inferred=True)
+    recovered = g.product('ligation_cleanup_product', 'Recovered ligated DNA',
+                          K.MOLECULAR, state=y.state, inferred=True)
+    removed_adapters = g.product('ligation_cleanup_waste', 'Separated free adapter fraction',
+                                  K.WASTE, inferred=True)
+    g.react('ligation_cleanup', 'INFERRED — remove free adapters before indexing PCR',
+            S.CLEANUP, ((y, R.TEMPLATE), (cleanup_condition, R.CONDITION)),
+            (recovered, removed_adapters), source=cleanup_source)
+    g.discard(removed_adapters, 'Separated free adapter in the kit-reference cleanup.')
+    g.declare_reviewed_scope((cleanup_condition.id, 'ligation_cleanup', recovered.id), cleanup_source)
     beta=g.input('beta_me_reductant','Actual sourceNGS2mercaptoethanol10mM contribution; not microarray32or100mM',K.MOLECULAR)
-    x=op(g,'beta_me',y,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducing library mixture with adapter-bearing DNA classes retained',
+    x=op(g,'beta_me',recovered,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducing library mixture with adapter-bearing DNA classes retained',
          state=y.state,extra_inputs=((beta,R.STRUCTURAL),))
     initial, indexed = multiplex_pcr_geometry()
     f=g.input('forward','PE-400-1001 universal PCR Primer InPE 1.0',K.OLIGO,
@@ -279,7 +292,8 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'pending', 'Historical Illumina multiplexing stocks and acquisition contacts',
         'The PE-400-1001 family supports conditional contacts. Study index, exact historical '
-        'lot and genomic library products remain open. The accession GSE36305 describes '
+        'lot and genomic library products remain open. Cleanup chemistry and its exact timing relative '
+        'to the added reducing treatment remain open. The accession GSE36305 describes '
         'mTAG-chip. A matched mTAG-seq run has yet to be verified.'))
     return g
 

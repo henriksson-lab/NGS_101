@@ -69,3 +69,17 @@ sequencing view follows the reported paired 90-base readout, with the physical
 index acquisition and primer assignment open.
 [Published mTAG-seq Methods and accession paragraph](https://www.nature.com/articles/ncomms3190) ·
 [GEO GSE36305](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE36305)
+
+## Ligation cleanup before index amplification
+
+The native human brain sequencing Methods delegate final library preparation
+to the Illumina multiplexing kit. They identify a reducing treatment before
+PCR and a changed PCR cycle count. Illumina’s 2009 catalog, p. 71, places
+free-adapter removal between ligation and indexing PCR. The schematic now
+shows a recovered ligated fraction and a separated free-adapter fraction
+under that historical kit inference. The cleanup chemistry and exact timing
+relative to the added reducing treatment remain open. The dedicated study
+GEO accession still identifies microarray data. No sequencing reads were
+sampled.
+[Defining sequencing Methods](https://www.nature.com/articles/ncomms3190)
+[Contemporaneous kit comparison, pp. 71–72](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf)

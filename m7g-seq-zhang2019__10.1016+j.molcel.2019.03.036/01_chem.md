@@ -85,3 +85,10 @@ unenriched controls. The published Method S1 remains to be inspected.
 No reads were sampled.
 
 [Reported run lengths](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4940294%2CSRX4940295)
+
+
+## Published Method S1 and the selected HeLa library
+
+The published Method S1 gives the full sequence of steps and a separate 2 µL allocation for the input and before-pulldown controls. The selected HeLa pulldown follows the remaining material. Supplementary Table S4 confirms the three library oligos, including the 10-base variable tract at the start of the cDNA linker. Its purpose and actual acquisition register remain unassigned. Method S1 gives 12 µL of 50% PEG8000 for cDNA adapter ligation. The associated manuscript gives 10 µL. The graph follows the published protocol for this input. The original specifies the NEBNext Multiplex Oligos family and 80-base single-end NextSeq acquisition. Exact primer pack, index member, occupied sites and instrument cycle mask remain open.
+
+[Published Method S1](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519302655-mmc3.pdf) · [Published Tables S1 and S4](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519302655-mmc1.pdf) · [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6588483/)

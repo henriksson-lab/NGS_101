@@ -32,12 +32,17 @@ SEQUENCING_UNAVAILABLE=(
  'The two HiSeq 2000 runs in SRX131673 average 100 deposited bases per spot. '
  'Their ENA spot descriptors place the forward application read at base 1 '
  'and the reverse read at base 51. The declared forward span is 50 bases. '
- 'The reverse mate length, instrument cycles, index acquisition and native '
- 'primer contacts remain open.'
+ 'ENA lists two FASTQ objects per run. A 50-base mean reverse span follows from '
+ 'the archived totals and declared forward span. Uniform reverse length, instrument '
+ 'cycles, index acquisition and native primer contacts remain open.'
 )
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
-READ_SPECS=tuple(sp.read_spec(r,'unassigned','Native whole-genome read/index acquisition not assigned by this scoped reconstruction','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
+READ_SPECS = (
+    sp.read_spec('Read 1', None, 'Genomic bisulfite sequence for cytosine calls, 50 bases in archive', 'include'),
+    sp.read_spec('Read 2', None, 'Opposite-end bisulfite sequence, inferred 50-base mean in archive', 'include'),
+)
+
 
 def sites(stage, context=False, include_controls=True, *, ends=None):
     """Draw the informative physical base without assigning its genomic flanks."""

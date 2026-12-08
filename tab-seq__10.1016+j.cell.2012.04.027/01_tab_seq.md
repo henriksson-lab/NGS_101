@@ -127,7 +127,7 @@ NCBI RunInfo links GSM882246 to SRX131673 and lists SRR449066 and
 SRR449067 as paired HiSeq 2000 runs. Each averages 100 deposited
 bases per spot. Both ENA run descriptors start the forward application
 read at base 1 and the reverse read at base 51, giving the declared
-forward span of 50 bases. The reverse mate length, instrument cycles
+forward span of 50 bases. The uniform reverse mate length, instrument cycles
 and native index mask remain open.
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX131673)
 [ENA SRR449066 XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR449066)
@@ -145,3 +145,13 @@ supplement still govern exact oligo and run reconstruction.
 ### H1 post-PCR agarose fraction
 
 GEO GSM882246 specifies 2% agarose gel purification followed by KAPA library quantification. The selected agarose fraction feeds DNA recovery and the recovered library then feeds quantification. The deposited statement does not identify a size window or extraction stock for this step. [GEO GSM882246](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM882246)
+
+## Two deposited files for each H1 run
+
+The ENA file report lists both mate FASTQs for SRR449066 and SRR449067.
+Both have a 100-base deposited total per reported spot, and the deposited
+forward read span is 50 bases. This supports an inferred 50-base mean
+for the reverse mate. The reverse mate’s uniform length, acquired cycle
+mask and occupied primer remain open. This metadata pass did not sample
+the sequence files.
+[ENA run file report for SRX131673](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX131673&result=read_run&fields=run_accession,library_layout,read_count,base_count,fastq_ftp&format=tsv)

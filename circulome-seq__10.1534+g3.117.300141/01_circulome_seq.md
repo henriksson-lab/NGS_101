@@ -63,3 +63,22 @@ The original Figure 1 and read mapping Methods establish the
 paired reads. The exact study primers, index members and cycles
 remain open.
 [Published Circulome-seq article](https://pmc.ncbi.nlm.nih.gov/articles/PMC5633380/)
+
+## The duplicated interval at the paired read starts
+
+In Figure 1B’s selected single-insertion class, the two covalently tagged
+strands have staggered ends before polymerase copying. Fill-in leaves
+the same 9-base target sequence at both ends of the top strand. The
+preview carries both copies into the indexed molecule and computes the
+opposing kit-reference read directions. The read starts match after
+reverse complementation. The repeated target bases remain unknown.
+[Published Figure 1B](https://pmc.ncbi.nlm.nih.gov/articles/PMC5633380/#fig1)
+
+ENCFF399GKD and ENCFF393LJC point to each other as mates in ENCSR289XJB.
+Both belong to technical replicate 1_1 and have submitted WTexo names.
+Each file records 76 bases and the MiSeq platform. These metadata apply
+to the exonuclease-treated class. The exact tagmentation branch, original
+cycles, index assignments and native primer contacts remain open. No
+reads were sampled.
+[Read 1 record](https://www.encodeproject.org/files/ENCFF399GKD/) ·
+[Read 2 record](https://www.encodeproject.org/files/ENCFF393LJC/)

@@ -213,6 +213,20 @@
       ],
       "verification": "Six native checks and direct private build passed. Zero duplex lint findings. One graph source hold and no qualifying visible run of fixed bases.",
       "oligo_scraper": "Mandatory whole-bundle scraper rerun. No synthesis workbook hit was promoted to a genomic library oligo."
+    },
+    {
+      "round": "13760",
+      "reviewer": "checkpoint_13760_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native Raji adapter read-through and paired regional library sequence",
+      "locations": "Esnault defining G4access library Methods in HAL-04793061 author copy; named NEB E7645 version 6.1_5/20 manual Fig. 1/§§1–4; author GSM5665731 extraction/processing. Matched SRR16700957 read subset after cited-method review.",
+      "findings": "Use the two observed mate-specific proximal Illumina adapter intervals in an explicitly inferred DNA model. Preserve the observed interval boundaries through ligation and PCR, and correct the reversed assignment of complementary segments. Both libraries have separate unknown distal primer/index context.",
+      "deferred": [
+        "Native comprehensive adapter stocks, distal sequence, full index and primer sites remain open. No biological insert assignments were made."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals or separately documented tracked reads.",
+      "verification": "6 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. One source obligation remains."
     }
   ],
   "linked_information": {
@@ -243,5 +257,14 @@
     "assessment": "Added explicit Bioanalyzer assessment and the source’s titration selection criterion. The qPCR evidence compares titration points and is not assigned to a specific sequencing-stock aliquot.",
     "open": "Exact adapter and primer choices remain open; the selected workflow still lacks a visible reaction with three consecutive known bases.",
     "verification": "Private graph tests and preview passed; 0 visible sequence-bearing states; publication blocked."
-  }
+  },
+  "bounded_read_checks": [
+    {
+      "accession": "SRR16700957",
+      "sample": "GSM5665731 Raji DMSO Rep1, paired NextSeq 500",
+      "subset": "First 4,096 spots, mates analyzed separately and matched by split order.",
+      "method": "NCBI fastq-dump -N 1 -X 4096 --split-files; exact first 16 or all 33 expected motif bases and matched pre-adapter reverse complement. Source delegates inspected first. ENA host refused first mate request.",
+      "result": "470/417 respective expected starts, 95/82 full 33-base intervals, zero opposite-mate motif hits. Both mates show the start at the same offset in 406 pairs; 359 have reciprocal pre-adapter intervals. Observed bases support sequenced intervals, not a full native adapter or determination of acquired cycles."
+    }
+  ]
 }

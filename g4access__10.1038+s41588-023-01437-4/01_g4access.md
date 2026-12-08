@@ -122,3 +122,12 @@ No raw reads were sampled.
 
 [HAL deposit](https://hal.science/hal-04793061v1) ·
 [GEO Raji DMSO Rep1](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5665731)
+
+
+## Read-through evidence for the Raji library ends
+
+The defining library procedure names NEB E7645S and reports Illumina-compatible adapters. The selected GSM5665731 Raji DMSO library matches paired NextSeq 500 run SRR16700957. After checking the defining procedures, the author extraction and processing record and the applicable NEB guide, we used `fastq-dump -N 1 -X 4096 --split-files` for a bounded adapter read-through check. The ENA download host refused the first mate request, so the subset came from NCBI SRA.
+
+Exact 16-base starts of the expected R1 and R2 adapter motifs appeared in 470 and 417 respective reads. The complete 33-base interval appeared in 95 R1 and 82 R2 reads, with no hits on opposite mates. Both intervals began at the same offset in 406 pairs. The pre-adapter portions were reverse complements in 359 of those pairs. The observed sequence starts with `A`; the depicted origin of that base in the dA-tailed duplex is inferred from the library preparation. The read-through does not assign distal oligo sequences, index reads, native primer contacts or exact fragment identity.
+
+[Defining article](https://doi.org/10.1038/s41588-023-01437-4) · [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5665731) · [Matched NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR16700957)

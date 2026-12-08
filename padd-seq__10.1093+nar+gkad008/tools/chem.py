@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
+from illumina import NEBNEXT_ARM_READ2, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -125,23 +125,52 @@ def vendor_i5_contact(sealed):
     )
 
 
+def vendor_i7_interval(first_copy):
+    """Draw the verified internal overlap; the primer's 3′ base remains unassigned."""
+    overlap = Segment('i7 internal interval', TRUSEQ_READ2[2:-1], inferred=True)
+    if first_copy.top()[-len(overlap.top):] != revcomp(overlap.top):
+        raise ValueError('The copied O3P interval does not match the E7600 i7 body')
+    scene = Scene()
+    scene.strand('copied O3P', [Segment('copied O3P interval', first_copy.top()[-len(overlap.top):],
+                                        inferred=True)],
+                 label='INFERRED — terminal O3P-derived interval on the i5 copy')
+    scene.anneal('i7 reference', [overlap], to='copied O3P',
+                 pair=(overlap.name, 'copied O3P interval'),
+                 label='E7600 i7 internal 31-base interval')
+    return scene
+
+
 PAGE_FILE = 'padd-seq.html'
 
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import PlanLimitationSection, render_annotations
 
     graph = protocol_graph()
+    library = workflow_from_protocol_graph(
+        graph, 'library', stop_steps=frozenset(('cpd_clean',)),
+    )
+    capture = workflow_from_protocol_graph(graph, 'cpd_clean_kept')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_padd-seq.html">Research notes</a></p>',
-        info('Private schematic. The i5 contact uses a later vendor reference; the '
-             'study kit, PCR occupancy and i7 contact remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Analytical ligation quality check</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'qc_assayed', stop_steps={'qc'})),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Sequencing readout</h2>',
+        '<p>Paired-end NovaSeq reads locate the copied boundary next to a CPD lesion '
+        'in a fragment recovered with RNA polymerase II.</p>',
+        PlanLimitationSection('library').render(graph),
+        info('The later E7600 reference supports an i5 footprint and an internal i7 '
+             'overlap. It supplies primers at 10 μM. The study supplement prints '
+             '10 mM, leaving the historical working concentration open.'),
+        '<h2>From the recovered lesion-bearing template to the size-selected library</h2>',
+        workflow_panel(library),
+        '<details><summary>Protein ChIP and CPD-fragment purification</summary>',
+        workflow_panel(capture), '</details>',
+        '<details><summary>Analytical ligation quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'qc_assayed', stop_steps={'qc'}),
+                       reference=True), '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>',
     ))
 
@@ -157,9 +186,9 @@ def protocol_graph():
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(key,label,*,state=None):
+    def clean(key,label,*,state=None,conditions=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physically retained source fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Source discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physically removes this fraction; no ideal molecular specificity.');x=a
+        c=g.input(key+'_condition',conditions or label,K.CONDITION);a=g.product(key+'_kept','Physically retained source fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Source discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physically removes this fraction; no ideal molecular specificity.');x=a
     def split(key,label,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
         a=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,disp,rest));x=a
@@ -262,8 +291,11 @@ def protocol_graph():
     pcr_view.strand('conditional copy', copied_region.segments, label='INFERRED — first copied interval')
     pcr_view.note('conditional copy', 'The selected parent supplies the O3P and Ad2T regions. '
                   'Only the common comparator i5 arm is used here. Both actual indexed arms remain open.')
-    op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,
-       (i5, i7, inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),state=pcr_view,geometry=PCRGeometry.unavailable(
+    pcr_conditions = condition('production_pcr_conditions',
+                               'Supplementary Protocol step 53. Fifteen cycles. The printed '
+                               'primer stock concentration is 10 mM; applicability unresolved.')
+    op('pcr','Amplify the selected ligation products with the source Q5 mix',S.PCR,
+       (i5, i7, inp('q5_pcr','SourcefreshNEBNextUltraIIQ5'), pcr_conditions),state=pcr_view,geometry=PCRGeometry.unavailable(
         x.state, reason='The production aliquot retains the local O3P-to-Ad2T strand, represented for '
         'one compatible ligation class. Supplementary Protocol step 53 gives the i5/i7 roles and '
         'Q5 mix. The specific primer orders and contacts on the selected fibroblast preparation remain open.'))
@@ -273,9 +305,18 @@ def protocol_graph():
         'The study i5 stock, i7 contact and full PCR geometry remain open.',
         i5_reference.rows(),
     ))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — internal E7600 i7 interval on the first i5 copy',
+        'The vendor arm contains the 31-base reverse complement of the copied O3P interval. '
+        'The vendor i7 3′ T would face the first unassigned insert base. '
+        'Its pairing and productive extension remain unresolved.',
+        vendor_i7_interval(copied_region).rows(),
+    ))
     c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR,state=x.state);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
     g.react('size1','Source firstsizecut retainsSUPERNATANT',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'Source transferssupernatant; firstboundfractionlaterfateunassigned.'));x=sup
-    clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp', state=x.state)
+    clean('size2', 'Recover the final size-selected library from fresh beads', state=x.state,
+          conditions='The second bead cut retains the bead-bound library; target 300–1000 bp. '
+                     'The protocol washes the beads with ethanol and elutes into Tris.')
     quant_source = 'Published PADD-seq supplementary protocol, final library quantification and sequencing'
     aliquot = g.product('qubit_aliquot', 'Size-selected library aliquot for Qubit', K.QC)
     retained = g.product('qubit_retained', 'Size-selected stock reserved for sequencing',
@@ -332,6 +373,20 @@ def protocol_graph():
         'Published PADD-seq Methods, PMC10085696 line 99, Supplementary Table S1 and '
         'supplementary Pol II–CPD protocol through step 51. The scope covers the printed '
         'orders and proceeding operations, while the complete sealed geometry remains open.',
+    )
+    g.declare_reviewed_scope(
+        ('denature1', 'denature1_condition', 'cpd_antibody_stock', 'cpd_bead_stock',
+         'cpd_prepare_condition', 'cpd_prepare', 'cpd_bind', 'cpd_wash_condition',
+         'cpd_wash', 'cpd_elution_condition', 'cpd_elute', 'cpd_clean_condition', 'cpd_clean'),
+        'Published PADD-seq Methods and Supplementary Protocol, denaturation after Ad1 '
+        'ligation, anti-CPD bead preparation, immunoprecipitation and recovery.',
+    )
+    g.declare_reviewed_scope(
+        ('pcr', 'q5_pcr', 'production_pcr_conditions', 'size1_condition', 'size1',
+         'size2_condition', 'size2'),
+        'Published PADD-seq Supplementary Protocol steps 53–55, '
+        'production PCR and two-stage size selection. The printed primer concentration '
+        'and native PCR occupancy remain unresolved.',
     )
     g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g

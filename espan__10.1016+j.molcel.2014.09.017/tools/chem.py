@@ -38,7 +38,8 @@ def render_page():
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>',
              '<p>Both mates map the nascent DNA recovered after protein ChIP and BrdU enrichment. '
-             'The analysis uses reference-strand coverage around origins to infer replication-strand bias.</p>',
+             'The ligation marker preserves the original 3′ end through copying. The analysis '
+             'compares Watson and Crick strand coverage around replication origins.</p>',
              unresolved_read_content_table(
                  plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
                  declared_only=True, read_uses=plan.read_uses,
@@ -54,7 +55,7 @@ def render_page():
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
-    parts.extend(['<details><summary>Cited Meyer method and candidate primer contact</summary>',
+    parts.extend(['<details><summary>Primer and second adapter from the cited Meyer preparation</summary>',
                   info('The <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a> '
                        'comparison supports the direction of copying. The eSPAN supplement is still '
                        'needed to assign these predecessor oligos to the selected library.'),
@@ -81,7 +82,7 @@ TITLE='eSPAN'
 NOTES='01_espan.html'
 SOURCE='Associated manuscript NIHMS667987, Results, Methods and Figure 1A. DOI 10.1016/j.molcel.2014.09.017. The supplement and identified erratum body remain unavailable through tested routes.'
 CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
-PREVIEWS=(('Original yeast serial selection','submitted_library'),)
+PREVIEWS = (('Protein ChIP and BrdU strand selection', 'nascent'),)
 def meyer_copy_reference():
     """Check the cited predecessor’s CL9 contact on a CL78-2-marked strand."""
     marker = Segment('CL78-2 DNA body', 'AGATCGGAAG', inferred=True)
@@ -95,6 +96,22 @@ def meyer_copy_reference():
         'The ten-base CL78-2 DNA body pairs with the 3′ end of CL9.',
         template_mod3='Ten C3 spacers and TEG–biotin',
     )
+
+
+def meyer_second_adapter():
+    """The predecessor's CL73 donor and CL53 blocking strand from Table S2."""
+    donor = 'GGAAGAGCGTCGTGTAGGGAAAGAGTGTA'
+    scene = Scene()
+    scene.strand('donor', [
+        Segment('CL73 duplex stem', donor[:12]),
+        Segment('CL73 unpaired tail', donor[12:], note='Four terminal phosphorothioate bonds'),
+    ], mod5='P', label='Meyer CL73 donor')
+    scene.anneal('blocking strand', [Segment('CL53', 'CGACGCTCTTCC')], to='donor',
+                 pair=('CL53', 'CL73 duplex stem'), mod3='ddC',
+                 label='Meyer CL53 blocking strand')
+    scene.ligation_end('donor', 'CL73 duplex stem', kind='blunt',
+                       polarity='5-prime', owner='adapter')
+    return scene
 
 
 def protocol_graph():
@@ -144,7 +161,7 @@ def protocol_graph():
     selected_view.ligation_end('original', nascent_insert.name, kind='single-strand',
                                polarity='3-prime', owner='substrate',
                                text='Reported receiving 3′ end; terminal chemistry unassigned')
-    g.declare_reviewed_scope(('proteolyze', 'denature'), chip_source)
+    g.declare_reviewed_scope(('proteolyze', 'proteolyze_stock', 'denature', 'denature_stock'), chip_source)
     selected = g.product('nascent', 'Recovered BrdU-enriched nascent ssDNA for library preparation',
                          K.MOLECULAR, state=selected_view)
     other = g.product('nonselected', 'Nonselected BrdU-IP fraction', K.MOLECULAR)
@@ -211,6 +228,18 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 'Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open.',
                 duplex.state, adapter.state))
+    g.annotate(DetailView(
+        'library_prep', 'Meyer predecessor — duplex donor for the second attachment',
+        'Meyer Supplementary Figure S2C and Table S2 place the CL73 5′ phosphate '
+        'at the blunt junction to the copied strand. CL53 ends with ddC, blocking '
+        'that strand in the predecessor adapter. The local eSPAN adapter remains open.',
+        meyer_second_adapter().rows(),
+    ))
+    g.declare_reviewed_scope(
+        (copy_enzyme.id, copy_primer.id, 'copy_marked', adapter.id, joining.id, 'library_prep'),
+        'Associated eSPAN Results and Figure 1A establish copying and a second ligation. '
+        'The cited Meyer Figure S2C and Table S2 support the comparator only.',
+    )
     g.declare_reviewed_scope(('strand_marker', 'mark_nascent_3p'),
                              'Associated NIHMS667987 Results, strand marking and Fig. 1A; local marker order open')
     g.declare_reviewed_scope((ligase.id,), sample_source)
@@ -228,7 +257,7 @@ def protocol_graph():
     g.react('submit_library', 'Submit the strand-specific library for paired-end sequencing',
             S.GENERIC, ((lib, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
-    g.declare_reviewed_scope((device.id, 'submit_library'), acquisition_source)
+    g.declare_reviewed_scope((device.id, 'submit_library', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Map with its mate to yeast sacCer3',
                    'Read 2': 'Map with its mate to yeast sacCer3'},
@@ -236,6 +265,11 @@ def protocol_graph():
                    'aligned pairs and calculates Watson and Crick strand coverage separately. '
                    'Read lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
+    g.add_source_item(SourceItem(
+        'brdu_original', 'Delegated BrdU immunoprecipitation',
+        'The cited Viggiani et al. protocol (10.1101/pdb.prot5385) is subscription-gated. '
+        'Exact wash and selected ssDNA recovery remain open.',
+    ))
     g.add_source_item(SourceItem(
         'erratum', 'Published correction to eSPAN',
         'PubMed links Molecular Cell 56(4):609. Crossref matches that page and the article title '

@@ -154,6 +154,20 @@
         "Native occupied splint and initial ligation geometry, specific historical instrument and library setup."
       ],
       "verification": "Scoped self-test, private render and pairing."
+    },
+    {
+      "round": "13760",
+      "reviewer": "checkpoint_13760_native_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native BRAF exon 15 P1 splint contact and Ion barcode readout",
+      "locations": "Li, Ko and Li version of record PMC4645595 Figure 1, Table 1 and library Methods lines 1116, 1268–1273, and Thermo Fisher OT2 200 MAN0007220 Rev. A.0 guide.",
+      "findings": "Compute complementary P1 and genomic contacts from the actual two study intervals of BRAF15-1. Retain the RC-A1 barcode and place the selected copied duplex next to the readout. Fold the entire read-to-particle handoff behind the selected library workflow.",
+      "deferred": [
+        "Exact native RC-Ai junction, direct verification of P1 occupancy, historical OneTouch 2 kit, actual particle-bound strand, physical sequencing primer and acquired length remain open. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals or separately documented tracked reads.",
+      "verification": "6 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Two source obligations remain."
     }
   ],
   "linked_information": {

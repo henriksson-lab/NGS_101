@@ -81,3 +81,20 @@ sealed strand keeps that backbone through bead recovery and allocation
 into production and analytical fractions. The analytical aliquot is amplified
 and checked on a separate gel. Splint occupancy after cleanup
 and the selected PCR contacts remain open.
+
+## Conditional i7 overlap and lesion readout
+
+In the E7600 v6.0 reference, a 31-base internal interval of i7 exactly
+pairs with the O3P-derived end of the conditional i5 copy. The terminal
+i7 T lies beyond that interval, opposite an unassigned insert base.
+The diagram therefore shows the internal overlap and leaves productive
+3′ pairing, the historical primer stocks and index orders open. The
+vendor reference lists 10 μM stocks, while Step 53 of the study's
+supplement prints 10 mM. The historical working concentration remains open.
+[NEB E7600 v6.0, pp. 11–12](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf) · [PADD-seq Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/#supplementary-material)
+
+The open route follows the recovered CPD-bearing DNA through the retained
+copy and size-selected sequencing library. The readout shows the paired
+NovaSeq setting and the two-nucleotide offset used to interpret aligned
+reads. The ChIP and CPD workup and the analytical ligation aliquot appear
+in separate disclosures. [Published PADD-seq, Methods and Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)

@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -15,6 +15,10 @@ from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
 
 ARTICLE = "Esnault et al. 2023, doi:10.1038/s41588-023-01437-4, Methods: G4access library preparation"
 KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
+
+
+READ1_THROUGH = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
+READ2_THROUGH = 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'
 
 
 def protocol_graph():
@@ -228,14 +232,14 @@ def protocol_graph():
                            MaterialKind.CONDITION, inferred=True, source=KIT)
     graph.declare_reviewed_scope((ligation_mix.id, "ligation_mix_inventory", enhancer.id), KIT)
     insert_end, dA = product.state.strands["top"].segs
-    left_adapter = Segment("Unassigned left adapter interval", "NNNNNNNN",
-                           placeholder=True, inferred=True)
-    right_adapter = Segment("Unassigned right adapter interval", "NNNNNNNN",
-                            placeholder=True, inferred=True)
+    left_adapter = Segment("Complement of the observed R2 adapter interval",
+                           revcomp(READ2_THROUGH[1:]), inferred=True)
+    right_adapter = Segment("Observed R1 adapter interval after the junction A",
+                            READ1_THROUGH[1:], inferred=True)
     right_dT = geometry.scenes[0].strands["adapter"].segs[-1]
     left_dT = replace(right_dT, name="Inferred left adapter dT")
     left_dA = product.state.strands["bottom"].segs[-1]
-    left_adapter_complement, right_adapter_complement = complement_segments(
+    right_adapter_complement, left_adapter_complement = complement_segments(
         [left_adapter, right_adapter])
     ligated_state = Scene()
     ligated_state.strand("joined DNA", [left_adapter, left_dT, insert_end, dA, right_adapter],
@@ -253,8 +257,10 @@ def protocol_graph():
     ):
         for before, after in boundaries:
             ligated_state.junction(strand, before, after, "Conditional ligation seal")
-    ligated_state.note("joined DNA", "The study reports ligation, but the selected insert, adapter body "
-                                    "and actual occupied ends remain unassigned.")
+    ligated_state.note("joined DNA", "Both adapter read-through intervals recur in SRR16700957. "
+                                    "Their placement on the ligated precursor and the origin of "
+                                    "each boundary A are inferred from the end preparation. "
+                                    "Complete adapter orders and occupied ends remain open.")
     ligated = graph.product("ligated", "Adapter-ligated genomic DNA and possible unligated material",
                             MaterialKind.MOLECULAR, state=ligated_state, source=ARTICLE)
     graph.react("ligate", "INFERRED — compatible adapters seal both fragment ends",
@@ -357,7 +363,8 @@ def protocol_graph():
         "open", "Study adapter and PCR oligo choice",
         "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
         "index acquisition and the native sequencing contacts remain open. Supplementary Table S2 "
-        "covers synthesis experiments, with no established assignment to the selected Raji library fragments."))
+        "covers synthesis experiments. SRR16700957 supports both proximal sequenced intervals, "
+        "but does not assign remaining oligo bodies, distal termini, index or primer occupancy."))
     return graph
 
 
@@ -365,7 +372,7 @@ PAGE_FILE = 'g4access.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from seqprimers import unresolved_read_content_table
 
@@ -382,8 +389,11 @@ def render_page():
             plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
             declared_only=True, read_uses=plan.read_uses,
         ),
-        info('This Raji preview traces DNA selected from the MNase digest. The kit family '
-             'supports the inferred end preparation. Study adapter and primer orders remain open.'),
+        info('The first 4,096 spots of Raji DMSO run SRR16700957 contain recurring adapter '
+             'read-through on both mates. The junctions shown here use those intervals and '
+             'the reported dA-tailing step. Complete adapter and primer orders remain open.'),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — two read-through intervals on the recovered library duplex'),
         '<h2>From the selected short fragments to the recovered Raji library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'allocate_library'})),
         '<details><summary>Full retained digest and library preparation</summary>',

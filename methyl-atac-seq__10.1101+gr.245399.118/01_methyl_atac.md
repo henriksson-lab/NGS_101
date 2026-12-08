@@ -112,3 +112,21 @@ represented workup and catalyst role. Historical study revisions, precise
 primer placement and index cycles remain open.
 [Zymo D5030T guide](https://files.zymoresearch.com/protocols/_d5030t_d5030_d5031_ez_dna_methylation-lightning_kit.pdf) ·
 [Stratagene PfuTurbo Cx guide](https://www.agilent.com/cs/library/usermanuals/Public/600410-12_PfuTurboCxHotstart_Manual.pdf)
+
+## Protected gap fill and the cited loading precedent
+
+The defining Methods name Klenow fragment (3′→5′ exo−) but print M2012S.
+NEB's product specification v1, effective August 2015, gives M0212S for
+that named enzyme. The graph uses the enzyme name and labels M0212S as
+the likely intended catalogue number. The gap-fill DNA picks up synthetic
+5mC at copied C positions before conversion. The open view follows that
+material from the size-selected DNA to single-end NextSeq acquisition,
+with the earlier tagging and pre-conversion QC in separate disclosures.
+[Published methyl-ATAC Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/) · [NEB product specification, 2015 revision](https://www.neb.com/en/-/media/catalog/specifications/m/0/m0212s_l_v1.pdf)
+
+Adey and Shendure's Methods use a 16-base duplex interval in their
+Tn5mC-seq assembly, followed by oligo replacement. The 2019 study uses its
+own methylated A/B stocks and the full MErev contact printed in Table S3.
+The predecessor supplies context for the assembly, with native stock
+occupancies, exact occupied primer contacts and index acquisition open.
+[Adey and Shendure, Methods](https://krishna.gs.washington.edu/documents/adey_genome_research_2012.pdf) · [Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/)

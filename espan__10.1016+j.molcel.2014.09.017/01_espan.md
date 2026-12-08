@@ -86,3 +86,19 @@ publisher text API returned HTTP 400. The correction body has not
 been checked and could affect selected details.
 [Original PubMed erratum pointer](https://pubmed.ncbi.nlm.nih.gov/25449133/)
 [Crossref correction metadata](https://api.crossref.org/works/10.1016/j.molcel.2014.11.007)
+
+## The cited second-adapter junction
+
+The associated eSPAN Results and Figure 1A establish 3′ marking of the
+selected yeast strand, copying, then a second adapter attachment. The
+folded predecessor diagram now shows the CL73 5′-phosphorylated donor
+aligned to the CL53 strand with its terminal ddC. That blunt donor is
+documented in Meyer Supplementary Figure S2C and Table S2. Its occupancy,
+orders and end preparation on the 2014 eSPAN material remain open.
+[Meyer et al. Supporting Materials, pp. 75 and 101](https://reich.hms.harvard.edu/sites/reich.hms.harvard.edu/files/inline-files/Meyer_Science_Supp_DenisovaSeq.pdf) · [Associated eSPAN manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4362665/)
+
+The exact 2014 supplement and associated correction remained inaccessible
+through the tested publisher routes. The cited Viggiani BrdU-IP protocol
+returns a subscription page. The graph records it as a separate hold for the
+washing and recovery of the selected ssDNA.
+[Viggiani et al.](https://cshprotocols.cshlp.org/content/2010/2/pdb.prot5385.full) · [eSPAN correction](https://doi.org/10.1016/j.molcel.2014.11.007)
