@@ -63,6 +63,32 @@
         "locations": "Cover and §4.1.1A PCR enrichment, p. 8",
         "finding": "Separates the Master Mix from kit-dependent primer stocks and delegates oligo choice to a separately purchased kit. Later reference only."
       }
+    },
+    {
+      "id": "human_nextseq_deposit",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8670109&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "SRA sample title, instrument and per-read Statistics for SRR8670109",
+        "finding": "Untreated asynchronous wild-type human replicate 1 is paired on NextSeq 500. Both deposited mates average 41.49 bases with standard deviation 0.77. Actual acquisition cycles stay open."
+      }
+    },
+    {
+      "id": "human_miseq_deposit",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8670118&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "SRA sample title, instrument and per-read Statistics for SRR8670118",
+        "finding": "Untreated asynchronous wild-type human replicate 3 is paired on MiSeq. Both deposited mates average 74.49 bases and their standard deviations differ. Actual acquisition cycles stay open."
+      }
     }
   ],
   "linked_information": {

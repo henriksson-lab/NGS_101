@@ -1,10 +1,12 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, iupac_complement, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, iupac_complement,
+                      oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
 from pcr import PCRGeometry
@@ -29,21 +31,39 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library_output']
+    states = graph.materials
+    recovered = states['desalt']
+    route = Workflow(MolecularState(recovered.label, tuple(recovered.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('telp_tailed_output', 'Tail the enriched strand for TELP',
+         'The graph retains the local poly(C) tract supported by the cited anchor.'),
+        ('telp_output_product', 'Copy the enriched strand and install adapter functions',
+         'The source records one on-bead MightyAmp extension. Its order relative to ligation remains unresolved.'),
+        ('library_output', 'Amplify and submit the retained library',
+         'The copied strand carries the C-to-T signal and a 3′ tail footprint.'),
+    ):
+        material = states[key]
+        route.react(action, material.state.rows(), name=material.label, note=note)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="' + NOTES + '">Research notes</a></p>',
+        '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
         info('Private preview of wild-type-designated mESC replicate 1.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The enriched output is single-end. Read 1 supplies genomic C-to-T '
+        'calls after a terminal 3′ poly(C) tract is trimmed. The AI adduct remains '
+        'on the original DNA. A copied base produces the T call. The AI-treated '
+        'input provides the enrichment control and the pre-AI input is a separate baseline.</p>',
+        panel(states['library_output'].state.rows(),
+              caption='INFERRED — library interval carrying the 3′ read-through tail footprint'),
+        info('The enriched output archive SRR1812042 lists one deposited read file. '
+             'The associated Methods print 400 mM DBCO and the final Methods unit remains open.'),
+        '<h2>Prepare the enriched strand for sequencing</h2>',
+        workflow_panel(route),
+        '<details><summary>Read assignments, 3′ trimming and archive settings</summary>',
         sp.read_spec_table((sp.read_spec('Read 1', None,
                                         'Genomic sequence with 5fC-derived C-to-T calls', 'include'),),
                            plan.limitation),
-        info('The enriched output archive SRR1812042 lists one deposited read file. '
-             'Compare its genomic C-to-T calls with the separate pre-AI and AI-treated '
-             'input libraries. These are separate preparations.'),
-        info('The AI cyclized adduct remains on the original DNA. The T call comes from copying. '
-             'The associated Methods print 400 mM DBCO and the final Methods unit remains open.'),
-        '<h2>Prepare the enriched strand for sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library_output', stop_steps={'desalt_step'})),
+        '</details>',
         '<details><summary>Full genome-wide capture library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_output')), '</details>',
         '<details><summary>Separate pre-AI input library</summary>',
@@ -231,7 +251,12 @@ def protocol_graph():
         stock=g.input('telp_supplies_'+branch,'Remaining source TELP/MightyAmp adaptation supplies; stock packaging and internal order unassigned',K.MOLECULAR)
         mighty=g.product('mighty_'+branch,'ActualcopresentMightyAmp primer-extensioncatalyst',K.CATALYST);oligos=g.product('telp_oligos_'+branch,'ActualsourceTELP primer/adaptor functionalinventory; exactwholebodies/species unreviewed',K.OLIGO);other=g.product('telp_other_'+branch,'OtheractualsourceTELP supplies includingextensionnucleotidefunctions; identities/doses unassembled',K.MOLECULAR)
         g.react('telp_components_'+branch,'ActualTELPsupplycomponents, notnew independentdoses orpremixclaim',S.GENERIC,((stock,R.TEMPLATE),),(mighty,oligos,other),changes_molecule=False)
-        installed=g.product('telp_'+branch+'_product','Sourceadaptor-installed/copy-containingpreparation; occupiedstrands/ligatedjunctions/internalorderunassembled',K.MOLECULAR,state=current.state)
+        extended_state = deepcopy(current.state)
+        extended_state.strand(
+            'MightyAmp product', [role('DNA copy with regional adapter contribution')],
+            label='Source-reported extension product; register and topology unassigned',
+        )
+        installed=g.product('telp_'+branch+'_product','Sourceadaptor-installed/copy-containingpreparation; occupiedstrands/ligatedjunctions/internalorderunassembled',K.MOLECULAR,state=extended_state)
         g.react('telp_'+branch,'SourceTELPcontinuationwithoneMightyAmpon-beadextensionbeforePCR; internalgeometryunassembled',S.MAGIC,((current,R.TEMPLATE),(mighty,R.CATALYST),(oligos,R.STRUCTURAL),(other,R.STRUCTURAL)),(installed,),reason='The source specifies one on-bead MightyAmp extension before indexed PCR. The relative order of this extension and ligation, exact primer bodies and bead/recovery operations are not assigned.');current=installed
         f=g.input('forward_'+branch,'SourceNEBindexedPCRprimer,wholepolymer/memberunreviewed',K.OLIGO);r=g.input('reverse_'+branch,'SourceNEBpairedPCRprimer,wholepolymerunreviewed',K.OLIGO)
         mix=g.input('pcr_mix_'+branch,'ActualsourceNEBNext2xPCRMasterMix',K.MOLECULAR)
@@ -242,7 +267,7 @@ def protocol_graph():
             tail,
             Segment('Open distal tail and library region', 'N' * 8, placeholder=True),
         ], label='INFERRED — selected PCR duplex with the TELP tail interval')
-        region.note('top', 'The archive processing description trims terminal poly(C) from '
+        region.note('top', 'The published data processing trims 3′ poly(C) from '
                            'sequencing reads. The exact length of the tail, end junction, '
                            'and original molecules remaining in this preparation are open.')
         lib=g.product('amp_'+branch, 'Amplified regional library and possible original templates',
@@ -282,7 +307,7 @@ def protocol_graph():
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
             limitation=f'Wild-type-designated mESC replicate 1 links {sample} to {run}, '
                        'single-end on HiSeq 2500 with 151 mean deposited bases per spot. '
-                       'The archive processing description removes terminal poly(C) before alignment. '
+            'The published data processing trims 3′ poly(C) before alignment. '
                        'Instrument cycle allocation and occupied primer geometry remain open.'))
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',

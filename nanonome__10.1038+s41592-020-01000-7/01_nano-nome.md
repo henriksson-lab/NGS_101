@@ -138,3 +138,14 @@ The associated manuscript, Nanopore sequencing Methods, specifies a physical dos
 ### Replenishment of the methyl donor within the native route
 
 The associated manuscript, Nucleosome footprinting Methods, specifies an initial M.CviPI marking reaction and a fresh SAM contribution at its midpoint. The model routes the same nuclear mixture into continued labeling with the new donor before quenching. It leaves access, reaction extent and donor occupancy unresolved. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+### Retained modification context and historical leader
+
+The Results use HCG to report endogenous CpG methylation and GCH to
+report accessibility marking. GCG remains on the native genomic DNA
+through purification, shearing and adapter attachment. Its modification
+origin remains ambiguous and the analysis excludes it from both reports.
+A same-kit AMX 1D example supports a conditional local dA/dT contact.
+It leaves the native adapter order, occupied leader junction and the
+applicable revision of the genomic kit guide open.
+[Associated manuscript, Results and Nanopore sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)

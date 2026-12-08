@@ -8798,3 +8798,17 @@ mapping. RNA-derived and genomic counts answer different questions, while
 the mapping library's second mate supplies the genomic flank. The published
 65–100-base range supports an illustrated upper bound. Individual run
 lengths and the original source scope remain open in the review.
+
+### Checkpoint 15040 check the evidence needed to restore private previews
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-15040.tsv)
+records separately verified private previews and their remaining publication
+holds. Visible sequence and readable diagrams qualify a preview for source
+review. Restoration also needs the applicable original methods and a graph
+that accounts for the native library.
+
+Where archive metadata identify the sample, record deposited mate lengths
+alongside the reported study acquisition. Keep variable lengths as per-mate
+statistics. An instrument assignment for a negative control applies to that
+control. A period instrument guide explains documented reagent capacity while
+the study's selected kit revision and cycle mask can remain open.

@@ -9,9 +9,14 @@ from chemdraw import (
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, DetailView, SourceClaim, SourceDiscrepancy, SourceItem,
-                            SequencingPlan, Terminal, Disposition)
+                            DepositedReadLayout, SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
+
+LER1_DEPOSIT = DepositedReadLayout(
+    'SRR374361', (('Read 1', 50),),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR374361&rettype=full&retmode=xml',
+)
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -323,19 +328,20 @@ def protocol_graph():
     g.declare_reviewed_scope((solid.id, 'submit_solid', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
+        deposited_reads=(LER1_DEPOSIT,),
         limitation='The published Quality filtering section describes 35-base reads before '
                    'exclusion of tag positions 1 and 33. SRP008452 RunInfo identifies the Ler-1 '
                    'AlfI preparation as SRX098731 / SRR374361, single-end on SOLiD System 3.0, '
-                   'with one forward application read starting at spot position 1 and '
-                   '50 mean deposited bases per spot. Neither figure establishes the '
+                   'with one fixed 50-base deposited forward read starting at spot position 1. '
+                   'Neither figure establishes the '
                    'exact instrument cycle count for the selected run.'))
     g.annotate(SourceDiscrepancy(
         submitted.id, 'Published analysis length and deposited length differ',
         (SourceClaim('Wang et al. version of record, Quality filtering', '35-base reads.'),
-         SourceClaim('ENA SRR374361, linked Ler-1 AlfI SOLiD run',
-                     'One forward application read and 50 bases per spot on average.')),
-        'Keep the paper’s reported length and deposit average distinct.',
-        'The deposited spot is an archive field, and the Methods report a length used for the analysis.',
+         SourceClaim('SRA SRR374361, linked Ler-1 AlfI SOLiD run',
+                     'One forward application read of fixed length 50 bases.')),
+        'The read table keeps the paper’s analysis length and archive length distinct.',
+        'SRA read statistics describe the deposit. The paper describes reads entering filtering.',
         'Actual instrument cycles and trimming before the reported analysis remain open.'))
     g.annotate(SourceDiscrepancy(
         'prep_pcr', 'Two published SOLiD amplification descriptions',
@@ -383,14 +389,15 @@ def render_page():
 
     from chemdraw import panel
 
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['solid_submitted']
-    readout = unresolved_read_content_table(
-        plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-        declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
-    )
+    readout = read_spec_table((
+        read_spec('Read 1', None, 'Restriction tag aligned in SOLiD color space '
+                  'to reference AlfI sites for genotyping.',
+                  plan.read_uses['Read 1']),
+    ), plan.limitation)
     title = '2b-RAD'
     return "\n".join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
@@ -399,6 +406,9 @@ def render_page():
         info('Read 1 covers the restriction tag in the selected Arabidopsis Ler-1 AlfI library. '
              'The published filtering excludes tag positions 1 and 33.'),
         readout,
+        panel(graph.materials['solid_submitted'].state.rows(),
+              caption='INFERRED — selected gel-recovered library. Exact native SOLiD '
+                      'primer contacts remain unresolved.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the AlfI tag to the gel-selected library</h2>',
         info('The tag view uses the enzyme cleavage diagram for the two opposed dinucleotide '

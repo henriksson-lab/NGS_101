@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DetailView
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -30,23 +31,53 @@ def render_page():
     import html
     from page import table
     from protocol_views import sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     g = protocol_graph()
     endpoint = 'flow_cell_library'
     plan = g.sequencing[endpoint]
+    states = g.materials
+    recovered = states['shear_product']
+    retained = Workflow(MolecularState(recovered.label, tuple(recovered.state.scene().rows())),
+                        track_graph=False)
+    retained.react('Prepare the ends of the native fragment',
+                   states['end_prep_product'].state.scene().rows(),
+                   name='Representative DNA duplex with opposed 3′ dA ends')
+    retained.react('Attach the leader and its associated motor',
+                   states['ligated'].state.scene().rows(),
+                   name='Leader-associated DNA retained for sequencing',
+                   note='The exact receiving strand and the sealed adapter junction remain unassigned.')
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
+             '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
+             '<p>A single native DNA strand supplies the base sequence and '
+             'the current signal used to call 5mC. HCG marks report endogenous '
+             'CpG methylation and marks at GCH report accessible GpCs. '
+             'At GCG, either origin is possible. The study excludes those '
+             'cytosines from interpretation while they remain present on the DNA.</p>',
+             panel(states[endpoint].state.scene().rows(), cls='long',
+                   caption='Native duplex with a representative GCG context and an associated leader'),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From the selected genomic fragment to the nanopore library</h2>',
+             workflow_panel(retained, cls='long'),
+             '<details><summary>Modification interpretation and sequencing settings</summary>',
              table(('Signal in the nanopore strand', 'Interpretation'), (
                  ('CpG 5mC outside GCG', 'Endogenous CpG methylation.'),
                  ('GpC 5mC outside GCG', 'Introduced methylation marks accessible DNA.'),
                  ('GCG 5mC', 'Either origin is possible. Exclude these sites from origin assignment.'),
              )),
-             sequencing_limitation(plan),
-             info('Private incomplete model. ' + CAVEAT),
-             '<h2>DNA methylation and library preparation</h2>',
+             read_spec_table((read_spec('Read 1', 'variable',
+                                        'Native DNA sequence and strand-associated methylation signal', 'include'),)),
+             sequencing_limitation(plan), '</details>',
+             '<details><summary>Source-defined GpC labeling and GCG ambiguity</summary>',
              workflow_panel(workflow_from_protocol_graph(g, 'marked', stop_steps={'nuclei_pellet_step'})),
-             workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'shear'})),
+             '</details>',
+             '<details><summary>Conditional same-kit leader contact</summary>',
+             panel(amx_ligation_end(states['end_cleanup'].state).rows(), cls='long',
+                   caption='INFERRED — the ONT AMX 1D example supports a local dA/dT contact'),
+             info('The contact uses the end-prepared DNA and the manufacturer’s same-kit example. '
+                  'The actual study adapter order and occupied junction remain unresolved.'),
+             '</details>',
              '<details><summary>Full native DNA preparation</summary>',
              workflow_panel(workflow_from_protocol_graph(g, endpoint)),
              '</details></main>']
@@ -166,7 +197,7 @@ class NOMePopulation:
                       label='Opposite genomic strand; modification state unassigned')
             sc.note('genomic', 'GCG stays present on the physical library molecule. '
                                'Only provenance assignment is excluded in downstream analysis.')
-        elif self.stage in { 'end_prepared', 'library'}:
+        elif self.stage in {'purified', 'sheared', 'end_prepared', 'library'}:
             insert = Construct([
                 Segment('Unassigned genomic flank', 'XXXX', placeholder=True),
                 Segment('Representative overlapping GCG motif', 'GCG', inferred=True,
@@ -176,12 +207,14 @@ class NOMePopulation:
             if self.stage == 'end_prepared':
                 sc = dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
                                      label='Representative genomic duplex with opposed 3′ dA')
-            else:
+            elif self.stage == 'library':
                 sc = Scene.duplex(insert.segments, label='Internal genomic duplex window')
                 leader = role("Leader DNA region, sequence and view offset unassigned")
                 sc.strand("leader", (leader,), label="Separate view of the associated leader DNA")
                 sc.note("leader", "The selected library retains the genomic region. The leader and motor "
                                   "are associated, while the actual receiving strand and seals remain open.")
+            else:
+                sc = Scene.duplex(insert.segments, label='Representative retained genomic duplex')
         else:
             sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
         if self.stage == 'proteolyzed':

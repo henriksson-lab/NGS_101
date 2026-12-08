@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -361,12 +361,18 @@ def render_page():
         '<main class="wrap"><h1>CATS — selected RNA control</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        info('The custom-primed MiSeq Read 1 is trimmed and aligned to the cel-miR-39 control. '
-             f'Figure 3A supports at least {plan.read_lengths["Read 1"]} bases for Read 1 in the '
-             'R10 pool containing C39R. The Methods report 77 run cycles. Exact per-read lengths '
-             'and any Read 2 or index acquisition remain open.'),
+        sp.read_spec_table((
+            sp.read_spec('Read 1', None,
+                         'Custom-primed control sequence. Trim and align to the '
+                         'cel-miR-39 control.', plan.read_uses['Read 1']),
+        ), f'Figure 3A supports a minimum of {plan.read_lengths["Read 1"]} bases in the '
+           'R10 pool that includes C39R. The Methods report 77 run cycles. Exact per-read '
+           'lengths and any Read 2 or index acquisition remain open.'),
         sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — custom primer landing on the selected RNA-control amplicon'),
+        info('Illumina MiSeq System User Guide Rev. H lists up to 75 cycles for the '
+             '50-cycle v2 kit. The paper does not identify the kit revision. This '
+             'comparison leaves the reported 77-cycle run and its allocation unresolved.'),
         '<h2>From the first RNA-control cDNA to the sequenced amplicon</h2>',
         info('The representative amplicon uses the printed PCR primers and a conditional '
              'template-switch junction. Figure 2B uses 3% agarose '
@@ -374,11 +380,11 @@ def render_page():
              'library recovery. Supplementary Figure S5A shows the C39R band just below the '
              '200 bp marker on the preparative gel and the profile after recovery. '
              'The exact excision boundaries remain open.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'library', stop_steps={'first_synthesis'})),
-        '<details><summary>Full RNA-control preparation, including tailing and reverse transcription</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
+        protocol_graph_panels(graph, private_preview=True, first_view=(
+            ('ts_product', 'first_copy'),
+            ('pcr_product', 'rt_transfer_0'),
+            ('gel_extraction_kept', 'column_bioanalyzer_0'),
+        )),
         '<details><summary>Column purification comparison and its sizing assay</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'column_bioanalyzer_measured',
                                                     stop_steps={'column'})),

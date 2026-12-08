@@ -97,3 +97,13 @@ kit and does not specify their allocation. Exact Read 1 cycles and any
 Read 2 or index sequencing still require that run's metadata. No reads
 were sampled.
 [Published article, Figure 3A and Deep Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)
+
+## Historical 50-cycle MiSeq kit comparison
+
+Illumina MiSeq System User Guide 15027617 Rev. H (March 2013),
+printed pp. 10–11, identifies the 50-cycle v2 kit MS-102-2001 and
+lists 75 cycles of sequencing capacity for that reagent kit. The paper
+reports 77 cycles and leaves the kit revision unassigned. The capacity
+comparison cannot identify the original revision, the run mask, or
+the number of cycles spent on individual template and index reads.
+[Illumina MiSeq System User Guide, reagent kit sizes](https://genecenter.ru/resources/miseq_system.pdf#page=18)

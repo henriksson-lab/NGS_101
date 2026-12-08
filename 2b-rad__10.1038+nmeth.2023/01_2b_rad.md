@@ -33,7 +33,13 @@ Table10 separately lists sld-p1/p2 as the shorter adapter-body primers. This is 
 
 🟡 The optional two-sided-cut helper requires explicit complementary top/bottomDNA and **four caller-supplied cut coordinates** in each strand's5′→3′coordinate system. It returns left/tag/right fragments for both strands and retains the complete nucleotide inventory. The reference is inferred by default and rejects coordinate choices whose selected central strands have no shared duplex interval after mapping the bottom coordinates onto the top axis. It is a selected cleavage reference, not an AlfI recognition/offset/tag-length predictor. Finite test strings are illustrative inferred references, not a published genome sequence or evidence for cleavage yield. Native genomic bases, digestion fragments, PCR copies and reported genotype calls remain separate.
 
-The model covers the source-known SOLiD/AlfI operational route while complete cap/end/ligation/PCR and acquisition geometry is unresolved. It imports no BsaXI/Illumina/RTR or modern kit recipe. The recovered version of record describes two PCR stages separated by gel recovery and reports 35-base reads under SRP008452. The private graph follows the differently organized detailed AlfI supplement. RunInfo lists SRR374361 as the Ler-1 AlfI SOLiD library, single-end with a mean of 50 deposited bases per spot. The discrepancy with the 35-base Methods statement leaves the original instrument cycles open. Adapter cap topology and occupied contacts remain unresolved.
+The model covers the source-known SOLiD/AlfI route while complete cap, ligation, PCR and acquisition geometry is unresolved. The recovered version of record describes two PCR stages separated by gel recovery and reports 35-base reads in the filtering analysis under SRP008452. The private graph follows the differently organized detailed AlfI supplement. SRA SRR374361 identifies the selected Ler-1 AlfI SOLiD 3.0 library. It has one forward application read per spot, with a fixed deposited length of 50 bases. The difference from the paper’s reported 35-base filtering input leaves the original instrument cycles and prior processing open. Adapter cap topology and occupied contacts remain unresolved. No reads were sampled.
+[Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR374361&rettype=full&retmode=xml)
+
+The published reference-based analysis aligns the SOLiD read to
+reference AlfI sites in color space after filtering. The library diagram
+shows physical DNA bases. It leaves individual instrument color calls
+unassigned. [Published Online Methods](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf#page=4)
 [Version of record, Online Methods](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf#page=4)
 
 ## Scoped verification

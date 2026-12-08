@@ -133,9 +133,13 @@ member and occupied primer sites still limit the preparation.
 
 The primer panel derives from the regional library tracked into the actual pooled submission. The canonical Index 1 primer matches the conditional adapter arm immediately before the six sample-sheet index bases. The seventh cycle and the actual adapter variant and run primer stocks remain open. [Illumina v00, TruSeq v1/v2 and LT](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf).
 
-The article links the experiment to GSE106493. The GEO series lists a
-HiSeq 2000 platform, while published Methods Part III specifies a HiSeq
-2500 rapid run. The individual study run-to-sample mapping remains open.
-The preview uses the reported Methods acquisition. No reads were sampled.
+The article links the experiment to GSE106493. The GEO series lists HiSeq
+2000, and SRA experiment SRX3359948 identifies its two runs as HiSeq 2000
+for the named mitochondrial RIP negative control GSM2838990. Published
+Methods Part III specifies a HiSeq 2500 rapid run. The negative-control
+records do not establish which runs used the reported preparation for
+the positive samples. The preview uses the reported Methods acquisition.
+No reads were sampled.
 [Published Methods Part III](https://elifesciences.org/articles/29224) ·
-[GEO GSE106493](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE106493)
+[GEO GSE106493](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE106493) ·
+[SRA SRX3359948](https://www.ncbi.nlm.nih.gov/sra/SRX3359948%5Baccn%5D)

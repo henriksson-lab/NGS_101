@@ -47,18 +47,21 @@ def render_page():
                 note='The RPI contact is on a conditional first PCR copy. Actual adapter activation, '
                      'primer occupancy, index member and read cycles remain open.')
     return '\n'.join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
-             read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
-                             plan.limitation),
-             '<p>Read 1 starts at the end of the exonuclease-protected DNA fragment. '
-             'After trimming and alignment, the first mapped nucleotide gives a candidate '
-             'coordinate. In the native HEK293T analysis, candidates require support across '
-             'all three replicates.</p>',
+             '<p>Single-end Read 1 reports the strand of an exonuclease-protected DNA '
+             'fragment. After 3′ adapter trimming and alignment, the first mapped '
+             'nucleotide gives a candidate 6mA coordinate. The published assay '
+             'calibrated this interpretation with a single-site control. The HEK293T '
+             'analysis required support across all three replicates. The first '
+             'instrument cycle and exact sequencing-primer landing remain open.</p>',
              panel(states['library'].state.rows(), caption='INFERRED — candidate human library duplex'),
              info('Private incomplete model. ' + CAVEAT),
              '<h2>From the eluted protected DNA to the library</h2>',
              workflow_panel(route),
+             '<details><summary>Read assignment and matched HEK293T acquisition metadata</summary>',
+             read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                             plan.limitation), '</details>',
              '<details><summary>Full protection, digestion and library preparation</summary>',
              workflow_panel(workflow_from_protocol_graph(g, 'library')), '</details>',
              '<details><summary>Reference oligo orders</summary>', *oligos(), '</details>',

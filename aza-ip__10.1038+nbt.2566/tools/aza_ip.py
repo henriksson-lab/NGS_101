@@ -4,8 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import (Construct, MolecularState, Scene, Segment, complement_segments, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
+from chemdraw import (Construct, MolecularState, Scene, Segment, complement_segments, panel,
+                      protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P7, P7_RC, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
@@ -408,13 +408,16 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_aza_ip.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table(
-            (ReadContent('Read 1', str(plan.read_lengths['Read 1']), 'Enriched human RNA-derived cDNA',
-                         plan.read_uses['Read 1']),),
-            'Single-end HiSeq 2000. The study evaluates the C-to-G signal in transcript orientation.',
-        ),
-        sequencing_limitation(plan),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>A single 50-base read maps enriched RNA-derived cDNA to the '
+        'human reference and candidate splice junctions. The reported '
+        'C-to-G signature is interpreted in transcript orientation and '
+        'the RNA residue itself remains a separate chemical assignment. '
+        'Read 1 has archived support for the selected NSUN2 IP replicate. '
+        'Index acquisition and the native sequencing-primer position remain open.</p>',
+        panel(graph.materials['submitted_library'].state.rows(), cls='long',
+              caption='INFERRED — regional directional-library model. Historical '
+                      'adapter and PCR stocks remain unassigned.'),
         info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
@@ -422,10 +425,23 @@ def render_page():
              'modifications and a conditional SRA RT contact. The study stock and PCR primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library', stop_steps={'extract'})),
-        '<details><summary>Full preparation and material outcomes</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
+        '<h2>From the recovered RNA to the directional sequencing library</h2>',
+        '<p>The inferred library route follows adapter ligation, reverse '
+        'transcription and amplification. Cleanup recovers the submitted '
+        'library. Guide-specific material allocations remain conditional.</p>',
+        protocol_graph_panels(graph, private_preview=True, collapse_precursors=True,
+                              annotations=False, first_view=(
+            ('five_adapted_rna', 'recovered_rna'),
+            ('first_strand_cdna', 'rt_annealed'),
+            ('loaded_library', 'first_strand_cdna'),
+        )),
+        '<details><summary>Read table and NSUN2 acquisition evidence</summary>',
+        read_spec_table(
+            (ReadContent('Read 1', str(plan.read_lengths['Read 1']), 'Enriched human RNA-derived cDNA',
+                         plan.read_uses['Read 1']),),
+            'Single-end HiSeq 2000. The study evaluates the C-to-G signal in transcript orientation.',
+        ),
+        sequencing_limitation(plan),
         '</details>',
         '<details><summary>Historical guide reference for library validation</summary>',
         workflow_panel(workflow_from_protocol_graph(

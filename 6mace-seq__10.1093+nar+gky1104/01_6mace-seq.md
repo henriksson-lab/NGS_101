@@ -230,3 +230,14 @@ cycle settings unassigned. No reads were sampled in this review.
 [SRR7759388 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7759388&rettype=full&retmode=xml)
 [SRR7759389 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7759389&rettype=full&retmode=xml)
 [SRR7759390 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7759390&rettype=full&retmode=xml)
+
+## Mapped start and acquisition
+
+The published data-processing Methods trim the 3′ adapter from the
+single-end reads before alignment, then use each first mapped nucleotide
+as evidence for a candidate 6mA position. Figure 1B and the first Results
+section report close agreement with the known site in a defined control.
+The native HEK293T analysis requires support in all three replicates.
+The mapped coordinate leaves the instrument’s untrimmed first cycle,
+occupied primer sites and actual index settings unresolved.
+[Published article, Figure 1B and data-processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)

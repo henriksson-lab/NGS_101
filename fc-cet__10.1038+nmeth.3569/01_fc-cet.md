@@ -105,3 +105,15 @@ library. The exact instrument cycle mask, study adapter and occupied
 primer contacts remain open. No reads were sampled.
 [Official ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR1812042&result=read_run&fields=run_accession,library_layout,read_count,base_count,fastq_ftp&format=tsv)
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/)
+
+## Read orientation and modified TELP product
+
+The defining Data processing and analysis section specifies trimming
+poly(C) from the 3′ end of the read. The retention view carries this
+regional tail into the copied library. The source-reported on-bead
+MightyAmp extension now has a separately displayed product class.
+Its topology and occupied register remain unassigned, along with
+the order of extension and adapter joining. The AI-treated input
+provides the peak-calling control and the pre-AI input is a separate
+preparation.
+[Defining article, library preparation and data processing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/)

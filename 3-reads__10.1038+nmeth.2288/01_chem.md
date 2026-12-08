@@ -133,8 +133,9 @@ GEO GSM1039195 explicitly identifies forward sequencing of the mouse
 CU₅T₄₅ cell-line mix. The readout and open schematic follow this selected
 route. The alternate reverse route has its own disclosure. The sample
 protocol and associated Methods report a 72-base GAIIx acquisition.
-The linked ENA run SRR618488 is single-end on the same instrument and
-has 80 mean deposited bases per read. The underlying cycle schedule
+The linked run SRR618488 is single-end on the same instrument. SRA
+`Statistics/Read` reports a fixed 80-base deposited read per spot,
+with zero length standard deviation. The underlying cycle schedule
 and reason for the difference remain open. The record leaves actual
 primer assignments and reciprocal PCR contacts unverified.
 
@@ -143,4 +144,5 @@ Methods. The publisher PDF route returned the subscription page. The
 patent register route to a cited copy of the exact article returned
 HTTP 403. No reads were sampled.
 [Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1039195) ·
-[Matched ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR618488)
+[Matched ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR618488) ·
+[Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR618488&rettype=full&retmode=xml)

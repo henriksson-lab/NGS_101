@@ -6,14 +6,18 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (
     Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature,
-    workflow_from_protocol_graph, workflow_panel,
+    panel, workflow_from_protocol_graph, workflow_panel,
 )
 from page import head, info
 from protocol_model import role
 from protocol_graph import (
     AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
     StepKind as S, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem,
-    SequencingPlan, Terminal, Disposition,
+    DepositedReadLayout, SequencingPlan, Terminal, Disposition,
+)
+FORWARD_DEPOSIT = DepositedReadLayout(
+    'SRR618488', (('Read 1', 80),),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR618488&rettype=full&retmode=xml',
 )
 from protocol_views import render_annotations
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -104,13 +108,17 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec(
-            'Read 1', forward_plan.read_lengths['Read 1'],
+            'Read 1', f"{forward_plan.read_lengths['Read 1']} reported",
             'Forward route: transcript-derived sequence toward the RNA 3′ end',
             'include'),), 'Mouse CU₅T₄₅ cell line mix, Genome Analyzer IIx. '
                            'GEO sample GSM1039195 explicitly identifies forward sequencing.'),
         info(forward_plan.read_uses['Read 1'] + ' Exact loaded primer and index '
              'acquisition remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
+        panel(graph.materials['sequencing_input'].state.rows(),
+              caption='INFERRED — selected forward-route library view. The printed '
+                      'oligos support a conditional PCR founding copy, with reciprocal '
+                      'contacts and the full library duplex still unresolved.'),
         info('The RT primer labelled reverse in Supplementary Table 1 matches the '
              'forward 3′ adapter, including its terminal ddC base. The actual branch '
              'assignments and reciprocal PCR contacts remain open.'),
@@ -524,6 +532,7 @@ def graph_for_direction(direction='reverse'):
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
         read_uses={'Read 1': processing},
+        deposited_reads=(FORWARD_DEPOSIT,) if direction == 'forward' else (),
         limitation='Associated Methods report GAIIx single-end 72 bases. Published Table 1 '
                    'forward and reverse oligo inventories are retained, with complete RT/PCR landing '
                    'open. PASS classification applies to acquired reads.'))
@@ -532,11 +541,11 @@ def graph_for_direction(direction='reverse'):
             loaded.id, 'Reported acquisition and deposited read length differ',
             (SourceClaim('GEO GSM1039195 sample protocol and associated Methods',
                          'The source reports 1 × 72 on Genome Analyzer IIx.'),
-             SourceClaim('ENA SRR618488, matched CU₅T₄₅ forward sample',
-                         'Single-end Genome Analyzer IIx, with 80 mean deposited bases per read.')),
+             SourceClaim('SRA SRR618488, matched CU₅T₄₅ forward sample',
+                         'Single-end Genome Analyzer IIx, with a fixed deposited read length of 80 bases.')),
             'The read table uses the reported acquisition length.',
-            'The sample description identifies the original forward route; the archive reports '
-            'aggregate base and read counts.',
+            'The sample description identifies the original forward route. SRA read '
+            'statistics show one 80-base read per spot with zero length standard deviation.',
             'The cause of the length difference and actual cycle schedule remain open.'))
     g.declare_reviewed_scope((
         'total_rna', 'poly_a_reagent', 'poly_a', 'poly_a_recovery_condition',

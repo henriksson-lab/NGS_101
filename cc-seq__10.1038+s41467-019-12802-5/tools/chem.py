@@ -7,6 +7,12 @@ from chemdraw import Construct, Scene, Segment, Workflow, panel, revcomp, workfl
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
+
+HUMAN_READ_STATISTICS = (
+    ("SRR8670109", "NextSeq 500, replicate 1", "41.49 ± 0.77", "41.49 ± 0.77"),
+    ("SRR8670118", "MiSeq, replicate 3", "74.49 ± 0.89", "74.49 ± 0.94"),
+)
+
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -144,7 +150,7 @@ PAGE_FILE = 'cc-seq.html'
 
 
 def render_page():
-    from page import head, info
+    from page import head, info, table
     from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
@@ -164,9 +170,14 @@ def render_page():
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_cc-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
-                                      read_uses=plan.read_uses, declared_only=True),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both mates align to the human reference. The paired alignment locates '
+        'the formerly protein-linked 5′ end. The Methods report paired 42-base '
+        'NextSeq 500 or 75-base MiSeq acquisition. Sample-specific instrument '
+        'cycles and index reads remain unassigned.</p>',
+        '<p>The two matched untreated RPE-1 deposits have variable-length mates. '
+        'Mean deposited lengths are about 41.5 bases per mate on NextSeq 500 and '
+        '74.5 on MiSeq.</p>',
         info('In the untreated RPE-1 route, P7 marks the sheared end and P5 marks the '
              'formerly protein-linked end. The representative P7 seal uses the Table 5 adapter. '
              'The native P5 acceptor and the precise sequencing-primer sites remain open.'),
@@ -174,6 +185,13 @@ def render_page():
               caption='INFERRED — retained library region spanning the P7 junction'),
         '<h2>From the recovered DNA to the CC-seq library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Read assignments and archive statistics</summary>',
+        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
+                                      read_uses=plan.read_uses, declared_only=True),
+        table(("Run", "Matched sample", "Read 1 mean ± SD (bases)", "Read 2 mean ± SD (bases)"),
+              [(f'<a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a>',
+                sample, read1, read2) for run, sample, read1, read2 in HUMAN_READ_STATISTICS]),
+        '</details>',
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -357,11 +375,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('bioanalyzer', analyzer.id, 'measure_molarity'), qc_source)
     b.x = production
     return b.finish(
-        'The Methods report 75-base MiSeq or 42-base NextSeq 500 mates. Untreated '
-        'asynchronous wild-type RPE-1 replicates SRR8670109 and SRR8670118 are paired '
-        'deposits on NextSeq 500 and MiSeq respectively, with average spot lengths of '
-        '82 and 148 bases. These archive means do not establish mate cycles, index '
-        'acquisition or occupied sequencing-primer sites.')
+        'The Methods report 75-base MiSeq or 42-base NextSeq 500 mates. The matched '
+        'untreated RPE-1 archive runs SRR8670109 and SRR8670118 have variable '
+        'deposited mate lengths. The instrument cycle masks, index acquisition and '
+        'occupied sequencing-primer sites remain open.')
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

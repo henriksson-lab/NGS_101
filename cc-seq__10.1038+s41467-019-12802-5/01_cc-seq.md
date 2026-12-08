@@ -74,7 +74,21 @@ The selected budding-yeast Top2 archive SRP186446 contains twelve paired runs. S
 
 ## Paired-end readout of the selected human branch
 
-The published Deep sequencing Methods describe paired MiSeq or NextSeq 500 acquisition and terminalMapper calls of the protein-linked 5′ terminus. In human Top2 study SRP187576, untreated asynchronous wild-type RPE-1 replicates SRR8670109 and SRR8670118 are paired on NextSeq 500 and MiSeq respectively, with average spot lengths of 82 and 148 bases. The matched replicates establish the two instrument assignments without identifying cycle or index masks for the representative library. The source reports a physical 200–600 bp BluePippin library selection before Bioanalyzer molarity assessment. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [Human archive](https://www.ncbi.nlm.nih.gov/sra?term=SRP187576)
+The published Deep sequencing Methods describe paired 75-base MiSeq or
+42-base NextSeq 500 acquisition and terminalMapper calls of the
+protein-linked 5′ terminus. The source reports a physical 200–600 bp
+BluePippin library selection before Bioanalyzer molarity assessment.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
+
+The human Top2 archive SRP187576 contains paired deposits of untreated
+asynchronous wild-type RPE-1 replicates SRR8670109 on NextSeq 500 and
+SRR8670118 on MiSeq. The original XML reports mean and standard deviation
+of 41.49 ± 0.77 bases for both NextSeq mates and 74.49 ± 0.89 and
+74.49 ± 0.94 bases for the MiSeq mates, respectively. These are deposited
+length statistics. The actual cycle masks, index acquisition and occupied
+sequencing-primer sites remain open.
+[NextSeq replicate XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8670109&rettype=full&retmode=xml) ·
+[MiSeq replicate XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8670118&rettype=full&retmode=xml)
 
 ## Silica enrichment and library source coverage
 

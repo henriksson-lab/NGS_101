@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (
-    Construct, Scene, Segment, Workflow, complement_segments, panel,
+    Construct, Scene, Segment, complement_segments, panel, protocol_graph_panels,
     workflow_from_protocol_graph, workflow_panel,
 )
 from page import head, info
@@ -347,29 +347,33 @@ def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['library']
     universal = conditional_universal_contact(graph)
-    retained = workflow_from_protocol_graph(graph, 'library', stop_steps={'capture_wash'})
-    workflow = Workflow(retained.initial, track_graph=False)
-    for material, title in (
-        ('repair_product', 'INFERRED — the captured fragment ends become blunt'),
-        ('second_a_product', 'INFERRED — both ends gain a 3′ dA'),
-        ('adapter_ligated', 'INFERRED — a Y-adapter attaches at the shown end'),
-        ('pcr_product', 'INFERRED — the index primer contributes bases to the copied strand'),
-        ('ampure_elute_kept', 'The selected AMPure fraction supplies the library'),
-    ):
-        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head('BL-Hi-C'), '<main class="wrap"><h1>BL-Hi-C</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         info('Private preview of the HaeIII and two-step S2 bridge route in K562.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
-             for role in plan.acquired_roles), plan.limitation),
-        info(plan.read_uses['Read 1']),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 report the genomic ends of a captured contact. '
+        'The analysis trims bridge-linker sequence, aligns the mates and forms '
+        'deduplicated paired-end tags for the contact map. The published HiSeq X Ten '
+        'recipe gives 150 bases per mate. BL01 is archived as HiSeq 2500 and its '
+        'acquired cycle counts remain open.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — local sequence in a retained library molecule. '
+                      'The combined two-end structure remains open.'),
         info('The printed Index Primer 1.0 window includes two bases that pair with Y-F. '
              'The instrument’s index register and cycle count for BL01 remain open.'),
         '<h2>From captured contact DNA to the sequencing library</h2>',
-        workflow_panel(workflow),
+        '<p>The biotin-captured DNA is end-repaired and dA-tailed for the '
+        'Y-adapter. The shown primer contact anchors a representative copy. '
+        'The two AMPure stages first retain the supernatant, then recover '
+        'the final bead-bound DNA.</p>',
+        protocol_graph_panels(graph, private_preview=True, collapse_precursors=True, first_view=(
+            ('repair_product', 'capture_wash_kept'),
+            ('second_a_product', 'repair_wash_kept'),
+            ('adapter_ligated', 'a_wash_kept'),
+            ('pcr_product', 'pcr_allocate_used'),
+            ('ampure_elute_kept', 'remove_dynabeads_kept'),
+        )),
         info('The published fixation and quench amounts conflict. A 10 ml starting volume '
              'would fit the printed target concentrations and the BL01 cell count and density. '
              'The native fixation formulation and complete library joins remain unconfirmed.'),
@@ -379,8 +383,11 @@ def render_page():
         '<details><summary>Conditional Universal Primer 1.0 binding</summary>',
         panel(universal.rows(), caption='INFERRED — ' + universal.statement),
         '</details>',
-        '<details><summary>Full preparation and separate library quality check</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Read table and acquisition evidence</summary>',
+        sp.read_spec_table(
+            (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
+             for role in plan.acquired_roles), plan.limitation),
+        '</details>',
         '</main>',
     ))
 

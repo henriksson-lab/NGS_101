@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
-from chemdraw import MolecularState, Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
@@ -275,7 +275,12 @@ def protocol_graph():
     beads = g.input('ribo_beads', '32.5 µL Ribo-Zero magnetic beads prepared from the reported 90 µL slurry', K.SELECTION)
     capture_conditions = g.input('ribo_capture_conditions', 'Study bead-binding programme: room temperature and 50 °C',
                                  K.CONDITION)
-    sup = g.product('ribodepleted', 'Recovered RNA-containing supernatant', K.MOLECULAR)
+    recovered_rna = Scene()
+    recovered_rna.strand('RNA', [Segment('retained RNA population', 'XXXXXXXX',
+                                         placeholder=True)],
+                         label='RNA remaining in the supernatant; residual rRNA unassigned')
+    sup = g.product('ribodepleted', 'Recovered RNA-containing supernatant', K.MOLECULAR,
+                    state=recovered_rna)
     pellet = g.product('ribo_pellet', 'Bead-associated probes, captured RNA and carryover',
                        K.MOLECULAR)
     g.react('ribo_partition', 'Capture probe hybrids and recover the supernatant',
@@ -288,14 +293,17 @@ def protocol_graph():
     water = g.input('ribo_dilution_water', 'Water for dilution of the recovered supernatant',
                     K.CONDITION, source=cleanup_source)
     diluted = g.product('ribo_diluted', 'rRNA-depleted RNA supernatant diluted to 50 µL',
-                        K.MOLECULAR, source=cleanup_source)
+                        K.MOLECULAR, state=sup.state, source=cleanup_source)
     g.react('ribo_dilution', 'Dilute the recovered supernatant to 50 µL',
             S.GENERIC, ((sup, R.TEMPLATE), (water, R.CONDITION)), (diluted,),
             changes_molecule=False, source=cleanup_source)
     g.declare_reviewed_scope(('ribo_dilution_water', 'ribo_dilution'), cleanup_source)
-    current=clean(g,'ribo_cleanup',diluted,'Clean the diluted supernatant with 50 µL RNAClean XP beads',retained='RNA associated with RNAClean XP beads before EPF elution')
+    current=clean(g,'ribo_cleanup',diluted,'Clean the diluted supernatant with 50 µL RNAClean XP beads',retained='RNA associated with RNAClean XP beads before EPF elution', state=diluted.state)
     epf=g.input('epf_mix','Actual19.5ulTruSeqv2 ElutePrimeFragmentmix; innerformulationunassembled',K.CONDITION)
-    eluted=g.product('epf_rna','SourceEPF-elutedRNA preparation',K.MOLECULAR);residual=g.product('epf_bead_residual','Residualbeadassociatedmaterial; exactcomposition/fateunassigned',K.MOLECULAR)
+    eluted = g.product('epf_rna', 'RNA recovered in the EPF eluate',
+                       K.MOLECULAR, state=current.state)
+    residual = g.product('epf_bead_residual', 'Residualbeadassociatedmaterial; exactcomposition/fateunassigned',
+                         K.MOLECULAR)
     g.react('epf_elution','Elute captured RNA into the source EPF mix',S.EXTRACTION,((current,R.TEMPLATE),(epf,R.CONDITION)),(eluted,residual),changes_molecule=False,reason='Actualsourceelutionmix/volume, notanaddedfreshknownRTprimerrecipe.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualcleanupmaterial'));current=eluted
     guide = 'Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev F, pp. 20–26 and 59–66'
     priming_mix = g.product('epf_primer_component','Random priming component of the RNA eluate',
@@ -400,20 +408,27 @@ def render_page():
         '<p><a href="01_apex_rip.html">Research notes</a></p>',
         info('Private preview of the host-cell RNA library. The TruSeq RNA v2 guide '
              'supports the inferred library chemistry shown here.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'One end of an RNA-derived cDNA fragment', 'include'),
-             sp.read_spec('Read 2', plan.read_lengths['Read 2'],
-                          'Opposite end of the same fragment', 'include'),
-             sp.read_spec('Index 1 (i7)', None, 'Sample index', 'demultiplex')),
-            plan.limitation),
-        info('GEO series GSE106493 lists HiSeq 2000. Individual archive runs remain '
-             'unmatched to the HiSeq 2500 preparation described in the Methods.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The published acquisition uses 50 bases from each end of an '
+        'RNA-derived cDNA fragment. Aligned genomic reads support transcript '
+        'abundance and enrichment comparisons. The index identifies the '
+        'sample. The kit reference shows six sample-index bases, while acquired '
+        'index cycles remain open.</p>',
+        panel(graph.materials['loaded_pool'].state.rows(), cls='long',
+              caption='INFERRED — regional cDNA duplex in the indexed pool.'),
+        info('The published Methods specify HiSeq 2500 rapid mode. GEO series '
+             'GSE106493 and the archived negative-control experiment SRX3359948 '
+             'list HiSeq 2000. The archive fields do not establish which '
+             'positive preparations used the published run.'),
         info('Rev F Table 10 gives a parenthesized C for AR013’s seventh cycle. '
              'Adapter Sequences v00 prints A after the six index bases for index 13. '
              'The reference leaves this boundary open.'),
         '<h2>Adapt and enrich the recovered cDNA</h2>',
+        '<p>After rRNA probe capture, the RNA-containing supernatant supplies '
+        'the RNA cleanup and cDNA route. The sequencing pool combines aliquots '
+        'of the indexed libraries after quality assessment.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ribodepleted',
+                                                    stop_steps={'ribo_mix'})),
         workflow_panel(workflow_from_protocol_graph(graph, 'adapted_cdna',
                                                     stop_steps={'purify_repaired'})),
         workflow_panel(workflow_from_protocol_graph(graph, 'amplified_cdna',
@@ -421,6 +436,13 @@ def render_page():
         '<details><summary>Full host-cell RNA preparation and separate quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')), '</details>',
         '<details><summary>Conditional TruSeq sequencing-primer footprints</summary>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'One end of an RNA-derived cDNA fragment', 'include'),
+             sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                          'Opposite end of the same fragment', 'include'),
+             sp.read_spec('Index 1 (i7)', None, 'Sample index', 'demultiplex')),
+            plan.limitation),
         sp.diagram(reference, primers,
                    caption='INFERRED — standard TruSeq contacts on the submitted regional reference. '
                            'Index 1 enters the six-base sample index. The seventh cycle, actual '
