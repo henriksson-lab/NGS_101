@@ -7422,3 +7422,17 @@ for the twenty audited pages. This brings recorded first-reading coverage
 to 460 of the 508 public entries, with 48 left in this baseline. Keep the
 first-reading queue distinct from source repair and recheck changed pages
 after site assembly.
+
+### Checkpoint 13540 pair first-view review with native archive verification
+
+When an archive reports paired spots, keep the aggregate spot length
+separate from individual mate lengths and programmed cycles. Confirm
+the exact sample and accession before taking readout evidence from the
+archive. Check the original methods for which library was run on each
+instrument, as in RAP-DNA and its separate RNA analysis.
+
+Use the [public ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13540.tsv)
+for eight first-reading updates. This brings recorded coverage to 468 of
+508 public entries. Keep the [private source ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13540.tsv)
+under its own publication gates. Fixed bases in a comparator or independent
+probe preparation do not establish sequence on the retained library route.

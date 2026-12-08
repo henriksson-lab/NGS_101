@@ -44,6 +44,8 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The endpoint is an illustrative circular DNA reference made from prepared neutral units. '
+        'The graph leaves cellular assembly and recovery unresolved.</p>',
         '<p class="research-notes"><a href="01_dna_assembler.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1093/nar/gkn991">Shao et al.2009</a>. INFERRED — prepared neutral units, homology strings and intended reference order. This begins after source OE-PCR/purification and recipient linearization; it does not substitute a functional pathway or model chromosome integration.'),
         WorkflowSection('Prepared overlapping units → yeast boundary → intended circular reference'),'</div>'))

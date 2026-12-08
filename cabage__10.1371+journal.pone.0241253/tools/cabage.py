@@ -4,12 +4,14 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import repair_and_dA_tail, dA_tailed_scene
 from protocol_graph import InputRole as R, MaterialKind as K, StepKind as S, ProtocolGraph, SequencingPlan, Terminal, Disposition
 from page import head, info
+import seqprimers as sp
 
 PAGE_FILE = 'cabage.html'
 SOURCE = 'https://doi.org/10.1371/journal.pone.0241253; published Methods and Results overview'
@@ -174,22 +176,41 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry
-    g=protocol_graph()
-    return assemble_page(g,(head('CaBagE — Cas9-protected native DNA'),'<div class="wrap" data-protocol-complete="true"><h1>CaBagE</h1>',
-        '<p class="research-notes"><a href="01_cabage.html">Research notes</a></p>',info('<a href="https://doi.org/10.1371/journal.pone.0241253">Published CaBagE article and S1 guide table</a>'),
-        '<h2>Protect the target while digesting its background</h2>',
-        '<p>CaBagE places Cas9 at both flanks of a native genomic region. Exonucleases digest exposed background DNA while target-associated Cas9 provides qualitative protection. Heating releases the target; dA-tailing, native adapter ligation and bead cleanup prepare it for nanopore sequencing without PCR.</p>',
-        info('INFERRED — target drawing width is schematic, not a45-base target or a mapped cut footprint. The source demonstrates qualitative protection, not perfect survival, purity, specificity or yield. Exact genomic sequence, guide scaffold/modifications, LSK109 whole adapter and occupied junction remain unassembled.'),
-        WorkflowSection('Preparation, molecule by molecule',
-                        paths=(('rnp', ()), ('loaded_library', ()))),
-        '<h2>Known guide spacers, incomplete guide constructs</h2>',
-        OligoSection('C9 reference spacers as printed in S1 Table',tuple(OligoEntry(k,(Segment(k,v),)) for k,v in GUIDES.items()),note_html='These twenty-base source spacer strings are not full orderable crRNA/tracrRNA or proof of exact genomic pairing. No whole guide scaffold or terminal modification is borrowed.'),
-        '<p>S1Table lists C9 forward at GRCh38 chr9:27572027 (+) and reverse at chr9:27576071 (−). These are source target-position annotations, not computed Cas9 cut coordinates or a measured product length. PAM-in places the PAMs toward the retained region.</p>',
-        '<h2>Source stocks and readout</h2>',
-        '<p>RNPs are preassembled before genomic cleavage. Background digestion products and heat-released protein material remain until cleanup. The source uses Short Fragment Buffer washes: no uninspected S1Figure comparison is used to claim superiority. Native elution yields16.6uL, of which15.8uL is retained; the derived0.8uL remainder stays explicit. Loading supplies and flow-cell priming follow the source Methods.</p>',
-        '<p>R9.4.1 MinION sequencing runs48hours. This view does not assign a fixed read length, read-primer site or sequence-exact motor/adapter architecture. Cas9 cleavage and exonuclease protection are local source declarations; no nCATS dephosphorylation step or complete historical kit recipe is inherited.</p>',
-        '</div>'))
+    from protocol_views import assemble_page, OligoSection, OligoEntry, PlanLimitationSection
+
+    graph = protocol_graph()
+    plan = graph.sequencing["loaded_library"]
+    readout = tuple(sp.read_spec(role, None, "Native target DNA and any residual background fragments",
+                                plan.read_uses[role]) for role in plan.acquired_roles)
+    return assemble_page(graph, (
+        head("CaBagE — Cas9-protected native DNA"),
+        '<div class="wrap" data-protocol-complete="true"><h1>CaBagE</h1>',
+        '<p class="research-notes"><a href="01_cabage.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1371/journal.pone.0241253">Published CaBagE article</a>'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(readout, "Enriched native DNA sequenced without PCR."),
+        PlanLimitationSection("loaded_library"),
+        '<h2>From the released target to recovered library DNA</h2>',
+        info("INFERRED — the displayed target width is illustrative. The source supports qualitative "
+             "target protection. Exact genomic bases, the whole LSK109 adapter and its occupied "
+             "junction remain unresolved."),
+        protocol_graph_panels(graph, first_view=(("library", "released_target"),)),
+        '<h2>Source guide components supplying target protection</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "rnp"),
+                       caption="Source guide spacer components of the production reagent"),
+        '<details><summary>Guide annotations and source context</summary>',
+        OligoSection(
+            "C9 reference spacers as printed in S1 Table",
+            tuple(OligoEntry(name, (Segment(name, sequence),)) for name, sequence in GUIDES.items()),
+            note_html="The source identifies the spacer components. The whole guide constructs "
+                      "and genomic pairing remain unresolved.",
+        ),
+        '<p>S1 Table reports C9 forward at GRCh38 chr9:27572027 (+) and reverse at '
+        'chr9:27576071 (−). The table gives target positions. Exact cleavage coordinates '
+        'remain unassigned.</p>',
+        '</details>',
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check

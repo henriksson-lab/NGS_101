@@ -5,12 +5,14 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 import nextera as nx
-from chemdraw import Construct, Scene, Segment, feature, protocol_graph_panels
+import seqprimers as sp
+from chemdraw import (Construct, Scene, Segment, feature, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer
-from page import head, info, table
+from page import head, info
 from protocol_model import role
-from protocol_views import WorkflowSection, PlanLimitationSection, OligoSection, OligoEntry, assemble_page
+from protocol_views import PlanLimitationSection, OligoSection, OligoEntry, assemble_page
 PAGE_FILE='sic.html'
 SOURCE='Associated accepted manuscript PMC5531050, Results workflow/synthetic-community validation and Online Methods; publisher corrected SI identity and Figure 1 device layout. No whole-VOR equivalence or complete linked-source review is asserted.'
 BARCODE_PREFIX='GCAGCTGGCGTAATAGCGAGTACAATCTGCTCTGATGCCGCATAG'
@@ -254,19 +256,44 @@ ADDITIONAL_INVENTORY=('tagmentation_stock','tagmentation_components','tagmentati
 
 
 def render_page():
-    g=protocol_graph()
-    return assemble_page(g,(head('SiC-seq'),'<div class="wrap" data-protocol-complete="true"><h1>SiC-seq</h1>',
-      '<p class="research-notes"><a href="01_sic_seq.html">Research notes</a></p>',
-      info('<a href="https://doi.org/10.1038/nbt.3880">Lan et al. (2017)</a>. '+SOURCE),
-      '<h2>Keep genomes together while adding a cell barcode</h2>',
-      '<p>The source cools the cell–agarose droplets to form gels. Oil removal, repeated emulsion breaking and a solvent workup precede the aqueous washes and lysis. High-molecular-weight DNA is retained in the gel. After lysis the washed gels are re-encapsulated in Nextera reagent droplets. A separate incubation fragments and tags the genome; retention of the associated material is a qualitative source declaration, not a simulated diffusion or recovery result.</p>',
-      '<p>A separate droplet factory amplifies random cell-barcode templates. The source merges gel droplets, barcode droplets and PCR solution before splicing the barcode onto genomic fragments. Coalesced droplets are removed; the remaining emulsion is broken, its aqueous DNA recovered, size-selected and sequenced.</p>',
-      info('Source-qualified synthetic-community preparation, not a quantitative single-cell capture model. Droplet occupancy, clonality, cross-contamination, yields and complete occupied library geometry remain unassigned. Aggregate component views expose the same stocks and droplets; they do not introduce fresh doses or separated physical fractions. Native and tagmented gel retention are distinct qualitative states. Barcode microscopy sampling and stain exposure of continuing droplets are unassigned. No arbitrary genomic length is assigned.'),
-      OligoSection('Known source oligos',tuple(OligoEntry(name,tuple(parts))for name,parts in [('Barcode template',barcode_template()),('FL127',[Segment('FL127',FL127)]),('FL128',[Segment('FL128',FL128)]),('FL129',[Segment('FL129',FL129)]),('Custom barcode-index primer',[Segment('custom index primer',CUSTOM_INDEX)])]),'The 15-base random window identifies a cell-barcode group. It is not a UMI or sequencer sample index; its molecular width does not set the index-cycle schedule.'),
-      '<h2>Readout and source limits</h2>',
-      '<p>The associated manuscript reports single-end 150-base MiSeq reads for the artificial microbial community. The custom barcode-index primer is known; exact final primer coordinates and index cycles remain unassembled. Read grouping and quality filtering occur computationally after sequencing.</p>',
-      '<p>The corrected publisher supplement records a 21 June 2017 correction to the taxonomy display in Figure 11a. That display is outside this molecular model; no taxonomy result or whole-version equivalence is inferred from it.</p>',
-      '<details open><summary>Full preparation workflow and unresolved chemistry</summary>',WorkflowSection('Cell microgels → genome retention → tagmentation → droplet barcoding → library'),'</details>',PlanLimitationSection('loading'),'</div>'))
+    graph = protocol_graph()
+    plan = graph.sequencing["loading"]
+    readout = (
+        sp.read_spec("Read 1", plan.read_lengths["Read 1"], "Genomic fragment", "include"),
+        sp.ReadContent("Custom barcode index", "unassigned",
+                       "15-base random cell barcode", "Use to group genomic reads by cell barcode"),
+    )
+    oligos = (
+        OligoEntry("Barcode template", tuple(barcode_template())),
+        *(OligoEntry(name, (Segment(name, sequence),))
+          for name, sequence in (("FL127", FL127), ("FL128", FL128), ("FL129", FL129),
+                                 ("Custom barcode-index primer", CUSTOM_INDEX))),
+    )
+    return assemble_page(graph, (
+        head("SiC-seq"), '<div class="wrap" data-protocol-complete="true"><h1>SiC-seq</h1>',
+        '<p class="research-notes"><a href="01_sic_seq.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1038/nbt.3880">Lan et al. (2017)</a>. '
+             'The synthetic-community library groups short genomic reads by cell barcode.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(readout, "Synthetic-community MiSeq run as described in the associated manuscript."),
+        PlanLimitationSection("loading"),
+        '<h2>From merged droplet material to the selected library</h2>',
+        info("The production trace starts with tagged genomic material and the cell-barcode "
+             "contribution already present in merged droplets. Exact final primer coordinates, "
+             "occupied library geometry and droplet occupancy remain unassigned."),
+        protocol_graph_panels(graph, first_view=(("size_selection_kept", "merged_genome"),)),
+        '<h2>Barcode template supplying the cell identifier</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "clonal_barcodes", stop_steps=frozenset({"factory_components"})),
+            caption="Published barcode template on the production route"),
+        '<details><summary>Oligo orders and source context</summary>',
+        OligoSection("Known source oligos", oligos),
+        info(SOURCE),
+        '<p>The publisher supplement records a 21 June 2017 correction to the taxonomy '
+        'display in Figure 11a. That result is outside the molecular model.</p>',
+        '</details>',
+        '</div>',
+    ))
 
 def selftest():
     import re

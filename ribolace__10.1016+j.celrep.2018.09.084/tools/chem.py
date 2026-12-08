@@ -14,6 +14,8 @@ from page import head, info
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceItem, StepKind, Terminal)
 from protocol_model import closed_circle, molecule, role
+from protocol_views import sequencing_limitation
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = "ribolace.html"
 SOURCE = "Clamer et al. (2018), doi:10.1016/j.celrep.2018.09.084, STAR Methods: Purification of active polysomes and ribosomes with RiboLace"
@@ -170,6 +172,8 @@ def prepare_library(graph, footprints):
         "library_forward_primer", "library_indexed_primer", "library_amplification",
     ), SOURCE + "; footprint PCR roles established, exact Table S2 orders open")
     graph.declare_reviewed_scope((
+        'select_footprints', 'select_footprints_condition', 'end_prepare', phosphatase.id,
+        adapter.id, ligase.id, 'attach_linker',
         rt_primer.id, rt_enzyme.id, "copy_footprints", template_removal.id,
         "remove_rna_template", "recover_cdna_condition", "recover_cdna",
         circle_enzyme.id, "circle_footprints", polymerase.id,
@@ -296,11 +300,13 @@ def protocol_graph():
         SOURCE + " Footprint STAR Methods describe native PAGE band recovery and Bioanalyzer "
         "characterization. The extraction conditions and sequencing configuration remain open.")
     graph.sequence(submitted, SequencingPlan(
-        acquisition="unspecified", limitation="The author-deposited HEK-293 RiboLace "
-        "sample GSM3068264 records HiSeq 2500 after footprint ligation, reverse transcription, "
-        "circularization and Illumina indexed PCR. The adjacent published HiSeq 2000 description "
-        "covers whole-transcriptome libraries. Footprint read length, index acquisition and "
-        "native occupied primer sites remain open.",
+        acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Trim adapters and the first nucleotide, discard reads shorter "
+                   "than 20 bases, and filter rRNA and tRNA alignments before transcript mapping."},
+        limitation="ENA SRR6900519 and its matched HEK-293 sample GSM3068264 record "
+        "single-end HiSeq 2500 and a mean deposited length of 50 bases. This deposit does "
+        "not establish the programmed cycle count, index acquisition or occupied primer sites. "
+        "The adjacent published HiSeq 2000 account describes whole-transcriptome libraries.",
     ))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",
@@ -320,6 +326,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["footprint_sequencing_input"]
     return "\n".join([
         head("RiboLace"), '<main class="wrap"><h1>RiboLace</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -327,12 +334,18 @@ def render_page():
         info("Private preview of the mammalian footprint recovery path. Inferred library "
              "stages reflect the shared Ingolia and ARTseq procedure. They do not assign "
              "the study linker, exact reaction stocks, or any separate wet depletion."),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec("Read 1", None, "RNA fragment protected by a ribosome",
+                                   "include"),), "Selected HEK-293 HiSeq 2500 footprint run."),
+        info(plan.read_uses["Read 1"]),
+        sequencing_limitation(plan),
         workflow_panel(workflow_from_protocol_graph(graph, "footprint_sequencing_input")),
-        "<h2>Conditional linker reference</h2>",
+        "<details><summary>Conditional linker reference</summary>",
         panel(ingolia_linker_reference().rows(), caption="INFERRED — product using the cited "
               "Ingolia Linker 1 option. Ligation consumes the 5′ activation group and retains "
               "the distal ddC. The local RiboLace linker has not been assigned."),
         '<p><a href="https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf#page=6">Cited Ingolia protocol, Reagents</a></p>',
+        '</details>',
         info("The defining study reports selection of the amplified library at 175 nt. "
              "The exact local adaptations to the delegated protocol and the study primer table remain open."),
         "</main>",

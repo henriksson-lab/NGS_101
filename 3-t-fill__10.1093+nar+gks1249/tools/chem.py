@@ -9,7 +9,7 @@ from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialK
                             StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
 from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = "3-t-fill.html"
@@ -382,7 +382,7 @@ def protocol_graph():
                                  'Single cBot priming and dT-fill incubation at 60 °C for 5 min',
                                  K.CONDITION, source=fill_source)
     fill_reagents = (
-        (dttp, R.STRUCTURAL), (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
+        (dttp, R.NUCLEOTIDES), (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
         (fill_buffer, R.CONDITION), (fill_water, R.CONDITION), (priming_conditions, R.CONDITION),
     )
     retained_fill = tuple(
@@ -456,6 +456,7 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     title = '3′T-fill'
     return '\n'.join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
@@ -464,9 +465,19 @@ def render_page():
              'The fill drawing uses the compatible legacy Genomic DNA primer from Illumina’s '
              'sequence guide. The study names V2, and its exact reagent identity, native '
              'template occupancy and cycle coordinates remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(READS, 'HiSeq 2000. Unlabeled T-fill extends the primer through '
+                        'the poly(A) tract before Read 1. Read 2 identifies the inline '
+                        'sample barcode on the opposite side.'),
+        sequencing_limitation(plan),
+        '<h2>From clustered library to sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'cluster'})),
+        '<details><summary>Full library preparation and on-cluster fill</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional adapter and primer references</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        read_spec_table(READS),
+        '</details>',
         '</main>',
     ))
 

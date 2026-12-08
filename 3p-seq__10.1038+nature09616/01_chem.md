@@ -170,3 +170,22 @@ The rendered publisher slide MOESM36 contains only the MicroRNA targeting figure
 ### Checkpoint 4300 source follow-up
 
 The November 2010 3P-seq protocol prints both Solexa PCR primers and specifies ethanol recovery and preparative gel selection. The representative duplex already computed from the conditional first strand now remains visible at both recoveries and at the selected library handoff. Native reaction occupancy and whole library geometry remain open.
+
+## Selection and sequencing in the private preview
+
+The version of record's Methods report that 3P-seq begins at residues
+corresponding to RNA 3′ ends. The 3P tags are reverse complemented before
+alignment. Retained tags map uniquely and have at least two terminal adenylates,
+including a nongenomic base. The 36-base application read displayed for
+SRR070087 is a deposited length. The procedural suggestion to start cluster
+identification with later images is qualified in both the final paper and
+the lab protocol as a later improvement, with no cycle assignment inferred
+for this run.
+[Final article, Methods](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf)
+[Selected archive run](https://www.ebi.ac.uk/ena/browser/view/SRR070087)
+
+The November 2010 lab protocol step 5d on PDF p. 8 prints two RT dNTP
+volumes. Its materials list says 17 µL of 10× dNTPs and the RT procedure
+says 7 µL. The graph retains the dNTP stock and leaves the volume open.
+The separate PCR reaction has its own printed dNTP entry.
+[Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)

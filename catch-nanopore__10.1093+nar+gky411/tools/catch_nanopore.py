@@ -2,12 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,Row
+from chemdraw import Construct,Scene,Segment,Row,protocol_graph_panels
 from assembly_geometry import DuplexPartition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph,Disposition,Terminal,SequencingPlan,MaterialKind as K,InputRole as R,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing
-from protocol_views import WorkflowSection,PlanLimitationSection,assemble_page
+from protocol_views import PlanLimitationSection,assemble_page
 import seqprimers as sp
 from page import head,info
 PAGE_FILE='catch_nanopore.html'
@@ -94,9 +94,24 @@ def finish_graph(g,native):
     return g.require_publishable()
 
 def render_page():
-    graph=protocol_graph()  # require_publishable precedes the completion marker.
-    plan=graph.sequencing['library']
-    return assemble_page(graph,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_catch_nanopore.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gky411">Gabrieli et al.2018</a>. INFERRED — neutral DNA and reference boundaries. Historical kit internals remain unresolved. The source assigns the illustrated kit to its unamplified bacterial sample. The human locus branch uses amplified DNA and a separate SQK-LSK308 preparation.'),WorkflowSection('Delimitation → band isolation → recovery → historical kit → nanopore'),PlanLimitationSection('library'),sp.read_spec_table([sp.read_spec(role,None,'Native target DNA; historical-kit strand classes and adapter geometry remain unassigned.',plan.read_uses[role]) for role in plan.acquired_roles],'Source native-DNA branch, R9.4 nanopore readout; no synthesis sequencing primer or fixed cycle count.'),'</div>'))
+    graph = protocol_graph()
+    plan = graph.sequencing["library"]
+    readout = tuple(sp.read_spec(role, None, "Native target DNA", plan.read_uses[role])
+                    for role in plan.acquired_roles)
+    return assemble_page(graph, (
+        head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+        '<p class="research-notes"><a href="01_catch_nanopore.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1093/nar/gky411">Gabrieli et al. (2018)</a>. '
+             'The illustrated library follows the unamplified native-DNA branch.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(readout, "The native-DNA branch uses R9.4 nanopore sequencing."),
+        PlanLimitationSection("library"),
+        '<h2>From the selected DNA to the native library</h2>',
+        info("INFERRED — the drawing uses neutral reference DNA. Strand acquisition and the "
+             "historical kit’s physical adapter geometry remain unresolved."),
+        protocol_graph_panels(graph, first_view=(("kit_library", "band"),)),
+        '</div>',
+    ))
 
 def selftest():
     from checks import Check

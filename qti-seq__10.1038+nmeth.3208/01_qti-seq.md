@@ -108,3 +108,17 @@ reported heat inactivation, the same circular strand is the source of
 the APE1-opened reference and the DNA interval used for PCR contact
 checks. The abasic residue remains explicit. Exact synthetic residue
 chemistry and native complete product distribution remain open.
+
+## Selected HEK293 footprint sequencing record
+
+The final paper lists SRA160745. In its ENA run table, the record titled
+QTI-Seq of HEK293 Cell (Control), SRX740745/SRR1630828, has single-end
+HiSeq 2000 layout. It reports 25,397,982 reads and 704,968,765 bases.
+The aggregate describes the deposit without fixing the acquisition cycle
+count. The published read processing removes 10 nucleotides from the
+3′ end and then removes the terminal adenosine stretch. The 25–35-base
+filter and 12-base P-site offset refer to processed reads and mapping.
+Exact occupied primer and index contacts remain open. No reads were
+sampled.
+[Final article, Accession Codes and Online Methods](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
+[Selected ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR1630828)

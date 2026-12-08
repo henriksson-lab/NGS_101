@@ -304,9 +304,9 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 25, 'Read 2': 25},
         read_uses={'Read 1': 'include', 'Read 2': 'include'},
-        limitation='The published Methods specify paired-end DNA sequencing. '
-                   'The deposited supplement specifies Illumina HiSeq 2×25 acquisition and alignment to mouse mm9. '
-                   'Index acquisition and primer landing sites remain open.',
+        limitation='The RAP DNA sequencing section specifies Illumina HiSeq 2×25 acquisition and '
+                   'alignment to mouse mm9. The 25-base paired MiSeq reads in the preceding section '
+                   'come from the separate RAP RNA libraries. Index acquisition and primer landing sites remain open.',
     ))
     g.declare_reviewed_scope((cells.id,), 'Engreitz et al. Supporting Materials, ES cell lines and Female ES cell differentiation time course')
     g.add_source_item(SourceItem('pending','Study-era kit revision and native adapter/primer assembly',
@@ -321,6 +321,7 @@ PAGE_FILE = 'rap-dna.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import PlanLimitationSection
 
     graph = protocol_graph()
     workflow = workflow_from_protocol_graph(
@@ -330,8 +331,10 @@ def render_page():
     return "\n".join((
         head('RAP-DNA library preparation'), '<main class="wrap"><h1>RAP-DNA library preparation</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Both mates sequence genomic DNA recovered with endogenous Xist.</p>',
+        PlanLimitationSection('submitted_rap_library').render(graph),
         info(
-            'The probe workflow prepares the antisense RNA used in endogenous Xist capture. '
             'INFERRED — the later kit guide supports the terminal end class; study barcoded adapters, '
             'occupied seals and PCR contacts remain open.'
         ),
@@ -341,8 +344,10 @@ def render_page():
             'Table S6 use F1 1-2. This schematic follows the explicit cell-line description. '
             'The naming discrepancy leaves the exact correspondence to the Table S6 rows open.'
         ),
-        '<h2>Prepare the Xist capture probes</h2>', workflow_panel(probe_workflow),
-        '<h2>Prepare the recovered DNA library</h2>', workflow_panel(workflow), '</main>',
+        '<h2>From released DNA to the sequenced library</h2>', workflow_panel(workflow),
+        '<details><summary>Independent Xist capture probe preparation</summary>',
+        workflow_panel(probe_workflow), '</details>',
+        '</main>',
     ))
 
 

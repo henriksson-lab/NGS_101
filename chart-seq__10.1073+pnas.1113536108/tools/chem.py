@@ -80,11 +80,12 @@ def protocol_graph():
                            MaterialKind.MOLECULAR)
     resin = graph.product("remaining_resin", "Resin with retained C-oligos and other bound material",
                           MaterialKind.WASTE)
-    separation = graph.input("separate_resin", "Resin and eluate separation", MaterialKind.CONDITION)
+    separation = graph.input("separate_resin", "Resin and eluate separation",
+                             MaterialKind.CONDITION, source=SOURCE)
     graph.react("recover_eluate", "Separate the RNase H eluate from the resin",
                 StepKind.EXTRACTION,
                 ((digested, InputRole.TEMPLATE), (separation, InputRole.CONDITION)), (eluate, resin),
-                changes_molecule=False)
+                changes_molecule=False, source=SOURCE)
     graph.discard(resin, "The resin is separated from the sequenced preparation.")
     edta = graph.input("edta_stop", "EDTA for the RNase H stop", MaterialKind.CONDITION,
                        source=SOURCE)
@@ -93,7 +94,8 @@ def protocol_graph():
     graph.react("stop_rnase_h", "Stop the RNase H reaction with EDTA after separating the beads",
                 StepKind.QUENCHING, ((eluate, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
                 (stopped,), source=SOURCE)
-    graph.declare_reviewed_scope((edta.id, "stop_rnase_h"), SOURCE)
+    graph.declare_reviewed_scope((separation.id, "recover_eluate", edta.id, "stop_rnase_h"),
+                                 "Published CHART Materials and Methods, RNase H elution")
     reference = "Simon et al. 2013, Current Protocols, Basic Protocol 4, steps 1–3a"
     xlr = graph.input("reference_xlr", "Reference nucleic acid cross-link reversal buffer with proteinase K",
                       MaterialKind.CONDITION, source=reference, inferred=True)
@@ -157,11 +159,16 @@ def render_page():
         info("Private preview of the RNase H-eluted roX2 sample, GSM833475. The "
              "conditional recovery and DNA shearing use the later procedural and author references. The "
              "original capture oligo orders and sequencing library assembly remain open."),
+        '<h2>Sequencing readout</h2>',
+        info('The mates read opposite ends of enriched Drosophila genomic fragments. '
+             'The analysis uses uniquely mapped reads to compare enrichment with input. The '
+             '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475">replicate 1 deposit</a> '
+             'identifies a modified Illumina PE ChIP-seq preparation on a Genome Analyzer IIx. '
+             'The <a href="https://www.ncbi.nlm.nih.gov/sra/SRR364999">paired archive run SRR364999</a> '
+             'reports a mean of 80 bases per spot. The individual mate lengths, adapter orders '
+             'and occupied sites remain unassigned.'),
+        '<h2>From captured chromatin to recovered DNA</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "reference_library_input")),
-        info('The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475">'
-             'replicate 1 deposit</a> identifies a modified Illumina PE ChIP-seq preparation '
-             'of genomic DNA on a Genome Analyzer IIx. The precise modifications, adapter '
-             'orders and occupied sites remain open.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

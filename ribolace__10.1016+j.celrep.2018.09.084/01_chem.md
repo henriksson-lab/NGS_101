@@ -61,3 +61,17 @@ PAGE recovery and the Bioanalyzer allocation. Its arms and insert use
 symbolic widths. The original cites Table S2 for the primer orders.
 Publication still depends on that table and the native library and
 sequencing geometry.
+
+## Selected footprint sequencing record
+
+The author-deposited HEK-293 RiboLace sample GSM3068264 links SRX3849510.
+ENA identifies its run SRR6900519 as single-end Illumina HiSeq 2500. The
+run report gives 76,688,954 reads and 3,834,447,700 bases, yielding a mean
+deposited length of 50 bases. The submission describes adapter and first-base
+trimming, excluding reads shorter than 20 bases, and filtering rRNA and
+tRNA matches. The neighboring HiSeq 2000 description in the published
+STAR Methods covers whole-transcriptome libraries. Programmed cycles,
+physical index read and occupied footprints remain open. No reads were
+sampled.
+[Matched GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3068264)
+[Selected ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR6900519)

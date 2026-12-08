@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
@@ -31,7 +31,7 @@ def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
-SOURCE='AssociatedacceptedmanuscriptPMC3057491 Methods3P-SeqLibraries84–86 andoverview38–42. Final journal PDF mirrored by the authors; linked November 2010 protocol supplies the finishing oligos.'
+SOURCE='Jan et al., final 3P-Seq Libraries and Distal mRNA cleavage sites. The linked Bartel Lab November 2010 protocol supplies the finishing oligos and reference workup.'
 RNA_ARM='AGCGUGUAGGGCACCAU'
 DNA_ARM='GCACATAC'
 SPLINT='ATGGTGCCCTACACGCTTTTTTTTT'
@@ -152,7 +152,7 @@ def protocol_graph():
     x = clean(g, 'ligation_workup', extracted,
               'Precipitate recovered RNA before partial RNase T1 digestion', state=extracted.state)
     x=op(g,'t1',x,'SourcepartialRNaseT122C20min',S.DIGESTION,reagent='SourceRNaseT1cutsafterG',catalyst=True,product='Adapter-bearing3terminalRNAfragmentsplusotherRNApieces/splint/adapter/remnants;nodigestiondiscard')
-    primary_methods = "Jan et al., 3P-Seq Libraries"
+    primary_methods = "Jan et al., final 3P-Seq Libraries, Bartel Lab publisher PDF"
     beads = g.input('capture_beads', 'Dynabeads M-280 streptavidin', K.SELECTION)
     b_buffer = g.input('b_buffer', 'B buffer (5 mM Tris-Cl pH 7.5, 0.5 mM EDTA, 1 M NaCl)',
                        K.CONDITION)
@@ -178,7 +178,7 @@ def protocol_graph():
     g.react('equilibrate_beads', 'Equilibrate the washed beads in reverse-transcription buffer',
             S.GENERIC, ((w_washed, R.TEMPLATE), (rt_buffer, R.CONDITION)), (x,),
             changes_molecule=False)
-    tail_source = 'Jan et al., 3P-Seq Libraries and Figure 1a, step 4'
+    tail_source = 'Jan et al., final 3P-Seq Libraries and Figure 1a, step 4'
     primer_view = Scene()
     primer_view.strand('primer', [Segment('tail-copy primer', RT_PRIMER)])
     primer = g.input('tail_rt_primer', 'Source adapter-complementary RT primer', K.OLIGO,
@@ -193,7 +193,7 @@ def protocol_graph():
     rt = g.product('tail_hybrid', 'Copied tail hybrids, retained bead-bound RNA and other '
                    'reaction material', K.MOLECULAR, state=tail_copy_view(a, extended=True))
     g.react('tail_rt', 'INFERRED — extend the bound primer with reverse transcriptase and dTTP',
-            S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL), (cat, R.CATALYST)), (rt,),
+            S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.NUCLEOTIDES), (cat, R.CATALYST)), (rt,),
             source=tail_source)
     x=op(g,'rnase_h',rt,'SourceRNaseH37C25minreleasetail-shortenedRNA',S.DIGESTION,reagent='SourceRNaseH',catalyst=True,product='ReleasedRNAclassespluscleavedRNAresidues,DNAprimer,mixedadapter/biotin/beadsandremnantsbeforephysicalcollection')
     rna_body = Segment("Released genomic RNA and any upstream tail residue",
@@ -358,7 +358,7 @@ def protocol_graph():
                          K.MOLECULAR, state=contact)
     g.react("finishing_rt_allocate", "Prepare the RT mixture and reserve the no-RT control",
             S.SPLIT, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
-                      (rt_nucleotides, R.STRUCTURAL), (rt_buffer, R.CONDITION)),
+                      (rt_nucleotides, R.NUCLEOTIDES), (rt_buffer, R.CONDITION)),
             (prepared, no_rt), source=finishing_source)
     g.mark_terminal(Terminal(no_rt.id, Disposition.STORED,
                              "Reserved before SuperScript addition for a separate control PCR."))
@@ -519,13 +519,15 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Reverse-complement before genomic alignment and evaluate terminal '
-                               'adenylates when selecting polyadenylation-site tags.'},
+        read_uses={'Read 1': 'Reverse-complement before genomic alignment. Keep uniquely aligned '
+                               'tags with at least two terminal adenylates, including at least '
+                               'one untemplated base.'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR070087', (('Read 1', 36),), 'https://www.ebi.ac.uk/ena/browser/view/SRR070087',
+        ),),
         limitation='Selected original C. elegans L2 wild-type run SRR070087 '
-                   '(GSE24924, SRX029176): a single deposited 36-base application read on the Illumina '
-                   'Genome Analyzer II. Read 1 traverses the RNA-derived insert from the RNA '
-                   '3′ end toward the 5′ end. Exact primer landing, cycle schedule '
-                   'and applicability to other runs remain open.',
+                   '(GSE24924, SRX029176) used Illumina Genome Analyzer II. '
+                   'Exact primer landing, cycle schedule and applicability to other runs remain open.',
     ))
     g.add_source_item(SourceItem(
         'pending', 'Remaining library PCR and sequencing contact geometry',
@@ -535,7 +537,8 @@ def protocol_graph():
         'inventory remain open.',
     ))
     g.declare_reviewed_scope((
-        'poly_a', 'oligo_dt_beads', 'ligation_phenol_extract',
+        'total_rna', 'poly_a', 'oligo_dt_beads', 'capture_adapter', 'splint', 'rnl2',
+        'splint_ligate', 'ligation_phenol_extract',
         'ligation_phenol_extract_condition', 'ligation_workup', 'ligation_workup_condition',
         't1', 't1_reagent', 'capture', 'capture_beads', 'b_buffer', 'w_buffer',
         'wash_bound_b', 'wash_bound_w_first', 'wash_bound_w',
@@ -544,6 +547,21 @@ def protocol_graph():
         'collect_release', 'rna_precip', 'rna_precip_condition',
         'second_ligation', 'second_adapter', 't4rnl1', 'rna_gel', 'rna_gel_condition',
     ), primary_methods)
+    g.declare_reviewed_scope((
+        'finishing_phosphate', 'finishing_phosphate_reagent', 'finishing_five_prime',
+        'finishing_five_prime_adapter', 'finishing_five_prime_reagent',
+        'finishing_rna_gel', 'finishing_rna_gel_condition',
+    ), 'Bartel Lab November 2010 3P-Seq protocol, reagent list and steps 5b–5c, PDF p. 7.')
+    g.declare_reviewed_scope((
+        'finishing_rt_allocate', 'finishing_rt', 'finishing_rt_buffer', 'finishing_rt_dntps',
+        'finishing_rt_enzyme', 'finishing_rt_primer', 'finishing_hydrolysis',
+        'finishing_hydrolysis_reagent', 'finishing_neutralize', 'finishing_neutralize_reagent',
+        'finishing_desalt_allocate', 'finishing_workup', 'finishing_workup_condition',
+        'finishing_pcr_allocate', 'pcr_buffer', 'pcr_dntps', 'pcr_primer_f', 'pcr_primer_r',
+        'pcr_reagent', 'finishing_pcr_precipitation', 'finishing_pcr_precipitation_condition',
+        'finishing_pcr_gel', 'select_finishing_pcr_band', 'finishing_gel',
+        'finishing_gel_condition', 'identity',
+    ), 'Bartel Lab November 2010 3P-Seq protocol, oligonucleotide orders and step 5d, PDF p. 8.')
     return g
 
 
@@ -553,7 +571,8 @@ PAGE_FILE = '3p-seq.html'
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
@@ -566,11 +585,25 @@ def render_page():
              'molecules. The dTTP-only view shows an eight-base window of a variable tail. '
              'Full PCR and sequencing contacts remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Reported acquisition and processing</h2>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', None, 'Antisense sequence starting '
+                                   'at the RNA 3′ end and proceeding into the transcript',
+                                   'include'),), 'Selected Genome Analyzer II run.'),
+        deposited_read_layouts(plan),
         info(plan.read_uses['Read 1']),
         sequencing_limitation(plan),
+        info('Bartel Lab protocol step 5d prints 17 µL of 10× dNTPs in its materials '
+             'list and 7 µL in the RT instructions. The graph shows the documented '
+             'RT nucleotide stock without choosing between those volumes.'),
+        '<h2>From released RNA ends to the 3P library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'submitted_library', stop_steps={'collect_release'})),
+        '<details><summary>Full capture and library workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
+        '</details>',
+        '<details><summary>Conditional adapter, PCR and sequencing contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 

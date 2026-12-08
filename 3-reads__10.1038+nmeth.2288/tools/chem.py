@@ -79,6 +79,8 @@ TITLE = '3′READS — poly(A) selection and sequencing'
 def render_page():
     graph = protocol_graph()
     forward_graph = graph_for_direction('forward')
+    reverse_plan = graph.sequencing['sequencing_input']
+    forward_plan = forward_graph.sequencing['sequencing_input']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -90,20 +92,33 @@ def render_page():
              'retains the source labels and leaves the branch-specific RT and PCR '
              'geometry unresolved. The reference panels separate the cross-labelled '
              'RT contact from conditional PCR contacts on copied 5′ adapters.'),
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Separate forward-route reverse transcription and PCR references</h2>',
-        render_annotations(forward_graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Sequencing</h2>',
+        '<h2>Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec(
-            'Read 1', 72, 'Reverse route: four random identifier bases, variable poly(T), '
+            'Read 1', reverse_plan.read_lengths['Read 1'],
+            'Reverse route: four random identifier bases, variable poly(T), '
             'then transcript-derived sequence', 'extract_then_include'),),
-            'Genome Analyzer IIx. The source trims the identifier and poly(T) before '
-            'alignment and compares the T tract with the reference for PASS classification. '
-            'Exact loaded primer and index acquisition remain open.'),
-        info('Forward route analysis: ' +
-             forward_graph.sequencing['sequencing_input'].read_uses['Read 1']),
+            'Genome Analyzer IIx, reverse sequencing from the RNA 3′ end.'),
+        info(reverse_plan.read_uses['Read 1']),
+        '<h3>Separate forward sequencing route</h3>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', forward_plan.read_lengths['Read 1'],
+            'Forward route: transcript-derived sequence toward the RNA 3′ end',
+            'include'),), 'Genome Analyzer IIx, forward sequencing from the RNA 5′ end.'),
+        info(forward_plan.read_uses['Read 1'] + ' Exact loaded primer and index '
+             'acquisition remain open for both preparations.'),
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        '<h2>From the selected RNA fraction to the reverse-route library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'sequencing_input', stop_steps={'capture_wash'})),
+        '<details><summary>Full reverse-route capture and library workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        '</details>',
+        '<details><summary>Reverse-route primer and PCR comparisons</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Forward-route primer and PCR comparisons</summary>',
+        render_annotations(forward_graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -455,10 +470,12 @@ def graph_for_direction(direction='reverse'):
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((machine.id, 'submit_library', loaded.id), sequencing_source)
     processing = (
-        'Alignment scores determine the last aligned position before non-genomic A detection.'
+        'Use the last aligned position to identify reads with at least two non-genomic As '
+        'on the 3′ side.'
         if direction == 'forward' else
         'The first four random nucleotides and subsequent terminal Ts are removed before alignment. '
-        'Trimmed Ts are then compared with reference sequence.'
+        'Use the trimmed tract to identify uniquely aligned reads with at least two '
+        'non-genomic Ts.'
     )
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 72},

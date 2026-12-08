@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, protocol_graph_panels, revcomp
 from circular import CircularizationGeometry
 from cohesive_assembly import CircularCohesiveAssembly, CohesiveFragment, FivePrimeFragment
 import illumina as il
@@ -17,7 +17,7 @@ from protocol_graph import (AnnotationSlot, DetailView, InputRole as R, Material
                             ProtocolGraph, SequencingPlan, StepKind as S)
 from protocol_model import closed_circle, role
 from protocol_views import (OligoEntry, OligoSection, PrimerBindingSection,
-                            ReadLayoutSection, SourceRead, WorkflowSection, assemble_page)
+                            ReadLayoutSection, SourceRead, assemble_page)
 import seqprimers as sp
 
 TITLE = "MPRA — reporter construction and Tag-Seq"
@@ -432,13 +432,25 @@ def render_page():
     content = [head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_mpra.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2137">Melnikov et al., Nature Biotechnology (2012)</a>'),
-        info("Generic design/tag architecture from the published Methods and Supplementary Figure1. Published design tables exist; this schematic selects no particular regulatory variant or tag. Full vector maps and RT primer species remain unassigned. INFERRED: the reporter-side Tag-Seq landing is inferred from the written primer and final-library figure; its template bases are marked. PCR products incorporate the known written primer ends. Cohesive-end, primer-binding and identifier checks do not establish full restriction maps, clone genotype, reporter activity, association fidelity, library coverage or balance. Cellular stimulation and phenotype experiments are outside this construction/readout graph."),
-        info("The design/tag insert uses distinct SfiI AAC/CGG 3′ ends. Reporter insertion uses KpnI GTAC 3′ and XbaI CTAG 5′ ends. Background removal is a later physical KpnI digest, gel selection and self-ligation. The plasmid and RNA inputs remain separate: the graph does not infer measured transcript abundance from a construct's sequence."),
-        WorkflowSection("Construction and Tag-Seq", paths=(
+        "<h2>Sequencing readout</h2>",
+        info("DNA and RNA Tag-Seq libraries are measured separately. In both, Read 1 begins "
+             "with the reporter identifier in reverse-complement orientation relative to the "
+             "synthesis strand. The following bases are used to check the upstream construct. "
+             "In indexed runs, i7 is a separate sample identifier with unassigned acquisition cycles."),
+        sp.read_spec_table((
+            sp.read_spec("Read 1", READ1_CYCLES, f"{TAG_LENGTH}-base reporter identifier followed by upstream construct", "extract"),
+            sp.read_spec("Index 1 (i7)", None, "sample index in indexed runs", "demultiplex"),
+        )),
+        "<h2>From the recovered DNA and reporter cDNA to Tag-Seq libraries</h2>",
+        info("INFERRED — the reporter-side Tag-Seq landing comes from the written primer and final-library "
+             "figure. Full vector maps and RT primer species remain unassigned. The drawings use a "
+             "generic design and tag and do not establish a measured RNA/DNA ratio."),
+        protocol_graph_panels(g, paths=(
             ("sfi_amplified", ()), ("pgl410m", ()), ("design_plasmid", ("add_sfii", "close_vector")),
             ("recovered_plasmid", ("sfi_join",)), ("cdna", ()),
             ("dna_library", ("background_close",)), ("rna_library", ("reverse_transcribe",)),
-        )),
+        ), first_view=(("dna_library", "recovered_plasmid"), ("rna_library", "cdna"))),
+        "<details><summary>Source construct and primer inventory</summary>",
         AnnotationSlot.AFTER_WORKFLOW,
         OligoSection("Written source primers", (
             OligoEntry("universal forward", (bp("universal forward", UNIVERSAL_F),)),
@@ -448,15 +460,18 @@ def render_page():
             OligoEntry("Tag-Seq forward", (bp("Tag-Seq forward", TAG_F),)),
             OligoEntry("Tag-Seq reverse", reverse_indexed_primer("dna")),
         )),
-        info("The source writes the sample-index window as eight X positions; N denotes the same unassigned window here. The ten-base reporter identifier is a distinct structured feature. Read1 reports the reverse-complement orientation of the synthesis-strand tag; its first ten cycles identify the design and the following cycles check upstream construct sequence."),
+        info("The source writes the sample-index window as eight X positions. N marks the same unassigned window here."),
+        "</details>",
     ]
     for sample in ("dna", "rna"):
-        content.extend((PrimerBindingSection(sample + "_library", sample.upper() + " sample sequencing primers",
+        content.extend((f"<details><summary>{sample.upper()} library primer sites and read geometry</summary>",
+            PrimerBindingSection(sample + "_library", sample.upper() + " sample sequencing primers",
             "Computed primer sites for " + sample.upper()),
             ReadLayoutSection(sample + "_library", (
                 SourceRead("Read 1", str(READ1_CYCLES), "reporter tag + upstream construct sequence", "Read 1", "extract"),
                 SourceRead("Index 1 (i7)", "unassigned", "sample index", "Index 1 (i7)", "demultiplex")),
-                "The source counts only reads with a designed ten-base tag and the expected subsequent construct sequence; molecular consistency does not establish the observed RNA/DNA ratio.")))
+                "The source counts only reads with a designed ten-base tag and the expected subsequent construct sequence."),
+            "</details>"))
     content.append("</div>")
     return assemble_page(g, content)
 

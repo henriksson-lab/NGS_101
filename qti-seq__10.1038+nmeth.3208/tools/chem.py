@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -59,7 +60,7 @@ class B:
         self.g.react(key + '_load', 'Submit the barcoded pool for sequencing', S.GENERIC,
                      ((self.x, R.TEMPLATE), *run_inputs), (library,),
                      changes_molecule=False, source=source)
-        self.g.sequence(library, SequencingPlan(acquisition='unspecified', limitation=plan))
+        self.g.sequence(library, plan)
         return library
 
 def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
@@ -155,7 +156,10 @@ def protocol_graph():
     b.op('rnase','SourceRNaseI750Uper100A260/4C1h',S.DIGESTION,(b.cat('rnase_i','ActualEcoliRNaseI750Uper100A260'),b.cond('rnase_program','Source4C1h')))
     b.op('rnase_stop','SourceSUPERaseIn50Uper100URNaseI',S.QUENCHING,(b.stock('superase_stop','ActualsourceSUPERaseIn inhibitorprotein'),b.cond('superase_ratio','Source50Uinhibitorper100URNaseI quenchingratio')))
     b.clean('rna_extract','SourceTRIzolRNAextraction; wholeinput/RNAyieldunassigned')
-    b.op('dephos','Source15ulPNKreaction20U/10USUPERase37C1h65C20min',S.DEPHOSPHORYLATION,(b.cat('pnk','Actual20UT4PNK'),b.cat('dephos_inhib','Actual10USUPERaseIn'),b.cond('pnk_buffer','Source1xPNKbuffer, nofreshATPintroduced')))
+    b.op('dephos','Dephosphorylate the extracted RNA with T4 PNK',S.DEPHOSPHORYLATION,(b.cat('pnk','Actual20UT4PNK'),b.cat('dephos_inhib','Actual10USUPERaseIn'),b.cond('pnk_buffer','Source1xPNKbuffer, nofreshATPintroduced')))
+    b.op('stop_pnk', 'Heat-inactivate T4 PNK before gel separation', S.THERMAL_TREATMENT,
+         (b.cond('pnk_stop_condition', '65 °C for 20 min'),),
+         product='Dephosphorylated RNA mixture after heat inactivation', state=b.x.state)
     b.op('rna_gel','Source15percentdenaturingTBEureaPAGE thenSYBRGoldvisualization',S.GENERIC,(b.stock('sybr','ActualSYBRGold molecularstain'),b.cond('gel_buffer','Source2xNovexsamplebuffer/denaturing15percentPAGE')))
     band = g.product('excised_rna_band', 'Excised gel band at approximately 28 nt',
                      K.MOLECULAR)
@@ -170,7 +174,7 @@ def protocol_graph():
          (b.cond('rna_band_elution', 'Source sodium acetate, EDTA and SUPERase-In'),),
          product='RNA eluate with gel debris before filtration')
     b.clean('rna_gel_filter', 'Remove gel debris with a Spin-X column')
-    pap_source = 'Published QTI-seq PMC4344187 Methods, cDNA library construction of ribosome-protected mRNA fragments'
+    pap_source = 'Gao et al., final published Online Methods, cDNA library construction of ribosome-protected mRNA fragments, UCSF PDF pp. 8–9'
     footprint = role('Footprint RNA interior; bases unassigned')
     substrate = Scene()
     substrate.strand('RNA', (footprint,), mod3='OH',
@@ -299,18 +303,26 @@ def protocol_graph():
     b.x = pool
     cluster_input = g.input('cluster_input', 'Approximately 3–5 pM pooled DNA for cluster generation',
                             K.CONDITION, source=run_source)
-    device = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=run_source)
+    run_archive = 'ENA SRR1630828 in SRA160745, selected HEK293 control QTI-seq'
+    device = g.input('hiseq', 'Illumina HiSeq 2000 in the selected HEK293 control run',
+                     K.CONDITION, source=run_archive)
     primer = g.input('hiseq_read_primer', 'Printed custom QTI-seq read primer', K.OLIGO,
                      state=Construct([Segment('Custom read primer', READ_PRIMER)]), source=run_source)
     library = b.finish(
         'library', 'QTI-seq barcoded pool submitted to HiSeq',
-        'The source specifies the custom read primer. Complete occupied contacts and cycle mask '
-        'remain open. The published Online Methods describe trimming 10 bases from the 3′ end '
-        'and then removing a 3′ adenosine stretch before the 25–35-base filter. The '
-        '12-base P-site offset is measured from the 5′ end of the uniquely mapped read.',
+        SequencingPlan(
+            acquired_roles=('Read 1',),
+            read_uses={'Read 1': 'Trim 10 bases and then the terminal adenosine stretch '
+                                'from the 3′ end. Keep 25–35-base reads and assign the '
+                                'P-site at offset 12 from the 5′ end after unique mapping.'},
+            limitation='ENA SRR1630828 records one application read on HiSeq 2000. '
+                       'Archive base and read counts do not establish acquisition cycles. '
+                       'Index acquisition and occupied read-primer geometry remain open.',
+        ),
         ((device, R.CONDITION), (cluster_input, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
     )
-    g.declare_reviewed_scope((device.id, cluster_input.id, primer.id), run_source)
+    g.declare_reviewed_scope((device.id,), run_archive)
+    g.declare_reviewed_scope((cluster_input.id, primer.id, library.id), run_source)
     g.annotate(DetailView(
         library.id, 'INFERRED — conditional custom HiSeq primer contact',
         'The reported read primer matches a representative qNTI201 extension through the retained '
@@ -320,20 +332,57 @@ def protocol_graph():
         'bioanalyzer', 'measure_dna_amount', 'dna_amount_estimate', 'pool_input', 'other_barcoded_libraries', 'pool',
         'library_load',
     ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')
+    g.declare_reviewed_scope((
+        'source', 'lyse', 'ltm', 'lysis_buffer', 'clarify', 'pmy', 'puromycin',
+        'energy_atp', 'creatine_phosphate', 'creatine_kinase', 'pmy_buffer',
+        'gradient', 'gradient_buffer',
+    ), 'Gao et al., final Online Methods, Preparation of cell lysates and Polysome profiling, PDF p. 8.')
+    g.declare_reviewed_scope((
+        'rnase', 'rnase_i', 'rnase_program', 'rnase_stop', 'superase_stop', 'superase_ratio',
+        'rna_extract', 'rna_extract_condition', 'dephos', 'pnk', 'pnk_buffer', 'dephos_inhib',
+        'stop_pnk', 'pnk_stop_condition', 'rna_gel', 'sybr', 'gel_buffer', 'select_rna_band',
+        'rna_band_selection', 'elute_rna_band', 'rna_band_elution', 'rna_gel_filter',
+        'rna_gel_filter_condition', 'rna_band', 'rna_band_condition', 'pap_denature',
+        'pap_denature_conditions', 'pap', 'pap_enzyme', 'pap_atp', 'pap_inhib', 'pap_buffer',
+        'rt_primer', 'rt_prepare', 'rt_nt', 'rt_anneal', 'rt_components', 'rt', 'ssiii',
+        'rt_inhib', 'rt_buffer', 'circle', 'circligase', 'circle_buffer',
+        'linearize', 'ape1', 'ape_buffer',
+    ), pap_source)
+    g.add_source_item(SourceItem(
+        'selected_library_contacts', 'Actual QTI-seq precursor and occupied read contacts',
+        'Gao et al., final Online Methods, cDNA library construction and Deep sequencing. '
+        'The printed RT, PCR and sequencing oligos define conditional reference contacts. '
+        'The native full-circle product mixture, delegated SuperScript III program and occupied '
+        'sequencing and index contacts remain open.',
+    ))
     return g
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return "\n".join((
         head("QTI-seq"), '<main class="wrap"><h1>QTI-seq</h1>',
         info("Private cultured-cell reference. INFERRED — the displayed contact views "
              "assume a cDNA reopened at the printed abasic residue. Exact native products "
              "and full read layout remain open."),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', None, 'Ribosome-protected insert from the '
+                                   'selected HEK293 QTI-seq library', 'include'),),
+                        'Selected HiSeq 2000 archive run SRR1630828.'),
+        info(plan.read_uses['Read 1']),
+        sequencing_limitation(plan),
+        '<h2>From selected footprint RNA to the library pool</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'rna_band'})),
+        '<details><summary>Full footprint recovery and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Independent post-gel library assessment</h2>',
+        '</details>',
+        '<details><summary>Independent post-gel library assessment</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'bioanalyzer_analyzed_sample', stop_steps={'bioanalyzer'})),
+            graph, 'bioanalyzer_analyzed_sample', stop_steps={'bioanalyzer'}), reference=True),
+        '</details>',
+        '<details><summary>Conditional PCR and sequencing contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '<p><a href="01_qti-seq.html">Research notes</a></p></main>',
     ))
 

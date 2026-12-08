@@ -57,3 +57,16 @@ a later laboratory protocol. Its wording does not resolve which library
 preparation applied to the 2017 K562 experiments. The 2017 publisher full
 text was still inaccessible through the checked route.
 [Lécuyer lab ENCODE3 protocol](https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/@@download/attachment/Cell%20Fractionation%20and%20RNA%20Seq%20Protocol%20ENCODE%20Lecuyer%20Lab%202018%20Official.pdf)
+
+## Deposited read layout for the separate cytosolic comparison
+
+The ENCODE ENCSR384ZXD experiment metadata identify the Lécuyer lab K562
+cytosolic poly(A)+ comparison. Its two biological replicates have released
+HiSeq 2000 pairs, ENCFF376BGG/ENCFF661MQT and
+ENCFF966SGR/ENCFF876TLM. Each FASTQ file record reports 50 bases per
+read. The dataset was released in 2016, while the currently linked lab
+document bears a 2018 date. The file records establish the deposited layout
+for this experiment. Which molecular library pathway belongs to the defining
+2017 methods, and whether the illustrated extraction matches these replicates,
+remain open. No reads were sampled.
+[ENCODE experiment](https://www.encodeproject.org/experiments/ENCSR384ZXD/)

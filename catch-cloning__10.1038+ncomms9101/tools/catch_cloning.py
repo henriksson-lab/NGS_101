@@ -72,6 +72,8 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(),(head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+        '<p>The endpoint is a conditional circular DNA reference with invented neutral cargo. '
+        'The example leaves actual clone recovery unresolved.</p>',
         '<p class="research-notes"><a href="01_catch_cloning.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/ncomms9101">Jiang et al.2015</a>. INFERRED — neutral reference DNA, target boundaries and exact resection endpoints. Guides/PAMs and initial cut-end chemistry remain unassigned. This prepared-recipient example models original cloning CATCH; PFGE target-band isolation and nanopore preparation belong to the separate adaptation.'),
         WorkflowSection('Target delimitation → DNA recovery → reference assembly → host boundary'),'</div>'))

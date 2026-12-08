@@ -34,14 +34,23 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT),
-             info(f'<a href="{PHI29_REFERENCE}">{PHI29_AUTHORITY}</a>. The current product reference supports the displacement capability used in the local model.')]
+             '<h2>Sequencing readout</h2>',
+             '<p>In the HEK293T analysis, Read 1 records the protected DNA fragment. After adapter '
+             'trimming and alignment, its first mapped nucleotide supplies a candidate 6mA coordinate.</p>',
+             info(g.sequencing['library'].limitation),
+             info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+        parts.extend(['<details><summary>Reference oligo orders</summary>', *oligos(), '</details>'])
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
-    parts.extend([info(READOUT), info(g.sequencing['library'].limitation), '</main>'])
+        parts.extend(['<h2>From the eluted protected DNA to the library</h2>',
+                      workflow_panel(workflow_from_protocol_graph(
+                          g, terminal, stop_steps=frozenset({'release'}))),
+                      '<details><summary>' + html.escape(label) + '</summary>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.extend(['<details><summary>Polymerase reference and additional views</summary>',
+                  info(f'<a href="{PHI29_REFERENCE}">{PHI29_AUTHORITY}</a>. '
+                       'The current product reference supports the displacement capability used in the local model.'),
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -75,7 +84,6 @@ CAVEAT=('Human DNA protection branch. The post-release PG162 contact uses the PG
         'PG164 donor. The protected-strand identity, actual forward seal and sequencing primers '
         'remain open. Protection and digestion can leave other DNA classes. Lambda and RecJf '
         'are separate reactions with washes.')
-READOUT='Source MiSeq/NextSeq single-end; read-start pileups report protected6mA positions computationally, not a chemical conversion of adenine.'
 PREVIEWS=(("Source-qualified partial molecular route","library"),)
 
 def protocol_graph():

@@ -3,7 +3,10 @@ TITLE='RADD-seq selected oxidation-damage route'
 AUTHORITY='Published PMC8651515 main76–108/130–141; DocumentS1 FigS1–S5captions only;2originals. TruSeq Nano DNA Library Prep Guide 15041110 Rev. D downstream end prep and ligation.'
 INITIAL='Source2.2ug extracted U2OSgenomicDNA after50mMKBrO3 1h andPBSwash; damage sample selected, independent1hrepairedsample and negativecontrols separate'
 CELL_INPUT=False
-READOUT='Source HiSeq2500 50base single-end reads; exact index/primer orders and full ligated geometry remain open. Biotin-dUTP repairincorporation is chemicalmarking, not a source UMI/sampleindex or absolute lesioncount from reads. Computationalbackgroundmasking/repairratios are not physical DNA removal.'
+READOUT = ('The Methods report 50-base single-end reads on HiSeq 2500. Read coverage over '
+           'the human genome is compared among damage, repair, and input preparations. '
+           'Biotin marks material selected before sequencing. Exact study index and primer '
+           'orders and full ligated geometry remain open.')
 DEFERRED='Exact study TruSeq Nano adapter/primer orders and GenElute/QIAquick kit originals remain open. Main30ulrepair→120ulhydratedsonicationtransfer→500ulIP-input volume/mass bridge unassigned, not a fabricated inaccessible disclosure document. No confirmed missing claim.'
 from pathlib import Path
 import sys
@@ -98,9 +101,17 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info("Private schematic for endogenous genomic DNA. The two-ended LT adapter 1 "
              "example is inferred; the study's kit format and oligo identities remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        '<h2>Sequencing readout</h2>',
         PlanLimitationSection("submitted_library").render(graph),
+        '<h2>From recovered labelled DNA to the sequenced library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "submitted_library", stop_steps=frozenset({"elution_separate"}))),
+        '<details><summary>Complete repair, capture and library workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        '</details>',
+        '<details><summary>Conditional adapter and reagent diagrams</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '<p><a href="01_radd-seq.html">Research notes</a></p></main>',
     ))
 

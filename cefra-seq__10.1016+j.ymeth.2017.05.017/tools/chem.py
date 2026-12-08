@@ -16,6 +16,7 @@ PAGE_FILE = "cefra-seq.html"
 TITLE = "CeFra-seq — ENCODE K562 cytosolic preparation"
 SOURCE = "Lécuyer lab ENCODE3 preparation document, 1 December 2018, pp. 5–7, steps 7–10, 18–21 and 29."
 DOCUMENT = "https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/"
+CYTOSOL_DATA = "https://www.encodeproject.org/experiments/ENCSR384ZXD/"
 
 
 def protocol_graph():
@@ -85,10 +86,10 @@ def protocol_graph():
         "Exact applicability to this worked extraction and adapter/read geometry remain open.",
     ))
     graph.annotate(Highlight(
-        "cytosolic_rna", "Separate ENCODE cytosolic dataset",
-        "ENCODE ENCSR384ZXD identifies a Lécuyer lab K562 cytosolic poly(A)+ library, "
-        "TruSeq chemical fragmentation, SPRI bead selection and reverse strand specificity. "
-        "The exact 2017 recipe and this extraction's match to its replicate library remain open.",
+        "cytosolic_rna", "Scope of ENCODE library metadata",
+        "ENCODE ENCSR384ZXD assigns TruSeq chemical fragmentation, SPRI bead selection and "
+        "reverse strand specificity to a separate K562 cytosolic poly(A)+ dataset. "
+        "The exact 2017 recipe and the match from the illustrated extraction to this dataset remain open.",
     ))
     return graph
 
@@ -99,6 +100,12 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         info(f'<a href="{DOCUMENT}">ENCODE sample-preparation document</a>. Private partial workflow from Dounce homogenate to recovered RNA.'),
         '<p><a href="01_cefra_seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout in the separate ENCODE comparison</h2>',
+        info(f'<a href="{CYTOSOL_DATA}">ENCSR384ZXD</a> records reverse-stranded poly(A)+ '
+             'RNA-seq from K562 cytosol. The released HiSeq 2000 FASTQ file records '
+             'list two 50-base mates per pair. This documents the archive readout. '
+             'The molecular workflow ends at extracted RNA and the defining 2017 '
+             'library-preparation handoff remains unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, "cytosolic_rna")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))

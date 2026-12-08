@@ -6,12 +6,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Scene, Segment, revcomp
+from chemdraw import Construct, Row, Scene, Segment, protocol_graph_panels, revcomp
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import AnnotationSlot, Disposition, Terminal, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind as S
 from protocol_model import Drawing, closed_circle, role
-from protocol_views import OligoEntry, OligoSection, WorkflowSection, assemble_page
+from protocol_views import OligoEntry, OligoSection, assemble_page
 import seqprimers as sp
 import illumina as il
 
@@ -371,21 +371,31 @@ SOURCE_INVENTORY = (
 
 
 def render_page():
-    return assemble_page(protocol_graph(), (
+    graph = protocol_graph()
+    return assemble_page(graph, (
         head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_starr_seq.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1126/science.1232542">Arnold et al., Science (2013)</a>. '
              '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1000403">OSC transcript sample GSM1000403</a>; '
              '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1000405">input library GSM1000405</a>.'),
-        info("The published article and corrected supplement define this Drosophila OSC preparation, from genomic fragments through reporter construction and separate RNA/input-DNA libraries. Complete vector/adapter, splice and primer-site assignments remain unresolved. The OSC paired-end branch is kept separate from the human single-end experiment and later STARR-seq variants."),
+        "<h2>Sequencing readout</h2>",
+        info("The Drosophila OSC experiment sequenced reporter cDNA and input plasmid DNA separately. "
+             "The insert identifies the tested region in both libraries. The 36-base paired-end reads have "
+             "unassigned sequencing primer sites and read-to-insert coordinates. The human single-end experiment is outside this view."),
+        sp.read_spec_table((sp.read_spec("Read 1", 36, "paired fragment; exact layout unassigned", "include"),
+                            sp.read_spec("Read 2", 36, "paired fragment; exact layout unassigned", "include"))),
+        "<h2>Separate routes to the sequenced libraries</h2>",
         info("INFERRED — the intended reporter arrangement is conceptual; it is not a complete plasmid map. The author DSCP GenBank declares 4080 bases in LOCUS but contains 5592 bases in ORIGIN (also the annotated source span 1..5592) and is not imported wholesale: only the short downstream readout context is used after confirming the printed 2502-base cassette matches exactly. Kit names do not assign a version-specific adapter recipe. The published primer bases, RT/PCR reagents, splice-selective amplification and 36-base paired acquisition are recorded; the reporter first strand shows the incorporated RT primer and an inferred local copy from the source-matched tail; exact splice and sample-index structure remain unassigned. Input-DNA primer landing is checked on an inferred partial context with unknown interior intervals; no full plasmid or amplicon length is assigned."),
         AnnotationSlot.INTRO,
+        protocol_graph_panels(graph,
+            paths=(("opened_recipient", ()), ("plasmids", ()),
+                   ("rna_library", ("recover_plasmids",)), ("input_library", ("recover_plasmids",))),
+            first_view=(("reporter_indexed_eluate", "purified_reporter_cdna"), ("input_library", "plasmids"))),
+        "<p>The recovered indexed reporter DNA contributes to the sequenced reporter pool. "
+        "Pooling, concentration and the quality-control split appear in the full preparation.</p>",
+        "<details><summary>Published Drosophila primer inventory</summary>",
         source_oligos(),
-        WorkflowSection("Reporter construction and separate RNA/input readouts", paths=(("opened_recipient", ()), ("plasmids", ()),
-            ("rna_library", ("recover_plasmids",)), ("input_library", ("recover_plasmids",)))),
-        "<h2>Readout</h2>", info("Source Drosophila acquisition is36-base paired-end; sequencing-primer sites remain unassigned. The insert itself identifies the tested region; no independent MPRA reporter tag or UMI is added by analogy. Molecular consistency does not establish reporter activity, expression, library balance, coverage or an endogenous enhancer-target relationship."),
-        sp.read_spec_table((sp.read_spec("Read 1", 36, "source paired fragment; exact layout unassigned", "include"),
-                            sp.read_spec("Read 2", 36, "paired fragment; exact layout unassigned", "include"))),
+        "</details>",
         "</div>",
     ))
 

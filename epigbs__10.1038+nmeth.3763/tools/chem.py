@@ -361,6 +361,10 @@ def protocol_graph():
     g.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={
+            'Read 1': 'Read one fragment end and its inline barcode. Use the paired recognition sites to assign strand.',
+            'Read 2': 'Read the opposite fragment end and its inline barcode for the same demultiplexing and strand assignment.',
+        },
         limitation='The published companion specifies paired-end HiSeq 2500. Its Rapid Run and HiSeq v4 '
                    'wording conflicts with the manufacturer’s mode assignments. Actual mode, chemistry, '
                    'read cycles and native sequencing primer occupancy remain open. '
@@ -386,9 +390,13 @@ def render_page():
              '<main class="wrap">', f'<h1>{title}</h1>', info('The published supplement identifies the PstI adapter and nick-translation junction. The defining full Methods and native read contacts remain open.')]
     for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
         parts.append(render_annotations(graph, slot))
-    for endpoint, plan in graph.sequencing.items():
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+    parts.extend(('<h2>Sequencing readout</h2>',
+                  '<p>Both mates start with inline barcodes. The pipeline uses both barcodes to assign '
+                  'the sample, then uses conversion at the two restriction sites to assign the original strand.</p>'))
+    for plan in graph.sequencing.values():
         parts.append(sequencing_limitation(plan))
+    for endpoint in graph.sequencing:
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
     for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
         parts.append(render_annotations(graph, slot))
     parts.append('</main></html>')

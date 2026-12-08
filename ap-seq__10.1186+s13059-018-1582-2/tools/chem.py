@@ -31,23 +31,31 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend(['<h2>Synthetic guanine pulldown control</h2>',
-                  panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1')])
-    parts.extend([info(
+             '<h2>Sequencing readout</h2>',
+             '<p>The reported 125-base mates map genomic fragments from the enriched and matched input '
+             'libraries. Regional coverage relative to input gives the enrichment signal. '
+             'The OGG1-treated branch includes signal from native AP sites.</p>',
+             info(
         'The article and GEO GSE121005 name HiSeq 2000. The article also gives high-output '
         'kit FC-401-4002, which Illumina lists as HiSeq 2500 SBS v4 (50-cycle package). '
         'The model retains the reported paired 125-base acquisition and leaves the individual '
         'run instrument, package count and index mask open. '
         '<a href="https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html">'
         'Illumina high-output kit reference</a>.'),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>DirectAP enriched preparation</h2>',
+             workflow_panel(workflow_from_protocol_graph(
+                 g, 'direct_submitted', stop_steps=frozenset({'direct_recombine'})))]
+    for label, terminal in PREVIEWS:
+        parts.extend(['<details><summary>' + html.escape(
+            'Full DirectAP enriched preparation' if terminal == 'direct_submitted' else label) + '</summary>',
+            workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
+    parts.extend(['<details><summary>Synthetic guanine pulldown control</summary>',
+                  panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1'),
+                  '</details>',
         info('The optional KK8504 amplification mix requires the P5 and P7 handles. '
                        'The reported kit leaves the study adapter bodies and the use of optional PCR open.'),
-                  info(READOUT), '</main>'])
+                  '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -65,7 +73,6 @@ TITLE='AP-seq — ARP tagging before shearing and recombined PreCR fractions'
 NOTES='01_ap-seq.html'
 SOURCE='<a href="https://doi.org/10.1186/s13059-018-1582-2">Poetsch et al. (2018)</a>; published PMC6284305 Methods171–183; publisherFigureS1 and synthetic-controlTableS1.'
 CAVEAT='DirectAP and OGG1-AP are separate source preparations. ARP labels both intact AP aldehydes and AP beta-elimination intermediates; no single exact lesion/end structure or quantitative conversion is assumed. Tagging precedes fragmentation and the matched input is taken after tagging. PreCR-treated soluble DNA is purified and recombined with bead-associated material; neither fraction is silently discarded. INFERRED — the KK8504 guide supports representative compatible substrate and adapter ends. PreCR products and the downstream library and index assembly remain unresolved. The published oligo supplement gives synthetic assay-control substrates. The transferred native genomic library uses separately supplied KK8504-compatible adapters whose study-specific sequences remain unresolved.'
-READOUT='Source KAPA KK8504 preparation and HiSeq2000 paired-end125bp rapid/high-output runs. Regional enrichment is relative to matched input, not a single-base lesion-encoded sequencing letter. OGG1-AP includes nativeAP signal and is not modeled as perfect subtraction or complete8-oxoG conversion.'
 PREVIEWS=(
     ('DirectAP enriched preparation','direct_submitted'),
     ('DirectAP matched tagged input','direct_input_submitted'),
