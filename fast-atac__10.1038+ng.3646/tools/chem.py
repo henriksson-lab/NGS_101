@@ -150,14 +150,14 @@ def protocol_graph():
 
     extended=graph.product("gap_filled","gap-filled accessible-DNA template",MaterialKind.MOLECULAR,state=gap_filled_template())
     after_hold = carried_components("after_hold", components)
-    graph.react("gap_fill","72°C5min extension of transposition ends",StepKind.EXTENSION,
+    graph.react("gap_fill","Fill the staggered transposition ends",StepKind.EXTENSION,
         ((purified,InputRole.TEMPLATE), *zip(components, roles)),(extended, *after_hold),
         source=amplification_source)
     forward,reverse=("".join(x.top for x in con) for con in primer_states())
     preamp = graph.product("preamp", "five-cycle pre-amplified ATAC library",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     after_preamp = carried_components("after_preamp", after_hold)
-    graph.react("pre_amplify", "Five pre-amplification cycles after gap filling", StepKind.PCR,
+    graph.react("pre_amplify", "Add flow-cell arms and sample indexes by PCR", StepKind.PCR,
                 ((extended, InputRole.TEMPLATE), *zip(after_hold, roles)),
                 (preamp, *after_preamp), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling.",

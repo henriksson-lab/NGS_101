@@ -8206,3 +8206,18 @@ separation before marking them discarded. The nano-CUT&Tag review
 leaves the first-tagmentation companion DNA unresolved. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14380.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14400 distinguish kit evidence from the original run
+
+For a protocol with multiple sequenced outputs, show each preparation's
+readout separately and connect it to its own retained material. In TARGET-seq
+the original run fixes the read lengths. A later procedure using the same
+Access Array catalogue number supports the inferred CS2-side cell index.
+Keep the original mixed index primers and unresolved exact kit strands
+visible beside that inference.
+
+Show deposited read layouts with the scope of the selected sample, and keep
+conditional primer-landing calculations in a separate disclosure when the
+read assignment is supported independently. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14400.tsv)
+records the ten pages, their source limits and how they were verified.

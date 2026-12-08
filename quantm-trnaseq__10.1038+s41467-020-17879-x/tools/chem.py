@@ -434,32 +434,67 @@ def protocol_graph():
     ))
     return g
 
+def retained_route(graph, library_rows):
+    from chemdraw import MolecularState, Workflow, workflow_panel
+
+    selected = graph.materials['heated_rna_component']
+    workflow = Workflow(MolecularState('Mature tRNA component', tuple(selected.state.rows())),
+                        track_graph=False)
+    for endpoint, title, note in (
+        ('capture_ligation_product', 'Capture both ends of a mature tRNA',
+         'The representative tRNA has an inferred U discriminator matched by the rGrA adapter.'),
+        ('extract_cdna_kept', 'Copy the ligated RNA and retain its cDNA',
+         'After RNA hydrolysis and PAGE, both full-length and truncated cDNA classes can continue.'),
+    ):
+        material = graph.materials[endpoint]
+        workflow.react(title, material.state.rows(), name=material.label, note=note)
+    circle = graph.materials['circle_product'].chemical_state
+    workflow.react('Join the two ends of the retained cDNA', circle.rows(),
+                   name='Representative covalently closed cDNA',
+                   note='The two degenerate RT-primer bases mark the closure-junction bias assessment.')
+    workflow.react('Amplify, index and select the duplex library', library_rows,
+                   name='Selected contribution to the sequenced pool',
+                   note='PCR adds the sample index. Gel recovery and pooling retain a portion for sequencing.')
+    return workflow_panel(workflow, cls='long')
+
+
 def render_page():
     import seqprimers as sp
-    from chemdraw import protocol_graph_panels
-    from page import head, info
+    from chemdraw import panel
+    from page import head
+    from protocol_views import WorkflowSection, assemble_page
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
-    return '\n'.join((
+    rows = graph.materials['library'].state.rows()
+    return assemble_page(graph, [
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
-        info('Pinkard et al. <a href="https://doi.org/10.1038/s41467-020-17879-x">Nature Communications (2020)</a>. '
-             'The selected HEK293 preparation captures both mature tRNA ends and recovers full-length '
-             'and truncated cDNAs before circularization.'),
-        '<h2>Sequencing readout</h2>',
+        '<p>Profile mature tRNAs in HEK293 cells using a splint that captures both RNA ends. '
+        '<a href="https://doi.org/10.1038/s41467-020-17879-x">Pinkard et al. (2020)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                                        'tRNA-derived sequence, with the primer-derived regions trimmed',
                                        'include'),),
                            'NextSeq 550 single-end. The paper trims two initial bases '
                            'and adapter motifs before alignment to mature tRNAs. '
                            'Exact sequencing primer landing and index acquisition remain open.'),
-        '<h2>How the sequencing library is made</h2>',
-        info('The representative capture uses the rGrA adapter on a tRNA with an inferred U '
-             'discriminator and mature CCA end. The open view starts from cDNA recovered by PAGE.'),
-        protocol_graph_panels(graph, cls='long', annotations=True, collapse_precursors=True,
-                              first_view=(('final_precipitation_kept', 'extract_cdna_kept'),)),
-        '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
-    ))
+        panel(rows, cls='long', caption='Representative indexed duplex from the recovered HEK293 library.'),
+        '<p>The two degenerate RT-primer bases assess closure-junction bias and carry no molecule '
+        'identifier. The sample index comes from PCR. The linked GEO summary lists adapter removal '
+        'without mentioning the paper’s initial two-base cut.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph, rows),
+        '<details><summary>Full RNA preparation, cDNA recovery, library workup and QC</summary>',
+        WorkflowSection('Complete molecular preparation'),
+        '</details>',
+        '<details><summary>Capture oligo variants and source evidence</summary>',
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<p class="research-notes"><a href="01_quantm-trnaseq.html">Research notes</a></p></main>',
+    ], collapse_detail_views=True)
 
 
 def selftest():

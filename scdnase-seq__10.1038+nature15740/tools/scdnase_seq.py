@@ -169,7 +169,7 @@ def protocol_graph():
     cell=g.input("cell","one cell lysed in Triton/MgCl2 buffer",MaterialKind.BIOLOGICAL,primary=True)
     enzyme=g.input("nuclease","DNase I Roche04716728001,0.2–1U,37°C5min",MaterialKind.CATALYST)
     digested=g.product("digested_fragments","DNase-I-released genomic fragments",MaterialKind.MOLECULAR,state=digested_fragment_scene())
-    g.react("digest","Digest one lysed cell with DNase I",StepKind.DIGESTION,
+    g.react("digest","Release DNA fragments from accessible sites",StepKind.DIGESTION,
         ((cell,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(digested,))
     carrier=g.input("carrier","30ng circular plasmid carrier (identity unassigned)",MaterialKind.MOLECULAR,
         state=closed_circle("circular carrier DNA",(role("plasmid sequence unassigned"),),closure_label="covalently closed carrier"))

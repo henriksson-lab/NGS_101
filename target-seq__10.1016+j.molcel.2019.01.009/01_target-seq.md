@@ -1,5 +1,15 @@
 # TARGET-seq — research notes
 
+## Sequencing readout reviewed 2026-12-08
+
+The selected full-length HSPC transcriptome library uses a 75-cycle single-end NextSeq read. A separate MiSeq run reads the genotype library with 151 bases from each end and a 10-base cell index. The published Methods specify CS1 and CS2 for the mates and a mixture of CS1rc and CS2rc for the index.
+
+🟡 The CS2-side cell index shown on the genotype duplex is inferred for the 2019 library. Its Key Resources identify Access Array 100-4876. A later related protocol names the same single-direction kit in its Key Resources (PDF p. 15) and places the 10-base cell index on its CS2-binding primer (Part 5, PDF p. 37). Only the shared kit position is transferred. The original PE1 and PE2 sequences, individual index bases, and the occupied index primer in the 2019 run remain open. No public sequencing reads were sampled. [Later kit evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC10641301/pdf/#page=37)
+
+The material below retains the original scope of the graph migration. The newer kit evidence above supersedes its unassigned barcode-side description.
+
+The detailed supplement steps 30–35 specify 1:1 dilution, 16 µL of beads labelled 0.6×, two ethanol washes, 21 µL elution and 20 µL transfer for the post-PCR transcriptome cleanup.
+
 ## Active native migration, 2026-10-18
 
 Selected full-length96well HSPC route. Native oligo(dT)-ISPCR, sample-specific mRNA primers and SMARTScribe produce actual ss cDNA; the physical TSO ends rGrG+G (RNA/RNA/LNA), while its copied cDNA is normal DNA. Native genomic DNA, endogenous/ERCC RNA and separate target cDNA populations remain explicit. SeqAmp22cycle preamp receives actual mixed originals/copies with ISPCR and target primer pairs; its product is not a final Illumina construct.

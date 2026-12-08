@@ -521,6 +521,21 @@
         "Separate native Nextera branches and unresolved original publication kit/volume discrepancies remain outside this repair"
       ],
       "oligo_scraper": "Bundle scrape ran (160 collapsed hits over 11 representations). Verified source CS1 and CS2 orderings against published Methods and Table S2B only."
+    },
+    {
+      "round": "2026-12-08-first-reading-14400",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected native full-length HSPC readouts and conditional placement of a shared Access Array kit component. No public sequencing reads sampled.",
+      "locations": "Published PMC6436961 Key Resources and Methods lines 451–496 and 599–611; mmc1 full-length protocol steps 19, 25 and 38–46; published https://pmc.ncbi.nlm.nih.gov/articles/PMC10641301/pdf/ Key Resources p. 15 and Part 5 p. 37.",
+      "oligo_scraper": "Local source bundle scraper ran across 11 files (220 hits). Native CS primer roles were checked against the printed Key Resources and Methods.",
+      "findings": "Both protocols identify the same single-direction Access Array kit, 100-4876. The later Part 5 assigns the 10-base cell index to the CS2-facing primer. The displayed duplex uses that placement as an inference for the historical kit, without adding bases or changing the historical index primer mixture.",
+      "deferred": [
+        "Exact historical kit order/member sequences and occupied index primer.",
+        "Transcriptome Nextera index-kit execution, exact ends, and executed index acquisition."
+      ],
+      "verification": "Five local source assertions passed. Source guard checked two exact inputs and used the existing independently tested oligo(dT) exemption. Closed first view and pairing passed."
     }
   ],
   "checkpoint_5540_scope": "Native downstream amplicon readout only. The original source fixes the two CS species roles. The direct 100-3770 vendor link resolves to a Salesforce access page, and Mendeley public version 1 metadata establishes file roles but the scripts themselves remain uninspected."

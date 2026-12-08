@@ -31,13 +31,10 @@ def sequencing(graph) -> str:
         cycles = f"{value} (recommended)" if value is not None else "unassigned"
         specs.append(sp.read_spec(role, cycles, contents[role], plan.read_uses[role]))
     return "\n".join((
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(specs, "Illumina recommends the template read lengths shown. "
-                           "ddSeeker describes the variable Read 1 phase and attaches the cell "
-                           "barcode and UMI to the corresponding transcript Read 2."),
-        '<p><a href="https://emea.illumina.com/library-prep-array-kit-selector/kits-and-arrays/surecell-wta-3-library-prep-kit.html">'
-        'Illumina kit specifications</a> · <a href="https://doi.org/10.1186/s12864-018-5249-x">'
-        'ddSeeker read structure, Figure 1</a></p>',
+                           "Read 1 starts at a variable position within the phase block. "
+                           "ddSeeker uses the linkers to place the barcode blocks and UMI."),
         panel(S.schematic_duplex(final).rows(), cls="long",
               caption="INFERRED — regional structure of the recovered library. "
               "The supplied custom SP reads the bead-derived side. Exact primer landing, "
@@ -51,11 +48,29 @@ def main() -> None:
         head("SureCell WTA 3' library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>SureCell WTA 3′ for ddSEQ</h1>',
-        info('Illumina kit guide #1000000021452 v01, June 2017. Barcode beads capture '
-             'transcript 3′ ends, and library PCR selects fragments carrying the bead-derived end.'),
-        sequencing(graph), '<h2>How the library is made</h2>',
+        '<p class="research-notes"><a href="01_surecell-wta3.html">Research notes</a></p>',
+        info('Illumina <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/surecell/surecell-wta3-library-prep-reference-guide-1000000021452-01.pdf">'
+             'SureCell WTA 3′ Library Prep Reference Guide 1000000021452 v01</a>, June 2017.'),
+        sequencing(graph),
+        '<h2>How the bead-derived identifiers stay with the transcript</h2>',
+        '<p>The poly(dT) bead oligo primes RNA and carries the barcode blocks and UMI '
+        'into first-strand cDNA. Second-strand synthesis makes a duplex for tagmentation. '
+        'PCR selects fragments retaining the bead-derived end and adds i7.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("library", "captured_rna"),)),
+                              first_view=(
+                                  ("first_strand", "captured_rna"),
+                                  ("double_stranded_cdna", "cleaned_first_strand"),
+                                  ("tagmented_cdna", "clean_cdna"),
+                                  ("amplified_library", "stopped_tagmentation"),
+                              )),
+        '<details><summary>Read-structure evidence and kit specifications</summary>',
+        '<p>Figure 1 of the ddSeeker paper shows the variable phase and two linkers. '
+        'The cell barcode is the combination of all three six-base blocks. '
+        'The kit guide loads the supplied SP as custom Read 1 primer. '
+        '<a href="https://doi.org/10.1186/s12864-018-5249-x">ddSeeker read structure</a> · '
+        '<a href="https://emea.illumina.com/library-prep-array-kit-selector/kits-and-arrays/surecell-wta-3-library-prep-kit.html">'
+        'Illumina recommended read lengths</a></p>',
+        '</details>',
         '</div>',
     ]), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

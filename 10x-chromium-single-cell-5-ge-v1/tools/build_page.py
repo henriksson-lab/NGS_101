@@ -10,7 +10,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import seqprimers as sp
 import tenx_5p_v1 as V
-from chemdraw import Segment, oligo, protocol_graph_panels
+from chemdraw import Segment, duplex_rows, oligo, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import PrimerBindingSection, render_annotations
@@ -38,30 +38,43 @@ def orders():
 def render():
     graph = V.protocol_graph()
     plan = graph.sequencing["library"]
+    content = (
+        ("Read 1", "16-base cell barcode followed by the 10-base UMI", "extract"),
+        ("Index 1 (i7)", "Sample index", "demultiplex"),
+        ("Read 2", "Transcript-derived cDNA from the fragmented end", "include"),
+    )
     return "\n".join((
         head("10x Chromium 5′ Gene Expression v1 chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>10x Chromium Single Cell 5′ Gene Expression v1</h1>',
-        info('10x Genomics <a href="https://www.10xgenomics.com/support">Technical Note CG000109 Rev D</a>, Table 2B and Figure 2. '
-             'The technical note supplies the oligos and products. Reaction conditions in the corresponding user-guide revision remain unverified.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Sequencing readout</h2>',
-        info("The recommended Read 1 covers the 16-base cell barcode and 10-base UMI. It ends "
-             "before the fixed template-switch spacer. Index 1 identifies the library, and "
-             "Read 2 starts at the opposite end of the cDNA."),
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              acquisition_unspecified=plan.acquisition_unspecified,
-                              read_length_basis=plan.read_length_basis),
-        '<details><summary>Final library and primer positions</summary>',
+        '<p class="research-notes"><a href="01_10x-5p-ge.html">Research notes</a></p>',
+        info('10x Genomics <a href="https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000109_AssayConfiguration_VDJ_RevD.pdf">'
+             'Technical Note CG000109 Rev D</a>, Table 2B and Figure 2.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table([
+            sp.read_spec(role, plan.read_lengths[role], bases, handling)
+            for role, bases, handling in content
+        ], "Figure 2 gives the recommended single-index run. Read 1 ends at the UMI "
+           "before the fixed template-switch sequence."),
+        panel(duplex_rows(plan.library, label="5′ GEX library"), cls="long",
+              caption="Read 1 starts at the bead-derived end. Read 2 starts at the opposite end and reads into the insert."),
+        '<h2>How the transcript fragment acquires its identifiers</h2>',
+        '<p>Template switching adds the cell barcode and UMI. After fragmentation, '
+        'Read 2 adapter ligation and PCR retain the bead-derived end and add the i7 index.</p>',
+        '<p>CG000109 prints two lengths for the same preamplification primer. '
+        'The diagram follows the 20-base order in the 5′ Gene Expression table.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("switched", "first_strand"),
+            ("amplified", "recovered"),
+            ("tailed", "gex_cdna_input"),
+            ("library", "tailed"),
+        )),
+        '<details><summary>Primer positions, source discrepancy and later guide measurements</summary>',
         PrimerBindingSection("library", "Final library", "Primer positions",
                              show_read_content=False).render(graph),
-        '</details>',
-        '<h2>From recovered barcoded cDNA to the Gene Expression library</h2>',
-        info("During template switching in the GEM, the gel-bead oligo adds the cell barcode "
-             "and UMI to the cDNA that is recovered for amplification."),
-        protocol_graph_panels(graph, first_view=(("library", "recovered"),)),
-        '<details><summary>Quality measurements in the later guide</summary>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p>Reaction and QC details from the later user guide remain unverified for the 2017 revision.</p>',
         '</details>',
         '<details><summary>Oligo orders</summary><seq>', orders(), '</seq></details>',
         '</div>',
