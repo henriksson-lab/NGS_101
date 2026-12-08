@@ -265,8 +265,8 @@ def capture_walkthrough(graph):
      ('Cleavage at an embedded ribonucleotide exposes the capture end', 'cleaved',
       'Linear strand with the terminal ribonucleotide'),
      ('AtRNL closes compatible strands', 'circles', 'Circle with residual 2′ phosphate'),
-     ('T5 digests unclosed strands', 'exonuclease_resistant', 'Retained circles and digestion products'),
-     ('Tpt1 removes the junction phosphate', 'dephosphorylated', 'Circle ready for amplification'),
+     ('Select the circles and remove the residual junction phosphate', 'circle_cleanup_retained',
+      'Circle recovered after linear DNA digestion and Tpt1 treatment'),
  ):
   workflow.react(action,states[key].state.rows(),name=title)
  library=states['final_cleanup_retained'].state
@@ -281,28 +281,40 @@ def render_page():
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
  plan=g.sequencing['loaded_library']
- return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{TITLE}</h1>',f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',info(SOURCE),
-  '<p>Ribose-seq captures the DNA immediately upstream of an embedded ribonucleotide in a circle. PCR copies that circle for sequencing.</p>',
-  '<h2>Sequencing readout</h2>',
+ final = molecule(plan.library.name, tuple(plan.library))
+ return assemble_page(g, (
+  head(TITLE), '<main class="wrap" data-protocol-complete="true">', f'<h1>{TITLE}</h1>',
+  '<p>Map ribonucleotides embedded in yeast genomic DNA. '
+  '<a href="https://doi.org/10.1038/nmeth.3259">Koh et al. (2015)</a>.</p>',
+  '<h2 id="sequencing-readout">Sequencing readout</h2>',
   sp.read_spec_table((sp.read_spec('Read 1',plan.read_lengths['Read 1'],
       'First eight bases are the UMI. The remaining bases report the captured genomic strand in reverse-complement orientation.',
       'extract_then_include'),),
       'Illumina MiSeq single-end. The first aligned base after UMI removal identifies the captured ribonucleotide by its complement.'),
-  '<p>The six-base index shown is one printed PCR.1 order. Exact acquired index cycles, loaded sequencing primers and full circular-PCR geometry remain open.</p>',
-  info(CAVEAT),
-  '<p>The 2019 Addendum corrects upstream/downstream sequence-context plots, Table 4 and reverse-strand analysis offsets. The read interpretation here follows that correction.</p>',
-  '<h2>How the captured DNA becomes a library</h2>',
+  panel(final.rows(), caption=FINAL_CAPTION),
+  '<p>The six-base index shown is one printed PCR.1 order. Exact acquired index cycles, '
+  'loaded primers and full circular-PCR geometry remain open.</p>',
+  '<p>The 2019 Addendum corrects upstream/downstream context, Table 4 and reverse-strand '
+  'analysis offsets. The read interpretation follows the corrected analysis.</p>',
+  '<h2>Retained molecular route</h2>',
   workflow_panel(capture_walkthrough(g)),
   '<details><summary>Known adapter and primer orders</summary><seq>'+''.join(oligos())+'</seq>',
-  panel(adapter_scene().rows(),caption='Source-exact adapter common-arm pairing and3-primeT overhang. Adaptor.S has twenty nucleotides and a non-nucleotide3-prime amine; the source5-prime phosphates are retained.'),
+  panel(adapter_scene().rows(), caption='Source adapter pairing and 3′ T overhang. '
+        'Adaptor.S has twenty nucleotides and a non-nucleotide 3′ amine.'),
   '</details>',
   '<details><summary>Full preparation, pooling, loading and reference contacts</summary>',
-  '<p>The workflow follows the associated 2015 manuscript and the corrected publisher supplement. Complete accepted/final-version equivalence remains unverified.</p>',
+  f'<p>{SOURCE}</p>',
+  info(CAVEAT),
+  '<p>The workflow follows the associated 2015 manuscript and the corrected publisher supplement. '
+  'Complete accepted/final-version equivalence remains unverified.</p>',
   WorkflowSection('Full preparation and molecular validation'),
-  AnnotationSlot('after_workflow'),'</details>',
+  AnnotationSlot('after_workflow'), '</details>',
   '<details><summary>Independent analytical PAGE aliquot</summary>',
-  workflow_panel(workflow_from_protocol_graph(g, 'page_imaged', stop_steps={'split_page'})),
-  '</details></div>'))
+  workflow_panel(workflow_from_protocol_graph(g, 'page_imaged', stop_steps={'split_page'}), reference=True),
+  '</details>',
+  f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p></main>',
+ ))
+
 
 def selftest():
  import re

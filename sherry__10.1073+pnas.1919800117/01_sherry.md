@@ -7,6 +7,14 @@ Defining paper: Di et al., *PNAS* 2020, [doi:10.1073/pnas.1919800117](https://do
 - 🟢 PMC7022195 full-text XML, especially Results and Methods “SHERRY Library Preparation and Sequencing”.
 - 🟢 PNAS supplementary methods, pp. 2–4, including the transposome oligos and hybrid-tagmentation conditions.
 
+## Matched bulk-library readout
+
+The project's GSA metadata identifies CRX071830 (F2, SAMC113590) as the 200-ng purified HEK293T RNA SHERRY preparation. The Experiment sheet lists paired-end sequencing on NextSeq 500, with 75 bases per mate in the metadata. Its three run records, CRR084363–CRR084365, each list separate mate files. These entries describe the experiment. Read files were not sampled and the index acquisition remains open. The HiSeq 4000 ligation and strand tests are separate from this selected bulk run. [GSA project](https://ngdc.cncb.ac.cn/gsa/browse/CRA002081) · [Experiment CRX071830](https://ngdc.cncb.ac.cn/gsa/browse/CRA002081/CRX071830)
+
+Figure S2 shows eight bases for each physical index, with Index 1 at P7 and Index 2 at P5. In this example the cDNA retains adaptor A and copies adaptor B. The canonical P5/P7 bases in the diagram are inferred reference arms. The precise bulk primer orders, index members and occupied PCR sites remain open. The supplementary steps explicitly name TD202 for the single-cell route. For the selected bulk route they specify indexed common primers. No public sequence reads were sampled.
+
+The CRA002081 metadata was retrieved with the public `file/exportExcelFile` POST (type=3, dlAcession=CRA002081) and cross-checked against the `search/getRunInfoByCra` export (searchTerm=CRA002081, totalDatas=9999, downLoadCount=9999). The standard browser-facing project page presented a verification screen to command-line retrieval. The public exports supplied the experiment and file records.
+
 ## Construct-changing steps
 
 - 🟢 Poly(A) RNA is copied with poly(T)30VN and SuperScript II; the ISPCR tail and TSO used by Smart-seq2 are omitted.
@@ -17,7 +25,7 @@ Defining paper: Di et al., *PNAS* 2020, [doi:10.1073/pnas.1919800117](https://do
   variants are not silently applied to the standard library construct.
 - 🟢 Extension uses SuperScript II for 10/200-ng input or Bst 2.0 WarmStart for 100-pg input, followed by indexed common-primer PCR.
 - 🟢 The paper's strand tests show that tagmented cDNA contributes most of the final library, although adapter transfer to both RNA and DNA was demonstrated.
-- 🟡 The source-limited final construct identifies a heterologous S5/S7 amplifiable endpoint. Its complete PCR-arm/index synthesis and native gap-fill topology remain unassigned; candidate non-amplified outcomes are not automatically physical discard fractions.
+- 🟡 The source-limited final construct identifies a heterologous S5/S7 amplifiable endpoint. Its bulk primer orders, PCR contacts and exact native gap-fill topology remain unassigned; candidate non-amplified outcomes are not automatically physical discard fractions.
 
 The paper sequenced on NextSeq 500 or HiSeq 4000. No UMI or cellular-barcode region is assigned in the current standard SHERRY model; this is not a publication-wide absence finding.
 
@@ -42,9 +50,9 @@ Deferred: Exact TD202 index-primer members, acquired read/index cycles and compl
 Figure 1E shows the cDNA retaining one transferred adaptor and extending across
 the opposite adaptor in the RNA/DNA hybrid. The selected 200-ng route uses the
 gap-fill step in published Supplementary Methods pp. 3–4. The diagram applies
-the listed A/B sequences to one orientation, with B transferred at the cDNA
-5′ end and the complement of A at its 3′ end. This is a representative class.
-The mixture composition and the exact TD202 primer members and footprints
+the listed A/B sequences to one orientation, with A transferred at the cDNA
+5′ end and the complement of B at its 3′ end. This is a representative class.
+The mixture composition and the exact bulk primer members and footprints
 remain open.
 
 ## Cited predecessor scope

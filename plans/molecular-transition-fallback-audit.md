@@ -8269,3 +8269,18 @@ CODEC page distinguishes the native commercial end-repair run from
 the ddBTP alternative for the same sample. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14460.tsv)
 records the ten pages and their verification.
+
+### Checkpoint 14480 match archive metadata to the displayed preparation
+
+Match an experiment record to its named input and route before deriving
+a sample-specific readout. SHERRY's GSA experiment export distinguishes
+the 200-ng bulk configuration and its reported 75-base mates from the
+HiSeq strand tests and the single-cell kit. The original source figure
+defines the two physical index widths independently of instrument
+index acquisition. Preserve that distinction in the first view.
+
+A last supported synthesis product can explain what is established
+while an original remains inaccessible. Keep MALBAC's missing original
+supplement and run-identity limits visible at its PCR endpoint. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14480.tsv)
+records the ten pages and their remaining evidence needs.

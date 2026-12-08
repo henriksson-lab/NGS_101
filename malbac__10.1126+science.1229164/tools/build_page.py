@@ -1,65 +1,77 @@
 #!/usr/bin/env python3
-"""Build the MALBAC amplification schematic."""
+"""Build the original human MALBAC amplification schematic."""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[1] / "lib"))
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import malbac as M
 import seqprimers as sp
-from chemdraw import oligo, protocol_graph_panels
+from chemdraw import oligo, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "malbac.html"
+TITLE = "MALBAC — quasi-linear single-cell whole-genome amplification"
 
 
 def render() -> str:
     graph = M.protocol_graph()
-    plan = graph.sequencing['library']
+    plan = graph.sequencing["library"]
+    amplified = graph.materials["amplified_genome"]
     oligos = "\n".join([
-        oligo("MALBAC random primer", M.random_primer().segments),
-        oligo("MALBAC PCR primer", M.pcr_primer().segments),
+        oligo("Representative MALBAC random primer", M.random_primer().segments),
+        oligo("Representative MALBAC PCR primer", M.pcr_primer().segments),
     ])
-    return "\n".join([
-        head("MALBAC library chemistry"),
-        '<div class="wrap" data-protocol-complete="true">',
-        '<h1>MALBAC &mdash; quasi-linear single-cell whole-genome amplification</h1>',
+    return assemble_page(graph, (
+        head(TITLE),
+        f'<div class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p class="research-notes"><a href="01_malbac.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1126/science.1229164">'
              'Zong et al., Science 2012</a>.'),
-        '<h2>Sequencing readout</h2>',
-        sp.unresolved_read_content_table(
-            plan.library, plan.limitation, declared_only=True),
-        info('The displayed route ends at amplified DNA from a human single cell. '
-             'The original supplementary methods remain to be checked for the handoff '
-             'to library preparation and the instrument run layout.'),
-        info('<b>Primer evidence.</b> Figure 1 describes a 27-nt common handle followed '
-             'by eight variable bases. Example II of the MALBAC patent uses five random '
-             'bases followed by GGG or TTT in its worked primers. The common handle '
-             'shown here is an inferred candidate in the Science paper’s 27 + 8 architecture.'),
-        '<h2>How MALBAC amplifies genomic DNA</h2>',
-        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("amplified_genome", "genome"),)),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>Primer evidence and orders</summary><seq>', oligos, '</seq>',
-        info('The inventors’ <a href="https://patents.google.com/patent/US20140200146A1/en">'
-             'MALBAC patent, Example II</a>, and the later '
-             '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/">Daphnia study</a> '
-             'give the candidate common handle. N marks the random foot and X the '
-             'schematic genomic interval.'),
-        '</details>',
-        '</div>',
-    ])
+        '<p>The study used MALBAC to amplify genomic DNA from individual human SW480 cells.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table([
+            sp.read_spec("Sequencing output", None, "Amplified genomic DNA for whole-genome sequencing",
+                         "include"),
+        ], plan.limitation),
+        panel(amplified.state.rows(), cls="long",
+              caption="Representative PCR product before library preparation. "
+                      "Which ends enter the sequenced fragment remains unassigned."),
+        '<h2>How looping limits reuse of a full amplicon</h2>',
+        '<p>A random primer adds the common handle to a first copy. Copying that '
+        'strand creates opposite complementary handles. Their pairing loops the '
+        'full amplicon during preamplification. The handle serves as the PCR '
+        'priming site after the loop opens.</p>',
+        '<p>Figure 1 gives a 27-base common handle and eight degenerate bases. '
+        'The displayed handle remains inferred from a related primer example.</p>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True, first_view=(
+            ("semi_amplicon", "genome"),
+            ("full_amplicon", "released_semi_amplicon"),
+            ("looped_amplicon", "full_amplicon"),
+            ("amplified_genome", "looped_amplicon"),
+        )),
+        '<details><summary>Candidate primer orders, first-copy geometry and source limits</summary>',
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
+        '<seq>', oligos, '</seq>',
+        '<p>The inventors’ <a href="https://patents.google.com/patent/US20140200146A1/en">'
+        'MALBAC patent, Example II</a>, and the later '
+        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/">Daphnia study</a> '
+        'give the candidate common handle. The worked patent primers use five random '
+        'bases followed by GGG or TTT. The native experiment’s exact primer, '
+        'downstream library preparation, and sequencing run settings still require '
+        'the original supplement.</p>',
+        '</details></div>',
+    ), collapse_detail_views=True)
 
 
 def main() -> None:
     OUT.write_text(render(), encoding="utf-8")
-    print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
+    print(f"wrote {OUT}")
 
 
 if __name__ == "__main__":

@@ -278,45 +278,66 @@ def selftest():
 PAGE_FILE = 'artr_seq.html'
 def render_page():
     import seqprimers as sp
-    from chemdraw import panel, protocol_graph_panels
-    from page import head, info
-    from protocol_views import deposited_read_layouts, render_annotations
+    from chemdraw import MolecularState, Workflow, panel, workflow_panel
+    from page import head
+    from protocol_views import WorkflowSection, assemble_page, deposited_read_layouts
     from protocol_graph import AnnotationSlot
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
-    return '\n'.join((
+    loaded_rows = graph.materials['library'].state.rows()
+    captured = graph.materials['c1_bound']
+    workflow = Workflow(MolecularState('Captured biotin-bearing cDNA',
+                                       tuple(captured.state.rows())), track_graph=False)
+    ligated = graph.materials['adapter_ligate_product']
+    workflow.react('Attach the adapter carrying the molecule UMI', ligated.state.rows(),
+                   name='Inferred bead-associated, adapter-ligated cDNA',
+                   note='The selected cDNA 3′ hydroxyl meets the adapter 5′ phosphate. '
+                        'The UMI is the adapter’s eight variable bases.')
+    released = graph.materials['released_cdna']
+    workflow.react('Retain the ligated cDNA in the eluate', released.state.rows(),
+                   name='Released cDNA carrying the adapter',
+                   note='This moves the ligated cDNA into the fraction used for amplification.')
+    workflow.react('Amplify and recover the selected library band', loaded_rows,
+                   name='Indexed cDNA class in the sequenced preparation',
+                   note='The 180–400 bp gel fraction supplies the library. Study primer occupancy remains open.')
+    return assemble_page(graph, [
         head('ARTR-seq'),
-        '<div class="wrap" data-protocol-complete="true"><h1>ARTR-seq</h1>',
-        '<p>Antibodies position reverse transcriptase near PTBP1 in HepG2 cells. '
-        'The copied RNA yields biotin-bearing cDNA for capture, adapter attachment and indexing. '
-        'A read can reflect indirect proximity in the fixed sample.</p>',
-        info('Standard preparation from the published <a href="https://doi.org/10.1038/s41592-023-02146-w">'
-             'ARTR-seq Methods and Supplementary Information</a>.'),
-        '<h2>Sequencing readout</h2>',
+        '<main class="wrap" data-protocol-complete="true"><h1>ARTR-seq</h1>',
+        '<p>Profile RNA near PTBP1 in fixed HepG2 cells. Antibody-localized reverse '
+        'transcription can also copy indirectly associated transcripts. '
+        '<a href="https://doi.org/10.1038/s41592-023-02146-w">Published ARTR-seq</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec(
             'Read 1', 'unassigned', 'RNA-derived cDNA and adapter-borne 8-nt UMI',
             plan.read_uses['Read 1'],
         ),), 'The HepG2/PTBP1 replicate was deposited as a single NextSeq 550 read. The run mask, '
              'primer landing and exact UMI position remain unassigned.'),
+        panel(loaded_rows, caption='INFERRED — the loaded class preserves the adapter UMI. '
+                                   'The surrounding widths and full strand order remain open.'),
+        '<p>The RT primer’s ten random bases serve priming. Processing moves the adapter-borne '
+        'eight-base UMI to the read name and trims four further bases from the adapter-free 3′ end.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<details><summary>Stored read length for the standard HepG2 replicate</summary>',
         deposited_read_layouts(plan),
-        '<p>Processing moves the 8-nt UMI into the read name, removes adapters, and trims four '
-        'further bases from the 3′ end of the adapter-free read to limit random-primer mismatches. '
-        'The ten random bases in the RT primer have a separate priming role.</p>',
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — the loaded class preserves the adapter UMI. '
-                      'The surrounding widths and full strand order remain open.'),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, cls='long', collapse_precursors=True,
-                              first_view=(('library_gel_eluate', 'c1_bound'),)),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>Source RT primer and UMI adapter</summary>',
+        '</details>',
+        '<h2>Retained molecular route</h2>',
+        '<p>The opening cDNA is copied near PTBP1 using biotin-bearing nucleotides and '
+        'recovered through affinity capture.</p>',
+        workflow_panel(workflow, cls='long'),
+        '<details><summary>Full proximity capture and library preparation</summary>',
+        WorkflowSection('Complete molecular preparation'),
+        '</details>',
+        '<details><summary>Source RT primer, UMI adapter and conditional PCR contacts</summary>',
         panel(oligo_scene('rt').rows(), caption='Standard RT primer with ten random priming bases.'),
         panel(oligo_scene('adapter').rows(), caption='Ligation adapter with the eight-base UMI, '
                                                    '5′ phosphate and 3′ SpC3 block.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
-        '<p><a href="01_artr-seq.html">Source notes and model limits</a></p></div>',
-    ))
+        '<p class="research-notes"><a href="01_artr-seq.html">Research notes</a></p></main>',
+    ], collapse_detail_views=True)
 
 
 if __name__=='__main__':selftest()

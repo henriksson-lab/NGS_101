@@ -85,6 +85,22 @@
       "pass_2": null,
       "reason": "Smart-seq2 template-switched cDNA and its downstream preamplification cannot stand in for the selected SHERRY hybrid.",
       "discovered_from": "supplement"
+    },
+    {
+      "id": "cra002081_bulk_metadata",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://ngdc.cncb.ac.cn/gsa/browse/CRA002081/CRX071830",
+      "source_version": "CRA002081 GSA Experiment and Run exports. Experiment CRX071830 F2; Sample SAMC113590; runs CRR084363–CRR084365.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Public exportExcelFile workbook Experiment row 7 and getRunInfoByCra CSV Run records for CRX071830.",
+        "finding": "Matched original 200-ng purified HEK293T RNA SHERRY experiment on NextSeq 500, paired-end, 75 bases per mate in the experiment metadata and two files per run."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -192,6 +208,20 @@
       "deferred": [
         "Smart-seq2 template-switched cDNA and its downstream preamplification cannot stand in for the selected SHERRY hybrid."
       ]
+    },
+    {
+      "round": "2026-12-08-first-reading-14480",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native 200-ng purified HEK293T RNA analytical route. Archive metadata only. No raw reads sampled.",
+      "locations": "Di et al. published PMC7022195, Methods Library Preparation and Sequencing; publisher SI pp. 3–4 and rendered Fig. S2 p. 7; GSA CRA002081 workbook Experiment and companion run export, CRX071830.",
+      "oligo_scraper": "Mandatory scraper gave 15 hits across three originals. Relevant A/B and oligo(dT) orders checked against published SI.",
+      "findings": "The archive links paired 75-base mates in the metadata on NextSeq 500 to the selected experiment. Fig. S2 supplies both index widths and shows a representative A-transferred/B-copied cDNA. Bulk primer orders and actual index acquisition remain open. The TD202 citation belongs to the single-cell route.",
+      "deferred": [
+        "Exact bulk primers/index members and original instrument index cycles. Physical distribution of products and full gap geometry. Prior source-checklist holds remain open."
+      ],
+      "verification": "Three native checks, direct build, visible sequence and zero pairing findings. Closed assembled site and links checked."
     }
   ]
 }
