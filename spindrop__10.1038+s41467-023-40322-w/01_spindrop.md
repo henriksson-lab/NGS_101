@@ -78,3 +78,12 @@ The reported NextSeq acquisition takes the inherited inDrop-v3
 library with its cell-barcode, UMI and sample-index roles still visible.
 The paper reports all four cycle counts. The exact v3 oligo spans
 and placement of the identifier bases remain unassigned.
+
+The 61/8/8/14 mask is from the published Methods, “Picoinjection of RT mix.”
+Step 166 of the cited inDrop protocol assigns Read 1 to transcript sequence and
+Read 2 to cellular barcodes and UMIs in its own run. This supports an inferred
+assignment of the two mates for spinDrop's native inDrop-v3 run. The older
+protocol uses a different read mask and does not establish where each v3
+identifier lies within the paired and index reads. The Briggs 2018 main article
+is available, while the exact v3 library specification in its detailed
+supplement remains unverified.

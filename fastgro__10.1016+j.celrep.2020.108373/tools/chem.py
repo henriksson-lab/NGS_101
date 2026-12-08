@@ -384,15 +384,12 @@ def molecular_class(kind):
         sc.strand('rna',rna,label='INFERRED extended RNA'if kind=='runon'else'INFERRED nascent RNA')
         return sc.rows()
     rna=[role('run-on RNA fragment containing incorporated 4-thiouridine',inferred=True)]
-    state={'isolated':'Extracted labelled RNA; no genomic DNA–RNA covalent join',
-           'fragmented':'Sonicated RNA population; positions and end chemistry unassembled',
-           'biotin':'RNA–S–S–biotin adduct class; not a phosphodiester backbone modification',
+    state={'biotin':'RNA–S–S–biotin adduct class; not a phosphodiester backbone modification',
            'bound':'Biotin-associated RNA retained on streptavidin support',
-           'released':'DTT-released thiol-labelled RNA; biotin adduct reductively cleaved',
-           'clean':'Purified enriched RNA after column DNase; not perfectly pure'}.get(kind,kind)
+           'released':'DTT-released thiol-labelled RNA; biotin adduct reductively cleaved'}[kind]
     sc.strand('rna',rna,label='INFERRED enriched RNA')
-    if kind in {'isolated','fragmented','biotin','bound','released','clean'}:
-        sc.strand('spike',[role('separate prepared labelled Drosophila RNA spike',inferred=True)],label='Separate RNA spike')
+    sc.strand('spike', [role('separate prepared labelled Drosophila RNA spike', inferred=True)],
+              label='Separate RNA spike')
     sc.note('rna',state)
     if kind in {'biotin','bound'}:
         sc.note('rna','HPDP provides the reversible disulfide-linked biotin affinity handle; exact modified sites and atom map remain unassembled.')
@@ -401,53 +398,41 @@ def molecular_class(kind):
 
 
 def molecular_walkthrough(graph):
-    w=Workflow(MolecularState('INFERRED — engaged transcription complexes in source cells',tuple(molecular_class('engaged'))),track_graph=False)
-    def step(title,kind,note):w.react(title,molecular_class(kind),name=title,note=note)
-    step('1 · Isolate nuclei while preserving engaged transcription complexes','engaged',
-         'Start with 5–20 million cells: cold PBS washes, swelling buffer 5 min on ice, glycerol wash, then 1% Igepal lysis and two nuclei washes. Freeze nuclei on dry ice and store at −80°C; thaw on ice for run-on. The source freezing-buffer pH, concentration and EDTA notation differences remain listed below. No purified RNA polymerase is added.')
-    step('2 · Nuclear run-on incorporates 4-thio-UTP into new RNA','runon',
-         'Mix nuclei with an equal volume of prewarmed run-on buffer and incubate 7 min at 30°C. Resident engaged polymerases extend existing RNA. The added buffer lists ATP, GTP and 4-thio-UTP at 500 µM each and CTP at 2 µM; these are not relabeled as final mixed concentrations. Actual genomic bases, extension length and label occupancy remain unassembled.')
-    step('3 · Extract RNA; allocate up to 150 µg and add prepared RNA spike','isolated',
-         'Chloroform separates the TRIzol LS extract into phases. The upper RNA-containing phase supplies the published ethanol precipitation and water resuspension before Qubit quantification. The selected route adds 5–10% prepared labelled Drosophila RNA after run-on. Percentage basis and exact spike dose remain open.')
-    step('4 · Sonicate RNA and compare fragment QC with an unfragmented aliquot','fragmented',
-         'Bioruptor UCD-200 high setting, 1–5 cycles of 30 s on / 30 s off. The run-on label is retained on label-bearing fragments. TapeStation uses separate analytical allocations; its QC material is not returned to the production stock. Fragment boundaries and chemical ends are not invented.')
-    step('5 · Couple HPDP-biotin to incorporated thiols','biotin',
-         'Published standard route: 200 µg/ml HPDP-biotin, 20 mM Tris pH7.5, 2 mM EDTA and 40% DMF; 2 h at 25°C in the dark, 800 rpm. A reversible disulfide links the RNA-associated thiol and biotin-containing adduct. Ethanol precipitation follows. This is not the separate low-input MTS-biotin recipe.')
-    step('6 · Streptavidin capture, hot washes and room-temperature washes','bound',
-         'Prepare 100 µl M280 streptavidin beads per sample with two washes; capture 15 min at 4°C with rotation. Wash three times at 65°C and three times at room temperature in the stated Tris/EDTA/NaCl/Tween buffer. Nonselected material leaves with supernatants. Label-specific capture does not prove quantitative recovery or perfect removal of background.')
-    step('7 · DTT reduces the disulfide and releases labelled RNA','released',
-         'Use source 100 mM DTT. Reduction removes the biotin-associated disulfide adduct and releases RNA from the affinity support; it does not cleave a covalent biotin–streptavidin bond or establish conversion to ordinary unmodified uridine. Residual bead material remains a distinct outcome. The cited export’s self-referential second-release instruction is not silently reconstructed.')
-    step('8 · Column-bind, digest DNA on column, wash and elute RNA','clean',
-         'The standard route uses Zymo RNA Clean and Purification with in-column DNase before final wash/elution. Quantify recovered RNA by Qubit and allocate it to library preparation. This differs from assigning the low-input route’s earlier TURBO DNase step to the standard workflow.')
-    first = graph.materials['kit_first_strand_product'].state
-    prepared = graph.materials['kit_end_prep_product'].state
-    joined = graph.materials['kit_ligate_product'].state
-    w.react('INFERRED — copy enriched RNA to first-strand cDNA', first.rows(),
-            name='INFERRED — RNA–cDNA synthesis intermediate',
-            note='The named directional kit supplies the random-priming and first-strand reference. '
-                 'The native transcript sequence and exact historical primer remain open.')
-    w.react('9 · INFERRED — synthesize the second strand and prepare the cDNA ends', prepared.rows(),
-            name='INFERRED — end-prepared cDNA duplex',
-            note='Published Key Resources names E7760S, E7335S and E7500S. The E7760 manual describes directional cDNA synthesis and end preparation before adapter ligation. The representative cDNA has opposed 3′ dA ends. Exact transcript sequence and historical reaction conditions remain open.')
-    w.react('10 · INFERRED — ligate the NEBNext hairpin adapter', joined.rows(),
-            name='INFERRED — regional cDNA–adapter junctions',
-            note='The listed oligo-kit family supplies a dT-ended hairpin. The diagram shows the fixed stem and compatible dA/dT junctions. The distal loops, exact kit revision, and sample index member remain open.')
-    opened = graph.materials['kit_ligation_cleanup_kept']
-    w.react('11 · INFERRED — open the hairpins and recover the PCR precursor', opened.state.rows(),
-            name='INFERRED — USER-treated directional cDNA',
-            note='The named kit workflow treats the ligated library with USER and retains the recovered '
-                 'adapter-bearing cDNA for subsequent PCR. Native adapter-arm sequences remain open.')
-    w.react('INFERRED — amplify the adapter-bearing library',
-            graph.materials['library_finish_product'].state.rows(),
-            name='Conditional copied adapter–cDNA region',
-            note='The named kit reference copies the local retained region. Exact index, distal '
-                 'amplicon ends, primer contacts and read cycles remain open.')
+    w = Workflow(MolecularState(
+        'INFERRED — engaged transcription complexes in source cells',
+        tuple(molecular_class('engaged'))), track_graph=False)
+    for title, kind, note in (
+        ('Run-on labels extended RNA', 'runon',
+         'Resident polymerases extend transcripts with 4-thiouridine. The labelled RNA is extracted '
+         'and fragmented. Prepared Drosophila RNA enters as a separate labelled spike-in.'),
+        ('Attach the reversible affinity handle', 'biotin',
+         'HPDP-biotin couples to the thiolated RNA fragments.'),
+        ('Capture the biotinylated RNA', 'bound',
+         'Retain the biotinylated fragments on streptavidin.'),
+        ('Release selected RNA by reducing the disulfide', 'released',
+         'DTT releases the thiol-labelled fragments for purification and cDNA preparation.'),
+    ):
+        w.react(title, molecular_class(kind), name=title, note=note)
+    for title, material, note in (
+        ('INFERRED — copy enriched RNA to first-strand cDNA', 'kit_first_strand_product',
+         'The named directional kit supplies the random-priming reference.'),
+        ('INFERRED — make the duplex and prepare its ends', 'kit_end_prep_product',
+         'The kit reference marks the second strand with dUTP and prepares opposed 3′ dA ends.'),
+        ('INFERRED — ligate the hairpin adapter', 'kit_ligate_product',
+         'The fixed stem meets the prepared cDNA through compatible dA/dT junctions.'),
+        ('INFERRED — open the hairpins', 'kit_ligation_cleanup_kept',
+         'Retain the USER-treated adapter-bearing cDNA for PCR.'),
+        ('INFERRED — amplify the adapter-bearing library', 'library_finish_product',
+         'Exact indexed primer contributions, distal amplicon ends and primer footprints remain open.'),
+    ):
+        product = graph.materials[material]
+        w.react(title, product.state.rows(), name=product.label, note=note)
     return w
 
 PAGE_FILE = 'fastgro.html'
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph
+    from chemdraw import panel, workflow_from_protocol_graph
     from page import head, caveat, table
     from protocol_views import assemble_page, WorkflowSection
     from seqprimers import unresolved_read_content_table
@@ -461,15 +446,20 @@ def render_page():
         '<p>Label nascent RNA during nuclear run-on and enrich it through reversible biotin '
         'capture. The selected route uses HPDP-biotin and a prepared labelled RNA spike-in. '
         '<a href="https://doi.org/10.1016/j.celrep.2020.108373">Barbieri et al. (2020)</a>.</p>',
-        caveat('The named directional kit supplies the inferred cDNA and adapter contacts. '
-               'Historical primer sites, sample indexes and acquired read lengths remain open.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>The published preparation uses a barcoded directional RNA library and NextSeq 500. '
-        'Read cycles and index acquisition remain unassigned.</p>',
-        '<details><summary>Read settings</summary>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Directional cDNA reports the strand of nascent RNA recovered by selection. '
+        'The published barcoded library was sequenced on NextSeq 500. Exact read entry, '
+        'cycles and index acquisition remain unassigned.</p>',
         unresolved_read_content_table(None, graph.sequencing['library'].limitation, declared_only=True),
-        '</details>',
-        '<h2>Published Methods and detailed-protocol differences</h2>',
+        panel(graph.materials['library_finish_product'].state.rows(), cls='long',
+              caption='INFERRED — retained adapter–cDNA region of the directional library; '
+                      'distal primer contributions and sample index member remain open'),
+        '<p>The article and its detailed protocol differ in nuclei freezing, RNA extraction '
+        'and biotinylation. The selected route follows the published Methods.</p>',
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(molecular_walkthrough(graph),
+                       caption='Standard HPDP-biotin route with a prepared RNA spike-in'),
+        '<details><summary>Published Methods and detailed-protocol differences</summary>',
         caveat('The article uses freezing buffer at pH 8.3 and 2×10⁷ nuclei per 100 µL. '
                'The cited protocols.io export ID32136 gives pH 8 and 2×10⁷ per 10 µL in step 8. '
                'For biotinylation, the article gives 20 mM Tris, 2 mM EDTA and 25°C. '
@@ -477,9 +467,7 @@ def render_page():
                'ethanol for run-on RNA recovery. The export and TRIzol LS guide specify '
                'isopropanol. The diagrams follow the article. Its freezing-buffer EDTA '
                'notation and the export’s second DTT-release schedule remain unresolved.'),
-        '<h2>Library preparation</h2>',
-        workflow_panel(molecular_walkthrough(graph),
-                       caption='Standard HPDP-biotin route with a prepared RNA spike-in'),
+        '</details>',
         '<details><summary>Run-on buffer, RNA quality checks and supporting diagrams</summary>',
         table(('Component', 'Concentration in the added run-on buffer'), (
             ('ATP, GTP and 4-thio-UTP', '500 µM each'), ('CTP', '2 µM'),

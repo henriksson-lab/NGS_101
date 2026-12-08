@@ -253,3 +253,20 @@ lots, molecular occupancy and index acquisition remain open.
 [SRR7616133](https://www.ebi.ac.uk/ena/browser/view/SRR7616133) ·
 [SRR7616134](https://www.ebi.ac.uk/ena/browser/view/SRR7616134) ·
 [Kwak supplement](https://www.hoewonkwak.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
+
+## Jurkat final library and first reading
+
+The version-of-record Methods distinguish the nascent RNA 3′ end
+reported by ChRO from the 5′ end reported by leChRO. The assembled
+Jurkat page leads with the ChRO run and the retained representative
+duplex. Both original ENA descriptors record a 76-base spot and a
+single forward application read starting at base 1. Those are archive
+fields. Instrument cycle settings and separate index acquisition
+remain unassigned.
+
+The adapter ligation views now follow both regions of the recovered
+run-on RNA through the VRA3 and VRA5 junctions. The drawn sequencing
+endpoint comes from the same representative Q5 product as the
+submission step, with symbolic outer arms and read-supported VRA5.
+The checked RP1 contact remains a reference for the VRA5-bearing
+template. The separate GX comparator uses its own 5′ adapter.

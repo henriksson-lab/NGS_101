@@ -524,6 +524,22 @@
         "The descriptors do not supply a terminal boundary, instrument cycles or index acquisition. Adapter and primer assignments remain open."
       ],
       "verification": "Exact accession cross-check and local protocol suite. No raw reads sampled."
+    },
+    {
+      "round": "14200",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native Jurkat first reading and adapter-interval continuity.",
+      "documents": 3,
+      "locations": "Published Nature Genetics PDF Methods lines 2085–2130 and original ENA SRR7616133 and SRR7616134 descriptors, TITLE, EXPERIMENT_REF, SPOT_LENGTH and READ_SPEC.",
+      "findings": "Both deposits specify a 76-base spot and one forward application read. Retain the distinct published mapping endpoints and display the native ChRO 3′ end. Carry both recovered run-on RNA regions through adapter ligation and use the submitted Q5 duplex for the sequencing drawing. Keep the VRA5 RT contact conditional and correct the unrelated GX comparator label.",
+      "deferred": [
+        "Complete historical RT/PCR oligo orders and occupied contacts",
+        "Exact run cycles and separate index acquisition",
+        "Source-review closure for other branches"
+      ],
+      "oligo_scraper": "Ran on the defining local source bundle. No new raw reads analyzed.",
+      "verification": "Fourteen native checks including run metadata and retained construct relations. No scoped chemistry contradictions. Graph and pairing verification."
     }
   ],
   "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply.",

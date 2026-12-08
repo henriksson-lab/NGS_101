@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import sci_car as M
 import seqprimers as sp
-from chemdraw import protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -20,25 +20,49 @@ def render() -> str:
     graph = M.protocol_graph()
     readouts = []
     references = []
-    for heading, library, _, _, intro in M.FINAL_LIBRARIES:
+    for heading, library, _, evidence, _ in M.FINAL_LIBRARIES:
         plan, = (plan for plan in graph.sequencing.values() if plan.library == library)
-        readouts.extend((f'<h3>{heading}</h3>',
-                         sp.read_spec_table(M.READ_SPECS[heading], M.READ_SPECS_NOTE)))
+        if heading == "RNA library":
+            caption = "RNA duplex with an inferred cDNA-end mosaic end"
+            note = "The RNA PCR-index lengths on the physical library remain unassigned."
+        else:
+            caption = "ATAC duplex with inferred internal transposon sequence"
+            note = M.READ_SPECS_NOTE
+        readouts.extend((
+            f'<h3>{heading}</h3>',
+            sp.read_spec_table(M.READ_SPECS[heading], note),
+            panel(duplex_rows(plan.library, label="library",
+                              unpaired=tuple(segment.name + "'" for segment in plan.library
+                                             if segment.is_role_token())),
+                  caption=caption),
+        ))
         references.append(sp.section(
-            library, plan.primers, heading=heading, intro=intro, required_roles=plan.required_roles,
+            library, plan.primers, heading=heading, intro=evidence, required_roles=plan.required_roles,
             show_read_content=False))
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE), info(M.SUMMARY),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The cultured-cell route yields separate transcript and accessibility libraries. '
+        'The RT barcode and Tn5 barcode refer to the same first-plate well. '
+        'The PCR indexes identify the downstream FACS well.</p>',
+        *readouts,
+        '<h2>How RNA and accessible DNA acquire the two well identifiers</h2>',
+        '<p>Nuclear RT labels RNA and separately indexed Tn5 labels accessible DNA. '
+        'After sorting, double-strand synthesis makes the cDNA substrate. The mixed '
+        'preparation is divided into separate aliquots for cDNA tagmentation and '
+        'modality-specific PCR.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("tagged", "nucleus"),
+            ("double_stranded", "redistributed"),
+            ("tagged_rna", "rna_branch"),
+            ("rna_amplified", "rna_gap_filled"),
+            ("atac_amplified", "atac_gap_filled"),
+            ("atac_library", "atac_recovered"),
+        )),
+        '<details><summary>Primer placement, adapter evidence and source variants</summary>',
         f'<div class="caveat">{M.CAVEAT}</div>',
-        '<h2>Sequencing readout</h2>', *readouts,
-        '<h2>Library preparation</h2>',
-        '<p>Both branches start from retained bead-recovered cDNA and ATAC material. '
-        'The separate aliquots preserve that mixed starting stock.</p>',
-        protocol_graph_panels(graph, first_view=tuple((endpoint, "purified")
-                                                       for endpoint in graph.sequencing)),
-        '<details><summary>Supporting primer placement</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
         *references, '</details></div>',
     ))

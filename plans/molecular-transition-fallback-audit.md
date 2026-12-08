@@ -8040,3 +8040,18 @@ index acquisition when a legacy generated table implied that the
 index was absent. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14180.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14200 carry the sequenced interval from the production graph
+
+When a readout uses inferred library geometry, build it from the
+retained production state. ChRO-seq now draws the submitted Jurkat
+Q5 duplex with the inherited VRA3 interval and read-supported VRA5
+interval. The two recovered RNA regions retain their identity across
+the adapter ligations. The sequence orders and occupied contacts of
+the original RT and PCR primers remain unassigned.
+
+Use distinct labels for archive spots and instrument cycles and show
+which native endpoint the mapped read represents. Keep sequenced signal
+separate from inferred structure and each optional library. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14200.tsv)
+records the ten pages and their remaining evidence limits.

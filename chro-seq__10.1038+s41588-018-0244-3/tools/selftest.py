@@ -3,6 +3,7 @@
 import re
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 from storage import data_root
@@ -63,4 +64,20 @@ submitted = graph.materials["jurkat_submitted_library"].state.strands["top"]
 check("the copied VRA5 region follows the retained RNA into the submitted library",
       (first_strand.segs[-1].top, submitted.segs[-2].top),
       (revcomp(retained_vra5.top.replace("U", "T")),) * 2)
+captured = graph.materials["first_rna"].state.strands["retained nascent RNA"]
+adapted = graph.materials["third_rna"].state.strands["ligated RNA"]
+check("the doubly adapted RNA carries both regions of the recovered run-on fragment",
+      adapted.segs[1:-1], captured.segs)
+check("the sequencing construct uses the actual submitted library intervals",
+      tuple(graph.sequencing["jurkat_submitted_library"].library.segments), tuple(submitted.segs))
+for accession, sample in chem.JURKAT_RUN_SAMPLES.items():
+    original_run = Source(bundle / f"{accession}.xml", f"ENA original {accession} run descriptor")
+    if have(check, original_run):
+        run = ElementTree.parse(original_run.path).find("./RUN")
+        spec = run.find("./SPOT_DESCRIPTOR/SPOT_DECODE_SPEC")
+        check(f"{accession} Jurkat sequencing metadata matches the selected run",
+              (run.get("accession"), sample in run.findtext("TITLE"), spec.findtext("SPOT_LENGTH"),
+               [(read.findtext("READ_CLASS"), read.findtext("READ_TYPE"), read.findtext("BASE_COORD"))
+                for read in spec.findall("READ_SPEC")]),
+              (accession, True, str(chem.JURKAT_SPOT_LENGTH), [("Application Read", "Forward", "1")]))
 check.report()

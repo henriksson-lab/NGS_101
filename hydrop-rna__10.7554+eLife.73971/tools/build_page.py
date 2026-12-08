@@ -11,8 +11,10 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import hydrop_rna as H
 import seqprimers as sp
-from chemdraw import annotation_rows, oligo, panel, protocol_graph_panels, strand_row
+from chemdraw import duplex_rows, oligo, panel, protocol_graph_panels
 from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "hydrop-rna.html"
 
@@ -27,45 +29,58 @@ def oligos() -> str:
         oligo("HYi7 library-PCR primer", H.hyi7_primer(),
               mods="last two bonds are phosphorothioate"),
     ]
-    return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
+    return "<seq>" + "".join(rows) + "</seq>"
 
 
 def construction(graph) -> str:
-    return ('<h2>Library construction</h2>\n'
-            + info('The published HyDrop-RNA Methods carry forward the final AMPure eluate '
-                   'for sequencing. The later author protocol, HyDrop-RNA v1.0, version 5, '
-                   'section 7.7, describes Qubit and Bioanalyzer QC on that library. '
-                   'The study-specific QC allocations and measurements remain unknown.')
-            + info("The opening cDNA inherits three split-pool cell-barcode blocks and an "
-                   "eight-base UMI from the released bead primer. The preceding template "
-                   "switch supplies the distal SMART handle. Bead synthesis and these copying "
-                   "events are shown in the full preparation.")
+    return ('<h2>How the transcript acquires its bead barcode and sample indexes</h2>\n'
+            + info("The released bead primer writes the cell barcode and UMI into first-strand "
+                   "cDNA. Template switching adds the distal SMART handle for cDNA amplification. "
+                   "End preparation and hairpin ligation supply the transcript-side adapter. "
+                   "The HYi5 and HYi7 primers add the sample indexes and favor the bead-end fragment.")
             + protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                                    first_view=(("loaded_library", "switched_cdna"),)))
+                                    first_view=(("switched_cdna", "released_capture"),
+                                                ("amplified_cdna", "cleaned_cdna"),
+                                                ("prepared_fragments", "amplified_cdna"),
+                                                ("hairpin_ligated", "prepared_eluate"),
+                                                ("amplified_library", "library_pcr_mix"))))
 
 
 def sequencing(graph) -> str:
     plan = graph.sequencing['loaded_library']
     return "\n".join([
-        '<h2>Read layout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('Read 1 contains 50 bases of cDNA. Both sample indexes use ten cycles. '
-             'Read 2 uses 58 cycles for the three cell barcode blocks, two linkers and UMI.'),
+             'The custom Read 2 primer reads three 10-base cell-barcode blocks separated '
+             'by two 10-base linkers, then the 8-base UMI. Index 1 also uses a custom primer.'),
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               read_uses=plan.read_uses, acquired_roles=plan.acquired_roles),
-        '<details><summary>Sequencing-primer placement</summary>',
-        sp.diagram(plan.library, plan.primers),
-        '</details>',
+        panel(duplex_rows(plan.library, label="library"),
+              caption="Expected bead-end duplex with representative sample indexes"),
+        '<p>The supplementary reaction drawing shows a 10-base UMI. '
+        'The ordered bead oligos and the 58-cycle read support the 8-base UMI shown here. '
+        'The native hairpin-opening step and initiating PCR contacts remain unresolved.</p>',
     ])
 
 
 def main() -> None:
     graph = H.protocol_graph()
-    page = "\n".join([head("HyDrop-RNA library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+    plan = graph.sequencing["loaded_library"]
+    page = assemble_page(graph, (
+        head("HyDrop-RNA library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>HyDrop-RNA &mdash; droplet single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.7554/eLife.73971">De Rop et al., <i>eLife</i> (2022)</a>.'),
-        info('Published caption error: the defining article Figure 7 heading says HyDrop-ATAC, while its caption body and section describe poly(dT), TSO and RNA. This page follows the RNA description and Methods, not that heading.'),
+        '<p class="research-notes"><a href="01_hydrop-rna.html">Research notes</a></p>',
         sequencing(graph), construction(graph),
-        '<details><summary>Oligo orders</summary>', oligos(), '</details></div>'])
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Oligo orders, sequencing-primer placement and source details</summary>',
+        oligos(), sp.diagram(plan.library, plan.primers),
+        info('The defining article Figure 7 heading says HyDrop-ATAC. Its caption body and section '
+             'describe RNA, with poly(dT) priming and template switching. The later author protocol '
+             'HyDrop-RNA v1.0 version 5 section 7.7 describes Qubit and Bioanalyzer QC. '
+             'The study-specific allocations and measurements remain unknown.'),
+        '</details></div>',
+    ), collapse_detail_views=True)
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
