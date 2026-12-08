@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import blunt_duplex_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -139,8 +139,10 @@ def protocol_graph():
         genomic_interval,
         Segment('Opened region of hairpin 2', 'N' * 8, placeholder=True),
     ], label='Selected duplex interval after opening both hairpins')
+    early_mix = b.stock('end_user_ready_mix','KAPA HiFi HotStart ReadyMix present during USER in the Wong reference',
+                        source=WONG_FINISH,inferred=True)
     b.op('open_hairpins','INFERRED — open both dU-bearing hairpins with USER',
-         S.DIGESTION, (b.stock('user','USER enzyme named in original END-seq'),),
+         S.DIGESTION, (b.stock('user','USER enzyme named in original END-seq'),early_mix),
          product='Selected hairpin-opened DNA and reaction companions',
          state=opened,source=END_FINISH)
     forward = g.input('end_p5', 'TruSeq P5-side primer family from the cited END-seq reference',
@@ -159,7 +161,8 @@ def protocol_graph():
                    'The printed index windows and selected study orders remain unassigned.')
     b.op('end_finish','INFERRED — amplify the hairpin-opened DNA with TruSeq primers',
          S.PCR, ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                 b.stock('end_pcr_polymerase','PCR polymerase; study-specific identity unassigned'),
+                 b.stock('end_pcr_polymerase','Additional KAPA HiFi HotStart ReadyMix in the Wong PCR reference',
+                         source=WONG_FINISH,inferred=True),
                  b.cond('end_pcr_program', 'Original END-seq reference: 16 amplification cycles; '
                         'study program unassigned')),
          geometry=PCRGeometry.unavailable(opened,reason='The source delegates to END-seq, which '
@@ -213,7 +216,8 @@ def protocol_graph():
         ('adapter1', 'adapter2', 'ligation1', 'ligation2'),
         'Associated PMC9547894 Figure 1A and Key Resources, lines 821 and 823')
     g.declare_reviewed_scope(('open_hairpins', 'user', 'end_finish', 'end_pcr_program'), END_FINISH)
-    g.declare_reviewed_scope((forward.id, reverse.id), WONG_FINISH)
+    g.declare_reviewed_scope((forward.id, reverse.id, 'end_user_ready_mix', 'end_pcr_polymerase'),
+                             WONG_FINISH + '; inferred named master-mix contributions from the reference')
     g.add_source_item(SourceItem(
         'pending', 'Native adapter junctions, historical kit allocations and occupied primer sites',
         'The cited END-seq route supplies the inferred regional end classes. The exact study '
@@ -229,6 +233,17 @@ def render_page():
 
     graph = protocol_graph()
     terminal, = graph.sequencing
+    recovered = graph.materials['end_polish_product']
+    workflow = Workflow(MolecularState('Inferred blunt recipient end after S1 cleavage and polishing',
+                                       tuple(recovered.state.rows())),track_graph=False)
+    for material, title in (
+        ('end_frontend_product','INFERRED — add a 3′ dA to the selected end'),
+        ('streptavidin_bound','Attach the first hairpin and recover biotin-bearing fragments after shearing'),
+        ('tail_sheared_end_product','INFERRED — polish and tail the opposite sheared end'),
+        ('open_hairpins_product','Attach the second hairpin and open both with USER'),
+        (terminal,'INFERRED — amplify and recover the library for Read 1'),
+    ):
+        workflow.react(title,graph.materials[material].state.rows())
     return "\n".join((
         head(PREVIEW_TITLE),
         '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
@@ -236,8 +251,12 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         '<p>Read 1 maps the processed end of the captured fragment to the human genome reference.</p>',
         info(graph.sequencing[terminal].limitation),
+        panel(graph.materials['end_finish_product'].state.rows(),
+              caption='INFERRED — selected END-seq copy with the fixed AD1-side interval'),
         '<h2>From the selected DNA end to the sequenced library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'edta'})),
+        workflow_panel(workflow),
+        '<details><summary>Full S1 and END-seq preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
         '<details><summary>Conditional adapter folds</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
@@ -260,6 +279,10 @@ def selftest():
       'quantification_aliquot')
     c('Loading draws from the retained stock', g.steps['loading_split'].inputs[0].material,
       'quantified_stock')
+    c('Wong reference keeps the USER and PCR master-mix additions distinct',
+      ('end_user_ready_mix' in tuple(port.material for port in g.steps['open_hairpins'].inputs),
+       'end_pcr_polymerase' in tuple(port.material for port in g.steps['end_finish'].inputs)),
+      (True,True))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2022.08.007_PMC9547894.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2022.08.007')):
         text=re.sub(r'\s+','',p.read_text()).replace('∗','*')

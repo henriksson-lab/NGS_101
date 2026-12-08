@@ -2,7 +2,27 @@
 
 Matos-Rodrigues et al. (2022), *S1-END-seq Reveals DNA Secondary Structures In Human Cells*, [defining article](https://doi.org/10.1016/j.molcel.2022.08.007).
 
-## Selected evidence
+## Selected RKO library and source scope
+
+The matched untreated RKO run has a single 75-base read. The recovered
+publisher supplement's Figure S2 compares 150-base paired-end and
+75-base single-end data from GM15851. It does not change the RKO
+assignment. The Wu neuronal method cited by the paper uses its own S1
+conditions and then refers to standard END-seq. That neuronal route
+is outside the selected RKO workflow.
+[Selected RKO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6180989)
+[Publisher Supplemental Information, Figure S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522007602-mmc1.pdf)
+
+Wong's cited END-seq protocol puts KAPA HiFi HotStart ReadyMix in
+the USER reaction and supplies a second addition in the PCR master
+mix. The schematic follows those two contributions as an inferred
+reference for the selected route. The RKO deposit specifies a
+separate KAPA quantification assay. The study's exact polymerase
+stock, occupied library contacts, index acquisition and
+version-of-record Methods comparison remain open. No reads were sampled.
+[Wong END-seq, §3.5 steps 10–12](https://ccr.cancer.gov/sites/default/files/2021-07/END-seq%20Protocol.pdf)
+
+## Earlier source audits
 
 🟢 Associated author manuscriptPMC9547894 mainMethods203/209, Fig1caption636 and KeyResources821/823 read. One original; mandatory scraper run. The exact associated SupplementaryFiguresPDF route is gated; it has not been read. Published final/AM recipe equivalence is unverified. No superseded preprint, inferred final replacement or upstream diagram is authority.
 

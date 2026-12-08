@@ -2,6 +2,25 @@
 
 [Defining DOI](https://doi.org/10.1038/s41586-024-07532-8).
 
+## Blunt kidney library readout
+
+Published Supplementary Table 1 lists library 3 as a blunt
+kidney preparation with Klenow and ddBTP, without dATP, on
+PacBio Sequel II. The default preview uses that run configuration.
+It shows the printed bcAd1001 hairpin as an inferred representative.
+The sequencing plan derives each polymerase circuit from that same
+closed molecule. It traverses both insert strands and both hairpins,
+so repeated observations can support separate strand consensuses.
+The library's actual barcode member and the v4 sequencing-primer
+order and occupied site remain open.
+[Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-024-07532-8/MediaObjects/41586_2024_7532_MOESM3_ESM.xlsx)
+
+The paper places PacBio subread files in controlled-access dbGaP
+and EGA deposits. No reads were sampled.
+[dbGaP study phs003604](https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs003604.v1.p1)
+
+## Earlier source audits
+
 Liu, Costa et al. (2024), **DNA mismatch and damage patterns revealed by single-molecule sequencing**, Nature630,752–761. Version-qualified author manuscript PMC11216816 (actual archive object revision319) Methods316–350/402–406 supplies the inspected operational outline and literal custom adapters. Actual published supplementary Note1 controls the inspected evolution from no-nick-ligation to nick ligation and the separate non-A-tailed mode. Final main comparison is ordinary unread work; no preprint or modern PacBio kit recipe is substituted.
 
 Positive chemistry beyond a PacBio platform switch: native DNA nick sealing before damage-aware Klenow/ddBTP handling, source-specific A-tailed versus blunt-adapter routes, repeated diluted-bead size selections and PCR-free hairpin acquisition, allowing strand mismatches/damage to remain distinguishable. This is one protocol with evidence-qualified branches, not four new entries for its trial conditions.

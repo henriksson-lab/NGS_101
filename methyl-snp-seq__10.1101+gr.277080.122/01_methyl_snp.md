@@ -125,3 +125,18 @@ preparation. The graph takes a separate aliquot into the measured
 profile and carries the retained library into loading. The schematic
 does not impose a new cutoff or infer the native adapter, index or
 primer occupancy from that measurement.
+
+## Archived human whole-genome lane and reported identifier
+
+NA12878 whole-genome replicate 1 lane 1 (GSM6248710, SRX15765509) is
+SRR19719032. RunInfo identifies paired-end NovaSeq 6000 and reports 845,885,408
+paired spots and 169,177,081,600 bases, averaging 200 deposited bases per
+spot. This is consistent with the two 100-base mates in the Methods.
+Supplemental Materials, deconvoluted-read mapping and BAM header example,
+prints the sequence-like identifier ATTACTCGCCTATCCT for the same lane
+in the PU value. The identifier can be reported as written. The header
+leaves its component index positions, cycle counts and physical strand
+orientation open. The separate targeted GSM6248714 library is outside
+this assignment. No reads were sampled.
+[Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE206253)

@@ -67,6 +67,22 @@
       "inspection_scope": "Brinkman 2012 final Methods, ChIP-BS and MethylCap-BS library preparation; Gu 2010 pp. 5–6 analytical and large-scale PCR Methods.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "denissov_2007_primary_chip",
+      "role": "linked_material",
+      "locator": "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1038/sj.emboj.7601550",
+      "source_version": "Denissov et al. 2007, The EMBO Journal 26:944–954, publisher PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "minelute_pcr_purification_2008",
+      "pass_1": {
+        "reviewer": "checkpoint-13700-native-source-reader",
+        "date": "2026-12-08",
+        "locations": "Materials and methods, ChIP and ChIP cloning",
+        "finding": "The delegated primary ChIP route elutes chromatin before heat and salt reversal and subsequent solvent/ethanol recovery. The Brinkman article supplies its H3K27me3 antibody and selected sample. Denissov’s TBP serial IP and cloning stages do not apply."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -84,10 +100,6 @@
     "Exact methylated-adapter bodies and LPX primers;historical EpiTect edition and full polymer/strand/end/run geometry."
   ],
   "pending_linked_targets": [
-    {
-      "locator": "Denissov2007 original cited by published main140",
-      "scope": "ChIP precursor component,not yet reviewed"
-    },
     {
       "locator": "Smith2009 and Gu2010/2011 originals cited by main150",
       "scope": "Library-preparation components,not yet reviewed"
@@ -162,13 +174,27 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Published Brinkman et al. PMC3371717 Methods, ChIP-BS library size diagnostic PCR and conversion, JATS lines 146\u2013150.",
+      "locations": "Published Brinkman et al. PMC3371717 Methods, ChIP-BS library size diagnostic PCR and conversion, JATS lines 146–150.",
       "findings": "The recognized LPX primers are assigned roles but the exact historical orders and native methylated adapter contacts remain unresolved. The diagnostic PCRs are separate from preparative product. Keep the two existing previews sequence-gated rather than importing a generic present-day adapter.",
       "deferred": [
         "Exact historical LPX stocks, native adapter contacts, and remaining delegated source coverage."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks; private build and pairing lint; visible sequence and graph gates blocked"
+    },
+    {
+      "round": "13700",
+      "reviewer": "checkpoint-13700-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native human HCT116 H3K27me3 pull-down and first reading",
+      "locations": "Published Brinkman PMC3371717 Methods lines 140–150; Denissov 2007 publisher PDF ChIP and ChIP cloning",
+      "findings": "The recovered delegate establishes distinct affinity elution, cross-link reversal and DNA recovery. The ChIP-BS page leads with native C/T interpretation and preserves separate low/high sequencing and QC allocations.",
+      "deferred": [
+        "Historical methylated adapters, LPX primers and occupied read sites remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+      "verification": "12 native checks, direct private build and zero pairing findings. One source obligation predecessors remains and visible sequence is missing."
     }
   ],
   "implementation_review": {

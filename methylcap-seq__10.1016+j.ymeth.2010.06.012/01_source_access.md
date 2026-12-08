@@ -22,8 +22,8 @@ cycles and a 36-base GAII run in a separate lane per fraction. The model carries
 The exact run primers remain open.
 
 The journal-paginated full text could not be opened through the publisher
-web reader. The external source bundle contains a manifest but no cached
-chemistry originals for scraping. The accompanying supplementary material
+web reader. The external source bundle records that retrieval failure. The historical
+Illumina comparator is cached and has been scraped. The accompanying supplementary material
 and exact historical adapter and primer orders remain source-review items.
 No public reads were sampled.
 
@@ -74,3 +74,13 @@ The final-paginated §3.5 and study-era kit revision remain open.
 No reads were sampled.
 [Defining in-press copy, §3.5](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq) ·
 [Publisher preview](https://www.sciencedirect.com/science/article/abs/pii/S1046202310001660)
+
+## Retained workflow in the default view
+
+The default molecular view starts at the washed beads and follows the
+500 mM NaCl eluate through its own library and 36-base GAII lane. The
+capture and early washes are available in a disclosure. The separately
+sequenced 600 mM and 800 mM fractions each have their own view. These
+are the standard fractions described in §§3.2 and 3.5. The preliminary
+salt-gradient screening did not define those three lane labels.
+[DOI-matched defining in-press copy](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq)

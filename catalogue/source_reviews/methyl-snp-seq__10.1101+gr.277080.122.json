@@ -282,6 +282,20 @@
   "conclusion": "Publishedsource-qualified notes and incomplete local graph through sourceknownacquisition only; no fullpublication/sourcecoverage claim.",
   "bounded_checks": [
     {
+      "round": "13700",
+      "reviewer": "checkpoint_13700_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Bounded native preparation and default view review.",
+      "locations": "PMC9808626 human library sequencing; Supplemental Materials mapping and BAM header; GSM6248710 RunInfo",
+      "findings": "Matched SRR19719032 to NA12878 whole-genome replicate 1 lane 1. Reported paired acquisition and exact printed lane identifier without physical index assignment.",
+      "oligo_scraper": "Reran and checked the hairpin and lane identifier against article/supplement text.",
+      "deferred": [
+        "Native end preparation, lot-specific ligation and PCR geometry, and physical index allocation. No raw reads examined."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-15",
       "reviewer": "round15_source_reader",
       "date": "2026-10-29",

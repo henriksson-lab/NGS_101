@@ -372,7 +372,8 @@ distinction does not waive source checks or establish that information is absent
   their primer-site calculations are folded. A numbered bench procedure
   cannot serve as the open molecular walkthrough. Write open captions around
   what happens to the molecule and keep instructions to the operator in
-  the written procedure. Every open reaction
+  the written procedure. Apply the same rule to captions supplied by shared
+  renderers. Every open reaction
   should explain a change to the retained molecule, a contact needed for
   such a change, or a selection that determines what reaches sequencing.
   Fold any molecular detail that interrupts this route under a label

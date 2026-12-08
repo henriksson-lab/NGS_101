@@ -653,7 +653,7 @@ class Workflow:
         if getattr(geometry, "availability", None) not in ("known", "unavailable"):
             raise TypeError("adapter ligation needs structured end geometry")
         ready = MolecularState(ready_name, tuple(geometry.rows()))
-        preparation = Reaction("Present adapter and substrate ends", self.current, ready,
+        preparation = Reaction("Adapter and substrate ends before ligation", self.current, ready,
                                geometry.statement)
         self.reactions.append(preparation)
         self.current = ready
@@ -821,7 +821,7 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
             ready = MolecularState(getattr(geometry, "ready_label", "ligation-ready adapter ends"),
                                    tuple(geometry.rows()))
             workflow.reactions.append(Reaction(
-                getattr(geometry, "action_label", "Present adapter and substrate ends"),
+                getattr(geometry, "action_label", "Adapter and substrate ends before ligation"),
                 workflow.current, ready, getattr(geometry, "statement", "")))
             workflow.current = ready
         if step.kind is StepKind.EXTENSION and geometry is not None:

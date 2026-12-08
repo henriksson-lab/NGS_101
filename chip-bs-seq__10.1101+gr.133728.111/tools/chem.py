@@ -42,7 +42,7 @@ def protocol_graph():
         return retained
     chromatin = g.input('chromatin', 'Prepared source chromatin for H3K27me3 capture',
                         K.BIOLOGICAL, primary=True)
-    antibody = g.input('chip_reagent', 'Source anti-H3K27me3 affinity reagent', K.SELECTION)
+    antibody = g.input('chip_reagent', 'Anti-H3K27me3 (Millipore 07-449)', K.SELECTION)
     captured = g.product('chip_bound', 'Capture fraction containing H3K27me3-associated chromatin',
                          K.MOLECULAR)
     unbound = g.product('chip_unbound', 'Nonretained ChIP fraction', K.MOLECULAR)
@@ -50,11 +50,17 @@ def protocol_graph():
             ((chromatin, R.TEMPLATE), (antibody, R.SELECTION)), (captured, unbound))
     g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
                              'The fate of nonretained chromatin is unassigned.'))
-    eluted = operation('chip_release', 'Release chromatin and reverse cross-links',
-                       S.THERMAL_TREATMENT, captured,
-                       'Elution and heat treatment from the cited ChIP procedure',
-                       output_label='Released DNA-containing mixture before extraction')
-    dna = recover('chip_material', eluted, 'Recover immunoprecipitated DNA')
+    chip_source = ('Brinkman 2012, Methods line 140, delegates ChIP; Denissov 2007, '
+                   'ChIP and ChIP cloning, p. 952, primary IP workup.')
+    eluted = recover('chip_elution', captured, 'Elute the captured chromatin from the affinity support',
+                     retained_label='Released chromatin before cross-link reversal', source=chip_source)
+    reversed_links = operation('chip_release', 'Reverse cross-links in the recovered eluate',
+                               S.THERMAL_TREATMENT, eluted,
+                               'Heat and salt reaction described by the cited ChIP procedure',
+                               output_label='Released DNA-containing mixture before extraction', source=chip_source)
+    dna = recover('chip_material', reversed_links, 'Recover DNA by extraction and precipitation', source=chip_source)
+    g.declare_reviewed_scope(('chip_elution_procedure', 'chip_elution_step', 'chip_release_reagent',
+                              'chip_release', 'chip_material_procedure', 'chip_material_step'), chip_source)
     selected = g.product('chip_100ng','Actual100ng captured ChIP DNA allocated for source library preparation',K.MOLECULAR)
     unused = g.product('chip_stock','Untransferred captured DNA if any; amount/lateruse unassigned',K.MOLECULAR)
     g.react('chip_allocation','Source100ng capturedDNA input allocation',S.SPLIT,((dna,R.TEMPLATE),),(selected,unused))
@@ -292,6 +298,7 @@ def protocol_graph():
         gel_qa=g.product(branch+'_final_gel_qa','Source final analytical-gel material; amount unassigned',K.QC, state=product.state)
         quant_qa=g.product(branch+'_quant_qa','Source Quant-iT dsDNA analytical material; amount unassigned',K.QC, state=product.state)
         g.react(branch+'_assessment','Separate actual final-gel/Quant-iT allocations from retained production library',S.SPLIT,((product,R.TEMPLATE),),(gel_qa,quant_qa,lib))
+        g.declare_reviewed_scope((branch+'_assessment',), gel_source)
         for key, aliquot, assay in (
             ('gel_qc', gel_qa, '4%–20% TBE Criterion precast analytical gel'),
             ('quant_qc', quant_qa, 'Quant-iT dsDNA HS assay'),
@@ -332,7 +339,7 @@ def protocol_graph():
     )
     g.declare_reviewed_scope(
         ('chromatin', 'chip_reagent', 'chip'),
-        'Published PMC3371717 Methods line 140, H3K27me3 ChIP; Denissov procedure still governs workup.')
+        'Published PMC3371717 Methods line 140, H3K27me3 antibody assignment and delegated ChIP workup.')
     g.declare_reviewed_scope(
         ('chip_allocation', 'repair_nt', 'repair_buffer_stock', 'repair_buffer_components',
          'repair_reagent', 'repair', 'repair_extract_procedure', 'repair_extract_step',
@@ -379,6 +386,8 @@ def render_page():
         head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>',
         '<p><a href="01_chip_bs.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>', info(g.sequencing['low_submitted'].limitation),
+        info('The alignment compares C and T calls at reference cytosine sites on '
+             'H3K27me3-enriched fragments. Bisulfite conversion precedes copying and sequencing.'),
         '<h2>From the low-size gel slice to the retained library</h2>',
         info('The private diagram follows the retained low-size branch. '
              'The terminal EpiTect workup is inferred from the 09/2009 FFPE handbook. '

@@ -136,7 +136,7 @@
     {
       "claim": "Exact inherited scMNase adapter/index oligo bases",
       "disposition": "blocked",
-      "evidence": "Original supplement names indexed PCR but the cited predecessor source is not checked."
+      "evidence": "The reviewed Lai supplement and cited Barski methods establish universal-adapter ligation and the end class. The deposited mESC sample's Jin–Hu citation chain supports comparing kit 1005709. The Illumina table establishes the reference orders, while assignment of the study's adapter stock and indexed primer orders remains open."
     }
   ],
   "conclusion": "The publication supplement and cited Barski original establish the source-qualified end class. Exact adapter orders and sequencing geometry remain open, with no confirmed missing-information claim.",
@@ -220,6 +220,19 @@
       "findings": "Drew the two study primer roles without assigning exact orders. Moved the existing TruSeq compatibility stocks to the source-qualified reference view, preserving the actual ligated precursor at PCR.",
       "deferred": [
         "Study-specific adapter and primer orders and native PCR footprints remain unassigned."
+      ]
+    },
+    {
+      "round": "checkpoint-13700",
+      "reviewer": "checkpoint-13700-root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Published native library preparation versus the GB3722 sample record and deposited run metadata",
+      "locations": "Lai MOESM1 pp. 2–3, extracted lines 36–45; GSM2906179 Extraction protocol and Relations; ENA SRX3518952 run report for SRR6426710",
+      "oligo_scraper": "Ran the defining-bundle scraper and checked relevant method clauses in the original supplement.",
+      "findings": "The published route cites Barski and selects 160–300 bp. The GB3722 sample cites Jin, includes circular carrier DNA and reports 200–300 bp selection. The linked run confirms paired-end HiSeq 2500. The page uses the published route and identifies the distinct deposited preparation next to the retained route. The proposed kit orders remain a conditional comparison.",
+      "deferred": [
+        "Review Illumina Multiplexing Sample Preparation Guide (1005361, cited revision to be established) from the Jin–Hu chain before sampling SRR6426710. Exact study stock, index acquisition, cycle settings and trimming remain open."
       ]
     }
   ]

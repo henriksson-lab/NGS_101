@@ -141,3 +141,14 @@ Smith et al. 2009 (PMC2864123) names the same LPX 1.1 and 2.1 Illumina primers, 
 ## Selected archive metadata
 
 For the selected HCT116 ChIP-BS preparation, GEO GSM699327 links to SRR363943. RunInfo lists a single-end Illumina Genome Analyzer IIx deposit with a 35-base mean, while the article describes a standard 36-base acquisition on Genome Analyzer IIx or HiSeq 2000. The archive aggregate does not establish when trimming occurred or how the low and high size fractions were assigned. The article says those fractions were combined after sequencing. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM699327) [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR363943)
+
+## Delegated primary ChIP recovery
+
+The published Denissov et al. 2007 paper is available on the publisher’s
+PDF route. Its primary ChIP workup elutes precipitated chromatin before
+salt and heat reversal of cross-links, then recovers DNA by extraction
+and precipitation. The ChIP-BS graph now preserves these separate steps
+with the H3K27me3 antibody named by Brinkman. Denissov’s TBP antibody,
+serial cloning workflow and exact U2OS conditions are outside this scope.
+The native methylated adapter and LPX primer orders remain open. No reads
+were sampled. [Denissov et al., ChIP and ChIP cloning](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1038/sj.emboj.7601550) · [Brinkman et al., Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)

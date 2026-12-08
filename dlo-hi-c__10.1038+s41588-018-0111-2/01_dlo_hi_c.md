@@ -63,3 +63,19 @@ The exact relative order of centrifugation and mixing remains open. GEO
 identifies Illumina HiSeq 2000 and links SRX2336880, whose exact run
 settings remain unverified.
 [K562 source sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2386378)
+
+## Separate pellet recovery and adapter-library handoff
+
+Published article excerpts alongside Figure 2 resolve the earlier ordering
+question. Excess linker is removed from each tube by centrifugation before
+the two recovered pellets are resuspended and combined for in-gel ligation.
+The library construction excerpt places T4 DNA ligase adapter attachment,
+AMPure cleanup and PreCR repair in sequence before library PCR. The graph
+now carries the retained DNA through those steps. The early readout leads
+into this pathway from the PAGE-recovered contact fragments.
+
+Figure 2b identifies ClaI and HindIII in the separate analytical digest.
+The assay remains folded and its treated material stays outside sequencing.
+The partial article excerpts leave the complete Methods, sealed adapter
+junctions, occupied primers and actual acquisition mask open. No reads
+were sampled. [Published Figure 2 and article excerpts](https://www.researchgate.net/figure/the-early-quality-control-step-in-the-DLO-Hi-C-method-a-Digested-chromatin-was_fig2_324781678)

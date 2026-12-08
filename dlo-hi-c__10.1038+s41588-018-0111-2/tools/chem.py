@@ -92,7 +92,7 @@ def index_pcr(g,key,x,label,reagent):
                               'reference carried by this PCR input.', state=local.rows()))
     return y
 
-SOURCE='Published DLOHiC2018 DOI10.1038/s41588-018-0111-2;MOESM1 FigS1–5/Table1–2(originalp3,p11rendered). Mainpublisherpageispreview,notMethods.'
+SOURCE='Lin et al. 2018, DOI 10.1038/s41588-018-0111-2, published Supplementary Figures 2–3 and Tables 1–2, plus published Figure 2 and article excerpts.'
 HALVES={'A':'GATAGCTCAAGAACTCCGAC','B':'CTTAGCTCAAGAACTCCGAC'}
 def half_linker(which='A'):
     from chemdraw import revcomp
@@ -221,17 +221,26 @@ def protocol_graph():
                 reason='The source reports simultaneous digestion and ligation in this tube. '
                        'Exact occupied products and unligated material remain open.')
         linked_tubes.append(linked)
-    mixed=g.product('pellet','Sourcecentrifugedlinker-bearingchromatinpellet;purityandA/Bcompositionunquantified',K.MOLECULAR);sup=g.product('supernatant','Actualsourceexcludedexcess-linkersupernatantwithpossiblecompanions',K.WASTE)
-    g.react('spin', 'Recover linker-bearing chromatin and combine both tube contributions',
-            S.CLEANUP, tuple((linked, R.TEMPLATE) for linked in linked_tubes),
-            (mixed, sup), source=linker_source,
-            reason='Both centrifugation and mixing precede in-gel ligation. '
-                   'Their relative order for this sample remains open.')
-    g.discard(sup, 'Source physically excluded fraction; unligated carryover remains open.')
+    pellet_source = 'Published DLO Hi-C, proof-of-concept description adjacent to Figure 1'
+    pellets = []
+    for label, linked in zip(('a', 'b'), linked_tubes):
+        pellets.append(cleanup(g, 'spin_' + label, linked,
+                               f'Collect tube {label.upper()} chromatin by centrifugation'))
+    mixed = g.product('pellet', 'Combined resuspended linker-bearing chromatin pellets', K.MOLECULAR)
+    g.react('combine_pellets', 'Resuspend and combine the two recovered chromatin pellets', S.POOL,
+            tuple((pellet, R.TEMPLATE) for pellet in pellets), (mixed,),
+            changes_molecule=False, source=pellet_source)
+    g.declare_reviewed_scope(('spin_a', 'spin_a_condition', 'spin_b', 'spin_b_condition',
+                              'combine_pellets'), pellet_source)
     g.declare_reviewed_scope(('cells', 'fix_egs', 'fix_fa', 'double_crosslink',
                               hindiii.id, t7.id, 'allocate_half_linkers',
-                              'digest_half_ligate_a', 'digest_half_ligate_b', 'spin'),
+                              'digest_half_ligate_a', 'digest_half_ligate_b'),
                              linker_source)
+    g.declare_reviewed_scope(('fix_supplies', 'fix_inventory', 'fix_environment', 'fix'),
+                             'Published Supplementary Figure 3a and Table 2, fixation and lysis boundary.')
+    g.declare_reviewed_scope(('half_linker_pnk', 'half_linker_anneal_conditions', 'linker_a_top',
+                              'linker_a_bottom', 'linker_b_top', 'linker_b_bottom', 'phosphorylate_a',
+                              'phosphorylate_b', 'anneal_a', 'anneal_b'), 'Published Supplementary Table 1.')
     matrix = g.input('ligation_gel', 'Gel matrix for the in-gel proximity ligation', K.CONDITION)
     embedded = g.product('embedded_contact_chromatin', 'Retained linker-bearing chromatin in gel',
                          K.MOLECULAR, state=mixed.state)
@@ -251,7 +260,8 @@ def protocol_graph():
     adapter_stock=g.input('sequencing_adapter_inventory','Actual published FigureS2 PE-adapter inventory; packaging/amounts unassigned',K.MOLECULAR)
     adapters=[g.product('sequencing_adapter_'+str(i),'Published FigureS2 PE-adapter '+str(i)+' with 3prime NN cohesive end and 5prime OH',K.ADAPTER,state=source_adapter(i)) for i in (1,2)]
     g.react('sequencing_adapter_components','Bookkeeping of source adapter inventory; not a new annealing recipe or fresh dose',S.GENERIC,((adapter_stock,R.STRUCTURAL),),adapters,changes_molecule=False)
-    cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
+    library_source = 'Published DLO Hi-C article, Library construction, excerpt associated with Figure 2'
+    cat=g.input('adapter_ligase','T4 DNA ligase for sequencing adapter ligation',K.CATALYST,source=library_source);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
                K.MOLECULAR,state=pcr_footprint_reference(x.state, adapters[0].state, adapters[1].state),inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(x.state,adapters[0].state,adapters[1].state),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
     g.declare_reviewed_scope(
@@ -260,22 +270,33 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('mmei', 'mmei_stock'),
         'Published Supplementary Figure 3e, MmeI release of the contact fragment')
-    x=index_pcr(g,'pcr',y,'Amplify the selected opposite-adapter preparation','SourcePCRreagents/cyclecountunreviewed')
-    qc_source = 'Published DLO Hi-C supplement, Table 6, Quality control of final library'
+    ad_clean = cleanup(g, 'library_adapter_cleanup', y, 'Recover adapter-ligated DNA with AMPure XP',
+                       state=y.state)
+    repaired = op(g, 'precr', ad_clean, 'Repair the recovered adapter-ligated DNA with PreCR',
+                  S.END_REPAIR, reagent='NEB PreCR Repair Mix; exact lot unassigned',
+                  catalyst=True, state=ad_clean.state)
+    x=index_pcr(g,'pcr',repaired,'Amplify the repaired preparation for fewer than 13 cycles',
+                'Study PCR stock formulation unassigned')
+    g.declare_reviewed_scope(('adapter_ligase', 'library_adapter_cleanup_condition', 'library_adapter_cleanup',
+                              'precr_stock', 'precr', 'pcr_supplies', 'pcr_inventory', 'pcr'), library_source)
+    g.declare_reviewed_scope(('reverse_crosslink_stock', 'reverse_crosslink', 'dna_purification_condition',
+                              'dna_purification', 'page_condition', 'page'),
+                             'Published Supplementary Table 2 and Figure 3, reverse crosslinking, DNA purification and PAGE selection.')
+    qc_source = 'Published DLO Hi-C Figure 2b and Supplementary Table 6'
     retained = g.product('early_qc_retained', 'Production library retained for sequencing', K.LIBRARY,
                          state=x.state)
     aliquot = g.product('early_qc_aliquot', 'Final-library material allocated to restriction QC', K.MOLECULAR,
                         state=x.state)
     g.react('early_qc', 'Allocate final-library material to the separate restriction assay',
             S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False, source=qc_source)
-    restriction = g.input('early_qc_enzyme', 'QC restriction enzyme; identity unresolved in Table 6',
+    restriction = g.input('early_qc_enzyme', 'ClaI and HindIII for the separate restriction QC',
                           K.CATALYST, source=qc_source)
     assay = g.product('early_qc_assay', 'Restriction-digested final-library QC material', K.QC)
     g.react('early_qc_digest', 'Restriction-digest the final-library QC aliquot',
             S.DIGESTION, ((aliquot, R.TEMPLATE), (restriction, R.CATALYST)), (assay,),
             source=qc_source)
     g.mark_terminal(Terminal(assay.id, Disposition.QC,
-                             'Analytical material; exact cut products and assay timing remain open.'))
+                             'Analytical material; the digested aliquot stays outside sequencing.'))
     g.declare_reviewed_scope(('early_qc', restriction.id, 'early_qc_digest'), qc_source)
     acquisition_source = 'Author-deposited K562 GSM2386378, library preparation and platform.'
     sequencer = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION,
@@ -298,9 +319,10 @@ def protocol_graph():
                    'classification and mapping-tail adjustments occur in analysis.',
     ))
     g.add_source_item(SourceItem(
-        'pending', 'Defining Methods and occupied sequencing-library geometry',
+        'native_dlo_library_geometry', 'Native DLO Hi-C library geometry and acquisition',
         'Published Supplementary Figure 2 identifies the study adapter and PCR primer orders. '
-        'The defining PDF request returned a subscription preview. GSM2386378 '
+        'Published article excerpts resolve the separate pellet recoveries, PreCR handoff and QC enzymes. '
+        'The complete defining Methods remain uninspected. GSM2386378 '
         'provides the separate half-linker tubes and instrument, but its linked '
         'SRX2336880 run record was inaccessible. Complete sealed products, primer '
         'occupancy and exact acquisition settings remain open.'))
@@ -322,8 +344,7 @@ def render_page():
     parts = [
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('The supplement supports the linker and local adapter-end comparison and identifies the separate final-library restriction assay. Original acquisition settings and sealed sequencing-adapter junctions remain open.'),
+        '<p><a href="01_dlo_hi_c.html">Research notes</a></p>',
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
     ]
@@ -335,13 +356,19 @@ def render_page():
                           'Classify the linker and map the two genomic tags as a contact.',
                           'include'),
             ), plan.limitation),
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            '<h2>From the recovered contact fragments to the sequencing library</h2>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'page'})),
+            '<details><summary>Full K562 HindIII contact-library preparation</summary>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+            '<details><summary>Separate ClaI and HindIII library quality control</summary>',
+            workflow_panel(workflow_from_protocol_graph(graph, 'early_qc_assay',
+                                                        stop_steps={'early_qc'}), reference=True),
+            '</details>',
         ))
     parts.extend((
         AnnotationSlot.AFTER_WORKFLOW,
         AnnotationSlot.SEQUENCING,
-        '<p><a href="01_dlo_hi_c.html">Research notes and remaining sources</a></p></main>',
+        '</main>',
     ))
     return assemble_page(graph, parts, collapse_detail_views=True)
 
@@ -359,9 +386,13 @@ def selftest():
       tuple(tuple(port.material for port in g.steps[step].inputs if port.role == R.STRUCTURAL)
             for step in ('digest_half_ligate_a', 'digest_half_ligate_b')),
       (('half_a',), ('half_b',)))
-    c('Both source tubes contribute before in-gel ligation',
-      tuple(port.material for port in g.steps['spin'].inputs),
-      ('half_linked_a', 'half_linked_b'))
+    c('Both source tubes contribute their separately recovered pellets',
+      (tuple(g.steps['spin_' + key].inputs[0].material for key in ('a', 'b')),
+       tuple(port.material for port in g.steps['combine_pellets'].inputs)),
+      (('half_linked_a', 'half_linked_b'), ('spin_a_kept', 'spin_b_kept')))
+    c('The sequencing library PCR uses the repaired, recovered adapter-ligated DNA',
+      (g.steps['precr'].inputs[0].material, g.steps['pcr'].inputs[0].material),
+      ('library_adapter_cleanup_kept', 'precr_product'))
     c('MmeIremaindersreachphysicalPAGE',g.steps['page'].inputs[0].material,'mmei_product')
     c('restrictionQCnotsequencingsubstrate',g.terminals['early_qc_assay'].disposition,Disposition.QC)
     c('Both actual adapters derive from same source inventory',g.producer_of('sequencing_adapter_1').id==g.producer_of('sequencing_adapter_2').id=='sequencing_adapter_components',True)

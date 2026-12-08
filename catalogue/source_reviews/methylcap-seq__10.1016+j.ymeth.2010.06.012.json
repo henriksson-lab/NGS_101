@@ -69,6 +69,20 @@
   "conclusion": "Identity/accessonly;nofakegraphorchemistrycollectedcount. Actualdefiningoriginalaccessbarrier,notacceptedabsence.",
   "bounded_checks": [
     {
+      "round": "13700",
+      "reviewer": "checkpoint_13700_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation and default view review.",
+      "locations": "DOI-matched in-press copy §§3.2 and 3.5, and publisher version-of-record preview",
+      "findings": "Separately label the three reported standard salt elutions and their GAII lanes. Follow the selected LOW eluate by default.",
+      "oligo_scraper": "Ran on the cache; no new oligo hit. No absence finding.",
+      "deferred": [
+        "Final-paginated Methods, exact stock revision, native ligation/PCR/read contacts. No raw reads examined."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "10860",
       "reviewer": "checkpoint_10860_source_reader",
       "date": "2026-12-07",

@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature
+from dumbbell import Dumbbell, smrtbell_circuit, smrtbell_sequencing_plan
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import molecule, role
 from adapter_ligation import reported_adapter_end
@@ -51,19 +52,28 @@ def finish(g, pool, limitation):
  g.declare_reviewed_scope(('sequencing_primer_v4', 'anneal_sequencing_primer',
                            'sequencing_binding_conditions'), source)
  g.declare_reviewed_scope(('sequencing_polymerase', 'bind_sequencing_polymerase'), binding_kit)
- instrument = g.input('sequel_acquisition', 'PacBio Sequel II or IIe with an 8M SMRT Cell',
-                      K.CONDITION, source=source)
+ submitted_is_blunt = isinstance(library.state, Dumbbell)
+ instrument_source = ('Published Supplementary Table 1, blunt kidney library 3'
+                      if submitted_is_blunt else source)
+ instrument_name = ('PacBio Sequel II, selected blunt kidney library 3' if submitted_is_blunt else
+                    'PacBio Sequel II or IIe with an 8M SMRT Cell')
+ instrument = g.input('sequel_acquisition', instrument_name,
+                      K.CONDITION, source=instrument_source)
  submitted = g.product('submitted_library', 'SMRTbell pool at diffusion loading',
                        K.LIBRARY, state=library.state)
  g.react('submit_library', 'Load the bound pool for single-molecule acquisition',
          S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
          changes_molecule=False, source=source)
- g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), source)
- g.sequence(submitted, SequencingPlan(
-     acquired_roles=('Polymerase read',),
-     read_uses={'Polymerase read': 'Demultiplex by hairpin adapter barcode and build separate '
-                                 'forward- and reverse-strand consensus sequences from the passes.'},
-     limitation=limitation))
+ g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), instrument_source)
+ if submitted_is_blunt:
+  circuit = smrtbell_circuit(submitted.state)
+  g.sequence(submitted, smrtbell_sequencing_plan(submitted.state, circuit, limitation=limitation))
+ else:
+  g.sequence(submitted, SequencingPlan(
+      acquired_roles=('Polymerase read',),
+      read_uses={'Polymerase read': 'Demultiplex by hairpin adapter barcode and build separate '
+                                  'forward- and reverse-strand consensus sequences from the passes.'},
+      limitation=limitation))
  g.add_source_item(SourceItem(
      'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
      'The primer-loaded pool and named polymerase are established regionally. The v4 order, '
@@ -106,8 +116,6 @@ RESTRICTION_INSERT = Construct([
 
 def blunt_library_candidate(insert, hairpin):
     """Representative closed product, with the printed blunt hairpin at each end."""
-    from dumbbell import Dumbbell
-
     return Dumbbell(
         insert, hairpin.sequence, hairpin.sequence,
         name="INFERRED — bcAd1001 blunt library",
@@ -153,6 +161,16 @@ def render_page():
     a_tailed = graph_for_mode("a_tailed").steps["adapter_ligation"].geometry
     blunt = protocol_graph()
     with_dimers = graph_for_mode("blunt", residual_dimers=True)
+    retained = blunt.materials["postfrag_qubit_0"]
+    workflow = Workflow(MolecularState("Recovered blunt genomic DNA fragment",
+                                       tuple(retained.state.rows())), track_graph=False)
+    for material, title in (
+        ("nick_ligation_product", "Seal repairable nicks while retaining the blunt fragment ends"),
+        ("klenow_product", "Treat the blunt DNA with Klenow and ddBTP"),
+        ("ligated", "INFERRED — attach a blunt hairpin at each end to close the template"),
+        ("submitted_library", "Recover closed molecules and prepare them for sequencing"),
+    ):
+        workflow.react(title, blunt.materials[material].state.rows())
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -162,12 +180,13 @@ def render_page():
              'distinguish strand-specific changes from paired-strand variants. The adapter barcode '
              'identifies the sample.'),
         PlanLimitationSection('submitted_library').render(blunt),
-        info("The representative nuclear insert keeps the Hpy166II half-sites. "
-             "The inferred closed example uses the printed bcAd1001 hairpin at both ends. "
-             "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
+        panel(blunt.materials['ligated'].state.rows(),
+              caption="INFERRED — two Hpy166II insert strands connected by the bcAd1001 hairpins"),
+        info("Supplementary Table 1 lists blunt kidney library 3 as PacBio Sequel II with "
+             "Klenow ddBTP and no dATP. The inferred molecule illustrates bcAd1001. "
+             "The sample's specific hairpin member and occupied v4 site remain unassigned."),
         '<h2>From the selected blunt fragment to the sequenced library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            blunt, "submitted_library", stop_steps=frozenset({"postfrag_qubit"}))),
+        workflow_panel(workflow),
         '<details><summary>Full blunt-fragment preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(blunt, "submitted_library")),
         '</details>',
@@ -297,6 +316,20 @@ def graph_for_mode(mode, *, residual_dimers=False):
          S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (estimate, R.CONDITION)), (pool,),
          source=qc_source)
  g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_screentape', 'pooling'), qc_source)
+ g.declare_reviewed_scope((
+     'genomic','input_qc','hpy166ii','hpy166ii_stock','dilute1','dilute1_stock','selection1',
+     'selection1_condition','postfrag_qubit','nick_ligation','nick_ligation_stock','dilute2',
+     'dilute2_stock','selection2','selection2_condition','postnick_qubit','klenow_input',
+     'klenow_nucleotides','klenow_stock','klenow','dilute3','dilute3_stock',
+     'selection3','selection3_condition','hairpin_adapter','ligation_stock','adapter_ligation',
+ ), 'PMC11216816 associated Methods library preparation, lines 316–334, and published Supplementary Note 1')
+ g.declare_reviewed_scope((
+     'nuclease_cleanup_stock','prepare_nuclease_mix','nuclease_cleanup','selection4',
+     'selection4_condition','final_fluorometer','final_screentape','other_run_libraries',
+ ), nuclease_source + '; library quality and sequencing, lines 334–406.')
+ if mode == 'blunt':
+  g.declare_reviewed_scope(('blunt_dimer_cleanup','blunt_dimer_cleanup_condition'),
+                           'PMC11216816 associated Methods, extra cleanup of non-A-tailed libraries.')
  if residual_dimers:
   pool = cleanup(g, "conditional_pool_cleanup", pool,
                  "Remove residual dimers from the pooled blunt libraries with 1.3× diluted AMPure beads",
@@ -318,6 +351,8 @@ def selftest():
     conditional.producer_of('detected_adapter_dimers').id),
    ('pooled', 'detected_adapter_dimers', R.CONDITION, 'measure_final_screentape'))
  g=protocol_graph();a=graph_for_mode('a_tailed');c('NonAtailedspecificextraAMPurebranch',('blunt_dimer_cleanup' in g.steps,'blunt_dimer_cleanup' in a.steps),(True,False));c('SourceleftoverDNAexplicit','klenow_input_1' in g.terminals,True);c('Noamplificationinvented',all(st.kind!=S.PCR for st in g.steps.values()),True);c('CompleteSMRTbellgeometrynotclaimed',bool(g.publication_problems()),True)
+ c('Modeled sequencing follows the actual closed DNA circuit',
+   g.sequencing['submitted_library'].library.top(),g.materials['submitted_library'].state.pass_sequence)
  src=Source(sources_root()/'hidef-seq__10.1038+s41586-024-07532-8'/'s41586-024-07532-8_PMC11216816.xml.txt','Associatedmainhairpinsequences/phosphates')
  if have(c,src,label='SourceAM'):
   t=src.path.read_text();c('Allfourwholephosphorylatedsourcehairpinsverified',all('/5’Phos/'+seq in t for seq,_ in ADAPTERS.values()),True)

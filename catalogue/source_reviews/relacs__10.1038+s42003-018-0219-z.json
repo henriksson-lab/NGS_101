@@ -221,6 +221,20 @@
       ],
       "oligo_scraper": "Ran the required defining bundle scraper. Its hits point to the existing hairpin workbook and vendor oligo manual, which do not identify the loading guide.",
       "verification": "60 native checks, direct private build, visible sequence and pairing passed. The sole source hold remains instrument_loading_original."
+    },
+    {
+      "documents": 2,
+      "scope": "First reading of the selected native HepG2 H3K27ac library and exact delegated loading-revision identity.",
+      "locations": "Published Methods, Library quality control and sequencing, lines 195–199; Figure S1C already checked for model; Illumina 15050107 v06 original cover and p. 15 revision history. Indexed mirror that mentions v03 was checked for displayed version.",
+      "findings": "The earlier-looking mirror prints v06 and lists v03 in its revision table. It cannot supply the actual earlier revision. The first-reading page now shows the inferred Bar1 library and follows recovered chromatin through USER, PCR and library denaturation.",
+      "deferred": [
+        "Exact period v03 original and applicable study loading guide remain unassigned. Matched HiSeq 2000 and reported HiSeq 3000 platforms remain separately stated. No reads sampled."
+      ],
+      "verification": "60 native checks, direct build, early readout and visible sequence pass. No pairing findings, one source hold.",
+      "round": "post-13700",
+      "reviewer": "checkpoint_13700_source_reader",
+      "date": "2026-12-08",
+      "oligo_scraper": "Mandatory defining-bundle scraper run and original locations reviewed at the recorded scope."
     }
   ],
   "linked_information": {

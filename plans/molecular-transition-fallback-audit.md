@@ -7601,3 +7601,24 @@ records restored RAP-RNA and the recheck of DMS-seq. First-reading
 coverage is 471 of 511. Continue with the remaining native-source
 holds, including primary run identity or oligo provenance where the
 current publication checks depend on them.
+
+### Checkpoint 13700 keep sample differences beside the affected drawing
+
+For scMNase-seq, the published Supplementary Methods cite Barski and
+select 160–300 bp library fragments. The GB3722 sample record cites Jin,
+reports circular carrier DNA during recovery and selects 200–300 bp.
+Keep the published route as the default. Keep the sample-specific
+differences next to it and make both inferred adapter strands accessible
+in one disclosure. Confirm that the default readout explains what the
+mate pair measures and the workflow reaches the selected library.
+
+Use the [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-source-13700.tsv)
+to resume source holds at the named original or unresolved molecular
+relation. Keep archive identity and read layout scoped to the matched
+sample. For GB3722, review the referenced kit guide before sampling the
+linked run for junction evidence.
+
+Nine revised previews remain disabled. Continue from their named holds.
+Check prominent readout gaps before spending a round on the exact order of
+preparative steps already folded away. Keep the 471 public first-reading
+records and restart an individual review when its default view changes.

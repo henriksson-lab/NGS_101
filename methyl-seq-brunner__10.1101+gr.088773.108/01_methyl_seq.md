@@ -51,3 +51,16 @@ read-run queries did not recover a matched HpaII run during this pass. The
 downstream processing. Run cycles and occupied primers remain open. No reads
 were sampled.
 [Published sequencing and primary analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/)
+
+## Associated adult-liver archive
+
+The HAL adult-liver MethylSeq record (GSM1014210) links SRX002779. Its
+five single-end Illumina Genome Analyzer runs SRR013784–SRR013788 report
+28 mean deposited bases per spot, except SRR013786 at 36. The paper’s
+adult-liver HpaII figure makes this a relevant historical comparison.
+The crosswalk to the original SRA008154 submission, individual acquired
+lane cycles and any processing before deposit remain open. The paper’s
+25-base alignment setting and 5′ CGG filter are downstream analysis
+parameters. No reads were sampled pending original Supplemental Protocol 1.
+[HAL record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1014210)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX002779)

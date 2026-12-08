@@ -200,6 +200,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "8 direct graph checks; no renderer; publication graph blocked"
+    },
+    {
+      "round": "13700",
+      "reviewer": "checkpoint-13700-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "First reading of native yeast SOLiD ChIP-exo",
+      "locations": "Published Cell version of record Figure 1A–B p. 1409 and Experimental Procedures p. 1417; associated manuscript PMC3243364 Experimental Procedures line 132",
+      "findings": "Lead with the sequencing tags and stranded exonuclease borders. Display the retained on-resin route after capture and fold the full yeast workup and later SOLiD 2.0 contact. The inventory accounts for the original P2 ligation and extension reagent roles without assigning exact stocks.",
+      "deferred": [
+        "Original Extended Experimental Procedures, exact historical P1/P2 and priming stocks, native sites and run settings. No reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+      "verification": "10 native checks, direct private build and zero pairing findings. One source obligation native_solid_library_sources remains and visible sequence is missing."
     }
   ],
   "independent_implementation_review": {

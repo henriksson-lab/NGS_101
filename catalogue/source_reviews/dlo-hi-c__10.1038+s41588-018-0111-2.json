@@ -63,6 +63,21 @@
         "finding": "The author follow-up identifies the native K562-HindIII DLO Hi-C library within the retrospective GSE89663 datasets. It reports paired 150-base acquisition and subsequent retention of only Read 1 for the tested set. The graph now records the limited follow-up evidence separately from the supplement cost examples."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_figure_2_and_library_excerpts",
+      "role": "defining",
+      "locator": "https://www.researchgate.net/figure/the-early-quality-control-step-in-the-DLO-Hi-C-method-a-Digested-chromatin-was_fig2_324781678",
+      "source_version": "Lin et al. 2018 published Figure 2 and article contexts 1–5, mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-13700-native-source-reader",
+        "date": "2026-12-08",
+        "locations": "Figure 2b and proof-of-concept and Library construction excerpts",
+        "finding": "The two aliquots undergo centrifugation before pooling. Library construction uses T4 DNA ligase then AMPure recovery, PreCR and PCR. Figure 2b identifies ClaI and HindIII in the analytical QC. The complete Methods were not recovered."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -148,6 +163,20 @@
       ],
       "verification": "Private graph test/build, pairing lint and source-oligo guard.",
       "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
+    },
+    {
+      "round": "13700",
+      "reviewer": "checkpoint-13700-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Native K562 HindIII DLO Hi-C retained library and first reading",
+      "locations": "Published Supplementary Figures 2–3 and Tables 1–2 and 6; published Figure 2 and context excerpts adjacent to Figures 1 and 2",
+      "findings": "Recovered evidence separates tube A/B pelleting before pooling, establishes AMPure recovery and PreCR before PCR, and names the two QC enzymes. Keeps the PCR-producing route open and the independent analytical digestion folded.",
+      "deferred": [
+        "Full defining Methods, whole native seals, occupied primer sites and original acquisition settings. No reads sampled."
+      ],
+      "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
+      "verification": "19 native checks, direct private build, visible sequence and zero pairing findings. The source hold native_dlo_library_geometry remains."
     }
   ],
   "unlinked_page_adjudication": {

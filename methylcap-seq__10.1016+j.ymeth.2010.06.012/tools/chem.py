@@ -324,18 +324,20 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>', info(SOURCE),
         '<p><a href="01_source_access.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        info('Each low, medium and high salt fraction supplies its own GAII lane. '
-             'A 36-base Read 1 records the end of a captured genomic fragment. '
-             'The analysis normalizes by mapped reads within each fraction and extends '
-             'eligible unique alignments to 234 bp for enrichment profiling.'),
+        info('The 500 mM, 600 mM and 800 mM NaCl eluates supply the LOW, MEDIUM and HIGH '
+             'GAII lanes, respectively. A 36-base Read 1 records the end of a captured '
+             'genomic fragment. Eligible unique alignments are extended to 234 bp in analysis.'),
         info(KIT_GUIDE),
-        '<h2>From the recovered LOW fraction to its sequencing lane</h2>',
+        '<h2>Release the LOW fraction and make its sequencing library</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'low_submitted', stop_steps=frozenset({'low_purify'}))),
+            graph, 'low_submitted', stop_steps=frozenset({'wash_3'}))),
+        '<details><summary>Affinity capture and washes before elution</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'wash_3_beads')),
+        '</details>',
     ]
-    for name, label in FRACTIONS:
+    for name, salt in FRACTIONS[1:]:
         parts.extend([
-            f'<details><summary>Full {label} fraction workflow</summary>',
+            f'<details><summary>{name.upper()} fraction ({salt} mM NaCl)</summary>',
             workflow_panel(workflow_from_protocol_graph(graph, name + '_submitted')),
             '</details>',
         ])

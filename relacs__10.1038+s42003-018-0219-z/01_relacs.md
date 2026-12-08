@@ -1,5 +1,27 @@
 # RELACS — source-qualified private preparation
 
+## Selected H3K27ac library and loading scope
+
+The readout shows the inferred Bar1 duplex with a nuclear-origin
+barcode at each insert end. The i7 interval identifies the ChIP or
+input library separately. The displayed route follows the recovered
+barcoded chromatin through USER opening, amplification, and separation
+of the library strands for loading. The full preparation and contact
+comparisons remain available in closed sections.
+
+The publication reports paired 75-base sequencing on HiSeq 3000.
+The matched HepG2 H3K27ac deposit GSM3019929 instead names HiSeq 2000.
+Illumina's January 2019 HiSeq 2000-compatible guide explicitly excludes
+the HiSeq 3000 flow cell. A searchable mirror that mentions November
+2016 revision v03 displays that revision in the history of the v06
+guide. The period v03 original and the study's applicable guideline
+remain unassigned. No reads were sampled.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
+[Matched HepG2 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3019929)
+[Illumina v06 revision history, p. 15](https://assets.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseqkits/hiseq-ga-denaturing-diluting-libraries-reference-guide-15050107-06.pdf#page=15)
+
+## Earlier source audits
+
 [Definingpublication](https://doi.org/10.1038/s42003-018-0219-z). Two closed published originals: mainPMC6281648Methods145–201 and SI1actualFig1p1–2/Table2p22/Fig11p18. Mandatoryscraper`/tmp/ngs40-relacs-scraper.log`; originalTable2render independentlyinspected. No detailedProtocolExchange2018recipe or latervendor/predecessororiginal inherited.
 
 🟢 Fixed nuclei are extracted by NEXSON sonication in1mllysisbuffer with proteaseinhibitor. Source includes specimen-dependent sonication times; selectedHepG2branch60–120s/75W/2%duty/200cyclesburst. An actualsmall aliquot is taken to estimate DNA/cellnumber after de-crosslink/columncleanup; it is separate from production. Approximately500,000nuclei are pelleted1000g5min, swell50µl.5%SDS10minRT, quench25µl10%Triton+145µlwater, then25µlCutSmart+2.5µl100×proteaseinhibitor. DigestCviKI-1, source5Uper100,000nuclei/16h20°C800rpm. The alternative20Urange statement is retained as a separate source scope, not forced into the selected500,000nuclei calculation.

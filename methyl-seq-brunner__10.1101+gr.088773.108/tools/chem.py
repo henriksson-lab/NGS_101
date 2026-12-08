@@ -162,7 +162,7 @@ def protocol_graph(enzyme="HpaII"):
                 S.EXTRACTION, ((band, R.TEMPLATE), (extraction, R.CONDITION)),
                 (recovered,), source=SOURCE)
     amplified = amplify(graph, recovered, "second_pcr", "Amplify the recovered gel fraction", K.LIBRARY)
-    graph.declare_reviewed_scope(("adapter", "ligation", "initial_pcr", "second_pcr"), SOURCE)
+    graph.declare_reviewed_scope(("adapter", "ligase", "ligation", "initial_pcr", "second_pcr"), SOURCE)
     run_source = "Brunner et al., Illumina sequencing and primary analysis"
     instrument = graph.input("genome_analyzer", "Illumina 1G Genome Analyzer", K.CONDITION,
                              source=run_source)
@@ -173,15 +173,20 @@ def protocol_graph(enzyme="HpaII"):
                 changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope(("gel", "select_gel", "gel_extraction", "recover_gel"), SOURCE)
     graph.declare_reviewed_scope((instrument.id, "submit_library", library.id), run_source)
+    archive_note = (
+        " The associated HAL adult-liver archive (SRX002779) has five single-end runs with "
+        "mean deposited lengths of 28 or 36 bases. Exact lane attribution to the paper remains open."
+        if enzyme == "HpaII" else ""
+    )
     graph.sequence(library, SequencingPlan(
-        limitation="Illumina 1G Genome Analyzer. The article cites submission SRA008154. "
-                   "Actual run cycles and primer geometry remain open. The 25-base alignment "
-                   "setting describes downstream processing."))
+        limitation="Illumina 1G Genome Analyzer. The 25-base alignment setting describes "
+                   "downstream processing. Native run cycles and primer geometry remain open."
+                   + archive_note))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supplemental Protocol 1 and historical Illumina kit",
         "Supplemental Protocol 1 covers the HpaII/MspI route. Supplemental Protocol 2 belongs to "
-        "meDIP-seq. Publisher supplement and legacy SRA008154 run access remain open, together "
-        "with native end processing, PCR contacts and the acquired read geometry."))
+        "meDIP-seq. The publisher supplement, exact crosswalk from SRA008154, native end "
+        "processing, PCR contacts and acquired read geometry remain open."))
     return graph
 
 
@@ -199,11 +204,8 @@ def render_page():
                                         'Genomic restriction tag with the 5′ CGG HpaII-cut signature',
                                         'include'),), plan.limitation),
         '<h2>Make the HpaII restriction fragment and recover the library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'ligated',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library',
                                                     stop_steps={'allocate_digest_input'})),
-        info('Amplify the ligated material, select the reported gel interval and amplify the eluate.'),
-        '<details><summary>Full HpaII preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')), '</details>',
         '<details><summary>Separate MspI digest library</summary>',
         workflow_panel(workflow_from_protocol_graph(protocol_graph('MspI'), 'sequencing_library')),
         '</details>',

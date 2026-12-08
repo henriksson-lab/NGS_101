@@ -463,7 +463,11 @@ def graph_for_scope(targeted=False):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
     sample_scope = ('GEO GSM6248714 identifies an independent targeted NA12878 library.' if targeted
-                    else 'GEO GSM6248710 identifies whole-genome NA12878 replicate 1, lane 1.')
+                    else 'Whole-genome NA12878 replicate 1, lane 1 (GSM6248710) is archived as '
+                         'paired-end SRR19719032. The archive reports 200 mean deposited bases '
+                         'per paired spot, consistent with the Methods’ two 100-base mates. '
+                         'The supplement records ATTACTCGCCTATCCT in this lane’s header. '
+                         'Its physical index positions and acquisition orientation remain open.')
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                read_lengths={'Read 1':100, 'Read 2':100}, read_uses=read_uses,
                                limitation='Human NovaSeq 6000. ' + sample_scope + ' The native '

@@ -24,9 +24,9 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9547894/bin/NIHMS1830397-supplement-Supplementary_Figures.pdf",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9547894/bin/NIHMS1830397-supplement-Supplementary_Figures.pdf",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "AssociatedAM-linkedSupplementaryFiguresoriginal,notread.",
-      "reason": "StandardfetchreturnedPMCdownload/reCAPTCHAgate; hostcooldown respected.",
+      "reason": "Gated associated-manuscript delivery route. The verified publisher Supplemental Information provides the selected figure scope.",
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Associated manuscript PMC9547894 sequencing Methods line 209 and supplementary inventory line 237. Verified selected source descriptions of the usual single-end and alternate paired-end assays. Recorded the exact supplementary file identity and retry result."
@@ -57,6 +57,25 @@
         "finding": "The directly cited END-seq chapter provides the fixed TruSeq primer families and gives separate additions after USER. The extracted P5 table row and stated index width require original layout reconciliation before assigning a full index family. The S1-END-seq study member and native contacts remain unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "s1_publisher_supplement_figures",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522007602-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher Molecular Cell volume 82 Supplemental Information, PII S1097276522007602 mmc1",
+      "inspection_scope": "Cover title and authors verified. Figure S2 compares GM15851 150-base paired-end and 75-base single-end data. This does not reassign the RKO archive."
+    },
+    {
+      "id": "wu2021_neuronal_context",
+      "role": "linked_material",
+      "locator": "https://ccr.cancer.gov/sites/default/files/2021-07/SAR-seq%20Protocol_1.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "source_0",
+      "source_version": "Wu et al. 2021 Neuronal enhancers original Methods",
+      "reason": "The defining RKO paper cites this case for its different neuronal S1 assay. Its original END-seq and S1 END-seq methods give distinct treatment and then refer to standard END-seq. The neuronal application and comparative branches remain outside the selected RKO workflow."
     }
   ],
   "linked_information": {
@@ -137,6 +156,20 @@
       "deferred": [
         "Supplementary Figures PDF remains inaccessible. Exact branch-by-run assignment and historical kit contacts remain unresolved."
       ]
+    },
+    {
+      "documents": 3,
+      "scope": "Native RKO interpretation, published supplement, cited END-seq polymerase stages and scope of cited neuronal study.",
+      "locations": "Published Molecular Cell Supplemental Information Figure S2 caption and initial identity; Wong et al. 2021 END-seq §3.5 steps 10–12; Wu 2021 original END-seq and S1 END-seq Methods at the native neuronal assay paragraph.",
+      "findings": "The publisher supplement identifies the distinct GM15851 single-/paired-end comparison. Wong names KAPA HiFi HotStart ReadyMix in two additions, with USER and in the subsequent PCR master mix. Wu gives separate neuronal S1 conditions, then delegates standard END-seq. The default RKO view keeps the matched single-end readout and the reference USER/PCR handoff scoped.",
+      "deferred": [
+        "Version-of-record defining Methods, native RKO specific polymerase lot and contacts, and index acquisition remain open. No reads sampled."
+      ],
+      "verification": "18 native checks, direct build, early readout, visible sequence and pairing pass. Graph findings dropped from 2 to 1.",
+      "round": "post-13700",
+      "reviewer": "checkpoint_13700_source_reader",
+      "date": "2026-12-08",
+      "oligo_scraper": "Mandatory defining-bundle scraper run and original locations reviewed at the recorded scope."
     }
   ],
   "independent_implementation_recheck": {
@@ -151,5 +184,6 @@
     "corrections": "Add a private library-finishing preview with whole ordered adapter inputs visible in the ligation operations.",
     "deferred": "Exact native end contacts, historical workup, final source reconciliation and selected run remain unresolved.",
     "verification": "Private build and visible reaction sequence check passed. Publication remains blocked."
-  }
+  },
+  "pending_sources": []
 }

@@ -68,3 +68,21 @@ or sample index. No reads were sampled in this review.
 [Jin Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4697938/) ·
 [Hu Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3805781/) ·
 [Illumina adapter orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm)
+
+## Published route and deposited GB3722 preparation
+
+Lai’s published Supplementary Methods (pp. 2–3, extracted lines 36–45)
+cite Barski for universal-adapter ligation and select library fragments of
+160–300 bp. The GB3722 mESC extraction record cites Jin for adapter ligation,
+specifies circular carrier DNA during recovery and reports selection of
+200–300 bp. The schematic follows the publication’s general route. The
+GB3722 description applies to that deposited sample. Its citation chain
+supports the conditional comparison to Illumina kit 1005709.
+[Lai Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-018-0567-3/MediaObjects/41586_2018_567_MOESM1_ESM.pdf) ·
+[GEO GB3722 extraction record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)
+
+The linked GB3722 run SRR6426710 is paired-end HiSeq 2500. Individual
+mate lengths, index acquisition and adapter trimming remain unassigned.
+Read sampling is deferred pending review of the kit procedure cited by
+the Jin–Hu chain.
+[ENA run record](https://www.ebi.ac.uk/ena/browser/view/SRR6426710)

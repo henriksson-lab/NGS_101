@@ -124,6 +124,20 @@
   "conclusion": "Capped source-qualified private incomplete model where source supports;otherwise identity/accessonly. No full-sourceorabsenceaudit.",
   "bounded_checks": [
     {
+      "round": "13700",
+      "reviewer": "checkpoint_13700_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Bounded native preparation and default view review.",
+      "locations": "PMC2694474 adult-liver HpaII figure, Illumina sequencing and primary analysis, and GSM1014210 / SRX002779 RunInfo",
+      "findings": "Associated adult-liver HAL archive documents single-end deposits and 28/36 mean bases. Open route follows the restriction fragment through two PCRs and intervening gel selection.",
+      "oligo_scraper": "Ran on the cache; no new oligo hit. No absence finding.",
+      "deferred": [
+        "Original Supplemental Protocol 1, exact SRA008154 crosswalk, native ligation, primer contacts and run cycles. No raw reads examined."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-17",
       "reviewer": "dna_round17",
       "date": "2026-10-29",

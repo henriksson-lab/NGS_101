@@ -68,6 +68,20 @@
       ],
       "verification": "33focusedchecks pass (CRISPRDS6/OS13/HiDEF14);7sourceinputschecked/0failed/0exempt/8unassembledinputsacross3graphs;chemistry2narrowestablished/61unresolved/0contradictory,notcompletechemicalvalidation",
       "oligo_scraper": "Mandatoryfinalscrapers:CRISPRDS155candidates/4files;OS32/3;HiDEF21/2. Sourcepointers andmodificationsverified;notabsenceevidence."
+    },
+    {
+      "documents": 3,
+      "scope": "Selected native blunt tissue workflow, direct specimen method scope and physical sequencing circuit.",
+      "locations": "Associated PMC11216816 Methods lines 316–350 and 402–406; published Supplementary Note 1, non-A-tailed route; Supplementary Table 1, library 3 sample/kit/sequence-platform columns.",
+      "findings": "The published table assigns kidney blunt library 3 to Klenow ddBTP without dATP on Sequel II. The matched model uses a closed library with inferred bcAd1001 and computes the polymerase circuit from that same loaded state. Explicit reviewed inventory covers the source-described fragmentation, cleanups, ligation and QC boundaries.",
+      "deferred": [
+        "Native hairpin member, v4 primer order/occupancy and historical preparation kit revision remain open. The raw subreads are controlled-access. No reads sampled."
+      ],
+      "verification": "17 native checks, direct build, early readout, visible sequence and pairing pass. Graph findings dropped from 38 to 1.",
+      "round": "post-13700",
+      "reviewer": "checkpoint_13700_source_reader",
+      "date": "2026-12-08",
+      "oligo_scraper": "Mandatory defining-bundle scraper run and original locations reviewed at the recorded scope."
     }
   ],
   "linked_information": {

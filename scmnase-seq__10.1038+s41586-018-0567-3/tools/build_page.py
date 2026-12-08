@@ -17,6 +17,10 @@ from protocol_graph import AnnotationSlot
 from page import head, info, table
 
 OUT = HERE.parent / "scmnase-seq.html"
+SUPPLEMENT_URL = (
+    "https://media.springernature.com/original/springer-static/esm/"
+    "art%3A10.1038%2Fs41586-018-0567-3/MediaObjects/41586_2018_567_MOESM1_ESM.pdf"
+)
 
 
 def sequencing(plan, lib) -> str:
@@ -37,11 +41,12 @@ def sequencing(plan, lib) -> str:
     return "".join([
         '<h2>Sequencing readout</h2>',
         f'<p>{html.escape(mates)} sequence opposite ends of each MNase-protected '
-        'DNA fragment on HiSeq 2500. The indexed PCR adds a cell identifier. '
-        'The study’s index acquisition and run lengths remain unassigned.</p>',
+        'DNA fragment. Together the mates locate the protected interval in the genome. '
+        'Indexed PCR labels the library from each cell. The index read and cycle counts '
+        'remain unassigned.</p>',
         sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — TruSeq reference library and read directions"),
         '<details><summary>Read settings and conditional TruSeq primer sites</summary>',
-        sp.read_spec_table(read_specs, "Reported paired-end acquisition. Exact cycle counts are unassigned."),
+        sp.read_spec_table(read_specs, "Reported paired-end HiSeq 2500 acquisition."),
         table(("Read", "Primer", "Primer site", "First bases"), rows),
         '</details>',
     ])
@@ -58,20 +63,13 @@ def render() -> str:
         '<h2>How the library is built</h2>',
         '<p class="caveat">The ligation drawing uses an Illumina kit 1005709 adapter as an inferred '
         'reference. The study’s exact universal adapter stock remains unassigned.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "library", stop_steps=frozenset({"recover_dna"})),
-            caption="From recovered MNase-protected DNA to the size-selected library"),
-        '<details><summary>Digestion, recovery and full preparation workflow</summary>',
-        protocol_graph_panels(graph, cls="long"),
-        '</details>',
-        '<details><summary>Adapter sources and full oligo orders</summary>',
+        '<details><summary>Reference adapter strands and oligo orders</summary>',
         '<p>The supplementary method cites '
         '<a href="https://doi.org/10.1016/j.cell.2007.05.009">Barski et al.</a> for Solexa '
-        'ligation after dA tailing. The deposited mESC sample '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179">GSM2906179</a> '
-        'cites <a href="https://doi.org/10.1038/nature15740">Jin et al.</a>, whose Illumina '
-        'library method refers to <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805781/">Hu et al.</a> '
-        'Hu names kit 1005709. The <a href="' + S.MULTIPLEX_OLIGO_URL +
+        'ligation after dA tailing. GB3722 cites '
+        '<a href="https://doi.org/10.1038/nature15740">Jin et al.</a>, whose Illumina '
+        'library method refers to <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805781/">Hu et al.</a>, '
+        'who name kit 1005709. The <a href="' + S.MULTIPLEX_OLIGO_URL +
         '">Illumina oligo table</a> supplies both full strands.</p>',
         '<seq>',
         oligo("Kit 1005709 universal adapter, 3′ dT strand", S.adapter_bottom()),
@@ -81,8 +79,20 @@ def render() -> str:
         '</seq>',
         '<p><a href="01_scmnase-seq.html">Research notes</a></p>',
         '</details>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library", stop_steps=frozenset({"recover_dna"})),
+            caption="From recovered MNase-protected DNA to the size-selected library"),
+        f'<p class="caveat">The walkthrough uses the published <a href="{SUPPLEMENT_URL}">'
+        'Supplementary Methods</a> '
+        '(Barski adapter procedure, 160–300 bp selection). The '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179">GB3722 mESC record</a> '
+        'cites Jin for the adapter procedure and reports circular carrier DNA and '
+        '200–300 bp selection for that deposit.</p>',
         '<details><summary>Adapter contacts and PCR reference diagrams</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Digestion, recovery and full preparation workflow</summary>',
+        protocol_graph_panels(graph, cls="long"),
         '</details>',
         '</div>',
     ])

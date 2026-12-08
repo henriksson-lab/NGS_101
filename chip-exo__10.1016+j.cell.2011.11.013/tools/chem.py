@@ -187,7 +187,7 @@ def protocol_graph():
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation',state=resected)
     x=cleanup(g,'ethanol',x,'Source ethanol precipitation after Proteinase K', state=resected)
     g.declare_reviewed_scope(
-        ('polish', a.id, 'p2_ligate', 'lambda', 'lambda_stock',
+        ('polish', 'polish_stock', a.id, 'p2_ligase', 'p2_ligate', 'lambda', 'lambda_stock',
          'elute', 'elute_condition', 'pk', 'pk_stock', 'ethanol', 'ethanol_condition'),
         ligation_source + ', on-resin and post-elution operation order. '
         'Exact adapter chemistry and delegated workup details remain open.')
@@ -215,9 +215,10 @@ def protocol_graph():
                          K.CONDITION, inferred=True, source=source_extension)
     g.react('p2_extend','INFERRED reference supplies — extend the P2 primer on denatured DNA',
             S.EXTENSION, ((retained,R.TEMPLATE), (primer,R.STRUCTURAL),
-                          (enzyme,R.CATALYST), (nt,R.STRUCTURAL), (conditions,R.CONDITION)),
+                          (enzyme,R.CATALYST), (nt,R.NUCLEOTIDES), (conditions,R.CONDITION)),
             (y,), source=source_extension)
     g.declare_reviewed_scope((enzyme.id, nt.id, conditions.id, 'p2_extend'), source_extension)
+    g.declare_reviewed_scope((primer.id,), ligation_source + ', P2 priming after strand separation.')
     p2_reference_source = ('Rhee and Pugh 2012, PMC3813302, SOLiD 2.0 library-construction '
                            'oligonucleotide table and primer-extension procedure')
     p2_order = 'CTGCCCCGGGTTCCTCATTCT'
@@ -284,7 +285,7 @@ def protocol_graph():
                    "analyzes the original Reb1 data and describes an Illumina P5 adapter for its "
                    "own libraries. Original read roles, cycle counts and primer placement remain "
                    "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
-    g.add_source_item(SourceItem('pending','Extended Experimental Procedures (NIHMS338311-supplement-01.doc), upstream ChIP workup and exact SOLiD reagent selection','Published main Experimental Procedures and the associated manuscript establish the '
+    g.add_source_item(SourceItem('native_solid_library_sources','Extended Experimental Procedures (NIHMS338311-supplement-01.doc) and exact SOLiD reagent selection','Published main Experimental Procedures and the associated manuscript establish the '
         'P2 extension followed by P1 ligation. The 2012 protocol supplies multiple SOLiD '
         'versions and cannot assign the earlier P2 and P1 ordering stocks. The corresponding '
         '2011 NIHMS338311 attachment remains inaccessible through the checked PMC and publisher routes.'))
@@ -298,10 +299,17 @@ def render_page():
     return '\n'.join((
         head('ChIP-exo'), '<main class="wrap"><h1>ChIP-exo</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        info('Private schematic. ' + 'Original yeast SOLiD path from recovered ChIP chromatin. The inferred copying views preserve the strand order; exact historical adapter stocks, contacts and the full library remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Sequencing readout</h2>',
+        info('SOLiD tags mark the λ exonuclease boundaries of the captured yeast DNA. '
+             'The analysis calls forward- and reverse-strand peaks separately and pairs the peaks '
+             'around the binding site. The study-specific sequencing primer and index remain open.'),
         info(graph.sequencing[terminal].limitation),
+        '<h2>From ChIP-retained chromatin to the SOLiD library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'capture_chromatin'})),
+        '<details><summary>Full yeast chromatin preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 
