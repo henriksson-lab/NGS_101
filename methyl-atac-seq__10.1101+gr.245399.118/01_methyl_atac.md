@@ -104,7 +104,17 @@ classes, the actual index combination, or sequencing primer occupancy.
 
 ### Checkpoint 4040 source follow-up
 
-The eight matched parental and DKO methyl-ATAC runs are single-end NextSeq 500 with 76 mean deposited bases per spot. The nominal 75-base assay acquisition remains as published. Native primer placement, what produced the different aggregate length and index acquisition remain open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE126215)
+The selected parental HCT116 methyl-ATAC replicates (GSM3593806 and
+GSM3593807) correspond to four NextSeq 500 runs. The SRA
+`Statistics/Read` entries for SRR8544484–SRR8544487 each show one
+populated read per spot at 76 bases with zero length standard
+deviation. The other entry is empty. The article reports single-end
+75-base reads. The cause of the one-base difference, exact sequencing
+primer positions, and index acquisition remain open. The DKO and
+Omni-ATAC comparators are outside this assignment. No reads were
+sampled. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE126215)
+[First parental replicate archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8544484&rettype=full&retmode=xml)
+[Second parental replicate archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX5346590&rettype=full&retmode=xml)
 The named D5030T kit guide describes column recovery and on-column
 desulfonation before elution. The 600410-12 Rev. A.01 manual confirms that
 PfuTurbo Cx can copy through template uracil. These sources support the

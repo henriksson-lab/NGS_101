@@ -21,14 +21,14 @@ def render() -> str:
     return assemble_page(graph, [
         head("Original sci-ATAC-seq library chemistry"),
         preamble(sciatac.SCI15, complete=True, caveat=""),
-        '<h2>Sequencing readout</h2>',
-        '<p>Both 51-base mates report genomic DNA. The two index reads carry '
-        'barcodes from both plates. Index 1 starts with the Tn5 i7 barcode '
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 sequence 51 bases from opposite ends of a '
+        'tagmented genomic fragment. Mapped fragments identify accessible '
+        'chromatin. The combined Tn5 and PCR barcode pairs group fragments '
+        'from the same candidate nucleus. Index 1 starts with the Tn5 i7 barcode '
         'before crossing 27 fixed bases to the PCR i7 barcode. The inferred '
         'Index 2 path starts with PCR i5 and crosses 21 fixed bases to the '
         'Tn5 i5 barcode.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
         sp.diagram(plan.library, plan.primers,
                    caption="Representative early 8-base PCR-index library with "
                            "conditional Index 2 entry from the flow-cell P5 oligo"),
@@ -36,14 +36,16 @@ def render() -> str:
         'three experiments. Total index cycles and the exact Index 2 primer remain '
         'unassigned. Later experiments used 10-base PCR barcodes.</p>',
         AnnotationSlot.INTRO,
-        '<h2>How the reads are built</h2>',
+        '<h2>From indexed tagmentation to the recovered library</h2>',
         '<p>Indexed tagmentation adds the first-well barcode pair. Nuclei are '
         'then pooled and redistributed. Gap fill prepares the ends, and '
-        'second-well PCR adds the other barcode pair.</p>',
+        'second-well PCR adds the other barcode pair. The pooled PCR products '
+        'are recovered by column cleanup. An aliquot goes to diagnostic PAGE.</p>',
         protocol_graph_panels(
             graph, collapse_precursors=True,
             first_view=(("tagmented_fragments", "nuclei"),
-                        ("library", "released_fragments")),
+                        ("library", "released_fragments"),
+                        ("cleaned_pcr_pool", "library")),
         ),
         '<details><summary>Oligo orders, delegated chemistry and source correction</summary>',
         two_oligos(sciatac.SCI15),
@@ -55,7 +57,9 @@ def render() -> str:
              'referenced custom sequencing setup.'),
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
-        '<details><summary>Detailed sequencing-primer placement</summary>',
+        '<details><summary>Read table and detailed sequencing-primer placement</summary>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
         PrimerBindingSection("sequencing_library", "Sequencing", "MiSeq v2 custom readout",
                              show_read_content=False),
         '</details></div>',

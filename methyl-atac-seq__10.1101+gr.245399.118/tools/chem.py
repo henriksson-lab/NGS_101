@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def scene(name,text):
@@ -38,6 +38,15 @@ SOURCE='Spektor et al.2019 DOI10.1101/gr.245399.118 published PMC6581052 Methods
 # Tokens transcribed from rendered TableS3, not inferred from all cytosines.
 WRITTEN_A='T/iMe-dC/GT/iMe-dC/GG/iMe-dC/AG/iMe-dC/GT/iMe-dC/AGATGTGTATAAGAGA/iMe-dC/AG'
 WRITTEN_B='GT/iMe-dC/T/iMe-dC/GTGGG/iMe-dC/T/iMe-dC/GGAGATGTGTATAAGAGA/iMe-dC/AG'
+PARENTAL_DEPOSITS = tuple(
+    DepositedReadLayout(run, (('Read 1', 76),),
+        f'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={record}&rettype=full&retmode=xml')
+    for record, runs in (
+        ('SRR8544484', ('SRR8544484', 'SRR8544485')),
+        ('SRX5346590', ('SRR8544486', 'SRR8544487')),
+    )
+    for run in runs
+)
 @dataclass(frozen=True)
 class ProtectedDNA:
     sequence:str
@@ -326,7 +335,8 @@ def protocol_graph():
             (amp,), geometry=geometry)
     x=clean(g,'final_cleanup',amp,'Source1.8xAMPure cleanup')
     x=qc_split(g,'qubit',x,'SourceQubit measurement and retained sequencing preparation')
-    acquisition_source = 'Published Methyl-ATAC Methods, PMC6581052 line 116, and GEO GSE126215 RunInfo'
+    acquisition_source = ('Published Methyl-ATAC Methods, PMC6581052 line 116. GEO GSM3593806 '
+                          'and GSM3593807 and SRA Statistics/Read describe parental deposits.')
     nextseq = g.input('nextseq_sequencing_platform', 'Illumina NextSeq 500, Cornell Genomics Facility',
                       K.CONDITION, source=acquisition_source)
     acquired = g.product('nextseq_library', 'Retained methyl-ATAC library at single-end acquisition',
@@ -337,8 +347,10 @@ def protocol_graph():
     g.declare_reviewed_scope((nextseq.id, 'submit_nextseq_library', acquired.id), acquisition_source)
     g.sequence(acquired, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 75}, read_uses={'Read 1': 'include'},
-        limitation='Published NextSeq 500 single-end 75-base acquisition. The eight matched '
-                   'methyl-ATAC deposits average 76 bases per spot. Illumina Manual Run Mode '
+        deposited_reads=PARENTAL_DEPOSITS,
+        limitation='Published NextSeq 500 single-end 75-base read. Parental HCT116 runs '
+                   'SRR8544484–SRR8544487 each store one fixed 76-base read per spot. '
+                   'The reason for the one-base difference is unresolved. Illumina Manual Run Mode '
                    'documents separate settings for template reads, index cycles and custom '
                    'primers. Exact index cycles and converted-template primer contacts remain '
                    'open. fastp removes adapters and filters by quality and length after acquisition; '
@@ -389,9 +401,14 @@ def render_page():
         info('Private preview of the parental HCT116 library with methylated adapter arms.'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
-                                        'Bisulfite-treated accessible DNA for genomic position '
-                                        'and methylation calls', plan.read_uses['Read 1']),),
+                                        'Align to locate accessible chromatin. Use the C/T calls '
+                                        'at covered genomic cytosines to infer methylation.',
+                                        plan.read_uses['Read 1']),),
                            plan.limitation),
+        panel(graph.materials['nextseq_library'].state.rows(),
+              caption='INFERRED — representative indexed library interval. '
+              'The two source primer anchors bracket the converted genomic interval. '
+              'Exact native sequencing and index contacts remain unresolved.'),
         info('The paper prints Klenow catalogue number M2012S. The manufacturer lists '
              'the named 3′→5′ exo− enzyme as M0212S, the likely intended stock.'),
         '<h2>From size-selected DNA through protected gap fill, conversion and sequencing</h2>',
@@ -418,6 +435,11 @@ def selftest():
     except ValueError:bad=True
     c('constructor rejects methyl mark on nonC',bad,True)
     g=protocol_graph();c('saved QC does not feed converted preparation','saved_ten_percent_assay' not in tuple(i.material for i in g.steps['bisulfite'].inputs),True)
+    plan = g.sequencing['nextseq_library']
+    c('Nominal 75 differs from all four fixed 76-base parental deposits',
+      (plan.read_lengths, tuple((item.accession, item.reads) for item in plan.deposited_reads)),
+      ({'Read 1': 75}, tuple((f'SRR{run}', (('Read 1', 76),))
+                            for run in range(8544484, 8544488))))
     c('Qubit assayed fraction is QC',g.materials['qubit_assay'].kind,K.QC)
     c('A and B receive distinct pre-anneal reverse allocations',tuple(g.steps['reverse_allocations'].outputs),('me_rev_a','me_rev_b'))
     c('Actual7ul comes from prepared loaded factory stock',g.steps['loaded_allocation'].inputs[0].material,'transposome')

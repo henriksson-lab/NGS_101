@@ -8,7 +8,8 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, panel, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
 TITLE = 'CUT&Tag — original 2019 bulk antibody-tethered tagmentation'
@@ -74,6 +75,10 @@ SEQUENCING_UNAVAILABLE = 'Exact loaded run-primer oligos and universal-i5 archit
 READ_SPECS = (
     sp.read_spec('Read 1', 'run-specific', 'target-proximal genomic DNA', 'include'),
     sp.read_spec('Read 2', 'run-specific', 'opposite end of target-proximal genomic DNA', 'include'),
+)
+K562_DEPOSIT = DepositedReadLayout(
+    'SRR8383504', (('Read 1', 25), ('Read 2', 25)),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX5193373&rettype=full&retmode=xml',
 )
 
 def adapter_pool_scene():
@@ -304,7 +309,8 @@ def protocol_graph():
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((platform.id, 'submit_pool', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(library=submitted.state,
-        acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
+        acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE,
+        deposited_reads=(K562_DEPOSIT,)))
     graph.declare_reviewed_scope(('qc_allocation', 'size_profile_library', analyzer.id, 'measure_tapestation', retained.id), graph.authority)
     graph.declare_reviewed_scope(
         ('activated_cona', 'capture_cells', 'primary_buffer', 'bind_primary',

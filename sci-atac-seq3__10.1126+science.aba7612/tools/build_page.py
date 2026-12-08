@@ -9,7 +9,8 @@ from page_parts import preamble
 import sciatac
 from sci3_graph import CAVEAT, key_oligos, protocol_graph
 import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -40,7 +41,6 @@ def render() -> str:
         'PCR i7. Index 2 starts at N5 and then reads PCR i5. Each index traverses '
         'a 15-cycle dark interval between its two ten-base barcodes. N5, N7 and '
         'the PCR index pair identify the three successive wells.</p>',
-        sp.read_spec_table(specs, plan.limitation),
         panel(duplex_rows(plan.library, label="sequencing library"), cls="long",
               caption="Final three-level library from Supplementary Table S7. "
                       "N5 and N7 are internal to the PCR i5 and i7 indexes."),
@@ -50,13 +50,15 @@ def render() -> str:
         'extension completes a template for the third-round PCR, whose '
         'primers add the P5/i5 and P7/i7 arms.</p>',
         CAVEAT, AnnotationSlot.INTRO,
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("tagmented_fragments", "nuclei"),
-            ("n5_ligated", "washed_tagmented_nuclei"),
-            ("n7_ligated", "n5_recovered_nuclei"),
-            ("amplified_library", "released_fragments"),
-            ("cleaned_library", "column_eluate"),
-        )),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "amplified_library", stop_steps=frozenset({"tagment"}),
+            omit_unchanged=frozenset({"stop_tagmentation", "wash_tagmented_nuclei", "n5_stop",
+                                      "n5_recover", "n7_stop", "n7_recover"})),
+            caption="From tagmented fragments through the two ligation rounds and indexed PCR"),
+        '<details><summary>Full tagmentation, indexing and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>NovaSeq read settings and dark cycles</summary>',
+        sp.read_spec_table(specs, plan.limitation), '</details>',
         '<details><summary>Primer placement and ordered oligos</summary>',
         sp.diagram(plan.library, plan.primers), key_oligos(), AnnotationSlot.AFTER_WORKFLOW,
         '</details></div>',

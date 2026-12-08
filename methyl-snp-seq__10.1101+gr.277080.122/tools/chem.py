@@ -5,11 +5,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, revcomp, feature, complement_segments,
-                      workflow_from_protocol_graph, workflow_panel)
+                      panel, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from dumbbell import Dumbbell
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,
+                            MaterialKind as K, InputRole as R, StepKind as S, SourceItem,
+                            SequencingPlan, Terminal, Disposition)
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
@@ -79,6 +81,10 @@ SOURCE='Yan et al.2022 DOI10.1101/gr.277080.122 published PMC9808626 mainMethods
 NAME_BOUNDARY='Mainp2088 printsEndoVI(M0304); SIprotocolp8 printsEndoIV(M0304). The model follows SI Endo IV, corroborated by the NEB M0304 catalogue. Main adapterE7536 versusSI E7165/E7140 not silently reconciled.'
 HAIRPIN='CCACGACGACGACGACGAGCGTTAGGCTCGTCGTCGTCGTCGUGGT'
 HAIRPIN_STEM_LENGTH = 20
+NA12878_WGS_DEPOSIT = DepositedReadLayout(
+    'SRR19719032', (('Read 1', 100), ('Read 2', 100)),
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR19719032&rettype=full&retmode=xml',
+)
 INCISION_SOURCE = ("Published Supplemental Protocol Step 4 and original Figure 1A. "
                    "NEB M0304 Endonuclease IV technical catalogue, p. 120, describes the local AP incision termini.")
 @dataclass(frozen=True)
@@ -200,6 +206,12 @@ def graph_for_scope(targeted=False):
         products.append(op(g,'sonicate'+str(n),mixture,'SourceCovarisS2 twoactual50ulSIsonications,250bpWGS or400–500bpexomecontext',S.FRAGMENTATION,reagent='Actualsourcephysicalsonicationconditions; independentproductcontributions'))
     x=g.product('sonicated_dna','Actualsource100ulfragmentedDNAcontributionsforendprep; finalsample/technicalreplicatemappingunassigned',K.MOLECULAR)
     g.react('sonication_collect','Actualtwosonicationproductscontributeto100ulsourceSIendprepinterface',S.POOL,tuple((a,R.TEMPLATE) for a in products),(x,))
+    if not targeted:
+        g.declare_reviewed_scope(
+            ('genomic_dna', 'lambda', 'lambda_inventory', 'dna_allocate', 'spike1', 'spike2',
+             'sonicate1_reagent', 'sonicate1', 'sonicate2_reagent', 'sonicate2', 'sonication_collect'),
+            'Published Supplemental protocol, p. 7, Step 1, whole-genome NA12878.',
+        )
     insert = Construct([Segment('genomic duplex with unassigned sequence', 'N' * 24,
                                 placeholder=True)])
     ready = dA_tailed_scene(EndPreparedDuplex(
@@ -207,6 +219,12 @@ def graph_for_scope(targeted=False):
     x=op(g,'end_repair',x,'INFERRED — E7546 repair and dA tailing',S.END_REPAIR,
          reagent='Source End Prep Enzyme Mix and Reaction Buffer',catalyst=True,state=ready)
     x=clean(g,'end_cleanup',x,'SourceZymoOligoClean80ntprotocol')
+    g.declare_reviewed_scope(
+        ('end_repair_reagent', 'end_repair_components', 'end_repair',
+         'end_cleanup_condition', 'end_cleanup'),
+        'Published Supplemental protocol, p. 7, Step 2. Source addition of E7546 and '
+        'the D4060 workup are explicit. Internal kit composition remains unassigned.',
+    )
     h=UracilHairpin()
     raw=g.input('hairpin','Published 5′-phosphorylated uracil-DNA oligo',
                 K.OLIGO,state=h.scene(),chemical_state=h)
@@ -221,6 +239,12 @@ def graph_for_scope(targeted=False):
     g.react('prepare_hairpin', 'INFERRED — fold the ordered DNA hairpin during cooling', S.FOLDING,
             ((heated, R.TEMPLATE), (cond, R.CONDITION)), (prep,))
     hp=selected(g,'hairpin_allocate',prep,'Actual4ul20uMpreparedhairpin contribution; otherstockretained')
+    g.declare_reviewed_scope(
+        ('hairpin', 'hairpin_heat', 'heat_hairpin', 'hairpin_anneal', 'prepare_hairpin',
+         'hairpin_allocate'),
+        'Published main Methods, custom 46-base hairpin order, and Supplemental Materials, '
+        'hairpin stock preparation and Step 3. Fold remains inferred.',
+    )
     mix=g.input('hairpin_ligation_mix','Actual30ulsource2xNEBM0367ligationmix',K.MOLECULAR)
     cat=g.product('hairpin_ligase','CopresentactualM0367catalystcomponent',K.CATALYST);other=g.product('hairpin_ligation_other','OtheractualM0367molecularcomponents, identitiesunreviewed',K.MOLECULAR);buffer=g.product('hairpin_ligation_buffer','CopresentactualM0367buffer;20C1h',K.CONDITION)
     g.react('hairpin_mix_components','SameactualsourceM0367mixfunctions, notextrafreshdoses',S.GENERIC,((mix,R.TEMPLATE),),(cat,other,buffer),changes_molecule=False)
@@ -261,6 +285,14 @@ def graph_for_scope(targeted=False):
     x=clean(g,'exo_cleanup',x,
             'Recover the exonuclease-treated DNA by the Zymo D4060 80-nt procedure and elute in 40 µL LowTE')
     x=selected(g,'nick_allocation',x,'Actual39ulfrom40ulcolumneluate forsource48ulUDG/EndoIVreaction')
+    g.declare_reviewed_scope(
+        ('hairpin_ligation_mix', 'hairpin_mix_components', 'ligate_hairpin',
+         'ligation_cleanup_condition', 'ligation_cleanup', 'exonucleases_reagent',
+         'exonucleases_components', 'exonucleases', 'exo_cleanup_condition', 'exo_cleanup',
+         'nick_allocation'),
+        'Published Supplemental protocol, pp. 7–8, Steps 3–4. This covers the '
+        'named ligation and nuclease additions, the recovered eluate and its allocation.',
+    )
     x = op(g, 'nick', x, 'INFERRED — excise and incise the hairpin dU',
            S.DIGESTION, reagent='UDG M0280 and Endonuclease IV M0304, as printed in Step 4',
            product='Incised hairpin classes plus enzymes and reaction companions',
@@ -305,7 +337,8 @@ def graph_for_scope(targeted=False):
             changes_molecule=False, source=dilution_source)
     x = clean(g, 'y_cleanup', adjusted,
               'Recover the methylated-adapter ligation by 0.8× SPRI and elute in 20 µL LowTE')
-    g.declare_reviewed_scope(('ligation_volume_adjustment', 'adjust_y_ligation',
+    g.declare_reviewed_scope(('y_adapter_reagent', 'y_adapter_components', 'y_adapter',
+                              'ligation_volume_adjustment', 'adjust_y_ligation',
                               'y_cleanup_condition', 'y_cleanup'), dilution_source)
     bisulfite_source = 'Published Supplemental protocol, Sodium bisulfite treatment, step 6'
     evaporation = g.input('bisulfite_evaporation', 'Concentrate the 20 µL ligated DNA eluate to 5 µL before conversion',
@@ -324,6 +357,12 @@ def graph_for_scope(targeted=False):
     g.react('bisulfite', 'Heat the DNA with the bisulfite conversion reagent',
             S.CHEMICAL_CONVERSION, ((concentrated, R.TEMPLATE), (bisulfite, R.STRUCTURAL),
                                     (conversion, R.CONDITION)), (bisulfite_mix,), source=bisulfite_source)
+    g.declare_reviewed_scope(
+        ('bisulfite_evaporation', 'concentrate_for_bisulfite', bisulfite.id, conversion.id,
+         'bisulfite'),
+        bisulfite_source + '. Study-specific changes specify concentration and heating. '
+        'The kit catalogue-number discrepancy and exact revision remain open.',
+    )
     reference = ('Abcam ab117127 Fast Bisulfite Conversion Kit booklet, §11.2. '
                  'The study delegates kit workup and the exact booklet revision is unassigned.')
     capture = g.input('bisulfite_column', 'Reference spin column and capture solution', K.SELECTION,
@@ -464,12 +503,13 @@ def graph_for_scope(targeted=False):
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
     sample_scope = ('GEO GSM6248714 identifies an independent targeted NA12878 library.' if targeted
                     else 'Whole-genome NA12878 replicate 1, lane 1 (GSM6248710) is archived as '
-                         'paired-end SRR19719032. The archive reports 200 mean deposited bases '
-                         'per paired spot, consistent with the Methods’ two 100-base mates. '
+                         'paired-end SRR19719032. The archive stores two fixed 100-base reads '
+                         'per spot, matching the Methods. '
                          'The supplement records ATTACTCGCCTATCCT in this lane’s header. '
                          'Its physical index positions and acquisition orientation remain open.')
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                read_lengths={'Read 1':100, 'Read 2':100}, read_uses=read_uses,
+                               deposited_reads=() if targeted else (NA12878_WGS_DEPOSIT,),
                                limitation='Human NovaSeq 6000. ' + sample_scope + ' The native '
                                           'sequencing-primer landing and index acquisition remain open. '
                                           + NAME_BOUNDARY))
@@ -503,6 +543,10 @@ def render_page():
         info('NA12878 processing trims both adapter families and removes cycle 100 from each mate. '
              'A Read 1 T and Read 2 C at the same aligned position report an unmethylated C. '
              'Two C calls support 5mC.'),
+        panel(graph.materials['submitted_library'].state.rows(),
+              caption='INFERRED — selected indexed library topology. The hairpin links '
+              'descendants of the original genomic strand and protected copy in the same '
+              'library molecule. Native sequencing and index contacts remain unresolved.'),
         '<h2>Link the original strand and protect its copy</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'dumbbell_mix',
                                                     stop_steps={'end_repair'})),
@@ -537,6 +581,12 @@ def selftest():
     c('Actualtwosonicationscontributebeforeendprep',len(g.steps['sonication_collect'].inputs),2)
     c('Loadingretainsstockremainder',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('targetedbranch addsdistinctpostcapturePCR','target_pcr' in graph_for_scope(True).steps and 'target_pcr' not in g.steps,True)
+    wgs_plan = g.sequencing['submitted_library']
+    c('WGS lane stores fixed 100-base mates',
+      tuple((item.accession, item.reads) for item in wgs_plan.deposited_reads),
+      (('SRR19719032', (('Read 1', 100), ('Read 2', 100))),))
+    c('WGS deposit does not transfer to the targeted library',
+      graph_for_scope(True).sequencing['submitted_library'].deposited_reads, ())
     q=Source(sources_root()/'methyl-snp-seq__10.1101+gr.277080.122'/'gr.277080.122_PMC9808626.xml.txt','get_sources --slugs methyl-snp-seq__10.1101+gr.277080.122')
     if have(c,q,label='publishedhairpin'):
         c('publishedfullhairpinuracilsequence',HAIRPIN in q.path.read_text(),True)

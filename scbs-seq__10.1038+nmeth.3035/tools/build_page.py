@@ -12,8 +12,9 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import illumina as il
 import scbs as S
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, annotation_rows, complement_segments,
-                      oligo, panel, protocol_graph_panels, strand_row)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, annotation_rows,
+                      complement_segments, oligo, panel, protocol_graph_panels, strand_row,
+                      workflow_panel)
 from page import head
 
 OUT = HERE.parent / "scbs-seq.html"
@@ -29,7 +30,7 @@ def preamble() -> str:
 <p><info>Protocol: <a href="https://doi.org/10.1038/nmeth.3035">Smallwood et al.,
 <i>Nature Methods</i> (2014)</a>. Bisulfite conversion comes first; two random-primer
 handles are then added without ligation.</info></p>
-<p><a href="01_scbs-seq.html">Research notes</a></p>
+<p class="research-notes"><a href="01_scbs-seq.html">Research notes</a></p>
 """
 
 
@@ -118,16 +119,12 @@ def sequencing(graph) -> str:
                    "The library has no i5 index.",
     ).render(graph)
     return (
-        '<h2>Sequencing readout</h2>'
+        '<details><summary>Mate assignments, primer placement and read processing</summary>'
         + sp.read_spec_table((
             sp.read_spec("Read 1", 100, "One end of the converted genomic fragment", "include"),
             sp.read_spec("Index 1 (i7)", None, "Eight-base iPCRTag identifies the cell", "demultiplex"),
             sp.read_spec("Read 2", 100, "Opposite converted fragment end", "include"),
         ))
-        + '<p>The main cohort used paired 100-base reads. Two MII libraries were '
-          'sequenced more deeply with 150-base reads. Exact index acquisition cycles '
-          'remain open.</p>'
-        + '<details><summary>Primer placement and read processing</summary>'
         + primer_table
         + '<p>The analysis clips the first nine bases and adapter contamination from both '
           'mates. For mouse samples it screens against human GRCh37 in paired-end mode '
@@ -136,25 +133,57 @@ def sequencing(graph) -> str:
     )
 
 
+def retained_route(graph):
+    states = graph.materials
+    outgoing = states["converted_dna"]
+    workflow = Workflow(MolecularState(outgoing.label, tuple(outgoing.state.rows())),
+                        track_graph=False)
+    for key, action, note in (
+        ("oligo1_products", "Copy converted DNA with the biotinylated N9 primer",
+         "Five priming rounds produce displaced copies carrying the first handle."),
+        ("captured_products", "Select the biotinylated copies",
+         "Streptavidin capture retains copies carrying the first primer."),
+        ("dual_handle_products", "Copy a captured strand with the second N9 primer",
+         "The second copy installs the opposite handle."),
+    ):
+        material = states[key]
+        workflow.react(action, material.state.rows(), name=material.label, note=note)
+    workflow.react("Anneal PE1.0 at the checked first contact",
+                   graph.steps["indexed_pcr"].geometry.rows(),
+                   name="One verified contact in the selected lineage",
+                   note="The iPCRTag primer binds a subsequent copy.")
+    workflow.react("Add the flow-cell ends and cell index",
+                   Scene.duplex(list(states["amplified_library"].state)).rows(),
+                   name="Indexed product ready for cleanup and pooling")
+    return workflow_panel(workflow, cls="long")
+
+
 def main() -> None:
     graph = S.protocol_graph()
     first_copy, second_copy = S.initial_pcr_copies()
     plan = graph.sequencing["sequencing_pool"]
     html = "\n".join((
-        head("scBS-seq library chemistry"), preamble(), sequencing(graph),
+        head("scBS-seq library chemistry"), preamble(),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 enter opposite ends of each library fragment. Both '
+        'mates were 100 bases in the main cohort and 150 in two deeply sequenced '
+        'MII libraries. The library is non-directional with respect to the original '
+        'genome. In the mapped original-strand orientation, unmodified C reports '
+        'T and protected 5mC or 5hmC reports C. The eight-base i7 identifies the '
+        'cell, with exact acquisition cycles unresolved.</p>',
+        '<p>Analysis clips the first nine bases of both mates. Those random '
+        'priming tracts precede the informative DNA sequence.</p>',
         final_library(plan.library),
         '<h2>From the converted genome to the indexed 2014 library</h2>',
         '<p>Bisulfite conversion precedes handle addition. A biotinylated N9 '
         'primer copies the converted strand. After capture, the second N9 '
         'primer supplies the opposite handle, and PE1.0 and iPCRTag complete '
-        'the library. The random priming tracts are trimmed during analysis.</p>',
-        protocol_graph_panels(
-            graph, cls="long", collapse_precursors=True,
-            first_view=(("oligo1_products", "converted_dna"),
-                        ("captured_products", "purified_oligo1_products"),
-                        ("dual_handle_products", "tris_wash_retained"),
-                        ("amplified_library", "dual_handle_products")),
-        ),
+        'the library.</p>',
+        retained_route(graph),
+        sequencing(graph),
+        '<details><summary>Full conversion, cleanup and library pooling</summary>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True),
+        '</details>',
         '<details><summary>Historical iPCRTag evidence, source variants and molecular references</summary>',
         source_scope(), oligos(),
         panel(first_copy.rows(), caption="PE1.0 binds the copied oligo1 handle."),

@@ -71,3 +71,20 @@ The bench-top Methods put washed cells onto activated ConA beads before the prim
 🟢 Bulk Methods report Agilent 4200 TapeStation sizing of the cleaned libraries before mixing barcoded libraries for paired-end Illumina sequencing. The bulk QC allocation volume and exact study run geometry remain open. The 25 × 8 × 8 × 25 read plan belongs to the separate single-cell Methods.
 
 The bulk CUT&Tag model follows the TapeStation aliquot through the actual size-distribution measurement. The retained library bypasses this analytical branch. The article leaves aliquot volume and study-specific pooling amounts open. [Kaya-Okur et al., DNA sequencing and data processing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6488672/)
+
+### Matched bulk CUT&Tag read layout
+
+The original GSE124557 author metadata links the bulk K562 H3K27me3
+sample GSM3536511 to SRX5193373 and identifies HiSeq 2500 sequencing.
+For SRR8383504 the ENA run descriptor gives a nominal 100-base spot with
+mate starts at bases 1 and 26. The SRA experiment record instead reports
+5,113,735 populated reads per mate, with a mean of 25 bases and standard
+deviation zero for each. The corresponding ENA total of 255,686,750
+deposited bases over 5,113,735 spots agrees with these two 25-base
+deposited spans. This describes the archived bulk example. It does not
+assign a physical instrument cycle mask, acquired indexes or native
+sequencing primers. No read sequences were sampled.
+
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE124557)
+· [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR8383504)
+· [SRA experiment with per-read statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX5193373&rettype=full&retmode=xml)

@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from base_conversion import BasePath
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
@@ -125,11 +125,6 @@ READ_LENGTHS = {"Read 1": 80, "Read 2": 80}
 READ_USES = {"Read 1": "include", "Read 2": "include"}
 
 
-def _conversion_rows(stage: int) -> tuple[Row, ...]:
-    return tuple(Row(chunks=[(f"{base}: {taps_path(base).after(stage)}", None if base == "C" else "w1", False)])
-                 for base in ("5mC", "5hmC", "C"))
-
-
 def protocol_graph() -> ProtocolGraph:
     g = ProtocolGraph(TITLE, authority=SUPP_NOTE_7)
     raw = g.input("genomic_dna", "100 ng genomic DNA mixed with control spike-ins",
@@ -176,12 +171,14 @@ def protocol_graph() -> ProtocolGraph:
 
     oxidized_clean = ligated_clean
     oxidation_targets = []
+    oxidized_scene = ligated_scene()
+    oxidized_scene.note("top", "Insert after oxidation: 5mC and 5hmC become 5caC. Unmodified C remains C.")
     for round_number in (1, 2):
         prefix = f"oxidation_{round_number}"
         tet = g.input(f"{prefix}_tet", "4 µM mTet1CD, Fe(II), α-KG, ascorbate, ATP and DTT; 37 °C, 80 min",
                       MaterialKind.CATALYST)
         oxidized = g.product(f"{prefix}_product", "Adapter-ligated DNA with oxidized bases",
-                             MaterialKind.MOLECULAR, state=_conversion_rows(1))
+                             MaterialKind.MOLECULAR, state=oxidized_scene)
         g.react(prefix, f"Oxidize 5mC/5hmC to 5caC, round {round_number}",
                 StepKind.CHEMICAL_CONVERSION,
                 ((oxidized_clean, InputRole.TEMPLATE), (tet, InputRole.CATALYST)), (oxidized,))

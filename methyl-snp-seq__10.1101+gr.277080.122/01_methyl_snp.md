@@ -130,8 +130,9 @@ primer occupancy from that measurement.
 
 NA12878 whole-genome replicate 1 lane 1 (GSM6248710, SRX15765509) is
 SRR19719032. RunInfo identifies paired-end NovaSeq 6000 and reports 845,885,408
-paired spots and 169,177,081,600 bases, averaging 200 deposited bases per
-spot. This is consistent with the two 100-base mates in the Methods.
+paired spots and 169,177,081,600 bases. SRA `Statistics/Read` reports both
+mates at 100 bases with zero length standard deviation, matching the
+two 100-base mates in the Methods.
 Supplemental Materials, deconvoluted-read mapping and BAM header example,
 prints the sequence-like identifier ATTACTCGCCTATCCT for the same lane
 in the PU value. The identifier can be reported as written. The header
@@ -140,3 +141,11 @@ orientation open. The separate targeted GSM6248714 library is outside
 this assignment. No reads were sampled.
 [Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE206253)
+[Official SRR19719032 archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR19719032&rettype=full&retmode=xml)
+
+The private graph accounts for the WGS-specific fragmentation and
+stock split, named end preparation and D4060 recovery, hairpin
+preparation and ligation, exonuclease treatment, and steps 5–6
+against the published supplement (pp. 7–8). Coverage describes the
+reported additions and handoffs. The exact kit internals, occupied
+adapter junction and indexing primer orders remain open.

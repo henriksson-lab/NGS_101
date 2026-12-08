@@ -17,6 +17,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
+from protocol_model import role
 
 
 def _seg(name, top, tag=None, **kw):
@@ -124,8 +125,11 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.BIOLOGICAL, primary=True)
     bisulfite = graph.input("bisulfite", "bisulfite-conversion conditions",
                             MaterialKind.CONDITION)
+    converted_strand = Scene()
+    converted_strand.strand("converted DNA", [role("variable bisulfite-converted genomic fragment")],
+                            label="Selected single-stranded conversion product")
     converted = graph.product("converted_dna", "fragmented bisulfite-converted DNA",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=converted_strand)
     graph.react("bisulfite_conversion", "Bisulfite-convert and fragment genomic DNA",
                 StepKind.CHEMICAL_CONVERSION,
                 ((genome, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)),

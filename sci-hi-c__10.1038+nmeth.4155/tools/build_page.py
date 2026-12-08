@@ -24,23 +24,23 @@ def render() -> str:
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         info(M.CITATION),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The two 250-base mates report opposite ends of one contact molecule. '
-        'Each starts with the eight-base BC2 barcode from the second well. '
-        'Two BC1 copies flank the internal bridge and record the first well. '
-        'Together the two well barcodes assign the contact to a nucleus. The '
-        'separate PCR index has no assigned acquisition recipe.</p>',
+        '<p>Read 1 and Read 2 sequence 250 bases from opposite ends of one '
+        'contact molecule. Each starts with the eight-base BC2 barcode from the '
+        'second well. Two BC1 copies flank the internal bridge and record the '
+        'first well. The analysis checks agreement within each barcode pair, '
+        'combines BC1 and BC2 to group reads by candidate nucleus and maps the '
+        'trimmed genomic arms separately to call the contact. The separate '
+        'PCR index has no assigned acquisition recipe.</p>',
         panel(duplex_rows(plan.library, label="sequencing library"), cls="long",
               caption=M.LIBRARY_CAPTION),
         info(M.LIBRARY_CAVEAT),
-        sp.read_content_table(plan.library, plan.primers,
-                              read_lengths=plan.read_lengths,
-                              acquired_roles=plan.acquired_roles),
         '<h2>From the indexed bridge to the retained contact library</h2>',
         '<p>Biotinylated bridge ligation adds BC1 to DpnII fragments. Proximity '
         'ligation joins bridged fragments in the same nucleus. After nuclei '
         'are redistributed, the detailed protocol cuts and end-prepares '
         'contact-bearing DNA before BC2 Y-adapter ligation. Streptavidin '
-        'retains bridge-bearing junctions for library PCR.</p>',
+        'retains bridge-bearing junctions for library PCR. The PCR products '
+        'are pooled and recovered as the sequencing stock.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("bridged", "round1_a1"),
             ("contacts", "pooled_round1"),
@@ -48,11 +48,16 @@ def render() -> str:
             ("adapter_ligated", "da_tailed_a1"),
             ("capture_bead_fraction", "pre_capture_dna"),
             ("library", "library_pcr_input_1"),
+            ("pooled_pcr_library", "library"),
+            ("sequencing_pool", "library_wash_4_retained"),
         )),
         '<details><summary>Adapter-end geometry</summary>',
         workflow_panel(M.adapter_workflow(), cls="long", reference=True),
         '</details>',
-        '<details><summary>Computed primer positions and index limits</summary>',
+        '<details><summary>Read table, computed primer positions and index limits</summary>',
+        sp.read_content_table(plan.library, plan.primers,
+                              read_lengths=plan.read_lengths,
+                              acquired_roles=plan.acquired_roles),
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    read_lengths=plan.read_lengths, show_read_content=False),
         sequencing_limitation(plan),

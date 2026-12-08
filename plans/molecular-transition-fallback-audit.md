@@ -8716,3 +8716,20 @@ For proximity assays, keep material selections visible from contact
 ligation to the sequenced library. Distinguish the HiChIP antibody
 selection from the later biotin enrichment. NG Capture-C also retains
 the independent viewpoint and reporter roles after both capture rounds.
+
+### Checkpoint 14940 keep the experiment-specific read claims beside the route
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14940.tsv)
+records eight public first views and two private source repairs.
+For CUT&Tag, the matched K562 H3K27me3 run's SRA per-read statistics and
+archive base total corroborate two 25-base deposited mates. The ENA spot
+descriptor retains a different nominal length. Preserve both records and
+use the per-read statistics to describe the deposited reads. Index
+acquisition and the instrument cycle mask remain separate. For CUT&RUN,
+keep the soluble-fraction result distinct from whole-reaction extraction.
+
+Separate the plate switches and molecular changes in combinatorial
+indexing. Keep pool and redistribution steps that define each barcode's
+provenance. Where the source distinguishes biological mates, dark
+intervals and PCR indexes, keep those roles visible and put the detailed
+cycle table in a labelled disclosure.

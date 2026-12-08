@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 import sciatac as S
 from sciatac import indexed_transposome, pool_indexed_nuclei, seg, two_tagmented
 from chemdraw import (Construct, complement_segments, duplex_rows, panel,
-                      protocol_graph_panels, revcomp)
+                      protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel)
 import illumina as il
 import nextera as nx
 from page import head, info
@@ -348,13 +348,12 @@ def render_page() -> str:
         '<p>This workflow follows the published two-round assay on '
         '<i>Drosophila melanogaster</i> embryos.</p>',
         '<p><a href="01_sci-atac-seq-2018.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table(tuple(row.spec() for row in READ_ROWS), note),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1 and Read 2</strong> each map 50 bases from opposite ends of '
+        'the genomic insert. The inner T5/T7 tags identify the tagmentation well. The outer '
+        'i5/i7 pair identifies the PCR well. Both identifiers contribute to the cell assignment.</p>',
         panel(duplex_rows(plan.library, label="two-level library"), cls="long",
               caption="Table S12 supports the T5/T7 inner tags and the outer 10-base PCR indexes"),
-        '<p>Read 1 and Read 2 each report 50 bases from opposite ends of the genomic '
-        'insert. T5/T7 identify the tagmentation well. The outer i5/i7 pair identifies '
-        'the PCR well. Both identifiers contribute to the cell assignment.</p>',
         '<h2>From tagmented chromatin to the second-round indexed library</h2>',
         '<p>Indexed Tn5 creates first-round junctions. Nuclei are pooled and '
         'redistributed to a second plate. Gap filling preserves both entry '
@@ -362,10 +361,13 @@ def render_page() -> str:
         'Same-end products remain part of the earlier mixture.</p>',
         '<p>The study calls its reagent Nextera PCR Master Mix. The catalogue '
         'number printed in Methods identifies an index kit in the period vendor guide.</p>',
-        protocol_graph_panels(
-            graph, collapse_precursors=True,
-            first_view=(("tagmented_fragments", "nuclei"), ("pcr_products", "prepared_pcr")),
-        ),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "pcr_products", omit_unchanged=frozenset({"stop_tagmentation"})),
+            caption="From first-round tagmentation through second-round indexing"),
+        '<details><summary>Full nuclei preparation, indexing and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Sequencing settings and index spacing</summary>',
+        read_spec_table(tuple(row.spec() for row in READ_ROWS), note), '</details>',
         '<details><summary>Source discrepancies, full oligo orders and index spacing</summary>',
         AnnotationSlot.INTRO, oligo_section(), AnnotationSlot.AFTER_WORKFLOW,
         ReadLayoutSection("library", READ_ROWS, note),
