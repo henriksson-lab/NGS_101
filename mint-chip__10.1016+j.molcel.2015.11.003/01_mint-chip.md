@@ -182,3 +182,7 @@ actual assay member, loaded primer and index cycle schedule open. The
 default workflow starts from recovered H3K27me3 assay RNA. The full
 four-assay preparation is expandable. No reads were sampled.
 [Published Table S2 and Figure S4B](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf) · [Illumina Adapter Sequences, p. 30](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30)
+
+## Exact Exp004-2 H3K27me3 archive match
+
+GSM1918596 identifies the 500-cell, four-unit MNase K562 H3K27me3 sample from Exp004-2. The submitter labels its T7 adapter `Ad_BC05` and lists NextSeq 500. NCBI RunInfo maps the experiment SRX1383842 to paired run SRR2817285. The ENA descriptor gives a fixed 72-base deposited spot with application reads starting at 1 and 33. Those positions establish deposited 32-base and 40-base mates. GEO describes the FASTQs as already demultiplexed and trimmed, so the deposited layout leaves physical cycles, the assay index member and its index-read settings unresolved. Table S2 lists the possible T7 adapter barcodes without an explicit assignment to the `Ad_BC05` label. The separate Exp015-2 example above describes a different sample design. [GEO GSM1918596](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1918596) [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1383842) [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2817285)

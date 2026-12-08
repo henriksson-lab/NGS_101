@@ -239,7 +239,10 @@ def finish_kit_cdna(graph, prefix, template):
 
 def protocol_graph():
  graph=ProtocolGraph(TITLE,authority=SOURCE)
- rna=graph.input("rna","DNase-treated total RNA (PerfectPure kits, 5 Prime)",MaterialKind.BIOLOGICAL,state=molecule("cellular RNA",(role("polyadenylated transcripts"),role("other RNA"))),primary=True)
+ total_rna = Scene()
+ total_rna.strand("poly(A) RNA", (role("polyadenylated transcripts"),))
+ total_rna.strand("other RNA", (role("other RNA"),))
+ rna=graph.input("rna","DNase-treated total RNA (PerfectPure kits, 5 Prime)",MaterialKind.BIOLOGICAL,state=total_rna,primary=True)
  poly_dt=graph.input("poly_dt","GenElute oligo(dT) polystyrene beads (Sigma-Aldrich)",
                      MaterialKind.SELECTION)
  selected_bound=graph.product("bound_polya","GenElute bead-bound polyadenylated RNA",
@@ -290,7 +293,8 @@ def protocol_graph():
              StepKind.BINDING, ((ip_input, InputRole.TEMPLATE), (antibody, InputRole.STRUCTURAL),
                                 (ip_buffer, InputRole.CONDITION)), (complexes,))
  beads = graph.input("protein_a", "Protein A beads", MaterialKind.SELECTION)
- bound_state = molecule("antibody-bound RNA", (role("m6A-containing RNA fragment"),))
+ selected_fragment = role("m6A-containing RNA fragment")
+ bound_state = molecule("antibody-bound RNA", (selected_fragment,))
  bound = graph.product("bound", "Bead-bound RNA", MaterialKind.MOLECULAR, state=bound_state)
  unbound = graph.product("unbound", "Unbound RNA after capture", MaterialKind.WASTE)
  graph.react("immunoprecipitate", "Capture RNA–antibody complexes on Protein A beads for 2 h at 4 °C",
@@ -307,7 +311,8 @@ def protocol_graph():
  elution_buffer = graph.input("ip_elution_buffer", "IPP buffer for competitive elution",
                               MaterialKind.CONDITION)
  eluted = graph.product("enriched", "Competitively eluted m6A-enriched RNA",
-                        MaterialKind.MOLECULAR, state=bound.state)
+                        MaterialKind.MOLECULAR,
+                        state=molecule("Released RNA after competition", (selected_fragment,)))
  retained_beads = graph.product("ip_spent_beads", "IP beads outside the eluate", MaterialKind.WASTE)
  graph.react("elute", "Competitively elute enriched RNA with free m6A", StepKind.EXTRACTION,
              ((washed, InputRole.TEMPLATE), (free_m6a, InputRole.STRUCTURAL),

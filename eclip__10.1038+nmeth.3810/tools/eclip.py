@@ -161,15 +161,29 @@ def reverse_transcription_rows():
     return sc.rows()
 
 
+def cleaned_cdna_scene():
+    """Separate representative truncated and read-through X1A cDNA classes."""
+    scene = Scene()
+    copied_x1a = NATIVE_CDNA.segments[:3]
+    for name, length in (("Crosslink-truncated cDNA", 34), ("Read-through cDNA", 48)):
+        insert = seg("Unknown RNA-derived cDNA", "X" * length, placeholder=True)
+        scene.strand(name, (*copied_x1a, insert), mod3="OH",
+                     label=name + " from X1A-adapted RNA; insert sequence open")
+    return scene
+
+
+def cdna_adapter_ligation_scene(substrate):
+    """Attach the SpC3-blocked adapter to each original cDNA strand."""
+    scene = Scene()
+    adapter = NATIVE_CDNA.segments[-2:]
+    for name, strand in substrate.strands.items():
+        scene.strand(name, (*strand.segs, *adapter), mod3="SpC3", label=name + " with N10 adapter")
+        scene.junction(name, strand.segs[-1].name, adapter[0].name, "cDNA 3′ ligation")
+    return scene
+
+
 def cdna_adapter_ligation_rows():
-    """rand103Tr3's 5'-phosphate joins the cDNA 3' end; its 3' end is SpC3-blocked."""
-    sc = Scene()
-    for name, length in (("Crosslink-truncated product", 34), ("Read-through product", 48)):
-        parts = list(NATIVE_CDNA)
-        parts[3] = seg("Unknown RNA-derived cDNA", "X" * length, placeholder=True)
-        sc.strand(name, parts, mod3="SpC3", label=name + " — representative X1A arrangement")
-        sc.junction(name, "Unknown RNA-derived cDNA", "rand103Tr3 randomer", "cDNA 3′ ligation")
-    return sc.rows()
+    return cdna_adapter_ligation_scene(cleaned_cdna_scene()).rows()
 
 
 def sections():
@@ -303,10 +317,7 @@ def protocol_graph():
                 ((hydrolysed, InputRole.TEMPLATE), (hcl, InputRole.CONDITION)), (neutralised,))
     silane = graph.input("silane_cdna_beads", "MyONE Silane beads in RLT with ethanol binding",
                          MaterialKind.SELECTION)
-    cdna_substrate = Scene()
-    for name in ("Crosslink-truncated cDNA", "Read-through cDNA"):
-        cdna_substrate.strand(name, [seg(name, "X" * 24, placeholder=True)], mod3="OH",
-                             label=name + "; reach and sequence unassigned")
+    cdna_substrate = cleaned_cdna_scene()
     clean_cdna = graph.product("clean_cdna", "Recovered single-stranded cDNA",
                                MaterialKind.MOLECULAR, state=cdna_substrate)
     rt_waste = graph.product("rt_waste", "Excluded Silane binding and wash fractions",
@@ -321,7 +332,7 @@ def protocol_graph():
     cdna_ligase=graph.input("cdna_ligase","T4 RNA ligase 1 high concentration, PEG 8000, DMSO, overnight",
                             MaterialKind.CATALYST)
     dual=graph.product("dual_adapter","dual-adapter eCLIP cDNA",MaterialKind.MOLECULAR,
-                       state=tuple(cdna_adapter_ligation_rows()), chemical_state=NATIVE_CDNA)
+                       state=cdna_adapter_ligation_scene(clean_cdna.state), chemical_state=NATIVE_CDNA)
     cdna_geometry=reported_adapter_end(
         "rand103Tr3",kind="single-strand",polarity="5-prime",
         terminal_sequence="N"*10+RAND103TR3_FIXED,
@@ -346,7 +357,8 @@ def protocol_graph():
                           MaterialKind.QC, state=recovered.state,
                           chemical_state=recovered.chemical_state)
     stock = graph.product("pcr_cdna_stock", "Retained production cDNA stock",
-                          MaterialKind.MOLECULAR, state=recovered.state, chemical_state=recovered.chemical_state)
+                          MaterialKind.MOLECULAR, state=tuple(recovered.state.rows()),
+                          chemical_state=recovered.chemical_state)
     graph.react("allocate_qpcr", "Reserve a separate sample for qPCR before library amplification",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (assay, stock), source=day4_source)
     assay_water = graph.input("qpcr_dilution_water", "Water for the 1:10 cDNA dilution",

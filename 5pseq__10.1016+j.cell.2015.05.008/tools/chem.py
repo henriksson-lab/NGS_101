@@ -187,19 +187,22 @@ def protocol_graph():
     ds = g.product('second_cdna', 'Biotin-bearing double-stranded cDNA preparation',
                    K.MOLECULAR, state=second, inferred=True)
     g.react('second_strand', 'Copy the second DNA strand in one cycle', S.EXTENSION,
-            ((ready,R.TEMPLATE),(bio_primer,R.STRUCTURAL),(phusion,R.CATALYST)), (ds,), source=GEO)
+            ((ready, R.TEMPLATE), (ready, R.SELF_PRIMER), (phusion, R.CATALYST)),
+            (ds,), source=TABLE_S2)
     b.x = ds
     b.clean('second_strand_cleanup', 'HighPrep cleanup before streptavidin capture')
     bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
     g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Dynabeads M-280 Streptavidin',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
     b.clean('bound_cdna_wash', 'Wash the bead-bound cDNA before library preparation')
     insert = Segment('Unassigned transcript-derived interval', 'XXXX...XXXX', placeholder=True)
-    primer_side = Segment('Unresolved extension of the primer-side flank', 'XXXXXX',
-                          placeholder=True)
+    primer_side = Segment('Copied 5′ overhang of the biotinylated second-strand oligo',
+                          revcomp(tail.top), inferred=True)
     marked_insert = Construct([insert, copied_umi, copied_adapter, primer_side],
                               name='Selected UMI-bearing cDNA')
     blunt = blunt_duplex_scene(marked_insert, label='Representative blunt end-repaired cDNA')
-    b.op('end_repair', 'INFERRED — blunt ends after repair of bead-bound library DNA', S.END_REPAIR,
+    blunt.note('bottom', 'Retained original primer strand with 5′ biotin. '
+               'The complementary strand shows a conditional fill of its 5′ overhang.')
+    b.op('end_repair', 'INFERRED — fill the recessed end of a retained cDNA duplex', S.END_REPAIR,
          (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),),
          product='Selected end-repaired bead-bound duplex', state=blunt, inferred=True)
     bead_workup_source = ('5PSeq published Supplemental Experimental Procedures, Library Construction; '
@@ -209,6 +212,7 @@ def protocol_graph():
     tailed = dA_tailed_scene(EndPreparedDuplex(marked_insert, five_prime_phosphates=(None, None),
                                              overhang_inferred=True),
                              label='Representative dA-tailed cDNA')
+    tailed.note('bottom', 'Retained original primer strand with 5′ biotin.')
     b.op('add_a', 'INFERRED — opposing 3′ dA overhangs after A addition', S.TAILING,
          (b.stock('tailing_mix', 'NEBNext A-addition reagents'),),
          product='Selected A-tailed bead-bound duplex', state=tailed, inferred=True)
@@ -232,10 +236,11 @@ def protocol_graph():
     adapted = Scene()
     opposite_insert = complement_segments(tuple(marked_insert))
     added_a = Segment('Genomic-side dA', 'A', inferred=True)
-    adapted.strand('forward side', [paired_body, terminal_t, *marked_insert],
+    unjoined_a = Segment('Opposite-end dA outside the selected join', 'A', inferred=True)
+    adapted.strand('forward side', [paired_body, terminal_t, *marked_insert, unjoined_a],
                    label='INFERRED — representative sealed adapter junction')
     adapted.anneal('reverse side', [*opposite_insert, added_a, reverse_body], to='forward side',
-                   pair=(reverse_body.name, paired_body.name), mod3='AmC7')
+                   pair=(reverse_body.name, paired_body.name), mod5='Biotin', mod3='AmC7')
     adapted.junction('forward side', terminal_t.name, insert.name, 'Representative ligation junction')
     adapted.junction('reverse side', added_a.name, reverse_body.name, 'Representative ligation junction')
     b.op('library_ligation', 'Ligate the common adapter on the beads', S.LIGATION,
@@ -274,20 +279,20 @@ def protocol_graph():
          (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),
          geometry=StrandPCRGeometry(
              b.x.state,
-             (PCRStrandContact('reverse side', rev[0].id, pe2, len(TRUSEQ_READ2)),),
-             'The PE2_MPX 3′ arm contacts the complementary P7MPX body and the '
-             'insert-side dA on the displayed sealed strand. PE1.0 occupancy '
-             'and the selected index remain open.'),
+             (PCRStrandContact('forward side', fwd[0].id, fwd[0].state, len(pe1.top)),
+              PCRStrandContact('reverse side', rev[0].id, pe2, len(TRUSEQ_READ2))),
+             'The PE1.0 footprint spans the copied rP5_RND handle and inferred fill of '
+             'the adjoining primer overhang. PE2_MPX pairs to the sealed P7MPX body '
+             'and insert-side dA. This selected geometry leaves native retention, '
+             'occupancy and the sample index member open.'),
          state=barcode_product, inferred=True)
     pe1_reference = PrimerExtension(
-        indexed_copy, fwd[0].state, len(copied_adapter.top),
-        'The modeled PE2_MPX daughter carries the complementary end of the P5 handle. '
-        'The PE1.0 three-prime footprint is checked on this daughter.',
+        indexed_copy, fwd[0].state, len(pe1.top),
+        'The modeled PE2_MPX daughter carries the complementary P5 region.',
     )
     g.annotate(DetailView(
         'library_pcr', 'INFERRED — regional PE1.0 contact on the modeled indexed daughter',
-        pe1_reference.statement + ' The upstream flank and first-cycle occupancy in the '
-        'native bead-bound preparation remain unresolved.',
+        pe1_reference.statement + ' Native first-cycle occupancy remains unresolved.',
         state=pe1_reference))
     g.annotate(SourceDiscrepancy(
         'library_pcr', 'Indexed PCR primer names differ',
@@ -344,10 +349,9 @@ def protocol_graph():
     )
     g.add_source_item(SourceItem(
         'native_pcr_precursor', 'Amplification-competent bead-bound precursor',
-        TABLE_S2 + ' lists both PCR primers. The first-cycle bead-bound material '
-        'supports the modeled PE2_MPX contact. The conditional daughter supports a local '
-        'PE1.0 footprint. The native early-cycle contact and retention of the complete '
-        'P5-side precursor remain unresolved.'))
+        TABLE_S2 + ' lists both PCR primers. The selected bead-bound model checks both '
+        'footprints on a P7MPX-ligated duplex with the P5 overhang filled in. '
+        'Native retention of this complete strand and early-cycle occupancy remain open.'))
     g.add_source_item(SourceItem(
         'native_index_and_cycles', 'Selected index and physical run cycles',
         'The Supplemental Experimental Procedures specify the indexed primer family. '
@@ -445,6 +449,17 @@ def selftest():
       g.publication_problems(),
       [f"authoritative source item '{item}' is not accounted for"
        for item in ('native_pcr_precursor', 'native_index_and_cycles')])
+    c('Second-strand extension uses the already annealed BioNotI–P5–PET oligo',
+      tuple(port.material for port in g.steps['second_strand'].inputs
+            if port.role is R.SELF_PRIMER), ('second_strand_contact',))
+    geometry = g.steps['library_pcr'].geometry
+    c('Both primer footprints are checked on their corresponding sealed strands',
+      tuple((contact.strand, contact.anneal_nt) for contact in geometry.contacts),
+      (('forward side', len(TRUSEQ_P5_FULL) - 1), ('reverse side', len(TRUSEQ_READ2))))
+    c('The original biotin label does not carry into the indexed PCR product',
+      (g.materials['post_ligation_kept'].state.strands['reverse side'].mod5,
+       tuple(strand.mod5 for strand in g.materials['native_library'].state.strands.values())),
+      ('Biotin', ('', '')))
     for step_id, retained in (('add_a', 'post_end_repair_wash_kept'),
                               ('library_ligation', 'post_da_wash_kept')):
         c(f'{step_id} receives the washed bead-bound preparation',

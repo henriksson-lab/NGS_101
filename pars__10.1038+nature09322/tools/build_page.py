@@ -9,7 +9,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 
 OUT = HERE.parent / "pars.html"
@@ -22,11 +23,10 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS, M.READ_SPECS_NOTE),
-        info("The original yeast libraries use SOLiD. V1 preferentially cleaves paired "
-             "RNA, and S1 preferentially cleaves single-stranded RNA. The mapped read starts "
-             "mark cleavage sites. Comparing V1 and S1 read starts estimates local "
-             "base-pairing propensity."),
+        '<p><strong>Read 1</strong> starts at an RNA cleavage site. V1 preferentially cuts '
+        'paired RNA and S1 preferentially cuts single-stranded RNA. Comparing read starts '
+        'estimates local base-pairing propensity. The historical primer geometry and index '
+        'acquisition are unassigned.</p>',
     ]
     for terminal, enzyme in (("v1_library", "V1"), ("s1_library", "S1")):
         library = graph.sequencing[terminal].library
@@ -35,22 +35,24 @@ def render() -> str:
                       panel(duplex_rows(library, label=f"{enzyme} library", unpaired=unpaired),
                             caption="Regional SOLiD endpoint with the common P1 sequence and unresolved selected P2 end")))
     parts.extend((
-        '<h2>From structure-sensitive cleavage to separate SOLiD libraries</h2>',
-        info("Refolded poly(A) RNA enters independent V1 and S1 reactions. "
-             "The first adapter ligation selects RNA with a nuclease-generated 5′ "
-             "phosphate after fragmentation. The second ligation follows phosphatase "
-             "treatment. Reverse transcription and PCR supply the libraries for "
-             "bead templating. The V1 drawings show the shared finishing logic."),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("folded", "supplemented_rna"),
-            ("v1_cleaved", "v1_aliquot"),
-            ("s1_cleaved", "s1_aliquot"),
-            ("v1_size_selected", "v1_cleaved"),
-            ("v1_adapted", "v1_precipitated_rna"),
-            ("v1_pcr_library", "v1_adapted"),
-            ("v1_library", "v1_pcr_library"),
-        )),
-        '<details><summary>Historical Mix A, P1/P2 and SOLiD acquisition limits</summary>',
+        '<h2>From V1 cleavage to the SOLiD library</h2>',
+        '<p>Refolded poly(A) RNA enters separate V1 and S1 reactions. The first adapter '
+        'selects fragments with a nuclease-generated 5′ phosphate, preserving the cleavage '
+        'boundary that Read 1 measures.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "v1_library", stop_steps=frozenset({"split"}),
+            omit_unchanged=frozenset({"v1_gel_recovery", "v1_precipitate_rna"})),
+            caption="From the V1 RNA aliquot to the sequencing beads"),
+        '<details><summary>S1 cleavage and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "s1_library", stop_steps=frozenset({"split"}),
+            omit_unchanged=frozenset({"s1_gel_recovery", "s1_precipitate_rna"})),
+            caption="From the independent S1 RNA aliquot to sequencing beads"),
+        '</details>',
+        '<details><summary>Full RNA preparation and other material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Read settings, historical Mix A and P1/P2</summary>',
+        sp.read_spec_table(M.READ_SPECS, M.READ_SPECS_NOTE),
         info(M.CAVEAT), info(M.SEQUENCING_ENDING),
         '<seq>', *oligo_rows(M.oligos()), '</seq></details></div>',
     ))

@@ -149,3 +149,15 @@ The selected PCR and retained library now share the same representative
 copy derived from the checked Hafner-family primer contacts. This is a
 local inferred strand, with native stock identity, sample-wide product
 composition and sequencing acquisition still unassigned.
+
+### Deposited read layout for replicate 1
+
+[GEO GSM2521595](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2521595)
+identifies HEK293 hydro-tRNAseq replicate 1 on HiSeq 2500 and links experiment
+SRX2612119. [ENA SRR5312294](https://www.ebi.ac.uk/ena/browser/api/xml/SRR5312294)
+reports a 101-base spot with one forward application read starting at position
+1. The single-read experiment and fixed spot establish the deposited layout.
+The original instrument cycles, index acquisition and native sequencing primer
+remain unassigned. The inline barcode documented for multiplexed replicates
+2–4 does not establish a barcode assignment for replicate 1. This check used
+sample and run metadata. No read sequences were sampled.

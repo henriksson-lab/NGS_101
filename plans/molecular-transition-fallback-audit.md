@@ -8600,3 +8600,20 @@ mates identify the RNA-derived and genomic DNA ends.
 
 The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14800.tsv)
 records the individual presentations and private source reviews.
+
+### Checkpoint 14820 connect cleavage, enrichment and read interpretation
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14820.tsv)
+covers eight public readouts and two private source repairs. Keep both
+library roles visible when an assay compares matched samples or modalities.
+Use one retained route to explain how the measured feature reaches the
+read, with an independent library available by name. An open route can
+start from recovered RNA when earlier steps can be explained in a sentence.
+Keep the physical size selections and enrichment that determine the readout.
+
+Check an archive against the depicted sample before assigning its spans.
+The hydro-tRNAseq replicate 1 record establishes one deposited 101-base
+application read. The separate multiplexed replicate establishes its
+own inline barcode. Preserve cycle and primer uncertainty for the
+matched run. For eCLIP, follow each known cDNA class through attachment of
+the N10-bearing adapter, keeping truncated and read-through copies visible.

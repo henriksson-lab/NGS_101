@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Segment, feature
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind, InputRole,
+                            StepKind, Terminal, Disposition)
 SOURCE='Gogakos et al.2017 doi:10.1016/j.celrep.2017.07.029, accepted-manuscript Methods122–124'
 PREDECESSOR='Hafner et al.2012 doi:10.1016/j.ymeth.2012.07.030, accepted-manuscript adapter table92–148'
 GEO_ADAPTER_SOURCE = ('Gogakos et al., GEO GSM2521598, Extraction protocol, '
@@ -123,11 +124,13 @@ NOTE_FILE='01_hydro_trnaseq.html'
 PAGE_TITLE='hydro-tRNAseq'
 LIBRARY_SOURCE=PREDECESSOR+'; common-core barcoded smallRNA ligation/RT/PCR inheritance explicitly cited2017Methods124; individual-study choices unresolved'
 READ_LIMIT = (
-    "The 2017 study reports Illumina HiSeq 2500. GEO GSE95683 identifies GSM2521595 "
-    "as replicate 1, the selected single-lane preparation. The detailed GSM2521598/SRX2612122 "
-    "record instead describes multiplexed replicate 4 and its inline sample prefix. "
-    "The selected library’s exact cycle allocation, read roles and occupied primers remain open."
+    "GEO GSM2521595 identifies replicate 1, the selected single-lane preparation. "
+    "Its HiSeq 2500 run deposits one 101-base application read. GSM2521598/SRX2612122 "
+    "describes multiplexed replicate 4 and its inline sample prefix. The instrument "
+    "cycle mask, index acquisition and occupied primers of replicate 1 remain open."
 )
+READ_ARCHIVE = 'https://www.ebi.ac.uk/ena/browser/api/xml/SRR5312294'
+REPLICATE_ONE_READS = DepositedReadLayout('SRR5312294', (('Read 1', 101),), READ_ARCHIVE)
 PAGE_SOURCE='<a href="https://doi.org/10.1016/j.celrep.2017.07.029">Gogakos et al.2017</a>, associatedAMPMC5564215, and explicitly cited Hafner2012 library method, associatedAMPMC3508525.'
 PAGE_SUMMARY='Size-enrich60–100nt HEK293 RNA, partially hydrolyze it, treat ends with CIP and ATP/PNK, then produce the source-reported barcoded small-RNA cDNA library. The default graph is source replicate1(10min); replicates2–4 use60min.'
 PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a new invented cleanup. CIP is not proof that every cyclic/2′/3′phosphate has become ligation-compatible. The19–35nt fragment class does not locate a distinct preligationPAGE step: cited-guide adapter-bearing-product size selection is retained at a qualified recovery boundary. Calibrator/PmeI use and exact pooling remain unassigned. Gated defining supplements and finalVOR comparison remain open; no source-absence claim.'
@@ -135,12 +138,13 @@ PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a 
 # Source-owned common-core inheritance only. No study barcode/variant/run defaults.
 # References are inferred by constructor: target-study exact applicability remains open.
 import illumina as il
-from chemdraw import Scene,revcomp,panel,protocol_graph_panels
+from chemdraw import (Scene, revcomp, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import Drawing, role
 from protocol_graph import AnnotationSlot, DetailView, MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_views import assemble_page
+from protocol_views import assemble_page, deposited_read_layouts
 from page import head,info
 from seqprimers import read_spec, read_spec_table
 RA5=il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')
@@ -359,8 +363,9 @@ def inherited_library_trace(g,source_rna,replicate):
     loaded=g.product('library_loaded','Selected actual sequencing-library DNA contribution; loading amount unassigned',K.LIBRARY,state=library.state,chemical_state=library.chemical_state)
     remaining=g.product('library_remaining','Untransferred source DNA library stock, if any; amount/future use unassigned',K.LIBRARY,state=library.state)
     g.react('library_loading','Source DNA sequencing contribution and stock remainder',S.SPLIT,((library,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual loading quantities unassigned.'))
-    g.sequence(loaded,SequencingPlan(library=loaded.chemical_state['conditional_copy'],
-                                    limitation=READ_LIMIT, acquisition='unspecified'))
+    g.sequence(loaded, SequencingPlan(library=loaded.chemical_state['conditional_copy'],
+                                     limitation=READ_LIMIT, acquisition='unspecified',
+                                     deposited_reads=(REPLICATE_ONE_READS,)))
     g.declare_reviewed_scope(LIBRARY_SCOPE,LIBRARY_SOURCE)
     g.declare_reviewed_scope(('three_adapter',), GEO_ADAPTER_SOURCE)
 
@@ -369,32 +374,35 @@ LIBRARY_SCOPE=('ligase3','ligase3_buffer','ligate_three','recover_three_conditio
 def render_page():
     g=protocol_graph().require_publishable()
     plan = g.sequencing['library_loaded']
+    archive, = plan.deposited_reads
+    (_, read_length), = archive.reads
     return assemble_page(g, (
         head(PAGE_TITLE), '<div class="wrap" data-protocol-complete="true"><h1>' + PAGE_TITLE + '</h1>',
         info(PAGE_SOURCE),
         f'<p class="research-notes"><a href="{NOTE_FILE}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table([read_spec("Sequencing output", None, "cDNA copies of hydrolysed tRNA fragments", "include")],
-                        plan.limitation),
+        '<p><strong>Read 1</strong> maps tRNA-derived cDNA fragments to annotate mature tRNAs '
+        'and precursors. The HEK293 replicate 1 archive records one '
+        f'{read_length}-base application read. Instrument cycles '
+        'and index acquisition remain unassigned.</p>',
         panel(g.materials["library_loaded"].state.rows(),
               caption="INFERRED — regional cDNA library from the selected HEK293 replicate 1 preparation"),
         info('The deposited 3′ adapter sequence is known. The conditional PCR copy uses the cited '
              'historical primer references. Native primer placement and exact fragment sequence remain open.'),
         '<h2>From size-enriched tRNA to a fragment cDNA library</h2>',
-        info('Overlapping cDNA fragments support tRNA and precursor annotation. The selected '
-             'replicate uses partial alkaline hydrolysis before phosphatase and kinase treatment. '
-             'The retained RNA receives both adapters, is copied into cDNA, and supplies the '
-             'insert-bearing PCR band. The multiplexed replicate 4 record assigns an inline prefix to that preparation.'),
-        protocol_graph_panels(g, collapse_precursors=True, first_view=(
-            ("enriched_rna", "total_rna"),
-            ("hydrolysis_mixture", "enriched_rna"),
-            ("rephosphorylated", "hydrolysis_mixture"),
-            ("rna_three_adapter", "rephosphorylated"),
-            ("rna_two_adapters", "recover_three_rna"),
-            ("library_cdna", "recover_five_rna"),
-            ("library_amplified", "pcr_template"),
-            ("library_insert_band", "library_pellet"),
-        )),
+        '<p>The selected replicate supplies size-enriched, partially hydrolysed RNA. '
+        'The retained fragments undergo end treatment before receiving the adapters '
+        'used to make the cDNA library. The exact handoff from CIP to PNK remains open.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, "library_insert_band", stop_steps=frozenset({"hydrolyze"}),
+            omit_unchanged=frozenset({"library_neutralize", "library_pcr_transfer",
+                                      "library_extract", "library_precipitate"})),
+            caption="From partially hydrolysed tRNA to the insert-bearing cDNA band"),
+        '<details><summary>Full tRNA enrichment, recovery and material outcomes</summary>',
+        protocol_graph_panels(g, collapse_precursors=True), '</details>',
+        '<details><summary>Read settings and replicate identities</summary>',
+        read_spec_table([read_spec("Read 1", None, "cDNA copies of hydrolysed tRNA fragments", "include")],
+                        plan.limitation), deposited_read_layouts(plan), '</details>',
         '<details><summary>Adapter orders and source limits</summary>',
         f'<p>The submitter lists <code>{COMMON3}</code> for the replicate 1 3′ adapter without '
         'an inline prefix. Activation and terminal blocking follow a conditional historical reference.</p>',

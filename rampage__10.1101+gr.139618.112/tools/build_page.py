@@ -9,7 +9,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import rampage as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_views import sequencing_limitation
 
@@ -26,25 +27,27 @@ def render(protocol) -> str:
         f'<h1>{protocol.TITLE}</h1>', info(protocol.SOURCE),
         f'<p class="research-notes"><a href="{protocol.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info(protocol.SEQUENCING_INTRO),
-        sp.read_content_table(library, plan.primers, plan.read_lengths,
-                              plan.read_uses, plan.acquired_roles),
+        '<p><strong>Read 1</strong> identifies the six-base inline library barcode and maps '
+        'the transcription start. <strong>Read 2</strong> maps the downstream transcript and '
+        'starts with a random-primer 15-mer used with alignment coordinates to classify duplicates.</p>',
         panel(duplex_rows(library, label="library", unpaired=unpaired), caption=protocol.FINAL_CAPTION),
         sequencing_limitation(plan),
-        info("The six-base inline library barcode comes from the template-switch oligo. "
-             "The original sample’s barcode is unassigned. The 15-base Read 2 "
-             "prefix comes from random RT priming and supports duplicate classification "
-             "alongside alignment coordinates."),
+        '<p>The template-switch oligo supplies the inline barcode. The exact sample barcode remains unassigned.</p>',
         '<h2>From a capped RNA 5′ end to a paired-end library</h2>',
-        info(protocol.SUMMARY),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("complete", "rt_priming_mix"),
-            ("rt_product_pool", "complete"),
-            ("oxidized", "pooled"),
-            ("trimmed", "oxidation_recovered"),
-            ("released", "cleaned_hybrids"),
-            ("library", "cleaned_cdna"),
-        )),
+        '<p>Template switching assigns the library barcode at the RNA 5′ end. Cap trapping '
+        'enriches for cDNA copies that reach that end. The recovered cDNA then acquires the '
+        'sequencing arms during PCR.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library", stop_steps=frozenset({"prepare_rt_priming_mix"}),
+            omit_unchanged=frozenset({"pool", "quench_periodate", "oxidation_cleanup",
+                                      "rnase_cleanup", "cleanup_released_cdna"})),
+            caption="From RT-primed RNA through cap trapping to the selected library"),
+        '<details><summary>Full cap trapping, library preparation and other outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Read settings and processing</summary>',
+        info(protocol.SEQUENCING_INTRO),
+        sp.read_content_table(library, plan.primers, plan.read_lengths,
+                              plan.read_uses, plan.acquired_roles), '</details>',
         '<details><summary>RAMPAGE primer orders and inline barcode provenance</summary><seq>',
         *oligo_rows(protocol.oligos()), '</seq>', info(protocol.CAVEAT), '</details>',
         '<details><summary>Custom Read 1 and SBS8 primer contacts</summary>',

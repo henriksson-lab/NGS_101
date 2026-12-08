@@ -1,8 +1,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Row, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow, feature, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+                           SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition,
+                           DetailView, AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -147,26 +150,41 @@ PAGE_FILE = 'mint-chip.html'
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
-    from chemdraw import panel
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'Mint-ChIP — private pooled library schematic'
-    index = index_read_contact(graph.materials['h3k27me3_qc_retained'].state)
+    plan = graph.sequencing['submitted_assay_library_pool']
+    states = graph.materials
+    selected = states['h3k27me3_pool_input_selected'].state
+    index = index_read_contact(selected)
+    route = Workflow(MolecularState('Recovered H3K27me3 assay RNA after transcription and DNA digestion',
+                                    tuple(states['h3k27me3_rna_kept'].state.rows())), track_graph=False)
+    route.react('Reverse-transcribe the RNA carrying the sample barcode',
+                states['h3k27me3_rt_product'].state.rows(), name='First-strand cDNA')
+    route.react('Copy both adapter-derived ends during PCR1',
+                states['h3k27me3_pcr1_product'].state.rows(), name='Conditional PCR1 duplex')
+    route.react('Add the PCR2 assay index and recover the library contribution',
+                selected.rows(), name='Assay-indexed library for pooling')
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_mint-chip.html">Research notes</a></p>',
         info('The PCR1 contact is conditional on copying through both adapter-derived '
              'regions. Exact occupied contacts, assay index assignments and sequencing '
              'primer geometry remain open.'),
-        '<h2>Sequencing readout</h2>',
-        '<ul><li>Read 1 starts with the six-base sample barcode from the T7 adapter.</li>'
-        '<li>Index 1 reads the eight-base assay barcode on P7.</li>'
-        '<li>Read 2 supplies the mate for alignment with trimmed Read 1.</li></ul>',
-        info(graph.sequencing['submitted_assay_library_pool'].limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', None, 'Six-base inline T7-adapter sample barcode, then genomic sequence',
+                      'extract_then_include'),
+            read_spec('Index 1 (i7)', None, 'Eight-base PCR assay barcode on the P7 arm', 'extract'),
+            read_spec('Read 2', None, 'Genomic mate for alignment with trimmed Read 1', 'include'),
+        ), plan.limitation),
+        deposited_read_layouts(plan),
+        panel(selected.rows(), caption='Conditional H3K27me3 duplex. The inline barcode is '
+              'a Table S2 example. The exact sequences used in the matched library remain open.'),
         '<h2>From the recovered H3K27me3 assay RNA to its indexed library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'h3k27me3_pool_input_selected',
-                                                    stop_steps={'h3k27me3_rna'})),
+        workflow_panel(route),
         '<details><summary>Full four-assay pooled preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
         '</details>',
@@ -519,13 +537,18 @@ def protocol_graph():
         g.declare_reviewed_scope((name + '_qc', instrument.id, name + '_measure_qc'), qc_source)
         b.x = retained
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
+    pool_rows = []
+    for library in libraries:
+        if pool_rows:
+            pool_rows.append(Row())
+        pool_rows.extend(library.state.rows())
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',
-                    K.LIBRARY,state=tuple(row for library in libraries for row in library.state.rows()))
+                    K.LIBRARY,state=tuple(pool_rows))
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,
             tuple((library,R.TEMPLATE) for library in libraries),(final,),changes_molecule=False)
     run_source = ('MINT-ChIP manuscript PMC4707994, Data processing – demultiplexing and alignment; '
-                  'published Figure S4B and Table S2')
-    platform = g.input('illumina_platform', 'Illumina NextSeq 500 or HiSeq 2500',
+                  'published Figure S4B and Table S2; matched GSM1918596 and SRR2817285')
+    platform = g.input('illumina_platform', 'Illumina NextSeq 500 for the matched H3K27me3 library',
                        K.CONDITION, source=run_source)
     submitted = g.product('submitted_assay_library_pool', 'Pooled assay libraries at sequencing',
                           K.LIBRARY, state=final.state)
@@ -534,6 +557,8 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((platform.id, 'submit_pool', submitted.id), run_source)
     g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
+        deposited_reads=(DepositedReadLayout('SRR2817285', (('Read 1', 32), ('Read 2', 40)),
+            'https://www.ebi.ac.uk/ena/browser/api/xml/SRR2817285'),),
         read_uses={
             'Read 1': 'First six bases identify the T7-adapter sample barcode and are trimmed '
                       'before paired-end alignment.',
@@ -541,13 +566,10 @@ def protocol_graph():
             'Read 2': 'The mate is recovered by read identifier after Read 1 sample demultiplexing '
                       'and is used with the trimmed Read 1 for paired-end alignment.',
         },
-        limitation='NextSeq 500/HiSeq 2500 paired-end. Published Fig. S4B and Table S2 '
-                   'place the inline T7 sample barcode in Read 1 and the assay barcode on P7. '
-                   'GSE74359 describes the four-assay K562 comparison in Exp004-2, '
-                   'including H3K27me3 sample GSM1918596. The separately deposited '
-                   'NextSeq 500 sample GSM1918628 (SRR2817317) is from the two-assay '
-                   'Exp015-2 comparison. Platform and cycle assignments for the modeled '
-                   'four-assay pool remain open.'))
+        limitation='GSM1918596 identifies NextSeq 500 and the Ad_BC05 sample code for the '
+                   '500-cell, 4-unit MNase H3K27me3 contribution in four-assay Exp004-2. '
+                   'The deposited mate lengths describe already demultiplexed, trimmed reads. '
+                   'The BC05 nucleotide assignment, exact PCR index and physical run cycles remain open.'))
     g.declare_reviewed_scope(
         ('source', 'mnase', 'lysis', 'digest', 'carrier_cells', 'carrier_mnase',
          'carrier_lysis', 'carrier_digest'),
@@ -591,8 +613,9 @@ def protocol_graph():
         'the six-base T7 sample barcode at the start of Read 1 and assigns the PCR index '
         'to standard Illumina demultiplexing. The explicit barcode 1–6 assignment in '
         'Figure 1D is for a separate human–mouse, three-assay comparison. The selected '
-        'four-assay K562 pool still lacks exact per-library identifier assignments, occupied '
-        'junctions and an exact acquisition recipe. Figure S4A is another distinct '
+        'four-assay K562 pool now includes the exact H3K27me3 archive match, which supplies the '
+        'Ad_BC05 label and deposited mate lengths. Exact per-library barcode nucleotides, occupied '
+        'junctions and the physical acquisition recipe remain open. Figure S4A is another distinct '
         'design with 24 inputs split over two MNase pools and three assays per pool. '
         'Its six distinct PCR labels establish that design only.'))
     return g
@@ -614,6 +637,10 @@ def selftest():
     repaired = g.materials[g.steps['ligation'].inputs[0].material]
     c('Same-pot ligation uses the state produced by repair',
       g.steps['ligation'].geometry.scenes[0] is repaired.state, True)
+    plan = g.sequencing['submitted_assay_library_pool']
+    c('Deposited mate lengths stay separate from the acquired cycle mask',
+      (plan.deposited_reads[0].accession, plan.deposited_reads[0].reads, plan.read_lengths),
+      ('SRR2817285', (('Read 1', 32), ('Read 2', 40)), {}))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2015.11.003_PMC4707994.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2015.11.003')):
         t=p.read_text();c('Original carrier receives water','instead of ligation mix' in t,True);c('Original two separate MNase pools','pool 1' in t and 'pool 2' in t,True)
