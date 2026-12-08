@@ -157,6 +157,22 @@
       "deferred": [
         "The guide does not establish exact phosphate occupancy, adapter strands or their native ligated registers."
       ]
+    },
+    {
+      "round": "14140",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native low-input genomic sample duplex and separate co-present DNA populations.",
+      "documents": 2,
+      "locations": "E8015 v2.0_7/26 Figs. 1–2 and §§1.1–1.5, 1.7–1.9 and 1.11. LV UDI v2.0_6/26 overview, orientation notes and Table 3.1.",
+      "findings": "Put the converted sample duplex and readout first. Keep each fragment population paired internally through end preparation and draw independent populations in labelled groups. Carry one sample PCR product into the native endpoint and keep the A1 index windows as an independent example.",
+      "deferred": [
+        "Complete historical adapter, stem, occupied primer footprints and index positions",
+        "Actual acquired cycles and i5 orientation",
+        "Separate carrier fate"
+      ],
+      "oligo_scraper": "Ran on the full local defining bundle and checked the selected originals.",
+      "verification": "Native source and topology checks, scoped chemistry audit, graph/sequence/pairing and assembled readout."
     }
   ],
   "checkpoint_5100_scope": "Added the vendor-specified analytical instrument and observation after the existing split. The earlier June 2025 version remains an unresolved historical comparator; no revision equivalence is asserted.",

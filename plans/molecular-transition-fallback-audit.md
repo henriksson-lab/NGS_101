@@ -7993,3 +7993,18 @@ the comparative conversion libraries in redBS-seq. Give reads, controls
 and analytical exclusions their actual source scope. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14120.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14140 preserve the primary duplex through independent controls
+
+When a reaction carries sample, controls and carrier in one tube,
+give each independent population its own group. Carry the internally
+paired sample and control insert spans through end preparation and
+use the graph's retained sample PCR product for the sequencing view.
+
+For EM-seq v2 the index-well example now supplies a labelled local
+sequence at PCR. Its placement in the native duplex and the selected
+well remain open. The assembled first view shows the physical
+conversion product, the meaning of the base calls and the vendor's
+run-dependent acquisition examples. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14140.tsv)
+records the ten pages and their remaining evidence limits.

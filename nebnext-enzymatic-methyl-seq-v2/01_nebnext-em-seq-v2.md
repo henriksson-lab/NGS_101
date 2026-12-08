@@ -12,7 +12,7 @@ The page follows **E8015 manual v2.0_7/26**, verified from the original's printe
 
 🟢 The actual converted single-strand mixture enters PCR, followed by 0.8X recovery. Carrier chemistry, original-template survival and class-specific carryover remain unassigned. Unknown adaptor/PCR ends are role tokens, rather than a completed canonical indexed library.
 
-E8015 §1.9 adds 5 µL of a premixed LV UDI primer pair. The LV UDI companion manual’s Overview and Table 3.1 identify the index pair for E3390 well A1 as expected i7 `TCTTGTTT` and expected i5 `CCTTTCAC` in the forward-strand workflow or `GTGAAAGG` in the reverse-complement workflow. The PCR product shows the two local duplex windows for that example well. Complete synthesis strands, relative placement within the native library and acquired cycles remain unassigned. The two E8015 trim motifs constrain partial read-through sequence.
+E8015 §1.9 adds 5 µL of a premixed LV UDI primer pair. The LV UDI companion manual’s Overview and Table 3.1 identify the index pair for E3390 well A1 as expected i7 `TCTTGTTT` and expected i5 `CCTTTCAC` in the forward-strand workflow or `GTGAAAGG` in the reverse-complement workflow. The two local duplex windows appear together in a labelled example. Complete synthesis strands, relative placement within the native library and acquired cycles remain unassigned. The two E8015 trim motifs constrain partial read-through sequence.
 
 ## Published discrepancy
 
@@ -43,3 +43,12 @@ draws three separate duplexes with symbolic insert bases. Base pairing
 is confined to the two strands of each duplex. End preparation keeps
 these classes separate, and the low-input carrier appears only after
 ligation and its cleanup.
+
+The open view follows one converted sample duplex into the final library.
+The source-specific fragment spans remain paired through end preparation and
+carry one 3′ dA on each strand at opposite ends. The production library
+retains the sample PCR copy with unassigned outer ends. The PCR view
+shows the manufacturer’s A1 i7 window on its own, with the two
+example windows available in a supporting diagram. The manual
+gives paired-end cycle examples in the library validation section without
+assigning an instrument or a run to the schematic.

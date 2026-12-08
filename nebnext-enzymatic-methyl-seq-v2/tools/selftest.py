@@ -31,4 +31,16 @@ c('fragmentation draws only within-source duplex partners',
 c('fragmentation displays each independent duplex as its own group',
   tuple(kind for kind, _ in fragmented.order),
   ('strand', 'strand', 'blank', 'strand', 'strand', 'blank', 'strand', 'strand'))
+for name, tailed in zip(M.NAMES, M.dA_scenes(fragmented), strict=True):
+ c(f'{name} keeps its paired insert through end preparation',
+   (tailed.strands['top'].segs[0], tailed.strands['bottom'].partner),
+   (fragmented.strands[name + ' top'].segs[0], 'top'))
+ c(f'{name} has two opposed one-base 3-prime dA overhangs',
+   [(end.strand, end.polarity, tailed.strands[end.strand].segs[-1].top)
+    for end in tailed.overhangs], [('top', '3-prime', 'A'), ('bottom', '3-prime', 'A')])
+amplicon = graph.materials['pcr_product'].chemical_state
+library = graph.sequencing['library'].library
+c('the retained sequencing diagram follows one converted PCR insert',
+  (library is amplicon, [s.name for s in library if not s.is_role_token()]),
+  (True, ['converted sample insert']))
 c.report()

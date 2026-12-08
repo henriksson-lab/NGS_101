@@ -1,5 +1,6 @@
 """Vendor-revision-owned native molecular declaration."""
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import (Construct, MolecularState, Row, Scene, Segment,
+                      complement_segments, duplex_rows, feature, revcomp)
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
@@ -17,13 +18,6 @@ SEQUENCING_ENDING=(
     "The example i5 form remains a component illustration because the selected kit example "
     "has no assigned run or demultiplexing configuration."
 )
-CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs constrain read-through sequence; they do not determine complete kit strands, ends or index placement. Recommendations are distinguished from an acquired run.'
-CAVEAT += (" The E7165AVIAL 3′ dT end and sealed nick boundaries are inferred from "
-           "direct ligation to the E8015 dA-tailed substrate. Stem footprint, complete "
-           "adapter strands and cytosine protection chemistry remain open.")
-CAVEAT += (" The PCR product shows two local duplex windows from E3390 well A1, "
-           "an example of the selected kit. The drawings do not place the windows "
-           "relative to each other or specify complete primer strands.")
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
@@ -33,14 +27,21 @@ def ss(label,parts):return molecule(label,tuple(parts))
 def endpoint(label,payload,left,right):return Construct((left,*payload,right),name=label)
 def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  reagent=g.input(key+'_selection',label,M.SELECTION)
- kept=g.product(key+'_retained','recovered '+template.label,kind,state=template.state if state is None else state)
+ kept=g.product(key+'_retained','recovered '+template.label,kind,
+                state=template.state if state is None else state,
+                chemical_state=template.chemical_state if state is None else None)
  waste=g.product(key+'_waste','physically removed supernatant/washes or excluded bead fraction',M.WASTE)
  g.react(key,label,K.CLEANUP,((template,I.TEMPLATE),(reagent,I.SELECTION)),(kept,waste),changes_molecule=False)
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
- product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
+def pcr(g,key,template,library,label,forward,reverse,polymerase,symmetric=False):
+ unpaired = tuple(part.name + "'" for part in library if part.is_role_token())
+ native = duplex_rows(library, label='representative converted sample duplex', unpaired=unpaired)
+ example = example_index_windows(include_i5=False)
+ state = MolecularState('Converted PCR duplex and separate i7 example',
+                        tuple([*native, Row(), *example.rows()]))
+ product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state,chemical_state=library)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
@@ -55,7 +56,8 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
-def sequence(g,current,endpoint):
+def sequence(g,current):
+ endpoint=current.chemical_state
  lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=endpoint)
  g.react('retain_library','Retain recovered library for sequencing',K.GENERIC,((current,I.TEMPLATE),),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(
@@ -66,23 +68,22 @@ def sequence(g,current,endpoint):
 TITLE='NEBNext Enzymatic Methyl-seq v2'
 NOTES='01_nebnext-em-seq-v2.html'
 SOURCE='<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale8015.pdf?rev=224af38f17a145749b296dab1c27cea0">NEB E8015 manual v2.0_7/26</a>; LV UDI manual v2.0_6/26.'
-SUMMARY='Selected ≤10ng input branch: separate sample/lambda/pUC19 DNA, post-ligation carrier addition, TET2/T4-BGT protection, physical C-to-U deamination and Q5U copying.'
 TRIM_READ1='AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
 TRIM_READ2='AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'
-LEFT=role('native LV UDI end A; physical i5 N8 member/position unassigned',molecular_feature=I5)
-RIGHT=role('native LV UDI end B; physical i7 N8 member/position unassigned',molecular_feature=I7)
-FINAL_LIBRARY=endpoint('native EM-seq v2 library',(role('sample/control DNA copied from converted originals; U readout T/A and protected sites C/G'),),LEFT,RIGHT)
-FINAL_CAPTION='Native EM-seq endpoint. Physical eight-base LV indexes are source-known; native outer strands, selected well and acquired cycles remain unassigned.'
+LEFT = role('native library end unassigned')
+RIGHT = role('opposite native library end unassigned')
+FINAL_CAPTION = ('Representative converted sample duplex in the retained library. '
+                 'The physical indexes are eight bases each. Their native positions and selected well remain unassigned.')
 
 
-def example_index_windows():
+def example_index_windows(*, include_i5=True):
     """Local PCR-product duplexes for the manufacturer’s E3390 A1 example."""
     scene = Scene()
-    for label, sequence, index_feature in (
-        ('i5, forward-workflow orientation', E3390_A1_I5, I5),
-        ('i7, expected read orientation', E3390_A1_I7, I7),
-    ):
-        name = f'E3390 A1 {label}'
+    indexes = [('i7, expected read orientation', E3390_A1_I7, I7)]
+    if include_i5:
+        indexes.insert(0, ('i5, forward-workflow orientation', E3390_A1_I5, I5))
+    for label, sequence, index_feature in indexes:
+        name = f'E3390 A1 example {label}'
         index = Segment(name, sequence, feature=index_feature)
         complement = Segment(name + ' complement', revcomp(sequence), feature=index_feature)
         independent = bool(scene.strands)
@@ -92,7 +93,11 @@ def example_index_windows():
         scene.anneal(name + ' complement', [complement], to=name,
                      pair=(complement.name, index.name))
     return scene
-READ_SPECS=(sp.read_spec('Sequencing output',None,'Converted DNA: protected5mC/5hmC reports C, unmodified genomic C reports T after copying; read/index acquisition unassigned','include'),)
+READ_SPECS = (sp.read_spec(
+    'Sequencing output', 'run-dependent',
+    'Converted genomic insert. In cytosine orientation, protected 5mC and 5hmC '
+    'read as C and unmodified C reads as T.', 'include',
+),)
 NAMES=('sample DNA','unmethylated lambda control','CpG-methylated pUC19 control')
 def population(stage, *, adapted=False, ss_dna=False, carrier=False, names=NAMES):
     scene = Scene()
@@ -128,10 +133,10 @@ def population(stage, *, adapted=False, ss_dna=False, carrier=False, names=NAMES
         scene.blank('carrier')
     return scene
 
-def dA_scenes():
+def dA_scenes(fragmented):
     return tuple(
         dA_tailed_scene(
-            EndPreparedDuplex(Construct([role(name + " prepared insert")]),
+            EndPreparedDuplex(Construct(fragmented.strands[name + " top"].segs),
                               five_prime_phosphate=None, three_prime_overhang="A"),
             label=name + " substrate with opposed 3′ dA tails")
         for name in NAMES
@@ -148,7 +153,7 @@ def sealed_junction(substrate, adapter_view, donor_end, recipient_end):
     sc.strand("top", [*sample_top, adapter_5_side], label="sample DNA to EM adaptor")
     sc.anneal("bottom", [adapter_3_side, adapter_tip, *sample_bottom], to="top",
               pair=(adapter_tip.name, recipient_end.first),
-              unpaired=(adapter_3_side.name, *(seg.name for seg in sample_bottom)),
+              unpaired=(adapter_3_side.name,),
               label="EM adaptor to opposite sample strand")
     sc.junction("top", recipient_end.first, adapter_5_side.name, "inferred seal")
     sc.junction("bottom", adapter_tip.name, sample_bottom[0].name, "inferred seal")
@@ -164,17 +169,17 @@ def protocol_graph():
  puc=g.input('puc','CpG-methylated pUC19 control',M.MOLECULAR)
  shear=g.input('shear','UltraShear or Covaris fragmentation to approximately350bp',M.CONDITION)
  frag=g.product('fragmented','fragmented sample and independent controls',M.MOLECULAR,state=population('fragmented DNA'))
- g.react('fragment','Combine controls and fragment §1.1',K.FRAGMENTATION,((dna,I.TEMPLATE),(lam,I.SPIKE_IN),(puc,I.SPIKE_IN),(shear,I.CONDITION)),(frag,))
+ g.react('fragment','The sample and controls become separate fragment populations',K.FRAGMENTATION,((dna,I.TEMPLATE),(lam,I.SPIKE_IN),(puc,I.SPIKE_IN),(shear,I.CONDITION)),(frag,))
  end_source = 'NEB E8015 manual v2.0_7/26, §1.2'
  prep = g.input('endprep', 'NEBNext Ultra II End Prep Enzyme Mix',
                 M.CATALYST, source=end_source)
  prep_buffer = g.input('endprep_buffer', 'NEBNext Ultra II End Prep Reaction Buffer',
                        M.CONDITION, source=end_source)
- tailed_scenes = dA_scenes()
+ tailed_scenes = dA_scenes(frag.state)
  tailed = g.product('tailed', 'Opposed 3′ dA ends on the sample and independent controls',
                     M.MOLECULAR, state=tuple(row for n, scene in enumerate(tailed_scenes)
                                 for row in ([Row()] if n else []) + scene.rows()))
- g.react('repair', 'Repair and A-tail fragments in one End Prep reaction §1.2',
+ g.react('repair', 'End preparation leaves opposed 3′ dA overhangs',
          K.END_REPAIR, ((frag, I.TEMPLATE), (prep, I.CATALYST), (prep_buffer, I.CONDITION)),
          (tailed,), source=end_source)
  adapter=g.input('adapter','native EM-seq adaptor E7165AVIAL; strands unassigned',M.ADAPTER)
@@ -197,7 +202,7 @@ def protocol_graph():
      'adapted', 'native adaptor-ligated DNA', M.MOLECULAR, inferred=True,
      state=tuple(sealed_sample.rows() + [Row()] +
                  population('adapter-ligated insert', adapted=True, names=NAMES[1:]).rows()))
- g.react('ligate', 'INFERRED — Seal cohesive EM adaptor junctions §1.3', K.LIGATION,
+ g.react('ligate', 'INFERRED — The EM adaptor joins a dA-tailed fragment', K.LIGATION,
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
          (adapted,), geometry=geometry)
  ligated=recover(g,'ligated_cleanup',adapted,'§1.4 1X93µl beads; selected≤10ng branch27µl elution')
@@ -208,7 +213,7 @@ def protocol_graph():
  g.react('add_carrier','Add carrier for selected≤10ng branch',K.GENERIC,((ligated,I.TEMPLATE),(carrier,I.SPIKE_IN)),(mixed,),changes_molecule=False)
  protect=g.input('protect','TET2/T4-BGT/UDP-glucose/FeII:37C1h; source low-input dilution',M.CATALYST)
  protected=g.product('protected','physical5caC/5gmC protected DNA',M.MOLECULAR,state=population('protected5caC/5gmC plus unmodifiedC',adapted=True,carrier=True))
- g.react('protect_dna','TET2 oxidation and T4-BGT glucosylation §1.5',K.CHEMICAL_CONVERSION,((mixed,I.TEMPLATE),(protect,I.CATALYST)),(protected,))
+ g.react('protect_dna','Modified cytosines become protected forms',K.CHEMICAL_CONVERSION,((mixed,I.TEMPLATE),(protect,I.CATALYST)),(protected,))
  stop=g.input('stop','StopReagent37C30min',M.CONDITION)
  stopped=g.product('stopped','stopped protection reaction',M.MOLECULAR,state=protected.state)
  g.react('stop_oxidation','Stop oxidation',K.QUENCHING,((protected,I.TEMPLATE),(stop,I.CONDITION)),(stopped,),changes_molecule=False)
@@ -225,18 +230,26 @@ def protocol_graph():
  singles=g.product('single_strands_top','protected original top-strand classes',M.MOLECULAR,state=top_state)
  bottoms=g.product('single_strands_bottom','protected original bottom-strand classes',M.MOLECULAR,state=bottom_state)
  carrier_original=g.product('carrier_denatured','independent native carrier population after denaturation',M.MOLECULAR,state=ss('carrier',(role('carrierDNA; strands/chemical state unassigned'),)))
- g.react('denature','Denature protected DNA §1.7',K.STRAND_SEPARATION,((cleaned,I.TEMPLATE),(denat,I.CONDITION)),(singles,bottoms,carrier_original))
+ g.react('denature','The protected duplex separates into original DNA strands',K.STRAND_SEPARATION,((cleaned,I.TEMPLATE),(denat,I.CONDITION)),(singles,bottoms,carrier_original))
  enzyme=g.input('apobec','APOBEC and deamination reagents §1.8; no cleanup before PCR',M.CATALYST)
  converted=g.product('converted','physical C-to-U original strands',M.MOLECULAR,state=population('U at formerly unmodifiedC;5caC/5gmC retained',adapted=True,ss_dna=True,carrier=True))
- g.react('deaminate','Deaminate unmodifiedC to physicalU',K.CHEMICAL_CONVERSION,((singles,I.TEMPLATE),(bottoms,I.TEMPLATE),(carrier_original,I.TEMPLATE),(enzyme,I.CATALYST)),(converted,))
+ g.react('deaminate','Unmodified cytosine becomes uracil on the original strand',K.CHEMICAL_CONVERSION,((singles,I.TEMPLATE),(bottoms,I.TEMPLATE),(carrier_original,I.TEMPLATE),(enzyme,I.CATALYST)),(converted,))
  primer_pair=g.input('lv_udi_primer_pair','One 5 µL premixed LV UDI primer pair',M.MOLECULAR)
  f=g.product('forward','Forward primer from the premixed LV UDI well',M.OLIGO)
  r=g.product('reverse','Reverse primer from the same premixed LV UDI well',M.OLIGO)
  g.react('lv_udi_components','Identify the primers within one supplied well aliquot',K.GENERIC,
          ((primer_pair,I.TEMPLATE),),(f,r),changes_molecule=False)
  pol=g.input('q5u','Q5U source input-dependent4–14cycles §1.9',M.CATALYST)
- amp=pcr(g,'pcr',converted,example_index_windows(),
-         'Q5U copying and index incorporation §1.9 (E3390 A1 example index windows)',f,r,pol)
+ original = converted.state.strands[NAMES[0] + ' top'].segs[1]
+ copied_insert = Segment('converted sample insert', original.top, placeholder=True,
+                         note='Symbolic sample span after PCR. Protected sites report C and converted sites report T.')
+ library = endpoint('Native EM-seq sample PCR copy', (copied_insert,), LEFT, RIGHT)
+ amp=pcr(g,'pcr',converted,library,
+         'PCR copies the converted strands and incorporates sample indexes',f,r,pol)
+ g.annotate(DetailView('pcr', 'Two local index windows from E3390 well A1',
+                       'LV UDI Table 3.1 supplies the expected 8-base index sequences. '
+                       'This example leaves their positions in the native library and the '
+                       'selected experiment well unassigned.', state=example_index_windows()))
  conversion_view=Scene()
  uracil=Segment('deaminated original dU','U')
  adenine=Segment('first daughter dA','A')
@@ -258,7 +271,7 @@ def protocol_graph():
  qc_sample = g.product('library_qc_sample', 'Aliquot for library sizing and concentration measurement',
                        M.QC)
  retained = g.product('library_after_qc', 'Recovered library stock retained for sequencing',
-                      M.MOLECULAR, state=clean.state)
+                      M.MOLECULAR, state=clean.state, chemical_state=clean.chemical_state)
  g.react('library_qc_allocate', 'Allocate a separate library aliquot for TapeStation or Bioanalyzer',
          K.SPLIT, ((clean, I.TEMPLATE),), (qc_sample, retained),
          source='NEBNext E8015 manual v2.0_7/26, §1.11.1.')
@@ -270,7 +283,7 @@ def protocol_graph():
          changes_molecule=False, source=qc_source)
  g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
  g.declare_reviewed_scope((analyzer.id, 'measure_library_qc'), qc_source)
- sequence(g,retained,FINAL_LIBRARY)
+ sequence(g,retained)
  g.annotate(SourceDiscrepancy('pcr','LV index kit identifiers in E8015',(
  SourceClaim('E8015v2.0_7/26 required materials/overview','E3390 and E3392'),SourceClaim('same manual Fig1caption','E3900 and E3902'),SourceClaim('LVUDI manualv2.0_6/26 title/indexsets','E3390 and E3392')),'Use the identified E3390/E3392 kits; selected well remains unassigned.','Required-materials list agrees with dedicated LVUDI original.','No vendor correction confirmed; older revisions not compared.',slot=AnnotationSlot.INTRO))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
