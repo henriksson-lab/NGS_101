@@ -19,6 +19,9 @@ from protocol_model import molecule, role
 TITLE="CITE-seq"
 NOTES="01_cite-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nmeth.4380">Stoeckius et al., <i>Nature Methods</i> (2017)</a>.'
+ADT_GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2695379"
+RNA_GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2695380"
+AUTHOR_SCHEME = "https://citeseq.wordpress.com/wp-content/uploads/2018/02/cite-seq-assay-scheme.pdf"
 SUMMARY="Antibodies carry poly(A)-tailed DNA tags containing an antibody identity and an amplification handle. The same oligo-dT bead primer that captures mRNA also copies these antibody-derived tags, transferring the droplet cell barcode and UMI before ADT and transcript libraries are separated by size."
 CAVEAT=(
     "The original paper demonstrates both Drop-seq and 10x implementations. This page follows its 10x 3′ v2 CBMC implementation. "
@@ -30,7 +33,7 @@ CAVEAT=(
     "CD8a FACS comparison aliquots are a separate version/assay scope. "
     "INFERRED — the ADT library is assembled from the printed v2_BC oligo, PE 1.0 P5 and RPI1 primers. The historical 10x v2 technical note prints the bead’s 22-base Read 1 handle and T30VN anchor. The ADT precursor panel keeps the native anchor register and template-switch outcome open. "
     "The transcript library uses the adapter and primer architecture from the delegated 10x v2 assay scheme. Its insert and sample-index well are unassigned. "
-    "This bounded model has not assigned acquired read cycles (HiSeq 2500 Rapid Run v2; ADT 10% and cDNA 90% of a lane) or the sequencing primers for the small-RNA arm. The ADT diagram shows a compatible TruSeq Read 1 primer."
+    "The matched CBMC deposits name the two read files for both libraries. Instrument cycle counts and separate index acquisition remain open. The ADT diagram shows a compatible TruSeq Read 1 primer."
 )
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-3prime")
 UMI=feature("umi","umi","random")
@@ -140,7 +143,7 @@ if _problems:
     raise ValueError("; ".join(_problems))
 FINAL_LIBRARIES=(
     ("Final transcript library",GEX,GEX_P,"The 10x cell barcode and UMI identify each transcript molecule.","The transcript library follows the delegated 10x v2 workflow. The sample-index identity and study acquisition remain open."),
-    ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","The compatible TruSeq Read 1 footprint is a reference. The study-specific acquired roles and cycle counts remain open."),)
+    ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","The compatible TruSeq Read 1 footprint is a reference. The native Read 2 primer and original cycle counts remain open."),)
 READ_LENGTHS={
     "Final transcript library":{},
     "Final antibody-derived-tag library":{},
@@ -149,9 +152,16 @@ READ_USES={
     "Final antibody-derived-tag library":{},
 }
 SHOW_READ_CONTENT=True
-READ_SPECS={"Final transcript library":(
-    sp.read_spec("Read 1", None, "Identifier read in the 10x v2 reference", "undetermined"),
-    sp.read_spec("Read 2", None, "Transcript sequence in the 10x v2 reference", "include"),)}
+IDENTIFIER_READ = sp.read_spec("Read 1", "unassigned", "Cell barcode and UMI", "extract")
+TAG_READ = sp.read_spec("Read 2", "unassigned", "Antibody-derived tag", "extract")
+READ_SPECS = {
+    "Final transcript library": (
+        IDENTIFIER_READ, sp.read_spec("Read 2", "unassigned", "Transcript sequence", "include"),
+    ),
+    "Final antibody-derived-tag library": (IDENTIFIER_READ, TAG_READ),
+}
+DATA_READ_ROLES = ("Read 1", "Read 2")
+UNKNOWN_INDEX_ROLES = ("Index 1 (i7)", "Index 2 (i5)")
 SEQUENCING_UNAVAILABLE = {"Final transcript library": "The study's transcript-library read cycles and acquired index roles remain unassigned."}
 
 def protocol_graph():
@@ -184,7 +194,7 @@ def protocol_graph():
     cdna=g.product("cdna","Cell-barcoded transcript cDNA, represented switched class",
                    MaterialKind.MOLECULAR,state=cdna_view,inferred=True)
     copied=g.product("copied_adt","cell-barcoded, UMI-tagged antibody-tag copies",MaterialKind.MOLECULAR,state=molecule("single-stranded CITE-seq ADT copy",tuple(adt_copy_parts())))
-    g.react("reverse_transcribe","Extend the bead primer on mRNA and on the DNA antibody tags in each GEM",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,copied),source=cdna_primer_source)
+    g.react("reverse_transcribe","The bead primer gives mRNA and antibody-tag copies the same cell barcode",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,copied),source=cdna_primer_source)
     g.declare_reviewed_scope((tso.id,), cdna_primer_source)
     cdna_mix = g.input("cdna_primer_mix", "10x v2 cDNA Primer Mix", MaterialKind.MOLECULAR,
                        source=cdna_primer_source)
@@ -211,7 +221,7 @@ def protocol_graph():
         "site and occupancy remain unassigned.",
         template_id=cdna.id,
     )
-    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,
+    g.react("amplify_cdna","Shared PCR amplifies cDNA before the library split",StepKind.PCR,
             ((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),
              (pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),
             geometry=preamp_geometry,source=cdna_primer_source)
@@ -220,7 +230,7 @@ def protocol_graph():
     rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction", amplified.state.strands["population 1"].segs))
     adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=population("short ADT fraction", amplified.state.strands["population 2"].segs,
                                                    (role("potential partner strands and carryover species"),)))
-    g.react("split","Retain cDNA on beads and collect ADTs in the supernatant",StepKind.SELECTION,
+    g.react("split","Long cDNA stays on beads while ADTs remain in the supernatant",StepKind.SELECTION,
             ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(rna,adt),
             changes_molecule=False,source=fractionation_source)
     cdna_recovery_source = "Published CITE-seq protocol p. 4; 10x CG00052 Rev D §2.3, steps e–m"
@@ -322,8 +332,11 @@ def protocol_graph():
                               "gex_fragment_selection", "gex_adapter", "gex_ligase", "gex_ligate",
                               "gex_ligation_cleanup", "gex_si_pcr_primer", "gex_index_primer", "gex_index_mix",
                               "gex_index_pcr", "gex_index_cleanup", "gex_library"), v2_source)
-    g.sequence(gex_final, SequencingPlan(library=GEX, primers=GEX_P, acquisition="unspecified",
-               limitation="Primers are the 10x v2 reference. The study-specific index well and acquired cycles remain open."))
+    g.sequence(gex_final, SequencingPlan(library=GEX, primers=GEX_P,
+               acquired_roles=DATA_READ_ROLES, unassigned_roles=UNKNOWN_INDEX_ROLES,
+               read_uses={"Read 1": "extract", "Read 2": "include"},
+               limitation="GEO GSM2695380 assigns the two transcript read files. Primers follow the "
+                          "10x v2 reference. The study's index well and instrument cycles remain open."))
     primer_source = "Published author protocol MOESM3 version2017-07-11 pp5/8"
     p5=g.input("adt_forward","Illumina PE1.0 P5 (two 3′ phosphorothioates)",
                 MaterialKind.OLIGO,state=P5_PRIMER,source=primer_source)
@@ -389,9 +402,12 @@ def protocol_graph():
         g.mark_terminal(Terminal(result.id,Disposition.QC,"Independent analytical result."))
         g.declare_reviewed_scope((analytical.id,"measure_adt_" + name),adt_qc_source)
     g.declare_reviewed_scope(("allocate_adt_qc",retained_adt.id),adt_qc_source)
-    g.sequence(retained_adt, SequencingPlan(library=ADT, primers=ADT_P, acquisition="unspecified",
-               limitation="Compatible TruSeq Read 1 geometry. The source assigns ADT and cDNA lane proportions. "
-                          "Selected small-RNA primers and acquisition roles remain open."))
+    g.sequence(retained_adt, SequencingPlan(library=ADT, primers=ADT_P,
+               acquired_roles=DATA_READ_ROLES, unplaced_reads=(TAG_READ,),
+               unassigned_roles=UNKNOWN_INDEX_ROLES, read_uses={"Read 1": "extract"},
+               limitation="GEO GSM2695379 assigns the two ADT read files. The shown Read 1 site is "
+                          "compatible with the inferred library. The native Read 2 primer and "
+                          "instrument cycles remain open."))
     reviewed.extend(("adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_pcr_product","adt_final_beads","adt_final_cleanup","adt_library","adt_final_waste"))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

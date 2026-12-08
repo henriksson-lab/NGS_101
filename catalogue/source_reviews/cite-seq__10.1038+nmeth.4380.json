@@ -259,6 +259,22 @@
           "finding": "Independent check: the guide explicitly gives R1 + 16-nt 10x barcode + 10-nt UMI + poly(dT) on the gel bead and final P5/P7, R1 barcode/UMI, R2 cDNA, i7 sample index geometry. It supplies the commercial capture branch cited by CITE Methods line 144, but does not assign CITE-seq ADT antibody variants or establish the four FACS aliquots. Upstream schematic hits from the partial bundle scan were not used as evidence."
         }
       ]
+    },
+    {
+      "id": "cbmc_geo_mates",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE100nnn/GSE100866/soft/GSE100866_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original GEO GSE100866 SOFT family metadata, GSM2695379 and GSM2695380 accession, title, source, description, platform and SRA relations. Both cord-blood records report Read 1 identifiers, and Read 2 carries ADT or transcript sequence as appropriate."
+    },
+    {
+      "id": "later_author_assay_scheme",
+      "role": "other",
+      "locator": "https://citeseq.wordpress.com/wp-content/uploads/2018/02/cite-seq-assay-scheme.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Stoeckius and Smibert, one-page 10x 3′ v2 CITE-seq assay scheme, graphically inspected. The ADT final diagram shows opposing mate directions with Read 2 entering from the small-RNA handle. Its additive primer and example 12-base tag are outside the original six-base CBMC example."
     }
   ],
   "linked_information": {
@@ -424,6 +440,21 @@
       ],
       "scope": "Bounded native analytical route and recovered-stock review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "checkpoint-13860",
+      "reviewer": "checkpoint-13860-root",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Matched native cord-blood sequencing files and later author diagram; used reviewed 2017 library construction and v2 evidence.",
+      "locations": "GSE100866 family SOFT, sample blocks GSM2695379 and GSM2695380 and title comparison with GSM2695381. Authors’ one-page assay scheme, first and last diagrams and additive-primer section.",
+      "findings": "The matched ADT and RNA files have the same Read 1 identifier role and distinct Read 2 payloads. The validation PBMC ADT record is excluded from that match. The later scheme supports a Read 2 direction from the tag side. Its example tag length and additive do not establish original CBMC chemistry. Lead with both readouts and show copy, fractionation, and selected ADT PCR in the shared graph.",
+      "deferred": [
+        "Native ADT Read 2 primer and binding footprint, original instrument cycles and separately acquired index reads.",
+        "Native anchor assignment and the exact validation-aliquot library remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Re-ran bundle scraper after adding both originals; verified assay-scheme roles in the rendered diagram and preserved the original panel oligo transcriptions.",
+      "verification": "Native wrapper suite including source sample checks, build, both plan validations, read table identity, visible sequence and pairing passed."
     }
   ]
 }

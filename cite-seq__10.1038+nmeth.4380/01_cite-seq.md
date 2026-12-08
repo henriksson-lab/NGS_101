@@ -39,7 +39,27 @@ CITE-seq converts surface-protein abundance into sequenceable antibody-derived t
 
 ## 5. Evidence boundary
 
-🟢 The defining paper and author protocol print the antibody oligos and ADT PCR primers. 🟡 This model has not assigned acquired read cycles (only “HiSeq 2500 Rapid Run with v2 chemistry”, ADT 10% / cDNA 90% of a lane, Methods line 140; protocol lines 330–335) or selected Index 1 / Read 2 sequencing primers for the small-RNA arm; the model therefore assigns no cycle counts and declares only TruSeq Read 1 on the ADT library. The precise antibody-barcode extraction/read-primer mapping remains an open model target. The complete 10x bead oligo and the cDNA amplification primers are separate vendor dependencies (CG00052 not re-read in this pass).
+🟢 The defining paper and author protocol print the antibody oligos
+and ADT PCR primers. Their HiSeq 2500 Rapid Run v2 description leaves
+the cycle counts and occupied small-RNA sequencing primers open. The
+model shows a compatible TruSeq Read 1 footprint on the RPI1 example.
+
+### Matched cord-blood read files
+
+🟢 GEO records GSM2695379 (ADT) and GSM2695380 (RNA) are the two
+13-antibody CBMC libraries. Both describe the first read file as the cell
+barcode and UMI. The second file reports antibody tags for the ADT library
+and transcript sequence for the RNA library. These file assignments do
+not specify instrument cycle counts or separate index acquisition.
+[GEO family metadata](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE100nnn/GSE100866/soft/GSE100866_family.soft.gz)
+
+🟡 The later 10x v2 assay sheet by Stoeckius and Smibert shows Read 2
+entering from the small-RNA handle side of the tag library, opposite
+Read 1. It illustrates an additive primer and a 12-base antibody
+barcode. The selected 2017 panel uses six-base identifiers. The
+diagram supports the read direction, and the original native ADT Read
+2 primer and occupied anchor remain open.
+[Authors’ 10x v2 assay scheme](https://citeseq.wordpress.com/wp-content/uploads/2018/02/cite-seq-assay-scheme.pdf)
 
 ## Native graph migration, 2026-10-18
 

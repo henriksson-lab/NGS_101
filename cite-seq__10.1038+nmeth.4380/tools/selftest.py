@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import gzip
 from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
@@ -6,8 +7,8 @@ import cite_seq as P
 from checks import Check,Source,have
 from chemistry_validation import Status,check_graph
 from storage import sources_root
-from multimodal_page import render
-c=Check();render(P)
+from build_page import render
+c=Check();render()
 source=Source(sources_root()/H.parent.name/"nmeth.4380_41592_2017_BFnmeth4380_MOESM3_ESM.pdf.txt","published author protocol version2017-07-11")
 if have(c,source,label="author protocol modified oligos"):
  text="".join(source.path.read_text().split())
@@ -31,4 +32,22 @@ c("the RPI1 example preserves all four identifier annotations through ADT PCR",
   [claim.status for claim in check_graph(P.protocol_graph())
    if claim.target == "adt_pcr" and claim.question == P.MolecularRelation.PCR_PRODUCT.value],
   [Status.CONDITIONAL])
+metadata = Source(sources_root() / H.parent.name / "GSE100866_family.soft.gz",
+                  "GEO GSE100866 SOFT family metadata")
+if have(c, metadata, label="matched cord-blood library metadata"):
+    with gzip.open(metadata.path, "rt") as handle:
+        samples = {
+            entry.splitlines()[0]: entry for entry in handle.read().split("^SAMPLE = ")[1:]
+        }
+    for accession, library, title, payload in (
+        ("GSM2695379", "adt_sequencing_stock", "ADT", "Antibody Derived Tag reads"),
+        ("GSM2695380", "gex_library", "RNA", "transcript"),
+    ):
+        entry = samples[accession]
+        plan = P.protocol_graph().sequencing[library]
+        c(f"{accession} archive mate assignments and graph roles",
+          (f"!Sample_title = {title}: CBMC_8K_13AB_10x" in entry,
+           "read1 file: ~ cell barcode and UMI" in entry,
+           f"read2 file: ~ {payload}" in entry, plan.acquired_roles),
+          (True, True, True, ("Read 1", "Read 2")))
 c.report()

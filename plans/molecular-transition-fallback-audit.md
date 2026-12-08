@@ -7768,3 +7768,21 @@ pass before attempting read analysis.
 
 The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13840.tsv)
 records the ten inspected pages and their remaining source limits.
+
+### Checkpoint 13860 match both libraries to the same published sample
+
+Use the reported read file contents where instrument cycle counts and
+loaded primers remain open. For paired modalities, verify the sample,
+panel, material and read roles independently for each library. The
+CITE-seq GEO family file identifies two 13-antibody CBMC records and
+a separate PBMC validation experiment. The authors' later diagram
+corroborates the ADT read direction with a different tag width and an
+additive primer. Keep the 2017 panel orders and local scope in the
+production graph.
+
+Continue ranking public readouts that follow long workflows. Keep
+source disagreement next to the read it affects. Open the graph's
+shared preparation through molecular separation and show the retained
+branches with a meaningful endpoint. Fold the bench procedure and QC.
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13860.tsv)
+records the ten pages and their remaining limits.
