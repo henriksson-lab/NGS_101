@@ -8175,3 +8175,19 @@ panel, so its native-endogenous source screening does not count as a
 first-reading review. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14340.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14360 check the final primer against the unindexed precursor
+
+The M3-seq page shows the original read allocations and the two cell
+barcode positions first. Derive the adjacent bead and cDNA contacts
+from the printed splint. The final index-PCR contact uses the inferred
+full-length single strand before the indexed primer contributes
+the sample index. Keep the unassigned occupied primer sites and
+individual barcode members visible in the relevant scope.
+
+For the recovered STRT-C1 source, use the author-lab copy of the
+published Online Methods to tie the direct single-strand preparation
+to its readout. Preserve distinctions between direct, amplified and
+reference endpoints in other pages. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14360.tsv)
+records sources, limits and verification for the ten reviewed pages.

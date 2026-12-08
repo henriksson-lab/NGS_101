@@ -57,11 +57,26 @@ The authors' demultiplexing scripts further identify the 13-base BC1, 8-base UMI
 Rev G, shows the 16-base barcode between the P5 and Read 1N arms (guide pp. 63–64,
 Appendix A). 🔴 Which candidate a particular M3-seq cell received is determined from
 that experiment's reads; the paper's oligo table does not assign a fixed BC2 to a cell.
-The page therefore shows BC2 as a variable role token while retaining the source-known
+The page therefore shows BC2 as a fixed-width placeholder while retaining the source-known
 adapter arms and bridge geometry. The author repository lists a
 `metadata/737K-cratac-v1.reverse_complement.csv` file; it is now fetched
 (`gh_737K-cratac-v1.reverse_complement.csv`) but was not inspected in the 2026-10-17 pass, so
 its members and orientation remain unchecked.
+
+## Readout and retained library views
+
+The representative diagram follows endogenous transcripts from laboratory
+*E. coli* MG1655. The reported NovaSeq run places the plate barcode and UMI
+in Read 1, the droplet barcode in Index 2, the sample index in Index 1 and
+the transcript insert in Read 2. Individual experiment barcode members
+and occupied instrument primer sites remain open.
+
+The local nick view checks both arms of oDS025 against the printed 5′ end
+of the RT oligo and the bead's s5 arm. After ligation the same strands form
+one contiguous DNA product in the drawing. The final library PCR contact
+is computed on an inferred full-length, single-stranded cDNA precursor
+before the P7 and index addition. The reverse primer contacts the retained
+s7 site. The forward primer uses a subsequent complementary copy.
 
 ## Bounded pass 2026-10-17 (round breadth-first-12)
 

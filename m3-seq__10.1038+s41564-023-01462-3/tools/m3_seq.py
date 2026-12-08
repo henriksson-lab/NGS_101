@@ -7,8 +7,8 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct,MolecularState,Row,Scene,Segment,Workflow,feature,revcomp
-from pcr import PCRGeometry,PCRPrimer
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 
@@ -48,43 +48,48 @@ def rt_primer():
          seg("random hexamer","N"*6,placeholder=True)]
 
 def bead_oligo():
- return [seg("P5",il.P5,"p5"),seg("BC2","C"*16,"cbc",placeholder=True,inferred=True),
+ return [seg("P5",il.P5,"p5"),seg("BC2","B"*16,"cbc",placeholder=True,inferred=True),
          seg("s5",nx.S5,"s5")]
 
 def bridge_oligo():
  return [seg("RT-primer bridge",BRIDGE[:21]),seg("bead bridge",BRIDGE[21:])]
 
 def rt_scene():
- sc=Scene();sc.strand("RNA",[seg("bacterial RNA","X"*34,placeholder=True)],label="fixed bacterial RNA")
- sc.anneal("RT primer",rt_primer(),to="RNA",pair=("random hexamer","bacterial RNA"),
-           label="published Barcode 1 example",mod5="p",
-           unpaired=("TruSeq Read 1","UMI","BC1","random hexamer"))
- sc.arrow("RT primer","in-situ reverse transcription");sc.labels("RT primer")
+ sc=Scene()
+ sc.strand("RT product", [*rt_primer(),seg("cDNA","X"*32,placeholder=True)],
+           label="First strand with the Table S3 Barcode 1 example",mod5="p")
+ sc.anneal("template RNA",
+           [seg("copied RNA interval","X"*32,placeholder=True),
+            seg("RNA opposite hexamer","N"*6,placeholder=True)],
+           to="RT product",pair=("copied RNA interval","cDNA"),label="RNA template")
  return sc
 
-def ligated_first_strand(insert_nt=32):
- return Construct([*bead_oligo(),*rt_primer(),seg("cDNA","X"*insert_nt,placeholder=True)],
-                  "M3-seq dual-barcoded first strand")
-
-def ligation_ready_scene():
- sc=Scene();sc.strand("bead oligo",bead_oligo(),label="10x scATAC gel-bead oligo")
- sc.strand("RT product",[*rt_primer(),seg("cDNA","X"*24,placeholder=True)],
-           label="phosphorylated round-one RT product",mod5="p")
- sc.strand("bridge",bridge_oligo(),label="oDS025 bridge",mod3="ddC")
+def ligation_ready_scene(rt_product):
+ sc=Scene()
+ sc.strand("bead oligo",bead_oligo(),label="10x scATAC gel-bead oligo")
+ sc.anneal("bridge",bridge_oligo(),to="bead oligo",pair=("bead bridge","s5"),
+           label="oDS025 DNA bridge",mod3="ddC")
+ rt_segments=rt_product.strands["RT product"].segs
+ checked_read1=seg("Read 1 splint contact",il.TRUSEQ_READ1[:21],"r1")
+ rest_read1=seg("Remaining Read 1 handle",il.TRUSEQ_READ1[21:],"r1")
+ sc.anneal("RT product",[checked_read1,rest_read1,*rt_segments[1:]],to="bridge",
+           pair=(checked_read1.name,"RT-primer bridge"),
+           label="Round-one cDNA at the nick",mod5="p",above=True)
+ if sc.strands["bead oligo"].end()!=sc.strands["RT product"].col:
+  raise ValueError("the M3-seq bridge must place both termini at the nick")
  sc.ligation_end("bead oligo","s5",kind="splinted",polarity="3-prime",owner="adapter",
                  text="bead s5 3′-OH at the nick")
- sc.ligation_end("RT product","TruSeq Read 1",kind="splinted",polarity="5-prime",owner="substrate",
+ sc.ligation_end("RT product",checked_read1.name,kind="splinted",polarity="5-prime",owner="substrate",
                  text="RT-primer 5′ phosphate at the nick")
+ sc.note("RT product","Local contact view. The RNA template lies outside the ligation drawing.")
  return sc
 
-def ligation_scene():
- joined=[*bead_oligo(),*rt_primer(),seg("cDNA","X"*24,placeholder=True)]
+def ligation_scene(ready):
+ joined=[*ready.strands["bead oligo"].segs,*ready.strands["RT product"].segs]
  sc=Scene();sc.strand("product",joined,label="BC2–BC1 ligation product")
- sc.anneal("bridge",bridge_oligo(),to="product",pair=("RT-primer bridge","TruSeq Read 1"),
-           label="oDS025; 3′-ddC",above=True)
- if revcomp(BRIDGE)!=nx.S5+il.TRUSEQ_READ1[:21]:
-  raise ValueError("oDS025 no longer bridges s5 directly to the RT-primer handle")
- sc.junction("product","s5","TruSeq Read 1")
+ sc.anneal("bridge",ready.strands["bridge"].segs,to="product",pair=("bead bridge","s5"),
+           label="oDS025 DNA bridge",mod3="ddC")
+ sc.junction("product","s5","Read 1 splint contact")
  return sc
 
 def amplified_cdna(insert_nt=32):
@@ -136,18 +141,6 @@ def oligos():
   f"oBW176 representative indexed P7–s7 primer — 5′-{il.P7}{I7_PRIMER_INDEX}{nx.S7}-3′",
  )
 
-def sections():
- wf=Workflow(MolecularState("Fixed bacteria",(Row(chunks=[("fixed bacterial RNA",None,False)]),)))
- wf.react("Index fixed bacteria by random-primed in-situ RT",rt_scene().rows(),note="The published 5′-phosphorylated RT primer carries an 8-base UMI, a 13-base BC1 and a 3′ random hexamer.")
- wf.ligate_adapter("Ligate the second index in 10x ATAC droplets",AdapterLigationGeometry.known("splinted",ligation_ready_scene(),ligation_scene(),statement="Published oDS025 bridges the 10x s5 arm to the phosphorylated TruSeq Read-1 end of the RT product."),ligation_scene().rows(),note="BC2 is ligated to cell-associated cDNA; BC1+BC2 defines a cell.")
- wf.react("Lyse cells, strip RNA and synthesize the second cDNA strand",[Row(chunks=[("cDNA:RNA hybrid → RNase H → single-stranded cDNA → Klenow exo− + oBW140 dsDNA",None,False)])],note="Silane cleanup, RNase H and 1.8× SPRI precede bulk second-strand synthesis.")
- wf.react("Amplify the full-length GEX library",[Row(chunks=[("dsDNA → Q5 PCR with oBW170 + oDS028, 14 cycles",None,False)])],note="Two 1.2× SPRI cleanups remove primer dimers.")
- wf.react("Tagment, PCR-add a T7 promoter and transcribe",[Row(chunks=[("dsDNA → Tn5 fragment → T7-promoter PCR → amplified RNA","me",False)])],note="T7 transcription linearly amplifies indexed library molecules.")
- wf.react("Deplete rRNA library molecules",[Row(chunks=[("RNA library + rRNA DNA probes → RNase H cleavage",None,False)])],note="Post hoc depletion acts on amplified RNA rather than intact cells.")
- wf.react("Reverse-transcribe depleted RNA and add sequencing adapters",[Row(chunks=[("depleted RNA → cDNA → final adapter PCR",None,False)])],note="The final RT is primed from the P5 end (oBW170 + oBW171), so only full-length constructs are copied; a 9-cycle oBW170 + P7-index PCR follows.")
- return [(r.action,r.after.rows,r.note) for r in wf.reactions]
-
-
 def _spri(g,ident,template,ratio,label,state=None,kind=MaterialKind.MOLECULAR):
  beads=g.input(ident+"_beads",ratio+" SPRI",MaterialKind.SELECTION)
  kept=g.product(ident+"_kept",label,kind,state=state)
@@ -160,21 +153,21 @@ def _spri(g,ident,template,ratio,label,state=None,kind=MaterialKind.MOLECULAR):
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- cells=g.input("fixed_cells","fixed, ethanol- and lysozyme-permeabilized bacterial cells",MaterialKind.BIOLOGICAL,
+ cells=g.input("fixed_cells","fixed laboratory E. coli MG1655 cells",MaterialKind.BIOLOGICAL,
                state=INITIAL_ROWS,primary=True)
  rt_oligo=g.input("indexed_rt_primer","/5Phos/ BC1/UMI random RT primer (Barcode 1 shown, Table S3-RT oligos)",MaterialKind.OLIGO,
                    state="".join(x.top for x in rt_primer()))
  rt=g.input("reverse_transcriptase","Maxima H Minus reverse transcriptase (7.5% PEG 8000)",MaterialKind.CATALYST)
  cdna=g.product("bc1_cdna","BC1- and UMI-tagged bacterial cDNA:RNA hybrids in cells",MaterialKind.MOLECULAR,
-                state=tuple(rt_scene().rows()))
- g.react("in_situ_rt","Index fixed bacteria by random-primed in-situ RT (stepped 8–50 °C)",
+                state=rt_scene())
+ g.react("in_situ_rt","First-strand cDNA gains the plate barcode and UMI",
          StepKind.REVERSE_TRANSCRIPTION,
          ((cells,InputRole.TEMPLATE),(rt_oligo,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
          (cdna,))
  droplet=g.input("droplet_condition","Chromium scATAC v1.1 Chip H with Ampligase buffer, reducing agent B and oDS025",
                  MaterialKind.CONDITION)
  occupied=g.product("occupied_droplets","droplets containing BC1-tagged cells and beads",
-                    MaterialKind.MOLECULAR)
+                    MaterialKind.MOLECULAR,state=cdna.state)
  empty=g.product("excluded_droplets","empty or unusable droplets",MaterialKind.WASTE)
  g.react("partition","Pool, then partition indexed cells into 10x ATAC droplets",StepKind.PARTITION,
          ((cdna,InputRole.TEMPLATE),(droplet,InputRole.CONDITION)),(occupied,empty),
@@ -184,13 +177,14 @@ def protocol_graph():
              inferred=True,source="10x CG000209 v1.1 guide and Cell Ranger ATAC barcode whitelist; experiment-specific barcode assignment")
  bridge=g.input("bridge_oligo","oDS025 bridge (3′-ddC)",MaterialKind.OLIGO,state=BRIDGE)
  ligase=g.input("dna_ligase","Ampligase thermostable DNA ligase (2.3 U/µl)",MaterialKind.CATALYST)
+ ready=ligation_ready_scene(occupied.state)
  dual=g.product("dual_barcoded_cdna","BC1/BC2-tagged bacterial cDNA",MaterialKind.MOLECULAR,
-                state=ligated_first_strand())
- g.react("ligate_bc2","Ligate the second cell index in droplets: 12 × (98 °C 30 s, 59 °C 2 min)",StepKind.LIGATION,
+                state=ligation_scene(ready))
+ g.react("ligate_bc2","The droplet barcode joins the first strand",StepKind.LIGATION,
          ((occupied,InputRole.TEMPLATE),(bc2,InputRole.STRUCTURAL),(bridge,InputRole.STRUCTURAL),
           (ligase,InputRole.CATALYST)),(dual,),
          geometry=AdapterLigationGeometry.known(
-             "splinted",ligation_ready_scene(),ligation_scene(),
+             "splinted",ready,
              statement="Supplementary Table 3 prints oDS025; its two arms are the reverse complement of s5 plus the first 21 bases of the phosphorylated RT primer."))
  lysis=g.input("lysis","recovery agent; Lysis-T + proteinase K, 55 °C 1 h",MaterialKind.CONDITION)
  lysed=g.product("lysed_hybrids","released DNA:RNA hybrid library",MaterialKind.MOLECULAR,state=dual.state)
@@ -203,12 +197,16 @@ def protocol_graph():
          ((lysed,InputRole.TEMPLATE),(silane,InputRole.SELECTION)),(hybrids,silane_waste))
  g.discard(silane_waste,"unbound material removed by the silane cleanup")
  rnaseh_strip=g.input("rnase_h_strip","RNase H (NEB M0297), 37 °C 30 min",MaterialKind.CATALYST)
- single=g.product("single_stranded_cdna","single-stranded dual-barcoded cDNA",MaterialKind.MOLECULAR,state=dual.state)
+ single_view=Scene()
+ single_view.strand("dual-barcoded cDNA",dual.state.strands["product"].segs)
+ single_view.note("dual-barcoded cDNA",
+                  "Retained cDNA is shown. Recovery of the DNA bridge remains unassigned.")
+ single=g.product("single_stranded_cdna","single-stranded dual-barcoded cDNA",MaterialKind.MOLECULAR,state=single_view)
  rna_frag=g.product("hybrid_rna_fragments","RNase-H-degraded template RNA",MaterialKind.WASTE)
  g.react("strip_rna","Strip template RNA with RNase H",StepKind.DIGESTION,
          ((hybrids,InputRole.TEMPLATE),(rnaseh_strip,InputRole.CATALYST)),(single,rna_frag))
  g.discard(rna_frag,"degraded RNA is removed by the following 1.8× SPRI")
- single=_spri(g,"spri_after_rnaseh",single,"1.8×","purified single-stranded cDNA",dual.state)
+ single=_spri(g,"spri_after_rnaseh",single,"1.8×","purified single-stranded cDNA",single_view)
  random_primer=g.input("random_second_strand_primer","S³ randomer oBW140",MaterialKind.OLIGO,state=S3_RANDOMER)
  klenow=g.input("klenow","Klenow fragment (3′→5′ exo−), PEG 8000",MaterialKind.CATALYST)
  ds=g.product("double_stranded_cdna","double-stranded dual-indexed cDNA",MaterialKind.MOLECULAR,
@@ -286,24 +284,29 @@ def protocol_graph():
  clean_rna=_spri(g,"spri_after_depletion",clean_rna,"2×","purified rRNA-depleted RNA library")
  final_rt_primer=g.input("final_rt_primer","oBW170 P5 primer (end-specific RT primer)",MaterialKind.OLIGO,state=P5_PRIMER)
  final_rt_short=g.input("final_rt_short_primer","oBW171 short P5 primer",MaterialKind.OLIGO,state=SHORT_P5)
- final_cdna=g.product("final_cdna","depleted second-generation cDNA",MaterialKind.MOLECULAR)
+ final_single=Scene()
+ final_single.strand("retained cDNA",selected.segments,
+                     label="INFERRED — full-length cDNA class before indexing")
+ final_cdna=g.product("final_cdna","depleted second-generation cDNA",MaterialKind.MOLECULAR,
+                      state=final_single,inferred=True)
  g.react("final_rt","Reverse-transcribe full-length depleted RNA from its P5 end",
          StepKind.REVERSE_TRANSCRIPTION,
          ((clean_rna,InputRole.TEMPLATE),(final_rt_primer,InputRole.STRUCTURAL),
           (final_rt_short,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(final_cdna,))
- final_cdna=_spri(g,"spri_after_final_rt",final_cdna,"1.2×","purified final cDNA")
+ final_cdna=_spri(g,"spri_after_final_rt",final_cdna,"1.2×","purified final cDNA",final_single)
  fwd=g.input("library_forward","oBW170 P5 primer",MaterialKind.OLIGO,state=P5_PRIMER)
+ indexed_primer=Construct([seg("indexed P7–s7 primer",il.P7+I7_PRIMER_INDEX+nx.S7)],
+                          name="oBW176 indexed P7")
  rev=g.input("library_reverse","unique P7 index primer (oBW176 shown)",MaterialKind.OLIGO,
-             state=il.P7+I7_PRIMER_INDEX+nx.S7)
+             state=indexed_primer)
  library=g.product("library_pcr_product",FINAL_LIBRARY.name+" (PCR product)",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- g.react("library_pcr","Index the depleted cDNA by PCR (9 cycles)",StepKind.PCR,
+ g.react("library_pcr","PCR adds the sample index and P7 arm",StepKind.PCR,
          ((final_cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
           (rev,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(library,),
-         geometry=PCRGeometry.exact(
-             FINAL_LIBRARY,PCRPrimer("oBW170 P5",P5_PRIMER),
-             PCRPrimer("oBW176 indexed P7",il.P7+revcomp(I7_EXAMPLE)+nx.S7,
-                       anneal_nt=len(nx.S7)),
-             statement="The final PCR uses oBW170 and one printed P7-index-s7 primer; oBW176 is shown as the representative index."))
+         geometry=StrandPCRGeometry(
+             final_cdna.state,(PCRStrandContact("retained cDNA",rev.id,indexed_primer,len(nx.S7)),),
+             "The printed oBW176 primer contacts the s7 site on the inferred full-length cDNA class. "
+             "The P5 primer can contact a complementary copy."))
  library=_spri(g,"spri_final_1",library,"0.8×","once-purified final library",FINAL_LIBRARY)
  library=_spri(g,"spri_final_2",library,"0.8×",FINAL_LIBRARY.name,FINAL_LIBRARY,kind=MaterialKind.LIBRARY)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),

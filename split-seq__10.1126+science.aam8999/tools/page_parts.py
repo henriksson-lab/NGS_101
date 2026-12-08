@@ -7,8 +7,8 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import splitseq as S
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, annotation_rows, oligo, panel,
-                      protocol_graph_panels, strand_row)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, annotation_rows,
+                      duplex_rows, oligo, panel, protocol_graph_panels, strand_row, workflow_panel)
 from page import head, info, table
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations
@@ -28,6 +28,37 @@ def _splint_panels(graph):
         parts.append(panel(sealed.rows(),cls="long",
                            caption=f"Round {n}, sealed junction on its linker (computed from Table S12)."))
     return "\n".join(parts)
+
+def native_library_rows(library):
+    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+    return duplex_rows(library, label="library", unpaired=unpaired)
+
+
+def native_retained_route(graph, library_rows):
+    start = graph.materials["round1_cdna"]
+    workflow = Workflow(MolecularState(start.label, (strand_row(start.state),)), track_graph=False)
+    for endpoint, title, note in (
+        ("round2_cdna", "Ligate the round-2 barcode",
+         "The second well barcode joins the retained RT strand."),
+        ("round3_cdna", "Ligate the round-3 barcode",
+         "The third barcode adds a capture handle and completes the three-part cDNA identifier."),
+        ("switched_cdna", "Retain the barcoded cDNA and add the opposite amplification handle",
+         "The distal template-switch contact is inferred from the source orders."),
+        ("amplified_cdna", "Amplify the three-barcode cDNA",
+         "The amplified molecules retain the UMI and all three cell barcodes."),
+        ("tagged_cdna", "Tagment the amplified cDNA",
+         "The selected fragment class retains the UMI and barcode tract."),
+    ):
+        material = graph.materials[endpoint]
+        state = material.state
+        rows = [strand_row(state)] if isinstance(state, Construct) else state.rows()
+        workflow.react(title, rows, name=material.label, note=note)
+    workflow.react("Add the sublibrary barcode by PCR", library_rows,
+                   name=graph.materials["library"].label,
+                   note="The selected TSBC07 sequence is representative. Native occupied "
+                        "primer contacts and index acquisition remain open.")
+    return workflow_panel(workflow, cls="long")
+
 
 def render_page(protocol, *, graph_factory=None):
     doi,author,year=PAPERS[protocol]; micro=protocol=="microSPLiT"
@@ -93,12 +124,13 @@ def render_page(protocol, *, graph_factory=None):
           ("Index","sublibrary barcode (round 4)")]
     graph=graph_factory() if graph_factory else S.graph_for(protocol)
     final = graph.materials["library"].state
+    library_rows = None if micro else native_library_rows(final)
     return "\n".join([head(f"{protocol} library chemistry"),'<div class="wrap" data-protocol-complete="true">',
       f'<h1>{protocol} &mdash; split-pool ligation barcoding in fixed cells</h1>',
       f'<p class="research-notes"><a href="{notes}">Research notes</a></p>',
       info(f'Defining source: <a href="https://doi.org/{doi}">{author}, <i>Science</i> ({year})</a>.'),
-      f'<div class="caveat"><b>Sequence boundary.</b> {caveat}</div>',
-      render_annotations(graph,AnnotationSlot.INTRO),
+      (f'<div class="caveat"><b>Sequence boundary.</b> {caveat}</div>' if micro else ''),
+      (render_annotations(graph, AnnotationSlot.INTRO) if micro else ''),
       (f'<div class="caveat"><b>Source-version difference.</b> The mirrored 2021 '
        f'<i>Science</i> Table S3, General Oligonucleotides row BC_0243, prints '
        f'<code>{html.escape(BC_0243_CORE + "*T")}</code> and labels the asterisk '
@@ -111,7 +143,11 @@ def render_page(protocol, *, graph_factory=None):
       (f'<h2>Key oligos</h2><seq>{"".join(oligos)}</seq>' if micro else ''),
       ('<h2>Reaction workflow</h2>' + protocol_graph_panels(graph,cls="long") if micro else ''),
       (sp.diagram(final,S.MICRO_SEQ_PRIMERS) if micro else ''),
-      '<h2>Read layout</h2>',
+      ('<h2>Read layout</h2>' if micro else
+       '<h2 id="sequencing-readout">Sequencing readout</h2>'
+       '<p>Read 1 covers transcript sequence. Read 2 carries the UMI followed by '
+       'the three cell-barcode rounds. Library PCR also supplies a separate '
+       'sublibrary barcode.</p>'),
       (panel([strand_row(r1,prefix="Read 1  ",suffix=""),
               strand_row(r2,prefix="Read 2  ",suffix="")], cls="small",
              caption="Read lengths (Read 1 74 nt, Read 2 86 nt, index 6 nt) are from the 2019 bioRxiv v2 supplementary methods and the authors' 2024 <i>Nature Protocols</i> procedure (Read 1 74 nt or longer); the 2021 <i>Science</i> supplementary methods were not available.")
@@ -135,14 +171,20 @@ def render_page(protocol, *, graph_factory=None):
       ], ("Read contents and primer landing sites are derived from Supplementary Table S3; "
           "cycle numbers are from the 2019 bioRxiv v2 supplement and 2024 protocol."
           if micro else "Read roles and contents are source-declared; Table S12 prints the PCR oligos, but this model has not reconstructed the exact primer-binding geometry.")),
-      ('' if micro else sp.unavailable_diagram(
-          final, "Native sequencing primer occupancy and the final library ends remain unassigned")),
-      ('' if micro else '<h2>From the barcoded cDNA to the library</h2>'
-       + '<p>Reverse transcription adds barcode 1. Two splinted ligations add barcodes 2 and 3. '
-         'Library PCR supplies the fourth sublibrary barcode.</p>'
-       + protocol_graph_panels(graph, cls="long",
-                               first_view=(("library", "captured_cdna"),))),
+      ('' if micro else panel(library_rows, cls="long",
+                              caption="Representative barcode-bearing cDNA library. "
+                                      "Native contacts and the tagmentation boundary remain open.")),
+      ('' if micro else '<p>The article and the printed oligo table give different scopes '
+       'for the fourth barcode round. This view uses TSBC07 as its representative member.</p>'
+       '<h2>Retained molecular route</h2>'
+       '<p>Reverse transcription adds barcode 1. Two splinted ligations add barcodes 2 and 3. '
+       'Library PCR supplies the fourth sublibrary barcode.</p>'
+       + native_retained_route(graph, library_rows)
+       + '<details><summary>Full split-pool preparation and material outcomes</summary>'
+       + protocol_graph_panels(graph, cls="long", collapse_precursors=True) + '</details>'),
       ('' if micro else '<details><summary>Splinted ligation junctions</summary>'
        + _splint_panels(graph) + '</details>'),
-      ('' if micro else f'<details><summary>Oligo orders</summary><seq>{"".join(oligos)}</seq></details>'),
+      ('' if micro else '<details><summary>Oligo orders and fourth-barcode source limits</summary>'
+       + f'<p>{caveat}</p>' + render_annotations(graph, AnnotationSlot.INTRO)
+       + f'<seq>{"".join(oligos)}</seq></details>'),
       '</div>'])

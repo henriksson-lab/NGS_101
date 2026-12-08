@@ -189,7 +189,7 @@ def protocol_graph():
                         source=PUBLISHED)
  filled=graph.product("gap_filled_fragments","gap-filled first-plate-indexed fragments",
                       MaterialKind.MOLECULAR,state=GAP_FILLED)
- graph.react("gap_fill","Fill the staggered transposase gaps (72 °C, 5 min in the PCR mix)",StepKind.EXTENSION,
+ graph.react("gap_fill","Fill the staggered transposase gaps",StepKind.EXTENSION,
              ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,),source=PUBLISHED)
  i5=graph.input("i5_primer","PCR-well primer, representative i5-N501",MaterialKind.OLIGO,
                 state=Construct(I5_PARTS),source=TABLE_S1+", sheet Nextera_index")
@@ -204,7 +204,7 @@ def protocol_graph():
      amplicon_id="amplified_library")
  amplified=graph.product("amplified_library",FINAL_LIBRARY.name+" (unpurified PCR)",MaterialKind.MOLECULAR,
                          state=FINAL_LIBRARY)
- graph.react("second_well_pcr","Amplify 98 °C 45 s, then 10-18 cycles of 98 °C 15 s / 63 °C 30 s / 72 °C 1 min, final 72 °C 5 min, adding the second-well i5/i7 identities",StepKind.PCR,
+ graph.react("second_well_pcr","Add the second-well i5 and i7 indexes by PCR",StepKind.PCR,
              ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
              geometry=geometry,

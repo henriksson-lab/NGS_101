@@ -246,9 +246,9 @@
       "id": "author_barcode_csv",
       "role": "linked_material",
       "locator": "https://github.com/brwaang55/m3seq_scripts/blob/main/metadata/737K-cratac-v1.reverse_complement.csv",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
-      "reason": "The author repository metadata tree lists this exact CSV, but its body could not be obtained on 2026-10-16: GitHub blob and raw.githubusercontent.com returned web cache misses; GitHub Contents API and jsDelivr were unavailable through the web tool; direct raw/API requests from the sandbox failed DNS resolution. Its candidate BC2 members and orientation remain unchecked. The official 10x whitelist is a separate readable source.",
+      "reason": "The exact raw CSV is registered in the source manifest as gh_737K-cratac-v1.reverse_complement.csv. Its members and correspondence to specific experimental libraries remain unreviewed.",
       "pass_1": {
         "reviewer": "audit_m3_astar",
         "date": "2026-10-16",
@@ -297,7 +297,7 @@
       "evidence": "First source pass only; any unavailable listed originals or linked chemistry documents remain unchecked."
     }
   ],
-  "conclusion": "Published and preprint sources have two checks, and the vendor ATAC barcode whitelist supplies candidate sequences. The author reverse-complemented barcode CSV is identified but inaccessible through attempted original and mirror routes; its body and experiment-specific BC2 assignment remain blocked.",
+  "conclusion": "The published workbook establishes the printed M3-seq oligos. The vendor ATAC whitelist supplies candidate BC2 sequences, and the original author CSV is cached. Its member comparisons, the exact study kit revision and experiment-specific BC2 assignments remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -316,6 +316,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 4 established/0 conditional/28 unresolved/0 contradictory; source guard 13 exact checked (incl. oBW168, oDS025, oDS028, oDS029/oDS030, oBW140, Barcode 1 RT primer, oBW170/171, oBW176), 0 failed, 1 input without exact state (rRNA probe pool); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-08-first-reading-14360",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native endogenous E. coli MG1655 transcript-derived library and readout.",
+      "locations": "Published PMC10522482 Results eBW2 and Methods lines 154–190 (indexing and sequencing); published MOESM5 Supplementary Table 3 Standard oligos and RT Barcode 1; author repository read pipeline inventory and demultiplex_part1.sh (acquisition code context only).",
+      "oligo_scraper": "Reran on defining source bundle before work and verified the source oligo rows. The large author barcode CSV was outside this pass.",
+      "findings": "Shows observed 26/30/8/74 read lengths in their named roles and keeps the model's compatible primer placement conditional. Checks both printed splint contacts and the adjacent nick. Final PCR geometry binds the indexed primer to an unindexed inferred full-length single strand, replacing a mature-library reference in that precursor slot.",
+      "deferred": [
+        "Individual BC2 and sample index memberships, historical vendor revision applicability, actual precursor populations and occupied instrument primer sites. No raw read sampling or non-native application review."
+      ],
+      "verification": "Native build and publication, source oligo guard, visible sequence and closed-view pairing. Readout precedes both retained views."
     }
   ]
 }
