@@ -43,10 +43,17 @@ def ad1_geometry(substrate):
 def ad2():
     s=Scene();s.strand('top',[Segment('ad2_stem',AD2T)],mod5='P',mod3='SpC3')
     s.anneal('bottom',[Segment('ad2_bstem',TRUSEQ_READ1),Segment('ad2_random5','N'*5,placeholder=True)],to='top',pair=('ad2_bstem','ad2_stem'),unpaired=('ad2_random5',),mod3='SpC3');return s
-def ad2_end():
-    s=ad2();s.anneal('substrate',[Segment('extension_body','[extension product]',placeholder=True),Segment('extension_end5','N'*5,placeholder=True,inferred=True,note='Conditional pairing to a complementary member of sourceN5pool; actual target/matched member unassigned')],to='bottom',pair=('extension_end5','ad2_random5'),unpaired=('extension_body',),mod3='OH')
+def ad2_end(substrate):
+    extension = substrate.strands['extension']
+    preceding, terminal = extension.segs[:-1], extension.segs[-1]
+    s = ad2()
+    s.anneal('substrate', extension.segs, to='bottom',
+             pair=(terminal.name, 'ad2_random5'),
+             unpaired=tuple(part.name for part in preceding), mod3=extension.mod3)
     s.ligation_end('top','ad2_stem',kind='splinted',polarity='5-prime',owner='adapter',text='SourceAD2top5P/duplex stem; N5pool splint member unassigned')
-    s.ligation_end('substrate','extension_end5',kind='splinted',polarity='3-prime',owner='substrate',text='Nascent extension3OH; selected matched terminal bases conditional, whole product unassembled');return s
+    s.ligation_end('substrate', terminal.name, kind='splinted', polarity='3-prime',
+                   owner='substrate', text='Conditional matching member of the Ad2 splint pool')
+    return s
 
 def ad1_product(substrate, adapter):
     """Check the selected AD1T junction and full extension-primer footprint."""
@@ -60,38 +67,36 @@ def ad1_product(substrate, adapter):
     return s
 
 
-def ad2_product():
+def ad2_product(substrate, adapter):
     """Represent the selected adapter-linked extension strand at the PCR boundary."""
+    extension = substrate.strands['extension']
+    donor = adapter.strands['top']
     s = Scene()
-    s.strand('Ad2-tagged extension strand', [
-        Segment('Extension Primer', EXTENSION, inferred=True),
-        Segment('Copied fragment', '[variable copied DNA]', placeholder=True),
-        Segment('Selected target end', 'N' * 5, placeholder=True, inferred=True),
-        Segment('AD2T', AD2T, inferred=True),
-    ], label='INFERRED Ad2-tagged DNA extension product', mod3='SpC3')
-    s.junction('Ad2-tagged extension strand', 'Selected target end', 'AD2T')
+    s.strand('Ad2-tagged extension strand', [*extension.segs, *donor.segs],
+             label='INFERRED Ad2-tagged DNA extension product', mod3=donor.mod3)
+    s.junction('Ad2-tagged extension strand', extension.segs[-1].name, donor.segs[0].name)
     return s
 
 
 def extension_reference():
     """Selected lesion-stalled duplex and the strand released from it."""
-    template = Segment('Genomic interval copied before the lesion', 'X' * 24,
-                       placeholder=True, note='Sequence and length unassigned')
+    template = Segment('Genomic interval copied before the lesion', 'X' * 19,
+                       placeholder=True, note='Illustrative span with unassigned sequence and length')
+    splint_target = Segment('Last five genomic positions before the lesion', 'N' * 5,
+                            placeholder=True, note='Unassigned sequence at the potential Ad2 contact')
     lesion = Segment('Biotin-labelled 8-oxoguanine', 'G',
                      note='Modified guanine on the bead-associated template')
-    dna_end = Segment('Template dA', 'A', inferred=True)
-    adapter = Segment('Ligated AD1T', AD1T, inferred=True)
-    primer = Segment('Extension Primer body', EXTENSION[:-1], inferred=True)
-    priming_end = Segment('Extension Primer terminal T', EXTENSION[-1], inferred=True)
-    copied = complement_segments([template], ' complement')[0]
+    primer_site = Segment('Ad1 ligation arm and adjacent dA', 'A' + AD1T, inferred=True)
+    primer = Segment('Extension Primer', EXTENSION, inferred=True)
+    copied = complement_segments([splint_target, template], ' complement')
     duplex = Scene()
-    duplex.strand('template', [lesion, template, dna_end, adapter], mod3='SpC3',
+    duplex.strand('template', [lesion, splint_target, template, primer_site], mod3='SpC3',
                   label='INFERRED — selected labelled genomic template')
-    duplex.anneal('extension', [primer, priming_end, copied], to='template',
-                 pair=(priming_end.name, dna_end.name), mod3='OH',
+    duplex.anneal('extension', [primer, *copied], to='template',
+                 pair=(primer.name, primer_site.name), mod3='OH',
                  label='INFERRED — selected complement ends before the lesion')
     released = Scene()
-    released.strand('extension', [primer, priming_end, copied], mod3='OH',
+    released.strand('extension', [primer, *copied], mod3='OH',
                     label='INFERRED — complementary strand released by NaOH')
     return duplex, released
 
@@ -99,9 +104,8 @@ def extension_reference():
 def first_pcr_copy_reference(ligated):
     """Derive a complete conditional copy of the selected ligated strand."""
     original = ligated.strands['Ad2-tagged extension strand']
-    start, body, target, adapter = original.segs
-    insert = Segment(body.name, 'X' * 24, placeholder=True)
-    parts = (start, insert, target, adapter)
+    parts = original.segs
+    adapter = parts[-1]
     copied = complement_segments(parts[:-1], ' complement')
     contact = Segment('Universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(adapter.top):],
                       inferred=True, note='E7335 reference terminal phosphorothioate bond')
@@ -255,9 +259,10 @@ def protocol_graph():
        (cond('acetate','Sourceaceticacid'),),state=released_view)
     clean('release_ethanol', 'Recover neutralized complementary DNA by ethanol precipitation', state=x.state)
     op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known(
-        'splinted', x.state, ad2_end(),
+        'splinted', x.state, ad2_end(x.state),
         statement='The recovered complementary DNA is the ligation substrate. The Ad2 N5 family '
-                  'shows a conditional splinted contact, with selected member and target bases unassigned.'), state=ad2_product())
+                  'shows a conditional splinted contact, with selected member and target bases unassigned.'),
+       state=ad2_product(x.state, prepared[2].state))
     clean('ad2_clean','Source0.8xFragSelectbeadpurification',state=x.state)
     qc_source = 'Published CLAPS-seq Methods, second adaptor ligation, PMC8643665 line 121'
     qc = g.product('ligation_qc', 'Reported 2% of ligated DNA allocated for library quality assessment',
@@ -417,7 +422,13 @@ def protocol_graph():
          'capture_resuspension', 'resuspend_capture'),
         capture_source,
     )
-    g.add_source_item(SourceItem('pending','Completeextensionreactionformulation/wholeproducts/readlanding unassembled. OnlygenomicCLAPSbranch; controlOGT/ELISA/inputkitroute notmerged.','Twooriginalcappedsourcepass,noconfirmedabsence.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Native genomic CLAPS extension and final library geometry',
+        'The Methods name KAPA HiFi for genomic extension. The catalogue number printed for the '
+        'separate OGT assay has no established applicability to the genomic branch. '
+        'The selected Ad2 degenerate member, historical E7335L or E7600S kit and index, '
+        'and native PCR and sequencing contacts remain open.'))
+    return g
 
 
 GENOMIC_READS = (
@@ -463,6 +474,11 @@ def selftest():
     c('Extensionconsumesretainedprimer',any(p.material=='retained_extension_primer'and p.role==R.STRUCTURAL for p in g.steps['extend'].inputs),True)
     c('Extensionnucleotidesfromsamepreparedstock',g.producer_of('extension_nucleotides').id=='extension_reagent_components'and any(p.material=='extension_nucleotides'and p.role==R.STRUCTURAL for p in g.steps['extend'].inputs),True)
     c('Sequencedrouteisreleasedcomplement',g.steps['neutralize'].inputs[0].material,'complement_release')
+    released = g.materials['release_ethanol_kept'].state.strands['extension'].segs
+    ligation = g.steps['ligate2'].geometry.scenes[1]
+    product = g.materials['ligate2_product'].state.strands['Ad2-tagged extension strand'].segs
+    c('Ad2 contact and seal retain the released strand without adding a copied interval',
+      (ligation.strands['substrate'].segs, product[:-1]), (released, released))
     c('Boundtemplateunresolved',g.terminals['bound_biotin_dna'].disposition,Disposition.UNRESOLVED)
     c('QCnotproductionPCR',g.steps['pcr'].inputs[0].material,'production')
     c('Poolloadingretainsstockremainder',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)

@@ -7472,3 +7472,23 @@ CLAPS-seq and RELACS previews in the next restoration pass. Use the
 named source obligations rather than rerunning the broad readout pass.
 G4access also has a specific remaining source hold and still needs a
 visible production sequence.
+
+### Checkpoint 13600 verify the exact remaining publication holds
+
+Run `tools/protocol.py audit <protocol-dir>` on changed wrapper-free
+previews. It reports graph findings, visible sequence and pairing on an
+in-memory render. Compare the exact graph findings with the recorded
+obligations. A native self-test that expects an incomplete preview can
+pass even when a new graph error has appeared. For example, CATS had a
+descriptive Read 1 use where exact primer plans require a controlled
+handling key. The selected RNA-control test now pins the one remaining
+run cycle-allocation hold.
+
+When a rendered original establishes a specific retained class, model
+that class and leave the finer limits explicit. CATS Supplementary
+Figure S5A establishes the C39R band relative to a marker and shows the
+post-extraction profile. It leaves the precise excision boundaries open.
+
+The [restoration ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13600.tsv)
+records ten reviewed candidates. Continue from their exact source and
+coverage holds when the relevant originals or sample evidence become available.

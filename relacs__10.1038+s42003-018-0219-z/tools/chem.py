@@ -20,6 +20,10 @@ HAIRPIN_ORDERS_SOURCE = (
     "Published Supplementary Table 2 and the Protocol Exchange v1 attachment, "
     "RELACS barcodes worksheet (same 20 baseline orders)."
 )
+PCR_ARMS_SOURCE = (
+    "Published RELACS, PMC6281648 Methods line 189; companion Protocol Exchange v1 §7; "
+    "NEBNext Multiplex Oligos Sets 1–4 combined manual, rev. 8.0 (June 2024), pp. 5–8."
+)
 SOURCE_ORDERS=('/5Phos/ATAATATCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGATATTAT*T', '/5Phos/AAAGCGGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCCGCTTT*T', '/5Phos/GCGAATGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCATTCGC*T', '/5Phos/CTGGCGGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCCGCCAG*T', '/5Phos/CCAACTCGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCGAGTTGG*T', '/5Phos/GAAAATTTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAAATTTTC*T', '/5Phos/CAAACGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGCGTTTG*T', '/5Phos/CTGACGCCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGGCGTCAG*T', '/5Phos/CCAGTATGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCATACTGG*T', '/5Phos/AAAATGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGCATTTT*T', '/5Phos/GTGACTAGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCTAGTCAC*T', '/5Phos/ATGACAGAAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTTCTGTCAT*T', '/5Phos/GGAACAGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCTGTTCC*T', '/5Phos/CTGGCTCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGAGCCAG*T', '/5Phos/AGGGACTGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCAGTCCCT*T', '/5Phos/CAGGTAATAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTATTACCTG*T', '/5Phos/AAAACACTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGTGTTTT*T', '/5Phos/AAGGGATGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCATCCCTT*T', '/5Phos/GCGAAGCAAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTTGCTTCGC*T', '/5Phos/GGGAGACGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCGTCTCCC*T', '/5Phos/AAAGCGGCNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNGCCGCTTT*T', '/5Phos/CCAACTCGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCGAGTTGG*T', '/5Phos/CAGGTAATNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNATTACCTG*T', '/5Phos/AAGGGATGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCATCCCTT*T', '/5Phos/GGGAGACGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCGTCTCCC*T', '/5Phos/AAAGCGGCNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNGCCGCTTT*T', '/5Phos/CCAACTCGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCGAGTTGG*T', '/5Phos/CAGGTAATNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNATTACCTG*T', '/5Phos/AAGGGATGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCATCCCTT*T', '/5Phos/GGGAGACGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCGTCTCCC*T', '/5Phos/AAAGCGGCNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNGCCGCTTT*T', '/5Phos/CCAACTCGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCGAGTTGG*T', '/5Phos/CAGGTAATNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNATTACCTG*T', '/5Phos/AAGGGATGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCATCCCTT*T', '/5Phos/GGGAGACGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCGTCTCCC*T')
 BARCODES=tuple(x.removeprefix('/5Phos/')[:8]for x in SOURCE_ORDERS[:20])
 NUCLEAR_BARCODE = feature("relacs.nuclear_sample", "sample_index", "whitelist",
@@ -74,16 +78,17 @@ def opened_chromatin(closed):
 
 
 def pcr_primer_references(opened):
-    """Derive two conditional contacts on successive copies from one Bar1 strand."""
+    """Derive two conditional contacts using the common single-index primer arms."""
     template = opened.strands["top"]
     fork_and_stem = template.segs[-2:]
-    index = Segment("E7335 reference index 1", "CGTGAT", inferred=True,
-                    feature=feature("relacs.vendor_e7335_index1", "sample_index", "fixed"))
+    index = Segment("Study i7 window", "XXX...XXX", placeholder=True, inferred=True,
+                    feature=feature("relacs.chip_library_index", "sample_index", "unknown"),
+                    note="Schematic width. The physical index interval and member are unassigned.")
     indexed = Construct([
         Segment("P7 arm", P7, inferred=True), index,
         Segment("Common index-primer arm", TRUSEQ_READ2, inferred=True,
                 note="Vendor phosphorothioate bond before terminal T"),
-    ], name="E7335 index 1 reference")
+    ], name="Inferred NEB single-index primer family")
     first = PrimerExtension(
         Construct(template.segs, name="Denatured Bar1 reference strand"), indexed,
         sum(len(part) for part in fork_and_stem),
@@ -93,7 +98,7 @@ def pcr_primer_references(opened):
     universal = Construct([
         Segment("Universal primer", NEBNEXT_UNIVERSAL_PRIMER, inferred=True,
                 note="Vendor phosphorothioate bond before terminal T"),
-    ], name="E7335 universal reference primer")
+    ], name="Inferred NEB universal primer")
     other_arm = template.segs[:2]
     opposite = PrimerExtension(
         copy, universal, sum(len(part) for part in other_arm),
@@ -158,8 +163,9 @@ def render_page():
              'cleanup. The linked Protocol Exchange Appendix I gives 100 µM and 15 µM, '
              'and its section 7 gives 0.8× for the first cleanup. This schematic follows '
              'the study report for the selected experiment. The concentration actually used remains open. '
-             'Actual molecular occupancy and PCR and '
-             'sequencing contacts remain open.'),
+             'The inferred PCR arms follow the published single-index format and its common '
+             'vendor primer sequences. The exact i7 interval, occupied sites and applicable '
+             'Illumina loading instructions remain open.'),
         '<h2>From the recovered chromatin DNA to the indexed library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'chip_dna'})),
         '<details><summary>Full nuclei barcoding, ChIP and library preparation</summary>',
@@ -378,7 +384,7 @@ def protocol_graph():
         reference = primer_references.get(m.id)
         c=g.product('carried_'+m.id, 'Same physical component carried through the USER incubation: '+m.label,
                     m.kind, state=reference if reference is not None else m.state,
-                    source=('NEBNext E7335 oligo reference; study order unassigned'
+                    source=(PCR_ARMS_SOURCE
                             if reference is not None else m.source),
                     inferred=reference is not None)
         carried.append(c);carryports.append((c,port_role))
@@ -386,13 +392,13 @@ def protocol_graph():
     index_daughter = indexed_reference.product('Representative Bar1 indexed daughter')
     index_product_view = Scene()
     index_product_view.strand('Indexed daughter', list(index_daughter),
-                              label='INFERRED — conditional E7335 indexed strand')
+                              label='INFERRED — indexed strand with study i7 unassigned')
     g.annotate(DetailView(
         opened.id, 'INFERRED — selected indexed copy of the opened Bar1 strand',
-        'The copied strand preserves the Bar1 region and carries the E7335 index 1 example. '
-        'It is the separate template for the shown universal-primer contact.',
+        'The copied strand preserves the Bar1 region and carries the unassigned i7 interval. '
+        'This daughter has the opposite universal-primer contact.',
         state=index_product_view))
-    copied = universal_reference.product('Representative fully copied E7335 descendant')
+    copied = universal_reference.product('Representative fully copied single-index descendant')
     copied_duplex = Scene.duplex(list(copied), label='INFERRED — conditional Bar1 library duplex')
     op('pcr','INFERRED reference — amplify the opened Bar1 library in the source PCR',
        ports=tuple(carryports), kind=S.PCR, state=copied_duplex,
@@ -400,9 +406,9 @@ def protocol_graph():
            opened.state,
            (PCRStrandContact('top', 'carried_primer_supplies_indexed',
                              indexed_reference.primer, indexed_reference.anneal_nt),),
-           'INFERRED E7335 reference contact on the retained opened Bar1 arm. '
+           'INFERRED common indexed-primer contact on the retained opened Bar1 arm. '
            'The universal primer contact is on the indexed daughter. The study '
-           'orders and occupied sites remain open.'))
+           'i7 sequence and occupied sites remain open.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — universal primer on the representative indexed daughter',
         'A complete copy of the opened Bar1 strand produces the opposite 33-base tract. '
@@ -533,11 +539,16 @@ def protocol_graph():
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     g.cover_source_item(SourceCoverage('source_literals', 'modelled', 'hairpin_stock'))
     g.add_source_item(SourceItem(
-        'native_pcr_oligos', 'Study-specific indexed and universal PCR primer orders',
-        'Published RELACS Methods, Library amplification for RELACS ChIP-seq '
-        'samples, line 189. The Methods identify the primer classes and amounts. '
-        'The vendor reference contacts do not establish which orders were used '
-        'or the occupied sites of the selected library.'))
+        'single_index_pcr_arms', 'Common indexed and universal PCR primer arms',
+        PCR_ARMS_SOURCE + ' The paired example covers the common arms. The historical '
+        'lot, i7 interval and occupied PCR sites remain unassigned.'))
+    g.cover_source_item(SourceCoverage('single_index_pcr_arms', 'modelled', 'pcr'))
+    g.add_source_item(SourceItem(
+        'instrument_loading_original', 'Illumina guidelines delegated for denaturation and instrument loading',
+        'Published RELACS Methods line 197 explicitly delegates pooled library denaturation '
+        'and preparation for loading. Companion Protocol Exchange v1 §7 step 58 also refers '
+        'to unnamed Illumina guidelines. Study HiSeq 3000 and the matched archived HiSeq 2000 '
+        'require different guide families. The exact cited revision remains unresolved.'))
     return g
 
 def selftest():

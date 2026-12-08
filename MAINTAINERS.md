@@ -126,6 +126,7 @@ scheme; `catalogue/scg_lib_structs.tsv` is the worklist of what is out there.
 # needs updating when a protocol is added or a directory is renamed.
 for t in */tools/selftest.py */*/tools/selftest.py; do python3 "$t"; done
 python3 tools/protocol.py test fisseq__10.1126+science.1250212  # one-module pilot
+python3 tools/protocol.py audit fisseq__10.1126+science.1250212 # in-memory graph and page checks
 python3 tools/selftest.py                 # Markdown renderer, computed facts, docs build
 python3 tools/lint_pairing.py             # every page: drawn duplex columns must base-pair
 
@@ -342,6 +343,11 @@ blockers to prioritize inspection. Build the candidate's private preview directl
 before relying on its rendered result. Check the current graph and all applicable
 originals before restoring a catalogue entry. The count of unread originals
 covers sources already listed in the review.
+
+For a wrapper-free protocol, `tools/protocol.py audit <protocol-dir>` checks the
+default graph, visible reaction sequence and duplex pairing in an in-memory
+render. It exits with status 1 when those checks find a hold. Compare the
+specific findings with the source review before considering restoration.
 
 Higher0–100 scores mean earlier inspection. The additive contributions are:
 

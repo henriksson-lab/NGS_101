@@ -65,3 +65,10 @@ separation mechanics, harvest time and nucleotide occupancy remain open.
 ## Selected archive metadata
 
 GEO labels GSM3450329 as the t4 HU nanopore sample. The matching nonempty MinION run SRR8992077 is listed as single-read with a mean of 16,866 deposited bases per spot. The archive mean does not set a fixed length for the native yeast strand. This is separate from the training and corresponding short-read BrdU-IP data. No current signals or raw reads were sampled because relevant historical kit records remain open. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450329) [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR8992077)
+
+
+## Matched genome preparation and workbook labels
+
+The GEO extraction protocol for GSM3450329 places cell harvesting and resuspension before spheroplast formation and SDS, proteinase K and RNase A treatment. It places phenol–chloroform extraction after those treatments. The graph follows this order for the selected deposit and uses the associated manuscript for the ethanol precipitation. The GEO title and the published workbook sample_info and file download sheets label the 130-minute HU nanopore sample t4. The Nanopore and Mass_spec sheets label the 130-minute sample t5, and Mass_spec labels a separate 60-minute sample t4. The readout retains the 130-minute GEO accession and its single-read deposit. The historical SQK-LSK109, E6050 and M6630 protocols and native contacts remain open. No reads were sampled.
+
+[GEO GSM3450329](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450329) · [Published supplementary workbook](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0394-y/MediaObjects/41592_2019_394_MOESM3_ESM.xlsx)

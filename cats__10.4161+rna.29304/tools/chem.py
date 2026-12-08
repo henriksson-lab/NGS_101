@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
 
@@ -26,8 +26,7 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
 def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def bioanalyzer_qc(g, x, key, stage):
-    source = 'Published CATS Figure 2B, Agilent Bioanalyzer profiles of the 5 pg controls'
+def bioanalyzer_qc(g, x, key, stage, source):
     kept = g.product(key + '_0', 'Retained library stock after assay allocation',
                      K.MOLECULAR, state=x.state)
     analytic = g.product(key + '_1', 'Separate library aliquot for Bioanalyzer QC',
@@ -155,7 +154,7 @@ def finish(g,x,reference,limitation,template):
  g.sequence(lib, SequencingPlan(
      library=reference, primers=(CUSTOM_PRIMER,), acquired_roles=('Read 1',),
      unassigned_roles=('Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
-     read_uses={'Read 1': 'Trim adapter and poly(A) sequence and align the selected RNA-control reads to cel-miR-39.'},
+     read_uses={'Read 1': 'include'},
      limitation=limitation))
  g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, miseq.id, 'load_miseq', lib.id), acquisition_source)
  g.declare_reviewed_scope(
@@ -173,10 +172,11 @@ def finish(g,x,reference,limitation,template):
      'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
      'Supplementary Figure 4. Selected known control and conditional primer-derived copy classes.')
  g.add_source_item(SourceItem(
-     'control_gel_recovery', 'RNA-control preparative gel excision interval',
-     'Published Figure 2B reports 3% agarose for the control comparison. Materials and '
-     'Methods report 4% agarose and PureLink for preparative library recovery. Neither '
-     'description assigns a control-specific excision interval.'))
+     'control_gel_recovery', 'RNA-control preparative gel recovery',
+     'Supplementary Figure S5A shows the C39R band just below the 200 bp marker on '
+     'the 4% gel and its post-extraction Bioanalyzer profile. Exact excision boundaries remain open.'))
+ if template == 'RNA':
+  g.cover_source_item(SourceCoverage('control_gel_recovery', 'modelled', 'gel'))
  g.add_source_item(SourceItem(
      'miseq_cycle_allocation', 'MiSeq per-read and per-index acquisition cycles',
      'Published Deep Sequencing reports 77 run cycles and Supplementary Figure 4 identifies '
@@ -301,17 +301,23 @@ def graph_for_template(template,rt_aliquot=1):
          changes_molecule=False, source=column_source)
  g.declare_reviewed_scope((binding.id, 'prepare_qiaquick_column'), column_source)
  x=cleanup(g,'column',load_mix,'Source QIAquick PCR purification; class-specific recovery remains open')
- x = bioanalyzer_qc(g, x, 'column_bioanalyzer', 'after column purification')
- gel = g.input('gel_condition', 'Preparative 4% agarose gel', K.SELECTION)
+ x = bioanalyzer_qc(g, x, 'column_bioanalyzer', 'after column purification',
+                   'Published CATS Figure 2B, Agilent Bioanalyzer profiles of the 5 pg controls')
+ gel_source = ('Published CATS Supplementary Figure S5A, C39R lane' if template == 'RNA'
+               else 'Published CATS Materials and Methods, JATS line 162')
+ gel_label = ('Preparative 4% agarose gel, C39R band just below the 200 bp marker'
+              if template == 'RNA' else 'Preparative 4% agarose gel')
+ gel = g.input('gel_condition', gel_label, K.SELECTION, source=gel_source)
  selected = g.product('gel_selected', 'Excised DNA-bearing agarose fraction',
                       K.MOLECULAR, state=x.state)
  excluded = g.product('gel_excluded', 'Other agarose fractions', K.WASTE)
  g.react('gel', 'Select library DNA from the preparative agarose gel', S.SELECTION,
-         ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded), changes_molecule=False)
+         ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+         changes_molecule=False, source=gel_source)
  g.discard(excluded, 'Outside the gel slice selected for extraction.')
  x = cleanup(g, 'gel_extraction', selected,
              'Recover the selected DNA with the PureLink gel extraction column')
- x = bioanalyzer_qc(g, x, 'bioanalyzer', 'after preparative gel extraction')
+ x = bioanalyzer_qc(g, x, 'bioanalyzer', 'after preparative gel extraction', gel_source)
  reference = x.state
  x = op(g, 'dilute_for_denaturation', x, 'Dilute the library to 5 nM before denaturation',
         S.GENERIC, 'Library dilution; diluent composition unresolved', state=reference)
@@ -354,7 +360,9 @@ def render_page():
         info('The representative amplicon uses the printed PCR primers and a conditional '
              'template-switch junction. Figure 2B uses 3% agarose '
              'for the control comparison. The Methods use 4% agarose for preparative '
-             'library recovery. The selected RNA-control excision interval is open.'),
+             'library recovery. Supplementary Figure S5A shows the C39R band just below the '
+             '200 bp marker on the preparative gel and the profile after recovery. '
+             'The exact excision boundaries remain open.'),
         workflow_panel(workflow_from_protocol_graph(
             graph, 'library', stop_steps={'first_synthesis'})),
         '<details><summary>Full RNA-control preparation, including tailing and reverse transcription</summary>',
@@ -375,7 +383,10 @@ def render_page():
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();r=protocol_graph();d=graph_for_template('DNA',10);c('RNAcopies useRT, DNAcopy usesextension', (r.steps['first_synthesis'].kind,d.steps['first_synthesis'].kind),(S.REVERSE_TRANSCRIPTION,S.EXTENSION));c('TSO followsfirstcopy',r.steps['switch'].inputs[0].material,'first_copy');c('SmartScribeexternalstockaddedonceandretainedforTS',sum(i.material=='smartscribe' for step in r.steps.values() for i in step.inputs)==1 and r.steps['switch'].inputs[2].material=='retained_smartscribe',True);c('SmallRTaliquotretainsstock','rt_transfer_1' in r.terminals,True);c('TSO8 retains5primeBiotin',blocked_tso().strands['source TSO8'].mod5,'Biotin');c('Remaining source limits prevent full publication',bool(r.publication_problems()),True)
+ c=Check();r=protocol_graph();d=graph_for_template('DNA',10);c('RNAcopies useRT, DNAcopy usesextension', (r.steps['first_synthesis'].kind,d.steps['first_synthesis'].kind),(S.REVERSE_TRANSCRIPTION,S.EXTENSION));c('TSO followsfirstcopy',r.steps['switch'].inputs[0].material,'first_copy');c('SmartScribeexternalstockaddedonceandretainedforTS',sum(i.material=='smartscribe' for step in r.steps.values() for i in step.inputs)==1 and r.steps['switch'].inputs[2].material=='retained_smartscribe',True);c('SmallRTaliquotretainsstock','rt_transfer_1' in r.terminals,True);c('TSO8 retains5primeBiotin',blocked_tso().strands['source TSO8'].mod5,'Biotin')
+ c('The selected RNA graph retains only its cycle-allocation source hold',
+   r.publication_problems(),
+   ["authoritative source item 'miseq_cycle_allocation' is not accounted for"])
  src=Source(sources_root()/'cats__10.4161+rna.29304'/'rna.29304_PMC4179956.xml.txt','Publishedmain162wholePCRprimerbodies')
  if have(c,src,label='Publishedmain'):
   t=''.join(src.path.read_text().split());c('BothwholePCRprimerssourceexact',all(x in t for x in (PCR_F,PCR_R)),True)

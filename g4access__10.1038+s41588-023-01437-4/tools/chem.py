@@ -21,11 +21,48 @@ def protocol_graph():
     graph = ProtocolGraph("G4access Raji workflow — size-selected DNA to paired reads",
                           authority=ARTICLE, representation="published_instance")
     digest_source = (
-        "Published G4access Methods, human-cell MNase digestion and short-fragment size selection"
+        "G4access Methods in the HAL-deposited article copy, human-cell MNase digestion "
+        "and short-fragment size selection"
     )
-    digest_start = graph.input(
+    cells = graph.input("raji_cells", "Raji cells in the selected mammalian digestion condition",
+                       MaterialKind.BIOLOGICAL, source=digest_source, primary=True)
+    detergent = graph.input("permeabilization_buffer", "NP-40 permeabilization buffer",
+                           MaterialKind.CONDITION, source=digest_source)
+    permeabilized = graph.product("permeabilized_raji", "Permeabilized Raji preparation",
+                                 MaterialKind.BIOLOGICAL)
+    graph.react("permeabilize_raji", "Permeabilize the Raji cells before digestion",
+                StepKind.PERMEABILIZATION,
+                ((cells, InputRole.TEMPLATE), (detergent, InputRole.CONDITION)),
+                (permeabilized,), source=digest_source)
+    mnase = graph.input("digest_mnase", "Micrococcal nuclease at the selected titration point",
+                       MaterialKind.CATALYST, source=digest_source)
+    digestion_buffer = graph.input("mnase_reaction_buffer", "Calcium-containing MNase reaction buffer",
+                                  MaterialKind.CONDITION, source=digest_source)
+    digesting = graph.product("active_mnase_digest", "Raji chromatin digest before quenching",
+                              MaterialKind.MOLECULAR)
+    graph.react("digest_raji_chromatin", "Fragment the accessible chromatin with MNase",
+                StepKind.FRAGMENTATION,
+                ((permeabilized, InputRole.TEMPLATE), (mnase, InputRole.CATALYST),
+                 (digestion_buffer, InputRole.CONDITION)), (digesting,), source=digest_source)
+    edta = graph.input("mnase_stop_edta", "EDTA stop on ice",
+                      MaterialKind.CONDITION, source=digest_source)
+    stopped = graph.product("quenched_mnase_digest", "Raji chromatin digest after the EDTA stop",
+                           MaterialKind.MOLECULAR)
+    graph.react("stop_mnase", "Stop the MNase reaction on ice with EDTA", StepKind.QUENCHING,
+                ((digesting, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,),
+                source=digest_source)
+    lysis = graph.input("digest_sds_lysis_buffer", "SDS lysis buffer added to the stopped digest",
+                       MaterialKind.CONDITION, source=digest_source)
+    digest_start = graph.product(
         "stopped_mnase_digest", "Raji MNase digest stopped with EDTA and carried in SDS lysis buffer",
-        MaterialKind.MOLECULAR, source=digest_source, primary=True)
+        MaterialKind.MOLECULAR, source=digest_source)
+    graph.react("add_digest_sds", "Suspend the stopped digest in SDS lysis buffer",
+                StepKind.GENERIC, ((stopped, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)),
+                (digest_start,), changes_molecule=False, source=digest_source)
+    graph.declare_reviewed_scope(
+        (cells.id, detergent.id, "permeabilize_raji", mnase.id, digestion_buffer.id,
+         "digest_raji_chromatin", edta.id, "stop_mnase", lysis.id, "add_digest_sds"),
+        digest_source)
     water = graph.input("digest_dilution_water", "Water added to dilute SDS",
                         MaterialKind.CONDITION, source=digest_source)
     diluted_digest = graph.product("diluted_mnase_digest", "Raji digest after SDS dilution",
@@ -313,7 +350,8 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
         "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
-        "index acquisition and the upstream preparation before the lysate supplied to the graph remain open. The sequences in Supplementary Table S2 correspond to synthesis experiments, with no established assignment to the selected Raji library fragments."))
+        "index acquisition and the native sequencing contacts remain open. Supplementary Table S2 "
+        "covers synthesis experiments, with no established assignment to the selected Raji library fragments."))
     return graph
 
 

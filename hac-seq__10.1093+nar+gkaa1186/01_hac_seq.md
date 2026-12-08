@@ -16,3 +16,16 @@ vendor's example index. The study's exact kit revision, choice of
 size selection, fragment interval and native primer contacts remain
 open.
 [NEB E7300 v5.0, pp. 10–16](https://s3.amazonaws.com/pr-journal/77pfw26.pdf#page=12)
+
+## Retained primer at reverse transcription
+
+The HAC Methods names the NEBNext Small RNA Library Prep Set and specifies
+a local 60 °C reverse-transcription incubation. In the E7300 May 2018
+reference, the externally supplied SR RT primer is annealed before 5′
+ligation. The graph tracks that same primer as a co-present member of the
+retained RNA complex during reverse transcription. This is a material-view
+split within one preparation. The actual study kit SKU and revision, the
+index primer, native occupied sites, and post-PCR selection remain open.
+No reads were sampled.
+[HAC Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7969016/)
+[E7300 May 2018 guide](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)

@@ -122,3 +122,22 @@ Exact occupied primer and index contacts remain open. No reads were
 sampled.
 [Final article, Accession Codes and Online Methods](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
 [Selected ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR1630828)
+
+## Historical SuperScript III instructions and checked read start
+
+The final Online Methods specifies local buffer and primer preparation and
+delegates reverse transcription to the manufacturer. The standalone
+Invitrogen insert 18080.pps, dated 7 December 2004, describes oligo(dT)-primed
+first-strand synthesis at 50 °C for 30–60 minutes, followed by heat
+inactivation at 70 °C for 15 minutes. It supplies a historical comparison.
+The study’s catalogue number and exact programme remain open. The graph
+keeps the paper’s printed primer, buffer, and inhibitor assignments.
+[Final article, Online Methods](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
+[Manufacturer insert, page 2](https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf#page=2)
+
+The reported sequencing primer lands across the qNTI201 and RT-primer-arm
+boundary on the inferred amplicon. The modeled MCA02 example leaves two
+primer-derived bases before the footprint. The published preprocessing
+describes 3′ trimming and does not resolve the handling of this potential
+5′ prefix. The selected archive run’s barcode, native register, and index
+acquisition remain open. No reads were sampled.

@@ -79,3 +79,8 @@ library. The shared acquisition does not assign the control’s insert,
 native terminal bases or exact occupied primer contacts to the human
 RNA library. The circulating RNA branch is a separate preparation.
 [Published article, biological-sample libraries](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)
+
+
+## Selected RNA-control gel recovery
+
+Supplementary Figure S5A shows the C39R band just below the 200 bp marker in the preparative 4% gel and a separate Bioanalyzer profile after gel extraction. The graph identifies this retained class and its post-extraction assessment. The exact excision boundaries remain open. The 3% comparison in Figure 2B applies to the separate analytical route. The remaining acquisition question is how the reported 77 MiSeq cycles were allocated to Read 1 and any other reads. A bounded archive search did not locate a matching study run. [Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)

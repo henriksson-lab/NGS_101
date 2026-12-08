@@ -32,6 +32,7 @@ animation exception above still applies. Runtime binaries are not checked in. Se
 # self-tests: shared primitives once, then only protocol suites affected by an edit
 for t in */tools/selftest.py */*/tools/selftest.py; do python3 "$t"; done
 python3 tools/protocol.py test fisseq__10.1126+science.1250212  # wrapper-free protocol
+python3 tools/protocol.py audit fisseq__10.1126+science.1250212 # graph, visible sequence and pairing
 python3 small-seq__10.1038+nbt.3701/tools/selftest.py   # a single protocol's suite
 python3 tools/selftest.py          # Markdown renderer, computed facts, docs build
 python3 tools/selftest_sources.py  # source fetcher: DOI routing, download validation, fetchers (offline)
@@ -57,6 +58,9 @@ while normal builds remain offline.
 
 There is no test framework: a selftest is a script using `checks.Check` (`check(label, got,
 want)`), prints PASS/FAIL/SKIP and exits 1 on failure. To run one check, run its suite.
+For a wrapper-free private preview, also run `tools/protocol.py audit <protocol-dir>`.
+Compare its graph findings and rendered gates with the review ledger before
+committing. A passing native self-test alone does not detect added publication holds.
 
 ## Reading sources: the source tools
 

@@ -9,6 +9,7 @@ from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,I
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
+from seqprimers import custom, locate
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -36,6 +37,11 @@ RNA_ARM='AGCGUGUAGGGCACCAU'
 DNA_ARM='GCACATAC'
 SPLINT='ATGGTGCCCTACACGCTTTTTTTTT'
 RT_PRIMER='GTATGTGCATGGTGCCCTACACGCT'
+GDNA_PRIMER = custom(
+    'Read 1', 'Illumina gDNA sequencing primer', TRUSEQ_READ1,
+    'Bartel Lab November 2010 3P-seq protocol step 6 and Illumina genomic DNA oligo table')
+READ_PROCESSING = ('Reverse-complement before genomic alignment. Keep uniquely aligned tags '
+                   'with at least two terminal adenylates, including at least one untemplated base.')
 from illumina import INDEX2_PRIMER_RC
 SECOND=INDEX2_PRIMER_RC
 @dataclass(frozen=True)
@@ -511,30 +517,38 @@ def protocol_graph():
     run_source = 'Original GEO GSM612875 and ENA SRX029176, selected run SRR070087'
     instrument = g.input('genome_analyzer_ii', 'Illumina Genome Analyzer II', K.CONDITION,
                          source=run_source)
+    sequencing_primer = g.input(
+        'gdna_sequencing_primer', GDNA_PRIMER.name, K.OLIGO,
+        state=Construct([Segment(GDNA_PRIMER.name, GDNA_PRIMER.seq)]),
+        source=GDNA_PRIMER.source)
     submitted = g.product('submitted_library', 'Selected L2 wild-type 3P-seq library at acquisition',
                           K.LIBRARY, state=lib.state)
     g.react('submit_library', 'Submit the selected library for single-read acquisition',
-            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION),
+                        (sequencing_primer, R.STRUCTURAL)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+    g.declare_reviewed_scope((sequencing_primer.id,), GDNA_PRIMER.source)
     g.sequence(submitted, SequencingPlan(
+        library=Construct(lib.state.strands['top'].segs, name='Conditional 3P-seq library'),
+        primers=(GDNA_PRIMER,),
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Reverse-complement before genomic alignment. Keep uniquely aligned '
-                               'tags with at least two terminal adenylates, including at least '
-                               'one untemplated base.'},
+        read_uses={'Read 1': 'include'},
         deposited_reads=(DepositedReadLayout(
             'SRR070087', (('Read 1', 36),), 'https://www.ebi.ac.uk/ena/browser/view/SRR070087',
         ),),
         limitation='Selected original C. elegans L2 wild-type run SRR070087 '
                    '(GSE24924, SRX029176) used Illumina Genome Analyzer II. '
-                   'Exact primer landing, cycle schedule and applicability to other runs remain open.',
+                   'The gDNA primer lands exactly on this inferred product. The cycle schedule, '
+                   'native occupancy and applicability to other runs remain open.',
     ))
     g.add_source_item(SourceItem(
         'pending', 'Remaining library PCR and sequencing contact geometry',
         'The final article, November 2010 lab protocol §5d and selected run metadata '
-        'are identified. The separate no-RT withdrawal is an analytical control. '
-        'Actual PCR and sequencing occupancy and modified adaptor '
-        'inventory remain open.',
+        'are identified. The private model includes a full-length computed gDNA primer '
+        'landing on its conditional library. Native PCR and sequencing occupancy and the '
+        'modified adapter inventory remain open. The separate no-RT withdrawal is an '
+        'analytical control.',
     ))
     g.declare_reviewed_scope((
         'total_rna', 'poly_a', 'oligo_dt_beads', 'capture_adapter', 'splint', 'rnl2',
@@ -576,6 +590,7 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
+    first_base = locate(plan.library, GDNA_PRIMER).reads[0]
     return '\n'.join((
         head('3P-seq'), '<main class="wrap"><h1>3P-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -590,7 +605,9 @@ def render_page():
                                    'at the RNA 3′ end and proceeding into the transcript',
                                    'include'),), 'Selected Genome Analyzer II run.'),
         deposited_read_layouts(plan),
-        info(plan.read_uses['Read 1']),
+        info(f'The conditional primer register starts with <code>{first_base}</code>, '
+             'the complement of the terminal RNA adenylate.'),
+        info(READ_PROCESSING),
         sequencing_limitation(plan),
         info('Bartel Lab protocol step 5d prints 17 µL of 10× dNTPs in its materials '
              'list and 7 µL in the RT instructions. The graph shows the documented '

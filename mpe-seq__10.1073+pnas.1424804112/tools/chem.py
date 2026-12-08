@@ -113,11 +113,21 @@ def protocol_graph():
     adapter = graph.input("adapter", "TruSeq adapter, exact version unassigned", MaterialKind.ADAPTER,
                           state=adapter_stock)
     ligase = graph.input("ligase", "Quick T4 DNA Ligase in Quick ligase buffer", MaterialKind.CATALYST)
+    insert, top_tail = adapter_input.state.strands["top"].segs
+    _, bottom_tail = adapter_input.state.strands["bottom"].segs
+    opposite_fill, = complement_segments((bottom_tail,))
+    junction_region = (
+        Segment("Paired base opposite the retained lower-strand dA", opposite_fill.top, inferred=True),
+        insert,
+        top_tail,
+    )
     adapted_dna = Scene.duplex([
-        Segment("Adapter-derived arm A", "N" * 8, placeholder=True),
-        adapter_input.state.strands["top"].segs[0],
-        Segment("Adapter-derived arm B", "N" * 8, placeholder=True),
-    ], label="Representative adapter-bearing fragment region")
+        Segment("Unassigned adapter-derived arm A", "XXX...XXX", placeholder=True),
+        *junction_region,
+        Segment("Unassigned adapter-derived arm B", "XXX...XXX", placeholder=True),
+    ], label="INFERRED — doubly ligated fragment, adapter arm sequences unassigned")
+    adapted_dna.note("top", "Both insert-side dA bases are retained in this inferred "
+                     "successful product. The adapter bodies and exact sealed geometry remain open.")
     ligated = graph.product("ligated", "Selected adapter-ligated DNA", MaterialKind.MOLECULAR,
                             state=adapted_dna, inferred=True)
     graph.react("ligate", "INFERRED — attach TruSeq adapters to the dA-tailed fragment",
@@ -197,14 +207,14 @@ def protocol_graph():
                                   MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((mix.id, "pcr_components", master_mix.id, "pcr_master_mix_components",
                                   salt.id, thermal_program.id), SOURCE)
-    genomic = pcr_input.state.strands["top"].segs[1]
     pcr_view = Scene()
-    pcr_view.strand("PCR daughter", [role("Unassigned copied arm A"), genomic,
+    pcr_view.strand("PCR daughter", [role("Unassigned copied arm A"), *junction_region,
                                     role("Unassigned copied arm B")],
                     label="Representative amplified genomic DNA")
-    opposite, = complement_segments((genomic,))
-    pcr_view.anneal("Amplified genomic complement", (opposite,), to="PCR daughter",
-                    pair=(opposite.name, genomic.name))
+    opposite = complement_segments(junction_region)
+    genomic_complement = next(part for part in opposite if part.name == insert.name + "'")
+    pcr_view.anneal("Amplified genomic complement", opposite, to="PCR daughter",
+                    pair=(genomic_complement.name, insert.name))
     pcr_view.strand("Original adapter-bearing strand", pcr_input.state.strands["top"].segs,
                     label="Independent possible original molecule in the PCR mixture")
     amplified = graph.product("amplified", "Amplified sequencing library family",
@@ -267,8 +277,12 @@ def protocol_graph():
         ('post_pcr_elution_buffer', 'final_gel_elution_buffer'),
         SOURCE + ', published SI, Preparation of Sequencing Libraries, post-PCR and final gel Buffer EB elutions.')
     graph.add_source_item(SourceItem(
-        "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
-        "The published SI names the TruSeq primer mix without assigning the library oligo orders. Relevant originals are the matching study-era TruSeq and qPCR stock instructions. The period TruSeq DNA Sample Preparation Guide 15026486 Rev. C does not identify a kit from the custom End-It/Klenow/Quick Ligase workflow. The exact adapter and acquired read structure remain open.",
+        "remaining_library", "Study-era TruSeq and qPCR stock identities and downstream geometry",
+        "The published SI names the TruSeq adapter and primer mix without assigning their orders. "
+        "The period TruSeq DNA Sample Preparation Guide 15026486 Rev. C does not identify "
+        "which kit supplied the adapter to this custom workflow. The qPCR reagent orders, "
+        "native primer contacts and exact read structure remain open. The End-It reference "
+        "supports 5′ phosphorylation and blunt repair; the study does not identify its lot.",
     ))
     return graph
 

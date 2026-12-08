@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build or self-test one wrapper-free protocol module.
+"""Build, self-test or audit one wrapper-free protocol module.
 
     python3 tools/protocol.py build <protocol-dir>
     python3 tools/protocol.py test <protocol-dir>
+    python3 tools/protocol.py audit <protocol-dir>
 """
 from __future__ import annotations
 
@@ -17,8 +18,9 @@ from protocol_pages import load_page_module, page_module  # noqa: E402
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "test"))
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("action", choices=("build", "test", "audit"))
     parser.add_argument("directory", help="protocol directory name")
     args = parser.parse_args()
     directory = (ROOT / args.directory).resolve()
@@ -33,13 +35,32 @@ def main() -> None:
             module.selftest()
         else:
             runpy.run_path(str(directory / "tools" / "selftest.py"), run_name="__main__")
-    else:
-        rendered = module.render_page()
-        if not isinstance(rendered, str) or not rendered.strip():
-            raise ValueError("render_page() must return nonempty HTML")
-        out = directory / declared[1]
-        out.write_text(rendered, encoding="utf-8")
-        print(f"wrote {out}  ({out.stat().st_size:,} bytes)")
+        return
+    rendered = module.render_page()
+    if not isinstance(rendered, str) or not rendered.strip():
+        raise ValueError("render_page() must return nonempty HTML")
+    if args.action == "audit":
+        from lint_pairing import lint_text
+        from presentation_audit import has_sequence_step
+
+        graph = getattr(module, "protocol_graph", None)
+        if not callable(graph):
+            parser.error("protocol audit requires protocol_graph()")
+        problems = graph().publication_problems()
+        for problem in problems:
+            print(f"Graph: {problem}")
+        visible_sequence = has_sequence_step(rendered)
+        if not visible_sequence:
+            print("Page: no visible reaction strand has three consecutive known bases")
+        pairing = lint_text(rendered)
+        for caption, top, bottom, count in pairing:
+            print(f"Pairing: {count} unpaired column(s) [{caption}]\n    {top}\n    {bottom}")
+        print(f"{len(problems)} graph findings, visible sequence {'present' if visible_sequence else 'missing'}, "
+              f"{len(pairing)} pairing findings")
+        raise SystemExit(bool(problems or not visible_sequence or pairing))
+    out = directory / declared[1]
+    out.write_text(rendered, encoding="utf-8")
+    print(f"wrote {out}  ({out.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":

@@ -49,3 +49,19 @@ The SQK-LSK108 1D Lambda Control guide, “AMPure XP bead binding,” distinguis
 ## Human and yeast readouts
 
 The GM12878 Results and Methods describe the EcoGII-only experiment and its human accessibility profiles. The common Nanopore data processing paragraph explicitly names sacCer3. The graph assigns that reference to yeast and leaves the assembly used for the selected human branch open. The linked SRA BioProject PRJNA594057 contains yeast records. The authors list a separate GM12878 download. The archive index was inspected without retrieving reads. [Author archive listing](https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html)
+
+
+## Version-of-record confirmation and human nuclei recovery
+
+The typeset final article identifies the GM12878 route, MagAttract 67563,
+SQK-LSK108 and MinION R9.4 in its Methods. The GM12878 paragraph describes
+one spin after detergent lysis, cold wash-buffer resuspension, a second
+spin, then resuspension into the EcoGII reaction buffer. The two spins
+now retain nuclei in separate physical recovery steps in the model.
+Published Supplementary Table 1 places the mean 5,106-base read length
+with the human m6A-SMAC dataset. This is a dataset statistic.
+The MagAttract edition and applied nuclei pretreatment, historical
+genomic SQK-LSK108 guide revision, AMX donor and junction remain open.
+No raw reads were sampled.
+[Typeset author-hosted article](https://static1.squarespace.com/static/5d93d88fcd5ddb320534ef42/t/5e4c824aa9ac1a30bee40bb4/1582072435345/Shipony%2BNature%2Bmethods%2B2020) ·
+[Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0730-2/MediaObjects/41592_2019_730_MOESM1_ESM.pdf)

@@ -24,7 +24,8 @@ class SelectedModifiedStrand:
 
 def protocol_graph_for(variant='yeast_combined'):
     if variant not in {'yeast_combined','human_eco'}:raise ValueError('Source variant required')
-    g=ProtocolGraph('SMAC-seq '+variant,authority='Published 2020 Nature Methods version, Methods verified against associated manuscript; historical kit precursor is explicitly inferred.',representation='published_instance')
+    source = "Shipony et al., Nature Methods version of record, Methods, DOI 10.1038/s41592-019-0730-2"
+    g=ProtocolGraph('SMAC-seq '+variant,authority=source,representation='published_instance')
     x=g.input('cells','BY4741 yeast cells' if variant=='yeast_combined' else 'GM12878 human cells',K.BIOLOGICAL,primary=True)
     def op(key,label,kind,reagent,product,*,state=None,inferred=False):
         nonlocal x
@@ -40,8 +41,22 @@ def protocol_graph_for(variant='yeast_combined'):
         clean('cell_wash','Source pellet/sorbitol wash')
         op('spheroplast','Source yeast spheroplasting30C5min',S.PERMEABILIZATION,'200ul sorbitolbuffer/10mMDTT/0.5mgml100TZymolase','Spheroplast preparation plus cell-wall debris/reagents')
         clean('spheroplast_wash','Source pellet/sorbitol wash')
+    else:
+        clean('human_cell_wash', 'Wash the GM12878 cells with PBS')
     op('lysis','Source ice-cold nuclei lysis10min',S.PERMEABILIZATION,'Source NP40 nuclei lysis buffer','Nuclei and source lysis mixture')
-    clean('nuclei_wash','Source nuclei pelleting/wash then resuspension in source reactionbuffer')
+    if variant == 'human_eco':
+        clean('human_lysis_spin', 'Pellet the nuclei after lysis')
+        clean('nuclei_wash', 'Resuspend nuclei in cold wash buffer, then pellet them again')
+        reaction_buffer = g.input('human_reaction_buffer', 'CutSmart buffer with sucrose',
+                                  K.CONDITION, source=source)
+        ready = g.product('human_reaction_nuclei', 'Washed nuclei resuspended for EcoGII treatment',
+                          K.MOLECULAR)
+        g.react('resuspend_human_nuclei', 'Resuspend washed nuclei in reaction buffer',
+                S.GENERIC, ((x, R.TEMPLATE), (reaction_buffer, R.CONDITION)), (ready,),
+                changes_molecule=False, source=source)
+        x = ready
+    else:
+        clean('nuclei_wash','Source nuclei pelleting/wash then resuspension in source reactionbuffer')
     if variant=='yeast_combined':
         op('gc_a','Source initial M.CviPI/EcoGII exposure30C7.5min',S.CHEMICAL_CONVERSION,'200U M.CviPI plus200U EcoGII/SAM0.6mM/sucrose300mM','Chromatin with possible source5mC/m6A addition; original DNA/native modifications and reagents retained; no complete marking asserted')
         op('replenish','Source replenishment30C7.5min',S.CHEMICAL_CONVERSION,'128pmolSAM and another100U of enzymes; division between enzymes unassigned','Further exposed chromatin plus original/replenished enzymes and reaction remnants')
@@ -119,7 +134,7 @@ def protocol_graph_for(variant='yeast_combined'):
     g.discard(spent, 'Separated bead pellet outside the eluate.')
     g.declare_reviewed_scope(('kit_recovery_beads', 'kit_recovery_bind', 'kit_abb',
                               'kit_recovery_wash', 'kit_elb', 'kit_recovery_elute', 'library'), guide)
-    acquisition = "Published SMAC-seq Methods, Nanopore sequencing (PMC7968351, line 168)"
+    acquisition = source + ", Nanopore sequencing"
     flowcell = g.input('minion_flowcell', 'MinION R9.4 flowcell', K.CONDITION,
                        source=acquisition)
     loading = g.product('minion_library', 'Recovered native DNA library submitted to MinION',
@@ -139,9 +154,11 @@ def protocol_graph_for(variant='yeast_combined'):
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': interpretation},
-        limitation='R9.4 MinION native DNA acquisition with a variable-length read. '
-                   'The Methods describe acquisition for up to 48 hours. The Tombo and '
-                   'Albacore stages interpret the signal computationally.',
+        limitation=('R9.4 MinION native DNA acquisition with a variable-length read. '
+                    'The Methods describe acquisition for up to 48 hours. '
+                    + ('Published Supplementary Table 1 reports a mean read length of '
+                       '5,106 bases for the GM12878 dataset.' if variant == 'human_eco' else
+                       'The Tombo and Albacore stages interpret the signal computationally.')),
     ))
     if variant == 'yeast_combined':
         g.declare_reviewed_scope(
@@ -154,12 +171,14 @@ def protocol_graph_for(variant='yeast_combined'):
             'separate treatment additions and stop. Molecular occupancy remains open.')
     else:
         g.declare_reviewed_scope(
-            ('cells', 'lysis_conditions', 'lysis', 'nuclei_wash_conditions', 'nuclei_wash',
+            ('cells', 'human_cell_wash_conditions', 'human_cell_wash', 'lysis_conditions', 'lysis',
+             'human_lysis_spin_conditions', 'human_lysis_spin', 'nuclei_wash_conditions', 'nuclei_wash',
+             'human_reaction_buffer', 'resuspend_human_nuclei',
              'a_only_conditions', 'a_only', 'stop_conditions', 'stop'),
-            'PMC7968351 Methods, GM12878 experiments, JATS line 162; native human preparation.')
+            source + ', GM12878 experiments; native human preparation.')
     g.declare_reviewed_scope(('hmw_conditions', 'hmw', 'kit'),
-        'PMC7968351 Methods, High molecular weight DNA isolation and sequencing library preparation, '
-        'JATS lines 148–150 and 168; named MagAttract and SQK-LSK108 preparation boundaries.')
+        source + ', High molecular weight DNA isolation and Nanopore sequencing; '
+        'named MagAttract and SQK-LSK108 preparation boundaries.')
     g.declare_reviewed_scope(
         ('kit_end_prep_conditions', 'kit_end_prep', 'kit_adapter', 'kit_ligase'),
         guide + '; read as a same-kit comparison for end preparation and AMX addition. '

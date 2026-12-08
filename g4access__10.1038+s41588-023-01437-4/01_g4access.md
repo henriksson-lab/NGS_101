@@ -96,3 +96,10 @@ short-fragment DNA before library allocation.
 ## Raji fragment readout
 
 Supplementary Table 1 distinguishes Raji DMSO G4access from other profiles in GSE187007. The selected DMSO replicates GSM5665731 and GSM5665732 match paired NextSeq 500 runs SRR16700957 and SRR16700958, both averaging 151 deposited bases per spot. The published reported 75-base mates and the archive spot averages describe different quantities. The supported end geometry remains local. The exact study ligating adapter arms, index cycles and occupied contacts remain unresolved. [Study archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE187007)
+
+
+## Retained Raji digest before the DNA workup
+
+The human-cell Methods start the Raji titration with detergent permeabilization, then apply MNase in calcium-containing digestion buffer. Add EDTA on ice before introducing SDS. The model now connects those operations to the pre-existing digest purification and gel recovery. The selected enzyme dose and original fragment bases remain open. The E7645S guide separates the library preparation kit from oligo stocks, and the Methods refer to Illumina-compatible adapters without identifying a specific stock. The native adapter arms and index primers therefore remain unresolved in the model. The isolated dA/dT contact is visible, but it does not supply a qualifying stretch of known sequence. No reads were sampled.
+
+[Published article copy, Methods](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)

@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_views import render_annotations, sequencing_limitation
-from seqprimers import read_spec, read_spec_table
+from seqprimers import custom, locate, read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -77,6 +77,9 @@ PCR_F=P5[:19]+'ACAG'+TRUSEQ_SMALL_RNA_RA5[:-3]
 PCR_R=P7[:18]
 READ_PRIMER='CGACAG'+TRUSEQ_SMALL_RNA_RA5
 PAGE_FILE = 'qti-seq.html'
+RT_GUIDE = 'Invitrogen SuperScript III Reverse Transcriptase 18080.pps, 7 December 2004, p. 2 steps 5–6'
+READ_PROCESSING = ('Trim 10 bases and then the terminal adenosine stretch from the 3′ end. '
+                   'Keep 25–35-base reads and assign the P-site at offset 12 from the 5′ end after unique mapping.')
 AUTHORITY='Published Nature Methods Online Methods (UCSF institutional copy), cDNA library construction and Deep sequencing; associated PMC4344187 for prior method trace. Selected cultured-cell branch.'
 @dataclass(frozen=True)
 class SourceRTPrimer:
@@ -211,7 +214,17 @@ def protocol_graph():
                    label='Representative first cDNA strand including the source primer')
     rt_view.strand('RNA and free primer companions',[role('Original RNA and other RT material')],
                    label='Separate possible material in the RT mixture')
-    b.op('rt','SourceSSIII200U/RNaseOUT40U, vendorprogrammeunassembled',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Actual200USSIII'),b.cat('rt_inhib','Actual40URNaseOUT'),b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT')),state=rt_view)
+    rt_program = g.input(
+        'rt_program_reference', 'Historical SuperScript III oligo(dT) programme and heat inactivation',
+        K.CONDITION, source=RT_GUIDE, inferred=True)
+    b.op('rt', 'Reverse-transcribe the tailed footprint with the retained custom oligo',
+         S.REVERSE_TRANSCRIPTION, (
+             (pr, R.STRUCTURAL), b.cat('ssiii','Actual200USSIII'),
+             b.cat('rt_inhib','Actual40URNaseOUT'),
+             b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT'),
+             (rt_program, R.CONDITION)),
+         state=rt_view, source=pap_source)
+    g.declare_reviewed_scope((rt_program.id,), RT_GUIDE)
     selected_view = Scene()
     selected_view.strand('retained cDNA',rt_view.strands['new cDNA'].segs,mod5='P',
                          label='Representative gel-recovered denatured first strand')
@@ -311,13 +324,15 @@ def protocol_graph():
     library = b.finish(
         'library', 'QTI-seq barcoded pool submitted to HiSeq',
         SequencingPlan(
+            library=Construct(selected_duplex.strands['top'].segs,
+                              name='Conditional QTI-seq library'),
+            primers=(custom('Read 1', 'Printed QTI-seq primer', READ_PRIMER, run_source),),
             acquired_roles=('Read 1',),
-            read_uses={'Read 1': 'Trim 10 bases and then the terminal adenosine stretch '
-                                'from the 3′ end. Keep 25–35-base reads and assign the '
-                                'P-site at offset 12 from the 5′ end after unique mapping.'},
+            read_uses={'Read 1': 'include'},
             limitation='ENA SRR1630828 records one application read on HiSeq 2000. '
                        'Archive base and read counts do not establish acquisition cycles. '
-                       'Index acquisition and occupied read-primer geometry remain open.',
+                       'The printed primer lands on the inferred amplicon. '
+                       'The native read-primer register and index acquisition remain open.',
         ),
         ((device, R.CONDITION), (cluster_input, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
     )
@@ -352,14 +367,16 @@ def protocol_graph():
         'selected_library_contacts', 'Actual QTI-seq precursor and occupied read contacts',
         'Gao et al., final Online Methods, cDNA library construction and Deep sequencing. '
         'The printed RT, PCR and sequencing oligos define conditional reference contacts. '
-        'The native full-circle product mixture, delegated SuperScript III program and occupied '
-        'sequencing and index contacts remain open.',
+        'The native full-circle product mixture, actual SuperScript III settings and occupied '
+        'sequencing and index contacts remain open. The 2004 standalone manual supports '
+        'a historical oligo(dT) programme comparison while the article specifies local stocks.',
     ))
     return g
 
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    read_start = locate(plan.library, plan.primers[0]).reads[:2]
     return "\n".join((
         head("QTI-seq"), '<main class="wrap"><h1>QTI-seq</h1>',
         info("Private cultured-cell reference. INFERRED — the displayed contact views "
@@ -369,7 +386,10 @@ def render_page():
         read_spec_table((read_spec('Read 1', None, 'Ribosome-protected insert from the '
                                    'selected HEK293 QTI-seq library', 'include'),),
                         'Selected HiSeq 2000 archive run SRR1630828.'),
-        info(plan.read_uses['Read 1']),
+        info(f'The conditional MCA02 register leaves <code>{read_start}</code> from the '
+             'RT-primer arm before the footprint. The study’s barcode assignment and '
+             'handling of this potential 5′ prefix remain open.'),
+        info(READ_PROCESSING),
         sequencing_limitation(plan),
         '<h2>From selected footprint RNA to the library pool</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'rna_band'})),

@@ -189,3 +189,16 @@ volumes. Its materials list says 17 µL of 10× dNTPs and the RT procedure
 says 7 µL. The graph retains the dNTP stock and leaves the volume open.
 The separate PCR reaction has its own printed dNTP entry.
 [Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
+
+## Checked gDNA-primer read direction
+
+Step 6 of the November 2010 lab protocol names Illumina’s gDNA primer and
+describes antisense output with an initial T bias. The primer order in
+Illumina’s genomic DNA oligo table lands in full on the retained inferred
+amplicon next to the RNA-derived end. The computed first read base is the
+complement of the terminal RNA adenylate. The optional image-cycle
+permutation in Step 6 is an acquisition recommendation. The exact cycle
+schedule and native primer occupancy remain open for SRR070087. No reads
+were sampled.
+[Bartel Lab protocol, page 9](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=9)
+[Illumina genomic DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)

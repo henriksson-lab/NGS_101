@@ -6,7 +6,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceClaim, SourceDiscrepancy, SourceItem, SequencingPlan
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -32,13 +33,14 @@ def render_page():
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>', info(READOUT),
              info(g.sequencing['minion_library'].limitation),
+             render_annotations(g, AnnotationSlot.INTRO),
              info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>',
                       workflow_panel(workflow_from_protocol_graph(
-                          g, terminal, stop_steps=frozenset({'workup_digest'}))),
+                          g, terminal, stop_steps=frozenset({'workup_precipitate_step'}))),
                       '<details><summary>Full yeast preparation and library recovery</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
     parts.append('</main>')
@@ -73,9 +75,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     g.react(key,label,kind,((x,R.TEMPLATE),(reagent,reagent_role))+tuple(additional),(product,),**kw)
     return product
 
-
-def pending(g,label):
-    g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
 PAGE_FILE='d-nascent.html'
 TITLE='D-NAscent'
@@ -125,21 +124,33 @@ def protocol_graph():
          'label_stock', 'label', 'chase_stock', 'chase', fresh_medium.id, 'transfer_chase'),
         chase_source)
     x = continued
-    workup_source = 'Associated D-NAscent manuscript PMC7617212, Yeast cell cycle experiments, line 106'
-    x = cleanup(g, 'extract', 'Recover genomic DNA by phenol–chloroform extraction',
-                x, pop('Recovered genomic DNA containing BrdU and possible carryover'))
-    rnase = g.input('workup_rnase', 'Source RNase A; dose and timing unassigned', K.CATALYST)
-    pk = g.input('workup_pk', 'Source proteinase K; dose and timing unassigned', K.CATALYST)
+    sample_source = 'GEO GSM3450329, Extraction protocol for the selected HU nanopore sample'
+    x = cleanup(g, 'harvest', 'Pellet the cells and wash with water', x, x.state)
+    x = op(g, 'resuspend', 'Resuspend the recovered cells', S.GENERIC, x, x.state,
+           'Source sorbitol resuspension medium')
+    x = op(g, 'spheroplast', 'Digest the cell wall with Zymolyase', S.DIGESTION, x, x.state,
+           'Zymolyase', K.CATALYST, R.CATALYST)
+    sds = g.input('workup_sds', 'Source SDS treatment', K.CONDITION, source=sample_source)
+    rnase = g.input('workup_rnase', 'Source RNase A; timing within the treatment unassigned',
+                    K.CATALYST, source=sample_source)
+    pk = g.input('workup_pk', 'Source proteinase K; timing within the treatment unassigned',
+                 K.CATALYST, source=sample_source)
     digested = g.product('workup_digested', 'DNA and RNA/protein digestion products before precipitation',
                          K.MOLECULAR, state=pop('Genomic DNA plus RNA/protein digest products and possible remnants'))
-    g.react('workup_digest', 'Treat extracted DNA with RNase A and proteinase K',
-            S.DIGESTION, ((x, R.TEMPLATE), (rnase, R.CATALYST), (pk, R.CATALYST)),
-            (digested,), source=workup_source,
-            reason='Enzyme order and overlap are unassigned.')
-    x = cleanup(g, 'workup_precipitate', 'Recover DNA by ethanol precipitation', digested,
+    g.react('workup_digest', 'Treat the spheroplast preparation with SDS, RNase A and proteinase K',
+            S.DIGESTION, ((x, R.TEMPLATE), (sds, R.CONDITION), (rnase, R.CATALYST),
+                          (pk, R.CATALYST)), (digested,), source=sample_source,
+            reason='The deposited sample does not assign how the individual treatments overlapped.')
+    x = cleanup(g, 'extract', 'Recover genomic DNA by phenol–chloroform extraction',
+                digested, pop('Recovered genomic DNA containing BrdU and possible carryover'))
+    g.declare_reviewed_scope(
+        ('harvest_condition', 'harvest_step', 'resuspend_stock', 'resuspend',
+         'spheroplast_stock', 'spheroplast', sds.id, rnase.id, pk.id, 'workup_digest',
+         'extract_condition', 'extract_step'), sample_source)
+    workup_source = 'Associated D-NAscent manuscript PMC7617212, Yeast cell cycle experiments, line 106'
+    x = cleanup(g, 'workup_precipitate', 'Recover DNA by ethanol precipitation', x,
                 pop('Precipitated genomic DNA containing BrdU and possible carryover'))
-    g.declare_reviewed_scope(('extract_condition', 'extract_step', 'workup_rnase',
-                              'workup_pk', 'workup_digest', 'workup_precipitate_condition',
+    g.declare_reviewed_scope(('workup_precipitate_condition',
                               'workup_precipitate_step'), workup_source)
     end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
     nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
@@ -204,8 +215,21 @@ def protocol_graph():
                    'sample GSM3450329 has a single-read MinION deposit SRR8992077, averaging '
                    '16,866 bases per deposited spot. Native read lengths vary. Historical '
                    'adapter and motor contacts remain open.'))
+    g.annotate(SourceDiscrepancy(
+        submitted.id, 'Two time-point labels for the HU nanopore preparation',
+        (SourceClaim('Published supplementary workbook, sample_info and file download; GEO GSM3450329',
+                     'The sequenced 130-minute HU sample is labelled t4.'),
+         SourceClaim('Published supplementary workbook, Nanopore and Mass_spec sheets',
+                     'The 130-minute sample is labelled t5. The Mass_spec sheet separately labels 60 minutes as t4.')),
+        'Use the matched 130-minute GEO accession for the displayed sequencing readout.',
+        'The deposited sample description, the workbook Nanopore row, and the Results identify the HU chase acquisition.',
+        'The exact correspondence between each workbook label and the separately sampled time series remains open.'))
     g.declare_reviewed_scope(
         ('library_beads', 'library_bind', 'library_condition', 'library_step', 'library'),
         'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 498–501 of the PDF text.')
-    pending(g,'Original historical LSK109/E6050/M6630 kit documents, TableS1 sampling schedule and finalVOR applicability')
+    g.add_source_item(SourceItem(
+        'unreviewed_assembly', 'Historical SQK-LSK109, E6050 and M6630 preparation and final article',
+        'The published workbook specifies SQK-LSK109 for the selected HU acquisition. '
+        'The applied historical repair and ligation protocols, adapter and motor contacts, '
+        'and final version-of-record protocol identity remain open.'))
     return g

@@ -130,3 +130,42 @@ The published NEXSON operation releases HepG2 nuclei from a fixed-cell suspensio
 ## Mate barcode and index interpretation
 
 Supplementary Figure 1 places the eight-base nuclear barcode at the start of each mate and the separate sequencing-library index on the P7 side. Both mates also carry chromatin-derived sequence. The published Methods reject mate assignments with missing barcodes or excessive disagreement before mapping. The stated HiSeq 3000 acquisition and the matched HepG2 H3K27ac HiSeq 2000 archive record remain distinct. The period Protocol Exchange procedure provides a recommended rather than a run-specific cycle setting. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/) · [HepG2 H3K27ac run](https://www.ncbi.nlm.nih.gov/sra/SRR6761485)
+
+
+## Inferred single-index primer arms and loading source
+
+The study PCR uses separate universal and indexed additions. The authors’
+Protocol Exchange v1 §7 gives separate universal and indexed additions for
+NEB single-index Sets 1–4, alongside a distinct dual-index cocktail option.
+The study’s separate additions and Supplementary Figure 1C’s single i7
+position support the single-index interpretation. The June 2024 combined
+NEB manual, rev. 8.0, pp. 5–8, gives the same universal primer and the
+same fixed indexed-primer arms across its four single-index sets. Its
+variable ordered interval spans six or eight bases depending on member,
+while the expected index calls listed there are six bases. A recommended
+eight-cycle index read does not identify a physical oligo interval or
+study index. The current model infers the common arms, carries a
+variable-width i7 placeholder through the indexed copy and the universal
+daughter, and leaves historical primer orders and native occupancy open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/) ·
+[Protocol Exchange v1 §7](https://www.researchsquare.com/article/nprot-6973/v1.pdf) ·
+[NEB combined manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
+
+The published section “Library quality control and sequencing” explicitly
+delegates pooled library denaturation and preparation for instrument
+loading to unnamed Illumina guidelines. The companion’s step 58 leaves
+the same guideline unnamed. The reported HiSeq 3000 and matched archived
+HiSeq 2000 use different guide families. The matched ENA experiment
+SRX3733781 (run SRR6761485) exposes paired biological FASTQs, with no
+separate i7 file in its listing. The examined metadata cannot assign
+the index member. The exact delegated loading instructions remain
+unresolved and raw reads were not sampled. Candidate guides are
+Illumina’s HiSeq 3000 System Guide (15066493 v04, January 2017, or
+v05, March 2018) for the Methods instrument and the HiSeq Denature and
+Dilute Libraries Guide (15050107 v06, 2017) for the matched HiSeq 2000
+instrument. The later HiSeq 3000 v06 guide supplies the revision history.
+These are locators for follow-up. Applicability and the exact cited
+revision remain open.
+[Matched ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX3733781) ·
+[HiSeq 3000 guide revision history](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq3000/hiseq-3000-system-guide-15066493-06.pdf#page=3) ·
+[HiSeq loading reference](https://support.illumina.com/downloads/hiseq-denature-dilute-libraries-guide-15050107.html)

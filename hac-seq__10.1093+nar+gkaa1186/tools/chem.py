@@ -63,10 +63,12 @@ def finish(g, x, limitation):
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim adapters and filter low-quality sequence before mature tRNA alignment'},
         limitation=limitation))
-    g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
-                                 'Supplementary Table 1 lists cleavage observations for Ctrl, HAC and '
-                                 'DM-HAC replicates. The selected native library still needs the '
-                                 'study-era kit and actual adapter and sequencing primer assignments.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Native small-RNA kit components and library selection',
+        'The paper names the NEBNext Small RNA Library Prep Set and its local RT exception. '
+        'E7300 v5.0 supports the retained external RT primer as a kit-family comparison. '
+        'The study SKU, index member, occupied PCR and sequencing contacts, and '
+        'post-PCR recovery and size selection remain unassigned.'))
     return g
 
 SOURCE='Published HAC-seq main PMC7969016 Methods65/77/81/85,Results95/103/Fig2caption107 and originalFig2p6. Source three groups not collapsed. WorkbookTableS1 opening is cleavage-ratio data, not an operational primer table; SI DOCXcaption only. Whole kit/end/read geometry unassembled.'
@@ -360,6 +362,15 @@ def graph_for_group(group):
      'The historical vendor reaction also pairs excess free adapter, forming a duplex that is outside the intended subsequent 5′ RNA ligation.',
      state=vendor_rt_contact(linked=False)))
  ligated5,_=ligate_library_adapter(g,primed,group,parts,add_five_prime=True)
+ retained_primer=g.product(
+     'kit_rt_primer_retained', 'External RT primer retained from the adapter annealing step',
+     K.OLIGO, inferred=True)
+ rt_template=g.product(
+     'kit_rt_template', 'Adapter-bearing RNA within the retained primer–template complex',
+     K.MOLECULAR,state=ligated5.state,inferred=True)
+ g.react('kit_rt_components','Identify the co-present RNA template and retained primer',
+         S.GENERIC,((ligated5,R.TEMPLATE),),(rt_template,retained_primer),
+         changes_molecule=False)
  reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
  cdna = Scene()
  cdna.strand('First-strand cDNA', [
@@ -372,7 +383,7 @@ def graph_for_group(group):
  copied=g.product('kit_cdna','Adapter-bearing cDNA and co-carried reaction species',
                   K.MOLECULAR,state=cdna,inferred=True)
  g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',
-         S.REVERSE_TRANSCRIPTION,((ligated5,R.TEMPLATE),(ligated5,R.SELF_PRIMER),
+         S.REVERSE_TRANSCRIPTION,((rt_template,R.TEMPLATE),(retained_primer,R.STRUCTURAL),
                                  (reverse_transcriptase,R.CATALYST)),(copied,))
  reference_cdna = vendor_cdna_reference()
  g.annotate(DetailView('kit_rt', 'INFERRED — the E7300 reference cDNA that can enter PCR',
@@ -388,7 +399,7 @@ def graph_for_group(group):
        (('Source kit forward primer',None),('Source kit reverse primer',None)),
        reference_duplex=reference_duplex)
  g.declare_reviewed_scope(
-     ('kit_rt_primer', 'kit_anneal', 'kit_rt_enzyme', 'kit_rt',
+     ('kit_rt_primer', 'kit_anneal', 'kit_rt_components', 'kit_rt_enzyme', 'kit_rt',
       'kit_pcr_p0', 'kit_pcr_p1', 'kit_pcr_enzyme', 'kit_pcr'),
      'Published HAC-seq Methods, PMC7969016 line 85, and NEB E7300 May 2018 v5.0, '
      'sections 2–5. The study fixes the RT incubation. Kit component roles are '
@@ -457,6 +468,8 @@ def selftest():
  for group,g in graphs.items():
   expected=('kit_3_ligate','kit_anneal','kit_5_ligate','kit_rt','kit_pcr')
   c(group+' preserves kit-family stage order',tuple(k for k in g.steps if k in expected),expected)
+  c(group+' RT consumes the retained external primer',g.steps['kit_rt'].inputs[1].material,
+    'kit_rt_primer_retained')
   pcr_step=g.steps['kit_pcr']
   c(group+' PCR uses the cDNA precursor scene',
     pcr_step.inputs[0].material=='kit_cdna' and

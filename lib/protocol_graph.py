@@ -265,6 +265,9 @@ class SequencingPlan:
     ``read_length_basis`` qualifies cycle counts that come from a source minimum or
     a recommended run recipe. ``deposited_reads`` records fixed archive lengths
     separately, without supplying instrument cycles or primer geometry.
+    For exact primer plans, ``read_uses`` takes the handling keys from
+    ``seqprimers.READ_USES``. Put protocol-specific alignment and interpretation
+    in the readout text.
     """
 
     library: Any = None

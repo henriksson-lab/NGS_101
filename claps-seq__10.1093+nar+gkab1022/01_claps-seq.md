@@ -126,3 +126,10 @@ check or specify the selected indexing oligos.
 ## Genomic readout and retained extension product
 
 The genomic HeLa readout follows the complementary extension strand collected during alkaline release. Published Data processing tests the reference base one nucleotide upstream of the oriented read boundary, using the start for forward alignments and the end for reverse alignments. The three endogenous HeLa-S3 records in GSE181312 (SRR15324464–SRR15324466) report paired NovaSeq 6000 and an average of 300 deposited bases per spot. The other records belong to genomic input and the distinct treated groups. These data describe the archive and do not assign per-mate cycles or the exact library PCR and read contacts. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/) · [Study archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE181312)
+
+
+## Retained strand through second adaptor ligation
+
+Published Figure 1A, Methods lines 113–121 and Supplementary Table S1 support a selected extension that stops before the tagged lesion. In the illustrated strand, the five bases shown at the potential Ad2 contact are the terminal part of the same copied interval carried out of the alkaline release. Ligation and the conditional first PCR copy keep that interval. The genomic extension Methods name KAPA HiFi. The catalogue number printed separately for the synthetic OGT assay does not establish the stock used on genomic DNA. Historical multiplex primer choice, index, complete occupied contacts and native read layout remain open. No reads were sampled.
+
+[Published article and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)

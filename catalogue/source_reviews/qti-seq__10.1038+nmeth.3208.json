@@ -52,6 +52,27 @@
       "discovered_from": "published_ucsf_pdf",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "superscript_iii_18080_pps_2004",
+      "role": "vendor",
+      "locator": "https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf",
+      "source_version": "Invitrogen SuperScript III 18080.pps, 7 December 2004",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_ucsf_pdf",
+      "inspection_scope": "Page 1 standalone enzyme catalogues and buffer composition; page 2 First-Strand cDNA Synthesis steps 2–6. Compare the final study Online Methods pp. 8–9, which specify local components and delegate the programme.",
+      "reason": "Historical family comparison for the named enzyme. Study SKU, actual run conditions and occupied sites remain open."
+    },
+    {
+      "id": "ena_sra160745_selected_run",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRA160745&result=read_run&fields=run_accession,experiment_accession,library_layout,read_count,base_count,instrument_model,experiment_title",
+      "source_version": "Selected HEK293 control QTI-seq, published submission SRA160745",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_ucsf_pdf",
+      "inspection_scope": "The ENA SRA160745 run table identifies SRR1630828 / SRX740745 as HEK293 control QTI-seq, single-end HiSeq 2000, with 25,397,982 reads and 704,968,765 deposited bases. The earlier NCBI RunInfo query was a failed access route. No raw reads were sampled."
     }
   ],
   "bounded_checks": [
