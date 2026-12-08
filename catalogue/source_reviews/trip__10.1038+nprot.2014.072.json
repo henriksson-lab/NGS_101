@@ -1,15 +1,35 @@
 {
   "dir": "trip__10.1038+nprot.2014.072",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
       "role": "defining",
-      "locator": "Akhtar et al., Nature Protocols 2014, doi:10.1038/nprot.2014.072 (manual row in sources MANIFEST.tsv; publisher page only)",
-      "availability": "unavailable",
+      "locator": "Akhtar et al., Nature Protocols 2014, doi:10.1038/nprot.2014.072; author-shared full text at https://www.researchgate.net/publication/262190339_Using_TRIP_for_genome-wide_position_effect_analysis_in_cultured_cells",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher full text paywalled; no open version found by get_sources.py on 2026-10-17.",
-      "pass_1": null,
+      "reason": "The indexed author-shared rendering enabled the readout review. Direct downloads of the full-text page and linked PDF returned HTTP 403.",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Published p. 1277, Table 1 and legend",
+        "finding": "The legend describes the 65–100-base single-end counting and paired-end mapping reads. The table identifies the inline index and reporter barcode. The current review covers readout and leaves other reagent-list entries and exact run lengths open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "article_corrigendum",
+      "role": "linked_material",
+      "locator": "Akhtar et al., Nature Protocols 2015, DOI:10.1038/nprot0415-644c",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Published corrigendum, p. 643, Procedure step 53",
+        "finding": "The correction covers an upstream Procedure reagent concentration. It supplies no sequencing read-length or primer assignment."
+      },
+      "discovered_from": "article",
       "pass_2": null
     },
     {
@@ -87,10 +107,10 @@
     {
       "claim": "TRIP 16-nt reporter barcode and claimed 48 indexed primer members/final library structure",
       "disposition": "blocked",
-      "evidence": "Supplementary Table 1 and Figure 3 are now read and verify the 48 indexed primers, the 16-nt barcode and both final library structures; the remaining reagent-list oligos stay blocked on the paywalled article and no independent second reader has run."
+      "evidence": "Supplementary Table 1 and Figure 3 verify the indexed primers, reporter barcode and library structures. The remaining inherited reagent-list oligos await original-source reviews."
     }
   ],
-  "conclusion": "Supplements read and the two drawn libraries corrected to Supplementary Figure 3; the defining article text remains paywalled, so reagent-list oligo transcriptions and read lengths are unverified and no absence claim is accepted.",
+  "conclusion": "Published Table 1 confirms the read-length range for both readout types. The inherited reagent-list entries, source-specific cycle counts and independent source review remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",

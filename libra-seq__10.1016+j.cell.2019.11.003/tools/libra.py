@@ -9,6 +9,7 @@ from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, Ste
 from pcr import PCRGeometry
 from page import head, info
 from protocol_views import assemble_page, WorkflowSection
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='libra.html'
 SOURCE='https://doi.org/10.1016/j.cell.2019.11.003; final-version author manuscript Methods198–220; whole VOR equivalence not established'
 PREFIX=revcomp(il.TRUSEQ_SMALL_RNA_RA3)
@@ -186,12 +187,40 @@ def render_page():
     g=protocol_graph()
     sc=Scene();sc.strand('tag',list(antigen_tag()),mod5='amino',label='13-base antigen-tag pattern; PS bonds are source-written in the tail')
     return assemble_page(g,(head('LIBRA-seq — antigen specificity and B-cell receptors'),
-        '<main class="wrap" data-protocol-complete="true"><h1>LIBRA-seq</h1><p>DNA-tagged antigens identify binding B cells. Droplet processing co-indexes antigen reporters and B-cell receptor transcripts; the two physical library branches are retained separately.</p><p><a href="https://doi.org/10.1016/j.cell.2019.11.003">Setliff et al. (2019)</a> · <a href="01_libra_seq.html">Research note</a></p>',
-        info('Source-qualified 13-base antigen branch from the final-version author manuscript, Methods 198–220. Complete version-of-record equivalence is not established. Historical Chromium/CITE finishing, whole occupied cellular molecules and read-primer geometry remain unassembled; no modern kit recipe is substituted.'),
-        '<h2>Known antigen reporter</h2>',panel(sc.rows(),caption='Source 5′ amino tag: small-RNA-derived handle, variable 13-base antigen identity and TSO-annealing tail. Source tail is CCCATATAAGA*A*A; stars retain phosphorothioate bond notation. This is a free tag pattern, not a reconstructed complete sequencing library.'),
-        '<h2>Preparation and read setup</h2><p>4FB/HyNic conjugation and FPLC precede streptavidin-PE labeling, staining, washing and antigen-positive sorting. Chromium co-indexing and cDNA amplification with a source additive primer feed SPRI separation. The antigen fraction receives 10–12 additional PCR cycles and 1.6× purification; BCR finishing follows the cited historical solution.</p><p>Both branches were sequenced on NovaSeq6000. Paired-end FASTQ analysis reverse-complements antigen R2, identifies a cell barcode, then a ten-base UMI and antigen identity. This processing convention does not establish exact acquired cycles or physical primer landing. N90 uses a different 15-base antigen panel and is outside this 13-base model.</p>',
+        '<main class="wrap" data-protocol-complete="true"><h1>LIBRA-seq</h1>'
+        '<p><a href="https://doi.org/10.1016/j.cell.2019.11.003">Setliff et al. (2019)</a> · '
+        '<a href="01_libra_seq.html">Research note</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The BCR library provides paired sequence for receptor contigs. Both mates '
+        'of the reporter library span the insert. The published analysis uses the '
+        'reverse complement of Read 2 to identify a matching cell barcode, then '
+        'the ten-base UMI and the reporter barcode. Counts are tabulated by cell '
+        'and reporter. The shared cell barcode links those counts to BCR contigs.</p>',
+        '<p>The two libraries were sequenced on NovaSeq 6000. Exact acquired cycles '
+        'and physical primer positions remain open. This page shows the 13-base '
+        'reporter branch. The N90 panel used 15-base reporters.</p>',
+        '<h2>From cDNA to separate sequencing libraries</h2>',
+        '<p>The known sequencing handle is shown at cDNA amplification. '
+        'The BCR and reporter fractions are recovered separately before sequencing.</p>',
         amplification_handle_panel(g),
-        '<details><summary>Full source workflow, analytical allocations and unresolved chemistry</summary>',WorkflowSection('Source-qualified preparation and separate library outputs'),'</details></main>'))
+        '<details><summary>BCR and reporter read assignments</summary>',
+        '<h3>BCR library</h3>',
+        read_spec_table(
+            (read_spec('Read 1', None, 'BCR library sequence for paired contig assembly', 'include'),
+             read_spec('Read 2', None, 'BCR library sequence for paired contig assembly', 'include')),
+            'The BCR library uses paired reads. Mate-specific sequence boundaries remain open.'),
+        '<h3>Reporter library</h3>',
+        read_spec_table(
+            (read_spec('Read 1', None, 'Reporter insert', 'not_used'),
+             read_spec('Read 2', None, 'Reverse complement identifies the cell barcode, followed by the ten-base UMI and reporter identity', 'extract')),
+            'The published analysis uses Read 2. Source-specific primer positions and acquired cycles remain open.'),
+        '</details>',
+        '<details><summary>Reporter pattern, source limits and full preparation</summary>',
+        info('Source-qualified 13-base antigen branch from the final-version author manuscript, Methods 198–220. Complete version-of-record equivalence is not established. Historical Chromium/CITE finishing, whole occupied cellular molecules and read-primer geometry remain unassembled.'),
+        '<h3>Known reporter pattern</h3>',
+        panel(sc.rows(),caption='Source 5′ amino tag: small-RNA-derived handle, variable 13-base antigen identity and TSO-annealing tail. Source tail is CCCATATAAGA*A*A; stars retain phosphorothioate bond notation. This is a free tag pattern, not a reconstructed complete sequencing library.'),
+        WorkflowSection('Source-qualified preparation and separate library outputs'),
+        '</details></main>'))
 
 def selftest():
     from checks import Check

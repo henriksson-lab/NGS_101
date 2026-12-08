@@ -8,7 +8,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, panel, revcomp, workflow_panel)
 from cohesive_assembly import CircularCohesiveAssembly, FivePrimeFragment
 import illumina as il
 from page import head, info, table
@@ -309,9 +310,35 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     order_rows = [(m.precursor, m.barcode, m.reverse_primer_barcode) for m in MEMBERS]
+    genomic = graph.materials["genomic_clean"]
+    genomic_rows = pool_scene({"genomic": genomic.state}).rows()
+    retained = Workflow(MolecularState(genomic.label, tuple(genomic_rows)), track_graph=False)
+    retained.react("Pool the separately indexed sequencing libraries", genomic_rows,
+                   name=graph.materials["indexed_pool"].label,
+                   note="The genomic sample member is shown. The pool also contains the separate plasmid library.")
     content = [head(TITLE), '<div class="wrap" data-protocol-complete="true">',
         f"<h1>{TITLE}</h1>", '<p class="research-notes"><a href="01_combigem.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.3326">Wong et al., Nature Biotechnology (2015)</a>'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 traverses linked barcodes that identify the combination. Index 1 '
+        'reads the sample-multiplexing index separately. The barcodes recovered '
+        'from the genomic sample remain unassigned to particular members in this '
+        'diagram. Sample index assignments and acquired cycle counts remain open.</p>',
+        panel(genomic_rows, cls="long", caption="Genomic sample library with regional barcode identities"),
+        '<h2>Retained barcode library</h2>', workflow_panel(retained, cls="long"),
+        '<details><summary>Genomic and plasmid read assignments and custom primer sites</summary>',
+        info("The two diagrams describe distinct sample classes before pooling. The custom index primer's 20-base 3′ match comes from the reverse PCR primer; its remaining 15 bases are not assigned a full template match. The index is separate from the precursor-identifying barcodes. Read cycles and actual sample indexes remain unassigned; the source's PCR-product size does not determine acquisition lengths."),
+    ]
+    for sample in ("plasmid", "genomic"):
+        library = graph.materials[sample + "_clean"].state
+        content.append(sp.section(library, PRIMERS, heading=sample + " sample primer sites",
+            required_roles=("Read 1", "Index 1 (i7)"), read_lengths={},
+            read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex"}))
+    content.extend((sp.read_spec_table([
+        sp.read_spec("Read 1", None, "concatenated precursor-identifying barcodes", "extract"),
+        sp.read_spec("Index 1 (i7)", None, "sample multiplexing index", "demultiplex")]),
+        PlanLimitationSection("sequencing_library"), '</details>',
+        '<details><summary>Historical preparation, source scope and molecular references</summary>',
         info("One illustrative member path through the source's pooled assembly: three source-assigned precursor/barcode pairs, followed by plasmid barcode QC. A separate genomic-DNA input represents recovery after the reported assay; delivery, integration and cellular phenotype are not reconstructed. Precursor bodies, full vector maps and some internal amplicon sequence remain unassigned. Checks establish declared cohesive-junction and barcode-order relations, not complete restriction digestion, clone genotype, association fidelity, library coverage or balance."),
         info("The Methods' shorthand BamHI–EcoRI interval includes GCAACG, verified in the published Table 1 reverse primers and barcode-PCR forward primer. Adding a precursor at the active cassette appends it to the precursor tract and prepends its barcode to the barcode tract. Thus the illustrative A→B→C precursor order has C→B→A barcode order, separated by derived CAATTC hybrid junctions. Genomic barcode identities remain unassigned; the diagram does not assert that these particular three precursors were recovered from cells."),
         table(("Illustrative member", "Construct-strand barcode", "Table 1 reverse-primer barcode"), order_rows),
@@ -330,18 +357,7 @@ def render_page():
             OligoEntry("quantification forward", (bp("quantification forward", QPCR_FORWARD),)),
             OligoEntry("quantification reverse", (bp("quantification reverse", QPCR_REVERSE),)),
         )),
-        "<h2>Sequencing readout</h2>",
-        info("The two diagrams describe distinct sample classes before pooling. The custom index primer's 20-base 3′ match comes from the reverse PCR primer; its remaining 15 bases are not assigned a full template match. The index is separate from the precursor-identifying barcodes. Read cycles and actual sample indexes remain unassigned; the source's PCR-product size does not determine acquisition lengths."),
-    ]
-    for sample in ("plasmid", "genomic"):
-        library = graph.materials[sample + "_clean"].state
-        content.append(sp.section(library, PRIMERS, heading=sample + " sample primer sites",
-            required_roles=("Read 1", "Index 1 (i7)"), read_lengths={},
-            read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex"}))
-    content.extend((sp.read_spec_table([
-        sp.read_spec("Read 1", None, "concatenated precursor-identifying barcodes", "extract"),
-        sp.read_spec("Index 1 (i7)", None, "sample multiplexing index", "demultiplex")]),
-        PlanLimitationSection("sequencing_library"), "</div>"))
+        "</details></div>"))
     return assemble_page(graph, content)
 
 

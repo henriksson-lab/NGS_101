@@ -11,5 +11,8 @@ from multimodal_page import render
 OUT = HERE.parent / "trip.html"
 
 if __name__ == "__main__":
-    OUT.write_text(render(trip), encoding="utf-8")
+    OUT.write_text(render(
+        trip, compact_first_view=True, readout_first=True,
+        first_view=(("expression_library", "expression_cdna"),),
+    ), encoding="utf-8")
     print(f"wrote {OUT}")

@@ -25,8 +25,9 @@ DIRECT_ROLES = tuple(DIRECT_LENGTHS)
 TITLE = "CROPseq-multi — multiplexed perturbation cassette"
 DOI = "10.1101/2024.03.17.585235"
 CITATION = "Walton et al., bioRxiv (2024)"
-SUMMARY = ("A reverse-oriented tRNA–sgRNA array in the lentiviral 3′ LTR expresses multiple "
-           "guides while short internal barcodes support mRNA, direct-guide and optical readouts.")
+SUMMARY = ("In the direct-capture demonstration, cell barcodes connect the gene-expression "
+           "and guide assignments. The two index reads identify the sample. The in situ "
+           "branches read internal guide barcodes at their spatial positions.")
 FINAL_CAPTION = ("Direct-capture branch only: the 10x 5′ sgRNA library carries the cell "
                  "barcode, UMI and sample index around the 12-base internal guide barcode "
                  "(iBAR) and its linked spacer. The in situ mRNA and CSMv2 T7-IVT branches "

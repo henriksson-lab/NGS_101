@@ -15,19 +15,21 @@ TITLE = "TRIP — Thousands of Reporters Integrated in Parallel"
 NOTES = "01_trip.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/nprot.2014.072">'
           'Akhtar et al., <i>Nature Protocols</i> (2014)</a>. The drawn libraries follow '
-          'Supplementary Figure 3 and the indexed forward primer follows Supplementary '
-          'Table 1; the main article text, which carries the remaining reagent-list '
-          'oligos and the cycling conditions, is behind the publisher paywall and was '
-          'not re-read for this pass.')
-SUMMARY = ("A random 16-nt barcode identifies each piggyBac reporter. Barcode counts from "
-           "reporter cDNA measure expression, counts from genomic DNA normalize reporter "
-           "abundance, and DpnII circularization plus inverse PCR maps each barcode to its "
-           "genomic integration site.")
-CAVEAT = ("The reporter and primer sequences below are published. Genomic flanks are "
-          "variable biological sequence, represented as placeholders rather than bases. "
-          "The indexed forward primer is verified against Supplementary Table 1 and the "
-          "two library structures against Supplementary Figure 3; the other primers are "
-          "transcriptions of the paywalled reagent list and remain unverified here.")
+          'Supplementary Figure 3 and the indexed forward primer follows Supplementary Table 1. '
+          'Table 1 of the <a href="https://www.researchgate.net/publication/262190339_Using_TRIP_for_genome-wide_position_effect_analysis_in_cultured_cells">'
+          'author-shared article</a> describes the read-length range.')
+SUMMARY = ("Read 1 carries a 10-base inline sample index and a 16-base reporter barcode. "
+           "In the cDNA library the barcode counts report expression. Counts from the matched "
+           "genomic DNA library account for reporter abundance. In the mapping library, Read 2 "
+           "provides the genomic flank so the reporter barcode can be assigned to an insertion site.")
+CAVEAT = ("The variable genomic flanks appear as placeholders. Supplementary Table 1 "
+          "verifies the indexed forward primer and Supplementary Figure 3 verifies the library "
+          "structures. The other primer transcriptions still need review against the original "
+          "reagent list. A <a href='https://doi.org/10.1038/nprot0415-644c'>publisher "
+          "correction</a> covers an upstream Procedure step outside the sequencing view.")
+READ_LENGTH_BASIS = ("Table 1 describes 65–100-base single reads for counting and paired reads "
+                     "for mapping. These diagrams use the upper end of that range. The acquired "
+                     "lengths for individual runs remain unassigned.")
 
 # Akhtar et al. 2014, doi:10.1038/nprot.2014.072: reagent list and Supplementary Table 1.
 BARCODE_LONG = "GTGACACCTGCAGGATCA" + "N" * 16 + "CTCGAGTTGTGGCCGGCCCTTGTGACTG"
@@ -304,9 +306,8 @@ def protocol_graph() -> ProtocolGraph:
          (expression_template,))
 
     # Supplementary Table 1 prints all 48 indexed forward primers verbatim, so that
-    # reagent carries an exact state (index 1 shown). The remaining primers are printed
-    # in the main-article reagent list, which is paywalled and absent from the local
-    # bundle; they stay identity-only rather than carrying unverified bases.
+    # reagent carries an exact state (index 1 shown). The other primer orders need a
+    # separate reagent-list review. The graph records their identities.
     g.add_input(Material("count_forward", "PB-cDNA-forward-1-BC (Supplementary Table 1, index 1)",
                          MaterialKind.OLIGO, source=source,
                          state=Construct([seg("Read 1", il.TRUSEQ_READ1, "r1"),
@@ -373,19 +374,15 @@ def protocol_graph() -> ProtocolGraph:
           Input("p7_read2_primer", InputRole.STRUCTURAL)),
          (mapping_library,), geometry=mapping_pcr2_geometry())
 
-    for key, library, primers, roles in (
-            ("expression_library", EXPRESSION, COUNT_PRIMERS, ("Read 1",)),
-            ("normalization_library", NORMALIZATION, COUNT_PRIMERS, ("Read 1",)),
-            ("mapping_library", MAPPING, MAPPING_PRIMERS, ("Read 1", "Read 2"))):
+    for key, heading, library, primers, roles in (
+            ("expression_library", "Expression library", EXPRESSION, COUNT_PRIMERS, ("Read 1",)),
+            ("normalization_library", "Genomic normalization library", NORMALIZATION,
+             COUNT_PRIMERS, ("Read 1",)),
+            ("mapping_library", "Integration-site mapping library", MAPPING, MAPPING_PRIMERS,
+             ("Read 1", "Read 2"))):
         g.mark_terminal(Terminal(key, Disposition.SEQUENCING), SequencingPlan(
-            library, tuple(primers), roles, READ_LENGTHS[
-                {"expression_library": "Expression library",
-                 "normalization_library": "Genomic normalization library",
-                 "mapping_library": "Integration-site mapping library"}[key]],
-            READ_USES[
-                {"expression_library": "Expression library",
-                 "normalization_library": "Genomic normalization library",
-                 "mapping_library": "Integration-site mapping library"}[key]]))
+            library, tuple(primers), roles, READ_LENGTHS[heading],
+            READ_USES[heading], limitation=READ_LENGTH_BASIS))
 
     source_targets = {
         "reporter_pool_input": "reporter_pool",

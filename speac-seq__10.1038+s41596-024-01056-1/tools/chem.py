@@ -43,7 +43,9 @@ GRNA_TRIM_ANCHORS = ("ACACCG", "GTTTTAG")
 TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a>.'
-SUMMARY = DEFINITION.summary
+SUMMARY = ("SPEAC-seq compares guide representation in response-positive and control "
+           "droplet pools. The sequence identifies the guide. The library index identifies "
+           "the pool, so the comparison concerns pooled responses.")
 CAVEAT = ("The current model has not declared the lentiCRISPRv2 interval between the printed primer sites. "
           "The author-linked vector map remains a source-review target; amplicon interiors stay role-level. "
           "The primers are transcribed as printed, including the source discrepancies below.")

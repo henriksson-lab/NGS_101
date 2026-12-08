@@ -9,12 +9,13 @@ effect analysis in cultured cells.* Nature Protocols 9, 1255–1281 (2014).
 
 ## Sources read
 
-- 🔴 Main protocol text and reagent list: **not available in this checkout**. The
-  publisher full text is paywalled (`MANIFEST.tsv` keeps the manual URL
-  <https://doi.org/10.1038/nprot.2014.072>), so the barcode-cloning, amplification and
-  inverse-PCR oligos other than the indexed forward primer are inherited transcriptions
-  that this pass could not re-read at the source. Cycling conditions and the permitted
-  read lengths come from the same unread text.
+- 🟢 Akhtar's author-shared copy of the published article, p. 1277, Table 1 and
+  its legend, describes the permitted read lengths for the counting and
+  mapping libraries. This review covers the readout. The inherited reagent-list
+  transcriptions and cycling conditions await a separate review.
+  [Author-shared article](https://www.researchgate.net/publication/262190339_Using_TRIP_for_genome-wide_position_effect_analysis_in_cultured_cells)
+- 🟢 The publisher correction concerns a reagent concentration in upstream
+  Procedure step 53. [Publisher correction](https://doi.org/10.1038/nprot0415-644c)
 - 🟢 Supplementary Table 1 (`…MOESM451_ESM.pdf.txt`, names lines 40–87, sequences lines
   89–136): all 48 ten-base-indexed `PB-cDNA-forward-1-BC` primers; index 1 is line 89
   and the 48 rows differ only at nt 34–43.
@@ -106,15 +107,15 @@ barcoded reporter. A second PCR completes the P5 and P7 ends.
   non-barcode end, traverses the piggyBac terminal repeat and then reports the unknown
   genomic integration flank.
 
-The protocol permits 65–100 sequencing cycles; the page uses 100 cycles to show the
-maximum published read content. Genomic-flank length is biological and therefore not
-assigned a fixed value.
+Table 1 describes 65–100-base single reads for expression and normalization
+and 65–100-base paired reads for mapping. The page illustrates the upper end
+of that range. The acquired lengths of individual runs and the variable
+genomic-flank lengths remain unassigned.
 
 ## Open questions
 
-- The defining article text is paywalled and absent from the local bundle: reagent-list
-  oligo transcriptions other than Supplementary Table 1, the cycling conditions, the
-  65–100-cycle read allowance and the actual acquired read lengths all await it.
+- The inherited reagent-list transcriptions outside Supplementary Table 1,
+  cycling conditions and actual acquired read lengths remain open.
 - Supplementary Figure 3 draws the eGFP body and the reporter cassette as continuous
   sequence only at the two ends shown; the full reporter plasmid map is not published
   with the protocol.

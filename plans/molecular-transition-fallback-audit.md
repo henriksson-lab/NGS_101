@@ -8783,3 +8783,18 @@ sorted Kir2.1 run establishes 151 bases for each deposited mate independently
 of the instrument cycle mask. Tagmentation, indexed selection and pooling
 follow the recovered target amplicon in the first view. Exact adapter
 contacts and acquisition of the index reads remain open.
+
+### Checkpoint 15020 identify which library or channel carries each barcode
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-15020.tsv)
+records ten public first-reading reviews. For assays with separate receptor,
+reporter or expression libraries, state which read reports each identifier
+and how the outputs are linked. The original CROP-seq and LIBRA-seq sources
+support entries that replace generic read-table fallbacks while historical
+primer and cycle assignments remain scoped.
+
+The published TRIP readout distinguishes single-end counting from paired-end
+mapping. RNA-derived and genomic counts answer different questions, while
+the mapping library's second mate supplies the genomic flank. The published
+65–100-base range supports an illustrated upper bound. Individual run
+lengths and the original source scope remain open in the review.

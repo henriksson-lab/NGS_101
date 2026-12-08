@@ -7,9 +7,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import crop_seq as C
 from chemdraw import (Construct, Scene, annotation_rows, oligo, panel,
-                      strand_row)
-from page import head, info, table
-from protocol_views import assemble_page, WorkflowSection, PrimerBindingSection
+                      protocol_graph_panels, strand_row)
+from page import head, info
+from protocol_views import assemble_page, PrimerBindingSection
+import seqprimers as sp
 OUT = HERE.parent / "crop-seq.html"
 
 
@@ -40,30 +41,35 @@ def transcripts() -> str:
 '''
 
 
-def dropseq_library() -> str:
-    frag, lib = C.guide_bearing_cdna_fragment(), C.final_library()
-    return f'''<h2>Drop-seq library</h2>
-<h3>(4) Capture the polyadenylated reporter on a barcoded bead</h3>
-{info("CROP-seq uses Drop-seq: bead oligo-dT reverse transcription, template switching, SMART PCR, Nextera XT tagmentation, then selective P5-SMART + N70x enrichment. The " + C.DROPSEQ_BEAD_SOURCE + " prints the bead primer family as 5′-Bead–Linker–TTTTTTT–AAGCAGTGGTATCAACGCAGAGTAC–J12–N8–T30-3′ (J12: cell barcode; N8: UMI). CROP-seq does not identify its bead batch's exact barcode members.")}
-{one_strand(frag, "Representative bead-end cDNA whose random Tn5 cut leaves the guide within Read 2 reach. The cDNA is antisense; sequencing reports the guide in its original sense.")}
-<h3>(5) Select the bead end and add flow-cell adapters</h3>
-{panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)], cls="small", caption="Final guide-bearing CROP-seq library. Cell barcode and UMI are on Read 1; guide identity is in Read 2.")}
-'''
-
-
 def render() -> str:
     graph = C.protocol_graph()
+    plan = graph.sequencing['library']
+    library = plan.library
     return assemble_page(graph, [head("CROP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>CROP-seq &mdash; pooled CRISPR screening with single-cell RNA readout</h1>',
         '<p class="research-notes"><a href="01_crop-seq.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1038/nmeth.4177">Datlinger et al., <i>Nature Methods</i> (2017)</a>. The original implementation uses Drop-seq.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'Cell barcode and molecular identifier', 'extract'),
+            sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'],
+                         'Sample index', 'demultiplex'),
+            sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                         'Transcript sequence. Reads from the reporter can identify '
+                         'the guide associated with that cell.', 'include'),
+        ), 'Reported schedule for the original Drop-seq library. '
+           'Read 2 can identify the guide when it spans the guide sequence.'),
+        panel([*Scene.duplex(list(library), label="library").rows(), *annotation_rows(library)],
+              cls="small", caption="Representative final library from a guide-bearing transcript."),
+        '<h2>Select fragments that retain the bead-derived end</h2>',
+        protocol_graph_panels(graph, first_view=(('library', 'neutralized_cdna'),)),
+        '<details><summary>Integrated cassette and transcript context</summary>',
         vector_trick(), transcripts(),
-        WorkflowSection("Library-generation workflow"),
+        '</details>',
+        '<details><summary>Sequencing primer footprints</summary>',
         PrimerBindingSection("library", "Sequencing", "Sequencing",
-                             intro_html=("The Supplementary Protocol specifies 20 cycles of "
-                                         "custom Read 1, 8 cycles of Index 1, and 64 cycles "
-                                         "of Read 2. Read 2 also supplies transcriptome sequence."),
-                             show_read_content=False), '</div>'])
+                             show_read_content=False), '</details>', '</div>'])
 
 
 def main() -> None:
