@@ -12,9 +12,10 @@ from protocol_model import molecule, role
 TITLE = "GenIE — endogenous variant editing with targeted cDNA sequencing"
 NOTES = "01_genie.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1093/nar/gkaa960">Cooper et al., <i>Nucleic Acids Research</i> (2020)</a>.'
-SUMMARY = ("Arrayed CRISPR editing creates endogenous alleles; a gene-specific RT-PCR "
-           "amplicon from RNA and a matched genomic-DNA amplicon from the same cells are "
-           "barcoded and sequenced, and their allele ratios are compared.")
+SUMMARY = ("GenIE compares alleles in two libraries from the same edited cell sample. "
+           "The gene-specific cDNA amplicon reports representation in transcripts. "
+           "The matched genomic DNA amplicon provides the baseline for interpreting "
+           "those transcript counts.")
 
 # Supplementary Table 3 prints one common tail per primer orientation, "added to the 5'
 # end of the forward and reverse primers respectively".  The forward tail is the TruSeq

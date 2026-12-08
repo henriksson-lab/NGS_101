@@ -7,19 +7,24 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, feature, protocol_graph_panels, revcomp
 from cohesive_assembly import FivePrimeFragment
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, MolecularRelation,
-                            Disposition, ProtocolGraph, SequencingPlan, StepKind as S, Terminal)
+                            DepositedReadLayout, Disposition, ProtocolGraph, SequencingPlan,
+                            StepKind as S, Terminal)
 from protocol_model import closed_circle, role
-from protocol_views import OligoEntry, OligoSection, WorkflowSection, assemble_page
+from protocol_views import OligoEntry, OligoSection, assemble_page, deposited_read_layouts
 import seqprimers as sp
 
 TITLE = "DIMPLE — Kir2.1 sublibrary assembly and sequencing"
 PAGE_FILE = "dimple.html"
 SOURCE = "Macdonald et al. 2023, doi:10.1186/s13059-023-02880-6; Methods library generation/cloning, sequencing, landing-pad construction; published Additional file3 FigureS2 and Additional file6 TableS3"
+KIR21_DEPOSIT = DepositedReadLayout(
+    "SRR23304765", (("Read 1", 151), ("Read 2", 151)),
+    "https://www.ncbi.nlm.nih.gov/sra/?term=SRR23304765",
+)
 BSAI = "GGTCTC"
 TARGET_F = "CCCTATCAGTGATAGAGAACGTATGACC"
 TARGET_R = "TGGTCCTGGATTTTCCTCCACATC"
@@ -326,6 +331,7 @@ def protocol_graph():
             [(retained, R.TEMPLATE), (peers, R.TEMPLATE)], [ready], changes_molecule=False)
     g.declare_reviewed_scope(("allocate_final_qc", "other_indexed_samples", "pool_libraries"), SOURCE)
     g.sequence(ready, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+        deposited_reads=(KIR21_DEPOSIT,),
         limitation="Source NovaSeq6000 SP300 paired-end acquisition is recorded. SP300 capacity is not converted into per-read cycles. Exact Nextera XT/IDT UD product versions, molecular sequences, index lengths, sample values, fragment endpoints and sequencing-primer geometry remain unassigned; no per-variant coverage or fitness follows from these declarations."))
     # Independent, curator-written source inventory, populated as literal IDs below.
     g.declare_reviewed_scope(SOURCE_INVENTORY, SOURCE)
@@ -466,6 +472,8 @@ SOURCE_INVENTORY = (
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["sequencing_library"]
+    deposit, = plan.deposited_reads
     paths = []
     for number in range(1, 10):
         paths.extend(((f"s{number}_gene_clean", ()), (f"s{number}_selected", (f"s{number}_gene_cleanup",))))
@@ -474,17 +482,35 @@ def render_page():
         head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_dimple.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1186/s13059-023-02880-6">Macdonald et al., Genome Biology (2023)</a>'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 and Read 2 provide paired sequence from the selected Kir2.1 fragment. '
+        'The analysis aligns the mates to identify variants. Sample indexes identify '
+        'the pooled libraries. The source reports a NovaSeq 6000 SP300 run and leaves '
+        'per-read cycle counts and the exact index acquisition unassigned.</p>',
+        f'<p>The sorted mouse Kir2.1 library in <a href="{deposit.source_url}">'
+        f'{deposit.accession}</a> has {deposit.reads[0][1]} deposited bases in Read 1 '
+        f'and {deposit.reads[1][1]} in Read 2.</p>',
+        '<h2>From the recovered Kir2.1 amplicon to the sequencing pool</h2>',
+        '<p>The gel-purified amplicon enters downstream library preparation. Indexed '
+        'fragments pass through size selection and are pooled after QC. Exact fragment '
+        'ends and index primer contacts remain unassigned.</p>',
+        protocol_graph_panels(graph, paths=tuple(paths), collapse_precursors=True,
+                              first_view=(("sequencing_library", "tagment_input"),)),
+        '<details><summary>Read assignments</summary>',
+        sp.read_spec_table([sp.read_spec("Read 1", None, "variant-bearing fragment sequence", "include"),
+                            sp.read_spec("Read 2", None, "paired fragment sequence", "include")]),
+        deposited_read_layouts(plan),
+        '</details>',
+        '<details><summary>Kir2.1 source scope and primer orders</summary>',
         info("Kir2.1 source branch, with all nine Table S3 primer sets. Concrete oligo variants, reference/transfer vector maps and some kit details remain unassigned. INFERRED: intended variant-side junctions are marked; actual insert ends are not inferred as source facts from a matching backbone. The cell-assay boundary is explicitly unmodelled. No sequence check establishes genotype, library balance, editing, protein function, coverage or fitness."),
         info("Amplification handles and variable length buffers stay outside the transferred variant region. BsaI sublibrary assembly, pooling and BsmBI landing-pad transfer are separate operations. Target-specific CATG/GGGT values reported for other genes are not assigned to Kir2.1. Nextera XT/IDT UD names alone do not assign exact index oligos, lengths or sequencing cycles."),
-        WorkflowSection("Nine sublibraries and downstream readout", paths=tuple(paths)),
         OligoSection("Published Kir2.1 primers", tuple(OligoEntry(f"subpool{n} {label}", (bp(label, seq),))
             for n, of, orev, gf, gr in SPECS for label, seq in
             (("oligo forward", of), ("oligo reverse", orev), ("gene forward", gf), ("gene reverse", gr))) + (
                 OligoEntry("cell_line_for_3", (bp("target forward", TARGET_F),)),
                 OligoEntry("P2A_cell_line_rev", (bp("target reverse", TARGET_R),)))),
-        "<h2>Readout</h2>", info("Paired-end sequence alignment identifies variants in the source analysis. Sublibrary amplification handles are distinct from sequencing sample indexes and are not retained as variant tags. Physical selection/recovery is separate from the source's computational filtering of undesigned variants. Exact kit/index primer details and programmed cycle counts remain unassigned in this review."),
-        sp.read_spec_table([sp.read_spec("Read 1", None, "variant-bearing fragment sequence", "include"),
-                            sp.read_spec("Read 2", None, "paired fragment sequence", "include")]),
+        info("Sublibrary amplification handles are removed before the variant region becomes part of the assayed material. Computational filtering of undesigned variants happens after sequencing."),
+        '</details>',
         "</div>",
     ))
 

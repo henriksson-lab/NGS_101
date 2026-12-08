@@ -107,6 +107,14 @@ reaction, library coverage, abundance balance or functional effect.
 
 The original Kir2.1 sequencing route quantifies recovered genomic DNA before selecting the PCR input. The gel-recovered amplicons then supply a Qubit aliquot and a separate Nextera XT input. Additional file 6 identifies the two genomic PCR primer orders. Their actual occupied coordinates and native Nextera contacts remain open. [Published Methods and Additional file 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC9951526/).
 
-## QC of the indexed human Kir2.1 sequencing library
+## QC of the indexed Kir2.1 sequencing library
 
 The published Methods (PMC9951526 JATS line 161) specify 0.9× SPRISelect cleanup and separate Qubit HS and Agilent 2200 TapeStation measurements before pooling. The graph takes assay material and preserves the library sent to pooling. Assay volumes, assessment order and exact read cycles remain open.
+
+The study's [SRA deposit](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA930411) includes
+SRR23304765, the sorted mouse Kir2.1 gate-2 replicate-3 library. The
+[run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR23304765&rettype=full&retmode=xml)
+reports 11,779,430 records per mate at 151 bases with zero length standard
+deviation for both reads. The total of 3,557,387,860 deposited bases corroborates
+the mate lengths for that run. The instrument cycle mask and separate index
+acquisition remain unassigned.

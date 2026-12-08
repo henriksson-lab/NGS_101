@@ -8767,3 +8767,19 @@ identifier and identify the genomic or transcript payload separately.
 The published Microbe-seq Methods now support the two run layouts. Its
 Table S8 and relevant procedural dependencies remain open, so the change
 updates the acquisition evidence and keeps the model's revision limits.
+
+### Checkpoint 15000 distinguish the measured library, its controls and the deposit
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-15000.tsv)
+records ten public first-reading reviews. For assays with two libraries,
+describe what each mate or index measures and how cell identifiers or
+matched DNA connect the readouts. Keep the primary retained library route
+visible and label the supporting preparations separately. Prefer the
+shared renderer's readout placement when it can keep the existing
+structured tables intact.
+
+For DIMPLE, the source reports paired-end acquisition. The matched
+sorted Kir2.1 run establishes 151 bases for each deposited mate independently
+of the instrument cycle mask. Tagmentation, indexed selection and pooling
+follow the recovered target amplicon in the first view. Exact adapter
+contacts and acquisition of the index reads remain open.

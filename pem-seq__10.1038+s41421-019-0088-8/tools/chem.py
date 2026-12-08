@@ -205,7 +205,10 @@ def oligos():
 TITLE = 'PEM-seq — primer-extension-mediated sequencing'
 NOTES = '01_pem_seq.html'
 SOURCE = '<a href="https://doi.org/10.1038/s41421-019-0088-8">Yin et al., Cell Discovery (2019)</a>; exact universal oligos cross-checked against the authors’ detailed <a href="https://doi.org/10.1016/j.xpro.2021.101088">STAR Protocols procedure</a>.'
-SUMMARY = 'A single biotinylated extension from one side of a bait DSB captures individual repair products; an on-bead bridge adapter assigns a 14-random-base molecular barcode before nested and indexing PCR.'
+SUMMARY = ('PEM-seq uses paired reads to characterize DNA repair products captured '
+           'from one side of a selected break. Sample indexes identify the library. '
+           'The bridge adapter supplies a separate molecular barcode with 14 random '
+           'bases to help distinguish source molecules from repeated reads.')
 CAVEAT = ("<b>Published barcode conflict.</b> Yin et al. 2019 Supplementary Table S11 prints "
           "the bridge adapter random tract as NNNNTNNNANNNTNNNN (14 random bases, with "
           "fixed T/A/T separators). Liu et al. 2022 STAR Protocols Table 2 prints "

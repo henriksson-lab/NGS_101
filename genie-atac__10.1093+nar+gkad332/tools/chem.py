@@ -16,9 +16,11 @@ TITLE = "GenIE-ATAC — targeted allelic chromatin accessibility"
 NOTES = "01_genie-atac.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1093/nar/gkad332">'
           'Cooper et al., <i>Nucleic Acids Research</i> (2023)</a>.')
-SUMMARY = ("Tn5 loaded only with MEDS-A creates one universal transposon-primer end. "
-           "A locus-specific biotinylated linear extension and streptavidin capture enrich "
-           "one accessible locus before nested amplification and MiSeq sequencing.")
+SUMMARY = ("The paired MiSeq reads report alleles in the accessible chromatin library "
+           "from a selected locus. The study compares their representation with the "
+           "matched genomic DNA library to infer allele-associated differences in "
+           "accessibility. The ATAC library uses one universal transposon-primer end "
+           "and a locus-specific enrichment.")
 CAVEAT = ("MEDS-A/MEDS-REV, the Tn5A primer and the rs12269414 example primers are "
           "source-exact. Locus primers are experiment-specific. The nested forward oligo's "
           "printed 5′ tail is the Illumina paired-end/Genome-Analyzer adaptor arm, not the "
