@@ -17,7 +17,7 @@ import seqprimers as sp
 TITLE = "DMS-MaPseq — mutations report RNA structure"
 NOTES = "01_dms-mapseq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.4057">Zubradt et al., <i>Nature Methods</i> (2017)</a>.'
-SUMMARY = "The walkthrough starts with size-selected, DMS-modified RNA carrying the ligated 3′ linker. TGIRT records lesions as cDNA substitutions. A custom oNTI202 primer reads the mutation-bearing cDNA in 50 cycles of Read 1, and six cycles of Index 1 read the sample index added during PCR."
+SUMMARY = "The walkthrough starts with size-selected, DMS-modified RNA carrying the ligated 3′ linker. TGIRT records lesions as cDNA substitutions. A custom oNTI202 primer reads the mutation-bearing cDNA in 50 cycles of Read 1. The indexing PCR primer adds a six-base sample index; its native acquisition is unassigned."
 CAVEAT = ("This page follows the genome-wide TGIRT branch. Targeted and UMI-targeted branches have different conversion. "
           "The 3′ dideoxy-C of linker-2 is a nucleotide, while the RT primer's internal iSp18 is a non-nucleotide spacer. "
           "Physical circles retain that spacer; the displayed PCR product is the primer-derived candidate excluding it. "
@@ -51,10 +51,10 @@ SEQ_PRIMERS = (
     sp.custom("Read 1", "oNTI202", READ1, "Zubradt et al. Supplementary Table 1"),
     sp.TRUSEQ["I1"],
 )
-ACQUIRED_ROLES = ("Read 1", "Index 1 (i7)")
-READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 6}
+ACQUIRED_ROLES = ("Read 1",)
+READ_LENGTHS = {"Read 1": 50}
 READ_USES = {"Read 1": "include", "Index 1 (i7)": "demultiplex"}
-SEQUENCING_INTRO = "The source-exact custom oNTI202 primer reads into mutation-bearing cDNA; the standard Index 1 primer reads the six-base sample index introduced by the indexing PCR primer."
+SEQUENCING_INTRO = "The source-exact custom oNTI202 primer reads into mutation-bearing cDNA; the compatible Index 1 primer faces the six-base sample index introduced by the indexing PCR primer. The physical index width does not specify the programmed run."
 FINAL_CAPTION = "Source-exact PCR endpoint, linearized from P7 to P5. The insert is schematic; every oligo-derived region is sequence exact."
 
 
@@ -250,7 +250,10 @@ def protocol_graph():
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
-        read_uses=READ_USES))
+        read_uses=READ_USES, unassigned_roles=("Index 1 (i7)",),
+        limitation="Published genome-wide Methods assign 50-base single-end Read 1 to oNTI202 "
+                   "on HiSeq 4000 and specify a six-base TruSeq PCR index. Technical index "
+                   "acquisition and cycle counts remain open."))
     graph.declare_reviewed_scope((
         "deadenylase","recj","digest_linker","ribozero","deplete_rrna",
         "rna","dms","modify","zinc","fragment","size_rule","size_select",

@@ -252,6 +252,16 @@ The template-switch product would be `5′-SB86 site … bc1 · N6 · cDNA · CC
 revcomp(SB14 DNA part)-3′` before tagmentation 🟡 (standard mechanism; not drawn in the
 paper).
 
+### Strand state in the representative route
+
+The retained view follows one barcoded first-strand cDNA from laboratory
+*E. coli* MG1655. Both ligations extend that strand at its 5′ end. The
+printed 16-base linkers pair with seven bases on the retained side and
+nine bases on the incoming side. The full graph keeps pooling and
+redistribution separate. The representative cDNA becomes a DNA duplex
+at second-strand synthesis after recovery. RNA template recovery and the
+native tagmentation gap stay outside the depicted sequence assignment.
+
 ## 5. Final library — 🟡 (assembled from the oligos above)
 
 ```

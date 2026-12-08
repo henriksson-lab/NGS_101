@@ -10,7 +10,7 @@ sys.path.insert(0, str(SHARED))
 from dsciatac_graph import protocol_graph
 import dscatac as D
 import seqprimers as sp
-from chemdraw import oligo, protocol_graph_panels
+from chemdraw import duplex_rows, oligo, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -22,6 +22,7 @@ def render() -> str:
     graph = protocol_graph()
     terminal, = graph.sequencing
     plan = graph.sequencing[terminal]
+    library = D.final_library("dsciATAC-seq")
     rows = (
         sp.read_spec("Read 1", plan.read_lengths["Read 1"],
                      "Bead barcode, Tn5 barcode and genomic DNA", "extract_then_include"),
@@ -39,14 +40,24 @@ def render() -> str:
         '<a href="01_dsciatac-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(rows, plan.limitation),
+        panel(duplex_rows(library, label="library",
+                          unpaired=tuple(part.name + "'" for part in library if part.is_role_token())),
+              cls="long", caption="Inferred final library. Read 1 enters from the bead "
+              "end and reads both cell identifiers before genomic DNA. Read 2 enters "
+              "genomic DNA from the opposite s7 end. The i7 read identifies the sample."),
         '<p>The guide identifies custom Read 1 primer 16005986. Its bases and the '
         '5′ bead linker remain unassigned. The publication-era guide and reagent insert '
         'remain unavailable.</p>',
-        '<h2>Library preparation</h2>',
-        '<p>The opening stock contains intact cells pooled and washed after well-specific '
-        'tagmentation. That earlier reaction installs the inline Tn5 barcode. Droplet '
-        'PCR adds the separate bead barcode. The initial gap fill remains inferred.</p>',
-        protocol_graph_panels(graph, first_view=((terminal, "pooled_cells"),)),
+        '<h2>How the reads are built</h2>',
+        '<p>Well-specific tagmentation installs the inline Tn5 barcode next to accessible '
+        'genomic DNA. Indexed cells are pooled, then bead priming in droplets adds the '
+        'second barcode. The two barcodes together identify a cell. Droplet PCR also '
+        'installs the separate sample index. The earlier gap fill remains inferred.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("tagmented_cells", "nuclei"),
+                        ("droplet_amplicons", "released_droplets")),
+        ),
         '<details><summary>Full oligo orders and supporting primer views</summary>',
         '<seq>',
         oligo("Barcoded Tn5 Read 1 adapter", D.tn5_r1("dsciATAC-seq")),

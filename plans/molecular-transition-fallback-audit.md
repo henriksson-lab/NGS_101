@@ -8157,3 +8157,21 @@ Apply the same scope checks to a vendor-recommended read length,
 an observed read layout and a terminal structure drawn from a figure.
 The [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14320.tsv)
 records those distinctions and the remaining limits.
+
+### Checkpoint 14340 retain first-strand identity through split-pool indexing
+
+PETRI-seq now follows one barcoded first strand through both ligations
+and displays a duplex at second-strand synthesis. Each printed linker
+supports a seven-base retained-side contact and a nine-base incoming-side
+contact. Redistributing cells keeps the drawn cDNA state and belongs in
+the full preparation view. The open view preserves the barcode regions
+through fragmentation and reports their computed Read 1 cycles.
+
+Distinguish a physical index width from an acquired index read.
+DMS-MaPseq's native genome-wide protocol establishes the six-base
+physical index and the 50-base single-end read. Index acquisition stays
+unassigned. SHAPE-Seq's selected demonstration uses an in-vitro RNA
+panel, so its native-endogenous source screening does not count as a
+first-reading review. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14340.tsv)
+records the ten pages and their remaining evidence limits.

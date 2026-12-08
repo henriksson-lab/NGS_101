@@ -10,7 +10,13 @@ c("published complete RT-primer bases around iSp18", M.RT_PRIMER,
   "GATCGTCGGACTGTAGAACTCTGAACCTGTCGCAAGCAGAAGACGGCATACGAGATTCCTTGGTGCCCGAGTG")
 c("published oNTI231", M.PCR_FORWARD, "CAAGCAGAAGACGGCATACGA")
 c("published oNTI202", M.READ1, "CGACAGGTTCAGAGTTCTACAGTCCGACGATC")
-circle = M.protocol_graph().materials["circle"].state
+graph = M.protocol_graph()
+plan = graph.sequencing["library"]
+c("source read length belongs only to Read 1", plan.read_lengths, {"Read 1": 50})
+c("physical index width does not assign acquisition", plan.unassigned_roles, ("Index 1 (i7)",))
+c("PCR-derived sample index is six bases",
+  next(len(segment) for segment in plan.library if segment.name == "sample index"), 6)
+circle = graph.materials["circle"].state
 c("cDNA circle closes copied RNA to RT handle",
   (circle.closure_left, circle.closure_right),
   ("mutation-bearing cDNA","RT-primer handle"))

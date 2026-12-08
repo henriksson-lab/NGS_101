@@ -819,7 +819,8 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
     workflow = Workflow(_graph_material_state(graph.materials[current]), track_graph=False)
     for step, output, spine_template in path:
         if step.id in omit_unchanged:
-            if (step.kind not in (StepKind.CLEANUP, StepKind.EXTRACTION, StepKind.POOL)
+            if (step.kind not in (StepKind.CLEANUP, StepKind.EXTRACTION, StepKind.POOL,
+                                  StepKind.SPLIT, StepKind.QUENCHING)
                     or step.geometry is not None
                     or not _same_drawn_state(graph.materials[spine_template].state,
                                              graph.materials[output].state)):

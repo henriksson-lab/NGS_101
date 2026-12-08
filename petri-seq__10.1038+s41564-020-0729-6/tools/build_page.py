@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import petri_seq as P
 import seqprimers as sp
-from chemdraw import annotation_rows, oligo, panel, protocol_graph_panels, workflow_panel
+from chemdraw import oligo, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -27,33 +27,57 @@ def oligos() -> str:
         oligo("Round-3 ligation oligo", P.round3_oligo()),
         oligo("Round-3 linker", [P.seg("splint", P.LINKER_R3, placeholder=True)]),
     ]
-    return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
+    return "<seq>" + "".join(rows) + "</seq>"
 
 
-def construction() -> str:
-    return '<h2>Library construction</h2>' + workflow_panel(P.workflow(), cls="long")
-
-
-def sequencing() -> str:
-    lib = P.final_library()
-    return sp.section(lib, P.SEQ_PRIMERS, heading="Sequencing",
-        intro='NextSeq layout: Read 1 58 cycles; Read 2 17; Index 1 and Index 2 8 cycles each. Read 1 carries the UMI and three cell barcodes.',
-        read_lengths={"Read 1":58,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":17},
-        read_uses={"Read 1":"extract"}, show_read_content=True)
-
-
-def main() -> None:
+def render() -> str:
     graph = P.protocol_graph()
-    page = assemble_page(graph, [head("PETRI-seq library chemistry"),
+    plan = graph.sequencing["library"]
+    route = workflow_from_protocol_graph(
+        graph, "library", stop_steps=frozenset({"round1_split"}),
+        omit_unchanged=frozenset({
+            "round1_pooling", "round2_split", "round2_pooling", "round3_split",
+            "round3_pooling", "stop_tagmentation", "allocate_qpcr",
+        }),
+    )
+    return assemble_page(graph, [
+        head("PETRI-seq library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
-        '<h1>PETRI-seq &mdash; bacterial split-pool RNA indexing</h1>',
-        info('Defining source: <a href="https://doi.org/10.1038/s41564-020-0729-6">Blattman et al., <i>Nature Microbiology</i> (2020)</a>.'),
+        '<h1>PETRI-seq &mdash; split-pool indexing of cellular RNA</h1>',
+        info('<a href="https://doi.org/10.1038/s41564-020-0729-6">Blattman et al. (2020)</a>. '
+             'The walkthrough follows transcript-derived cDNA from laboratory <i>E. coli</i> MG1655.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              acquired_roles=plan.acquired_roles),
+        sp.diagram(plan.library, plan.primers,
+                   caption="INFERRED — representative Round-3-handle/Nextera library"),
+        '<p>Read 1 carries the seven-base UMI and the three cell barcodes in reverse '
+        'order of addition. Read 2 enters from the Nextera end and provides the '
+        'transcript sequence used for alignment. The index reads identify the library.</p>',
+        '<p class="caveat">The article reports the NextSeq cycle allocation. The '
+        'diagram uses a kit-compatible primer arrangement and example index members. '
+        'The native tagmentation gap and initial PCR contacts remain open.</p>',
+        '<h2>How the reads acquire their identifiers</h2>',
+        '<p>Reverse transcription adds the first barcode. The cells are pooled and '
+        'redistributed between rounds. Each linker aligns the next barcode oligo '
+        'with the existing cDNA end. The '
+        'third oligo adds the UMI and Read 1 handle. The selected duplex acquires '
+        'the Read 2 arm during library finishing.</p>',
+        workflow_panel(route, caption="One cDNA through the barcoding and library route"),
+        '<details><summary>Full split-pool route and qPCR monitoring</summary>',
+        protocol_graph_panels(graph),
         AnnotationSlot.INTRO,
-        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        '<h2>Molecular details</h2>', construction(), sequencing(), '</div>'])
-    OUT.write_text(page, encoding="utf-8")
-    print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
+        '</details>',
+        '<details><summary>Barcoding oligos and compatible sequencing primer sites</summary>',
+        oligos(),
+        sp.section(plan.library, plan.primers, heading="Compatible sequencing primer sites",
+                   required_roles=plan.acquired_roles, show_read_content=False),
+        '<p><a href="01_petri-seq.html">Research notes</a></p>',
+        '</details>',
+        '</div>',
+    ])
 
 
 if __name__ == "__main__":
-    main()
+    OUT.write_text(render(), encoding="utf-8")
+    print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

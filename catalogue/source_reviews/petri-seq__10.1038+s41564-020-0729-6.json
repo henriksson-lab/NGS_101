@@ -127,6 +127,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard capped at25s, incomplete"
+    },
+    {
+      "round": "2026-12-08-first-reading-14340",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native endogenous transcript-derived library from laboratory E. coli MG1655.",
+      "locations": "PMC8330242 Methods, Indexing and library preparation, Sequencing, and Data processing, lines 40, 84, 112 and 152; Extended Data Figure 1e legend; original MOESM1 Supplementary Table 2 SB80/SB83; original MOESM3 Supplementary Table 3 members 1 and 2 of each family.",
+      "oligo_scraper": "Reran on defining source bundle. Verified relevant calls in the original supplement text and original ordered workbook.",
+      "findings": "The original reported 58-cycle Read 1 identifies the UMI and all three cell barcodes. RNA insert alignment uses the 17-cycle Read 2. Source splints support seven retained-side and nine incoming-side bases, with the cDNA first strand retained until the documented second-strand synthesis. Keep genuine source limits and separate qPCR evidence visible in the relevant disclosure.",
+      "deferred": [
+        "Native tagmentation gap and first-cycle PCR contacts, actual example index membership and full author protocol revision reconciliation. No raw read sampling."
+      ],
+      "verification": "Native graph and build, checked Read 1 identifier cycles, visible sequence and pairing. Readout precedes the retained molecular route."
     }
   ]
 }

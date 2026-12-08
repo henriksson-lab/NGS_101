@@ -5,10 +5,10 @@ HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1
 import telomere_profiling as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import protocol_graph_panels
+from chemdraw import panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import assemble_page
 OUT=HERE.parent/"telomere-profiling.html"
 protocol_graph=M.protocol_graph
 
@@ -26,36 +26,44 @@ CAVEAT=("Provenance: reaction conditions and oligos follow the published Science
 
 def render():
     graph = protocol_graph()
-    graph.require_publishable()
-    return "\n".join([
+    library = graph.materials["loaded_library"]
+    return assemble_page(graph, (
         head(M.TITLE),
         f'<div class="wrap" data-protocol-complete="true"><h1>{M.TITLE}</h1>',
         '<p class="research-notes"><a href="01_telomere-profiling.html">Research notes</a></p>',
         info(M.SOURCE),
-        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>Native human chromosome ends are enriched and sequenced as telomere-bearing DNA.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.read_spec("Sequencing output", "variable",
-                         "Motor-driven nanopore reads from enriched telomere DNA", "include"),
-        ], "MinION R9.4.1. The released molecule retains the TeloTag barcode. "
-           "The occupied motor-bearing strand and exact first read bases remain open."),
-        f'<div class="caveat">{CAVEAT}</div>',
-        render_annotations(graph, AnnotationSlot.INTRO),
-        info("The walkthrough starts at restriction-shortened DNA with its native telomere "
-             "ends. TeloTag ligation adds the barcode and the biotin used for capture. "
-             "PvuI release retains the barcode on the telomere molecule."),
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(
-            graph, first_view=(("recovered_nanopore_library", "digested"),),
-        ),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>Oligo orders</summary><seq>',
+                         "Variable-length DNA read for telomere repeat length and terminal TeloTag",
+                         "extract_then_include"),
+        ], "The published SQK-LSK110 run uses MinION R9.4.1. Demultiplexing looks "
+           "for the 24-base TeloTag barcode near a read end. The occupied motor-bearing "
+           "strand and first translocated bases remain open."),
+        panel(library.state.rows(), caption="Representative released NB50-tagged human telomere with unresolved motor entry"),
+        AnnotationSlot.SEQUENCING,
+        '<h2>How native telomeres acquire a recoverable tag</h2>',
+        '<p>After ClaI shortens the genomic DNA, TeloTag ligation adds a barcode and biotin. '
+        'Streptavidin captures the tagged molecule. PvuI releases the telomere with its '
+        'barcode for nanopore adapter attachment.</p>',
+        '<p>The Results summary gives a different order for tagging and digestion. '
+        'The diagram follows the Supplementary Methods and places ClaI first. The '
+        'printed TeloTag concentrations and table reference also differ.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("telotagged", "digested"),
+            ("captured", "measured_tagged_dna"),
+            ("released", "captured"),
+            ("ont_end_prepared", "released_telomere_stock"),
+            ("library", "ont_ligation_ready"),
+        )),
+        '<details><summary>Oligo orders, published discrepancies and conditional motor contacts</summary>',
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
+        f'<div class="caveat">{CAVEAT}</div><seq>',
         *oligo_rows(M.oligos()),
         '</seq></details>',
-        render_annotations(graph, AnnotationSlot.SEQUENCING),
         '</div>',
-    ])
+    ), collapse_detail_views=True)
 
 
 def main():

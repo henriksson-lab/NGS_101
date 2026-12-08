@@ -5,7 +5,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
@@ -79,8 +79,9 @@ def after_round3(insert_nt: int = 28) -> Construct:
 
 def splint_geometry(round_no: int) -> AdapterLigationGeometry:
     linker = LINKER_R2 if round_no == 2 else LINKER_R3
-    old_head = R1_PREFIX + "C" if round_no == 2 else R2_PREFIX
-    new_tail = "A" + (R2_SUFFIX if round_no == 2 else R3_SUFFIX)
+    old_head = R1_MEMBERS[0][:len(R1_PREFIX) + 1] if round_no == 2 else R2_PREFIX
+    incoming = R2_MEMBERS if round_no == 2 else R3_MEMBERS
+    new_tail = incoming[0][-(len(linker) - len(old_head)):]
     old_name = f"round-{round_no - 1} phosphorylated head"
     new_name = f"round-{round_no} incoming 3-prime end"
     sc = Scene()
@@ -93,26 +94,23 @@ def splint_geometry(round_no: int) -> AdapterLigationGeometry:
     sc.anneal("incoming barcode oligo", [seg(new_name, new_tail)],
               to="splint", pair=(new_name, "new-side splint"),
               label="incoming 3′-OH oligo")
-    sc.ligation_end("old barcode oligo", old_name,
-                    kind="splinted", polarity="5-prime", owner="adapter",
-                    text="5′-phosphorylated nick partner; linker pairs to both source oligos")
+    if sc.strands["old barcode oligo"].end() != sc.strands["incoming barcode oligo"].col:
+        raise ValueError(f"round-{round_no} linker must place both termini at the nick")
+    sc.ligation_end("old barcode oligo", old_name, kind="splinted", polarity="5-prime",
+                    owner="substrate", text="Retained cDNA 5′ phosphate")
+    sc.ligation_end("incoming barcode oligo", new_name, kind="splinted", polarity="3-prime",
+                    owner="adapter", text="Incoming barcode 3′ hydroxyl")
     return AdapterLigationGeometry.known(
         "splinted", sc,
-        statement=f"The PETRI-seq supplement prints the 16-base round-{round_no} linker; its two eight-base halves align the barcode oligos across the nick.")
+        statement=f"The printed round-{round_no} linker pairs with {len(old_head)} bases "
+                  f"of the retained end and {len(new_tail)} bases of the incoming end.")
 
 
-def workflow() -> Workflow:
-    r1, r2, r3 = after_round1(), after_round2(), after_round3()
-    wf = Workflow(MolecularState("Round-1 barcoded cDNA", tuple(Scene.duplex(list(r1), label="after RT").rows())))
-    wf.ligate_adapter("Ligate barcode round 2", splint_geometry(2),
-                      Scene.duplex(list(r2), label="after round 2").rows(),
-                      note="The splint spans the round-2/round-1 nick.")
-    wf.ligate_adapter("Ligate UMI and barcode round 3", splint_geometry(3),
-                      Scene.duplex(list(r3), label="after round 3").rows(),
-                      note="The third oligo supplies the UMI, barcode 3 and future Read-1 handle.")
-    wf.react("Second-strand synthesis, tagmentation and selective PCR",
-             final_scene().rows(), note="NEB i50x and Nextera N7xx select the two required ends.")
-    return wf
+def first_strand_view(cdna: Construct, *, phosphorylated: bool) -> Scene:
+    scene = Scene()
+    scene.strand("retained first strand", cdna.segments,
+                 label="Barcoded first-strand cDNA", mod5="p" if phosphorylated else "")
+    return scene
 
 
 SEQ_PRIMERS = tuple([sp.TRUSEQ["R1"], sp.NEXTERA["I1"],
@@ -157,7 +155,13 @@ def read1_layout() -> list[tuple[str, str]]:
 def protocol_graph() -> ProtocolGraph:
     source = "Defining source: https://doi.org/10.1038/s41564-020-0729-6"
     graph = ProtocolGraph("PETRI-seq", authority=source)
-    cells = graph.input("cells", "fixed permeabilized bacterial cells",
+    first = after_round1()
+    second = after_round2()
+    third = after_round3()
+    first_view = first_strand_view(first, phosphorylated=True)
+    second_view = first_strand_view(second, phosphorylated=True)
+    third_view = first_strand_view(third, phosphorylated=False)
+    cells = graph.input("cells", "fixed, permeabilized E. coli MG1655 cells",
                         MaterialKind.BIOLOGICAL, primary=True)
     r1 = graph.input("round1_primers", "round-1 barcoded random-hexamer RT primers",
                      MaterialKind.OLIGO, state=tuple(R1_MEMBERS), source=source + "; Supplementary Table 3")
@@ -170,9 +174,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("round1_split", "Split fixed cells across round-1 RT wells",
                 StepKind.SPLIT, ((cells, InputRole.TEMPLATE),), (well1, well2))
     cdna1 = graph.product("round1_cdna_a", "round-1-barcoded cDNA from well A",
-                          MaterialKind.MOLECULAR, state=after_round1())
+                          MaterialKind.MOLECULAR, state=first_view)
     cdna2 = graph.product("round1_cdna_b", "round-1-barcoded cDNA from well B",
-                          MaterialKind.MOLECULAR, state=after_round1())
+                          MaterialKind.MOLECULAR, state=first_view)
     graph.react("round1_rt_a", "Reverse-transcribe with round-1 barcode set A",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((well1, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
@@ -182,7 +186,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((well2, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna2,))
     pooled1 = graph.product("round1_pool", "pooled round-1-barcoded cells",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=first_view)
     graph.react("round1_pooling", "Pool round-1 wells", StepKind.POOL,
                 ((cdna1, InputRole.TEMPLATE), (cdna2, InputRole.TEMPLATE)), (pooled1,))
 
@@ -192,15 +196,15 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO, state=LINKER_R2, source=source + "; Supplementary Table 2")
     ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
     r2a = graph.product("round2_well_a", "representative round-2 well A cells",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=first_view)
     r2b = graph.product("round2_well_b", "representative round-2 well B cells",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=first_view)
     graph.react("round2_split", "Redistribute cells across round-2 ligation wells",
                 StepKind.SPLIT, ((pooled1, InputRole.TEMPLATE),), (r2a, r2b))
     lig2a = graph.product("round2_product_a", "round-2-ligated cells from well A",
-                          MaterialKind.MOLECULAR, state=after_round2())
+                          MaterialKind.MOLECULAR, state=second_view)
     lig2b = graph.product("round2_product_b", "round-2-ligated cells from well B",
-                          MaterialKind.MOLECULAR, state=after_round2())
+                          MaterialKind.MOLECULAR, state=second_view)
     for suffix, substrate, output in (("a", r2a, lig2a), ("b", r2b, lig2b)):
         graph.react("round2_ligation_" + suffix,
                     "Splint-ligate the round-2 barcode in representative well " + suffix.upper(),
@@ -209,7 +213,7 @@ def protocol_graph() -> ProtocolGraph:
                      (linker2, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                     (output,), geometry=splint_geometry(2))
     pooled2 = graph.product("round2_pool", "pooled two-barcode cells",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=second_view)
     graph.react("round2_pooling", "Pool round-2 wells", StepKind.POOL,
                 ((lig2a, InputRole.TEMPLATE), (lig2b, InputRole.TEMPLATE)), (pooled2,))
 
@@ -218,15 +222,15 @@ def protocol_graph() -> ProtocolGraph:
     linker3 = graph.input("round3_linker", "round-3 splint linker",
                           MaterialKind.OLIGO, state=LINKER_R3, source=source + "; Supplementary Table 2")
     r3a = graph.product("round3_well_a", "representative round-3 well A cells",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=second_view)
     r3b = graph.product("round3_well_b", "representative round-3 well B cells",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=second_view)
     graph.react("round3_split", "Redistribute cells across round-3 ligation wells",
                 StepKind.SPLIT, ((pooled2, InputRole.TEMPLATE),), (r3a, r3b))
     lig3a = graph.product("round3_product_a", "round-3-ligated cells from well A",
-                          MaterialKind.MOLECULAR, state=after_round3())
+                          MaterialKind.MOLECULAR, state=third_view)
     lig3b = graph.product("round3_product_b", "round-3-ligated cells from well B",
-                          MaterialKind.MOLECULAR, state=after_round3())
+                          MaterialKind.MOLECULAR, state=third_view)
     for suffix, substrate, output in (("a", r3a, lig3a), ("b", r3b, lig3b)):
         graph.react("round3_ligation_" + suffix,
                     "Splint-ligate the round-3 UMI/barcode in representative well " + suffix.upper(),
@@ -235,17 +239,19 @@ def protocol_graph() -> ProtocolGraph:
                      (linker3, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                     (output,), geometry=splint_geometry(3))
     pooled3 = graph.product("round3_pool", "pooled three-barcode cDNA",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=third_view)
     graph.react("round3_pooling", "Pool round-3 wells", StepKind.POOL,
                 ((lig3a, InputRole.TEMPLATE), (lig3b, InputRole.TEMPLATE)), (pooled3,))
     proteinase = graph.input("proteinase_k", "proteinase K lysis,55°C for1h; recovery summarized", MaterialKind.CATALYST)
-    recovered = graph.product("recovered_cdna", "cDNA recovered after barcoded-cell lysis", MaterialKind.MOLECULAR)
+    recovered = graph.product("recovered_cdna", "cDNA recovered after barcoded-cell lysis",
+                              MaterialKind.MOLECULAR, state=third_view)
     graph.react("lyse_barcoded_cells", "Lyse pooled barcoded cells and recover cDNA", StepKind.DEPROTEINIZATION,
                 ((pooled3, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (recovered,))
     second_pol = graph.input("second_strand_polymerase", "second-strand polymerase",
                              MaterialKind.CATALYST)
     duplex = graph.product("double_stranded_cdna", "double-stranded barcoded cDNA",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR,
+                           state=Scene.duplex(third.segments, label="Barcoded cDNA duplex"))
     graph.react("second_strand", "Synthesize the second cDNA strand",
                 StepKind.EXTENSION,
                 ((recovered, InputRole.TEMPLATE), (second_pol, InputRole.CATALYST)),
@@ -254,10 +260,8 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
     precursor = Scene()
-    precursor.strand("selected cDNA", [
-        seg("round-3 library handle", R3_PREFIX, "r1"),
-        seg("barcoded cDNA arm", "[barcoded cDNA]", placeholder=True),
-    ], label="Representative round-3 end of tagmented cDNA")
+    precursor.strand("selected cDNA", third.segments,
+                     label="Retained barcode end and cDNA interval of a selected fragment")
     precursor.strand("transfer arm", [seg("N7 transfer arm", nx.ADAPTOR_S7, "s7")],
                      label="Transferred arm on the opposite strand; gap geometry open")
     precursor.note("selected cDNA", "Other tagmented classes remain in the reaction.")
