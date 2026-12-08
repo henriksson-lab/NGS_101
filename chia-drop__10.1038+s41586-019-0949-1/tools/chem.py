@@ -15,8 +15,9 @@ from adapter_ligation import AdapterLigationGeometry, cohesive_duplex
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 from restriction import RestrictionEnzyme
-from protocol_graph import (DetailView, DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (AnnotationSlot, DetailView, DepositedReadLayout, Disposition, Terminal,
+                            InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim,
+                            SourceDiscrepancy, StepKind)
 from protocol_model import chain, molecule, role
 
 GENOME_V2_GUIDE = 'https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf'
@@ -52,17 +53,23 @@ def bead_identifier_intervals():
     )
 
 
-def grouped_fragments(label: str, *, copied: bool = False, bead_parts=None) -> Scene:
-    """Three independent DNA molecules in one complex/GEM, never one joined strand."""
+def grouped_fragments(label: str, *, copied: bool = False, bead_parts=None, templates=None) -> Scene:
+    """Draw independent duplex templates or their individually barcoded strand copies."""
     sc = Scene()
     for n in range(1, 4):
         parts = []
         if copied:
             intervals = bead_identifier_intervals() if bead_parts is None else bead_parts
             parts.extend(replace(interval, name=f"{interval.name} {n}") for interval in intervals)
-        parts.append(_seg(f"genomic fragment {n}", "X" * (26 + n * 4),
-                          placeholder=True))
-        sc.strand(f"fragment {n}", parts, label=f"fragment {n}")
+        template = (_seg(f"genomic fragment {n}", "XXX...XXX", placeholder=True)
+                    if templates is None else templates.strands[f"fragment {n}"].segs[0])
+        parts.append(template)
+        name = f"fragment {n}"
+        sc.strand(name, parts, label=f"{label}, {name}" if n == 1 else name)
+        if not copied:
+            mate, = complement_segments([template])
+            sc.anneal(name + " complement", [mate], to=name, pair=(mate.name, template.name),
+                      label=f"{name} complement")
         if copied:
             if bead_parts is not None:
                 sc.junction(f"fragment {n}", f"Read 1 arm {n}", f"GEM barcode {n}",
@@ -152,8 +159,19 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
     graph.react(prefix + "_mix_inventory", "Identify co-present roles in the prepared PCR mix",
                 StepKind.GENERIC, ((sample_mix, InputRole.TEMPLATE),),
                 (polymerase, nucleotides, buffer, forward_in_mix), changes_molecule=False, source=guide)
-    library = graph.product(prefix + "_library", label + " sequencing library",
-                            MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
+    head, *reference = spec.FINAL_LIBRARY
+    *copied_interval, _ = template.state.strands["top"].segs
+    reference_interval = reference[:len(copied_interval)]
+    if [part.feature for part in copied_interval] != [part.feature for part in reference_interval]:
+        raise ValueError("the compatible library must preserve the recovered barcode and random-primer interval")
+    compatible = Construct(
+        [head,
+         *(replace(segment, name=display.name, inferred=display.inferred or segment.inferred)
+           for segment, display in zip(copied_interval, reference_interval, strict=True)),
+         *reference[len(copied_interval):]],
+        name=spec.FINAL_LIBRARY.name)
+    library = graph.product(prefix + "_library", spec.FINAL_LIBRARY.name,
+                            MaterialKind.LIBRARY, state=compatible, inferred=True)
     cycling = graph.input(
         prefix + "_cycling",
         "Guide program for 100 µL: 98 °C for 45 s, then 10 cycles of 98 °C for 20 s, "
@@ -289,7 +307,8 @@ def _chia_graph(spec):
     copied = graph.product("copied", "independent copies sharing one GEM barcode",
                            MaterialKind.MOLECULAR,
                            state=grouped_fragments("barcoded copies", copied=True,
-                                                   bead_parts=bead_oligo.state.strands["bead oligo"].segs))
+                                                   bead_parts=bead_oligo.state.strands["bead oligo"].segs,
+                                                   templates=partitioned.state))
     graph.react("amplify", "INFERRED Read 1 arm — random-prime independent fragment copies",
                 StepKind.EXTENSION,
                 ((partitioned, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
@@ -463,7 +482,7 @@ def _chia_graph(spec):
                                             read_lengths=spec.READ_LENGTHS,
                                             deposited_reads=tuple(
                                                 DepositedReadLayout(
-                                                    run, (("Read 1", 151),),
+                                                    run, (("Read 1", 151), ("Read 2", 151)),
                                                     "https://www.ebi.ac.uk/ena/browser/api/xml/" + run,
                                                 )
                                                 for run in ("SRR7722052", "SRR7722053")
@@ -471,12 +490,23 @@ def _chia_graph(spec):
                                             read_uses={"Read 1": "extract_then_include", "Read 2": "not_used"},
                                             limitation="Supplementary Note 1 uses only Read 1 for the published analysis. "
                                                        "Read 2 was acquired for future analysis. The publication reports 150-base reads; "
-                                                       "the selected ENA metadata separately establishes a 151-base first read. "
+                                                       "the selected ENA metadata separately gives two 151-base reads. "
                                                        "ChIA-DropBox groups mapped "
                                                        "reads by GEM barcode and merges overlapping alignments to infer fragments. "
                                                        "These are computational groupings of separate sequenced molecules. "
                                                        "The Genome v2 guide recommends eight i7 cycles and zero i5 "
                                                        "cycles. The selected study run does not report its index mask."))
+    graph.annotate(SourceDiscrepancy(
+        "load_library", "Published sequencing protocol and selected archive runs",
+        (
+            SourceClaim("Zheng et al., Supplementary Methods p. 6", "MiSeq with 2 × 150-base reads."),
+            SourceClaim("ENA SRR7722052 and SRR7722053, TITLE and SPOT_DECODE_SPEC",
+                        "HiSeq 4000, 302-base spots with forward and reverse reads starting at bases 1 and 152."),
+        ),
+        model_choice="The readout gives the published layout and scopes the 151-base deposited mates to ChIA-Drop Rep1.",
+        evidence="Both run records link to SRX4578933 and GSM3347523, the HindIII ChIA-Drop sample.",
+        uncertainty="The selected instrument index recipe remains unassigned.",
+        slot=AnnotationSlot.INTRO))
     reviewed.extend(("gem_recovery", "recover", "gem_purification", "recover_cleanup",
                      "end_repair_enzyme", "end_repair_buffer", "end_repair", "multiplex_adapter", "multiplex_ligase",
                      "adapter_ligation", "size_condition", "size_select", "selected"))

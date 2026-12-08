@@ -246,6 +246,19 @@
         "Complete bead and library adapter oligo orders, distal P5 boundary, exact commercial junctions and study index mask remain open."
       ],
       "verification": "Seven focused checks, public build and pairing lint."
+    },
+    {
+      "round": "14080",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native HindIII GEM structure, regional end finishing and readout by source.",
+      "locations": "Published Supplementary Methods MOESM1 pp. 4–6 and processing note; ENA SRR7722052 and SRR7722053 TITLE, EXPERIMENT_REF and SPOT_DECODE_SPEC.",
+      "oligo_scraper": "Scanned the published supplement. Existing source-reviewed bead/read-through evidence retained without sampling reads.",
+      "findings": "Each template has a separate paired genomic interior. The compatible endpoint carries the retained barcode, UMI, insert and dA from the local adapter-ligated view. Both run descriptors specify HiSeq 4000 and two 151-base mates from 302-base spots with starts at 1 and 152. The published Methods' MiSeq 2 x 150 statement remains visible separately.",
+      "deferred": [
+        "Complete historical bead/adapter orders, exact occupied native primer sites, sample index assignment and instrument index cycles. No raw reads analyzed in this pass."
+      ]
     }
   ],
   "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open.",

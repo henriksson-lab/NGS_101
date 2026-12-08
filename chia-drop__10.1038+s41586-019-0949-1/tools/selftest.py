@@ -1,8 +1,10 @@
 from pathlib import Path
 import sys
+from xml.etree import ElementTree
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
-from checks import Check
+from checks import Check, Source, have
+from storage import sources_root
 import chem
 c = Check()
 c("GEM barcode length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startswith("16-nt"))), 16)
@@ -30,4 +32,17 @@ c("The opposite dA remains marked as a 3-prime overhang in the one-junction view
 c("Sequencing retains the size-selected amplified state",
   graph.materials["loaded_library"].state is graph.materials["library_library"].state,
   True)
+plan = graph.sequencing["loaded_library"]
+c("The compatible daughter retains the locally ligated barcode, UMI and genomic copy",
+  [(seg.top, seg.feature) for seg in plan.library.segments[1:6]],
+  [(seg.top, seg.feature) for seg in ligated.strands["top"].segs[:-1]])
+for layout in plan.deposited_reads:
+    src = Source(sources_root() / HERE.parent.name / (layout.accession + ".xml"), layout.source_url)
+    if have(c, src, label=layout.accession + " deposited read descriptor"):
+        spot = ElementTree.parse(src.path).find("./RUN/SPOT_DESCRIPTOR/SPOT_DECODE_SPEC")
+        n1, n2 = (length for _, length in layout.reads)
+        c(layout.accession + " reports both deposited application spans",
+          (spot.findtext("SPOT_LENGTH"),
+           [(read.findtext("READ_TYPE"), read.findtext("BASE_COORD")) for read in spot.findall("READ_SPEC")]),
+          (str(n1 + n2), [("Forward", "1"), ("Reverse", str(n1 + 1))]))
 c.report()

@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 
 import sciatac as S
 from sciatac import indexed_transposome, pool_indexed_nuclei, seg, two_tagmented
-from chemdraw import Construct, complement_segments, revcomp
+from chemdraw import (Construct, complement_segments, duplex_rows, panel,
+                      protocol_graph_panels, revcomp)
 import illumina as il
 import nextera as nx
 from page import head, info
@@ -20,7 +21,7 @@ from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, Ma
                             Disposition, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_views import (OligoEntry, OligoSection, ReadLayoutSection, SourceRead,
-                            WorkflowSection, assemble_page)
+                            assemble_page)
 
 PROTOCOL = S.SCI18
 PAGE_FILE = "sci-atac-seq-2018.html"
@@ -334,6 +335,7 @@ def render_page() -> str:
     from seqprimers import read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing["library"]
     preamble = (f'<div class="wrap" data-protocol-complete="true"><h1>{PROTOCOL} '
                 f'&mdash; combinatorial single-cell chromatin accessibility</h1>\n'
                 + info(f'Defining source: <a href="https://doi.org/{SOURCE[0]}">'
@@ -343,16 +345,32 @@ def render_page() -> str:
             "The complete acquired index recipe remains open.")
     return assemble_page(graph, [
         head(f"{PROTOCOL} library chemistry"), preamble,
+        '<p>This workflow follows the published two-round assay on '
+        '<i>Drosophila melanogaster</i> embryos.</p>',
         '<p><a href="01_sci-atac-seq-2018.html">Research notes</a></p>',
-        AnnotationSlot.INTRO,
         '<h2>Sequencing readout</h2>',
         read_spec_table(tuple(row.spec() for row in READ_ROWS), note),
-        '<h2>Library preparation</h2>', WorkflowSection("Library generation"),
-        '<details><summary>Full oligo orders and primer placement</summary>',
-        oligo_section(), AnnotationSlot.AFTER_WORKFLOW,
+        panel(duplex_rows(plan.library, label="two-level library"), cls="long",
+              caption="Table S12 supports the T5/T7 inner tags and the outer 10-base PCR indexes"),
+        '<p>Read 1 and Read 2 each report 50 bases from opposite ends of the genomic '
+        'insert. T5/T7 identify the tagmentation well. The outer i5/i7 pair identifies '
+        'the PCR well. Both identifiers contribute to the cell assignment.</p>',
+        '<h2>From tagmented chromatin to the second-round indexed library</h2>',
+        '<p>Indexed Tn5 creates first-round junctions. Nuclei are pooled and '
+        'redistributed to a second plate. Gap filling preserves both entry '
+        'arms on the selected T5/T7 fragment, and PCR adds the outer indexes. '
+        'Same-end products remain part of the earlier mixture.</p>',
+        '<p>The study calls its reagent Nextera PCR Master Mix. The catalogue '
+        'number printed in Methods identifies an index kit in the period vendor guide.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("tagmented_fragments", "nuclei"), ("pcr_products", "prepared_pcr")),
+        ),
+        '<details><summary>Source discrepancies, full oligo orders and index spacing</summary>',
+        AnnotationSlot.INTRO, oligo_section(), AnnotationSlot.AFTER_WORKFLOW,
         ReadLayoutSection("library", READ_ROWS, note),
         '</details></div>',
-    ])
+    ], collapse_detail_views=True)
 
 
 def selftest() -> None:

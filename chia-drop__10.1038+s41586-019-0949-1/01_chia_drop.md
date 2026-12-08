@@ -181,8 +181,10 @@ retains the opposite 3′ dA in that view. Size selection takes the
 amplified product into the recovered fraction.
 
 Both selected ENA descriptors identify HiSeq 4000 for ChIA-Drop Rep1
-and list the first application read from base 1 and the second from base 152. This establishes a 151-base
-deposited first-read span, independent of the reported run settings.
+and give a 302-base spot. The forward and reverse application reads
+start at bases 1 and 152, giving two deposited 151-base mates.
+Supplementary Methods p. 6 describes MiSeq sequencing with 2 × 150-base
+reads. The page scopes each description to its source.
 [SRR7722052 descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722052?format=xml)
 · [SRR7722053 descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722053?format=xml)
 
@@ -204,3 +206,9 @@ continues through recovery, end repair and local adapter ligation. The
 full bead oligo order, distal P5 boundary and native ligation junction
 remain open. The evidence comes from the previously reviewed read
 subset of SRR7722052 and SRR7722053.
+
+The GEM view draws each associated genomic template as its own duplex
+with unresolved ends. Each random-primer copy carries its own insert.
+The compatible indexed endpoint takes the barcode, UMI, insert and dA
+junction from the regional adapter-ligated product. The complete
+native adapters, primer contacts and selected index remain open.

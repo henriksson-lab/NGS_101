@@ -9,7 +9,7 @@ from page_parts import oligos, preamble
 from chem import protocol_graph
 import scrb
 import seqprimers as sp
-from chemdraw import protocol_graph_panels
+from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -30,11 +30,25 @@ def render() -> str:
     )
     return assemble_page(graph, [
         head(f"{scrb.MCSCRB} library chemistry"),
-        preamble(scrb.MCSCRB, complete=True), AnnotationSlot.INTRO,
-        '<h2>Read layout</h2>', sp.read_spec_table(specs, plan.limitation),
-        '<h2>Library generation</h2>', protocol_graph_panels(graph),
-        '<details><summary>Primer placement and oligo orders</summary>',
-        sp.diagram(plan.library, plan.primers), oligos(scrb.MCSCRB),
+        preamble(scrb.MCSCRB, complete=True),
+        '<h2>Sequencing readout</h2>', sp.read_spec_table(specs, plan.limitation),
+        panel(duplex_rows(plan.library, label="sequencing library"), cls="long",
+              caption="Barcoded 3′ cDNA library. Read 2 enters the transcript in mRNA sense."),
+        '<h2>From the barcoded RT primer to the retained 3′ fragment</h2>',
+        '<p>The RT primer adds the well barcode and UMI. Template switching adds '
+        'the opposite amplification handle. After tagmentation, the selected '
+        'fragment retains the original oligo(dT) end. Gap filling and indexing PCR '
+        'complete the sequencing library.</p>',
+        '<p>Both sources start gel selection at 300 bp. The article ends at 800 bp '
+        'and its linked protocol ends at 900 bp.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("template_switched_cdna", "mrna"),
+                        ("tagmented_capture_fragment", "nextera_input"),
+                        ("library", "stopped_tagmentation")),
+        ),
+        '<details><summary>Size-range evidence, primer placement and oligo orders</summary>',
+        AnnotationSlot.INTRO, sp.diagram(plan.library, plan.primers), oligos(scrb.MCSCRB),
         '</details></div>',
     ])
 

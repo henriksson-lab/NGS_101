@@ -7943,3 +7943,16 @@ Keep run-specific read lengths distinct from instrument setup and
 from separate library entries. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14060.tsv)
 records the ten pages and their remaining boundaries.
+
+### Checkpoint 14080 keep a partition barcode attached to independent molecules
+
+Show the genomic duplexes in a partition separately from the copies
+they produce. Follow the barcode, random-primer interval and selected
+insert through end preparation and into the representative sequencing
+structure. Keep the compatibility inference at the diagram.
+
+For ChIA-Drop, identify the two archived mate spans from the documented
+spot and start coordinates. Keep the instrument and length reported in
+the published protocol beside the separate deposited run. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14080.tsv)
+accounts for all ten pages and their remaining source limits.
