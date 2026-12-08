@@ -1389,7 +1389,9 @@ other material outcomes, detached molecular reference panels and detailed
 provenance in closed disclosures or research notes. Give independent
 molecular workflows separate labels and disclosures. Each open reaction
 should explain a change on the retained route, a contact needed for that
-change, or a selection that determines the sequenced material. Preserve
+change, or a selection that determines the sequenced material. Use captions
+that describe the change to the material and keep operator instructions
+with the written procedure. Preserve
 the full graph and use its states for the shorter view. Keep consequential
 source discrepancies next to the readout or diagram they affect. The
 existing source, graph and sequence publication gates still apply.

@@ -7051,6 +7051,19 @@ open workflow's starting material and retained endpoint. Check the
 assembled HTML for build-injected sections. Run the existing graph,
 sequence and pairing checks before publication.
 
+On the closed page, answer two questions before approving the first view.
+What does each reported read or index measure? What changes does the
+retained material undergo to produce that readout? Read the captions as
+part of this check. Move operator instructions and provenance that does
+not affect either answer into the relevant disclosure. Recheck a page
+when a reader flags it, including pages with a previous sign-off.
+
+The scMNase-seq follow-up keeps the paired-end assignments and final
+library at the top. The visible captions describe changes to the
+recovered DNA through size selection. The inferred adapter and its
+uncertainty stay by the diagram, with the supporting citation trail in
+the adapter source disclosure.
+
 Use scMNase-seq as the concrete review example. The open readout states
 what both mates measure and how cell identity enters the library. It
 labels the TruSeq library as a reference and keeps the unassigned study
@@ -7492,3 +7505,16 @@ post-extraction profile. It leaves the precise excision boundaries open.
 The [restoration ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13600.tsv)
 records ten reviewed candidates. Continue from their exact source and
 coverage holds when the relevant originals or sample evidence become available.
+
+### Checkpoint 13620 distinguish physical acquisition from processed read labels
+
+For archive-supported preparations, separate instrument mates, processing
+labels and molecular orientation. In adductSeq the parser detects a linker
+and reassigns mate labels for analysis. The deposited run establishes the
+paired layout and mean spot length. The sample extraction record also
+supports a typed handoff from recovered DNA through sizing, selection,
+end repair, adapter ligation and PCR. Preserve the remaining uncertainty
+about the ordered stocks and their native contacts.
+
+The [source ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13620.tsv)
+adds ten candidates to checkpoint 13600 for the twenty-protocol push.

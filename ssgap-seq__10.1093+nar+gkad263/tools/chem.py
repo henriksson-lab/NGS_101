@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceClaim,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
     def __init__(self,title,authority,start):
@@ -33,15 +33,22 @@ class B:
                      (kept, waste), source=source)
         self.g.discard(waste, 'Source physical separation; specificity and yield are unassigned.')
         self.x = kept
-    def capture(self,key,label,inputs):
-        y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
+    def capture(self, key, label, inputs, *, state=None):
+        bound = self.g.product(key + '_bound', 'Bound material; purity unassigned',
+                               K.MOLECULAR, state=self.x.state if state is None else state)
+        unbound = self.g.product(key + '_unbound', 'Unretained physical capture fraction',
+                                 K.MOLECULAR)
+        self.g.react(key, label, S.AFFINITY_CAPTURE, ((self.x, R.TEMPLATE),) + tuple(inputs),
+                     (bound, unbound))
+        self.g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
+                                      'No later recovery assigned.'))
+        self.x = bound
 
 from pcr import PCRGeometry
-def adapted_precursor(stage, prior=None):
+def adapted_precursor(stage, prior):
     """Regional library precursor from the IDT workflow, with unknown oligo orders."""
-    parent = tuple(prior.strands['parent'].segs) if prior is not None else (
-        Segment('Bisulfite-treated original', 'X' * 24, placeholder=True,
-                note='Sequence, length and uracil positions unassigned'),
+    parent = tuple(prior.strands['parent'].segs) if stage != 'r2' else (
+        prior.strands['converted DNA'].segs[0],
         Segment('Adaptase tail', 'X' * 8, placeholder=True, inferred=True,
                 note='Variable low-complexity tail; length unassigned'),
         Segment('R2 Stubby adapter', 'X' * 12, placeholder=True, inferred=True,
@@ -80,17 +87,39 @@ PAGE_FILE = 'ssgap-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
+    retained = graph.materials['ip_buffer_exchange_kept']
+    workflow = Workflow(MolecularState('Crosslinked chromatin recovered by RecA IP',
+                                       tuple(retained.state.rows())), track_graph=False)
+    for material, title in (
+        ('desulphonate_product', 'Convert exposed cytosines to uracil'),
+        ('dna_cleanup_kept', 'Reverse crosslinks and recover the treated DNA'),
+        ('adaptase_product', 'INFERRED — tail the original and attach R2'),
+        ('adaptase_extension_product', 'INFERRED — extend the complementary copy'),
+        ('ligate_r1_product', 'INFERRED — attach R1 to the copy'),
+        ('library', 'INFERRED — amplify and recover the sequenced library'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
         head('ssGap-seq'),
         '<main class="wrap"><h1>ssGap-seq</h1>',
         '<p><a href="01_ssgap-seq.html">Research notes</a></p>',
-        info('Private preview of the native MG1655 analytical preparation. '
-             'Exact historical kit oligos remain unresolved.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>The paired reads cover opposite ends of the captured DNA. Runs of C-to-T '
+        'or G-to-A calls support strand-specific mapping of converted single-stranded '
+        'regions.</p>',
+        info(graph.sequencing['library'].limitation),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From captured chromatin to the sequencing library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full IP, conversion and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         '</main>',
     ))
 
@@ -117,21 +146,38 @@ def protocol_graph():
                         b.cond('preciphen_wash_buffer', 'Source ChIP lysis buffer')),
             (washed_resin, resin_wash))
     g.discard(resin_wash, 'Resin prewash separated before capture')
+    target = Scene()
+    target.strand('native DNA', [
+        Segment('RecA-associated unconverted interval', 'X' * 24, placeholder=True),
+    ], label='Selected single-stranded interval in crosslinked chromatin')
     b.capture('ip', 'Incubate with the prewashed PrecipHen resin for 2 h at room temperature',
-              ((washed_resin, R.SELECTION),))
+              ((washed_resin, R.SELECTION),), state=target)
     b.clean('ip_wash','Source2x1mleachlysis/highsalt500mMNaCl/LiCl250mM/TE; retainbeads')
     eluates=[]
     for i in [1,2]:
-        e=g.product('eluate'+str(i),'Source250uleluate'+str(i),K.MOLECULAR);r=g.product('resin'+str(i),'Sourcepostelutionresin/residualmixture',K.MOLECULAR);g.react('elute'+str(i),'Source250ul.1MNaHCO3/1percentSDS5min',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('elution_conditions'+str(i),'Sourceelutionbuffer')),(e,r));eluates.append(e);b.x=r
+        e=g.product('eluate'+str(i),'Source250uleluate'+str(i),K.MOLECULAR,state=target);r=g.product('resin'+str(i),'Sourcepostelutionresin/residualmixture',K.MOLECULAR,state=target);g.react('elute'+str(i),'Source250ul.1MNaHCO3/1percentSDS5min',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('elution_conditions'+str(i),'Sourceelutionbuffer')),(e,r));eluates.append(e);b.x=r
     g.mark_terminal(Terminal(b.x.id,Disposition.UNRESOLVED,'Post-secondelutionresinfateunassigned'))
-    pool=g.product('eluate_pool','Actual500ulcombinedtwoeluates',K.MOLECULAR);g.react('pool_eluates','Sourcepooltwo250uleluates',S.POOL,tuple((x,R.TEMPLATE)for x in eluates),(pool,));b.x=pool
-    b.clean('ip_buffer_exchange','SourceAmiconUltra10k3xTEwashthenBioSpinP6; retain~40–50ulCROSSLINKEDchromatin')
+    pool=g.product('eluate_pool','Actual500ulcombinedtwoeluates',K.MOLECULAR,state=target);g.react('pool_eluates','Sourcepooltwo250uleluates',S.POOL,tuple((x,R.TEMPLATE)for x in eluates),(pool,));b.x=pool
+    ip_source = 'Published PMC10287960 Immunoprecipitation, line 73'
+    b.clean('ip_filter', 'Retain the pooled IP chromatin on the Amicon filter',
+            source=ip_source)
+    b.clean('ip_buffer_exchange', 'Remove residual elution buffer on the Bio-Spin P6 column',
+            source=ip_source)
     b.op('bisulfite','Sourceadd460ul5Mbisulfite/20mMhydroquinone37C18hNONdenaturing',S.CHEMICAL_CONVERSION,(b.cond('bisulfite_solution','Fresh5Mstock/20mMhydroquinone addedsolution; finaldilutionnotcalled5M'),),product='Sourcecrosslinkedchromatin withC→UconversionenrichedinssDNA; dsDNAconversion/background/unconvertedclassespersist. ChemicalU, notreportedT.')
     b.clean('bisulfite_wash','SourceAmicon10kfourwaterwashesBEFOREdesulphonation')
-    b.op('desulphonate','Source.3MNaOH20minRTdesulphonation',S.CHEMICAL_CONVERSION,(b.cond('naoh','Source.3MNaOH'),),product='SourceconvertedDNAchromatin/unconvertedclasses; no3end/wholeproductinference')
-    b.clean('post_naoh','SourceAmiconfourTEwashesthenBioSpinP6/10mMTris8')
-    b.op('rnase','Source1ul10ugulRNaseA37C10min; SI FigS1 insteadlabels.2mgml',S.DIGESTION,(b.stock('rnase_enzyme','SourceRNaseA10ugactualaddition; incubationvolumeunassigned'),))
-    b.op('reverse_crosslink','Source200ultotal/PK.25mgml/1percentSDS65C4h',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),b.cond('reverse_conditions','SourceSDS65C4hthermalreversecrosslink+proteinasecompoundboundary')),product='Sourceproteolyzed/reversecrosslinkedconvertedDNAwithresidualproteins; completecrosslinkreversalnotassumed')
+    converted = Scene()
+    converted.strand('converted DNA', [
+        Segment('Bisulfite-treated original', 'X' * 24, placeholder=True,
+                note='Converted cytosine is chemical U. Exact sequence and conversion sites are unassigned.')
+    ], label='Selected converted strand in the retained preparation')
+    b.op('desulphonate','Source.3MNaOH20minRTdesulphonation',S.CHEMICAL_CONVERSION,(b.cond('naoh','Source.3MNaOH'),),product='SourceconvertedDNAchromatin/unconvertedclasses; no3end/wholeproductinference', state=converted)
+    bisulfite_source = 'Published PMC10287960 Non-denaturing bisulfite treatment, line 77'
+    b.clean('post_naoh_filter', 'Remove NaOH with the Amicon filter and TE washes',
+            source=bisulfite_source)
+    b.clean('post_naoh', 'Exchange the retained chromatin into Tris on a Bio-Spin P6 column',
+            source=bisulfite_source)
+    b.op('rnase','Source1ul10ugulRNaseA37C10min; SI FigS1 insteadlabels.2mgml',S.DIGESTION,(b.stock('rnase_enzyme','SourceRNaseA10ugactualaddition; incubationvolumeunassigned'),), state=converted)
+    b.op('reverse_crosslink','Source200ultotal/PK.25mgml/1percentSDS65C4h',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),b.cond('reverse_conditions','SourceSDS65C4hthermalreversecrosslink+proteinasecompoundboundary')),product='Sourceproteolyzed/reversecrosslinkedconvertedDNAwithresidualproteins; completecrosslinkreversalnotassumed', state=converted)
     b.capture('dna_column_bind', 'INFERRED — bind bisulfite-treated IP DNA to Monarch silica',
               (b.stock('dna_cleanup_matrix', 'Monarch PCR & DNA Cleanup silica matrix',
                        K.SELECTION,R.SELECTION),
@@ -143,7 +189,7 @@ def protocol_graph():
     r2 = b.stock('adaptase_preparation', 'R2 Stubby adapter contribution in the vendor Adaptase reaction',
                  K.ADAPTER, R.STRUCTURAL, inferred=True, source=xgen_source)
     b.op('adaptase', 'INFERRED kit reference — tail the original and attach the R2 adapter',
-         S.ADAPTER_ATTACHMENT, (r2,), state=adapted_precursor('r2'))
+         S.ADAPTER_ATTACHMENT, (r2,), state=adapted_precursor('r2', b.x.state))
     b.op('adaptase_extension', 'INFERRED kit reference — extend the complementary copy',
          S.EXTENSION, (
              b.stock('extension_oligo', 'Vendor extension primer; order unresolved',
@@ -218,14 +264,49 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='Published MiniSeq paired-end acquisition. The vendor xGen model places synthetic '
+        limitation='The published MiniSeq run uses paired 150-base reads. ENA lists the native log-phase '
+                   'MG1655 RecA sample SRR21953825 as paired MiniSeq. Its archived counts give an average '
+                   'of approximately 301 bases per spot. The vendor xGen model places synthetic '
                    'Adaptase tail sequence at the start of raw Read 2. Historical indexes, exact '
                    'primer contacts and the molecular identity of discarded sequence remain open. The study '
                    'reports downstream CLC trimming of 25 nt from the 5′ end and 20 nt from the 3′ end '
-                   'before length filtering. Those are processing offsets, not adapter boundaries.'))
+                   'before retaining reads 101–105 nt long. The processing offsets leave the adapter '
+                   'boundaries unassigned.'))
+    g.annotate(SourceDiscrepancy(
+        'sonicate', 'Shearing range',
+        (SourceClaim('Published Methods, Chromatin shearing by sonication', '200–300 bp'),
+         SourceClaim('Published Supplementary Figure S1', '300–500 bp')),
+        'Use the detailed Methods value for the selected preparation.',
+        'The figure independently summarizes the workflow.',
+        'The exact native fragment distribution is open.'))
+    g.annotate(SourceDiscrepancy(
+        'rnase', 'RNase A quantity',
+        (SourceClaim('Published Methods, Reverse crosslinking and purification of IP DNA', '1 µL of 10 µg/µL'),
+         SourceClaim('Published Supplementary Figure S1', '0.2 mg/mL')),
+        'Retain the detailed Methods addition.',
+        'The figure and prose specify different quantities and the incubation volume is open.',
+        'Their relationship and the actual final concentration remain unassigned.'))
+    g.declare_reviewed_scope(
+        ('source', 'antibody', 'antibody_bind', 'antibody_conditions', 'ip', 'ip_wash',
+         'ip_wash_condition', 'preciphen_raw', 'preciphen_wash_buffer', 'prewash_preciphen',
+         'elute1', 'elute2', 'elution_conditions1', 'elution_conditions2', 'pool_eluates',
+         'ip_filter', 'ip_filter_condition', 'ip_buffer_exchange', 'ip_buffer_exchange_condition'),
+        ip_source)
+    g.declare_reviewed_scope(
+        ('bisulfite', 'bisulfite_solution', 'bisulfite_wash', 'bisulfite_wash_condition',
+         'desulphonate', 'naoh', 'post_naoh_filter', 'post_naoh_filter_condition',
+         'post_naoh', 'post_naoh_condition'), bisulfite_source)
     g.add_source_item(SourceItem('source_differences','Main200–300bp vsSI300–500bp; main1ul10ugulRNaseA vsSI.2mgml.','Sourcevariantsretained; historicalkitgeometry/proteinbranchdetailsunassembled. Noabsenceaudit.'));return g
 
 def selftest():
     from checks import Check
-    c=Check();g=protocol_graph();c('BisulfiteBEFOREproteinase',g.steps['bisulfite'].inputs[0].material,'ip_buffer_exchange_kept');c('RNaseAFTERconversionworkup',g.steps['rnase'].inputs[0].material,'post_naoh_kept');c('PKAFTERrnase',g.steps['reverse_crosslink'].inputs[0].material,'rnase_product');c('NoDNApurificationbeforebisulfite',g.steps['dna_column_bind'].inputs[0].material,'reverse_crosslink_product');c('Secondelutionusesretainedresin',g.steps['elute2'].inputs[0].material,'resin1');c('Pooltwoproducedeluates',len(g.steps['pool_eluates'].inputs),2);c('Kitonlyselected10ul',g.steps['adaptase'].inputs[0].material,'library_input_selected');c('Noautomatedsecondbisulfite',sum(s.kind==S.CHEMICAL_CONVERSION and s.id=='bisulfite'for s in g.steps.values()),1);c('PCRnucleotidesfrompreparedstock',g.producer_of('pcr_nt').id,'pcr_components');c('LibraryQCnotwholeproduction',g.steps['loading'].inputs[0].material,'library_qc_production');c('Antibodyaddedonce',sum(any(p.material=='antibody'for p in s.inputs)for s in g.steps.values()),1);c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c=Check();g=protocol_graph();c('BisulfiteBEFOREproteinase',g.steps['bisulfite'].inputs[0].material,'ip_buffer_exchange_kept');c('RNaseAFTERconversionworkup',g.steps['rnase'].inputs[0].material,'post_naoh_kept');c('PKAFTERrnase',g.steps['reverse_crosslink'].inputs[0].material,'rnase_product');c('NoDNApurificationbeforebisulfite',g.steps['dna_column_bind'].inputs[0].material,'reverse_crosslink_product');c('Secondelutionusesretainedresin',g.steps['elute2'].inputs[0].material,'resin1');c('Pooltwoproducedeluates',len(g.steps['pool_eluates'].inputs),2);c('Kitonlyselected10ul',g.steps['adaptase'].inputs[0].material,'library_input_selected');c('Noautomatedsecondbisulfite',sum(s.kind==S.CHEMICAL_CONVERSION and s.id=='bisulfite'for s in g.steps.values()),1);c('PCRnucleotidesfrompreparedstock',g.producer_of('pcr_nt').id,'pcr_components');c('LibraryQCnotwholeproduction',g.steps['loading'].inputs[0].material,'library_qc_production');c('Antibodyaddedonce',sum(any(p.material=='antibody'for p in s.inputs)for s in g.steps.values()),1);c('Privatepartial',bool(g.publication_problems()),True)
+    c('Preconversion buffer exchange takes the filter retentate',
+      g.steps['ip_buffer_exchange'].inputs[0].material, 'ip_filter_kept')
+    c('Postdesulphonation buffer exchange takes the filter retentate',
+      g.steps['post_naoh'].inputs[0].material, 'post_naoh_filter_kept')
+    c('Adaptase retains the converted original from the selected input',
+      g.materials['adaptase_product'].state.strands['parent'].segs[0],
+      g.materials['library_input_selected'].state.strands['converted DNA'].segs[0])
+    c.report()
 if __name__=='__main__':selftest()

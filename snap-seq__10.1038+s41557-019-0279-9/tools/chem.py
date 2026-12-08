@@ -48,10 +48,11 @@ def render_page():
     parts.extend(['<h2>Analytical library quantification</h2>',
                   workflow_panel(workflow_from_protocol_graph(
                       g, 'qa_result', stop_steps={'qa_allocate'},
-                  )),
+                  ), reference=True),
                   '<h3>Separate reference wells</h3>',
-                  workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve')),
-                  '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'])
+                  workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve'), reference=True),
+                  '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW,
+                                                   collapse_detail_views=True), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -337,15 +338,26 @@ def protocol_graph():
                          K.MOLECULAR, state=APHistory('primed'))
     g.react('prime_p7', 'Denature, anneal P7 primer, and hold before adding polymerase',
             S.HYBRIDIZATION, ((clean, R.TEMPLATE), (primer, R.STRUCTURAL),
-                              (extension_nts, R.STRUCTURAL), (extension_buffer, R.CONDITION)),
+                              (extension_nts, R.NUCLEOTIDES), (extension_buffer, R.CONDITION)),
             (annealed,), source='Liu et al. Methods, Primer extension: 95 °C for 1 min, 65 °C for 30 s, '
                                'then hold 37 °C for 30 min before Klenow addition.')
+    extension_source = 'Associated PMC6589398, Methods, Primer extension, line 111'
+    primed = g.product('p7_primed_template', 'P7-primed substrate in the same reaction tube',
+                       K.MOLECULAR, state=annealed.state)
+    retained_nts = g.product('p7_primed_nts', 'dNTPs retained in the primed mixture', K.MOLECULAR)
+    retained_buffer = g.product('p7_primed_buffer', 'NEBuffer 2 retained in the primed mixture',
+                                K.CONDITION)
+    g.react('p7_primed_inventory', 'Identify the template, dNTPs and buffer in the primed mixture',
+            S.GENERIC, ((annealed, R.TEMPLATE),), (primed, retained_nts, retained_buffer),
+            changes_molecule=False, source=extension_source)
+    g.declare_reviewed_scope(('p7_primed_inventory',), extension_source)
     klenow = g.input('klenow', '2 U Klenow fragment (3′–5′ exo−) added to the primed mixture', K.CATALYST)
     copied = g.product('copied', 'P7-initiated DNA copies and possible template/background carryover',
                        K.MOLECULAR, state=ap_facing_copy_end(p7.state.strands['bottom']),
                        inferred=True)
     g.react('copy', 'INFERRED end view — extend the P7 primer with Klenow exo−', S.EXTENSION,
-            ((annealed, R.TEMPLATE), (klenow, R.CATALYST)), (copied,),
+            ((primed, R.TEMPLATE), (klenow, R.CATALYST), (retained_nts, R.NUCLEOTIDES),
+             (retained_buffer, R.CONDITION)), (copied,),
             source='Liu et al. Methods, Primer extension and Fig. 2c; the selected AP-facing end '
                    'is shown. Its complete geometry and the extension time after enzyme addition are open.')
     clean=cleanup(g,'ds_clean','Zymo DNAclean&concentrator5 purification',copied,copied.state)
@@ -533,6 +545,11 @@ def selftest():
         for name,seq in [('P7top',P7_TOP),('P5top-leadingG',P5_TOP),('P5bottom',P5_BOTTOM),('ForwardPCR',PCR_FORWARD),('ReversePCR',PCR_REVERSE)]:c(name+' source transcription',seq in text)
         c('P7bottom6-base index and terminalC3 preserved',P7_CORE+'-NNNNNN-'+revcomp(il.P7)+'spacerC3' in text)
     g=protocol_graph();c('Negative selection keeps source supernatant',g.steps['ss_clean_step'].inputs[0].material,'supernatant')
+    c('Extension receives dNTPs and buffer from the once-primed reaction',
+      (g.steps['copy'].inputs[2].material, g.steps['copy'].inputs[3].material,
+       g.producer_of('p7_primed_nts').inputs[0].material,
+       g.producer_of('p7_primed_buffer').inputs[0].material),
+      ('p7_primed_nts', 'p7_primed_buffer', 'p7_primed_mix', 'p7_primed_mix'))
     recovered_copy = g.materials['ds_clean'].state
     c('P5 is supplied at ligation, after the recovered copy',
       (tuple(recovered_copy.strands), g.steps['ligate_p5'].geometry.scenes[0] is recovered_copy),

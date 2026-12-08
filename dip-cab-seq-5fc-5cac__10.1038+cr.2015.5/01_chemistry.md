@@ -38,3 +38,16 @@ PCR duplex contains an A/T pair at that site. In the protected CAB
 example, the corresponding bases are G in the first copy and G/C in
 the duplex. These examples apply to both target channels and do not
 assign sequence to the surrounding genomic fragment.
+
+## Acquisition and pool handoff
+
+The selected run acquired one 100-base read on Illumina HiScan. The inferred
+EpiGnome structure places Read 1 inward from the P5 side, following the vendor's
+directional library schematic. The independent BS and CAB duplexes remain
+separate physical pool members from the sizing assay through submission. The
+nonenriched input control and other study libraries also enter the pool. Their
+individual structures, the study sequencing primer footprints and any index
+acquisition stay open. No reads were sampled while the cited CAB originals
+remain under review.
+[Published supplement, pp. S6–S7](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fcr.2015.5/MediaObjects/41422_2015_BFcr20155_MOESM75_ESM.pdf)
+[Illumina application note, Figure 1](https://www.illumina.com/documents/products/appnotes/appnote-methylseq-wgbs.pdf)

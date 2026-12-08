@@ -50,7 +50,16 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "WO2014165770A1",
-      "inspection_scope": "Paragraphs 212–216 distinguish endogenous genomic bisulfite amplicons, synthetic 76mer, and the separate ChIP-linked example. Endogenous route supplies post-amplicon separate end preparation and adapter addition, paired 101-base MiSeq and index acquisition. Exact Table 1 orders and publisher-SI equivalence remain open."
+      "inspection_scope": "Paragraphs 212–216 distinguish the endogenous amplicons, synthetic 76-mer and ChIP-linked example. The endogenous workflow includes post-amplicon end preparation and adapter addition, paired 101-base MiSeq and index acquisition. The exact Table 1 orders were verified in the as-filed PDF listed below."
+    },
+    {
+      "id": "inventor_fcab_patent_pdf",
+      "role": "other",
+      "locator": "https://patentimages.storage.googleapis.com/9e/e8/d5/3a164bb533975a/WO2014165770A1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "As-filed WO2014165770A1 brochure",
+      "inspection_scope": "Rendered Table 1 on PDF p. 49, SEQ ID NOs. 15–16; §§212 and 215, genomic comparison and subsequent library preparation. Applicability to the published Figure 6 library is inferred."
     }
   ],
   "linked_information": {

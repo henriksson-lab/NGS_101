@@ -56,9 +56,8 @@ def render() -> str:
         info('<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
         sequencing(graph.sequencing["submitted_library"], lib),
         '<h2>How the library is built</h2>',
-        '<p class="caveat">The ligation drawing uses Illumina kit 1005709 as a conditional reference. '
-        'The paper cites Barski for ligation and the mESC archive cites Jin for library preparation. '
-        'The study’s exact universal adapter stock remains unassigned.</p>',
+        '<p class="caveat">The ligation drawing uses an Illumina kit 1005709 adapter as an inferred '
+        'reference. The study’s exact universal adapter stock remains unassigned.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "library", stop_steps=frozenset({"recover_dna"})),
             caption="From recovered MNase-protected DNA to the size-selected library"),

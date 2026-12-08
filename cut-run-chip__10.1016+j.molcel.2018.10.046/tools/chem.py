@@ -21,7 +21,7 @@ class B:
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
-        self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
+        self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),source=source,**kw);self.x=y;return y
     def clean(self,key,label,extra=(),*,state=None):
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
@@ -126,6 +126,14 @@ def protocol_graph():
          product='Digested chromatin in the same nuclear preparation; cut sites and retained '
                  'material unassigned')
     b.op('stop','Add1.2ml2xSTOP and first actual referenceDNA',S.QUENCHING,(b.stock('stop_rnase','Actual50ugmlRNaseA source2xSTOP descriptor'),b.stock('stop_glycogen','Actual40ugmlglycogen source2xSTOP descriptor',K.MOLECULAR,R.STRUCTURAL),b.stock('first_reference','Actual5–50pgml mostlymononucleosome DNA from FA-crosslinked MNase Drosophila chromatin; first reference molecular stock',K.MOLECULAR,R.SPIKE_IN),b.cond('stopbuffer','Source2xSTOP150mMNaCl/20mMEDTA/4mMEGTA; descriptor concentration convention preserved')))
+    g.declare_reviewed_scope((
+        'source', 'cona', 'conabuffer', 'equilibrate_cona', 'con_a',
+        'nuclei_wash', 'nuclei_wash_condition', 'flag_ab', 'flag_stock', 'flag_cond',
+        'flag_wash', 'flag_wash_condition', 'secondary', 'secondary_stock',
+        'secondary_wash', 'secondary_wash_condition', 'pamn', 'pamn_stock',
+        'pamn_wash', 'pamn_wash_condition', 'digest_inventory', 'ca', 'digest',
+        'stop', 'stop_rnase', 'stop_glycogen', 'first_reference', 'stopbuffer',
+    ), nuclei_source)
     b.op('warm_release', 'Warm the stopped preparation before FLAG peptide addition',
          S.THERMAL_TREATMENT, (b.cond('warm_release_conditions', 'Source 37 °C incubation'),))
     b.op('release','Compete off the first antibody with FLAG peptide',S.GENERIC,
@@ -201,6 +209,12 @@ def protocol_graph():
              geometry=PCRGeometry.unavailable(retained.state,reason='The cleaned regional attachment is known conditionally, '
                  'while the complete paired template and study-specific primer landings remain unassigned.'),
              product='Amplified library for this branch',state=amplified_view,source=KAPA_SOURCE)
+        g.declare_reviewed_scope((
+            name + '_end_prep_mix', name + '_end_prep', name + '_adapter',
+            name + '_ligase', name + '_adapter_ligation', name + '_remove_free_adapters',
+            name + '_remove_free_adapters_condition', name + '_p5', name + '_p7',
+            name + '_library_pcr',
+        ), KAPA_SOURCE)
         # The study names TruSeq adapters without resolving the exact flavor.
         # Test one family contact separately from the native PCR relation.
         _, *retained_parts = retained.state.strands['product strand'].segs
@@ -273,16 +287,27 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_cut-run-chip.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        info('Paired 25-base reads mark opposite ends of recovered DNA fragments. '
+             'The H3K4me3 ChIP and saved input produce separate libraries. The yeast '
+             'fragments report chromatin occupancy, and reads from reference DNA '
+             'are used for normalization. The index read and physical primer contacts remain open.'),
         info('Private schematic based on the associated author manuscript. Inferred adapter-end '
              'geometry is a kit-family reference. The cited Skene et al. 2018 protocol '
              'describes rapid library PCR and recommends paired 25-base reads. The variant '
              'reports its own PE25 run and AMPure XP adapter cleanup. The exact study '
              'PCR cycle count, TruSeq orders and primer contacts remain open.'),
-        '<h2>Selected histone ChIP preparation</h2>',
+        '<h2>From the selected H3K4me3 ChIP to the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'histone_library', stop_steps={'histone_elute'},
+        )),
+        '<details><summary>Full H3K4me3 ChIP preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'histone_library')),
-        '<h2>Saved input preparation</h2>',
+        '</details>',
+        '<details><summary>Separate saved-input preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 

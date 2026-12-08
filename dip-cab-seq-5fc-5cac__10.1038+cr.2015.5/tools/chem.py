@@ -37,6 +37,7 @@ def qc(g, key, library):
             S.GENERIC, ((aliquot, R.TEMPLATE), (chip, R.CONDITION)), (result,),
             changes_molecule=False, source=source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assay material remains separate from the pool.'))
+    g.declare_reviewed_scope((key + '_qc', chip.id, key + '_qc_measure'), source)
     return retained
 
 SOURCE='Published2015chemistrySI originaltitle/authors verified:source_pdf_49222db245fceaa530e3.pdf.txt Methods20–32,62–114,164–181/FigS1A223–227; mainpublisherpreview only. Not2021same-acronym5hmC assay.'
@@ -126,6 +127,9 @@ def prepare_epignome(g, key, template, selected):
             geometry=PCRGeometry.unavailable(
                 tagged.state, reason="The historical reference identifies the two end tags and "
                                      "PCR primer roles. Exact footprints and study index choice remain open."))
+    g.declare_reviewed_scope(
+        (primer.id, polymerase.id, key + '_random_copy', tto.id, key + '_terminal_tag',
+         forward.id, reverse.id, pcr_mix.id, key + '_pcr'), EPIGNOME)
     return amplified
 
 
@@ -183,8 +187,23 @@ def graph_for_target(target='5fC'):
         used=g.product(key+'_50ng','Source50ngtreatedDNAintolibrarykit',K.MOLECULAR);rest=g.product(key+'_remainder','IndependentunusedtreatedDNA;amount/fateunassigned',K.MOLECULAR);g.react(key+'_allocate','Source50nglibraryallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No assumedstorageordiscard.'))
         libraries.append(make_lib(g,key,used,SelectedCytosine(target, protected=key == 'cab')))
     inp=g.input('matched_input','Sourcegenotype-matchedNONENRICHEDgenomicDNAcontrol, independentstock;notIPflowthrough',K.MOLECULAR);libraries.append(make_lib(g,'input',inp))
-    others=g.input('other_libraries','Otherphysicalsourcepooledlibraries/biologicalreplicates;membersnotassigned',K.LIBRARY);pool=g.product('pooled_library','SourcepooledphysicalDNA libraries; no covalentmerging',K.LIBRARY);g.react('pool','Sourcepoolsequencinglibraries',S.POOL,tuple((x,R.TEMPLATE) for x in libraries+[others]),(pool,))
-    g.declare_reviewed_scope(('pool', pool.id),
+    others = g.input('other_libraries', 'Other study libraries and biological replicates', K.LIBRARY)
+    pool_view = Scene()
+    for arm, library in zip(('BS', 'CAB'), libraries[:2]):
+        top, bottom = (library.state.strands[name] for name in ('top', 'bottom'))
+        label = f'INFERRED — representative {arm} library duplex'
+        pool_view.strand(arm, top.segs, label=label)
+        pool_view.anneal(arm + ' complement', bottom.segs, to=arm,
+                         pair=(bottom.segs[-1].name, top.segs[0].name), label=label)
+    pool_view.blank('CAB')
+    pool_view.note('CAB complement', 'The independent nonenriched input library and other study '
+                   'libraries also enter the pool. Their individual structures remain open.')
+    pool = g.product('pooled_library', 'Pool of separate physical DNA libraries',
+                     K.LIBRARY, state=pool_view)
+    g.react('pool', 'Pool the independently prepared sequencing libraries', S.POOL,
+            tuple((library, R.TEMPLATE) for library in [libraries[1], libraries[0], libraries[2], others]),
+            (pool,))
+    g.declare_reviewed_scope(('pool', pool.id, others.id),
                              'Published DIP-CAB-seq Supplementary Methods pp. S6–S7')
     run_source = 'Published DIP-CAB-seq Supplementary Methods pp. S6–S7'
     instrument = g.input('hiscan', 'Illumina HiScan with a rapid two-lane flow cell',
@@ -249,22 +268,24 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
-    panels = [
-        workflow_panel(workflow_from_protocol_graph(graph, target, stop_steps=frozenset(('bs_allocate', 'cab_allocate'))))
-        for target in ('bs_library', 'cab_library')
-    ]
+    cab = workflow_from_protocol_graph(graph, 'submitted_library', stop_steps=frozenset({'cab_allocate'}))
+    bs = workflow_from_protocol_graph(graph, 'bs_library', stop_steps=frozenset({'bs_allocate'}))
     return "\n".join((
         head('DIP-CAB-seq genomic library arms'), '<main class="wrap"><h1>DIP-CAB-seq genomic library arms</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        info(
-            'Private downstream preview of the 5fC channel. Drawings begin with isolated, bisulfite- '
-            'treated DNA. The retained BS and CAB libraries contribute to a common pool alongside a '
-            'separately prepared input-control library and other study libraries. INFERRED — '
-            'the EpiGnome PCR product carries the canonical flow-cell intervals named by the '
-            'vendor workflow. The intervening tags, index and primer footprints remain open.'
-        ),
-        *panels, '</main>',
+        '<h2>Sequencing readout</h2>',
+        info('Single-end 100-base sequencing on Illumina HiScan. Reads align to mouse mm9. '
+             'The comparison of unconverted cytosines in the matched CAB and ordinary BS libraries '
+             'identifies candidate 5fC sites in this view. The parallel 5caC channel uses a separate '
+             'protection chemistry. Study index acquisition and exact sequencing primer sites remain open.'),
+        info('INFERRED — the vendor’s EpiGnome diagram places Read 1 inward from the P5 side. '
+             'The drawings start at separately bisulfite-treated DNA and carry the selected CAB library '
+             'into the physical pool.'),
+        '<h2>Protected CAB library</h2>', workflow_panel(cab),
+        '<details><summary>Ordinary bisulfite comparison library</summary>', workflow_panel(bs),
+        '</details>', '</main>',
     ))
+
 
 
 def selftest():
@@ -284,6 +305,9 @@ def selftest():
     c("Traditional BS and CAB each copy their own treated DNA aliquot",
       tuple(g.steps[key + "_random_copy"].inputs[0].material for key in ("bs", "cab")),
       ("bs_50ng", "cab_50ng"))
+    c('Acquisition retains both modeled duplexes as independent pool members',
+      tuple((name, strand.partner) for name, strand in g.materials['submitted_library'].state.strands.items()),
+      (('BS', None), ('BS complement', 'BS'), ('CAB', None), ('CAB complement', 'CAB')))
     c('Kitgeometrypreventsfinishedmarker',bool(g.publication_problems()),True)
     src=Source(sources_root()/'dip-cab-seq-5fc-5cac__10.1038+cr.2015.5'/'source_pdf_49222db245fceaa530e3.pdf.txt','get_sources --slugs dip-cab-seq-5fc-5cac__10.1038+cr.2015.5')
     if have(c,src,label='publishedchemistrySI'):

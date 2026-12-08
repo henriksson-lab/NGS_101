@@ -82,3 +82,8 @@ read's template context and orientation open.
 ### Checkpoint 4020 source follow-up
 
 The human branch’s exact DNA samples GSM8294232 and GSM8633808 and RNA samples GSM8294233 and GSM8633809 each have sixteen paired NovaSeq 6000 records. The first batch averages 200 and the second averages 300 deposited bases per spot in each modality. The mouse cortex NovaSeq X program remains documented separately. Human per-arm cycles and index acquisition remain open. [HeLa GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE268554) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE268554)
+
+
+## HeLa read roles and conditional index PCR products
+
+The associated Methods place the three cell identifiers on Read 2 and identify their starts using the linker sequences. The projected starts are near positions 84–87, 47–50 and 10–13 for BC1, BC2 and BC3 respectively. The other mate supplies genomic or transcript-derived sequence for alignment. The HeLa NovaSeq 6000 records remain separate from the reported NovaSeq X setup. Both conditional completed amplicons carry the printed index-primer arms, with the selected index members and internal sequences open. Occupied precursor sites, exact UMI position and applicability of the whole associated Methods recipe to the final version remain open. [Defining publication](https://doi.org/10.1038/s41592-025-02632-3)

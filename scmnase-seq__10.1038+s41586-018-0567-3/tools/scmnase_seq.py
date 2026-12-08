@@ -175,7 +175,7 @@ def protocol_graph():
                          five_prime_phosphates=(True, True))
     repaired=g.product("repaired_fragments","Blunt protected DNA in the cited procedure",
                        MaterialKind.MOLECULAR,state=polished,inferred=True,source=inferred_source)
-    g.react("end_prepare","INFERRED — polish the fragment ends in the cited workflow",StepKind.END_REPAIR,
+    g.react("end_prepare","INFERRED — protected fragments become blunt",StepKind.END_REPAIR,
         ((recovered,InputRole.TEMPLATE),(kinase,InputRole.CATALYST),
          (repair,InputRole.CATALYST)),(repaired,),source=inferred_source)
     tailing=g.input("tailing_enzyme","Taq dA addition in the cited procedure",
@@ -183,7 +183,7 @@ def protocol_graph():
     tailed=g.product("a_tailed_fragments","Representative duplex with opposed 3′ dA overhangs",
                     MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(Construct(repaired.state.strands["top"].segs)),
                     inferred=True,source=inferred_source)
-    g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
+    g.react("tail_duplex","INFERRED — each strand gains a 3′ dA",StepKind.TAILING,
         ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
     g.declare_reviewed_scope((kinase.id, tailing.id, "tail_duplex", repaired.id), inferred_source)
     donor_reference = adapter_scene()
@@ -198,7 +198,7 @@ def protocol_graph():
     ligated = g.product("ligated_fragments", "universal-adapter-ligated protected DNA",
                        MaterialKind.MOLECULAR, state=ligated_state, inferred=True, source=inferred_source)
     g.react(
-        "adapter_ligation", "INFERRED — ligate the historical multiplexing adapter candidate",
+        "adapter_ligation", "INFERRED — reference adapters join both ends",
         StepKind.LIGATION,
         ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
         (ligated,),
@@ -241,7 +241,7 @@ def protocol_graph():
         state=final_library(genomic_interval=(genomic,), junction=tail),
         inferred=True, source=inferred_source,
     )
-    g.react("indexed_pcr","Index-amplify adapter-ligated fragments",StepKind.PCR,
+    g.react("indexed_pcr","PCR copies acquire a cell index",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
          (program,InputRole.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,
@@ -262,7 +262,7 @@ def protocol_graph():
     selector=g.input("size_selection","E-gel 160–300 bp fraction",MaterialKind.SELECTION)
     library=g.product("library","size-selected scMNase library (conditional arms)",MaterialKind.LIBRARY,state=amplified.state,inferred=True,source=inferred_source)
     rejected=g.product("rejected_sizes","E-gel off-size DNA",MaterialKind.WASTE)
-    g.react("size_select","Select 160–300 bp library fragments by E-gel",StepKind.SELECTION,
+    g.react("size_select","160–300 bp library fragments are retained",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(library,rejected))
     g.discard(rejected,"off-size E-gel fractions are not recovered")
     instrument = g.input("hiseq_2500", "Illumina HiSeq 2500", MaterialKind.CONDITION,

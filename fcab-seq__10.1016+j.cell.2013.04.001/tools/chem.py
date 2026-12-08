@@ -8,6 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -30,12 +31,15 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+             '<h2>Sequencing readout</h2>', info(READOUT), info(CAVEAT)]
+    for index, (label, terminal) in enumerate(PREVIEWS):
+        heading = '<h2>' + html.escape(label) + '</h2>' if index == 0 else (
+            '<details><summary>' + html.escape(label) + '</summary>')
+        workflow = workflow_from_protocol_graph(g, terminal, stop_steps=frozenset({'protect_cleanup_step'}))
+        parts.extend((heading, workflow_panel(workflow)))
+        if index:
+            parts.append('</details>')
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def pop(label):
@@ -61,9 +65,19 @@ def pending(g,label):
 PAGE_FILE='fcab-seq.html'
 TITLE='fCAB-seq'
 NOTES='01_fcab-seq.html'
-SOURCE='AssociatedmanuscriptNIHMS463944 mainResultsbase-resolutionsection/Methods146–148/Fig6; DOI10.1016/j.cell.2013.04.001. ChemistrySI01/02gated.'
-CAVEAT='Main148 says bisulfite thermal programme run twice or high-throughput bisulfite amplicon sequencing (see Extended Procedures); exact applicability of twice-program to this selectedamplicon route is unreviewed, not silently assumed or declared a publication error. SelectedsourceampliconfCABroute; ChIP-fCAB and separatefC-Sealaffinityassay aredistinctsourcebranches. O-ethylhydroxylamine protection isnot sodiumborohydridereduction. No wholelibrary/sourceprimerbody or idealconversiondistribution inferred.'
-READOUT='SourceFig6deepampliconNGS ofprotectedandordinarybisulfitepreparations; exactplatform/cycles/primergeometry unreviewed.5fCis computationallyinferred bycomparison ofprotectedC-likecalls withordinarybisulfite; protectiondoesnotchemicallyreplace5fCwithC.'
+SOURCE = ('Song et al., Cell (2013), doi:10.1016/j.cell.2013.04.001. '
+          'Associated manuscript Experimental Procedures and Figure 6B–C.')
+DISCLOSURE = 'WO2014165770A1, Table 1 and §§212, 215'
+CAVEAT = ('The original Extended Experimental Procedures remain inaccessible. The matching inventor '
+          'disclosure supports the inferred library route below. The published paper leaves the '
+          'applicability of its general two-pass bisulfite program to this amplicon branch open.')
+READOUT = ('Figure 6B–C calls 5fC by comparing the C-like signal in protected and ordinary '
+           'bisulfite amplicons. The inventor disclosure reports two 101-base MiSeq reads and '
+           'an index read for the matching endogenous-locus assay. The index sequence and cycle '
+           'count, occupied sequencing sites, and equivalence to the publisher attachment remain open.')
+# As-filed PDF p. 49, Table 1, the matched chr17 pair in 5′→3′ oligo order.
+DISCLOSURE_FORWARD = 'TTTATAGTAAGTTTGGGAGGAGGATAA'
+DISCLOSURE_REVERSE = 'AAAAACTCACTCACTAAATCCTCAC'
 PREVIEWS = (('Protected fCAB amplicon preparation', 'library_protected'),
             ('Ordinary bisulfite comparison', 'library_ordinary'))
 @dataclass(frozen=True)
@@ -139,18 +153,23 @@ def protocol_graph():
             S.CHEMICAL_CONVERSION, current, state,
             'Bisulfite treatment. The selected amplicon thermal program and kit details remain unreviewed.',
         )
-        forward = g.input(branch+'_forward', 'Locus-specific forward primer; study sequence unassigned', K.OLIGO)
-        reverse = g.input(branch+'_reverse', 'Locus-specific reverse primer; study sequence unassigned', K.OLIGO)
-        polymerase = g.input(branch+'_polymerase', 'Amplification polymerase; study enzyme unassigned', K.CATALYST)
-        duplex = Scene.duplex([
-            Segment('Forward primer-derived region', 'N' * 8, placeholder=True),
-            Segment('Copied endogenous locus, such as Epcam or Ace', 'N' * 12, placeholder=True),
-            Segment('Reverse primer-derived region', 'N' * 8, placeholder=True),
-        ], label='Selected '+branch+' bisulfite amplicon; widths schematic')
+        forward = g.input(branch + '_forward', 'INFERRED — chr17 primer, SEQ ID 15', K.OLIGO,
+                          state=(oligo("SEQ ID 15", [Segment("Table 1 sequence", DISCLOSURE_FORWARD, inferred=True)]),), source=DISCLOSURE, inferred=True)
+        reverse = g.input(branch + '_reverse', 'INFERRED — chr17 primer, SEQ ID 16', K.OLIGO,
+                          state=(oligo("SEQ ID 16", [Segment("Table 1 sequence", DISCLOSURE_REVERSE, inferred=True)]),), source=DISCLOSURE, inferred=True)
+        polymerase = g.input(branch + '_polymerase', 'INFERRED — PfuTurbo Cx Hotstart DNA polymerase',
+                             K.CATALYST, source=DISCLOSURE, inferred=True)
+        body = Construct([
+            Segment('Primer-derived left arm', DISCLOSURE_FORWARD, inferred=True),
+            Segment('Copied native interval', 'N' * 12, placeholder=True),
+            Segment('Primer-derived right arm', revcomp(DISCLOSURE_REVERSE), inferred=True),
+        ])
+        duplex = Scene.duplex(list(body), label='INFERRED — representative chr17 duplex from Table 1')
         pcr_mixture = deepcopy(duplex)
         retained_template = current.state.strands['selected genomic strand']
         pcr_mixture.strand('original converted strand', retained_template.segs,
-                           label='Original converted template in the PCR reaction')
+                           label='Independent original converted template in the PCR reaction')
+        pcr_mixture.blank('original converted strand')
         amplicons = g.product('amplify_'+branch+'_product',
                              branch+' endogenous-locus amplicons and original template',
                              K.MOLECULAR, state=pcr_mixture)
@@ -158,20 +177,44 @@ def protocol_graph():
                 S.PCR, ((current, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                         (polymerase, R.CATALYST)), (amplicons,),
                 geometry=PCRGeometry.unavailable(
-                    current.state, reason='This PCR takes the branch-specific bisulfite preparation. Fig. 6B–C '
-                                          'identifies the resulting endogenous amplicons but leaves the primer '
-                                          'registers and first-copy intervals unresolved. The extended procedures '
-                                          'in Supplement 01 remain open.'))
-        kit=g.input('library_'+branch+'_supplies','Extended Experimental Procedures library continuation remains unreviewed',K.CONDITION)
-        lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=duplex)
-        g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,
-                ((amplicons,R.TEMPLATE),(kit,R.CONDITION)),(lib,),
-                reason='Figure 6B/C establishes the input amplicons and sequencing endpoint. The matching inventor disclosure describes separate end preparation and adapter addition to pooled amplicons. Exact ordered adapters and passage-to-publisher-method equivalence remain open.')
+                    current.state, reason='Table 1 supplies a primer pair for the disclosed route. Exact occupied post-bisulfite '
+                                          'registers and equivalence to the publisher attachment remain open.'))
+        other_amplicons = g.input(branch + '_other_loci', 'Other disclosed amplicons for this genotype and treatment',
+                                  K.MOLECULAR, source=DISCLOSURE, inferred=True)
+        pooled = g.product(branch + '_amplicon_pool', 'INFERRED — pool of locus amplicons',
+                           K.MOLECULAR, state=pcr_mixture, source=DISCLOSURE, inferred=True)
+        g.react(branch + '_pool', 'INFERRED — pool amplicons for the same genotype and treatment',
+                S.POOL, ((amplicons, R.TEMPLATE), (other_amplicons, R.TEMPLATE)), (pooled,),
+                source=DISCLOSURE)
+        repaired = op(g, branch + '_repair', 'INFERRED — blunt the amplicon ends', S.END_REPAIR,
+                      pooled, blunt_duplex_scene(body, label='Representative blunt amplicon'),
+                      'NEBNext end-repair enzyme mix', K.CATALYST, R.CATALYST)
+        tailed = op(g, branch + '_tail', 'INFERRED — add a 3′ dA to each strand', S.TAILING,
+                    repaired, dA_tailed_scene(dA_tail_only(body, top_five_prime_phosphate=None,
+                                                            bottom_five_prime_phosphate=None, inferred=True),
+                                               label='Representative amplicon with opposite 3′ dA ends'),
+                    'NEBNext adenylation enzyme mix', K.CATALYST, R.CATALYST)
+        adapter = g.input('library_' + branch + '_adapter', 'NEBNext Multiplex adapter; order unassigned',
+                          K.OLIGO, source=DISCLOSURE, inferred=True)
+        kit = g.input('library_' + branch + '_supplies', 'NEBNext ChIP-Seq Library Prep reagents',
+                      K.CONDITION, source=DISCLOSURE, inferred=True)
+        library_view = Scene.duplex([
+            Segment('Unassigned left library interval', 'N' * 8, placeholder=True),
+            *body, Segment('Unassigned right library interval', 'N' * 8, placeholder=True),
+        ], label='INFERRED — amplified library duplex with chr17 amplicon')
+        lib = g.product('library_' + branch, branch + ' deep-amplicon sequencing library',
+                        K.LIBRARY, state=library_view, source=DISCLOSURE, inferred=True)
+        g.react('library_' + branch + '_prep', 'INFERRED — ligate adapters and amplify the prepared amplicons',
+                S.MAGIC, ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (kit, R.CONDITION)), (lib,),
+                reason='The matching disclosure reports adapter ligation, second PCR and MinElute cleanup. '
+                       'The complete adapter junction, amplification primer contacts and cleanup carryover remain open.',
+                source=DISCLOSURE)
         g.declare_reviewed_scope(
-            ('amplify_' + branch, amplicons.id, lib.id),
-            'Associated manuscript PMC3657391, Results, 5fC base-resolution detection, '
-            'and Figure 6B–C. Targeted bisulfite amplicons were sequenced. '
-            'Primer orders and library preparation remain open.')
+            (branch + '_forward', branch + '_reverse', polymerase.id, 'amplify_' + branch,
+             other_amplicons.id, pooled.id, branch + '_pool',
+             branch + '_repair', branch + '_repair_stock', repaired.id,
+             branch + '_tail', branch + '_tail_stock', tailed.id, adapter.id, kit.id,
+             'library_' + branch + '_prep', lib.id), DISCLOSURE)
         native(g, lib, 'The inventor disclosure WO2014165770A1 §§212, 215 describes the '
                'endogenous bisulfite amplicon comparison and reports paired 101-base MiSeq '
                'acquisition plus an index read. Exact occupied sequencing primers, the '
@@ -198,7 +241,9 @@ def selftest():
     c('SourceEtONH2cleanupoccursbeforebisulfite',g.steps['bisulfite_protected'].inputs[0].material,'protect_cleanup')
     for branch in ('protected', 'ordinary'):
         c(branch+' library continuation consumes the matching bisulfite amplicons',
-          g.steps['library_'+branch+'_prep'].inputs[0].material, 'amplify_'+branch+'_product')
+          g.steps[branch+'_pool'].inputs[0].material, 'amplify_'+branch+'_product')
+        c(branch+' library receives the corresponding dA-tailed material',
+          g.steps['library_'+branch+'_prep'].inputs[0].material, branch+'_tail_product')
     c('Gatedlibrarypreventsfinishedpublication',bool(g.publication_problems()))
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

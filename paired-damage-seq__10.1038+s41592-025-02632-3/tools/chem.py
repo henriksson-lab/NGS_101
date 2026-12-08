@@ -2,10 +2,11 @@
 
 One explicit R01 tube plus source-qualified parallel remainder; both final modalities.
 """
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from nextera import ME,ME_RC,S5
 from illumina import TRUSEQ_READ1,P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
@@ -132,9 +133,15 @@ def protocol_graph():
         product = None
         if key in {'dna_index', 'rna_index'}:
             modality = 'DNA' if key == 'dna_index' else 'RNA-derived cDNA'
+            forward, reverse = [item.state.strands['oligo'].segs for item, port in ins
+                                if port is R.STRUCTURAL and item.kind is K.OLIGO]
             product = Scene.duplex([
-                Segment('Unassigned indexed amplicon interval', 'N' * 24, placeholder=True),
-            ], label=f'Representative paired {modality} library interval after indexing')
+                *(replace(part, inferred=True) for part in forward),
+                Segment('Unassigned internal amplicon sequence and length', 'XXXX', placeholder=True),
+                *(replace(part, inferred=True) for part in complement_segments(reverse)),
+            ], label=f'INFERRED — successful {modality} amplicon with primer-written arms')
+            product.note('top', 'Both printed index-primer arms are carried in this conditional '
+                                 'product. Native precursor contacts and index members remain open.')
         op(key,label,S.PCR,ins,geometry=geometry,state=product)
         if key == 'preamp':
             first_dna_copy = geometry.bindings()[0].product('Conditional full-length PA-F daughter')
@@ -277,6 +284,11 @@ def protocol_graph():
         g.declare_reviewed_scope((instrument.id, load, lib.id), run_source)
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
+            read_uses={
+                'Read 1': 'Map the ' + ('genomic damage-library fragment' if modality == 'dna'
+                                        else 'transcript-derived fragment') + ' after trimming.',
+                'Read 2': 'Identify the three cellular barcodes by matching their linker sequences.',
+            },
             limitation='GSE268554 reports paired NovaSeq 6000 for the selected HeLa DNA and RNA '
                        'libraries. Each modality averages 200 deposited bases per spot in the first '
                        'batch and 300 in the second. HeLa per-arm cycles, index acquisition and '
@@ -332,10 +344,24 @@ def render_page():
     title = 'Paired-Damage-seq — private source preview'
     parts = ['<!doctype html><html lang="en">', head(title),
              '<main class="wrap">', f'<h1>{title}</h1>', info('The two analytical library branches use the published Supplementary Table 1 orders where assigned. The defining final Methods comparison and exact native read contacts remain open.')]
-    for endpoint, plan in graph.sequencing.items():
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
-        parts.append(sequencing_limitation(plan))
-    parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
+    parts.extend(('<h2>Sequencing readout</h2>',
+                  '<p>Both HeLa libraries use Read 2 to identify the three cell barcodes '
+                  'by their linkers. Read 1 supplies the genomic damage-library fragment '
+                  'in the DNA branch and the transcript-derived fragment in the RNA branch. '
+                  'The associated Methods locate the barcode starts in Read 2 near cycles '
+                  '84–87, 47–50 and 10–13 for BC1, BC2 and BC3 respectively.</p>'))
+    parts.append(sequencing_limitation(graph.sequencing['dna_library']))
+    for modality in ('dna', 'rna'):
+        endpoint = modality + '_library'
+        label = 'Damage-derived DNA' if modality == 'dna' else 'Transcript-derived DNA'
+        parts.extend((f'<h2>{label} library</h2>',
+                      workflow_panel(workflow_from_protocol_graph(
+                          graph, endpoint, stop_steps={modality + '_clean3'})),
+                      f'<details><summary>Full {label.lower()} preparation</summary>',
+                      workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+                      '</details>'))
+    parts.extend(('<details><summary>Conditional adapter and PCR contacts</summary>',
+                  render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>'))
     parts.append('</main></html>')
     return '\n'.join(parts)
 

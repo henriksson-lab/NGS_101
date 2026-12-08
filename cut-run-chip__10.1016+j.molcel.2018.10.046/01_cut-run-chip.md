@@ -86,3 +86,16 @@ identifies a single HiFi HotStart ReadyMix stock with catalytic,
 nucleotide and buffer functions. Both physical library branches
 receive those co-present contributions. Oligo identities, separate
 study primer contacts and the precise kit revision remain unresolved.
+
+## Native yeast capture, input and sequencing
+
+The associated Methods distinguish the washed anti-FLAG-bound nuclei,
+the nuclease retained for calcium-triggered release and the first reference
+DNA added at the stop. The graph now checks those supplies at their stated
+operations and checks the independent library-preparation supplies for the
+histone ChIP and saved-input branches. The private page opens with the
+paired 25-base readout, then follows histone-selected DNA through library
+preparation. The saved-input route remains separately expandable. The
+archived manuscript gives the adapter family. Exact native adapter orders,
+primer contacts and the instrument index mask remain open. No reads were
+sampled. [Associated manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6475595/)

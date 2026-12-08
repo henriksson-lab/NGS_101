@@ -157,3 +157,12 @@ No reads were sampled.
 ### Genomic DNA allocation before labeling
 
 Supplementary Information, DNA isolation for snAP-seq, p. 4, places Qubit 2.0 quantification after extraction and uses up to 5 µg of the quantified HeLa stock for Covaris M220 sonication to an average of 450 bp. The analytical and fragmentation portions are now separate. The modeled enrichment starts from native genomic AP sites. [Published Supplementary Information](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)
+
+### Supplies carried into delayed Klenow extension
+
+The primer-extension Methods place the dNTPs and NEBuffer 2 in the P7
+priming mixture before the 37 °C hold. The graph now traces those same
+components into extension when Klenow is added. A component inventory
+records their presence in one primed preparation. The complete native
+primer footprint and copied ends remain open. No reads were sampled.
+[Associated manuscript, Primer extension](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589398/)

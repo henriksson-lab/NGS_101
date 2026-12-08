@@ -112,3 +112,8 @@ the QC material on its analytical branch. An Illumina-style read-role
 inventory is unspecified. The required primer workbook, historical
 PacBio guide and exact native loading geometry remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7669280/)
+
+
+## Pooled RS II readout
+
+The original GSE130726 sample GSM3772631 identifies a combined NTERA-2 library and reports circular consensus preprocessing before bisulfite alignment. The associated run SRR9080436 uses PacBio RS II. The retained library graph distinguishes the physical polymerase read from its processed consensus. This pooled record leaves individual locus assignments and the occupied historical primer and polymerase contacts open. No reads were sampled. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3772631)

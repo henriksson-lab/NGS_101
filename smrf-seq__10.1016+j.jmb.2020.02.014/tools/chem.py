@@ -29,15 +29,24 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from protocol_views import PlanLimitationSection
+
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             '<p>Repeated PacBio passes produce a consensus for each sequenced amplicon. '
+             'The analysis uses the conversion pattern to assign the strand and map exposed DNA.</p>',
+             PlanLimitationSection('rsii_library').render(g),
              info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>FUS primer reference</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
+    parts.extend(('<h2>From the converted DNA to the sequenced amplicon</h2>',
+                  workflow_panel(workflow_from_protocol_graph(
+                      g, 'rsii_library', stop_steps={'bisulfite'})),
+                  '<details><summary>Full extraction and library preparation</summary>',
+                  workflow_panel(workflow_from_protocol_graph(g, 'rsii_library')),
+                  '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'))
     return '\n'.join(parts)
 
 def selftest():
@@ -83,8 +92,6 @@ TITLE='SMRF-seq'
 NOTES='01_smrf-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>; Associated accepted-manuscript PMC7669280 Methods122–148 and Results52–69; linked published supporting originals gated'
 CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Genomic DNA extraction follows the cited DRIP procedure with the study’s shortened proteinase K treatment. Optional S9.6 handling remains unresolved. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
-READOUT='Source PacBioRSII6h movies, selected long amplicons and SMRTbell templates; no syntheticUMI, samplebarcode or standard short-read geometry is inferred.'
-PREVIEWS=(("Source-qualified molecular operation route","polymerase_bound_library"),)
 
 
 FUS_V1_PRIMERS = (
@@ -308,10 +315,13 @@ def graph_for_branch(direct=False,enriched=False):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_rsii_library', acquired.id), run_source)
     g.sequence(acquired, SequencingPlan(
-        acquisition='unspecified',
+        acquired_roles=('Polymerase read',),
+        read_uses={'Polymerase read': 'Generate circular consensus for deduplication, bisulfite alignment '
+                                     'and conversion-based strand assignment.'},
         limitation='The published library construction Methods report six-hour PacBio RS II movies. '
-                   'The analysis uses successive circular passes to generate consensus reads '
-                   'before deduplication and bisulfite alignment. The historical loading, '
+                   'GSM3772631 identifies a combined NTERA-2 SMRTbell library, '
+                   'with RS II run SRR9080436. This pool does not assign individual reads to FUS. '
+                   'The historical loading, '
                    'occupied primer and polymerase geometry remain open.',
     ))
     g.declare_reviewed_scope(('library_qc', assessed.id),

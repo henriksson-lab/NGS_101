@@ -36,3 +36,8 @@ publisher or PMC routes checked in this pass. The transition therefore
 retains the unresolved physical preparation and primer contacts.
 [Published article](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf),
 [linked Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6883822/bin/pnas.1907860116.sapp.pdf)
+
+
+## Primary fibroblast sequencing handoff
+
+The original records for SP33_1 and SP33_2 identify L17 and list Bioanalyzer sizing, size selection, end repair, barcoded Illumina adapter ligation, and PCR after recovery of the lesion-tagged fragments. Their HiSeq 2500 runs SRR10096344 and SRR10096362 are paired with a mean of 152 bases per deposited spot. The parser detects a linker at the read start, clips it, and designates the lesion-end mate Read 1 in the processed files. It designates the distal mate Read 2. RunInfo does not assign individual mate cycles or physical library orientations. The exact L17 strands, adapter and primer orders and native contacts remain open. No reads were sampled. [SP33_1](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4073616) [SP33_2](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4073634)

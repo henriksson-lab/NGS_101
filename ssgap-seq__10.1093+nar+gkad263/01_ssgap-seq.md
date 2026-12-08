@@ -66,3 +66,30 @@ paired with the Adaptase-treated parent. The schematic carries this duplex
 through extension cleanup and shows R1 Stubby on the copied strand after
 ligation. The drawing leaves historical oligo sequences, terminal chemistry,
 and the selected study indexes open.
+
+## Retained native interval and sequencing readout
+
+The selected archive run is a native MG1655 log-phase RecA IP. ENA
+records a paired MiniSeq run with approximately 301 deposited bases
+per spot across 1,215,362 spots. The published Methods specify
+2 × 150 acquisition and downstream CLC trimming of 25 nt from the 5′
+end and 20 nt from the 3′ end before retaining reads 101–105 nt long.
+The archive metadata leave the antibody host and index acquisition
+open. The trim offsets do not assign adapter junctions or individual
+raw mate lengths. No reads were sampled while the directly cited IP
+and bisulfite procedures and historical xGen revision remain open.
+[Published article, Library preparation and Data analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC10287960/)
+[ENA SRR21953825](https://www.ebi.ac.uk/ena/browser/view/SRR21953825)
+
+The Immunoprecipitation and Non-denaturing bisulfite treatment sections
+each put an Amicon filtration before a separate Bio-Spin P6 exchange.
+The graph retains the resulting preparation across both boundaries.
+After desulphonation, a representative converted strand remains visible
+through RNase treatment, protein removal and DNA purification. Its
+unknown interval continues into the original R2-adapted strand and
+its complementary copy. Chemical uracil and the sequencing base calls
+remain distinct. Supplementary Figure S1 gives a different sonication
+range and states the RNase A quantity as a concentration. The figure
+and Methods are shown with their original quantities because the
+incubation volume is unresolved.
+[Published article and Supplementary Figure S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10287960/)

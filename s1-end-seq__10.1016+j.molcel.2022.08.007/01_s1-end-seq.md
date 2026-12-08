@@ -47,3 +47,26 @@ index remain open. The Wong and Wu references and defining supplemental
 figures still need review for scope and applicability.
 
 The [associated manuscript Key Resources](https://pmc.ncbi.nlm.nih.gov/articles/PMC9547894/) lists KAPA Library Quantification Kit KK4824 under commercial assays. The [Roche technical sheet KR0405 v9.17](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf) identifies the Universal formulation and the P5/P7 primer pair. The manuscript sequencing paragraph does not assign that kit to a specific S1-END-seq library aliquot or state where both primers land.
+
+## Selected untreated RKO readout
+
+The selected RKO replicate's GEO extraction protocol specifies KAPA library
+quantification and single-end 75-base sequencing on a NextSeq 550. The
+private graph represents the quantification as a separate analytical
+aliquot. The linked ENA run has 3,389,131,125 bases across 45,188,415
+deposited spots, exactly 75 bases per spot. The relationship between the
+study's indexes and the instrument's acquisition remains open.
+[GEO GSM6180989](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6180989)
+[ENA SRR19364489](https://www.ebi.ac.uk/ena/browser/view/SRR19364489)
+
+The associated manuscript refers the post-S1 library preparation to
+END-seq. The cited 2016 Methods describe blunting and dA-tailing in
+the plugs before the first hairpin. The inferred local view shows a
+blunt selected duplex end and then the 3′ dA used for the first adapter.
+After shearing and streptavidin capture, the cited method separately
+repairs and dA-tails the new end before attaching the second hairpin.
+The model draws each recipient end locally. The actual native ligation
+junctions remain open. The 2016 Results assign Read 1 to the processed end, which
+supports the readout for this referred method. The remaining delegated
+procedural sources and defining supplement are open. No reads were sampled.
+[Canela 2016 END-seq Methods and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC6299834/)

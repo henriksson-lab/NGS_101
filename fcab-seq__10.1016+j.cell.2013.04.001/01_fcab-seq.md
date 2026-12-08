@@ -34,23 +34,15 @@ The defining paper's single-base-resolution Results and Figure 6B–C identify b
 The Extended Experimental Procedures download still presents a browser challenge, leaving primer bodies, amplification geometry and library preparation unresolved. The original source-coverage and private-publication blocks remain open.
 ## Selected bisulfite amplicon duplex
 
-The original single-base-resolution Results and Figure 6B–C
-identify deep-sequenced bisulfite amplicons at selected endogenous
-loci. The private model now distinguishes amplification of each
-converted preparation from subsequent library finishing. Each
-selected amplicon shows paired DNA with unassigned primer-derived
-ends. Neither the accepted-manuscript attachments nor the publisher
-supplement route recovered the Extended Experimental Procedures
-in this pass, so the exact primer sequences, occupancy and library
-adapter assignments remain open.
+Figure 6B–C gives Epcam and Ace examples of the endogenous amplicon
+comparison. The schematic marks the physical 5fC position before protection,
+the retained oxime after protection, and the uracil produced by ordinary
+bisulfite at an unprotected 5fC site. The archived NIHMS463944 supplements and
+the publisher supplemental route remain inaccessible. The selected thermal
+program and exact sequence geometry for the published assay remain open.
+The separate inventor disclosure below supports a scoped reconstruction.
 [Associated manuscript, Figure 6 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3657391/)
-[Publisher record](https://www.sciencedirect.com/science/article/pii/S0092867413004005)
-
-The private schematic shows both endogenous bisulfite preparations. In the representative retained class, hydroxylamine-protected 5fC stays as an oxime derivative, while a deaminated unprotected 5fC site becomes uracil. The Epcam and Ace amplicons in Figure 6 establish the comparison, but their exact primer sequences, the selected bisulfite program and the sequencing-library finishing steps remain unresolved. [Song et al., Results and Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3657391/).
-
-The representative genomic duplex marks the 5fC position before protection and its oxime derivative after protection and cleanup. The opposite strand is shown only in that pre-bisulfite window. Figure 6B–C identifies Epcam and Ace as examples of the endogenous amplicons, but gives no primer orders. A bounded recheck still encountered browser verification on both NIHMS463944 supplements, and the Cell supplemental page and Elsevier attachment routes were inaccessible through the web reader. [Primary supplemental page](https://www.cell.com/cell/supplemental/S0092-8674(13)00400-5).
-
-The associated manuscript and Figure 6B–C establish deep sequencing of selected endogenous-locus bisulfite amplicons. The defining extended supplement remains inaccessible through the PMC attachment and Elsevier PII CDN. No sequence or platform assignment follows from these checks.
+[Publisher supplemental page](https://www.cell.com/cell/supplemental/S0092-8674(13)00400-5)
 
 ## Accession scope for the targeted bisulfite comparison
 
@@ -67,3 +59,26 @@ and eluate collection. The protected DNA is kept separate from column
 losses and from the untreated control. Exact study kit edition and
 targeted amplicon preparation remain dependent on the original
 extended procedures.
+
+## Inferred endogenous-amplicon library preparation
+
+The as-filed Song and He disclosure describes the same protected and ordinary
+bisulfite comparison in genomic DNA. Table 1 on PDF page 49 gives the locus
+primers. The model uses the chr17:88039496–88040025 pair as a representative
+locus from this disclosure, without assigning it to a particular Figure 6
+panel. Its physical forward primer (SEQ ID NO. 15) is
+`TTTATAGTAAGTTTGGGAGGAGGATAA` and reverse primer (SEQ ID NO. 16) is
+`AAAAACTCACTCACTAAATCCTCAC`. The two strands and primer-derived amplicon
+arms follow from these oligo orders. Occupancy on the source bisulfite
+templates and the complete native amplicon sequence remain open.
+
+Section [00215] on PDF page 50 describes pooling amplicons independently by
+genotype and treatment, end repair, adenylation, NEBNext Multiplex adapter
+ligation, library PCR, MinElute cleanup and KAPA library quantification.
+It reports paired 101-base MiSeq reads and an index read. Exact ordered
+library oligos, the index sequence and cycle count, and applicability of
+every step to the published preparation remain open under the unresolved
+original Extended Experimental Procedures. The distinct 76-mer model in
+[00213] and its 50-cycle readout do not supply reagents or sequencing
+parameters for the endogenous library. No reads were sampled.
+[As-filed inventor disclosure WO2014165770A1, Table 1 and §§212, 215](https://patentimages.storage.googleapis.com/9e/e8/d5/3a164bb533975a/WO2014165770A1.pdf#page=49)

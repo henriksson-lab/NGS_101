@@ -152,8 +152,13 @@ def protocol_graph():
                     K.LIBRARY, state=b.x.state)
     g.react('load', 'Submit the recovered library aliquot for Genome Analyzer cluster generation',
             S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
-            source='Published Methods §3.7, Library Preparation and Sequencing')
-    g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts and index layout remain unassigned. TdTbiotin/S1classesnotbaseexactDSBcoordinates. Negative-labelcontrolnotmerged withproduction.'))
+            source='Published Methods §3.5, Template Preparation for Sequencing Analysis')
+    g.declare_reviewed_scope(('load', lib.id), 'Published Methods §3.5, final purified DNA and sequencing')
+    g.sequence(lib, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published Methods specify Illumina Genome Analyzer sequencing and '
+                   'alignment of 36-base reads to hg19. The analysis removes redundant reads. '
+                   'The deposited layout, instrument cycles, primer contacts and index roles remain open.'))
     g.add_source_item(SourceItem('source_discrepancy','Source3.4actualPDFp9literal200mLTE retained, intendedvolumeunresolved. Methods3.1ETO20min versusFig5caption5min bothretained.','No silentunit/dose repair; no fullsource/reaction/absenceaudit.'));return g
 
 PAGE_FILE = 'dsb-seq.html'
@@ -162,6 +167,7 @@ PAGE_FILE = 'dsb-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import PlanLimitationSection
 
     graph = protocol_graph()
     title = 'DSB-seq library preparation'
@@ -170,8 +176,19 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_dsb-seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The mapped fragments report enrichment near recovered DNA break regions. '
+        'The analytical negative-label control is a separate preparation.</p>',
+        PlanLimitationSection('library').render(graph),
         info('This preview starts with purified human DNA after S1 treatment. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
+        info('Methods §3.4 prints 200 mL for TE resuspension. The intended volume remains open. '
+             'Methods §3.1 reports 20 minutes of etoposide exposure, and Figure 5 reports 5 minutes. '
+             'The exposure applicable to the selected library remains open.'),
+        '<h2>From the recovered DNA to the selected library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Full DSB preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
         '</main>',
     ))
 
