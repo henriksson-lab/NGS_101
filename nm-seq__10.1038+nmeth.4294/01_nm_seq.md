@@ -8,6 +8,13 @@ Dai et al. (2017), *Nm-seq maps 2′-O-methylation sites in human mRNA with base
 
 The discovery ledger previously pointed to nmeth0318-226b as a purported Nm-seq correction. The actual publisher original identifies an unrelated protein-crosslink-structure paper, DOI10.1038/nmeth.3838. It is excluded, and establishes no Nm-seq correction. This is a discovery identity error, not a published chemistry discrepancy.
 
+The actual [2018 corrigendum](https://doi.org/10.1038/nmeth0318-226c), first
+three paragraphs and Fig. 1, identifies primer misannealing in the original
+small-RNA library as a source of false-positive mRNA calls and the original
+AGAUC motif. The authors retained the rRNA application and reported a refined
+mRNA library with redesigned adapters. The diagram here traces the original
+preparation and keeps the corrected mRNA route distinct.
+
 ## Terminal chemistry
 
 🟢 Mechanistic description: periodate oxidizes a terminal2′,3′vicinal diol to dialdehyde; beta elimination removes the terminal nucleoside, leaving the shortened RNA3′monophosphate. Dephosphorylation restores3′OH for another cycle. Terminal2′OMe lacks the required vicinal diol and resists the selected pathway. These are conditional molecular relations; no cycle efficiency, quantitative Nm fraction or absence of other products is inferred.

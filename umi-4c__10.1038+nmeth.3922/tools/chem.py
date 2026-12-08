@@ -12,13 +12,8 @@ SAMPLE_INDEX = Segment("adapter sample index", "I" * 6, "cbc", placeholder=True,
 SUPPLEMENT = "https://doi.org/10.1038/nmeth.3922 (Supplementary Table 4)"
 SUPP_FIG1 = "https://doi.org/10.1038/nmeth.3922 (Supplementary Figure 1c legend)"
 SUPP_FIG1A = "https://doi.org/10.1038/nmeth.3922 (Supplementary Figure 1a legend: 3C DNA sonication)"
-# GEO GSE77553/GSM2054403 belongs to the C-walks study (Olivares-Chauvet et al.,
-# Nature 2016, PMID 27919068), not to the defining UMI-4C paper. Its "3way 4C"
-# branch reuses UMI-4C; its reaction details are related-study context only.
-RELATED = ("Related-study context only: GEO GSE77553/GSM2054403 ‘3way 4C’ extraction "
-           "protocol (C-walks study, PMID 27919068); applicability to the defining "
-           "UMI-4C experiments is not verified")
-
+SAMPLE_URL = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2037356"
+SAMPLE_METHOD = f"{SAMPLE_URL} (GSE76763, G1_165kb DND41 sample, Extraction protocol)"
 # Supplementary Table 4, transcribed verbatim (bases only; modifications kept below).
 DS_PREFIX = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 UNIVERSAL_PRIMER_2 = "CAAGCAGAAGACGGCATACGA"
@@ -76,17 +71,15 @@ DEFINITION = Definition(
         (role("nested viewpoint / Illumina end"), role("viewpoint"),
          role("contact reporter"), role("universal adapter end")),
         "Paired-end reads (R1/R2 FASTQs in the authors' package): Read 1 begins with the DS bait primer and pad (Supplementary Table 1), In the modeled library, Read 2 starts on reporter DNA at the sonication endpoint. The inferred dA junction falls within the Read 2 primer footprint. Read lengths and whether the six-base adapter index was read are not given in the inspected sources.", False,
-        "The published ‘UMI’ is the genomic sonication endpoint, not a fixed-length random oligonucleotide. Supplementary Table 4 prints both forked-adapter strands, a six-base adapter index window, Universal Primer 2 and the US/DS bait primers; fork pairing is computed from those strands. The defining Online Methods were not available: dephosphorylation and heat release of the non-ligated adapter strand come from a related study's 3way 4C description (GEO GSE77553, C-walks paper), end repair and dA tailing are inferred (not stated in the inspected defining sources), and enzymes and cycle numbers remain unverified for the defining experiments. The regional first-round G1p1 product and second PCR sites are inferred from the printed overlapping primers. Supplementary Figure 1c reports linear Universal-Primer-2 products that are not sequenceable.")
+        "The published ‘UMI’ is the genomic sonication endpoint, not a fixed-length random oligonucleotide. Supplementary Table 4 prints both forked-adapter strands, a six-base adapter index window, Universal Primer 2 and the US/DS bait primers; fork pairing is computed from those strands. The authors' GSM2037356 deposit reports end repair, dA tailing, loss of the DNA 5′ phosphates and release of the unligated adapter strand. The draw uses the sample's reported preparation as support for the end classes, and the published G1p1 oligos supply the illustrated nested sites. The defining Online Methods remain unread. The regional first-round G1p1 product and second PCR sites are inferred from the printed overlapping primers. Supplementary Figure 1c reports linear Universal-Primer-2 products that are not sequenceable.")
 
 
 # Substrate strands before adapter ligation. Both ends of a sheared fragment are random
 # sonication ends; the reporter-side end is the one read after the adapter junction.
-# The defining supplement does not state end repair or dA tailing: the single 3-prime dA
-# is inferred from the unpaired 3-prime T computed on printed adapter strand 1.
-INFERRED_TAILING = ("Not stated in the inspected defining supplement (Online Methods unread); "
-                    "inferred from the single unpaired 3-prime T computed on printed adapter "
-                    "strand 1 (Supplementary Table 4). The related-study 3way 4C description "
-                    "also end-repairs and dA-tails.")
+# The deposit reports tailing; the drawn one-base overhang follows from the
+# complementary unpaired 3′ T in the printed adapter.
+TAIL_GEOMETRY = ("GSM2037356 reports dA tailing. A single 3′ dA per compatible end "
+                 "follows from the 3′ T overhang computed from Supplementary Table 4.")
 
 
 def contact_parts() -> list[Segment]:
@@ -98,6 +91,17 @@ def contact_parts() -> list[Segment]:
             Segment("contact reporter", "[DpnII-ligated reporter DNA]", "insert",
                     placeholder=True),
             ENDPOINT]
+
+
+def contact_fragment_scene(label: str) -> Scene:
+    top = contact_parts()
+    bottom = complement_segments(top)
+    scene = Scene()
+    scene.strand("top", top, label=label)
+    scene.anneal("bottom", bottom, to="top", pair=(bottom[-1].name, top[0].name),
+                 unpaired=tuple(part.name for part in bottom if part.is_role_token()),
+                 label=label)
+    return scene
 
 
 def tailed_duplex(five_prime_phosphate: bool | None) -> EndPreparedDuplex:
@@ -120,7 +124,7 @@ def dephosphorylated_scene() -> Scene:
     )
     return dA_tailed_scene(product,
                            "5-prime-dephosphorylated dA-tailed fragment "
-                           "(related-study description; inferred)")
+                           "(GSM2037356 end class; inferred individual product)")
 
 
 def g1p1_first_amplicon() -> Construct:
@@ -141,7 +145,7 @@ def g1p1_first_amplicon() -> Construct:
 
 
 def released_adapter_template() -> Scene:
-    """Representative reporter-side strand under the related-study release model."""
+    """Representative reporter-side strand after release of the unligated adapter."""
     insert = contact_parts()
     tail = Segment("reporter-side dA", "A", inferred=True)
     adapter = Segment("strand 2 ligation arm", FORK_STRAND_2_5P, "r2")
@@ -155,7 +159,7 @@ def released_adapter_template() -> Scene:
 
 
 def protocol_graph() -> ProtocolGraph:
-    """UMI-4C graph: supplement-printed oligos, related-study steps labelled as such."""
+    """UMI-4C graph from the published oligos and the defining sample record."""
     definition, final, primers = DEFINITION, SPEC.FINAL_LIBRARY, SPEC.SEQ_PRIMERS
     source = f"{definition.citation}; doi:{definition.doi}"
     graph = ProtocolGraph(definition.title, authority=source)
@@ -194,35 +198,37 @@ def protocol_graph() -> ProtocolGraph:
     sonication = graph.input("sonication", "DNA sonication condition",
                              MaterialKind.CONDITION, source=SUPP_FIG1A)
     sonicated = graph.product("sonicated_3c_dna", "sonicated 3C DNA",
-                              MaterialKind.MOLECULAR, state=deproteinized.state,
+                              MaterialKind.MOLECULAR,
+                              state=contact_fragment_scene("Sheared contact DNA, ends unassigned"),
                               source=SUPP_FIG1A)
-    graph.react("sonicate", "Sonicate recovered 3C DNA", StepKind.FRAGMENTATION,
+    graph.react("sonicate", "Shearing creates the genomic endpoint used as the UMI", StepKind.FRAGMENTATION,
                 ((deproteinized, InputRole.TEMPLATE),
                  (sonication, InputRole.CONDITION)), (sonicated,), source=SUPP_FIG1A)
-    repair = graph.input("end_repair_enzymes", "end-repair enzyme mix (unassigned)",
-                         MaterialKind.CATALYST, inferred=True)
+    repair = graph.input("end_repair_enzymes", "End-repair mix (NEB E6050L in GSM2037356)",
+                         MaterialKind.CATALYST, source=SAMPLE_METHOD)
     repaired = graph.product("end_repaired_dna", "end-repaired sonicated 3C DNA",
-                             MaterialKind.MOLECULAR, state=sonicated.state, inferred=True)
-    graph.react("end_repair", "INFERRED — end-repair sonicated 3C DNA (not stated in inspected defining sources)", StepKind.END_REPAIR,
+                             MaterialKind.MOLECULAR,
+                             state=contact_fragment_scene("INFERRED — blunt ends after end repair"),
+                             inferred=True, source=SAMPLE_METHOD)
+    graph.react("end_repair", "INFERRED — repair of the sheared fragment ends", StepKind.END_REPAIR,
                 ((sonicated, InputRole.TEMPLATE),
-                 (repair, InputRole.CATALYST)), (repaired,), reason=INFERRED_TAILING)
-    tailing = graph.input("a_tailing_enzyme", "dA-tailing enzyme (unassigned)",
-                          MaterialKind.CATALYST, inferred=True)
+                 (repair, InputRole.CATALYST)), (repaired,), source=SAMPLE_METHOD)
+    tailing = graph.input("a_tailing_enzyme", "Klenow (NEB M0212M in GSM2037356)",
+                          MaterialKind.CATALYST, source=SAMPLE_METHOD)
     tailed = graph.product("da_tailed_dna", "dA-tailed 3C DNA",
                            MaterialKind.MOLECULAR, state=tailed_scene(), inferred=True)
-    graph.react("da_tail", "INFERRED — add one 3-prime dA to each end (from the printed adapter 3-prime T)", StepKind.TAILING,
+    graph.react("da_tail", "INFERRED — both 3′ ends gain a dA for adapter contact", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE),
-                 (tailing, InputRole.CATALYST)), (tailed,), reason=INFERRED_TAILING)
-    dephos_source = 'Defining study GEO GSE76763, GSM2037356, Extraction protocol'
+                 (tailing, InputRole.CATALYST)), (tailed,), reason=TAIL_GEOMETRY, source=SAMPLE_METHOD)
     phosphatase = graph.input("alkaline_phosphatase", "Alkaline phosphatase (NEB M0290S in deposited preparation)",
-                              MaterialKind.CATALYST, source=dephos_source)
+                              MaterialKind.CATALYST, source=SAMPLE_METHOD)
     dephos = graph.product("dephosphorylated_dna", "5-prime-dephosphorylated dA-tailed 3C DNA",
                            MaterialKind.MOLECULAR, state=dephosphorylated_scene(),
-                           source=dephos_source, inferred=True)
-    graph.react("dephosphorylate", "INFERRED product view — dephosphorylate 5-prime ends after dA tailing",
+                           source=SAMPLE_METHOD, inferred=True)
+    graph.react("dephosphorylate", "INFERRED product view — genomic 5′ ends lose their phosphates",
                 StepKind.DEPHOSPHORYLATION,
                 ((tailed, InputRole.TEMPLATE),
-                 (phosphatase, InputRole.CATALYST)), (dephos,), source=dephos_source,
+                 (phosphatase, InputRole.CATALYST)), (dephos,), source=SAMPLE_METHOD,
                 reason="GSM2037356 directly reports dephosphorylation in the defining study. "
                        "The example draws the resulting end class; individual fragment conversion is open.")
     adapters = graph.input("illumina_adapters", "printed forked adapter (strand 2 5-prime phosphate, six-base index window)",
@@ -250,29 +256,30 @@ def protocol_graph() -> ProtocolGraph:
                           "INFERRED seal to the phosphorylated adapter strand")
     adapted = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
                             MaterialKind.MOLECULAR, state=adapted_view, inferred=True)
-    graph.react("adapter_ligation", "Ligate Illumina adapters",
+    graph.react("adapter_ligation", "The forked adapter supplies the Read 2 arm",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE),
                  (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", dephos.state, adapters.state,
-                    statement="Adapter end source-known: fork pairing (12-bp core) and the single unpaired 3-prime T are computed from the two Supplementary Table 4 strands, strand 2 printed 5-prime (PO4). Substrate end inferred: the complementary single 3-prime dA is not stated in the inspected defining supplement, and the defining study’s GSM2037356 preparation reports removal of the substrate 5-prime phosphates. With those ends, only adapter strand 2 can be sealed (to the substrate 3-prime dA)."))
+                    statement="Adapter end source-known: fork pairing (12-bp core) and the single unpaired 3-prime T are computed from the two Supplementary Table 4 strands, strand 2 printed 5-prime (PO4). The defining study’s GSM2037356 preparation reports A tailing and removal of the substrate 5-prime phosphates. The complementary single dA is inferred from the printed adapter. With those ends, only adapter strand 2 can be sealed (to the substrate 3-prime dA)."))
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
                              MaterialKind.CATALYST)
-    heat = graph.input("strand_release", "95 °C denaturation, ice, 1x SPRI",
-                       MaterialKind.CONDITION, source=RELATED, inferred=True)
+    heat = graph.input("strand_release", "Denaturation and SPRI cleanup (GSM2037356)",
+                       MaterialKind.CONDITION, source=SAMPLE_METHOD)
     released = graph.product("ligated_strand_template", "single-stranded template carrying ligated adapter strand 2",
                              MaterialKind.MOLECULAR, state=released_adapter_template(),
-                             source=RELATED, inferred=True)
+                             inferred=True, source=SAMPLE_METHOD)
     free_strand = graph.product("released_adapter_strand1", "released non-ligated adapter strand 1",
-                                MaterialKind.WASTE, source=RELATED, inferred=True)
-    graph.react("release_unligated_strand", "INFERRED — heat-release the non-ligated adapter strand (related-study description)",
+                                MaterialKind.WASTE, source=SAMPLE_METHOD)
+    graph.react("release_unligated_strand", "INFERRED — the ligated template remains after strand release",
                 StepKind.STRAND_SEPARATION,
                 ((adapted, InputRole.TEMPLATE),
-                 (heat, InputRole.CONDITION)), (released, free_strand), source=RELATED,
-                reason="Not stated in the inspected defining supplement; taken from the C-walks study's 3way 4C description.")
-    graph.discard(free_strand, "related-study description: 1x SPRI after denaturation selects the UMI-4C template")
+                 (heat, InputRole.CONDITION)), (released, free_strand), source=SAMPLE_METHOD,
+                reason="GSM2037356 reports denaturing and removing the unligated strand. "
+                       "The strand retained in the drawing is inferred from the compatible ends.")
+    graph.discard(free_strand, "GSM2037356 reports cleanup after denaturation to retain the ligated template")
     universal = graph.input("universal_primer_2", "Universal Primer 2 (reverse primer in all reactions)",
                             MaterialKind.OLIGO,
                             state=Construct([Segment("Universal Primer 2", UNIVERSAL_PRIMER_2, "p7")]),
@@ -283,7 +290,7 @@ def protocol_graph() -> ProtocolGraph:
     nested = graph.product("nested_amplicon", "first-round UMI-4C amplicon",
                            MaterialKind.MOLECULAR,
                            state=g1p1_first_amplicon(), inferred=True, source=SUPPLEMENT)
-    graph.react("nested_pcr1", "First bait PCR: US primer + Universal Primer 2", StepKind.PCR,
+    graph.react("nested_pcr1", "The first PCR enriches fragments with a viewpoint and adapter", StepKind.PCR,
                 ((released, InputRole.TEMPLATE),
                  (first_forward, InputRole.STRUCTURAL),
                  (universal, InputRole.STRUCTURAL),
@@ -292,9 +299,8 @@ def protocol_graph() -> ProtocolGraph:
                     released.state,
                     (PCRStrandContact("reporter", universal.id, universal.state,
                                       len(UNIVERSAL_PRIMER_2)),),
-                    "Supplementary Table 4 supports the adapter-side contact within the "
-                    "related-study strand-release model. The first US primer site and "
-                    "defining-study applicability of heat release remain unassigned."),
+                    "Supplementary Table 4 supports the adapter-side contact on the modeled "
+                    "released template. The first US primer site remains unassigned."),
                 source=SUPPLEMENT)
     second_forward = graph.input("nested2_viewpoint_primer", "G1p1 downstream (DS) bait primer with printed P5/Read 1 prefix",
                                  MaterialKind.OLIGO,

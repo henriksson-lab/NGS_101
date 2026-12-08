@@ -8087,3 +8087,21 @@ Keep alternate insert classes and later protocol revisions separately
 labelled. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14240.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14260 verify what each read measures against the actual preparation
+
+In UMI-4C the Read 2 start is a genomic coordinate used for molecule
+counting. The six-base adapter index is a separate physical feature
+whose run acquisition remains open. Use the defining GEO sample to
+support end preparation and strand release. Show the difference
+between the order of the GEO description and the modeled order beside
+the route, and distinguish the GEO sample viewpoint from the illustrated
+primer pair.
+
+Keep reporting and analysis limits next to the readout they affect.
+Nm-seq exposes the original mRNA mispriming artifact and distinguishes
+the corrected method. Multi-CUT&Tag distinguishes index assignments
+for bulk and single-cell acquisition. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14260.tsv)
+records ten more pages, bringing restarted sign-off to 230 of 511
+public schematics.

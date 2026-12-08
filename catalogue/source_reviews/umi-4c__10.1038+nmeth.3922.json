@@ -198,6 +198,20 @@
         "Full original Online Methods, native run index assignment and instrument cycles remain open. The C-walk sample has a different primary library and supplies no run settings for this route."
       ],
       "verification": "Focused suites passed cached and empty-source. Production previews showed unassigned index acquisition and passed pairing lint and chemistry."
+    },
+    {
+      "round": "2026-12-08-first-reading-14260",
+      "reviewer": "curation",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native paired sequencing readout and representative retained library route.",
+      "locations": "Published MOESM330 Supplementary Figure 1 and Tables 1 and 4; MOESM331 package Background and FASTQ naming; GSE76763 GSM2037356 full SOFT lines 1–18 and sample series identity.",
+      "oligo_scraper": "Ran on the defining source bundle before reading and verified the Supplementary Table 4 hits.",
+      "findings": "The original sample metadata reports end repair, A tailing, substrate dephosphorylation, indexed adapter ligation and release of the unligated adapter strand. The metadata puts both PCRs before the tailing and ligation text. The model puts them after adapter ligation because Universal Primer 2 requires that site. The drawn G1p1 primer pair comes from Supplementary Table 4 and represents a different viewpoint than the GSM2037356 G1_165kb sample.",
+      "deferred": [
+        "Defining Online Methods remain gated. Exact G1p1 first-round US footprint, instrument cycles and index acquisition remain open."
+      ],
+      "verification": "Protocol construction, publication, native build, source oligo guard and duplex pairing passed. First readout precedes every visible reaction."
     }
   ]
 }

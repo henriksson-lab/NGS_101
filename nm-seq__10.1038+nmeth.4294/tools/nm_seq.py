@@ -369,8 +369,8 @@ def mechanism_workflow():
 
 def render_page():
     from page import head, info
-    from chemdraw import panel, workflow_from_protocol_graph
-    from protocol_views import assemble_page, WorkflowSection
+    from chemdraw import panel, protocol_graph_panels
+    from protocol_views import HandoffSection, assemble_page
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -386,26 +386,33 @@ def render_page():
         '<div class="wrap" data-protocol-complete="true"><h1>Nm-seq</h1>',
         '<p><a href="https://doi.org/10.1038/nmeth.4294">Published protocol and manuscript</a> · '
         '<a href="01_nm_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table(reads, "Paired-end HiSeq 2500. Exact cycles, index acquisition "
-                        "and loaded primers remain open."),
-        '<p>The published trimming targets identify candidate adapter intervals in each '
-        'read orientation. Their physical boundaries and complete historical oligos remain unassigned.</p>',
-        '<details><summary>Published trim targets</summary>',
-        f'<p>Read 1 <code>{TRIM_SEEN_IN_READ1}</code></p>',
-        f'<p>Read 2 <code>{READ2_TRIM}</code></p>',
-        '</details>',
-        '<h2>Library preparation</h2>',
-        '<p>Eight shortening cycles expose resistant RNA ends. The last cycle leaves '
-        'a 3′ phosphate on susceptible ends and a 3′ hydroxyl on the selected class.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(reads, "Paired-end HiSeq 2500. For the selected enriched library, "
+                        "the first aligned base of Read 2 identifies the captured RNA 3′ end. "
+                        "Exact cycles, index acquisition and loaded primers remain open."),
+        panel(graph.materials["library"].state.rows(),
+              caption="Candidate adapter intervals from the published trimming targets, drawn "
+                      "in separate read orientations. Their physical placement and the complete library remain open."),
+        '<p>The <a href="https://doi.org/10.1038/nmeth0318-226c">2018 corrigendum</a> reports '
+        'that mispriming in this original library produced false-positive mRNA calls and the '
+        'reported AGAUC motif. It describes revised adapters for mRNA analysis. The original '
+        'preparation shown here retains its published rRNA application.</p>',
+        '<h2>How terminal methylation changes what enters the library</h2>',
+        '<p>Eight shortening cycles progressively expose resistant RNA ends. A final '
+        'oxidation and elimination step leaves a 3′ phosphate on susceptible ends. '
+        'The retained 3′ hydroxyl marks the class that can accept the adapter.</p>',
         info('The published phosphorylation heading and Step 16 use opposite words '
              'for the ATP/PNK reaction. The model follows the heading and adds a 5′ '
              'phosphate. Manuscript assay conditions describe a separate context.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "library", stop_steps=frozenset({"cleanup_8"}))),
-        '<details><summary>Full enriched and untreated-input workflows</summary>',
-        WorkflowSection("Complete preparation and untreated control"),
-        '</details>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("oe_9", "cleanup_8_rna"),
+            ("prepared", "pnk_rna_input"),
+            ("ligation3_mixture", "post_pnk_cleanup_rna"),
+            ("kit_adapted", "kit_annealed"),
+            ("library", "kit_adapted"),
+        )),
+        '<details><summary>Untreated control library source</summary>',
+        HandoffSection(), '</details>',
         '<details><summary>Terminal methylation mechanism</summary>',
         workflow_panel(mechanism_workflow()),
         panel(end_classes().rows(), caption="INFERRED — resistant 3′ hydroxyl and susceptible 3′ phosphate classes."),

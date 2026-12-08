@@ -50,33 +50,51 @@ def construction() -> str:
        caption="Only the 5'-terminal transcript fragment carries both the indexed Tn5 end and the droplet TSO end.")}'''
 
 
-def sequencing(graph) -> str:
-    plan = graph.sequencing['cleaned_library']
-    return sp.section(plan.library, plan.primers, heading="Sequencing",
-        intro='Paired-end 150: Read 1 reports the 16-nt droplet barcode, 10-nt UMI and transcript 5-prime end; Index 1 reports the sample index; Read 2 starts with the 6-nt round-1 barcode.',
-        required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
-        read_uses=plan.read_uses, show_read_content=True)
-
-
 def main() -> None:
-    graph = F.protocol_graph()
-    page = "\n".join([head("FIPRESCI library chemistry"),
+    graph = F.protocol_graph().require_publishable()
+    plan = graph.sequencing["cleaned_library"]
+    page = "\n".join([
+        head("FIPRESCI library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
-        '<h1>FIPRESCI &mdash; plate-indexed hybrid tagmentation plus 10x 5-prime barcoding</h1>',
-        info('Defining source: <a href="https://doi.org/10.1186/s13059-023-02893-1">Luo et al., <i>Genome Biology</i> (2023)</a>.'),
-        info('Published cell-line discrepancy: the Results paragraph "FIPRESCI validation" '
-             'names HEK293T, Jurkat and K562 for the three-line benchmark, whereas the '
-             'Methods paragraph "proof-of-concept scRNA-seq and snRNA-seq experiments", '
-             'Fig. 1e–f legend, Supplementary Table 3 (cell-line nuclei sheet), and '
-             'Supplementary file 6 name HEK293(T), HeLa and K562. This molecular model '
-             'does not depend on the benchmark cell-line identity; the middle '
-             'line remains uncertain from those conflicting source statements. The '
-             '<a href="https://doi.org/10.1186/s13059-023-02944-7">publisher correction</a> '
-             'restores lost layers in Fig. 1 but does not resolve the cell-line wording.'),
-        sequencing(graph), '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<h1>FIPRESCI — plate-indexed hybrid tagmentation plus 10x 5′ barcoding</h1>',
+        '<p>Profile cellular RNA with a cell identifier assembled from a plate barcode and a '
+        'droplet barcode. <a href="https://doi.org/10.1186/s13059-023-02893-1">'
+        'Luo et al. (2023)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 starts with the 16-base droplet barcode and 10-base UMI, then enters the '
+        'transcript’s 5′ region. Read 2 starts with the six-base well barcode. The separate '
+        'i7 sequence identifies the library sample in the illustrated Illumina layout.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              acquired_roles=plan.acquired_roles),
+        panel(F.final_scene().rows(), cls="long",
+              caption="Selected transcript 5′ fragment carrying both cell-index components "
+                      "and the PCR-supplied sample index."),
+        '<p>The article’s Results and Methods name different cell lines in the three-line '
+        'benchmark. That identity is unresolved and does not determine the molecular path.</p>',
+        '<h2>Retained molecular route</h2>',
+        '<p>In-cell reverse transcription produces a hybrid with a terminal cDNA C tail. '
+        'Well-indexed tagmentation adds the first cell identifier before droplet '
+        'template switching adds the second cell identifier and the UMI. '
+        'Biotin-directed enrichment and final PCR retain the dual-marked fragment.</p>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("library", "rna_cdna_hybrids"),)),
+        '<details><summary>Calculated sequencing-primer placement</summary>',
+        sp.section(plan.library, plan.primers, heading="Sequencing primers",
+                   required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
+                   read_uses=plan.read_uses, show_read_content=False),
+        '</details>',
         '<details><summary>Oligo orders</summary>', oligos(), '</details>',
         '<details><summary>Supporting molecular diagrams</summary>', construction(), '</details>',
-        '</div>'])
+        '<details><summary>Original benchmark cell-line discrepancy</summary>',
+        info('The Results paragraph "FIPRESCI validation" names HEK293T, Jurkat and K562. '
+             'The proof-of-concept Methods, Fig. 1e–f legend, Supplementary Table 3 '
+             'and Supplementary file 6 name HEK293(T), HeLa and K562. The '
+             '<a href="https://doi.org/10.1186/s13059-023-02944-7">publisher correction</a> '
+             'restores lost layers in Fig. 1. The middle benchmark cell line remains unresolved.'),
+        '</details>',
+        '<p class="research-notes"><a href="01_fipresci.html">Research notes</a></p>',
+        '</div>',
+    ])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

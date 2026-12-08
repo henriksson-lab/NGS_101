@@ -336,34 +336,83 @@ def protocol_graph():
     return graph.require_publishable()
 
 
+def retained_route(graph, library_rows):
+    from chemdraw import MolecularState, Workflow, duplex_rows, strand_row, workflow_panel
+
+    start = graph.materials["rna"]
+    workflow = Workflow(MolecularState(start.label, (strand_row(start.state.segments),)),
+                        track_graph=False)
+    for endpoint, title, note in (
+        ("first", "Copy polyadenylated RNA from the FS dT primer",
+         "The oligo(dT) primer supplies the first FS handle."),
+        ("switched", "Template-switch at the opposite end",
+         "The FS template-switch oligo supplies the second handle."),
+        ("amplified", "Preamplify cDNA with the two FS oligos",
+         "The same dT and switching oligos support the combined RT-PCR preparation."),
+        ("filled", "Fragment and prepare the selected Nextera end structure",
+         "Commercial tagmentation creates the new ends. The diagram shows their "
+         "conditional structure after the first filling extension."),
+    ):
+        material = graph.materials[endpoint]
+        state = material.state
+        if isinstance(state, Construct):
+            unpaired = tuple(segment.name + "'" for segment in state if segment.is_role_token())
+            rows = duplex_rows(state, unpaired=unpaired)
+        else:
+            rows = state.rows()
+        workflow.react(title, rows, name=material.label, note=note)
+    workflow.react("Complete both sample indexes and flow-cell arms", library_rows,
+                   name=graph.materials["library"].label,
+                   note="The S502 and N714 sequences illustrate the two index positions.")
+    return workflow_panel(workflow, cls="long")
+
+
 def render_page():
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing["pooled_library"]
+    library_rows = Scene.duplex(plan.library.segments).rows()
     ordered = [oligo("FS dT30VN", rt_primer().segments, mods="/5Biosg/"),
         oligo("FS TSO", [Segment("FS handle", HANDLE), Segment("RNA G tail", "rGrGrG", placeholder=True)], mods="/5Biosg/")]
     for name, sequence in (("S502, illustrative", INDEX_FORWARD), ("N714, illustrative", INDEX_REVERSE)):
         ordered.append(oligo(name, [Segment("primer", sequence[:-1]), Segment("terminal bond", "*" + sequence[-1], placeholder=True)], mods="/5Biosg/"))
-    return assemble_page(graph, [head("FLASH-seq library chemistry"),
+    return assemble_page(graph, [
+        head("FLASH-seq library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>FLASH-seq — standard full-length single-cell RNA</h1>',
-        info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01312-3">Hahaut et al. (2022)</a>; index-order example from its linked <a href="https://doi.org/10.17504/protocols.io.kxygxzkrwv8j/v3">author standard protocol v3 (2022)</a>.'),
-        info("This page selects standard FS with cDNA cleanup and the commercial Nextera XT/NT/NPM route. FS-LA, FS-UMI, in-house Tn5/KAPA enrichment and plexWell are separate published options. The recovered original v3 supplies this ordering example; it is not an experimental well assignment."),
-        info("INFERRED — canonical Nextera ME regions in the commercial endpoint are model assignments, marked in the sequence. Their complete commercial transposome and intermediate end geometry has not been independently source-checked here. Exact printed FS and index-primer inputs remain distinct from that inference."),
-        info("The tagmentation model follows the represented library route; other commercial product structures and fates remain unassigned. A single represented class does not assert complete recovery or physical discard of all other products."),
-        AnnotationSlot.INTRO,
-        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>Copy cellular polyadenylated RNA with the standard FLASH-seq preparation and commercial '
+        'Nextera XT library finishing. <a href="https://doi.org/10.1038/s41587-022-01312-3">'
+        'Hahaut et al. (2022)</a>.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info("The defining Methods report NextSeq 550 with 75 cycles of transcript Read 1 and two eight-cycle sample-index reads. No Read 2 was acquired. This standard branch has no assigned UMI. Primer positions on the inferred Nextera ME regions are conditional on the illustrative endpoint."),
-        sp.section(final_library(), SEQ_PRIMERS, heading="Primer placement on the illustrative library",
-                   read_lengths=READ_LENGTHS, required_roles=tuple(p.role for p in SEQ_PRIMERS)),
-        info("Oligo(dT)-primed reverse transcription initiates the cDNA shown at the start. Template switching adds the opposite FS handle. Both biotinylated oligos come from the lysis mix and also support the subsequent preamplification."),
-        "<h2>Library generation</h2>",
-        protocol_graph_panels(graph, first_view=(("library", "switched"),)),
-        '<details><summary>Supporting reaction annotations</summary>',
-        AnnotationSlot.AFTER_WORKFLOW, '</details>',
-        '<details><summary>Source-defined oligo orders</summary><seq>'
-        + "".join(ordered) + "</seq></details>",
-        '<details><summary>Illustrative S502/N714 final library</summary>'
-        + panel(Scene.duplex(final_library().segments).rows(), cls="long")
-        + "</details>", "</div>"])
+        '<p>The standard NextSeq 550 run uses 75 cycles of transcript Read 1 and two '
+        'eight-cycle sample indexes. The original acquisition is 75–8–8–0. '
+        'The S502 and N714 sequences illustrate library positions. The graph leaves their '
+        'experimental well assignments open.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                              acquired_roles=plan.acquired_roles),
+        panel(library_rows, cls="long",
+              caption="Conditional S502/N714 endpoint for the standard Nextera XT route."),
+        '<p>The commercial tagmentation volumes differ between the defining paper and detailed '
+        'v3 protocol. The graph leaves them open. The commercial terminal regions are inferred.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph, library_rows),
+        '<details><summary>Full standard preparation and material outcomes</summary>',
+        protocol_graph_panels(graph), '</details>',
+        '<details><summary>Calculated sequencing-primer placement</summary>',
+        sp.section(plan.library, plan.primers, heading="Primer placement on the illustrative library",
+                   read_lengths=plan.read_lengths, required_roles=plan.acquired_roles,
+                   show_read_content=False),
+        '</details>',
+        '<details><summary>Source discrepancy, protocol scope and printed oligo orders</summary>',
+        info('The <a href="https://doi.org/10.17504/protocols.io.kxygxzkrwv8j/v3">linked author standard '
+             'protocol v3</a> supplies the oligo ordering example. FS-LA, FS-UMI, in-house '
+             'Tn5/KAPA enrichment and plexWell are distinct options. This standard branch has '
+             'no assigned UMI. Other commercial tagmentation product structures and fates remain open.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<seq>' + "".join(ordered) + '</seq></details>',
+        '<p class="research-notes"><a href="01_flash-seq.html">Research notes</a></p></div>',
+    ], collapse_detail_views=True)
 
 
 def selftest():

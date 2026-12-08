@@ -316,31 +316,47 @@ PAGE_FILE = 'm7g-map-seq.html'
 
 
 def render_page():
-    from protocol_views import render_annotations
+    from chemdraw import panel
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["sequencing_input"]
-    return "\n".join((
+    library = graph.materials["sequencing_input"].state
+    return assemble_page(graph, (
         head('m7G-MaP-seq'), '<main class="wrap" data-protocol-complete="true"><h1>m7G-MaP-seq</h1>',
-        info('Selected treated HeLa small-RNA route. INFERRED — the manufacturer guides support '
-             'the displayed extraction, adapter and primer geometry. Deposited reads corroborate '
-             'the 3′ adapter sequence. Historical guide revisions and DNase format remain open.'),
-        '<p><a href="01_pending_review.html">Research notes</a></p>',
-        info('<a href="' + ARTICLE + '">Enroth et al. (2019), defining Methods</a>'),
-        '<h2>Sequencing readout</h2>',
+        '<p>Map internal N7-methylguanosine in treated HeLa small RNA. '
+        '<a href="' + ARTICLE + '">Enroth et al. (2019)</a>.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 carries cDNA from treated small RNA. Reduction converts susceptible m7G '
+        'sites to abasic sites, which can cause a cDNA mismatch on copying. Analysis compares '
+        'aligned mismatch frequencies in treated and mock libraries. The kit-reference index '
+        'belongs to the small-RNA library. The regular-RNA seven-base read barcode belongs '
+        'to a different branch.</p>',
         read_spec_table((read_spec("Read 1", "76 bases on average (deposited)",
                                    "Single-end sequence from the selected treated HeLa small-RNA library",
                                    "include"),), plan.limitation),
-        render_annotations(graph, AnnotationSlot.SEQUENCING, collapse_detail_views=True),
-        '<h2>Library preparation</h2>',
-        info("The view starts with RNA recovered after the study's borohydride treatment. "
-             "Adapter ligation and reverse transcription prepare the treated RNA for sequencing. "
-             "The recovered library enters the NextSeq without a further change to its structure."),
-        protocol_graph_panels(graph, first_view=(("library", "treated_rna"),)),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        "</main>",
-    ))
+        panel(library.rows(), cls="long",
+              caption="Conditional regional library model. The observed 3′ adapter body and "
+                      "period kit-reference ends have distinct evidence."),
+        '<h2>Retained molecular route</h2>',
+        '<p>The recovered treated RNA acquires two adapters, is copied into cDNA, and '
+        'enters the gel-selected small-RNA pool. The resulting cDNA contains the mismatch '
+        'signal used in the readout.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(("gel_selected", "treated_rna"),)),
+        '<details><summary>Historical kit scope and original sample adapter evidence</summary>',
+        info('Manufacturer guides support the inferred extraction and library contacts. '
+             'Historical guide revisions, DNase format, exact index and complete native '
+             'primer occupancy remain open. The existing HeLa read evidence corroborates '
+             'the 3′ adapter interval.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        AnnotationSlot.AFTER_WORKFLOW,
+        AnnotationSlot.SEQUENCING,
+        '</details>',
+        '<p class="research-notes"><a href="01_m7g-map-seq.html">Research notes</a></p></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():

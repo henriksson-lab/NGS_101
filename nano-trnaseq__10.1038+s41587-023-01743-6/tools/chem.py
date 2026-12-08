@@ -472,27 +472,32 @@ def render_page():
         'before motor-adapter attachment. '
         '<a href="https://doi.org/10.1038/s41587-023-01743-6">Defining article</a> · '
         '<a href="01_nano-trnaseq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table([
             sp.ReadContent(plan.acquired_roles[0], "not fixed",
-                           "Padded native tRNA enters from the motor-adapter end",
+                           "Native tRNA read from its padded 3′ end toward the padded 5′ end",
                            sp.READ_USES["include"]),
-        ], "MinION RNA002 reads the RNA strand. Protective cDNA accompanies the RNA. "
-           "The RMX architecture and exact first translocated bases remain open."),
+        ], "The motor feeds the native RNA through the pore. Exact first translocated bases remain open."),
         panel(library.state.rows(), caption="INFERRED — retained RNA library, including the protective cDNA"),
         PlanLimitationSection("native_library"),
-        caveat("<strong>Published computational settings differ.</strong> The Methods give "
-               "adapter/strand classification thresholds of 1/2 seconds. Extended Data Fig. 4 "
-               "gives 2/1 seconds. Per-run thresholds remain unresolved."),
-        '<h2>Library preparation</h2>',
-        '<p>The selected molecule class carries the published padding oligos. The RTA register '
-        'and extent of the protective copy are inferred. The rendered RNA blocks use T as the '
-        'display symbol for U. The orders below preserve the source sugar notation.</p>',
+        caveat("<strong>Published computational settings differ.</strong> The Methods use "
+               "a 1-second adapter maximum and a 2-second strand minimum. Extended Data Fig. 4 "
+               "gives a 2-second adapter maximum and a 1-second strand minimum. "
+               "The settings for individual runs remain unresolved."),
+        '<h2>How native tRNA acquires its sequencing ends</h2>',
+        '<p>Padding extends both native RNA ends to improve terminal coverage. The 3′ '
+        'padding recruits the RTA adapter, which starts the protective cDNA copy. The '
+        'motor adapter attaches on the same side of the retained RNA. The RTA register '
+        'and extent of the protective copy are inferred.</p>',
         protocol_graph_panels(graph, collapse_precursors=True,
-                              first_view=(("rmx_cleanup_kept", "deacylation_qc_rest"),)),
+                              first_view=(("padding_ligate_product", "deacylation_qc_rest"),
+                                          ("rta_ligate_product", "padded_input_used"),
+                                          ("protective_rt_product", "rta_ligate_product"),
+                                          ("rmx_ligate_product", "rt_cleanup_kept"))),
         '<details><summary>Published oligo orders and reagent duplexes</summary>',
         table(("Component", "Modified source order, 5′ to 3′"), tuple(RAW.items())),
-        '<p>The RNA5 terminal N represents the mature tRNA discriminator-binding class. '
+        '<p>The drawn RNA blocks use T as the display symbol for U. The orders preserve '
+        'the source sugar notation. RNA5 terminal N represents the mature tRNA discriminator-binding class. '
         'RNA3 ends in three DNA adenosines after the last RNA adenosine.</p>',
         panel(padding_scene().rows(), caption="Published padding reagent duplex"),
         panel(rta_scene().rows(), caption="Published RTA reagent duplex with divergent arms"),
