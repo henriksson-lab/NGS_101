@@ -31,12 +31,13 @@ def render() -> str:
         head(chem.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Insertion-junction sequencing readout</h2>',
-        '<p>Read 1 carries the 10x cell barcode and UMI. Read 2 starts with '
-        '<code>GGTTAA</code>, then reports the genomic insertion flank. '
-        'Index 1 supplies the sample index on the custom adapter. Index 2 '
-        'reports a terminal-repeat sequence used to check circularization. '
-        'The cell barcode links the insertion to the separate expression library.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout for the insertion junction</h2>',
+        '<p>Read 1 identifies the cell and transcript molecule through the 10x '
+        'cell barcode and UMI. Read 2 starts with <code>GGTTAA</code> and maps '
+        'to one genomic flank to locate the insertion. The shared cell barcode '
+        'links that position to a separately sequenced expression profile. '
+        'Index 1 identifies the sample. Index 2 reads a terminal-repeat sequence '
+        'used to check circularization.</p>',
         sp.read_spec_table(chem.READ_SPECS),
         panel(endpoint.rows(), cls="long",
               caption="Regional insertion-junction roles. Exact occupied primer sites, "
@@ -45,14 +46,14 @@ def render() -> str:
              'The expression library uses a separate run and is described below.'),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
         '<h2>From the barcoded cDNA to the retained junction library</h2>',
-        '<p>The recovered droplet cDNA supplies separate junction and expression '
-        'aliquots. Junction-derived cDNA retains its cell barcode and UMI. '
-        'Circularization brings those identifiers next to the insertion flank. '
-        'Shearing and biotin capture retain junction-bearing fragments, and '
-        'the custom adapter supplies the sample index before final PCR.</p>',
+        '<p>The junction aliquot of the recovered droplet cDNA carries both the '
+        'cell identifiers and the insertion flank. Enrichment PCR marks the '
+        'amplicon for capture. Circularization brings the identifier and junction '
+        'regions closer along the same molecule. Shearing and biotin capture '
+        'retain junction-bearing fragments, and the custom adapter supplies '
+        'the sample index before final PCR.</p>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("junction_branch", "recovered_mixed_gem_cdna"),
             ("junction_amplicon", "junction_branch"),
             ("clean_circle", "junction_enrich_eluate"),
             ("captured_junction", "clean_circle"),
@@ -66,7 +67,7 @@ def render() -> str:
               caption="Source-bounded expression endpoint. Its cell barcode allows "
                       "comparison with the junction readout."),
         '</details>',
-        '<details><summary>Junction oligo orders and primer evidence</summary>',
+        '<details><summary>Junction oligo orders, primer contacts and source evidence</summary>',
         '<seq>', *oligo_rows(chem.oligos()), '</seq>',
         info(chem.CAVEAT), info(chem.SEQUENCING_UNAVAILABLE), handoff_section(graph),
         render_annotations(graph, AnnotationSlot.INTRO),

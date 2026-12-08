@@ -8458,3 +8458,21 @@ the main route. Give each independent library its own readout and workflow.
 Use original sample and run evidence for read assignment whenever possible.
 A sample's acquired cycles and the tags physically present in the library
 need separate evidence.
+
+### Checkpoint 14680 connect read interpretation to molecular fate
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-sequencing-first-14680.tsv)
+continues the named reports and native contact methods. In DMS-seq, the
+display spine now comes from the same graph as the full preparation. It
+shows both the RNA template and new cDNA at reverse transcription, the
+selection that retains cDNA, and the library produced from that fraction.
+Use graph traversal for shortened routes when the material has a continuous
+spine. Include material selections and omit recovery steps only when they
+preserve the drawn state and remain available in the full preparation.
+
+Keep the observation distinct from what it supports. In ChIA-Drop, a
+shared droplet barcode supports co-partitioning, with collisions still
+possible. In ChRO-seq, the read start reports the nascent RNA end, while
+read-through supports only the observed VRA5-derived interval. In EM-seq,
+the original unmodified C becomes U and the corresponding library base
+reports T. Keep the two controls visually separate from the sample.

@@ -27,16 +27,17 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              acquired_roles=plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
+        '<p><strong>Read 1</strong> starts with the shared GEM barcode and per-copy UMI, '
+        'then maps the genomic fragment. Alignments with the same GEM barcode can come '
+        'from the same chromatin complex. Droplet collisions limit that inference. '
+        '<strong>Read 2</strong> contains genomic sequence and was reserved for future analysis. '
+        'Sample index acquisition remains unassigned.</p>',
         panel(duplex_rows(plan.library, label="one compatible fragment library"), cls="long",
               caption="INFERRED — the Illumina arms bound one copied fragment carrying its GEM barcode and random-primer UMI."),
         f'<p>The publication reports 150-base mates. For HindIII ChIA-Drop Rep1, {run_links} '
-        f'record {deposited_pair} deposited bases on HiSeq 4000. The published analysis uses Read 1 '
-        'to group alignments by GEM barcode. Collisions can put multiple complexes under that '
-        'barcode. Read 2 was acquired for future analysis.</p>',
+        f'record {deposited_pair} deposited bases on HiSeq 4000.</p>',
         AnnotationSlot.INTRO,
-        '<h2>From separate chromatin fragments to one library molecule</h2>',
+        '<h2>How separate chromatin fragments acquire a shared barcode</h2>',
         '<p>The selected HindIII preparation retains chromatin complexes through sonication and partitioning. '
         'Separate genomic fragments in one GEM independently receive the same GEM barcode. '
         'Their eight-base random primers also provide the per-copy UMI. The standard Genome v2 guide '
@@ -53,7 +54,9 @@ def render() -> str:
             ("selected", "post_ligation_eluate"),
         )),
         AnnotationSlot.AFTER_WORKFLOW,
-        '<details><summary>Compatible Illumina primer placements and index limits</summary>',
+        '<details><summary>Read content and compatible Illumina primer sites</summary>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              acquired_roles=plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
         PrimerBindingSection("loaded_library", "Primer placement on the reference",
                              "Compatible Illumina sites", show_read_content=False),
         info(plan.limitation), '</details></div>',

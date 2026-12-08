@@ -30,19 +30,22 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>In the adapter-ligation route, the two 75-base mates identify opposite '
-        'genomic arms of a contact from one nucleus. Each starts with the three-base '
-        'inline library tag. On the displayed CAA molecule, cycle 4 crosses the '
-        'adapter–insert junction before the genomic sequence. A separate index '
+        '<p>In the adapter-ligation route, both 75-base mates begin with the '
+        'three-base inline tag for the nucleus library in the pool. On the '
+        'displayed CAA molecule, cycle 4 crosses the adapter–insert junction '
+        'before the genomic sequence. The remaining sequences map the two '
+        'genomic arms. The analysis assigns them to MboI restriction fragments '
+        'and filters the pair before calling a contact. A separate index '
         'acquisition recipe remains unassigned.</p>',
         sp.read_spec_table(M.READ_SPECS, sp.PARTIAL_GEOMETRY_NOTE),
         panel(duplex_rows(plan.library, label="sequencing library",
                           unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())),
               cls="long",
-              caption="Representative CAA adapter-ligation library. CAA is a source-printed "
-                      "example; the matched inline tags report the library prepared from a nucleus."),
+              caption="Representative adapter-ligation library with the published CAA tag. "
+                      "Reads enter the insert from opposite AluI-fragment ends. "
+                      "The interior biotin-filled MboI junction records the ligated contact."),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
-        '<h2>From the single-nucleus contact to the CAA-tagged library</h2>',
+        '<h2>Retained MboI contact through the CAA-tagged library</h2>',
         '<p>Each nucleus is isolated before MboI digestion. Biotin fill-in marks '
         'the ends that proximity ligation joins. Streptavidin retains those contacts. '
         'AluI then fragments the captured DNA. dA-tailing permits ligation of the '
@@ -57,7 +60,7 @@ def render() -> str:
             ("amplified", "pcr_native_strand"),
             ("library", "pooled_adapter_libraries"),
         )),
-        '<details><summary>Published Nextera XT route and readout</summary>',
+        '<details><summary>Separate Nextera XT library and sample indexes</summary>',
         '<p>The Nextera XT route starts from captured contacts and uses a separate '
         'dual-index library preparation.</p>',
         info(xt_plan.limitation),

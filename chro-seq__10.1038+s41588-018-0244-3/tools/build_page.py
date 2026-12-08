@@ -27,11 +27,13 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS),
+        '<p>In the selected Jurkat libraries, the mapped <strong>Read 1</strong> 5′ end '
+        'marks the 3′ end of the nascent RNA. This locates the run-on signal on the genome. '
+        'Separate index acquisition remains unassigned.</p>',
         panel(graph.materials[terminal].state.rows(), cls="long", caption=M.FINAL_CAPTION),
-        f'<p>The two Jurkat NextSeq 500 deposits describe one genomic read and a {M.JURKAT_SPOT_LENGTH}-base spot. '
-        'The mapped read’s 5′ end marks the nascent RNA 3′ end. Exact instrument cycles '
-        f'and separate index acquisition are unassigned. {deposits}</p>',
+        '<p>The Jurkat deposits support the VRA5-derived interval. VRA3 follows '
+        'the cited PRO-seq preparation. The outer arms and exact sequencing-primer '
+        'contact remain unassigned.</p>',
         '<h2>From the recovered RNA 3′ end to a sequencing duplex</h2>',
         '<p>Run-on incorporates biotin close to the nascent RNA 3′ end before hydrolysis. '
         'Streptavidin enrichment retains that labelled region through library preparation. '
@@ -43,7 +45,10 @@ def render() -> str:
             ("ligated5", "ready5"),
             ("library", "third_rna"),
         )),
-        '<details><summary>Read evidence and sample-specific molecule identifiers</summary>',
+        '<details><summary>Jurkat runs and sample-specific molecule identifiers</summary>',
+        sp.read_spec_table(M.READ_SPECS),
+        f'<p>The two Jurkat NextSeq 500 deposits describe one genomic read and a {M.JURKAT_SPOT_LENGTH}-base spot. '
+        f'Exact instrument cycles remain unassigned. {deposits}</p>',
         info(graph.sequencing[terminal].limitation), AnnotationSlot.SEQUENCING, '</details>',
         '<details><summary>Predecessor oligos and alternate primer contacts</summary>',
         info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW,

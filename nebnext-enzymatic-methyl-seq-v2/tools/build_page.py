@@ -26,12 +26,12 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS),
+        '<p><strong>Read 1 and Read 2</strong> enter the converted insert in a paired-end run. '
+        'In cytosine orientation, protected 5mC and 5hmC read as C. Unmodified C reads as T. '
+        '<strong>Sample indexes</strong> identify libraries. Cycle counts and i5 orientation '
+        'depend on the run.</p>',
         panel(duplex_rows(library, label="one converted sample duplex", unpaired=unpaired),
               cls="long", caption=M.FINAL_CAPTION),
-        '<p>Both mates of a paired-end run read the converted insert. Sample indexes identify the library. '
-        'The manual lists 2 × 76, 2 × 100 and 2 × 150 as typical choices. '
-        'The instrument, acquired cycles and i5 orientation depend on the run.</p>',
         AnnotationSlot.INTRO,
         '<h2>How the sample gains its methylation readout</h2>',
         '<p>This view follows the 0.1–10 ng route. The sample, unmethylated lambda control '
@@ -44,8 +44,12 @@ def render() -> str:
             ("protected", "carrier_added"),
             ("pcr_product", "protected_cleanup_retained"),
         )),
+        '<details><summary>Representative cytosine conversion and index windows</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
-        '<details><summary>Adapter-trimming motifs and index orientation</summary>',
+        '</details>',
+        '<details><summary>Read settings, adapter trimming and index orientation</summary>',
+        sp.read_spec_table(M.READ_SPECS),
+        '<p>The manual lists 2 × 76, 2 × 100 and 2 × 150 as typical paired-end choices.</p>',
         info(M.SEQUENCING_ENDING),
         "<p>Read 1 trim motif <code>" + M.TRIM_READ1 + "</code><br>"
         "Read 2 trim motif <code>" + M.TRIM_READ2 + "</code></p>",

@@ -174,10 +174,10 @@ def protocol_graph() -> ProtocolGraph:
     tagged_state = molecule("linker-tagged RNA", (rna, *adapter.state.strands["adapter"].segs),
                             junctions=(("modified RNA fragment", DMS_LINKER.name, "RNA-linker ligation"),))
     tagged = graph.product("ligate_product", "linker-ligated DMS RNA", MaterialKind.MOLECULAR, state=tagged_state)
-    graph.react("ligate", "Ligate preadenylated linker to the RNA 3′ OH", StepKind.LIGATION,
+    graph.react("ligate", "Linker-1 joins the RNA 3′ end", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (tagged,), geometry=dms_ligation_geometry(adapter.state, repaired.state))
-    tagged_band = _gel(graph, "ligation_gel", tagged, "10% TBU PAGE: select linker-ligated RNA",
+    tagged_band = _gel(graph, "ligation_gel", tagged, "The 10% TBU PAGE fraction retains linker-tagged RNA",
                        tagged_state, "unligated excess linker and RNA outside the recovered band")
     purified = _recover_rna_band(graph, "ligation_gel", tagged_band)
     primer = graph.input("rt_primer", "DMS-seq RT primer (selected member/modified predecessor applicability unassigned)",
@@ -202,13 +202,13 @@ def protocol_graph() -> ProtocolGraph:
                     "is shown separately; hybrid occupancy is unassigned.")
     cdna = graph.product("rt_product", "Stop cDNA and input RNA–DNA-linker template",
                          MaterialKind.MOLECULAR, state=rt_mixture)
-    graph.react("rt", "Reverse-transcribe with SuperScript III at 52 °C", StepKind.REVERSE_TRANSCRIPTION,
+    graph.react("rt", "New stop-defined cDNA is present alongside the tagged RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (cdna,))
     graph.annotate(DetailView("rt", "INFERRED — linker-complementary RT contact",
                              "The cited Ingolia primer ends with this complement to the same "
                              "published linker. This local reference leaves the selected "
                              "Rouskin primer order and its extent open.", state=reference))
-    short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–45 nt above RT-primer size",
+    short = _gel(graph, "cdna_size", cdna, "Gel selection retains cDNA 25–45 nt longer than the RT primer",
                   cdna_state, "Template and other material outside the recovered cDNA fraction")
     recovery = graph.input("cdna_recovery_condition", "Recovery from the selected cDNA gel band",
                            MaterialKind.SELECTION, source=DMS_METHODS)
