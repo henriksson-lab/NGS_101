@@ -1,6 +1,6 @@
 {
   "dir": "3p-seq__10.1038+nature09616",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
@@ -54,11 +54,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/(manual) nature09616_supp_NIHMS249209-supplement-4.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3057491/bin/NIHMS249209-supplement-4.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "PMC3057491.1 author-manuscript SD4, Supplementary Dataset 1 cleavage-site cluster output",
+      "reason": "The archived JATS inline reference with rid=SD4 explicitly identifies Supplementary Dataset 1 cleavage-site cluster output. The publisher result dataset was independently scoped in source_12. The associated attachment download remains unavailable. Byte identity is unverified."
     },
     {
       "id": "source_5",
@@ -66,11 +66,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/(manual) nature09616_supp_NIHMS249209-supplement-5.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3057491/bin/NIHMS249209-supplement-5.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "PMC3057491.1 author-manuscript SD5, Supplementary Dataset 2 3′ UTR annotation output",
+      "reason": "The archived JATS inline reference with rid=SD5 explicitly identifies Supplementary Dataset 2 3′ UTR annotation output. The publisher result dataset was independently scoped in source_13. The associated attachment download remains unavailable. Byte identity is unverified."
     },
     {
       "id": "source_6",
@@ -100,11 +100,11 @@
         "reviewer": "checkpoint_3760_source_reader",
         "date": "2026-12-06",
         "locations": "MOESM33, embedded Fig. 1a graphical panel",
-        "finding": "The published 3P-seq schematic shows 5\u2032 hydroxyl after partial RNase T1 digestion and on the RNA released after RNase H and supernatant recovery."
+        "finding": "The published 3P-seq schematic shows 5′ hydroxyl after partial RNase T1 digestion and on the RNA released after RNase H and supernatant recovery."
       },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "The published 3P-seq schematic shows 5\u2032 hydroxyl after partial RNase T1 digestion and on the RNA released after RNase H and supernatant recovery."
+      "reason": "The published 3P-seq schematic shows 5′ hydroxyl after partial RNase T1 digestion and on the RNA released after RNase H and supernatant recovery."
     },
     {
       "id": "source_8",
@@ -116,7 +116,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3760_source_reader",
         "date": "2026-12-06",
-        "locations": "MOESM34, embedded Fig. 2 panels a\u2013c",
+        "locations": "MOESM34, embedded Fig. 2 panels a–c",
         "finding": "Reports C. elegans UTR isoform and motif results."
       },
       "pass_2": null,
@@ -133,7 +133,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3760_source_reader",
         "date": "2026-12-06",
-        "locations": "MOESM35, embedded Fig. 3 panels a\u2013e",
+        "locations": "MOESM35, embedded Fig. 3 panels a–e",
         "finding": "Reports UTR length, nucleotide composition and cleavage-site patterns downstream of library preparation."
       },
       "pass_2": null,
@@ -150,8 +150,8 @@
       "pass_1": {
         "reviewer": "checkpoint_4040_source_reader",
         "date": "2026-12-06",
-        "locations": "Original rendered slide, MicroRNA targeting, panels a\u2013e",
-        "finding": "Panel a shows miRNA seed-match classes. Panels b\u2013e summarize conservation and UTR targeting. The figure does not specify a 3P-seq reaction, library contact or ordered reagent."
+        "locations": "Original rendered slide, MicroRNA targeting, panels a–e",
+        "finding": "Panel a shows miRNA seed-match classes. Panels b–e summarize conservation and UTR targeting. The figure does not specify a 3P-seq reaction, library contact or ordered reagent."
       },
       "pass_2": null,
       "source_version": "Published Springer PowerPoint slide matching Nature doi:10.1038/nature09616",
@@ -355,34 +355,43 @@
       "pass_1": {
         "reviewer": "checkpoint_3800_source_reader",
         "date": "2026-12-06",
-        "locations": "Original p. 2 oligonucleotide orders and pp. 8\u20139 Step 5d/Sequencing",
+        "locations": "Original p. 2 oligonucleotide orders and pp. 8–9 Step 5d/Sequencing",
         "finding": "Corrected the extra G in the repository transcription of the reverse PCR primer. The original order matches the conditional forward daughter in full. Both originals print nine terminal Ts for the splint."
       },
       "reason": "Official PDF recovered with validated HTTPS by supplying the verified server intermediate. The standard fetcher saved the original and the local guard has its extracted text."
+    },
+    {
+      "id": "lau2001_activation_supplement",
+      "role": "linked_material",
+      "locator": "https://arep.med.harvard.edu/pdf/Lau01b.pdf",
+      "original": "https://arep.med.harvard.edu/pdf/Lau01b.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_6",
+      "source_version": "Lau et al. 2001 Science, DOI 10.1126/science.1065062, original supplementary material",
+      "pass_1": {
+        "reviewer": "checkpoint_13640_source_reader",
+        "date": "2026-12-08",
+        "locations": "Supplement p. 3, Methods for Cloning miRNAs, paragraphs 1 and 2",
+        "finding": "The cited method extracts native nematode total RNA and activates a phosphorylated C3-blocked DNA donor by chemical adenylation before gel purification. The older donor has a different base order. 3P-seq supplies its own donor order."
+      },
+      "pass_2": null,
+      "reason": "Directly cited in the final 3P-Seq Libraries and in the November 2010 oligo list. Verified in the original supplement through its institutional mirror."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
-      "reviewer": "round19_source_reader",
-      "date": "2026-10-29",
-      "locations": "AssociatedAMoverview38–42/Methods3P-SeqLibraries84–86;explicitrecipe,notfinalversionequivalence.; AssociatedAMsupplementcontentsinventoryonly,noadoptedchemicalclaims.; Publishedsupplementkeywordinspectionforlibrarychemistryandselectedcaptioncontextonly;fullfigures/datauninspected.",
-      "finding": "Actualdirecttargets/readinglimitsenumerated,noacceptedabsence."
+      "reviewer": "checkpoint_13640_source_reader",
+      "date": "2026-12-08",
+      "locations": "Version-of-record 3P-Seq Libraries, references 29 and 31, and November 2010 original pp. 2 and 7–9",
+      "finding": "Lau supplement supplies declared adapter activation. Previously reviewed Guo and Grimson supply finishing-method ancestry. The cited contemporary 3P-seq protocol specifies the local Solexa orders, finishing workups and gDNA primer identity. The selected archive and existing vendor source establish the readout scope."
     },
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf",
-      "scope": "Identifiedfinalpublishedfirst-partyPDFstandardretrievalcurl60;notretried/bypassed."
-    },
-    {
-      "locator": "Historical detailed 3P-seq protocol revision",
-      "scope": "Guo ref. 31 and its Grimson method have now been read. Study-specific finishing oligo sets and any detailed 3P-seq revision remain open."
-    }
-  ],
-  "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
+  "pending_linked_targets": [],
+  "conclusion": "The selected original native library has a continuous, evidence-backed schematic with labelled inferred PCR and sequencing contacts. The independent absence audit remains incomplete and no missing-information claim is made.",
   "bounded_checks": [
     {
       "round": "post-7080",
@@ -510,6 +519,33 @@
         "Exact historical adapter inventory and occupied PCR/read contacts. Keep disabled."
       ],
       "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+    },
+    {
+      "round": "post-13640",
+      "reviewer": "checkpoint_13640_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Closing the selected native L2 library from the original ordered oligos and the cited adapter activation.",
+      "locations": "Jan version of record 3P-Seq Libraries; Bartel Lab November 2010 pp. 2 and 7–9; Lau 2001 Supplementary Methods p. 3.",
+      "findings": "Shows the separate activated donor, carries the same inferred full first-strand cDNA from RT to PCR, and demonstrates the printed forward, reverse and Illumina gDNA contacts. The main view presents the selected run before the production diagram.",
+      "deferred": [
+        "Exact run cycle schedule, lengths of native inserts and physical contact occupancy are unassigned. No raw reads sampled."
+      ],
+      "oligo_scraper": "Defining bundle primer scraper run and original source orders verified.",
+      "verification": "12 native checks, direct preview build, zero graph or pairing findings and visible sequence present."
+    },
+    {
+      "round": "post-13640-run-check",
+      "reviewer": "checkpoint_13640_archive_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Selected native wild-type Bristol N2 L2 application-read direction after reviewing the procedural chain.",
+      "locations": "GEO GSM612875 sample and processing fields; ENA SRX029176 experiment XML and linked SRR070087 run report.",
+      "findings": "ENA reports a single forward 36-base application read starting at spot coordinate 1. The GEO reverse-complement and mismatch filtering describes the separate processed tags. From the ENA FASTQ gzip, HTTP 206 bytes 0–2097151 yielded the first 2048 complete records SRR070087.1–SRR070087.2048, all 36 bases. Position 1 counts were T 938, A 424, G 371, C 194 and N 121, consistent with initial enrichment of the complement of the RNA poly(A) tail.",
+      "deferred": [
+        "The FASTQ is a deposited application-read file. It supplies neither the upstream primer-binding footprints nor flow-cell images or per-cycle acquisition metadata. Exact occupied contacts and original cycle timing remain unassigned."
+      ],
+      "verification": "Accession and read length checked across the run metadata and exact FASTQ record headers. No genome alignment, preparation yield or product-distribution claim."
     }
   ],
   "implementation_review": {

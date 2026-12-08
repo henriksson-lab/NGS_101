@@ -125,7 +125,7 @@ def finish(g,x,reference,limitation,template):
  if sp.locate(reference, CUSTOM_PRIMER, min_anneal=len(CUSTOM_PRIMER.seq)) is None:
   raise ValueError('Figure S4 custom primer does not pair across the selected control library')
  acquisition_source = ("Published CATS Results and Deep Sequencing, PMC4179956 XML lines "
-                       "102, 106 and 166, and Supplementary Figure 4 option 1")
+                       "102, 106 and 166, Figure 3A (R10), and Supplementary Figure 4 option 1")
  peer_sequence = Segment('Independent library strands', '[peer library strands]',
                          placeholder=True)
  peer_view = Scene()
@@ -137,6 +137,7 @@ def finish(g,x,reference,limitation,template):
  pooled_state = deepcopy(x.state)
  pooled_state.strand('peer library', peer_view.strands['peer library'].segs,
                      label='Independent peer library in the same loading pool')
+ pooled_state.blank('peer library')
  pooled = g.product('miseq_pool', 'MiSeq loading pool showing its control contribution',
                     K.LIBRARY, state=pooled_state, inferred=True)
  g.react('pool_miseq', 'Combine the control library with its documented sequencing pool',
@@ -151,8 +152,16 @@ def finish(g,x,reference,limitation,template):
  g.react('load_miseq','Load the denatured library and supply the custom MiSeq primer',S.GENERIC,
          ((pooled,R.TEMPLATE),(custom,R.STRUCTURAL),(miseq,R.CONDITION)),(lib,),changes_molecule=False,
          source=acquisition_source)
+ # The R10 pool includes C39R. The plotted FastQC bin spans positions 70–74.
+ # Its lower boundary supports a minimum, while the plot does not split the run cycles.
+ minimum = {'Read 1': 70} if template == 'RNA' else {}
+ if minimum:
+  limitation = ('Published Figure 3A R10 shows nucleotide-content observations in the '
+                '70–74 position bin for the pool that contains C39R. This supports a '
+                'lower bound of 70 bases on the custom-primed read. ' + limitation)
  g.sequence(lib, SequencingPlan(
      library=reference, primers=(CUSTOM_PRIMER,), acquired_roles=('Read 1',),
+     read_lengths=minimum, read_length_basis='minimum' if minimum else '',
      unassigned_roles=('Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
      read_uses={'Read 1': 'include'},
      limitation=limitation))
@@ -180,8 +189,8 @@ def finish(g,x,reference,limitation,template):
  g.add_source_item(SourceItem(
      'miseq_cycle_allocation', 'MiSeq per-read and per-index acquisition cycles',
      'Published Deep Sequencing reports 77 run cycles and Supplementary Figure 4 identifies '
-     'the custom Read 1 primer. The split between Read 1 and any acquired index or second '
-     'read requires the study run record.'))
+     'the custom Read 1 primer. The exact Read 1 length and any index or Read 2 acquisition '
+     'require the study run record.'))
  return g
 
 from illumina import P5,P7,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
@@ -346,15 +355,17 @@ PAGE_FILE = 'cats.html'
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return ''.join((
         head('CATS — selected RNA control'),
         '<main class="wrap"><h1>CATS — selected RNA control</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         info('The custom-primed MiSeq Read 1 is trimmed and aligned to the cel-miR-39 control. '
-             'The Methods describe a 77-cycle run. The individual read cycles and the acquisition '
-             'of Read 2 or index reads remain unassigned.'),
-        sp.diagram(graph.sequencing['library'].library, (CUSTOM_PRIMER,),
+             f'Figure 3A supports at least {plan.read_lengths["Read 1"]} bases for Read 1 in the '
+             'R10 pool containing C39R. The Methods report 77 run cycles. Exact per-read lengths '
+             'and any Read 2 or index acquisition remain open.'),
+        sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — custom primer landing on the selected RNA-control amplicon'),
         '<h2>From the first RNA-control cDNA to the sequenced amplicon</h2>',
         info('The representative amplicon uses the printed PCR primers and a conditional '
@@ -384,6 +395,10 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();r=protocol_graph();d=graph_for_template('DNA',10);c('RNAcopies useRT, DNAcopy usesextension', (r.steps['first_synthesis'].kind,d.steps['first_synthesis'].kind),(S.REVERSE_TRANSCRIPTION,S.EXTENSION));c('TSO followsfirstcopy',r.steps['switch'].inputs[0].material,'first_copy');c('SmartScribeexternalstockaddedonceandretainedforTS',sum(i.material=='smartscribe' for step in r.steps.values() for i in step.inputs)==1 and r.steps['switch'].inputs[2].material=='retained_smartscribe',True);c('SmallRTaliquotretainsstock','rt_transfer_1' in r.terminals,True);c('TSO8 retains5primeBiotin',blocked_tso().strands['source TSO8'].mod5,'Biotin')
+ plan = r.sequencing['library']
+ c('R10 positional plot sets only a minimum for the reported control read',
+   (plan.read_lengths, plan.read_length_basis, plan.acquired_roles, plan.unassigned_roles),
+   ({'Read 1': 70}, 'minimum', ('Read 1',), ('Read 2', 'Index 1 (i7)', 'Index 2 (i5)')))
  c('The selected RNA graph retains only its cycle-allocation source hold',
    r.publication_problems(),
    ["authoritative source item 'miseq_cycle_allocation' is not accounted for"])

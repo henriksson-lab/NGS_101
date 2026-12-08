@@ -42,6 +42,33 @@
       "inspection_scope": "Published CLAPS-seq native genomic library preparation p. 12254 and Supplementary Table S1; NEB E6040 §§1.1–1.5.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_m0544s_master_mix",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/m0544-nebnext-ultra-ii-q5-master-mix",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Current manufacturer Product Information, same M0544S catalogue identifier",
+      "inspection_scope": "Product Information and M0544S Reagents Supplied. The Q5 polymerase, dNTPs, magnesium and buffer are supplied as one master mix. Exact 2021 lot and used cycling program remain open."
+    },
+    {
+      "id": "ogseq_procedural_ancestry",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1021/jacs.6b12604",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "CLAPS-seq reference 22. Check the original scope of the optimized labeling procedure and its local changes in the defining Methods."
+    },
+    {
+      "id": "damage_seq_procedural_ancestry",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1073/pnas.1614430113",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "CLAPS-seq reference 28. Check which original sequencing procedure, if any, the selected library inherits beyond the stated stalling strategy."
     }
   ],
   "bounded_checks": [
@@ -116,6 +143,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against defining originals.",
       "verification": "18 self-tests, private page build, zero pairing issues, scoped source validation, and diff check passed."
+    },
+    {
+      "round": "13640",
+      "reviewer": "checkpoint_13640_native_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Defining published manuscript, its original Table S1 and manufacturer M0544S product information. Endogenous HeLa-S3 analytical library.",
+      "locations": "PMC8643665 genomic extension and library PCR Methods lines 117 and 121; synthetic OGT extension Methods line 87; original Supplementary Table S1; NEB M0544S Product Information.",
+      "findings": "The supplied NEBNext Ultra II Q5 Master Mix has co-present polymerase, dNTPs, magnesium and buffer. The genomic KAPA preparation contributes its dNTPs as a distinct reaction role. The shared KAPA HiFi name and thermal program make the synthetic KM2605 component a plausible candidate only.",
+      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 11 candidates. Original Supplementary Table S1 and exact orderings were checked.",
+      "deferred": [
+        "Exact historical genomic KAPA source and study-selected multiplex/index member; full native PCR and sequencing contacts. Review the applicable predecessor and historically delegated NEB sources before making a bounded public-read check. No reads were sampled."
+      ],
+      "verification": "20 native checks and direct build pass. Visible sequence present and pairing lint reports zero. The graph reports only the remaining Native genomic CLAPS extension and final library geometry source hold."
     }
   ],
   "linked_information": {

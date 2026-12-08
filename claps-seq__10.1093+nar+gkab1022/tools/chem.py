@@ -243,7 +243,7 @@ def protocol_graph():
     extension_stock=g.input('extension_reaction_stock','Source prepared KAPAHiFi extension reaction reagents; nucleotide formulation and original supply mode unassembled, no separate fresh dose inferred',K.MOLECULAR);extension_cat=g.product('extension_catalyst','Catalyst component of same source extension preparation',K.CATALYST);extension_nt=g.product('extension_nucleotides','Molecular nucleotide substrate component of same source extension preparation; amounts/convention unassigned',K.MOLECULAR);g.react('extension_reagent_components','Represent source extension preparation components, not separate invented additions',S.GENERIC,((extension_stock,R.TEMPLATE),),(extension_cat,extension_nt),changes_molecule=False)
     extended_view, released_view = extension_reference()
     op('extend','INFERRED — extend the bead-bound primer; selected stall shown',S.EXTENSION,
-       ((retained_primer,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL),
+       ((retained_primer,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.NUCLEOTIDES),
         cond('extension_program','KAPA HiFi programme: 98 °C for 21 s, then 68 °C for 2 min')),
        product='Bead-bound DNA preparation with stalled, read-through and unextended classes',
        state=extended_view)
@@ -301,13 +301,24 @@ def protocol_graph():
             S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
             changes_molecule=False, source=pcr_source)
     g.declare_reviewed_scope((primer_stock.id, 'pcr_oligo_components'), pcr_source)
+    mix_source = ('Published CLAPS-seq Methods, PMC8643665 line 121 and NEB M0544S '
+                  'Ultra II Q5 Master Mix Product Information')
+    pcr_mix = g.input('pcr_m0544s', 'NEBNext Ultra II Q5 Master Mix, M0544S',
+                      K.MOLECULAR, source=mix_source)
+    q5 = g.product('pcr_polymerase', 'Q5 polymerase component of M0544S', K.CATALYST)
+    dntps = g.product('pcr_dntps', 'dNTPs in the same M0544S stock', K.MOLECULAR)
+    buffer = g.product('pcr_buffer', 'Magnesium and buffer in the same M0544S stock', K.CONDITION)
+    g.react('pcr_m0544s_components', 'Identify the co-present components of the PCR master mix',
+            S.GENERIC, ((pcr_mix, R.TEMPLATE),), (q5, dntps, buffer),
+            changes_molecule=False, source=mix_source)
+    g.declare_reviewed_scope((pcr_mix.id, 'pcr_m0544s_components'), mix_source)
     x = prod
     op(
         'pcr', 'Amplify the ligated production fraction with NEBNext multiplex oligos',
         S.PCR, (
             (forward, R.STRUCTURAL),
             (reverse, R.STRUCTURAL),
-            inp('pcr_polymerase', 'Source NEBNext Ultra II Q5 polymerase, M0544S'),
+            (q5, R.CATALYST), (dntps, R.NUCLEOTIDES), (buffer, R.CONDITION),
         ),
         StrandPCRGeometry(
             prod.state,
@@ -320,7 +331,7 @@ def protocol_graph():
         state=amplified_state,
     )
     g.declare_reviewed_scope(
-        ('sticky_ligase', 'ligate2', 'ad2_clean_condition', 'ad2_clean', 'pcr_polymerase', 'pcr'),
+        ('sticky_ligase', 'ligate2', 'ad2_clean_condition', 'ad2_clean', 'pcr'),
         pcr_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — first copy creates an E7335 index-primer site',
@@ -472,7 +483,7 @@ def selftest():
     c('Sourceblockedtopdoesnotaddnucleotide',sum(len(s.top)for s in ad1().strands['top'].segs),len(AD1T))
     c('ExtensioninitialTretained',EXTENSION,'TGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
     c('Extensionconsumesretainedprimer',any(p.material=='retained_extension_primer'and p.role==R.STRUCTURAL for p in g.steps['extend'].inputs),True)
-    c('Extensionnucleotidesfromsamepreparedstock',g.producer_of('extension_nucleotides').id=='extension_reagent_components'and any(p.material=='extension_nucleotides'and p.role==R.STRUCTURAL for p in g.steps['extend'].inputs),True)
+    c('Extensionnucleotidesfromsamepreparedstock',g.producer_of('extension_nucleotides').id=='extension_reagent_components'and any(p.material=='extension_nucleotides'and p.role==R.NUCLEOTIDES for p in g.steps['extend'].inputs),True)
     c('Sequencedrouteisreleasedcomplement',g.steps['neutralize'].inputs[0].material,'complement_release')
     released = g.materials['release_ethanol_kept'].state.strands['extension'].segs
     ligation = g.steps['ligate2'].geometry.scenes[1]
@@ -481,6 +492,10 @@ def selftest():
       (ligation.strands['substrate'].segs, product[:-1]), (released, released))
     c('Boundtemplateunresolved',g.terminals['bound_biotin_dna'].disposition,Disposition.UNRESOLVED)
     c('QCnotproductionPCR',g.steps['pcr'].inputs[0].material,'production')
+    c('Library PCR receives catalyst, nucleotides and buffer from the same M0544S stock',
+      tuple((g.producer_of(port.material).id, port.role) for port in g.steps['pcr'].inputs[-3:]),
+      (('pcr_m0544s_components', R.CATALYST), ('pcr_m0544s_components', R.NUCLEOTIDES),
+       ('pcr_m0544s_components', R.CONDITION)))
     c('Poolloadingretainsstockremainder',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('Actualpoolcombinesselectedandotheraliquots',g.steps['pool'].kind==S.POOL and {p.material for p in g.steps['pool'].inputs}=={'loading_aliquot','other_qualified_aliquots'},True)
     c('The amplified duplex remains on the selected sequencing route',

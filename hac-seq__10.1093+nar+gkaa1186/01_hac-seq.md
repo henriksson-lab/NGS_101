@@ -94,3 +94,22 @@ The production steps remain conditional on the cited kit family.
 No reads were sampled.
 
 [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157682)
+
+## Retained kit-family RNA and cDNA
+
+The NEB E7300 May 2018 v5.0 oligo table reports the 5′ SR adapter as
+RNA and gives a common reverse primer arm across its listed six-base
+indexes. The conditional library view now copies the 5′ adapter from
+the ligated RNA and starts the cDNA with the primer retained from the
+earlier annealing step. The PCR daughter keeps an unassigned index
+window. Index Primer 1 remains a named illustration in the reference
+stock disclosure. The study's specific kit revision and index remain
+unassigned. [NEB E7300 v5.0, pp. 6–8 and 18](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+
+The HAC paper cites Lin et al. 2018 and 2019 for data analysis. Lin et al.
+2018's quantification section supports using mapped read starts and
+coverage for cleavage analysis. Its mouse preparation and E7330S
+assignment do not establish the reagent SKU of the human HAC-seq
+libraries. The 2019 protocol's analysis section is a follow-up source.
+No reads were sampled. [HAC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7969016/) ·
+[Lin et al. 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6086580/)

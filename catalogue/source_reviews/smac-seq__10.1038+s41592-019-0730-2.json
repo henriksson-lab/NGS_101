@@ -56,6 +56,22 @@
         "locations": "Publisher-formatted version of record pp 9–10 Methods HMW DNA isolation, GM12878 experiments and Nanopore sequencing",
         "finding": "Final text confirms separate yeast and human enzyme conditions, common HMW isolation, SQK-LSK108 and R9.4 MinION readout. Exact historical kit protocol revision unassigned."
       }
+    },
+    {
+      "id": "magattract_67563_hb_1523_005",
+      "role": "vendor",
+      "locator": "https://www.mun.ca/osc/media/production/memorial/academic/faculty-of-science/ocean-sciences/media-library/jsantander/MagAttract_HMW_DNA_.PDF",
+      "source_version": "QIAGEN MagAttract HMW DNA Handbook HB-1523-005, October 2017, university-hosted manufacturer PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "publisher_version_of_record",
+      "pass_1": {
+        "reviewer": "checkpoint-13640-native-source-reader",
+        "date": "2026-12-08",
+        "locations": "Kit contents and pp. 18–25, whole-blood extraction and tissue disruption/lysis and purification",
+        "finding": "The catalog and manufacturer match the study kit. Pretreatment differs by input type, and neither the handbook nor study identifies the applied procedure on the stopped human nuclei."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -146,6 +162,21 @@
       "round": "checkpoint-9100",
       "reviewer": "checkpoint-9100-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "13640",
+      "reviewer": "checkpoint-13640-native-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native GM12878 chromatin marks and the readout in the selected graph and private preview",
+      "locations": "Greenleaf lab hosted typeset article, human Results and GM12878, High molecular weight DNA isolation and Nanopore sequencing Methods; published Supplementary Table 1 and Figures 71–73; QIAGEN HB-1523-005 pp. 18–25",
+      "findings": "Change the audited graph from the yeast variant to the GM12878 variant shown in the preview. Keep the human modified duplex through isolation and library loading. Show that the same dataset supplied endogenous CpG and m6A accessibility results.",
+      "deferred": [
+        "Historical genomic SQK-LSK108 original remained inaccessible at https://community.nanoporetech.com/protocols/1d-genomic-dna-by-ligation-sqk-lsk108. The study-selected revision, AMX order and occupied junction remain unassigned.",
+        "The MagAttract handbook does not identify the applied stopped-nuclei pretreatment. Human reference assembly remains open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Ran the required defining bundle scraper. Its empty output establishes no absence.",
+      "verification": "10 native checks, direct private build and zero pairing findings. One source obligation and the visible-sequence gate remain open."
     }
   ],
   "independent_implementation_review": {

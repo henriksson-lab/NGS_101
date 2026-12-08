@@ -84,6 +84,37 @@
         "finding": "The primer fields in Table S3 are reference coordinates and strand for peak targets. The untreated Raji G4access data in Table S4 are identified as GSE187007. These fields do not assign a physical library adapter or index set to the Raji aliquot."
       },
       "pass_2": null
+    },
+    {
+      "id": "hal_g4access_v1",
+      "role": "defining",
+      "locator": "https://hal.science/hal-04793061/document",
+      "source_version": "HAL-04793061 v1, deposited 25 November 2024; matches the defining DOI",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13640",
+        "date": "2026-12-08",
+        "locations": "HAL cover, G4access library preparation, and Bioinformatic procedures",
+        "finding": "The downloaded institutional copy matches the article identity. The selected Raji size fraction goes through E7645S end preparation and compatible-adapter ligation, cleanup, PCR, final cleanup, and paired 75-base sequencing."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "gsm5665731_sample_original",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5665731&targ=self&form=text&view=full",
+      "source_version": "GEO GSM5665731, Raji G4access DMSO Rep1, SRX12901456",
+      "discovered_from": "hal_g4access_v1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13640",
+        "date": "2026-12-08",
+        "locations": "Sample title, extraction protocol, instrument and processing fields",
+        "finding": "The extract record delegates to the Ultra II DNA kit standard protocol without identifying its oligo products or index schedule. The record distinguishes this Raji G4access sample from parallel preparations and confirms NextSeq 500."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -168,13 +199,27 @@
       "deferred": [
         "Study-specific kit-version and oligo-stock identity, junctions and index acquisition remain open."
       ]
+    },
+    {
+      "round": "13640",
+      "reviewer": "checkpoint_13640",
+      "date": "2026-12-08",
+      "scope": "Selected human genomic fragment and its two compatible ligation boundaries.",
+      "documents": 3,
+      "locations": "HAL-04793061 v1, G4access library preparation and Bioinformatic procedures; GSM5665731 extraction and processing fields; retained period NEB E7645S manual Fig. 1 and §§1–4.",
+      "findings": "Preserve both conditional sealed adapter/insert boundaries from the ligated precursor through PCR. Readout separates the reported 75-base mates from the archive mean spot length.",
+      "deferred": [
+        "Exact historical oligo set, occupied junctions and index/acquisition geometry. The sample delegates to the standard kit procedure without naming the separate oligos. No raw reads sampled."
+      ],
+      "verification": "Six native checks and direct private build passed. Zero duplex lint findings. One graph source hold and no qualifying visible run of fixed bases.",
+      "oligo_scraper": "Mandatory whole-bundle scraper rerun. No synthesis workbook hit was promoted to a genomic library oligo."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Published main needed; downloaded supplemental identity/links do not establish inspected chemistry. Directly linked GSE187007 and cited methods ordinary unread, no absence claim."
+    "notes": "Archived defining Methods and selected author sample were read. The historical kit comparison supports local compatibility; exact study oligos and contacts remain open. No absence claim."
   },
   "missing_claims": [],
   "pending_sources": [
@@ -183,7 +228,7 @@
       "why": "The official PDF standard route returned HTML; the published Methods were read in a publicly readable full-text copy. Official PDF not yet cached."
     }
   ],
-  "conclusion": "The defining Methods and period-matched E7645S guide support a private end-prep molecular model. Complete library chemistry and relevant source review remain open; no accepted absence.",
+  "conclusion": "The archived article and period-matched E7645S manual support a private model with two inferred ligation boundaries and the nominal paired Raji readout. Exact oligos and contacts remain open, and the visible-sequence gate still fails.",
   "independent_implementation_recheck": [
     {
       "round": "2026-10-30-ngs-expansion-41",

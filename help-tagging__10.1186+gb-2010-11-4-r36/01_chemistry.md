@@ -73,3 +73,21 @@ window is a processing choice. The digest channels remain independent
 libraries. The graph keeps the extraction and ethanol recovery before
 their separate library allocations. No reads were sampled.
 [Defining article, Results and Bioinformatic analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/)
+
+## The AS-bearing RNA and library size
+
+Figure 1 shows productive T7 transcription through the genomic tag into
+the AS adapter. The preview uses the Table S9 AE and AS orders to infer the
+copied adapter intervals. The original paired DNA and newly made RNA are
+shown separately in the IVT product. RNeasy feeds the recovered RNA to RT,
+with unknown cleanup carryover and transcript start and end. The sequencing
+handoff includes the listed PSeq oligo. Its occupied native site remains open.
+
+The authors report a 125-bp library band. The conditional two-primer
+example above spans 112 bases with a 27-base genomic insert. The reported
+band leaves the complete product structure unresolved. The period
+Invitrogen SuperScript III first-strand manual 18080051.pps, dated 3 October
+2003, documents alternative priming modes. The study gives the kit family
+and no catalog or primer assignment. The native RT initiation, the exact
+end-repair treatment, and the complete library remain unassigned. No raw
+reads were sampled. [Defining article, Figure 1 and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/) · [Invitrogen first-strand manual, pp. 1–2](https://www.patellab.net/wp-content/uploads/2014/02/Invitrogen-SuperScript-III.pdf)

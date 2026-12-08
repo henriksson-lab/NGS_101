@@ -17,7 +17,7 @@ Sources read: associated manuscript PMC7968351 Results58–68 and Methods134–1
 
 ## Historical end-preparation reference, 2026-12-03
 
-The [publisher-formatted version of record](https://mitra.stanford.edu/kundaje/marinovg/oak/papers/2020_SMAC-seq-yeast/2020-02-10-s41592-019-0730-2.pdf)
+The [publisher-formatted version of record](https://static1.squarespace.com/static/5d93d88fcd5ddb320534ef42/t/5e4c824aa9ac1a30bee40bb4/1582072435345/Shipony%2BNature%2Bmethods%2B2020)
 confirms SQK-LSK108 and the separate yeast and GM12878 exposure branches.
 The [historical ONT same-kit control guide](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf)
 identifies Ultra II end repair and dA tailing ahead of adapter ligation.
@@ -65,3 +65,21 @@ genomic SQK-LSK108 guide revision, AMX donor and junction remain open.
 No raw reads were sampled.
 [Typeset author-hosted article](https://static1.squarespace.com/static/5d93d88fcd5ddb320534ef42/t/5e4c824aa9ac1a30bee40bb4/1582072435345/Shipony%2BNature%2Bmethods%2B2020) ·
 [Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0730-2/MediaObjects/41592_2019_730_MOESM1_ESM.pdf)
+
+## Native human marks carried into sequencing
+
+Supplementary Figures 71 and 72 report endogenous CpG methylation and
+m6A accessibility profiles from the human GM12878 SMAC-seq dataset.
+Figure 73 compares accessibility at transcription start sites. The graph
+and preview now both select that human route. The labeled native DNA
+interval stays visible through the SDS stop, DNA recovery and library
+handoff. Its bases and positions of individual marks remain unknown.
+
+QIAGEN’s October 2017 MagAttract 67563 handbook gives distinct blood and
+tissue pretreatments. The paper does not identify an applicable variant for
+the stopped GM12878 nuclei. The checked Oxford Nanopore community route
+did not return the genomic SQK-LSK108 instructions. The same-kit control
+comparison remains conditional and supplies no study-specific AMX strand
+or occupied junction. No raw reads were sampled.
+[Published Supplementary Figures 71–73](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0730-2/MediaObjects/41592_2019_730_MOESM1_ESM.pdf) ·
+[QIAGEN MagAttract HMW DNA handbook](https://www.mun.ca/osc/media/production/memorial/academic/faculty-of-science/ocean-sciences/media-library/jsantander/MagAttract_HMW_DNA_.PDF)

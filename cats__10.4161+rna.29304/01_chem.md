@@ -84,3 +84,16 @@ RNA library. The circulating RNA branch is a separate preparation.
 ## Selected RNA-control gel recovery
 
 Supplementary Figure S5A shows the C39R band just below the 200 bp marker in the preparative 4% gel and a separate Bioanalyzer profile after gel extraction. The graph identifies this retained class and its post-extraction assessment. The exact excision boundaries remain open. The 3% comparison in Figure 2B applies to the separate analytical route. The remaining acquisition question is how the reported 77 MiSeq cycles were allocated to Read 1 and any other reads. A bounded archive search did not locate a matching study run. [Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)
+
+## Lower bound from the R10 run profile
+
+Figure 3A plots nucleotide content by position for the R10 pool that the
+Results identify as containing the synthetic C39R library. The plot has
+data in its labeled 70–74 position bin. This supports a conservative
+minimum of 70 bases for the custom-primed Read 1 of the pooled run.
+The plot summarizes the pool. It leaves individual control-read lengths
+open. Deep Sequencing reports 77 run cycles with a nominal 50-cycle MiSeq
+kit and does not specify their allocation. Exact Read 1 cycles and any
+Read 2 or index sequencing still require that run's metadata. No reads
+were sampled.
+[Published article, Figure 3A and Deep Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)

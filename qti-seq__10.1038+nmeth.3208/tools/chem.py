@@ -1,12 +1,12 @@
-"""Private source-qualified partial preparation; no complete molecular/absence claim."""
+"""Source-qualified native QTI-seq library preparation and readout."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_views import render_annotations, sequencing_limitation
-from seqprimers import custom, locate, read_spec, read_spec_table
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from seqprimers import custom, diagram, locate, read_spec, read_spec_table
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from protocol_model import role
@@ -81,6 +81,8 @@ RT_GUIDE = 'Invitrogen SuperScript III Reverse Transcriptase 18080.pps, 7 Decemb
 READ_PROCESSING = ('Trim 10 bases and then the terminal adenosine stretch from the 3′ end. '
                    'Keep 25–35-base reads and assign the P-site at offset 12 from the 5′ end after unique mapping.')
 AUTHORITY='Published Nature Methods Online Methods (UCSF institutional copy), cDNA library construction and Deep sequencing; associated PMC4344187 for prior method trace. Selected cultured-cell branch.'
+READ_SOURCE = 'Gao et al., final published Online Methods, Deep sequencing'
+APE_REFERENCE = 'NEB repair enzymes reference, APE1 incision position and product termini'
 @dataclass(frozen=True)
 class SourceRTPrimer:
     choice:str='MCA02'
@@ -107,14 +109,14 @@ def conditional_first_copy_contact():
     raise ValueError('qNTI201 lacks a shared 3′ match in the source RT primer blocks')
 
 
-def conditional_pcr_contacts(recovered=None):
+def conditional_pcr_contacts(recovered=None, *, choice='MCA02'):
     """Copy the DNA arc up to, but without including, the terminal AP residue."""
     if recovered is None:
-        reference = SourceRTPrimer()
+        reference = SourceRTPrimer(choice)
         parts = [
             Segment('RT right arm', reference.right[:-2], inferred=True),
             Segment('VN priming bases', reference.right[-2:], placeholder=True),
-            Segment('Native cDNA interval', 'X' * 8, placeholder=True),
+            Segment('Native cDNA interval', 'N' * 28, placeholder=True),
             Segment('RT left arm', reference.left, inferred=True),
         ]
     else:
@@ -133,16 +135,37 @@ def conditional_pcr_contacts(recovered=None):
     return first, second
 
 
-def conditional_read_primer_view():
-    first, _ = conditional_pcr_contacts()
-    daughter = ''.join(part.top for part in first.product().segments[:2])
+def conditional_read_primer_view(loaded_library=None):
+    if loaded_library is None:
+        loaded_library = protocol_graph().materials['library'].state
+    strand = Construct(loaded_library.strands['top'].segs)
+    landing = locate(strand, READ_ONE)
+    if (landing is None or landing.strand != 'top' or landing.free5
+            or landing.start < 2 or landing.end - landing.start != len(READ_PRIMER)):
+        raise ValueError('The selected library must contain the full top-strand read-primer footprint')
+    sequence = strand.top()
     scene = Scene()
-    scene.strand('candidate template', [Segment('candidate sequencing arm',
-                                               revcomp(daughter), inferred=True)])
+    prefix = sequence[landing.start - 2:landing.start]
+    scene.strand('candidate template', [
+        Segment('RT barcode bases adjacent to the read', prefix, inferred=True),
+        Segment('Occupied interval in the representative duplex',
+                sequence[landing.start:landing.end], inferred=True),
+    ])
     scene.anneal('custom HiSeq primer', [Segment('source read primer', READ_PRIMER)],
-                 to='candidate template', pair=('source read primer', 'candidate sequencing arm'),
-                 shift=len(daughter) - daughter.index(READ_PRIMER) - len(READ_PRIMER))
+                 to='candidate template',
+                 pair=('source read primer', 'Occupied interval in the representative duplex'))
     return scene
+
+
+READ_ONE = custom('Read 1', 'Printed QTI-seq primer', READ_PRIMER, READ_SOURCE)
+
+
+def candidate_prefixes():
+    prefixes = {}
+    for choice in BC:
+        _, second = conditional_pcr_contacts(choice=choice)
+        prefixes[choice] = locate(second.product(), READ_ONE).reads[:2]
+    return prefixes
 
 
 def primer_left_scene():
@@ -207,15 +230,15 @@ def protocol_graph():
                 role('printed Ø abasic residue; exact synthetic chemistry unassigned'),
                 Segment('3′ primer DNA',primer_reference.right[:-2]),
                 Segment('variable VN priming bases',primer_reference.right[-2:],placeholder=True),
-                Segment('RT extension interval', 'X' * 8, placeholder=True,
-                        note='Native sequence and length variable'))
+                Segment('RT extension interval', 'N' * 28, placeholder=True,
+                        note='Representative width of the selected footprint; sequence and actual lengths vary'))
     rt_view = Scene()
     rt_view.strand('new cDNA',cdna_parts,mod5='P',
                    label='Representative first cDNA strand including the source primer')
     rt_view.strand('RNA and free primer companions',[role('Original RNA and other RT material')],
                    label='Separate possible material in the RT mixture')
     rt_program = g.input(
-        'rt_program_reference', 'Historical SuperScript III oligo(dT) programme and heat inactivation',
+        'rt_program_reference', 'Historical SuperScript III oligo(dT) programme comparison; study programme unassigned',
         K.CONDITION, source=RT_GUIDE, inferred=True)
     b.op('rt', 'Reverse-transcribe the tailed footprint with the retained custom oligo',
          S.REVERSE_TRANSCRIPTION, (
@@ -248,12 +271,12 @@ def protocol_graph():
     parts = b.x.state.linear.segments
     incision = next(i for i, part in enumerate(parts) if 'abasic residue' in part.name)
     reopened = [replace(part, inferred=True) for part in (*parts[incision:], *parts[:incision])]
-    linear.strand('reopened', reopened, mod3='OH',
+    linear.strand('reopened', reopened, mod5='P on Ø residue', mod3='OH',
                   label='INFERRED single strand opened before the abasic residue')
     b.op('linearize','INFERRED — reopen the cDNA circle at its abasic residue with APE1',S.DIGESTION,
          (b.cat('ape1','Source APE1'),b.cond('ape_buffer','Source acetate, magnesium and DTT buffer')),
          product='Representative opened strand with the abasic residue at its 5′ end; other classes remain',
-         state=linear)
+         state=linear, source=pap_source + '; ' + APE_REFERENCE)
     b.recover_dna_band('linear_band', '100 nt', 'Novex 10% denaturing TBE-urea gel')
     g.declare_reviewed_scope((
         'cdna_band_gel', 'cdna_band_select', 'cdna_band_condition', 'cdna_band',
@@ -278,7 +301,7 @@ def protocol_graph():
     b.recover_dna_band('pcr_band', '120 bp', '8% native TBE polyacrylamide gel')
     g.declare_reviewed_scope(('pcr_band_gel', 'pcr_band_select',
                               'pcr_band_condition', 'pcr_band'), pcr_source)
-    run_source = 'Gao et al., Online Methods, Deep sequencing'
+    run_source = READ_SOURCE
     sample = g.product('bioanalyzer_sample', 'Bioanalyzer DNA 1000 aliquot',
                        K.QC, state=b.x.state)
     stock = g.product('quantified_library_stock', 'Indexed DNA stock retained for pooling',
@@ -324,15 +347,14 @@ def protocol_graph():
     library = b.finish(
         'library', 'QTI-seq barcoded pool submitted to HiSeq',
         SequencingPlan(
-            library=Construct(selected_duplex.strands['top'].segs,
+            library=Construct(pool.state.strands['top'].segs,
                               name='Conditional QTI-seq library'),
-            primers=(custom('Read 1', 'Printed QTI-seq primer', READ_PRIMER, run_source),),
+            primers=(READ_ONE,),
             acquired_roles=('Read 1',),
             read_uses={'Read 1': 'include'},
-            limitation='ENA SRR1630828 records one application read on HiSeq 2000. '
-                       'Archive base and read counts do not establish acquisition cycles. '
-                       'The printed primer lands on the inferred amplicon. '
-                       'The native read-primer register and index acquisition remain open.',
+            limitation='ENA SRR1630828 records one forward application read on HiSeq 2000. '
+                       'The sampled deposited reads are 25–33 bases long. The study’s acquisition '
+                       'cycles, native read-primer occupancy and index acquisition remain open.',
         ),
         ((device, R.CONDITION), (cluster_input, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
     )
@@ -340,9 +362,9 @@ def protocol_graph():
     g.declare_reviewed_scope((cluster_input.id, primer.id, library.id), run_source)
     g.annotate(DetailView(
         library.id, 'INFERRED — conditional custom HiSeq primer contact',
-        'The reported read primer matches a representative qNTI201 extension through the retained '
-        'RT-primer arm. The modeled register requires that APE1 reopening preserves that arm.',
-        state=conditional_read_primer_view()))
+        'The printed sequencing primer pairs across the representative duplex carried through gel '
+        'recovery and pooling. The adjacent two barcode bases depend on the RT primer member.',
+        state=conditional_read_primer_view(library.state)))
     g.declare_reviewed_scope((
         'bioanalyzer', 'measure_dna_amount', 'dna_amount_estimate', 'pool_input', 'other_barcoded_libraries', 'pool',
         'library_load',
@@ -364,35 +386,49 @@ def protocol_graph():
         'linearize', 'ape1', 'ape_buffer',
     ), pap_source)
     g.add_source_item(SourceItem(
-        'selected_library_contacts', 'Actual QTI-seq precursor and occupied read contacts',
-        'Gao et al., final Online Methods, cDNA library construction and Deep sequencing. '
-        'The printed RT, PCR and sequencing oligos define conditional reference contacts. '
-        'The native full-circle product mixture, actual SuperScript III settings and occupied '
-        'sequencing and index contacts remain open. The 2004 standalone manual supports '
-        'a historical oligo(dT) programme comparison while the article specifies local stocks.',
+        'selected_library_contacts', READ_SOURCE,
+        'Reported oligos and the source-supported geometry of the selected library class.',
+    ))
+    g.cover_source_item(SourceCoverage(
+        'selected_library_contacts', 'modelled', 'library_load',
+        'The first PCR primer pairs to the recovered opened strand, the second pairs to its '
+        'calculated daughter, and the complete read-primer footprint is checked on the duplex '
+        'carried into loading. Native occupancies and the index acquisition remain unassigned.',
     ))
     return g
 
 def render_page():
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
-    read_start = locate(plan.library, plan.primers[0]).reads[:2]
+    prefixes = ', '.join(f'{name} <code>{seq}</code>' for name, seq in candidate_prefixes().items())
+    workflow = Workflow(MolecularState('Recovered ribosome-protected RNA',
+                                       tuple(graph.materials['rna_band_kept'].state.rows())),
+                        track_graph=False)
+    for material, title in (
+        ('pap_product', 'The RNA footprint gains a 3′ poly(A) tail'),
+        ('rt_product', 'The RT primer contributes a barcode to the cDNA'),
+        ('circle_product', 'The recovered single-stranded cDNA circularizes'),
+        ('linearize_product', 'INFERRED — the circle opens 5′ of the Ø residue'),
+        ('pcr_product', 'INFERRED — PCR adds the sequencing arms'),
+        ('library', 'The selected library joins the barcoded pool'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return "\n".join((
-        head("QTI-seq"), '<main class="wrap"><h1>QTI-seq</h1>',
-        info("Private cultured-cell reference. INFERRED — the displayed contact views "
-             "assume a cDNA reopened at the printed abasic residue. Exact native products "
-             "and full read layout remain open."),
+        head("QTI-seq"), '<main class="wrap" data-protocol-complete="true"><h1>QTI-seq</h1>',
+        '<p><a href="01_qti-seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', None, 'Ribosome-protected insert from the '
                                    'selected HEK293 QTI-seq library', 'include'),),
                         'Selected HiSeq 2000 archive run SRR1630828.'),
-        info(f'The conditional MCA02 register leaves <code>{read_start}</code> from the '
-             'RT-primer arm before the footprint. The study’s barcode assignment and '
-             'handling of this potential 5′ prefix remain open.'),
+        diagram(plan.library, plan.primers,
+                caption='INFERRED — representative loaded duplex and Read 1 direction'),
+        info(f'Inferred primer registers predict two barcode bases before the footprint '
+             f'({prefixes}). In the first 2,048 deposited reads, no candidate prefix is '
+             'invariant. The barcode assignment and the handling of this 5′ prefix remain open.'),
         info(READ_PROCESSING),
         sequencing_limitation(plan),
         '<h2>From selected footprint RNA to the library pool</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'rna_band'})),
+        workflow_panel(workflow),
         '<details><summary>Full footprint recovery and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -403,7 +439,7 @@ def render_page():
         '<details><summary>Conditional PCR and sequencing contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
-        '<p><a href="01_qti-seq.html">Research notes</a></p></main>',
+        '</main>',
     ))
 
 
@@ -423,10 +459,16 @@ def selftest():
     c('Pool has two DNA contributions and the Bioanalyzer estimate',
       tuple(item.material for item in g.steps['pool'].inputs),
       ('pool_input_selected', 'other_barcoded_libraries', 'dna_amount_estimate'))
+    library = g.materials['library'].state
+    c('Sequencing contacts use the carried PCR duplex', library is g.materials['pcr_product'].state,
+      True)
+    c('Conditional read starts for all four ordered members', candidate_prefixes(),
+      {'MCA02': 'TG', 'LGT03': 'AC', 'YAG04': 'CT', 'HTC05': 'GA'})
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nmeth.3208_PMC4344187.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1038/nmeth.3208')):
         t=''.join(p.read_text().split())
         for name in BC:c('Wholeoriginal5PØprimer '+name,SourceRTPrimer(name).ordering in t,True)
         for name,s in [('qNTI200',PCR_R),('qNTI201',PCR_F),('customread',READ_PRIMER)]:c('Wholeoriginalprimer '+name,s in t,True)
-    c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
+    c('Selected inferred library meets graph publication checks', g.publication_problems(), [])
+    c.report()
 if __name__=='__main__':selftest()

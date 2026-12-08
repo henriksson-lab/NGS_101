@@ -133,3 +133,19 @@ The genomic HeLa readout follows the complementary extension strand collected du
 Published Figure 1A, Methods lines 113–121 and Supplementary Table S1 support a selected extension that stops before the tagged lesion. In the illustrated strand, the five bases shown at the potential Ad2 contact are the terminal part of the same copied interval carried out of the alkaline release. Ligation and the conditional first PCR copy keep that interval. The genomic extension Methods name KAPA HiFi. The catalogue number printed separately for the synthetic OGT assay does not establish the stock used on genomic DNA. Historical multiplex primer choice, index, complete occupied contacts and native read layout remain open. No reads were sampled.
 
 [Published article and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
+
+## Genomic extension and library PCR use separate stocks
+
+The published genomic extension Methods name KAPA HiFi. The synthetic OGT
+assay specifies KM2605 and uses the same stated thermal program. This
+supports a candidate for the genomic reaction, but stock identity and
+formulation remain open for genomic DNA. The graph follows the dNTPs
+as consumable input from the prepared extension reagent.
+
+For library amplification, the study explicitly names NEB M0544S.
+NEB's product information identifies Q5, dNTPs, magnesium and buffer in
+that supplied master mix. The graph attributes those components to the
+same stock. Study-specific oligo kit selection, the selected index,
+and native PCR and sequencing contacts remain open. No reads were sampled.
+[Published CLAPS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
+[NEB M0544S Product Information](https://www.neb.com/en-us/products/m0544-nebnext-ultra-ii-q5-master-mix)

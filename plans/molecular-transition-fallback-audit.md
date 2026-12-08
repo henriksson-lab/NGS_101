@@ -7518,3 +7518,36 @@ about the ordered stocks and their native contacts.
 
 The [source ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13620.tsv)
 adds ten candidates to checkpoint 13600 for the twenty-protocol push.
+
+### Checkpoint 13640 follow the named source hold and qualify inferred readouts
+
+The [source and molecular ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13640.tsv)
+tracks ten native methods. Separate study-specified fixed intervals
+from compatible kit-family intervals and individual stock orders.
+For example, the G4access ligation drawing now establishes both
+conditional junctions before they appear in the PCR copy. The HAC
+reference carries the same primer and copied adapter through RT,
+with an unassigned index in the conditional PCR product.
+
+For multi-preparation methods, confirm that the graph entry point and
+the renderer select the same sample and endpoint. SMAC-seq had returned
+the yeast graph while showing the human schematic. Verify what the
+study or deposit can independently resolve. The CATS read-position
+plot supplies a lower bound for the control pool, while the reported
+run total leaves the mate and index schedule open.
+
+Restore the selected 3P-seq L2 route after checking the delegated
+adapter-activation source, the carried cDNA and primer register, and
+the matched original deposit. Its bounded read subset supports the
+inferred read start. QTI-seq captures the selected loaded duplex and
+verifies its custom primer contact. Its deposited reads leave the
+study barcode assignment and handling of the inferred prefix open.
+Both methods keep unassigned native primer occupancies and original
+cycle schedules visible. The [first-reading record](../catalogue/curation_rounds/2026-12-08-first-reading-13640.tsv)
+brings the restarted review to 470 of 510 public entries.
+
+The next restoration queue includes 2b-RAD's represented platform
+preparation and run assignment, the defining Methods and RT delegation
+for 3′READS, and the BL-Hi-C fixation and library evidence. The previews
+already contain qualifying sequence. Start with their named holds and
+confirm that the chosen preparation is the one shown and sequenced.

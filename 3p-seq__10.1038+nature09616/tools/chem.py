@@ -1,10 +1,10 @@
-"""Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+"""Native 3P-seq with source-qualified representative molecules."""
 from dataclasses import dataclass
 from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -118,8 +118,9 @@ class SelectedRNaseHRelease:
     @property
     def tail_residues(self):return 'A'*(self.original_tail-self.retained_tail)
 def protocol_graph():
-    g=ProtocolGraph('3P-seq — associatedoriginal2010/2011libraryMethods',authority=SOURCE,representation='published_instance')
-    x=g.input('total_rna','Source30ugnematodetotalRNA;growth/extractionreference29unreviewed',K.MOLECULAR,primary=True)
+    g=ProtocolGraph('3P-seq — selected native nematode library',authority=SOURCE,representation='published_instance')
+    x=g.input('total_rna','30 µg extracted nematode total RNA',K.MOLECULAR,primary=True,
+              source='Jan et al., final 3P-Seq Libraries; Lau et al. 2001 Supplementary Methods, p. 3')
     selection = g.input('oligo_dt_beads', 'Dynabeads Oligo(dT)25', K.SELECTION)
     enriched = g.product('poly_a_enriched', 'Recovered poly(A)-enriched RNA', K.MOLECULAR,
                          state=poly_a_acceptor(), inferred=True)
@@ -203,7 +204,8 @@ def protocol_graph():
             source=tail_source)
     x=op(g,'rnase_h',rt,'SourceRNaseH37C25minreleasetail-shortenedRNA',S.DIGESTION,reagent='SourceRNaseH',catalyst=True,product='ReleasedRNAclassespluscleavedRNAresidues,DNAprimer,mixedadapter/biotin/beadsandremnantsbeforephysicalcollection')
     rna_body = Segment("Released genomic RNA and any upstream tail residue",
-                       "[RNA and variable remaining tail]", placeholder=True)
+                       "N" * 12, placeholder=True,
+                       note="Unknown transcript interval and residual tail length.")
     terminal_a = Segment("Terminal adenylate of selected 3P class", "A")
     rna_regions = [rna_body, terminal_a]
     ready = Scene()
@@ -223,8 +225,31 @@ def protocol_graph():
     adapter_view = Scene()
     adapter_view.strand("second_adapter", [adapter_body], mod5="App", mod3="C3 spacer")
     adapter_view.ligation_end("second_adapter", adapter_body.name, kind="single-strand", polarity="5-prime")
-    a = g.input("second_adapter", "Source 5′ App DNA adapter with 3′ C3 spacer",
-                K.ADAPTER, state=adapter_view)
+    activation_source = (
+        "Jan et al., final 3P-Seq Libraries and ref. 29; Bartel Lab November 2010 "
+        "oligo list; Lau et al. 2001 Supplementary Methods, p. 3."
+    )
+    adapter_precursor = Scene()
+    adapter_precursor.strand("second_adapter", [adapter_body], mod5="P", mod3="C3 spacer")
+    precursor = g.input("second_adapter_precursor", "5′-phosphorylated, C3-blocked Solexa donor",
+                        K.ADAPTER, state=adapter_precursor, source=activation_source, inferred=True)
+    reagent = g.input("second_adapter_activator", "Adenosine 5′-phosphorimidazolide",
+                      K.CONDITION, source=activation_source, inferred=True)
+    activated = g.product("second_adapter_activated", "Adenylated adapter and activation mixture",
+                          K.MOLECULAR, state=adapter_view, inferred=True)
+    g.react("activate_second_adapter", "INFERRED — adenylate the separate 3′ Solexa adapter",
+            S.CHEMICAL_CONVERSION, ((precursor, R.TEMPLATE), (reagent, R.CONDITION)),
+            (activated,), source=activation_source)
+    a = g.product("second_adapter", "Gel-purified 5′ App DNA adapter with 3′ C3 spacer",
+                  K.ADAPTER, state=adapter_view, inferred=True)
+    adapter_waste = g.product("second_adapter_other", "Separated adapter purification fractions",
+                              K.WASTE)
+    g.react("purify_second_adapter", "Gel-purify the activated adapter", S.CLEANUP,
+            ((activated, R.TEMPLATE),), (a, adapter_waste), source=activation_source)
+    g.discard(adapter_waste, "Fractions not selected for ligation.")
+    g.declare_reviewed_scope(
+        (precursor.id, reagent.id, "activate_second_adapter", "purify_second_adapter", a.id),
+        activation_source)
     cat = g.input("t4rnl1", "Source T4 RNA ligase 1", K.CATALYST)
     product_view = Scene()
     released_regions = x.state.strands["released RNA"].segs
@@ -329,25 +354,32 @@ def protocol_graph():
     primer = g.input("finishing_rt_primer", "Bartel Lab Solexa RT primer", K.OLIGO,
                      state=primer_view, source=finishing_source)
     polymerase = g.input("finishing_rt_enzyme", "SuperScript III", K.CATALYST, source=finishing_source)
-    short_copy = [
+    forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
+    forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])
+    adapter_dna = five_prime.top.replace("U", "T")
+    complete_copy = Construct([
         rt_primer,
         Segment("Copy of the remaining 3′ adapter", revcomp(prefix.top), inferred=True),
         Segment("Copy of the first RNA nucleotide reached", revcomp(terminal_a.top), inferred=True),
-        Segment("Further RNA-derived cDNA", "[cDNA]", placeholder=True),
-    ]
-    first_strand = Scene()
-    first_strand.strand("First-strand cDNA", short_copy,
-                        label="INFERRED — representative cDNA extended into the RNA insert")
-    first_strand.strand("RNA products", [Segment("Treated RNA", "[RNA hydrolysis products]", placeholder=True)],
-                        label="Co-present RNA hydrolysis products; extent unassigned")
+        Segment("Further RNA-derived cDNA", "N" * len(rna_body.top), placeholder=True),
+        Segment("Copy of the remaining 5′ adapter bases", revcomp(adapter_dna[len(forward_arm.top):]),
+                inferred=True),
+        Segment("Complement of source 5′ adapter prefix", revcomp(adapter_dna[:len(forward_arm.top)]),
+                inferred=True),
+    ], name="Conditional full first strand across both adapter junctions")
     recovered_strand = Scene()
-    recovered_strand.strand("First-strand cDNA", first_strand.strands["First-strand cDNA"].segs,
-                            label="INFERRED — representative cDNA after G-25 recovery")
-    recovered_strand.note("First-strand cDNA", "RNA product carryover through desalting remains unassigned.")
+    recovered_strand.strand("adapter-complete first strand", complete_copy.segments,
+                            label="INFERRED — cDNA extended across the entire 5′ adapter")
+    recovered_strand.note("adapter-complete first strand",
+                          "The polymerase can also make shorter copies. Their extent is open.")
     retained_rt = Scene()
-    retained_rt.strand("RNA template", [five_prime, *rna_regions, adapter_body], mod3="C3 spacer")
-    retained_rt.strand("cDNA", short_copy,
-                       label="INFERRED — representative cDNA copied across the adapter–RNA junction")
+    retained_rt.strand("RNA template", [five_prime, *rna_regions, prefix, paired], mod3="C3 spacer")
+    retained_rt.anneal("cDNA", [Segment("RT primer 5′ extension", rt_sequence[:-18]),
+                               Segment("RT primer paired 3′ tract", rt_sequence[-18:]),
+                               *complete_copy.segments[1:]], to="RNA template",
+                       pair=("RT primer paired 3′ tract", paired.name),
+                       unpaired=("RT primer 5′ extension",),
+                       label="INFERRED — selected adapter-complete cDNA")
     output = g.product("finishing_rt_product", "cDNA plus original RNA and RT reaction material",
                        K.MOLECULAR, state=retained_rt)
     from protocol_graph import DetailView
@@ -372,7 +404,7 @@ def protocol_graph():
             ((prepared, R.TEMPLATE), (prepared, R.SELF_PRIMER), (polymerase, R.CATALYST)),
             (output,), source=finishing_source)
     x = output
-    hydrolyzed_view = deepcopy(first_strand)
+    hydrolyzed_view = deepcopy(recovered_strand)
     hydrolyzed_view.strand("RNA-derived material", [
         Segment("Hydrolyzed RNA and possible residual template", "[RNA-derived material]", placeholder=True),
     ],
@@ -390,21 +422,6 @@ def protocol_graph():
     g.react("finishing_desalt_allocate", "Allocate the G-25 input and freeze the rest",
             S.SPLIT, ((neutralized, R.TEMPLATE),), (for_desalting, frozen), source=finishing_source)
     g.mark_terminal(Terminal(frozen.id, Disposition.STORED, "Frozen remainder outside this PCR."))
-    forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
-    forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])
-    copied_adapter = Segment("Complement of source 5′ adapter prefix",
-                             revcomp(five_prime.top[:len(forward_arm.top)].replace("U", "T")),
-                             inferred=True)
-    remaining_adapter = five_prime.top[len(forward_arm.top):].replace("U", "T")
-    complete_copy = Construct([
-        *recovered_strand.strands["First-strand cDNA"].segs,
-        Segment("Copy of the remaining 5′ adapter bases", revcomp(remaining_adapter), inferred=True),
-        copied_adapter,
-    ], name="Conditional full first strand across both adapter junctions")
-    recovered_strand.strand(
-        "adapter-complete first strand", complete_copy.segments,
-        label="INFERRED — selected cDNA if reverse transcription copies the entire 5′ adapter",
-    )
     desalted = clean(g, "finishing_workup", for_desalting, "Desalt the selected RT material on G-25",
                      state=recovered_strand)
     x = g.product("finishing_pcr_aliquot", "10 µL desalted RT preparation for selected PCR",
@@ -457,7 +474,7 @@ def protocol_graph():
                           K.MOLECULAR, state=duplex_view, inferred=True)
     g.react("pcr", "Amplify the cDNA library with the named Solexa primers", S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+             (enzyme, R.CATALYST), (nucleotides, R.NUCLEOTIDES), (buffer, R.CONDITION),
              (pcr_program, R.CONDITION)),
             (amplified,), source=finishing_source,
             geometry=StrandPCRGeometry(
@@ -483,8 +500,11 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         "finishing_sources", finishing_source, "Solexa finishing oligo identities and orders.",
     ))
-    g.cover_source_item(SourceCoverage("finishing_sources", "modelled", "pcr",
-        "Both verified PCR oligo orders are explicit inputs. The native template and occupied contacts remain a separate required source item."))
+    g.cover_source_item(SourceCoverage(
+        "finishing_sources", "modelled", "pcr",
+        "The verified forward primer lands on the represented full RT copy. The reverse primer "
+        "lands on the computed forward daughter. Both orders are explicit inputs.",
+    ))
     g.annotate(DetailView(
         x.id, 'INFERRED — both primer-derived ends on a conditional PCR product',
         'This duplex follows two successive extensions from a first strand that copied both adapter '
@@ -492,7 +512,7 @@ def protocol_graph():
         'is unassigned.',
         state=Scene.duplex(duplex_parts, label='Conditional full PCR duplex').rows(),
     ))
-    lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY,state=x.state);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib=g.product('library','Gel-selected 3P-seq DNA library',K.LIBRARY,state=x.state);g.react('identity','Retain the selected 3P-seq library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     paired_seq = revcomp(TRUSEQ_READ1)
     retained_complement = Construct(lib.state.strands['bottom'].segs)
     retained_sequence = retained_complement.top()
@@ -542,14 +562,6 @@ def protocol_graph():
                    'The gDNA primer lands exactly on this inferred product. The cycle schedule, '
                    'native occupancy and applicability to other runs remain open.',
     ))
-    g.add_source_item(SourceItem(
-        'pending', 'Remaining library PCR and sequencing contact geometry',
-        'The final article, November 2010 lab protocol §5d and selected run metadata '
-        'are identified. The private model includes a full-length computed gDNA primer '
-        'landing on its conditional library. Native PCR and sequencing occupancy and the '
-        'modified adapter inventory remain open. The separate no-RT withdrawal is an '
-        'analytical control.',
-    ))
     g.declare_reviewed_scope((
         'total_rna', 'poly_a', 'oligo_dt_beads', 'capture_adapter', 'splint', 'rnl2',
         'splint_ligate', 'ligation_phenol_extract',
@@ -559,7 +571,7 @@ def protocol_graph():
         'equilibrate_beads', 'tail_rt_buffer', 'tail_anneal', 'tail_rt_primer',
         'tail_rt', 'dttp', 'ssiii', 'rnase_h', 'rnase_h_reagent',
         'collect_release', 'rna_precip', 'rna_precip_condition',
-        'second_ligation', 'second_adapter', 't4rnl1', 'rna_gel', 'rna_gel_condition',
+        'second_ligation', 't4rnl1', 'rna_gel', 'rna_gel_condition',
     ), primary_methods)
     g.declare_reviewed_scope((
         'finishing_phosphate', 'finishing_phosphate_reagent', 'finishing_five_prime',
@@ -586,37 +598,50 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import diagram, read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['submitted_library']
     first_base = locate(plan.library, GDNA_PRIMER).reads[0]
+    workflow = Workflow(MolecularState('Recovered polyadenylated RNA',
+                                       tuple(graph.materials['poly_a_precipitate_kept'].state.rows())),
+                        track_graph=False)
+    for material, title in (
+        ('ligated', 'The biotinylated adapter attaches through its splint'),
+        ('tail_hybrid', 'Tagged RNA is retained and its poly(A) tail copied'),
+        ('released', 'RNase H releases RNA with a terminal A'),
+        ('second_ligated', 'The released RNA gains a 3′ DNA adapter'),
+        ('finishing_five_prime_product', 'The phosphorylated RNA gains a 5′ RNA adapter'),
+        ('finishing_rt_product', 'INFERRED — cDNA extends through both adapters'),
+        ('finishing_hydrolysis_product', 'The original RNA is hydrolyzed'),
+        ('submitted_library', 'INFERRED — the amplified library is size selected'),
+    ):
+        workflow.react(title, graph.materials[material].state.rows())
     return '\n'.join((
-        head('3P-seq'), '<main class="wrap"><h1>3P-seq</h1>',
+        head('3P-seq'), '<main class="wrap" data-protocol-complete="true"><h1>3P-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private schematic based on Jan et al. and the Bartel Lab November 2010 protocol. '
-             'INFERRED — the displayed cDNA copied across the adapter–RNA junction represents a selected product. '
-             'The terminal poly(A) illustration and local primer contacts represent selected '
-             'molecules. The dTTP-only view shows an eight-base window of a variable tail. '
-             'Full PCR and sequencing contacts remain open.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', None, 'Antisense sequence starting '
                                    'at the RNA 3′ end and proceeding into the transcript',
                                    'include'),), 'Selected Genome Analyzer II run.'),
         deposited_read_layouts(plan),
-        info(f'The conditional primer register starts with <code>{first_base}</code>, '
-             'the complement of the terminal RNA adenylate.'),
+        diagram(plan.library, plan.primers, caption='INFERRED — final library and Read 1 direction'),
+        info(f'The inferred read starts with <code>{first_base}</code>, the complement of the '
+             'terminal RNA adenylate. In a bounded check of deposit SRR070087, T was the most '
+             'frequent first base.'),
         info(READ_PROCESSING),
         sequencing_limitation(plan),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From poly(A) RNA to the 3P library</h2>',
+        workflow_panel(workflow),
         info('Bartel Lab protocol step 5d prints 17 µL of 10× dNTPs in its materials '
              'list and 7 µL in the RT instructions. The graph shows the documented '
              'RT nucleotide stock without choosing between those volumes.'),
-        '<h2>From released RNA ends to the 3P library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'submitted_library', stop_steps={'collect_release'})),
         '<details><summary>Full capture and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
+        '</details>',
+        '<details><summary>Independent preparation of the preadenylated adapter</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'second_adapter'), reference=True),
         '</details>',
         '<details><summary>Conditional adapter, PCR and sequencing contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
@@ -636,7 +661,15 @@ def selftest():
     g=protocol_graph();c('RNaseHmixtureretaineduntilphysicalcollection',g.steps['collect_release'].inputs[0].material,'rnase_h_product')
     c('Unassignedbeadresidueunresolved',g.terminals['bead_residue'].disposition,Disposition.UNRESOLVED)
     c('Cited library PCR consumes the selected desalted aliquot', g.steps['pcr'].inputs[0].material, 'finishing_pcr_aliquot')
-    c('Incompleteversion/geometrypreventsfullpublication',bool(g.publication_problems()),True)
+    rt_state = g.materials['finishing_rt_product'].state
+    c('Complete RT class persists into the selected desalted material',
+      Construct(rt_state.strands['cDNA'].segs).top(),
+      Construct(g.materials['finishing_pcr_aliquot'].state.strands['adapter-complete first strand'].segs).top())
+    c('RNA 3′ ligation consumes the separately purified App adapter',
+      g.steps['second_ligation'].inputs[1].material, 'second_adapter')
+    c('First read base complements the selected terminal adenylate',
+      locate(g.sequencing['submitted_library'].library, GDNA_PRIMER).reads[0], 'T')
+    c('Inferred selected route satisfies graph publication checks', g.publication_problems(), [])
     src=Source(sources_root()/'3p-seq__10.1038+nature09616'/'nature09616_PMC3057491.xml.txt','get_sources --slugs3p-seq__10.1038+nature09616')
     if have(c,src,label='associatedAMMethods'):
         t=src.path.read_text();c('Actualmixedoligowrittenwithsugarcase','p-agcguguagggcaccauGCACATAC-Biotin' in t and SPLINT in t and RT_PRIMER in t,True)

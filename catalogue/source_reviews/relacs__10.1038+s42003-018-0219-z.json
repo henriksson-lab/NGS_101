@@ -100,6 +100,38 @@
         "finding": "The same kit number establishes a stock inventory comparator. The dated history identifies April and June 2018 versions and a May 2020 document version. The figure and study Methods provide the actual hairpin, timing and reagent allocation used here, with the study-era kit revision unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_15066495_rev_a_loading_comparator",
+      "role": "vendor",
+      "locator": "https://abcdocz.com/doc/791039/hiseq-3000-4000-cluster-kit-reference-guide",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina HiSeq 3000/4000 Cluster Kit Reference Guide 15066495 Rev. A, mirror",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "checkpoint-13640-source-reader",
+        "date": "2026-12-08",
+        "locations": "Printed guide pp. 12–16, Denature Libraries and Add Optional PhiX Control, Prepare the ExAmp Reaction and Next Steps for Clustering",
+        "finding": "This guide applies to the reported HiSeq 3000 instrument family and uses alkaline denaturation followed by neutralization and ExAmp/cBot preparation. The defining article and archive do not assign this guide revision or its working conditions to the selected HepG2 run."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_15050107_v06_revision_history",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseqkits/hiseq-ga-denaturing-diluting-libraries-reference-guide-15050107-06.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina HiSeq Systems Denature and Dilute Libraries Guide 15050107 v06, January 2019",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "checkpoint-13640-source-reader",
+        "date": "2026-12-08",
+        "locations": "Cover, Before You Begin, Protocol Variations, Protocol A and p. 15 revision history",
+        "finding": "The guide covers the archived HiSeq 2000 instrument family and excludes the HiSeq 3000/4000 flow cell. Revision v03 dates to November 2016, and the reviewed v06 postdates the defining article. The older PDF remained inaccessible on the tested publisher route. No specific revision is assigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -175,6 +207,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "59 focused checks, private build and contact verification"
+    },
+    {
+      "round": "13640",
+      "reviewer": "checkpoint-13640-source-reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native HepG2 H3K27ac library loading and its two instrument records",
+      "locations": "Published PMC6281648 Methods lines 189, 193, 197 and 201, Illumina 15066495 Rev. A pp. 12–16 and Illumina 15050107 v06 Before You Begin, Protocol A and revision history",
+      "findings": "The defining Methods state denaturation and loading with no guideline number. The two vendor guide families are instrument-specific. The later 15050107 version is a revision-history reference for the archived HiSeq 2000, and the revisioned v03 PDF was inaccessible. Strand separation now preserves both representative strands and the independent control and library populations in the loading pool without assigning a thermal protocol.",
+      "deferred": [
+        "The exact Illumina guideline title and revision used for the selected run remain unassigned. The publisher route for the candidate 15050107 v03 PDF was inaccessible, and a study-specific statement resolving the HiSeq 3000 and HiSeq 2000 instrument discrepancy remains outstanding. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the required defining bundle scraper. Its hits point to the existing hairpin workbook and vendor oligo manual, which do not identify the loading guide.",
+      "verification": "60 native checks, direct private build, visible sequence and pairing passed. The sole source hold remains instrument_loading_original."
     }
   ],
   "linked_information": {

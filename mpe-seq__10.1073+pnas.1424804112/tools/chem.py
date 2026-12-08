@@ -4,13 +4,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import complement_segments, Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from illumina import INDEX1_PRIMER, STEM, STEM_COMPLEMENT, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry
-from protocol_model import role
-from protocol_views import render_annotations
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 
 PAGE_FILE = "mpe-seq.html"
 TITLE = "MPE-seq — library preparation from recovered chromatin DNA"
@@ -35,6 +34,54 @@ def fragment(previous=None):
     if tailed:
         for strand in ("top", "bottom"):
             scene.ligation_end(strand, tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    return scene
+
+
+TRUSEQ_REFERENCE = ('Illumina Adapter Sequences #1000000002694 v01, February 2016, pp. 17 and 19. '
+                    'Shared intervals of the historical TruSeq DNA HT and LT/v1/v2 stock families.')
+
+
+def truseq_arms():
+    universal = [
+        Segment("Unassigned distal universal arm", "X" * 8, placeholder=True),
+        Segment("Shared universal fork", TRUSEQ_READ1[:-(len(STEM_COMPLEMENT) + 1)], inferred=True),
+        Segment("Universal stem", STEM_COMPLEMENT, inferred=True),
+        Segment("Adapter 3′ dT", TRUSEQ_READ1[-1], inferred=True),
+    ]
+    indexed = [
+        Segment("Indexed stem", INDEX1_PRIMER[:len(STEM)], inferred=True),
+        Segment("Shared indexed fork", INDEX1_PRIMER[len(STEM):], inferred=True),
+        Segment("Unassigned indexed distal arm", "X" * 8, placeholder=True),
+    ]
+    return universal, indexed
+
+
+def truseq_adapter():
+    universal, indexed = truseq_arms()
+    scene = Scene()
+    scene.strand("universal", universal, label="INFERRED — universal arm of the shared TruSeq fork")
+    scene.anneal("indexed", indexed, to="universal", pair=(indexed[0].name, universal[-2].name),
+                 unpaired=tuple(segment.name for segment in indexed[1:]),
+                 label="INFERRED — indexed arm of the shared TruSeq fork")
+    scene.ligation_end("universal", universal[-1].name,
+                       kind="cohesive", polarity="3-prime", owner="adapter")
+    return scene
+
+
+def ligated_reference(substrate):
+    universal, indexed = truseq_arms()
+    insert, top_tail = substrate.strands["top"].segs
+    opposite, bottom_tail = substrate.strands["bottom"].segs
+    scene = Scene()
+    scene.strand("top", [*universal, insert, top_tail, *indexed],
+                 label="INFERRED — successful TruSeq ligation")
+    scene.anneal("bottom", [*universal, opposite, bottom_tail, *indexed],
+                 to="top", pair=(opposite.name, insert.name),
+                 unpaired=tuple(segment.name for segment in (*universal[:2], *indexed[1:])),
+                 label="INFERRED — opposite strand of the forked library")
+    for strand, body, tail in (("top", insert, top_tail), ("bottom", opposite, bottom_tail)):
+        scene.junction(strand, universal[-1].name, body.name, "Adapter-to-insert seal")
+        scene.junction(strand, tail.name, indexed[0].name, "Insert-to-adapter seal")
     return scene
 
 
@@ -92,7 +139,7 @@ def protocol_graph():
     graph.react("end_repair", "Repair the selected DNA fragments", StepKind.END_REPAIR,
                 ((sample, InputRole.TEMPLATE), (repair_enzyme, InputRole.CATALYST),
                  (repair_buffer, InputRole.CONDITION), (repair_atp, InputRole.STRUCTURAL),
-                 (repair_nt, InputRole.STRUCTURAL)), (repaired,), source=end_it_reference)
+                 (repair_nt, InputRole.NUCLEOTIDES)), (repaired,), source=end_it_reference)
     recovered = cleanup(graph, "post_repair", repaired, "Two 16 µL Buffer EB elutions")
     klenow = graph.input("klenow", "Klenow exo− polymerase", MaterialKind.CATALYST)
     datp = graph.input("datp", "dATP", MaterialKind.MOLECULAR)
@@ -100,45 +147,23 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=fragment(recovered.state))
     graph.react("tail", "Add opposite 3′ dA overhangs", StepKind.TAILING,
                 ((recovered, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
-                 (datp, InputRole.STRUCTURAL)), (tailed,))
+                 (datp, InputRole.NUCLEOTIDES)), (tailed,))
     adapter_input = cleanup(graph, "post_tail", tailed, "Two 10 µL Buffer EB elutions")
-    comparison = reported_adapter_end(
-        "TruSeq adapter compatibility reference", kind="cohesive", polarity="3-prime",
-        terminal_sequence="T", substrate_scenes=(adapter_input.state,), inferred=True,
-        statement="The source ligates TruSeq adapters to dA-tailed DNA. The inferred 3′ dT "
-                  "shows the compatible end class. Native adapter stock and junction remain open.",
-    )
-    adapter_stock = Scene()
-    adapter_stock.strand("TruSeq stock", [role("Historical donor order and terminal state unassigned")])
-    adapter = graph.input("adapter", "TruSeq adapter, exact version unassigned", MaterialKind.ADAPTER,
-                          state=adapter_stock)
+    adapter = graph.input("adapter", "TruSeq adapter with inferred shared insert-proximal arms",
+                          MaterialKind.ADAPTER, state=truseq_adapter(), source=TRUSEQ_REFERENCE,
+                          inferred=True)
     ligase = graph.input("ligase", "Quick T4 DNA Ligase in Quick ligase buffer", MaterialKind.CATALYST)
-    insert, top_tail = adapter_input.state.strands["top"].segs
-    _, bottom_tail = adapter_input.state.strands["bottom"].segs
-    opposite_fill, = complement_segments((bottom_tail,))
-    junction_region = (
-        Segment("Paired base opposite the retained lower-strand dA", opposite_fill.top, inferred=True),
-        insert,
-        top_tail,
-    )
-    adapted_dna = Scene.duplex([
-        Segment("Unassigned adapter-derived arm A", "XXX...XXX", placeholder=True),
-        *junction_region,
-        Segment("Unassigned adapter-derived arm B", "XXX...XXX", placeholder=True),
-    ], label="INFERRED — doubly ligated fragment, adapter arm sequences unassigned")
-    adapted_dna.note("top", "Both insert-side dA bases are retained in this inferred "
-                     "successful product. The adapter bodies and exact sealed geometry remain open.")
-    ligated = graph.product("ligated", "Selected adapter-ligated DNA", MaterialKind.MOLECULAR,
-                            state=adapted_dna, inferred=True)
-    graph.react("ligate", "INFERRED — attach TruSeq adapters to the dA-tailed fragment",
+    adapted_dna = ligated_reference(adapter_input.state)
+    ligated = graph.product("ligated", "Selected forked adapter-ligated DNA",
+                            MaterialKind.MOLECULAR, state=adapted_dna, inferred=True)
+    graph.react("ligate", "INFERRED — seal the shared TruSeq forks to the dA-tailed fragment",
                 StepKind.LIGATION,
                 ((adapter_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
-                     "The source names TruSeq adapter and Quick Ligase. The retained dA substrate "
-                     "is established by the reported Klenow tailing reaction. The exact TruSeq order, "
-                     "historical kit and sealed junction remain open.", adapter_input.state, adapter.state))
-    graph.annotate(DetailView("ligate", "INFERRED — compatible adapter-end comparison",
-                          comparison.statement, comparison))
+                 (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.known(
+                     "cohesive", adapter_input.state, adapter.state,
+                     statement="A later vendor table for TruSeq HT and LT/v1/v2 DNA shows the same "
+                               "insert-proximal arms. The shared stem places the inferred dT opposite "
+                               "each retained dA. Study kit, distal arms and selected index remain open."))
     purified = cleanup(graph, "post_ligation", ligated, "Two 20 µL Buffer EB elutions")
     concentrated = graph.product("concentrated_ligated_dna", "Concentrated adapter-ligated DNA",
                                  MaterialKind.MOLECULAR, state=purified.state)
@@ -207,22 +232,17 @@ def protocol_graph():
                                   MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((mix.id, "pcr_components", master_mix.id, "pcr_master_mix_components",
                                   salt.id, thermal_program.id), SOURCE)
-    pcr_view = Scene()
-    pcr_view.strand("PCR daughter", [role("Unassigned copied arm A"), *junction_region,
-                                    role("Unassigned copied arm B")],
-                    label="Representative amplified genomic DNA")
-    opposite = complement_segments(junction_region)
-    genomic_complement = next(part for part in opposite if part.name == insert.name + "'")
-    pcr_view.anneal("Amplified genomic complement", opposite, to="PCR daughter",
-                    pair=(genomic_complement.name, insert.name))
-    pcr_view.strand("Original adapter-bearing strand", pcr_input.state.strands["top"].segs,
-                    label="Independent possible original molecule in the PCR mixture")
-    amplified = graph.product("amplified", "Amplified sequencing library family",
+    original = pcr_input.state.strands["top"]
+    pcr_view = Scene.duplex(original.segs, label="INFERRED — duplex copied across the shared TruSeq arms")
+    pcr_view.note("top", "One successful PCR daughter copies the template end to end. "
+                         "The distal primer and index structure remains open. Original forked "
+                         "templates can remain in the PCR mixture.")
+    amplified = graph.product("amplified", "Amplified library family and possible original templates",
                               MaterialKind.MOLECULAR, state=pcr_view, inferred=True)
     graph.react("pcr", "Amplify the selected sequencing library for nine cycles", StepKind.PCR,
                 ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                 (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+                 (nucleotides, InputRole.NUCLEOTIDES), (buffer, InputRole.CONDITION),
                  (salt, InputRole.CONDITION), (thermal_program, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(pcr_input.state,
                     reason="The source specifies the TruSeq primer mix. Exact primer orders and native contacts remain open."))
@@ -272,17 +292,16 @@ def protocol_graph():
         ('adapter', 'ligase', 'ligate', 'post_ligation', 'post_ligation_column',
          'post_ligation_elution_buffer', 'initial_gel_elution_buffer'),
         SOURCE + ', published SI, Preparation of Sequencing Libraries, named TruSeq and Quick Ligase '
-        'inputs, MinElute workup and QIAquick gel recovery; exact adapter and seal remain open.')
+        'inputs and workup. ' + TRUSEQ_REFERENCE)
     graph.declare_reviewed_scope(
         ('post_pcr_elution_buffer', 'final_gel_elution_buffer'),
         SOURCE + ', published SI, Preparation of Sequencing Libraries, post-PCR and final gel Buffer EB elutions.')
     graph.add_source_item(SourceItem(
         "remaining_library", "Study-era TruSeq and qPCR stock identities and downstream geometry",
         "The published SI names the TruSeq adapter and primer mix without assigning their orders. "
-        "The period TruSeq DNA Sample Preparation Guide 15026486 Rev. C does not identify "
-        "which kit supplied the adapter to this custom workflow. The qPCR reagent orders, "
-        "native primer contacts and exact read structure remain open. The End-It reference "
-        "supports 5′ phosphorylation and blunt repair; the study does not identify its lot.",
+        "TruSeq HT and LT/v1/v2 share the depicted insert-proximal fork. The study leaves "
+        "the historical kit, well, complete orders and indexes unassigned. The analytical qPCR "
+        "inputs, full occupied PCR and sequencing contacts, and run cycle masks remain open.",
     ))
     return graph
 
@@ -299,9 +318,14 @@ def render_page():
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
                     '<h2>Sequencing readout</h2>', readout,
-                    '<h2>From chromatin fragments to the recovered DNA library</h2>',
-                    workflow_panel(workflow_from_protocol_graph(graph, "library")),
-                    render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+                    info("INFERRED — the shared TruSeq arms shown here occur in the historical LT and HT "
+                         "families. The actual distal orders and index remain open."),
+                    '<h2>From prepared chromatin DNA to the sequencing library</h2>',
+                    workflow_panel(workflow_from_protocol_graph(graph, "library",
+                                                                stop_steps={"post_repair"})),
+                    '<details><summary>Allocation and repair of recovered chromatin DNA</summary>',
+                    workflow_panel(workflow_from_protocol_graph(graph, "post_repair_eluate")),
+                    '</details>',
                     '<details><summary>Independent library concentration measurement</summary>',
                     workflow_panel(workflow_from_protocol_graph(
                         graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
@@ -320,4 +344,10 @@ def selftest():
           "post_repair_eluate")
     check("Ligation receives the purified tailed DNA", graph.steps["ligate"].inputs[0].material,
           "post_tail_eluate")
+    for name in ("ligated", "amplified"):
+        arms = graph.materials[name].state.strands["top"].segs
+        check(name + " retains the shared TruSeq intervals around the genomic DNA",
+              ("".join(segment.top for segment in arms[1:4]),
+               "".join(segment.top for segment in arms[6:8])),
+              (TRUSEQ_READ1, INDEX1_PRIMER))
     check.report()

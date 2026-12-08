@@ -103,3 +103,22 @@ Supplementary Table 1 distinguishes Raji DMSO G4access from other profiles in GS
 The human-cell Methods start the Raji titration with detergent permeabilization, then apply MNase in calcium-containing digestion buffer. Add EDTA on ice before introducing SDS. The model now connects those operations to the pre-existing digest purification and gel recovery. The selected enzyme dose and original fragment bases remain open. The E7645S guide separates the library preparation kit from oligo stocks, and the Methods refer to Illumina-compatible adapters without identifying a specific stock. The native adapter arms and index primers therefore remain unresolved in the model. The isolated dA/dT contact is visible, but it does not supply a qualifying stretch of known sequence. No reads were sampled.
 
 [Published article copy, Methods](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)
+
+## Both ligation boundaries in the sequenced fragment
+
+The institutional HAL deposit identifies itself as `hal-04793061v1` and
+matches the defining DOI. Its “G4access library preparation” confirms the
+published route from short MNase-derived DNA to paired reads. The
+GSM5665731 extraction record additionally refers to the kit's standard
+protocol. The kit manual illustrates a compatible dT donor and lists the
+oligos separately from E7645S.
+
+The selected ligation view illustrates sealing at both 3′ dA ends. Both
+junction intervals are present before PCR and carried through into its
+conditional copied duplex. The adapter bodies are symbolic and their
+drawn widths do not assign length. The analogical match to the kit manual
+leaves the selected oligo set, native contacts, and index schedule open.
+No raw reads were sampled.
+
+[HAL deposit](https://hal.science/hal-04793061v1) ·
+[GEO Raji DMSO Rep1](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5665731)

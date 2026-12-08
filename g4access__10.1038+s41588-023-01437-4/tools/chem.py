@@ -198,7 +198,7 @@ def protocol_graph():
         state=dA_tailed_scene(repair_and_dA_tail(insert)),
         source=KIT)
     graph.react(
-        "end_prep", "Repair the DNA ends and add 3′ dA in the E7645S end-prep reaction",
+        "end_prep", "INFERRED — repaired strands gain a 3′ dA at each end",
         StepKind.END_REPAIR,
         ((size_selected, InputRole.TEMPLATE), (kit, InputRole.CATALYST),
          (end_prep_buffer, InputRole.CONDITION)),
@@ -212,8 +212,9 @@ def protocol_graph():
     adapter = graph.input("adapter", "Study Illumina-compatible ligation adapter; stock unassigned",
                           MaterialKind.ADAPTER, source=ARTICLE, inferred=True, state=geometry.scenes[0])
     donor, = adapter.state.overhangs
-    recipient = next(end for end in product.state.overhangs if end.strand == "top")
-    geometry = replace(geometry, contact_pairs=((donor, recipient),))
+    geometry = replace(geometry, contact_pairs=tuple(
+        (donor, recipient) for recipient in product.state.overhangs
+    ))
     ligation_mix = graph.input("ligation_mix", "Conditional E7645S Ligation Master Mix",
                                MaterialKind.MOLECULAR, inferred=True, source=KIT)
     ligase = graph.product("ligase", "Catalytic contribution in the Ligation Master Mix",
@@ -227,29 +228,36 @@ def protocol_graph():
                            MaterialKind.CONDITION, inferred=True, source=KIT)
     graph.declare_reviewed_scope((ligation_mix.id, "ligation_mix_inventory", enhancer.id), KIT)
     insert_end, dA = product.state.strands["top"].segs
-    adapter_window = Segment("Unassigned compatible adapter interval", "N" * 8,
-                             placeholder=True, inferred=True)
+    left_adapter = Segment("Unassigned left adapter interval", "NNNNNNNN",
+                           placeholder=True, inferred=True)
+    right_adapter = Segment("Unassigned right adapter interval", "NNNNNNNN",
+                            placeholder=True, inferred=True)
+    right_dT = geometry.scenes[0].strands["adapter"].segs[-1]
+    left_dT = replace(right_dT, name="Inferred left adapter dT")
+    left_dA = product.state.strands["bottom"].segs[-1]
+    left_adapter_complement, right_adapter_complement = complement_segments(
+        [left_adapter, right_adapter])
     ligated_state = Scene()
-    ligated_state.strand("joined DNA", [insert_end, dA, adapter_window],
-                         label="INFERRED — one compatible ligation strand",
-                         mod5=product.state.strands["top"].mod5)
-    donor_dT = geometry.scenes[0].strands["adapter"].segs[-1]
-    opposite = product.state.strands["bottom"]
-    opposite_adapter, = complement_segments([adapter_window])
-    ligated_state.anneal("opposite joined DNA", [opposite_adapter, donor_dT, *opposite.segs],
-                         to="joined DNA", pair=(donor_dT.name, dA.name),
-                         label="INFERRED — complementary seal at the modeled end")
-    ligated_state.junction("opposite joined DNA", donor_dT.name, opposite.segs[0].name,
-                            "Conditional seal from the 3′ dT donor")
-    ligated_state.overhang("opposite joined DNA", opposite.segs[-1].name,
-                           polarity="3-prime", owner="substrate")
-    ligated_state.junction("joined DNA", dA.name, adapter_window.name,
-                            "Conditional seal to the compatible adapter")
+    ligated_state.strand("joined DNA", [left_adapter, left_dT, insert_end, dA, right_adapter],
+                         label="INFERRED — selected molecule with two sealed ends")
+    opposite_insert = product.state.strands["bottom"].segs[0]
+    ligated_state.anneal("opposite joined DNA",
+                         [right_adapter_complement, right_dT, opposite_insert, left_dA,
+                          left_adapter_complement],
+                         to="joined DNA", pair=(right_dT.name, dA.name),
+                         label="INFERRED — complementary strand of the selected molecule")
+    for strand, boundaries in (
+        ("joined DNA", ((left_dT.name, insert_end.name), (dA.name, right_adapter.name))),
+        ("opposite joined DNA", ((right_dT.name, opposite_insert.name),
+                                 (left_dA.name, left_adapter_complement.name))),
+    ):
+        for before, after in boundaries:
+            ligated_state.junction(strand, before, after, "Conditional ligation seal")
     ligated_state.note("joined DNA", "The study reports ligation, but the selected insert, adapter body "
-                                    "and other occupied ends remain unassigned.")
+                                    "and actual occupied ends remain unassigned.")
     ligated = graph.product("ligated", "Adapter-ligated genomic DNA and possible unligated material",
                             MaterialKind.MOLECULAR, state=ligated_state, source=ARTICLE)
-    graph.react("ligate", "INFERRED — ligate compatible adapters to the prepared DNA",
+    graph.react("ligate", "INFERRED — compatible adapters seal both fragment ends",
                 StepKind.LIGATION,
                 ((product, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (reaction_medium, InputRole.CONDITION),
@@ -260,7 +268,7 @@ def protocol_graph():
                               MaterialKind.MOLECULAR, state=ligated_state, source=ARTICLE)
     waste = graph.product("ligation_cleanup_waste", "Physically separated CleanNGS fractions",
                           MaterialKind.WASTE, source=ARTICLE)
-    graph.react("ligation_cleanup", "Recover the ligation products with the study CleanNGS cleanup", StepKind.CLEANUP,
+    graph.react("ligation_cleanup", "Cleaned, ligated DNA goes to PCR", StepKind.CLEANUP,
                 ((ligated, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (recovered, waste), source=ARTICLE)
     graph.discard(waste, "Source physical cleanup. Exact molecule classes and recovery remain open.")
@@ -282,20 +290,18 @@ def protocol_graph():
     copied_join = [replace(part, inferred=True)
                    for part in recovered.state.strands["joined DNA"].segs]
     library_view = Scene.duplex(
-        [Segment("Unassigned opposite library interval", "N" * 8, placeholder=True),
-         *copied_join],
-        label="INFERRED — duplex carrying the modeled ligation interval after copying",
+        copied_join,
+        label="INFERRED — amplified duplex with both conditional adapter boundaries",
     )
-    library_view.junction("top", dA.name, adapter_window.name,
-                          "Copied compatible ligation boundary")
-    library_view.note("top", "The A:T pair is retained in this selected copy. "
-                             "The opposite adapter, primer occupancy and product length remain open.")
+    library_view.junction("top", left_dT.name, insert_end.name, "Copied left ligation boundary")
+    library_view.junction("top", dA.name, right_adapter.name, "Copied right ligation boundary")
+    library_view.note("top", "Adapter bodies, any primer-written ends and product length remain open.")
     amplified = graph.product("amplified", "Amplified DNA and PCR reaction companions",
                               MaterialKind.MOLECULAR, state=library_view)
-    graph.react("pcr", "Amplify the recovered adapter-ligated DNA (eight cycles)", StepKind.PCR,
+    graph.react("pcr", "PCR copies the adapter-bearing DNA", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
-                 (bases, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
+                 (bases, InputRole.NUCLEOTIDES), (buffer, InputRole.CONDITION)),
                 (amplified,), source=ARTICLE,
                 geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The recovered ligation is the study PCR template. "
@@ -309,7 +315,7 @@ def protocol_graph():
                             MaterialKind.LIBRARY, state=amplified.state)
     excluded = graph.product("final_cleanup_waste", "Physically excluded post-PCR fraction",
                              MaterialKind.WASTE)
-    graph.react("final_cleanup", "Recover the library after the 0.8:1 cleanup",
+    graph.react("final_cleanup", "The cleaned DNA library reaches sequencing",
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
                                    (final_beads, InputRole.SELECTION)),
                 (library, excluded), source=ARTICLE)
@@ -336,14 +342,14 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
         read_uses={
-            "Read 1": "Align jointly to hg19 with Bowtie2 for fragment inference and G4access peak calling.",
-            "Read 2": "Align jointly to hg19 with Bowtie2 for fragment inference and G4access peak calling.",
+            "Read 1": "Genomic sequence from one end of the selected fragment. Human reads align to hg19.",
+            "Read 2": "Genomic sequence from the opposite end. The alignment supports G4access peak calling.",
         },
         limitation="Published Raji NextSeq 500 paired 75-base acquisition. The supplementary "
                    "methods report MACS2 peak calling from the paired alignments. Raji DMSO "
                    "replicates GSM5665731 (SRR16700957) and GSM5665732 (SRR16700958) "
                    "are paired NextSeq 500 deposits averaging 151 bases per spot. The archive "
-                   "mean leaves each mate length and the native index cycle counts unassigned. "
+                   "mean measures deposited bases per spot. The index cycle counts are unassigned. "
                    "Exact sequencing primer contacts remain unresolved."))
     graph.declare_reviewed_scope(("kit", "end_prep_buffer", "end_prep"),
                                  ARTICLE + "; " + KIT + ", End Prep component list")
@@ -379,7 +385,7 @@ def render_page():
         info('This Raji preview traces DNA selected from the MNase digest. The kit family '
              'supports the inferred end preparation. Study adapter and primer orders remain open.'),
         '<h2>From the selected short fragments to the recovered Raji library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'allocate_library'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'allocate_library'})),
         '<details><summary>Full retained digest and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
         '</details>',
@@ -397,6 +403,11 @@ def selftest():
           {(end.strand, end.polarity, prepared.strands[end.strand].segs[-1].top) for end in prepared.ligation_ends},
           {("top", "3-prime", "A"), ("bottom", "3-prime", "A")})
     check("PCR uses the recovered ligation", graph.steps["pcr"].inputs[0].material, "recovered")
+    recovered = graph.materials["recovered"].state
+    copy = graph.materials["amplified"].state
+    check("The reference copy retains both ligation boundaries from the PCR template",
+          tuple((part.name, part.top) for part in copy.strands["top"].segs),
+          tuple((part.name, part.top) for part in recovered.strands["joined DNA"].segs))
     check("Acquisition uses the post-PCR cleanup output",
           tuple(port.material for port in graph.steps["submit_raji_library"].inputs
                 if port.role is InputRole.TEMPLATE), ("library",))

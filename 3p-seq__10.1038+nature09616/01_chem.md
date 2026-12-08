@@ -1,6 +1,48 @@
 # 3P-seq
 
-Jan et al., DOI https://doi.org/10.1038/nature09616. Published online17November2010, Nature469 issue6January2011. Private capped source-positive notes; no public promotion or absence claim.
+Jan et al., *Formation, regulation and evolution of Caenorhabditis elegans 3′ UTRs*. The selected library is the original wild-type L2 preparation, SRR070087. [Defining article](https://doi.org/10.1038/nature09616)
+
+## Selected library and readout
+
+The version-of-record Methods and the November 2010 author protocol specify
+the mixed RNA/DNA capture oligo, its terminal modifications, and the
+preadenylated 3′ DNA donor with a C3 block. The published Methods direct
+adapter activation to Lau et al. 2001. Their original Supplementary
+Methods describe activating and purifying a different 5′-phosphorylated,
+C3-blocked donor. The inferred 3P-seq preparation uses this activation
+with the donor body ordered for 3P-seq. A separate expandable section
+on the schematic shows the donor preparation.
+[Defining Methods](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf)
+[November 2010 protocol, pp. 2 and 7–9](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
+[Lau Supplementary Methods, p. 3](https://arep.med.harvard.edu/pdf/Lau01b.pdf#page=3)
+
+The diagram follows an inferred library-forming first strand. Reverse
+transcription copies across both adapter junctions and the same cDNA
+reaches PCR after G-25 recovery. The printed forward primer has a 21-base
+contact on this cDNA. The printed reverse primer pairs over its full
+length on the resulting forward daughter. The Illumina gDNA primer
+pairs over its full length on the selected library duplex and starts at
+the RNA-derived boundary. The original L2 deposit reports one 36-base
+application read.
+[November 2010 protocol, pp. 8–9](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)
+[Illumina genomic DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+[Selected run SRR070087](https://www.ebi.ac.uk/ena/browser/view/SRR070087)
+
+In the first 2,048 ENA FASTQ records, T was the most frequent first
+base (938 records), consistent with the antisense read direction and
+the expected T enrichment from poly(A). This was a file-prefix check
+of deposited reads. GEO describes separate reverse complementation
+and filtering for its processed tags. The deposited application read
+starts beyond the modeled sequencing-primer footprint and provides no
+flow-cell images or original cycle schedule. It does not establish
+physical primer occupancy or the complete native library structure.
+[GEO sample GSM612875](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM612875)
+[ENA experiment SRX029176](https://www.ebi.ac.uk/ena/browser/api/xml/SRX029176)
+
+## Earlier source audits
+
+The entries below record earlier review states. The selected library
+and readout above reflect the recovered originals and the matched-run check.
 
 🟢 Associated accepted manuscript PMC3057491 overview38–42 and Methods3P-SeqLibraries84–86 provide explicit chemistry. The first-party final PDF standard route failed curl60; no certificate bypass/retry was used. Published final applicability remains unreviewed. Supplement1.doc was read only as an actual contents inventory, not a recipe. Published MOESM37 was keyword-inspected for library chemistry and selected supplementary figure-caption context; its figures/data were not fully reviewed. The mandatory full-cache scraper found331 candidates across five extracted sources, largely validation/biological sequences.
 
@@ -51,7 +93,7 @@ GSE24924. Exact run geometry and primer landing remain unassigned. No read
 sequences were sampled.
 [Journal reprint](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf) · [November 2010 protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
 
-## Private sequencing schematic and local PCR contact
+## Earlier private schematic and local PCR contact
 
 The private page follows splint-mediated capture, dTTP-only tail copying,
 RNase H release, adapter attachment and the historical Solexa finishing

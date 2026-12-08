@@ -47,8 +47,8 @@
       "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRA160745",
       "source_version": "Original publication SRA submission SRA160745; per-experiment accession unassigned",
       "availability": "unavailable",
-      "reason": "The available SRA and ENA routes did not return a study run table for the exact submission.",
-      "relevance": "relevant",
+      "reason": "This NCBI delivery query previously failed. The exact corresponding ENA submission lookup and SRX740745/SRR1630828 records now identify the selected library.",
+      "relevance": "not_relevant",
       "discovered_from": "published_ucsf_pdf",
       "pass_1": null,
       "pass_2": null
@@ -73,6 +73,36 @@
       "relevance": "relevant",
       "discovered_from": "published_ucsf_pdf",
       "inspection_scope": "The ENA SRA160745 run table identifies SRR1630828 / SRX740745 as HEK293 control QTI-seq, single-end HiSeq 2000, with 25,397,982 reads and 704,968,765 deposited bases. The earlier NCBI RunInfo query was a failed access route. No raw reads were sampled."
+    },
+    {
+      "id": "neb_phusion_reaction",
+      "role": "vendor",
+      "locator": "https://www.neb.com/protocols/pcr-protocol-m0530?country=en-us&device=pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_ucsf_pdf",
+      "source_version": "NEB Phusion High-Fidelity DNA Polymerase M0530 instructions, current official record",
+      "inspection_scope": "Materials and reaction setup under Protocol. Confirms the named Phusion family supplies HF buffer and uses separate nucleotide and primer components. Final Gao Methods specify this study’s local reaction stocks and thermal program. A historic lot insert is unassigned."
+    },
+    {
+      "id": "neb_ape1_termini",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/tools-and-resources/selection-charts/properties-of-dna-repair-enzymes-and-structure-specific-endonucleases",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_ucsf_pdf",
+      "source_version": "NEB Properties of DNA Repair Enzymes and Structure-Specific Endonucleases",
+      "inspection_scope": "APE 1 row, substrate, incision and terminal moieties. Supports the inferred cut immediately 5′ of the abasic residue. Does not assign its exact synthetic form in Gao et al."
+    },
+    {
+      "id": "ena_srx740745",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX740745",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ena_sra160745_selected_run",
+      "source_version": "QTI-Seq HEK293 Cell Control Rep 1, SRX740745; run SRR1630828",
+      "inspection_scope": "Experiment title and descriptor, single forward application read at coordinate 1, nominal spot length 28, and empty processing block. The contents leave pre-deposit processing and instrument cycle mask unassigned."
     }
   ],
   "bounded_checks": [
@@ -267,6 +297,20 @@
         "Exact study-specific chemistry and acquisition assignments left under existing gates."
       ],
       "verification": "Focused protocol suite and private preview."
+    },
+    {
+      "round": "post-13640",
+      "reviewer": "checkpoint_13640_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected native HEK293 control library, inferred DNA termini and full custom read-primer footprint.",
+      "locations": "Gao version-of-record Online Methods pp. 8–9, cDNA library construction, Deep sequencing and preprocessing. NEB M0530 Materials and Protocol. NEB APE1 incision table.",
+      "findings": "Checks the actual modeled loaded duplex, local APE1 termini, two successive PCR daughter contacts and all four conditional barcode prefix candidates. Run metadata matches SRA160745/SRX740745/SRR1630828. After relevant procedure review, ENA FASTQ HTTP bytes 0–2097151 yielded the first 2048 complete records SRR1630828.1–2048. Observed lengths are 25–33 bases. Predicted initial TG, AC, CT and GA appear in 66, 64, 280 and 3 records respectively, so none is invariant in the prefix subset.",
+      "deferred": [
+        "Exact synthetic Ø, native occupancies, pre-deposit prefix handling, historical SSIII program, original instrument cycles and index acquisition remain unassigned."
+      ],
+      "oligo_scraper": "Defining local bundle scraper run. Primer orders checked in the original Methods.",
+      "verification": "20 native checks, direct build, visible sequence and early readout pass, with zero graph and pairing findings."
     }
   ],
   "linked_information": {
@@ -276,7 +320,7 @@
     "notes": "Sourcequalifiednamedlinkedmaterial ordinaryunread/unavailableasstated; no inventeddisclosuredocument or sourceabsence conclusion."
   },
   "missing_claims": [],
-  "conclusion": "Positivequalifiedboundedpreparation, not completechemistry/sourceoracceptedmissing-informationaudit.",
+  "conclusion": "The selected native HEK293 route is supported as a continuous schematic with labelled inferred APE1, PCR and sequencing contacts. Actual contact occupancy, archive prefix handling and acquisition cycles are open. The independent absence audit remains incomplete.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round36",
     "date": "2026-10-30",

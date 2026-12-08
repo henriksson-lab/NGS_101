@@ -3,14 +3,11 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
-
-def unknown(label):
- s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.DEPHOSPHORYLATION,S.PHOSPHORYLATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
@@ -33,11 +30,11 @@ def pcr(g, key, template, label, primers, *, reference_duplex):
   primer = g.input(f'{key}_p{index}', primer_label, K.OLIGO, state=state)
   ports.append((primer, R.STRUCTURAL))
  enzyme = g.input(key + '_enzyme', label + ' source catalyst', K.CATALYST)
- unassigned = unknown('Amplified library structure and residual free reagents unresolved')
- mixture = MolecularState(
-     'Amplified cDNA mixture',
-     tuple(unassigned.rows()) + tuple(reference_duplex.rows()) + tuple(template.state.rows()),
- )
+ template_strand = template.state.strands['First-strand cDNA']
+ mixture = deepcopy(reference_duplex)
+ mixture.strand('Retained template', template_strand.segs,
+                label='INFERRED — original cDNA, separate from the copied duplex')
+ mixture.note('Retained template', 'Other cDNA products and free reagents remain unassigned.')
  product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
                      K.MOLECULAR, state=mixture)
  geometry = PCRGeometry.unavailable(
@@ -120,8 +117,8 @@ def library_state(parts, group):
 
 def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  side='5' if add_five_prime else '3'
- adapter=Segment(side+'′ kit adapter', '[adapter]' if add_five_prime else VENDOR_SR3_ADAPTER,
-                 placeholder=add_five_prime,inferred=True)
+ sequence = TRUSEQ_SMALL_RNA_RA5.replace('T', 'U') if add_five_prime else VENDOR_SR3_ADAPTER
+ adapter=Segment(side+'′ kit adapter', sequence, inferred=True)
  source='NEBNext Small RNA E7300 v5.0, pp. 6 and 18; historical study kit revision open'
  donor=Scene()
  donor.strand('adapter stock',[adapter],mod5='' if add_five_prime else 'rApp',
@@ -164,7 +161,7 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  geometry=AdapterLigationGeometry.known(
      'single-strand',ready,
      statement='Inferred local terminal roles from source Fig. 2 and the NEB kit-family order. '
-               'The shown 3′ adapter is a vendor reference. The exact study stocks remain unassigned.')
+               'The shown adapter is a vendor reference. The exact study stocks remain unassigned.')
  g.react('kit_'+side+'_ligate','Ligate the '+side+'′ adapter to compatible RNA ends',
          S.LIGATION,((x,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(enzyme,R.CATALYST)),
          (output,),geometry=geometry,source=source)
@@ -185,12 +182,18 @@ def vendor_rt_contact(*, linked):
  sc.anneal('primer',[primer],to='adapter',pair=(primer.name,adaptor.name),label='SR RT primer')
  return sc
 
-def vendor_index_primer_parts():
+def vendor_index_primer_parts(*, example=False):
+ index = Segment(
+     'Index Primer 1 example' if example else 'Unassigned kit-family index',
+     'CGTGAT' if example else 'NNNNNN',
+     placeholder=not example, inferred=True,
+     feature=feature('hac.vendor_index_1' if example else 'hac.vendor_index',
+                     'sample_index', 'fixed',
+                     note='NEB E7300 v5.0 p. 18; actual study member unassigned.'),
+ )
  return [
      Segment('P7',P7,inferred=True),
-     Segment('Index Primer 1 example','CGTGAT',inferred=True,
-             feature=feature('hac.vendor_index_1','sample_index','fixed',
-                             note='NEB E7300 v5.0 p. 18 example; study member unassigned.')),
+     index,
      Segment('Reverse primer arm',TRUSEQ_READ2,inferred=True),
  ]
 
@@ -198,17 +201,19 @@ def vendor_pcr_stocks():
  sc=Scene()
  sc.strand('SR primer',[Segment('SR primer',VENDOR_FORWARD,inferred=True)],
            label='E7300 v5.0 SR primer; terminal phosphorothioate bond')
- sc.strand('index primer',vendor_index_primer_parts(),
+ sc.strand('index primer',vendor_index_primer_parts(example=True),
            label='E7300 v5.0 Index Primer 1; terminal phosphorothioate bond')
  return sc
 
 
-def vendor_cdna_reference():
+def vendor_cdna_reference(ligated_rna):
     """Conditional cDNA continuation for the kit-family comparison."""
+    primer = ligated_rna.strands['retained primer'].segs[0]
+    adapter = ligated_rna.strands['candidate'].segs[0]
     return Construct([
-        Segment("SR RT primer-derived region", VENDOR_RT_PRIMER, inferred=True),
+        primer,
         Segment("Unknown cDNA insert", "X" * 24, placeholder=True),
-        Segment("Copy of the 5′ SR adapter", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
+        Segment("Copy of the 5′ SR adapter", revcomp(adapter.top.replace('U', 'T')), inferred=True),
     ], name="Conditional full E7300 v5.0 first-strand cDNA")
 
 
@@ -223,7 +228,7 @@ def vendor_pcr_copy_reference(cdna):
     reverse = PrimerExtension(
         forward.product("Conditional first PCR copy"),
         Construct(vendor_index_primer_parts(),
-                  name="Historical Index Primer 1 example"),
+                  name="Historical kit-family index primer with unassigned member"),
         len(VENDOR_RT_PRIMER),
         "The index primer's 3′ arm can bind the copied RT-primer region in this product.")
     return forward, reverse
@@ -372,12 +377,10 @@ def graph_for_group(group):
          S.GENERIC,((ligated5,R.TEMPLATE),),(rt_template,retained_primer),
          changes_molecule=False)
  reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
+ reference_cdna = vendor_cdna_reference(rt_template.state)
  cdna = Scene()
- cdna.strand('First-strand cDNA', [
-     Segment('RT primer-derived region', '[RT primer]', placeholder=True, inferred=True),
-     Segment('Copy of the RNA insert', '[cDNA]', placeholder=True, inferred=True),
-     Segment('Copied 5′ adapter side', '[5′ adapter copy]', placeholder=True, inferred=True),
- ], label='Representative cDNA if RT reaches the 5′ adapter')
+ cdna.strand('First-strand cDNA', list(reference_cdna),
+             label='INFERRED — conditional cDNA that reaches the 5′ adapter')
  cdna.note('First-strand cDNA', 'This view shows the DNA contribution. Residual RNA and '
                                'its pairing with cDNA are unresolved.')
  copied=g.product('kit_cdna','Adapter-bearing cDNA and co-carried reaction species',
@@ -385,16 +388,10 @@ def graph_for_group(group):
  g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',
          S.REVERSE_TRANSCRIPTION,((rt_template,R.TEMPLATE),(retained_primer,R.STRUCTURAL),
                                  (reverse_transcriptase,R.CATALYST)),(copied,))
- reference_cdna = vendor_cdna_reference()
- g.annotate(DetailView('kit_rt', 'INFERRED — the E7300 reference cDNA that can enter PCR',
-     'This conditional first strand starts with the retained kit-reference RT primer '
-     'and ends with the copied 5′ adapter if reverse transcription reaches it. '
-     'The study product and RT extent remain unresolved.',
-     state=reference_cdna))
  forward, reverse = vendor_pcr_copy_reference(reference_cdna)
- amplicon = reverse.product('Conditional E7300 Index Primer 1 amplicon')
+ amplicon = reverse.product('Conditional E7300 kit-family amplicon')
  reference_duplex = Scene.duplex(
-     list(amplicon), label='INFERRED — conditional E7300 Index Primer 1 duplex')
+     list(amplicon), label='INFERRED — conditional E7300 duplex, index unassigned')
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
        (('Source kit forward primer',None),('Source kit reverse primer',None)),
        reference_duplex=reference_duplex)
@@ -410,14 +407,14 @@ def graph_for_group(group):
  g.annotate(DetailView('kit_pcr', 'INFERRED — SR primer on conditional first-strand cDNA',
      forward.statement + ' The exact study kit and RT extent remain unassigned.',
      state=forward.rows()))
- g.annotate(DetailView('kit_pcr', 'INFERRED — Index Primer 1 on the conditional first PCR copy',
-     reverse.statement + ' The example index is a vendor reference.',
+ g.annotate(DetailView('kit_pcr', 'INFERRED — index primer on the conditional first PCR copy',
+     reverse.statement + ' The index member remains unassigned.',
      state=reverse.rows()))
  reference_source = 'NEB E7300 May 2018 v5.0, pp. 10–16, sections 6A–6C, conditional kit reference.'
  column = g.input('reference_post_pcr_column', 'Reference Monarch PCR & DNA Cleanup Kit',
                   K.SELECTION, inferred=True, source=reference_source)
  eluate = g.product('reference_pcr_eluate', 'Recovered amplified DNA before sizing',
-                    K.MOLECULAR, state=reference_duplex, inferred=True)
+                    K.MOLECULAR, state=x.state, inferred=True)
  waste = g.product('reference_pcr_column_waste', 'Separated column flow-through and washes',
                    K.WASTE, inferred=True)
  g.react('reference_post_pcr_recovery', 'INFERRED — clean up PCR products on the reference column',
@@ -433,7 +430,7 @@ def graph_for_group(group):
  reference_selection = g.input('reference_size_selection', 'Guide size selection; study procedure unassigned',
                                K.SELECTION, inferred=True, source=reference_source)
  x = g.product('reference_selected_library', 'Conditional reference amplicon if retained by size',
-               K.MOLECULAR, state=retained.state, inferred=True)
+               K.MOLECULAR, state=reference_duplex, inferred=True)
  excluded = g.product('reference_size_excluded', 'Material outside the guide-reference selected fraction',
                       K.MOLECULAR, inferred=True)
  g.react('reference_selected_size', 'INFERRED — retain the library size fraction',
@@ -443,7 +440,7 @@ def graph_for_group(group):
  g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                           'Outside the selected fraction; study handling remains open.'))
  g.annotate(DetailView('reference_selected_size', 'INFERRED — conditional size-selected library',
-     'The depicted amplicon is the vendor example if it enters the selected size interval. '
+     'The depicted amplicon is the kit-family reference if it enters the selected size interval. '
      'The study product and its occupied sequencing sites remain unassigned.',
      state=x.state))
  g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
@@ -494,7 +491,8 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'library_allocation'})
+    workflow = workflow_from_protocol_graph(graph, 'reference_selected_library',
+                                            stop_steps={'library_allocation'})
     return "\n".join((
         head('HAC-seq'), '<main class="wrap"><h1>HAC-seq</h1>',
         '<p><a href="01_hac_seq.html">Research notes</a></p>',

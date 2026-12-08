@@ -2,6 +2,41 @@
 
 [Defining publication](https://doi.org/10.1038/nmeth.3208).
 
+## Selected library and sequencing readout
+
+The final Online Methods describe protected footprint RNA, a barcoded
+RT primer with two DNA blocks separated by Ø, cDNA circularization,
+APE1 reopening and amplification with qNTI201 and qNTI200. In the
+inferred reopened strand, incision lies 5′ of Ø and leaves a phosphate
+on the terminal abasic residue and an opposing 3′ hydroxyl. The exact
+synthetic form of Ø remains unassigned. The first PCR primer pairs to
+the recovered opened strand. The second pairs to its computed daughter.
+The model carries that duplex through gel recovery and pooling, then
+checks the complete custom HiSeq primer site on the loaded representative.
+The study's PCR program and stocks come from Gao et al. The NEB protocol
+corroborates the named Phusion family and its HF buffer. The historical
+SuperScript III instructions support the named RT family and leave the
+study's exact RT program open.
+[Gao et al., Online Methods](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
+[NEB APE1 incision and termini](https://www.neb.com/en/tools-and-resources/selection-charts/properties-of-dna-repair-enzymes-and-structure-specific-endonucleases)
+[NEB Phusion instructions](https://www.neb.com/protocols/pcr-protocol-m0530?country=en-us&device=pdf)
+
+The selected control HEK293 deposit, SRR1630828, lists one forward
+application read and a nominal spot length of 28. The first 2,048
+records in the ENA FASTQ ranged from 25 to 33 bases. On the inferred
+registers, MCA02, LGT03, YAG04 and HTC05 would leave two barcode bases
+at the read start. Of these prefixes, TG appeared in 66 sampled reads,
+AC in 64, CT in 280 and GA in 3. No candidate was invariant. The
+deposited length range is consistent with the paper's processed-read
+interval. The record leaves the actual processing applied before deposit,
+the original acquisition cycles, index read and physical primer occupancy
+unassigned. The sample was limited to records SRR1630828.1 through
+SRR1630828.2048 within the first 2 MiB of the ENA gzip file.
+[ENA selected run](https://www.ebi.ac.uk/ena/browser/view/SRR1630828)
+[ENA experiment XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRX740745)
+
+## Earlier source audits
+
 🟢 Source scope: associated author manuscriptNIHMS642756/PMC4344187 Methods110–142 with originalPDFp10 wholemodifiedoligos visually verified; publishedNatureSI MOESM592 Figure1/2captions; The publisher landing page was previously limited to a subscription preview. The final Online Methods are now verified for the downstream library in the institutional copy linked below.
 
 ## Selected cultured-cell initiation footprint branch

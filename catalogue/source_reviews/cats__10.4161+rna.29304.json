@@ -198,6 +198,20 @@
         "Historical reagent-cartridge/run assignment for the selected RNA pool and complete occupied native primer/junction geometry."
       ],
       "verification": "9 local checks passed; source review schema validated."
+    },
+    {
+      "round": "13640",
+      "reviewer": "checkpoint_13640_c39r_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Defining paper and published Supplementary Figure S4, restricted to the synthetic C39R control in the R10 loading pool.",
+      "locations": "Published Figure 3A R10, journal p. 821, actual figure extracted from PMC4179956 PDF; published Results, Deep Sequencing and Data Analysis, JATS lines 102–106 and 164–170; Supplementary Figure S4 option 1.",
+      "findings": "The R10 pooled read-position content plot includes data in the 70–74 bin. The custom-primed Read 1 therefore has a conservative lower bound of 70 bases in that pool. The Methods distinguish this information from the 77 overall run cycles and nominal 50-cycle reagent kit.",
+      "oligo_scraper": "Mandatory defining-bundle scraper ran, yielding 31 candidates in 3 text representations. Published primer evidence checked in the defining sources.",
+      "deferred": [
+        "Exact per-read and per-index cycles require study run metadata. A bounded title, author, DOI and C39R/R10 search found no matching public deposit. No reads were sampled."
+      ],
+      "verification": "Ten native checks, direct build, visible sequence and pairing pass. The only graph publication issue remains miseq_cycle_allocation."
     }
   ],
   "linked_information": {

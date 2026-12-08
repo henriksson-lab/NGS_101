@@ -77,6 +77,50 @@
         "locations": "Published HAC-seq PMC7969016 Methods line 85, native RNA library branch; manufacturer NEBNext Small RNA Prep manual E7300/E7330/E7560/E7580 v8.0_10/20, workflow p. 7 and RT-primer section.",
         "finding": "The dated manufacturer manual is an independent family comparator and identifies distinct RT primer and PCR index roles. The paper positively supplies the local RT exception. Neither document establishes the exact study kit SKU or makes standard RT conditions apply."
       }
+    },
+    {
+      "id": "neb_e7300_v50_fixed_arms",
+      "role": "vendor",
+      "locator": "https://s3.amazonaws.com/pr-journal/77pfw26.pdf",
+      "source_version": "NEB E7300 Set 1 instruction manual v5.0 May 2018",
+      "discovered_from": "main",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13640",
+        "date": "2026-12-08",
+        "locations": "pp. 6–8, and p. 18 oligo table",
+        "finding": "Conditional kit-family basis for the RNA adapter, external RT primer, fixed PCR arms and six-base index window. The actual study kit revision and index are not established."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "trac_molcell_analysis_2018",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6086580/",
+      "source_version": "Lin et al. 2018, defining HAC Methods reference 5",
+      "discovered_from": "main",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13640",
+        "date": "2026-12-08",
+        "locations": "Key Resources and Quantification and Statistical Analysis, JATS lines 259 and 379",
+        "finding": "The reference supports the read-start analysis class. The mouse study names its own kit, and HAC cites it for data analysis, so its physical preparation is not inherited."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "trac_natprotoc_analysis_2019",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41596-019-0226-7",
+      "source_version": "Lin et al. Nature Protocols 2019, defining HAC Methods reference 32",
+      "discovered_from": "main",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Review the directly cited data analysis procedure before assessing the usability of deposited reads.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -204,6 +248,20 @@
       "deferred": [
         "Actual study kit SKU, stock revision and native PCR geometry remain unresolved."
       ]
+    },
+    {
+      "round": "13640",
+      "reviewer": "checkpoint_13640",
+      "date": "2026-12-08",
+      "scope": "Selected native human HAC library and its kit-family inferred strand handoff.",
+      "documents": 3,
+      "locations": "Cui et al. published HAC Methods line 85; NEB E7300 v5.0 pp. 6–8 and 18; Lin et al. 2018 Key Resources and Quantification and Statistical Analysis.",
+      "findings": "The open conditional RNA/cDNA/PCR route retains the same primer and 5′ adapter. It preserves an unassigned six-base index window for the kit family and moves the specific example index out of the selected product.",
+      "deferred": [
+        "Lin et al. 2019 analysis original, exact study kit SKU and revision, selected index, post-PCR recovery and occupied contacts. No raw reads sampled."
+      ],
+      "verification": "Seventeen native checks, direct build, visible sequence and pairing passed. One graph source hold.",
+      "oligo_scraper": "Mandatory defining-bundle scraper ran; assay probes were kept out of the library."
     }
   ],
   "linked_information": {

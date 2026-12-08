@@ -464,17 +464,31 @@ def protocol_graph():
             ((x,R.TEMPLATE),(others,R.TEMPLATE),(phix,R.TEMPLATE)),(final,),
             changes_molecule=False)
     x=final
+    loading_source = 'Published RELACS, PMC6281648 Methods line 197, library quality control and sequencing'
+    denaturing = g.input('denaturation_conditions', 'Denaturing conditions and exact Illumina guide unassigned',
+                        K.CONDITION, source=loading_source)
     denatured_view = Scene()
-    for name in ('top', 'bottom'):
-        denatured_view.strand(name, x.state.strands[name].segs,
-                              label='Representative separated RELACS library strand')
-    for name in ('other libraries', 'PhiX'):
-        denatured_view.strand(name, x.state.strands[name].segs,
-                              label='Independent library population after denaturation')
-    op('denature','Denature pooled libraries for loading',
-       ports=(inp('denaturation_conditions','Illumina denaturation and loading guideline; exact revision and working conditions unassigned'),),
-       kind=S.THERMAL_TREATMENT,state=denatured_view,
-       product='Denatured pool with representative indexed sample molecules and PhiX')
+    populations = []
+    for name, material_id, label in (
+        ('top', 'denatured_top', 'Representative RELACS strand from the top of the duplex'),
+        ('bottom', 'denatured_bottom', 'Representative RELACS strand from the bottom of the duplex'),
+        ('other libraries', 'denatured_other_libraries', 'Independent RELACS library populations'),
+        ('PhiX', 'denatured_phix', 'Independent PhiX control population'),
+    ):
+        strand = x.state.strands[name]
+        population_view = Scene()
+        for view in (population_view, denatured_view):
+            view.strand(name, strand.segs, mod5=strand.mod5, mod3=strand.mod3, label=label)
+        populations.append(g.product(material_id, label, K.MOLECULAR, state=population_view))
+    g.react('denature', 'Separate the duplex strands in the pooled libraries for loading',
+            S.STRAND_SEPARATION, ((x, R.TEMPLATE), (denaturing, R.CONDITION)), populations,
+            source=loading_source,
+            reason='The study reports denaturation and delegates the working conditions to an unnamed Illumina guide.')
+    x = g.product('denature_product', 'Denatured pool with both RELACS strand classes and controls',
+                  K.MOLECULAR, state=denatured_view)
+    g.react('denatured_inventory', 'Both strand classes remain co-present with the other libraries and PhiX',
+            S.GENERIC, tuple((population, R.TEMPLATE) for population in populations), (x,),
+            changes_molecule=False, source=loading_source)
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
     library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY, state=x.state)
     archive_url = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR6761485'
@@ -532,7 +546,7 @@ def protocol_graph():
         'Published RELACS, PMC6281648 Methods line 189, USER opening and enrichment PCR. '
         'Exact native universal and indexed primer orders remain open.')
     g.declare_reviewed_scope(
-        ('pool_allocation', 'other_finished_libraries', 'phix', 'final_pool', 'denature', 'denaturation_conditions',
+        ('pool_allocation', 'other_finished_libraries', 'phix', 'final_pool', 'denature', 'denatured_inventory', 'denaturation_conditions',
          'loading', 'load', library.id),
         'Published RELACS, PMC6281648 Methods line 197, library pool, denaturation and loading; '
         'matched archive SRR6761485 identifies the selected instrument record.')
@@ -547,8 +561,9 @@ def protocol_graph():
         'instrument_loading_original', 'Illumina guidelines delegated for denaturation and instrument loading',
         'Published RELACS Methods line 197 explicitly delegates pooled library denaturation '
         'and preparation for loading. Companion Protocol Exchange v1 §7 step 58 also refers '
-        'to unnamed Illumina guidelines. Study HiSeq 3000 and the matched archived HiSeq 2000 '
-        'require different guide families. The exact cited revision remains unresolved.'))
+        'to unnamed Illumina guidelines. The HiSeq 3000/4000 cluster guide 15066495 Rev. A '
+        'and HiSeq 2000-compatible dilution guide 15050107 v06 describe distinct workflows. '
+        'The exact study guide and selected run conditions remain unassigned.'))
     return g
 
 def selftest():
@@ -589,6 +604,10 @@ def selftest():
       tuple((port.material, port.role) for port in g.steps['normalize_library'].inputs),
       (('library_qc_retained', R.TEMPLATE), ('measured_concentration', R.CONDITION)))
     c('PhiXisactualfinalpoolinput','phix'in{p.material for p in g.steps['final_pool'].inputs},True)
+    c('Both denatured library strands and controls remain in the loading pool',
+      (g.steps['denature'].kind, set(g.materials['denature_product'].state.strands),
+       g.steps['loading'].inputs[0].material),
+      (S.STRAND_SEPARATION, {'top', 'bottom', 'other libraries', 'PhiX'}, 'denature_product'))
     c('Only the conditional indexed input contact is assigned',
       tuple(contact.primer_id for contact in g.steps['pcr'].geometry.contacts),
       ('carried_primer_supplies_indexed',))

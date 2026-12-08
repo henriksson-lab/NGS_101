@@ -158,14 +158,19 @@ the same guideline unnamed. The reported HiSeq 3000 and matched archived
 HiSeq 2000 use different guide families. The matched ENA experiment
 SRX3733781 (run SRR6761485) exposes paired biological FASTQs, with no
 separate i7 file in its listing. The examined metadata cannot assign
-the index member. The exact delegated loading instructions remain
-unresolved and raw reads were not sampled. Candidate guides are
-Illumina’s HiSeq 3000 System Guide (15066493 v04, January 2017, or
-v05, March 2018) for the Methods instrument and the HiSeq Denature and
-Dilute Libraries Guide (15050107 v06, 2017) for the matched HiSeq 2000
-instrument. The later HiSeq 3000 v06 guide supplies the revision history.
-These are locators for follow-up. Applicability and the exact cited
-revision remain open.
+the index member.
+
+Illumina’s HiSeq 3000/4000 Cluster Kit Reference Guide (15066495 Rev. A,
+pp. 12–16) describes alkaline denaturation, neutralization, and cBot
+preparation. The HiSeq Denature and Dilute Libraries Guide (15050107),
+which covers the HiSeq 2000, excludes the HiSeq 3000/4000 flow cell.
+Its January 2019 revision history identifies v03 as a November 2016
+release. The v03 publisher PDF could not be retrieved on the checked
+route. The authors do not identify their exact guideline, and the two
+instrument records leave the applicable loading conditions open.
+The preview shows separation of the two library strands and follows
+both strands, the other libraries, and PhiX into the loading pool.
+No reads were sampled.
 [Matched ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX3733781) ·
-[HiSeq 3000 guide revision history](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq3000/hiseq-3000-system-guide-15066493-06.pdf#page=3) ·
-[HiSeq loading reference](https://support.illumina.com/downloads/hiseq-denature-dilute-libraries-guide-15050107.html)
+[Illumina HiSeq 3000/4000 Cluster Kit Reference Guide, Rev. A](https://abcdocz.com/doc/791039/hiseq-3000-4000-cluster-kit-reference-guide) ·
+[Illumina HiSeq Denature and Dilute Libraries Guide revision history](https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseqkits/hiseq-ga-denaturing-diluting-libraries-reference-guide-15050107-06.pdf#page=15)

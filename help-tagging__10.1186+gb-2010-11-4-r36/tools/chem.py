@@ -1,5 +1,6 @@
 """Protocol-owned source-qualified incomplete graph; no publication marker."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -18,9 +19,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state if state is None else state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -202,28 +203,41 @@ def graph_for_channel(channel='hpaii'):
         'cohesive', x.state, a.state, statement='Published Methods and Table S9 support the compatible '
         '3′ dA/dT end pair. The exact sealed junction and ensemble remain unresolved.'))
     x=cleanup(g,'minelute',y,'SourceMinElutePCRpurification')
+    g.declare_reviewed_scope(
+        ('ae1', 'ae2', 'ae_assembly', 'ae_assemble', 'quick_ae', 'ae_ligate',
+         'ae_cleanup_condition', 'ae_cleanup', 'ecop15i_stock', 'ecop15i',
+         'repair_stock', 'repair', 'a_tail_stock', 'a_tail', 'as1', 'as2',
+         'as_assembly', 'as_assemble', 'quick_as', 'as_ligate', 'minelute_condition', 'minelute'),
+        source + ' Figure 1 and Additional file 1, Table S9 give the route and oligo orders. '
+        'The source does not assign the end-repair or dA-tailing stocks or adapter annealing conditions.')
     ivt_source = ('Published HELP-tagging Sample preparation; Ambion AM1354 protocol '
                   '1354M Rev. E §§I.B and III.B as kit-family reference')
     t7 = g.input('ivt_reagent', 'MEGAshortscript T7 enzyme mix', K.CATALYST, source=ivt_source)
     ntp = g.input('ivt_nucleotides', 'Kit ATP, CTP, GTP and UTP contributions',
                   K.MOLECULAR, source=ivt_source)
     buffer = g.input('ivt_buffer', 'Separate kit transcription buffer', K.CONDITION, source=ivt_source)
-    ivt_view = Scene()
-    ivt_view.strand('T7 RNA', (Segment('Upstream transcript start', '[start unassigned]', placeholder=True),
-                    Segment('Copied AE interval', AE1[-len(PE):].replace('T', 'U'), inferred=True),
-                    Segment('Transcribed restriction fragment', '[RNA tag]', placeholder=True)),
-                    label='INFERRED — released RNA carrying the AE interval')
-    for name in ('Selected joined AS2 backbone', 'Retained AS1'):
-        predecessor = x.state.strands[name]
-        ivt_view.strand(name, predecessor.segs, label='Retained DNA input; pairing outside this view')
+    rna_segments = (
+        Segment('Upstream transcript start', '[start unassigned]', placeholder=True),
+        Segment('Copied AE interval', PE.replace('T', 'U'), inferred=True),
+        Segment('Transcribed restriction fragment', '[RNA tag]', placeholder=True),
+        Segment('RNA base corresponding to the added dA', 'A', inferred=True),
+        Segment('Copied AS interval', AS2.replace('T', 'U'), inferred=True),
+        Segment('Transcript end', '[end unassigned]', placeholder=True),
+    )
+    ivt_view = deepcopy(x.state)
+    ivt_view.strand('T7 RNA', rna_segments, label='INFERRED — independent AE–tag–AS transcript')
     transcribed = g.product('ivt_product',
                             'AE-promoter-derived RNA with input DNA and reaction companions',
                             K.MOLECULAR, state=ivt_view)
-    g.react('ivt', 'INFERRED — T7 RNA copies the downstream AE interval',
-            S.TRANSCRIPTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (ntp, R.STRUCTURAL),
+    g.react('ivt', 'INFERRED — T7 makes RNA carrying the AE, genomic tag and AS intervals',
+            S.TRANSCRIPTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (ntp, R.NUCLEOTIDES),
                               (buffer, R.CONDITION)), (transcribed,), source=ivt_source)
-    x = transcribed
-    x=cleanup(g,'rneasy',x,'SourceRNeasyRNAcleanup;exactDNA/RNA/remnantpartitionunassembled')
+    g.declare_reviewed_scope((t7.id, ntp.id, buffer.id, 'ivt'), ivt_source)
+    rna_recovery = Scene()
+    rna_recovery.strand('T7 RNA', rna_segments, label='INFERRED — retained AE–tag–AS transcript')
+    rna_recovery.strand('carryover', [Segment('Cleanup companions', '[carryover unresolved]', placeholder=True)],
+                        label='Independent unassigned material after RNA cleanup')
+    x = cleanup(g, 'rneasy', transcribed, 'Recover transcribed RNA with RNeasy', state=rna_recovery)
     primer=g.input('rt_primer','SourceSuperScriptIIIRTprimer;exactassignmentunreviewed,TableS9doesnotbyitselfestablishlanding',K.OLIGO);cat=g.input('ssiii','SourceSuperScriptIIIkit',K.CATALYST);y=g.product('cdna','First-strand cDNA plus original IVT RNA and reaction companions',K.MOLECULAR,state=first_cdna_reference());g.react('rt','SourceSuperScriptIIIfirststrandRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST)),(y,))
     pcr_source = 'Published HELP-tagging Illumina library preparation and supplementary Table S9'
     ps = g.input('primer_ps', 'Table S9 PS library PCR primer', K.OLIGO,
@@ -247,24 +261,35 @@ def graph_for_channel(channel='hpaii'):
             ((y, R.TEMPLATE), (ps, R.STRUCTURAL), (pe, R.STRUCTURAL), (cat, R.CATALYST)),
             (z,), geometry=pcr_geometry,
             source=pcr_source)
-    g.declare_reviewed_scope((ps.id, pe.id, 'pcr'), pcr_source)
+    g.declare_reviewed_scope((ps.id, pe.id, cat.id, 'pcr'), pcr_source + '; PCR polymerase unassigned.')
     x=cleanup(g,'qiaquick',z,'SourceQIAquickPCRcleanup')
+    g.declare_reviewed_scope(
+        ('rneasy_condition', 'rneasy', 'rt_primer', 'ssiii', 'rt', 'qiaquick_condition', 'qiaquick'),
+        source + ' The named reverse transcriptase is known; the exact kit and RT primer are unassigned.')
     run_source = 'Published HELP-tagging Bioinformatic analysis, PMC2884539 line 119'
     ga2x = g.input('ga2x', 'Illumina Genome Analyzer IIx', K.CONDITION, source=run_source)
+    pseq = g.input('sequencing_primer', 'Table S9 PSeq sequencing primer', K.OLIGO,
+                   state=source_oligo('pseq').scene('PSeq'), source=pcr_source)
     lib = g.product('library', 'Recovered HELP-tagging DNA for sequencing', K.LIBRARY,
                     state=x.state, source=run_source)
-    g.react('identity', 'Present the retained DNA library for Genome Analyzer sequencing',
-            S.GENERIC, ((x,R.TEMPLATE),(ga2x,R.CONDITION)), (lib,),
+    g.react('identity', 'Present the retained library and the named PSeq primer for sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (pseq, R.STRUCTURAL), (ga2x, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((ga2x.id, 'identity', lib.id), run_source)
-    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
+    g.declare_reviewed_scope((pseq.id,), pcr_source)
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
         read_uses={'Read 1': 'Count mapped genomic tags adjacent to CCGG sites. Mask detected '
                              '3′ adapter bases and realign bases 2–28 with ELAND where applicable.'},
         limitation='The Results report a 36-base single-end Illumina read. Bioinformatic analysis '
                    'identifies four GA IIx lanes, three for MspI technical replicates, and '
                    'describes a 27-base realignment window for affected reads. '
                    'Exact primer contacts and index acquisition remain open.'))
-    g.add_source_item(SourceItem('pending','Historicalkit/end-repair/T7start/RT/fullPCR/readgeometry andotherSIsections','Definingpublishedmain+SIoligotable read;massivetabledata/otherprimer-validationinventoriesnotcompleteabsenceaudit. NoMSCCrecipeimport/default.'))
+    g.add_source_item(SourceItem(
+        'help_rt_and_library_geometry', 'Native HELP-tagging cDNA priming and library assembly',
+        'The published Methods do not identify the SuperScript III kit catalog or the RT primer. '
+        'The period Invitrogen 18080051.pps guide leaves multiple priming modes. The native '
+        'AS-side initiation, end-preparation stocks and full PCR and PSeq placements remain open. The reported 125-bp '
+        'band is a library measurement distinct from the 27-base genomic analysis window.'))
     return g
 
 
@@ -272,9 +297,11 @@ PAGE_FILE = 'help-tagging.html'
 
 
 def render_page():
+    reference_length = len(opposite_pcr_contact_reference().product())
     parts = [
         head('HELP-tagging — private source-qualified preview'),
         '<main class="wrap"><h1>HELP-tagging</h1>',
+        '<p><a href="01_chemistry.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         info('One 36-base genomic read supplies a tag adjacent to a CCGG restriction site. '
              'HpaII provides the methylation-sensitive channel, and separate MspI libraries '
@@ -284,6 +311,9 @@ def render_page():
              'Published Table S9 identifies the AE and AS adapters. The local cohesive-end views '
              'show the 5′ CG and 3′ dA/dT contacts while the complete sealed junctions '
              'and historical RT and PCR geometry remain unresolved.'),
+        info(f'The authors report a 125-bp library band. The conditional two-primer '
+             f'example with a 27-base genomic insert spans {reference_length} bases. '
+             'The full study library and the occupied PSeq site remain unresolved.'),
     ]
     for channel, label in (('hpaii', 'HpaII channel'), ('mspi', 'MspI channel')):
         graph = graph_for_channel(channel)
@@ -315,6 +345,9 @@ def selftest():
     c('InvalidRTregisterrejected',bad,True)
     g=protocol_graph();h=graph_for_channel('mspi');c('Unuseddigestremainsphysical',g.terminals['digest_remainder'].disposition,Disposition.UNRESOLVED)
     c('IVTRNAiscreatedfromretainedDNAproduct',g.steps['ivt'].inputs[0].material,'minelute_kept')
+    c('RT receives the retained AS-bearing RNA after the cleanup',
+      (g.steps['rt'].inputs[0].material, g.materials['rneasy_kept'].state.strands['T7 RNA'].segs[-2].top),
+      ('rneasy_kept', AS2.replace('T', 'U')))
     c('NoRNAhydrolysisinvented','rnase_h' not in g.steps,True)
     c('BothsourcechannelsretainIVTselection','ivt' in h.steps,True)
     c('Sourcegeometrylimitpreventsfinishedmarker',bool(g.publication_problems()),True)
