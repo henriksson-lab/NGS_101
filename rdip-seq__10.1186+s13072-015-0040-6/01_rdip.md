@@ -107,3 +107,27 @@ recorded in the endpoint. The published Methods and sample description
 report 150-base paired-end sequencing. The original acquisition mask,
 reason for the discrepancy, and actual index cycles remain unresolved.
 No reads were sampled.
+
+## Native hybrid, directional copy and index reference
+
+The published Methods describe RNase H nicking of the hybrid RNA and
+priming of DNA synthesis from RNA fragments. The selected view pairs
+native genomic DNA with the original RNA before copying and with the
+new deoxyuridine-bearing DNA after copying. RNA remnants remain as a
+separate possible material class. UNG treatment and heating retain the
+eligible original-DNA class and give separate possible fates to the
+processed daughter. This leaves the exact RNA–DNA joins, deoxyuridine
+positions and completeness of strand suppression open. The readout
+uses the mapped orientation of Read 2 to assign the original RNA
+strand. [Published Directional RDIP-seq and strandedness Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4647656/)
+
+The reported `GTGAAA(C)` member matches the period TruSeq indexed
+adapter table and Illumina’s complete Index Adapter 19 reference.
+The conditional diagram checks the standard index primer pointing
+into `GTGAAA` followed by `C`. The vendor sequence does not establish
+the original end junction, historical primer stock or additional
+index cycles. An exact NCBI SRA EFetch check independently confirmed
+101 archived bases with zero standard deviation on each mate.
+[Illumina TruSeq ChIP Rev. B, Tables 4–5](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf#page=39)
+[Illumina Index Adapter 19](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
+[NCBI SRA XML for SRR2028291](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2028291&rettype=full&retmode=xml)

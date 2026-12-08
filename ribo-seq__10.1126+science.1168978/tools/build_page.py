@@ -9,7 +9,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import ribo_seq as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 
 OUT = HERE.parent / "ribo-seq.html"
@@ -25,10 +26,11 @@ def render(protocol) -> str:
         f'<h1>{protocol.TITLE}</h1>', info(protocol.SOURCE),
         f'<p class="research-notes"><a href="{protocol.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(protocol.READ_SPECS),
+        '<p><strong>Read 1</strong> maps the ribosome-protected RNA in RNA-sense orientation. '
+        'The added poly(A) tract follows the insert. Genomic A bases next to that tract can '
+        'make the fragment end ambiguous.</p>',
         panel(duplex_rows(library, label="2009 footprint library", unpaired=unpaired),
               caption=protocol.FINAL_CAPTION),
-        info(protocol.SEQUENCING_ENDING),
         info("The two recorded supplement primer orders differ by one A. Only the "
              "oNTI202 order fully matches the calculated site. The loaded primer remains open."),
         '<h2>From a protected RNA footprint to the original poly(A)-tail library</h2>',
@@ -36,14 +38,14 @@ def render(protocol) -> str:
              "adds poly(A) before reverse transcription. The cDNA forms a circle, which "
              "is opened at the abasic spacer. The relinearized DNA supplies the template "
              "for amplification and final band recovery."),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("monosome_rna", "translated_mrna"),
-            ("footprint", "monosome_rna"),
-            ("cdna", "footprint"),
-            ("circle", "purified_cdna"),
-            ("reopened", "inactivated_circle"),
-            ("library", "selected_reopened_cdna"),
-        )),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library", stop_steps=frozenset({"select"}),
+            omit_unchanged=frozenset({"neutralize_cdna", "recover_reopened_cdna"})),
+            caption="From the selected footprint to the size-selected library"),
+        '<details><summary>Full footprint selection, library preparation and other outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<details><summary>Read settings, alignment and length interpretation</summary>',
+        sp.read_spec_table(protocol.READ_SPECS), info(protocol.SEQUENCING_ENDING), '</details>',
         '<details><summary>Alternate printed sequencing primer on the library</summary>',
         sp.diagram(library, (protocol.ALTERNATE_READ_PRIMER,),
                    caption="INFERRED — the alternate supplement order matches the representative library. The loaded primer remains unresolved."),

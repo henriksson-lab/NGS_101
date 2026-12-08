@@ -18,4 +18,9 @@ if have(c,jats,label="published Methods oligo transcription"):
                      ("second primer UMI8",f"5′ {P.UMI8_PRIMER} 3′"),
                      ("forward LA-PCR",f"forward 5′ {P.LA_FORWARD} 3′"),("reverse LA-PCR",f"reverse 5′ {P.LA_REVERSE} 3′")]:
         c(f"{name} printed verbatim in published Methods",seq in text)
+graph = P.protocol_graph()
+capture = graph.materials["captured_hybrids"].state
+c("Cap-captured RNA pairs to the first strand through its oligo(dT) window",
+  (capture.strands["captured RNA"].partner, capture.strands["captured RNA"].segs[-1].top),
+  ("cDNA", "A" * 16))
 c.report()

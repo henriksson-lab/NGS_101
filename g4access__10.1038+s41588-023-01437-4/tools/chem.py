@@ -8,7 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind, Terminal)
 
@@ -19,6 +20,25 @@ KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
 
 READ1_THROUGH = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
 READ2_THROUGH = 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'
+SRA_STATISTICS = (
+    ('SRR16700957', '75.59 ± 0.75', '75.63 ± 1.15'),
+    ('SRR16700958', '75.57 ± 0.78', '75.61 ± 1.18'),
+)
+
+
+def reference_read_contacts(library):
+    """Standard contacts on the conditional read-through-derived duplex."""
+    return tuple(
+        PrimerExtension(Construct(library.strands[strand].segs, name=f'Reference {read} template'),
+                        Construct([Segment(f'TruSeq {read} primer', sequence, inferred=True)]),
+                        extent,
+                        f'{read} primer reference pairs across the reciprocal mate’s '
+                        'read-through-derived interval and points into the fragment.' + limit)
+        for read, strand, sequence, extent, limit in (
+            ('Read 1', 'bottom', TRUSEQ_READ1, len(READ2_THROUGH), ''),
+            ('Read 2', 'top', TRUSEQ_READ2, len(READ1_THROUGH),
+             ' The remaining 5′ primer base lies outside the observed interval.'))
+    )
 
 
 def protocol_graph():
@@ -354,17 +374,17 @@ def protocol_graph():
         limitation="Published Raji NextSeq 500 paired 75-base acquisition. The supplementary "
                    "methods report MACS2 peak calling from the paired alignments. Raji DMSO "
                    "replicates GSM5665731 (SRR16700957) and GSM5665732 (SRR16700958) "
-                   "are paired NextSeq 500 deposits averaging 151 bases per spot. The archive "
-                   "mean measures deposited bases per spot. The index cycle counts are unassigned. "
-                   "Exact sequencing primer contacts remain unresolved."))
+                   "are paired NextSeq 500 deposits with variable mate lengths. "
+                   "Native sequencing primer occupancy and index acquisition remain unassigned."))
     graph.declare_reviewed_scope(("kit", "end_prep_buffer", "end_prep"),
                                  ARTICLE + "; " + KIT + ", End Prep component list")
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
         "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
         "index acquisition and the native sequencing contacts remain open. Supplementary Table S2 "
-        "covers synthesis experiments. SRR16700957 supports both proximal sequenced intervals, "
-        "but does not assign remaining oligo bodies, distal termini, index or primer occupancy."))
+        "covers synthesis experiments. SRR16700957 supports both proximal sequenced intervals. "
+        "Both TruSeq reference read contacts pair on the inferred amplified duplex. "
+        "Remaining oligo bodies, distal termini, index and native primer occupancy remain open."))
     return graph
 
 
@@ -374,30 +394,47 @@ PAGE_FILE = 'g4access.html'
 def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'G4access Raji library preparation'
     endpoint = 'raji_library_at_acquisition'
     plan = graph.sequencing[endpoint]
+    library = graph.materials[endpoint].state
+    contacts = reference_read_contacts(library)
+    archive_rows = ''.join(
+        f'<tr><td><a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a></td>'
+        f'<td>{forward}</td><td>{reverse}</td></tr>'
+        for run, forward, reverse in SRA_STATISTICS
+    )
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_g4access.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        unresolved_read_content_table(
-            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-            declared_only=True, read_uses=plan.read_uses,
-        ),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], 'Genomic sequence from one fragment end', 'include'),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Genomic sequence from the opposite end', 'include'),
+        ), plan.limitation),
+        '<details><summary>Deposited mate lengths in the matched Raji runs</summary>',
+        '<p>NCBI SRA reports variable sequence lengths, shown here as mean ± standard deviation '
+        'in bases. These statistics describe the deposit.</p>',
+        '<div class="tw"><table><tr><th>Run</th><th>Read 1</th><th>Read 2</th></tr>'
+        + archive_rows + '</table></div></details>',
         info('The first 4,096 spots of Raji DMSO run SRR16700957 contain recurring adapter '
              'read-through on both mates. The junctions shown here use those intervals and '
              'the reported dA-tailing step. Complete adapter and primer orders remain open.'),
-        panel(graph.materials['library'].state.rows(),
+        panel(library.rows(),
               caption='INFERRED — two read-through intervals on the recovered library duplex'),
         '<h2>From the selected short fragments to the recovered Raji library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'allocate_library'})),
         '<details><summary>Full retained digest and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+        '</details>',
+        '<details><summary>Conditional TruSeq sequencing primer contacts</summary>',
+        *(panel(contact.rows(), caption=contact.statement) for contact in contacts),
+        info('Illumina’s reference primer sequences pair to the inferred recovered duplex. '
+             'The loaded primer stocks and native occupancy remain unassigned.'),
         '</details>',
         '</main>',
     ))
@@ -423,6 +460,11 @@ def selftest():
                 if port.role is InputRole.TEMPLATE), ("library",))
     check("The sequencing terminal retains the cleanup state",
           graph.materials["raji_library_at_acquisition"].state is graph.materials["library"].state, True)
+    check('Both reference read contacts match across the entire read-through-derived arm',
+          tuple(binding.anneal_nt for binding in reference_read_contacts(copy)),
+          (len(READ2_THROUGH), len(READ1_THROUGH)))
+    check('Variable deposited lengths leave the fixed archive-read schema empty',
+          graph.sequencing['raji_library_at_acquisition'].deposited_reads, ())
     check("Selected library model remains private", bool(graph.publication_problems()), True)
     check.report()
 

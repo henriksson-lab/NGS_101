@@ -29,14 +29,15 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both 40-base mates start with a three-base tag identifying the library '
-        'from the isolated nucleus. In the illustrated CAA molecule, cycle 4 '
-        'crosses the adapter–insert junction before the genomic sequence. '
-        'The mates map opposite arms of the captured contact.</p>',
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
-                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
-        panel(rows, cls="long", caption=M.FINAL_CAPTION),
-        sequencing_limitation(plan),
+        '<p>Both 40-base mates start with a three-base inline tag used to '
+        'assign the pair to its nucleus library. In the illustrated CAA '
+        'molecule, cycle 4 crosses the adapter–insert junction. The genomic '
+        'part of each mate maps an AluI-fragment end. The analysis assigns '
+        'accepted pairs to the BglII fragment ends that formed the contact. '
+        'Separate index cycles remain unassigned.</p>',
+        panel(rows, cls="long", caption=M.FINAL_CAPTION + ' The interior BglII '
+              'junction records the ligated contact. The two AluI ends form '
+              'the insert boundaries.'),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
         '<h2>From the bulk ligation to the library from one nucleus</h2>',
         '<p>Filled BglII ends form contacts while the nuclei are together. One '
@@ -55,7 +56,11 @@ def render() -> str:
             ("amplified", "adapter_wash_out"),
             ("size_selected_library", "cleaned"),
         )),
-        '<details><summary>Historical primer sites and CAA oligo orders</summary>',
+        '<details><summary>Read table, historical primer sites and CAA oligo orders</summary>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                              plan.read_uses, plan.acquired_roles,
+                              unassigned_roles=plan.unassigned_roles),
+        sequencing_limitation(plan),
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                    unassigned_roles=plan.unassigned_roles, show_read_content=False),

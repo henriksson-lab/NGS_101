@@ -8617,3 +8617,25 @@ application read. The separate multiplexed replicate establishes its
 own inline barcode. Preserve cycle and primer uncertainty for the
 matched run. For eCLIP, follow each known cDNA class through attachment of
 the N10-bearing adapter, keeping truncated and read-through copies visible.
+
+### Checkpoint 14840 distinguish what the molecule carries from what alignment supplies
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14840.tsv)
+records eight public first views and two private source repairs.
+For multiplexed libraries, identify which read supplies the shared cell
+identity and which tag identifies the sub-library. In SHARE-seq, three
+hybridizations assemble the barcode chain and one ligation seals it
+before affinity separation. Paired-seq uses distinct release paths for
+the cell-matched RNA and accessible DNA fractions.
+
+For genomic end assays, distinguish a physical end from its
+interpretation. The read starts in Nagano single-cell Hi-C come from AluI
+ends and can flank an interior BglII contact junction. In Circle-damage-seq
+the candidate pyrimidine comes from the reference position between mates.
+In XR-seq read trimming supplies the lesion-derived insert, and alignment
+assigns its genomic strand.
+
+Retain archive statistics under their actual definitions. G4access
+deposit means and standard deviations describe variable-length mates and
+do not establish fixed deposited spans. Register shared EFetch originals
+with accession-specific XML filenames so each replicate remains identifiable.

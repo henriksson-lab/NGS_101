@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
-from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels
+from chemdraw import (Construct, Scene, Segment, feature, panel, protocol_graph_panels,
+                      workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -147,14 +148,14 @@ def protocol_graph():
     op('shear','CovarisE220 4C to300–400bp',S.FRAGMENTATION,'Source sonication','Genomic fragments, lesions and unfragmented DNA',
        state=duplex_region('Selected sheared fragment', 'symbolic genomic DNA'))
     clean('shear_clean','DCC5 cleanup/elute42ul')
-    op('repair','50ul repair24C30min/70C20min',S.END_REPAIR,'RNaseH2U/T4DNApolymerase3U/T4PNK10U/dNTPs/T4ligasebuffer','End-repair mixture including repaired/unprocessed DNA and RNA fragments',
+    op('repair','End repair produces blunt DNA ends',S.END_REPAIR,'RNaseH2U/T4DNApolymerase3U/T4PNK10U/dNTPs/T4ligasebuffer','End-repair mixture including repaired/unprocessed DNA and RNA fragments',
        state=duplex_region('Blunt end-repaired fragment', 'symbolic genomic DNA'))
     clean('repair_clean','DCC5 elute100ul')
     qc('dna_quant','Source NanoDrop concentration assay; allocation unspecified')
-    op('circle','Selected1ug blunt DNA;200ul16Covernight',S.CIRCULARIZATION,'T4ligase1600U','Circularized dsDNA and residual linear/unclosed DNA; exact distribution unassigned',
+    op('circle','Joining the blunt ends closes the DNA circle',S.CIRCULARIZATION,'T4ligase1600U','Circularized dsDNA and residual linear/unclosed DNA; exact distribution unassigned',
        state=circular_region())
     clean('circle_clean','DCC5 elute42ul')
-    op('linear_digest','50ul37C30min/70C20min',S.DIGESTION,'PlasmidSafeATPDependentDNase20U','Source circle-enriched mixture plus linear cleavage products; no perfect digestion asserted',
+    op('linear_digest','DNase reduces the residual linear DNA',S.DIGESTION,'PlasmidSafeATPDependentDNase20U','Source circle-enriched mixture plus linear cleavage products; no perfect digestion asserted',
        state=circular_region())
     clean('linear_clean','1.8xAMPure90ul/elute35ul')
     pdg = g.input('lesion_open_stock', 'T4-PDG, 10 U', K.CATALYST)
@@ -190,7 +191,7 @@ def protocol_graph():
                                 'lesion-opened genomic DNA')
     residual = molecule('Other DNA carried into the quench',
                         (role('possible uncut circles, nicked molecules and fragments'),))
-    op('s1','40ul4minRT',S.DIGESTION,'S1nuclease5U','Source gap-cleaved DNA plus fragments and remaining substrates',
+    op('s1','S1 converts the gap into a double-strand break',S.DIGESTION,'S1nuclease5U','Source gap-cleaved DNA plus fragments and remaining substrates',
        state=Drawing(tuple(linearized.rows() + residual.rows())))
     op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture',state=x.state)
     clean('s1_clean','Source1.8xAMPure72ul/elute48ul; stated volume retained without reinterpretation')
@@ -203,7 +204,7 @@ def protocol_graph():
     geometry = adapter_end_geometry(x.state)
     op('adapter','INFERRED local product — 20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',),
        state=conditional_adapter_product(geometry), geometry=geometry)
-    op('user','INFERRED regional product — USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
+    op('user','INFERRED regional product — USER opens the adapter at dU',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
        state=opened_adapter_region(x.state))
     clean('adapter_clean', 'Clean up the USER-treated library with 96 µl (1×) AMPure XP')
     size_beads = g.input('size_condition', '0.5× AMPure XP size selection for the 300–1000 bp class',
@@ -296,38 +297,36 @@ def render_page():
         info('<a href="https://doi.org/10.1126/sciadv.abi6508">Jin et al., Science Advances (2021)</a>. '
              'Selected human genomic CPD route.'),
         '<h2 id="sequencing-readout">Read layout</h2>',
-        sp.read_spec_table(
-            [sp.read_spec(role, plan.read_lengths[role],
-                          "Genomic mate. " + plan.read_uses[role], "include")
-             for role in plan.acquired_roles],
-            plan.limitation),
+        '<p><strong>Read 1 and Read 2</strong> map outward from the lesion-derived break. '
+        'The one-base gap between aligned mates places the candidate 5′ pyrimidine of the dimer '
+        'on the reference. The library carries i5 and i7 sample indexes. Exact primer '
+        'geometry and index acquisition remain open.</p>',
         panel(graph.materials["library"].state.rows(),
               caption="INFERRED — regional indexed library; exact adapter, index and primer geometry remains open"),
-        info("The two mates map outward on opposite strands around the lesion-derived break. "
-             "The analysis selects divergent pairs with a one-base gap. The reference base "
-             "in that gap identifies the candidate 5′ pyrimidine of the dimer. "
-             "That position is inferred from alignment."),
         '<h2>From circularized human DNA to a library of lesion-derived ends</h2>',
         info("The workflow closes end-repaired DNA and removes linear material. "
              "After CPD-directed incision and photorepair, S1 creates a ligatable double-strand "
              "break at the opened site. The selected DNA acquires sequencing adapters and "
              "sample indexes. The dA:dT contact uses the T-ended adapter; the C-ended "
              "variant remains documented in the input."),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("repair_product", "shear_clean_kept"),
-            ("circle_product", "dna_quant_retained"),
-            ("linear_digest_product", "circle_clean_kept"),
-            ("lesion_open_product", "linear_clean_kept"),
-            ("photorepair_product", "open_clean_kept"),
-            ("s1_product", "photo_clean_kept"),
-            ("user_product", "s1_clean_kept"),
-            ("pcr_product", "adapter_clean_kept"),
-        )),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "pcr_product", stop_steps=frozenset({"shear_clean"}),
+            omit_unchanged=frozenset({"repair_clean", "dna_quant", "circle_clean", "linear_clean",
+                                      "open_clean", "photo_clean", "quench", "s1_clean", "adapter_clean"})),
+            caption="From sheared DNA through lesion-derived break formation to indexed PCR"),
         info("The paper gives totals for adapter ligation and PCR that differ from "
              "the sums of their stated additions."),
         '<details><summary>Published ligation and PCR volume discrepancies</summary>',
         render_annotations(graph, AnnotationSlot.INTRO),
         '</details>',
+        '<details><summary>Read settings and lesion-calling limits</summary>',
+        sp.read_spec_table(
+            [sp.read_spec(role, plan.read_lengths[role],
+                          "Genomic mate. " + plan.read_uses[role], "include")
+             for role in plan.acquired_roles],
+            plan.limitation), '</details>',
+        '<details><summary>Full lesion preparation, library recovery and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '</main>',
     ))
 

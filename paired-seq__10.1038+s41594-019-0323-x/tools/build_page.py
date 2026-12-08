@@ -25,10 +25,14 @@ def render() -> str:
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 maps transcript cDNA or accessible chromatin, depending on the library. '
-        'Read 2 carries the UMI and four cell barcodes in the order BC4, BC3, BC2, BC1. '
-        'The seven-cycle i7 read identifies the pooled library. The printed index is six '
-        'bases, so the seventh cycle is inferred to read the adjacent primer base.</p>',
+        '<p>The 53-base Read 1 maps transcript cDNA or accessible chromatin, '
+        'depending on the library. The 130-base Read 2 starts with the UMI '
+        'and traverses BC4, BC3, BC2 and BC1. The four-barcode combination '
+        'links the RNA and accessibility reads assigned to a nucleus. '
+        'The seven-cycle i7 read identifies the pooled library. The printed '
+        'i7 sequence is six bases, so the seventh cycle is inferred to read '
+        'the adjacent primer base. The physical i5 sequence is shown with '
+        'its acquisition unassigned.</p>',
     ]
     for terminal, final in readouts:
         heading, _, _, caption, _ = final
@@ -36,7 +40,6 @@ def render() -> str:
         parts.extend((
             f'<h3>{heading}</h3>',
             panel(duplex_rows(plan.library, label="library"), cls="long", caption=caption),
-            sp.read_spec_table(chem.READ_SPECS[heading], chem.READ_SPECS_NOTE),
         ))
     parts.extend((
         info('The library diagrams use the published zero-phase round-4 barcode. The '
@@ -46,8 +49,11 @@ def render() -> str:
         '<p>The indexed transposome and the RNA primer give chromatin and cDNA '
         'matching first-round labels. Three splinted ligations add BC2–BC4 and the '
         'UMI. Poly(C) tailing and the Anchor primer allow a common preamplification. '
-        'The aliquots then use different restriction enzymes to interrupt the '
-        'opposite modality before retagmentation and indexing.</p>',
+        'The mixed preamplified stock then splits into two tubes. NotI '
+        'interrupts the chromatin architecture in the RNA tube. SbfI '
+        'interrupts the cDNA architecture in the accessibility tube. Each '
+        'tube is retagmented and indexed independently, then the final '
+        'indexed material is recovered by SPRI cleanup.</p>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("tagged", "nuclei"),
@@ -56,17 +62,21 @@ def render() -> str:
             ("round_3", "stopped_round_2"),
             ("round_4", "stopped_round_3"),
             ("tailed", "denatured"),
-            ("founding_duplexes", "inactivated_tailing_mixture"),
-            ("rna_tagged", "rna_aliquot"),
-            ("rna_final_clean", "rna_index_held"),
-            ("atac_tagged", "atac_aliquot"),
-            ("atac_final_clean", "atac_index_held"),
+            ("preamp", "inactivated_tailing_mixture"),
+            ("rna_cut", "rna_aliquot"),
+            ("rna_tagged", "rna_restriction_cleanup_clean"),
+            ("rna_amp", "rna_index_held"),
+            ("atac_cut", "atac_aliquot"),
+            ("atac_tagged", "atac_restriction_cleanup_clean"),
+            ("atac_amp", "atac_index_held"),
         )),
-        '<details><summary>Computed primer sites and identifier cycles</summary>',
+        '<details><summary>Read tables, computed primer sites and identifier cycles</summary>',
     ))
     for terminal, final in readouts:
         heading, _, _, _, intro = final
         plan = graph.sequencing[terminal]
+        parts.extend((f'<h3>{heading} read roles</h3>',
+                      sp.read_spec_table(chem.READ_SPECS[heading], chem.READ_SPECS_NOTE)))
         parts.append(sp.section(
             plan.library, plan.primers, heading=heading, intro=intro,
             required_roles=plan.required_roles, read_lengths=plan.read_lengths,

@@ -166,9 +166,9 @@ def protocol_graph():
     ercc_source = ("Schwalb et al., Supplementary Methods, RNA spike-in mix preparation; "
                    "ERCC92.fa ERCC-00145 / DQ875386; Michel 2016, Tables 5–6 Spike 5")
     ercc_control = (
-        role("Upstream ERCC-00145 RNA; only an internal interval is drawn"),
+        role("Upstream ERCC RNA"),
         Segment("ERCC-00145 internal RNA window", "CGUUUCAUCAUUCGGCGUGCG"),
-        role("Downstream ERCC-00145 RNA; full end handling is unassigned"),
+        role("Downstream ERCC RNA"),
     )
     spike_state = molecule("Unlabelled ERCC-00145 in the added control mix", ercc_control)
     spike = graph.input(
@@ -204,15 +204,23 @@ def protocol_graph():
     ))
     sonication=graph.input("fragmentation_condition","BioRuptor fragmentation condition",
                            MaterialKind.CONDITION)
+    labelled_fragment = (role("upstream RNA"), role("4sU"), role("downstream RNA"))
+    fragments = Scene()
+    fragments.strand("labelled", labelled_fragment, label="Example fragment carrying 4sU")
+    fragments.strand("unlabelled", (role("RNA fragment without 4sU"),))
     fragmented=graph.product("fragmented","Fragmented total RNA with labelled and unlabelled molecules",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=fragments)
     graph.react("fragment","Fragment RNA before selection",StepKind.FRAGMENTATION,
                 ((to_fragment,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),
                 (fragmented,))
     biotin=graph.input("biotin_reagent","EZ-Link Biotin-HPDP",
                        MaterialKind.CONDITION,source=CAPTURE_SOURCE)
+    tagged = Scene()
+    tagged.strand("labelled", labelled_fragment, label="Biotinylated pulse-labelled RNA")
+    tagged.mark("labelled", "4sU", "Disulfide-linked biotin")
+    tagged.strand("unlabelled", (role("RNA fragment without 4sU"),))
     biotinylated=graph.product("biotinylated","biotinylated 4sU-containing RNA pieces",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=tagged)
     graph.react("biotinylate","Covalently biotinylate 4sU thiols",
                 StepKind.CHEMICAL_CONVERSION,
                 ((fragmented,InputRole.TEMPLATE),(biotin,InputRole.CONDITION)),
@@ -246,8 +254,11 @@ def protocol_graph():
                          MaterialKind.SELECTION, source=CAPTURE_SOURCE)
     wash_buffer = graph.input("capture_wash_buffer", "Dölken wash buffer, first warm then room temperature",
                               MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    captured_view = Scene()
+    captured_view.strand("labelled", labelled_fragment, label="Retained RNA on streptavidin beads")
+    captured_view.mark("labelled", "4sU", "Biotin bound to streptavidin")
     captured = graph.product("captured", "Washed column-retained bead fraction",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=captured_view)
     early_washes = graph.product("unlabelled", "Early wash fraction enriched in unbound RNA",
                                   MaterialKind.MOLECULAR)
     later_washes = graph.product("later_capture_washes", "Remaining separated column washes",
@@ -264,8 +275,10 @@ def protocol_graph():
     ))
     graph.discard(later_washes, "Separated washes outside the inherited labelled RNA route.")
     dtt = graph.input("dtt", "DTT elution reagent", MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    eluted_view = Scene()
+    eluted_view.strand("labelled", labelled_fragment, label="Released 4sU-containing RNA")
     eluted = graph.product("eluted", "Released 4sU-labelled RNA from the two DTT elutions",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=eluted_view)
     residual_beads = graph.product("post_elution_beads", "Column beads and possible unreleased material",
                                    MaterialKind.MOLECULAR)
     graph.react("release", "Release captured RNA by reducing the disulfide linkage with DTT",
@@ -358,9 +371,7 @@ def protocol_graph():
                          to='first cDNA strand', pair=(marked.segs[0].name, retained.segs[0].name),
                          unpaired=(analogue5.name, analogue3.name),
                          label='INFERRED — marked cDNA and analogue-bearing adapter regions')
-    adapted_view.note('marked second strand', 'The kit family places the nucleotide analogue '
-                      'in this strand and one strand of the duplex adaptors. Exact ends, '
-                      'pairing at the adapters and sealed junctions remain unassigned.')
+    adapted_view.note('marked second strand', 'Analogue-bearing strand and adaptors; native junctions open.')
     adapted_view.strand('possible reaction companions',
                          [role('Unligated adapters and other ligation products; recovery unassigned')],
                          label='Other classes in the same ligation mixture')
@@ -427,9 +438,7 @@ def protocol_graph():
         list(eligible_parts), label="INFERRED — amplified class from eligible adaptor-bearing cDNA",
         unpaired=tuple(part.name + "'" for part in eligible_parts if part.is_role_token()),
     )
-    eligible_duplex.note("top", "This class retains both adaptor-derived regions after amplification. "
-                         "The kit-family product description places the barcode in the ligated adaptors. "
-                         "The study adaptor set, occupied sites and extent of copying remain open.")
+    eligible_duplex.note("top", "Both adaptor regions are retained; native primer sites remain open.")
     amplified=graph.product("library_amplicons",FINAL_LIBRARY.name,MaterialKind.MOLECULAR,
                           state=eligible_duplex,inferred=True, source=KIT_SOURCE)
     graph.react("library_pcr","Amplify the retained adapter-bearing cDNA",StepKind.PCR,

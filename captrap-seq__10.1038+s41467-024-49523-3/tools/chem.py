@@ -33,7 +33,7 @@ CAVEAT = ("The published Methods print both strands of each linker without 5′/
           "The ONT SQK-LSK108/109 adapter-ligation step is shown as inferred: the article "
           "names the kits but not their adapter bases or end geometry. The same LA-PCR "
           "product was alternatively converted with the PacBio SMRTbell Express Template "
-          "Prep Kit 2.0 (not drawn). The LA-PCR product is drawn as a full duplex; the "
+          "Prep Kit 2.0, shown with a same-kit comparator. The LA-PCR product is drawn as a full duplex; the "
           "article does not report its sequencing read layout beyond the platform kits.")
 
 # Published Methods, verbatim bases (modifications as separate fields below).
@@ -223,12 +223,18 @@ def protocol_graph():
     beads = g.input("streptavidin", "M-270 streptavidin beads in LiCl binding buffer",
                     MaterialKind.SELECTION)
     captured_view = Scene()
-    captured_view.strand("cDNA", _dt_cdna_segments(), label="First strand retained in the cap-selected hybrid",
+    priming_tract, anchor, insert = _dt_cdna_segments()
+    captured_view.strand("cDNA", [priming_tract, anchor, insert],
+                         label="First strand retained in the cap-selected hybrid",
                          mod5="P", mod3="OH")
-    captured_view.strand("captured RNA", [Segment("Biotinylated cap-bearing RNA", "[variable original RNA]",
-                                                 placeholder=True)],
-                         label="Bead-associated RNA strand; precise hybrid coordinates unassigned",
-                         mod5="biotinylated cap")
+    rna_tail_pair = Segment("Poly(A) window", revcomp(priming_tract.top))
+    rna_body = Segment("RNA body", len(insert) * "X", placeholder=True)
+    rna_anchor = Segment("RNA anchor region", revcomp(anchor.top), placeholder=True)
+    captured_view.anneal("captured RNA", [rna_body, rna_anchor, rna_tail_pair], to="cDNA",
+                         pair=(rna_tail_pair.name, "oligo(dT)16"),
+                         label="Bead-associated capped RNA", mod5="biotinylated cap")
+    captured_view.note("captured RNA", "Only the oligo(dT) contact is assigned by sequence. "
+                       "The remaining hybrid and poly(A) tract have schematic lengths.")
     captured = g.product("captured_hybrids", "bead-bound cap-complete hybrids", MaterialKind.MOLECULAR,
                          state=captured_view)
     unbound = g.product("unbound_hybrids", "uncapped or truncated (non-biotinylated) hybrids",

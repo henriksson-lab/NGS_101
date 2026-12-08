@@ -240,7 +240,8 @@ def protocol_graph():
 
 def render_page():
  from batch_page import oligo_rows
- from chemdraw import duplex_rows, panel, protocol_graph_panels
+ from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+                       workflow_from_protocol_graph, workflow_panel)
  from page import head, info
  from protocol_views import sequencing_limitation
 
@@ -253,11 +254,13 @@ def render_page():
      f'<h1>{TITLE}</h1>', info(SOURCE),
      f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
      '<h2 id="sequencing-readout">Sequencing readout</h2>',
-     sp.read_spec_table(READ_SPECS),
+     '<p><strong>Read 1</strong> maps the excised repair oligonucleotide after adapter '
+     'trimming. Its alignment supplies the genomic position, strand and insert length. '
+     'The library carries a six-base sample index. Index acquisition is unassigned.</p>',
      panel(duplex_rows(library, label="NHF1 library", unpaired=unpaired),
            caption=FINAL_CAPTION),
-     info(SEQUENCING_ENDING), sequencing_limitation(plan),
-     '<h2>From excised repair oligonucleotides to the NHF1 library pool</h2>',
+     sequencing_limitation(plan),
+     '<h2>From recovered repair oligonucleotides to the CPD library</h2>',
      info("TFIIH capture enriches excised DNA from the soluble fraction. The recovered "
           "oligonucleotides receive end-specific adapters. NHF1 first selects CPD fragments "
           "and then selects 6-4PP fragments from the flowthrough. The CPD route below "
@@ -265,16 +268,20 @@ def render_page():
           "indexed NHF1 libraries enter the selected lane."),
      info("The Methods and cited preparation differ on the source of the 6-4PP photolyase. "
           "Its repair activity is represented and its protein source remains unassigned."),
-     protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-         ("tf_bound", "soluble"),
-         ("ligated", "rna_cleanup_dna"),
-         ("cpd_selected", "ligation_cleanup_dna"),
-         ("pp_selected", "cpd_flowthrough"),
-         ("cpd_repaired", "cpd_selected"),
-         ("cpd_amplified", "cpd_repair_cleanup_dna"),
-         ("cpd_gel_band", "cpd_post_pcr_cleanup_dna"),
-         ("nhf1_lane_pool", "cpd_pool_contribution"),
-     )),
+     workflow_panel(workflow_from_protocol_graph(
+         graph, "cpd_gel_band", stop_steps=frozenset({"rna_cleanup"}),
+         omit_unchanged=frozenset({"ligation_cleanup", "cpd_qc_split", "cpd_repair_cleanup",
+                                   "cpd_post_pcr_cleanup"})),
+         caption="From recovered excision products to the selected CPD library"),
+     '<details><summary>6-4PP library from the CPD flowthrough</summary>',
+     workflow_panel(workflow_from_protocol_graph(
+         graph, "pp_gel_band", stop_steps=frozenset({"cpd_capture"}),
+         omit_unchanged=frozenset({"pp_qc_split", "pp_repair_cleanup", "pp_post_pcr_cleanup"})),
+         caption="From CPD flowthrough to the selected 6-4PP library"), '</details>',
+     '<details><summary>Full TFIIH capture, library preparation and lane pooling</summary>',
+     protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+     '<details><summary>Read settings, adapter trimming and strand assignment</summary>',
+     sp.read_spec_table(READ_SPECS), info(SEQUENCING_ENDING), '</details>',
      '<details><summary>Printed splinted adapter and PCR primer orders</summary><seq>',
      *oligo_rows(oligos()), '</seq></details>',
      '<details><summary>Lesion capture variants and photolyase provenance</summary>',

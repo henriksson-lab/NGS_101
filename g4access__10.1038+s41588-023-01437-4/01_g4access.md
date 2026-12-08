@@ -131,3 +131,23 @@ The defining library procedure names NEB E7645S and reports Illumina-compatible 
 Exact 16-base starts of the expected R1 and R2 adapter motifs appeared in 470 and 417 respective reads. The complete 33-base interval appeared in 95 R1 and 82 R2 reads, with no hits on opposite mates. Both intervals began at the same offset in 406 pairs. The pre-adapter portions were reverse complements in 359 of those pairs. The observed sequence starts with `A`; the depicted origin of that base in the dA-tailed duplex is inferred from the library preparation. The read-through does not assign distal oligo sequences, index reads, native primer contacts or exact fragment identity.
 
 [Defining article](https://doi.org/10.1038/s41588-023-01437-4) · [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5665731) · [Matched NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR16700957)
+
+## Deposited mate statistics and conditional read contacts
+
+The Methods describe paired 75-base sequencing. NCBI `Statistics/Read`
+for the paired Raji NextSeq 500 deposits gives 75.59 ± 0.75 bases and
+75.63 ± 1.15 for the two mates of SRR16700957, and 75.57 ± 0.78 and
+75.61 ± 1.18 for SRR16700958. These means and standard deviations
+describe variable deposited lengths. Exact acquired cycles and index
+acquisition remain open. No reads were sampled in this follow-up.
+[Original SRR16700957 XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16700957&rettype=full&retmode=xml)
+[Original SRR16700958 XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16700958&rettype=full&retmode=xml)
+
+The prior 33-base adapter read-through interval from each mate supplies
+a candidate contact for the other mate. The standard Read 1 primer
+pairs across all 33 bases on the inferred amplified duplex. The 33-base
+3′ suffix of the standard Read 2 primer matches the other interval.
+Its remaining 5′ base lies outside the read-through evidence. These
+are checked local reference contacts. The actual loaded primer stocks,
+their occupancy and the study index remain open.
+[Illumina Adapter Sequences, 1000000002694 v00, PE sequencing primers](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30)

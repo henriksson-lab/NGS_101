@@ -521,6 +521,11 @@ check("GEO records with one CGI path retain distinct accessions and scope",
                      "acc=GSE60456&targ=self&form=text&view=brief")],
       ["geo-GSE60456-self-full.html", "geo-GSE43087-self-full.html",
        "geo-GSE60456-all-full.txt", "geo-GSE60456-self-brief.txt"])
+check("SRA EFetch XML records keep the accession and type",
+      [vendor.url_filename("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
+                           f"db=sra&id={accession}&rettype=full&retmode=xml")
+       for accession in ("SRR16700957", "SRR16700958", "SRX1029475")],
+      ["sra-SRR16700957-full.xml", "sra-SRR16700958-full.xml", "sra-SRX1029475-full.xml"])
 import catalogue as cat  # noqa: E402
 _slugs = cat.source_slugs()
 _real = fetchers.extra_sources()

@@ -9,12 +9,39 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import Workflow, duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations, sequencing_limitation
 
 OUT = HERE.parent / "captrap-seq.html"
+
+
+def retained_cdna(graph):
+    materials = graph.materials
+    initial = workflow_from_protocol_graph(graph, "rna").initial
+    route = Workflow(initial, track_graph=False)
+    for action, product, explanation in (
+        ("Prime at poly(A) and capture cap-complete hybrids", "captured_hybrids",
+         "Periodate and biotin hydrazide label RNA diols. RNase removes unprotected RNA "
+         "before streptavidin captures hybrids that protect the RNA cap."),
+        ("Release first-strand cDNA", "released_cdna",
+         "Pool the two heat releases and digest the original RNA before recovering cDNA."),
+        ("Ligate the cap-side linker", "five_linked_cdna",
+         "The 5′ linker joins the 3′ end of the first-strand cDNA."),
+        ("Ligate the poly(A)-side linker", "doubly_linked_cdna",
+         "The 3′ linker joins the 5′ end of the anchored oligo(dT) primer."),
+    ):
+        material = materials[product]
+        route.react(action, material.state.rows(), name=material.label, note=explanation)
+    route.react("Process linker upper strands and synthesize the UMI-tagged second strand",
+                duplex_rows(materials["ds_cdna"].state), name="UMI-tagged cDNA duplex",
+                note="SAP and USER leave the lower handles available. The UMI8 primer "
+                     "binds the cap-side handle and contributes the eight-base UMI.")
+    route.react("Amplify the handled cDNA by LA-PCR", duplex_rows(materials["enriched_cdna"].state),
+                name="Shared cDNA before platform allocation",
+                note="Each independently amplified aliquot contributes to the purified pool.")
+    return workflow_panel(route)
 
 
 def render() -> str:
@@ -30,32 +57,28 @@ def render() -> str:
     parts = [head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
              f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
              f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-             '<h2 id="sequencing-readout">Sequencing readout</h2>', readout,
-             info("Both platforms read enriched transcript cDNA. The shared cDNA contains "
-                  "an eight-base UMI introduced next to the linker at the cap-derived end. "
-                  "The platform drawings show the retained cDNA interval."),
-             '<h3>MinION R9.4 library</h3>',
-             panel(graph.materials["library"].state.rows(),
-                   caption="Retained cDNA interval; historical motor-adapter geometry remains open"),
-             sequencing_limitation(ont),
-             '<h3>Sequel I or II library</h3>',
-             panel(graph.materials["pacbio_library"].state.rows(),
-                   caption="Retained cDNA interval within the inferred SMRTbell library class"),
-             sequencing_limitation(pacbio),
-             '<h2>From cap-complete hybrids to long-read libraries</h2>', info(M.SUMMARY),
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
+             info("MinION R9.4 reads a strand of transcript cDNA. Sequel I or II polymerase "
+                  "reads traverse the same kind of cDNA insert within a SMRTbell. The shared "
+                  "cDNA has an eight-base UMI next to the cap-derived linker. Exact platform "
+                  "entry sites and historical adapter joins remain open."),
+             panel(duplex_rows(graph.materials["enriched_cdna"].state),
+                   caption="Shared amplified cDNA before the separate ONT and PacBio library preparations"),
+             '<h2>From capped RNA to the shared UMI-tagged cDNA</h2>',
              info("The linker pairing fixes the inferred strand directions. Native cDNA "
                   "terminal bases remain open."),
-             protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-                 ("rna_cdna_hybrid", "rna"),
-                 ("captured_hybrids", "biotinylated_hybrids"),
-                 ("five_linked_cdna", "concentrated_released_cdna"),
-                 ("doubly_linked_cdna", "concentrated_first_linker"),
-                 ("processed_linkers", "recover_second_linker_kept"),
-                 ("ds_cdna", "recover_processed_linkers_kept"),
-                 ("la_pcr_product_1", "first_la_pcr_input"),
-                 ("library", "enriched_cdna"),
-                 ("pacbio_library", "pacbio_cdna_aliquot"),
-             )),
+             retained_cdna(graph),
+             '<details><summary>Read assignments for MinION and Sequel</summary>', readout, '</details>',
+             '<details><summary>MinION R9.4 adapter-ligation library</summary>',
+             sequencing_limitation(ont),
+             workflow_panel(workflow_from_protocol_graph(graph, "loaded_ont_library",
+                                                        stop_steps={"allocate_platforms"})), '</details>',
+             '<details><summary>Sequel I or II SMRTbell library</summary>',
+             sequencing_limitation(pacbio),
+             workflow_panel(workflow_from_protocol_graph(graph, "loaded_pacbio_library",
+                                                        stop_steps={"allocate_platforms"})), '</details>',
+             '<details><summary>Full cap trapping, cDNA recovery and material outcomes</summary>',
+             protocol_graph_panels(graph, collapse_precursors=True), '</details>',
              render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
              '<details><summary>CapTrap-seq oligo orders</summary><seq>',
              *oligo_rows(M.oligos()), '</seq></details>',

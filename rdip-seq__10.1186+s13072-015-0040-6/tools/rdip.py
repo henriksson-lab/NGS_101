@@ -4,10 +4,13 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
-from chemdraw import Scene, Segment, feature
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceClaim, SourceDiscrepancy, DepositedReadLayout, SequencingPlan, Terminal, Disposition
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+                            SourceItem, SourceClaim, SourceDiscrepancy, DepositedReadLayout,
+                            SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from illumina import INDEX1_PRIMER
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
@@ -16,11 +19,38 @@ PAGE_FILE='rdip.html'
 SOURCE='Nadel et al.2015,10.1186/s13072-015-0040-6; published main Methods202–216; SI1pp19–24; SI2TableS4'
 SAMPLE=feature('rdip.sample','sample_index','whitelist',whitelist='Published SI2 TableS4',note='Published TableS4 prints six fixed bases plus a parenthesized seventh. Physical placement/acquired cycle count unassigned.')
 INDEX_ROWS=(('IMR-90 Input',5,'ACAGTG(A)'),('HEK 293T Input',6,'GCCAAT(A)'),('HEK 293T RDIP',12,'CTTGTA(A)'),('IMR-90 RDIP',19,'GTGAAA(C)'))
-LIMIT='Private incomplete model. Original hybrid strands, RNaseH-primed replacement, exact historical adapter/primer junctions and acquired index geometry are unassembled. Published reagent/table inconsistencies remain explicit; no ordinary RNA-seq RT or silently corrected recipe is substituted.'
 
 
 def unknown(label):
     sc=Scene();sc.strand('population',[Segment(label,'[source population; positions and ends unassigned]',placeholder=True)]);return sc
+
+
+def selected_hybrid():
+    view = Scene()
+    reference = Segment('Native genomic DNA interval', 'XXXXXXXX', placeholder=True)
+    partner = Segment('Hybridized original RNA interval', 'XXXXXXXX', placeholder=True)
+    view.strand('genomic DNA', [reference], label='Selected native genomic DNA')
+    view.anneal('source RNA', [partner], to='genomic DNA', pair=(partner.name, reference.name),
+                label='Selected RNA strand in the native hybrid')
+    view.note('source RNA', 'The native sequence and the hybrid’s ends remain open.')
+    return view
+
+
+def truseq_index19_reference():
+    _, _, written_index = INDEX_ROWS[-1]
+    core, following = written_index.removesuffix(')').split('(')
+    # Illumina TruSeq Single Indexes, Index Adapter 19.
+    strand = Construct([
+        Segment('TruSeq index primer landing interval', INDEX1_PRIMER, inferred=True),
+        Segment('Reported IMR-90 index member', core, inferred=True, feature=SAMPLE),
+        Segment('Base after the six-base index', following, inferred=True),
+        Segment('Remainder of the listed TruSeq index arm', 'GATCTCGTATGCCGTCTTCTGCTTG', inferred=True),
+    ], name='Illumina Index Adapter 19 reference strand')
+    view = Scene.duplex(list(strand), label='Conditional TruSeq index context')
+    primer = Construct([Segment('Reference Illumina Index 1 primer', INDEX1_PRIMER, inferred=True)])
+    return PrimerExtension(Construct(view.strands['bottom'].segs), primer, len(INDEX1_PRIMER),
+                           'Standard primer points into GTGAAA and the adjacent C on the reference. '
+                           'The loaded study primer, index cycles and native adapter attachment remain open.')
 
 
 @dataclass(frozen=True)
@@ -39,15 +69,24 @@ class UracilFates:
             if self.adapter_ligated:
                 sc.strand("original", [
                     role("adapter-derived end", inferred=True),
-                    role("original genomic DNA", inferred=True),
+                    Segment('Original genomic DNA', 'XXXXXXXX', placeholder=True),
                     role("opposite adapter-derived end", inferred=True),
-                ], label="inferred eligible original-DNA strand")
+                ], label="Inferred adapter-bearing original DNA strand")
             else:
-                sc.strand("original", [role("original DNA; covalent continuity unassigned")])
+                sc.strand('original', [Segment('Original genomic DNA', 'XXXXXXXX', placeholder=True)],
+                          label='Selected original DNA interval')
 
-        label='dUTP-marked copied DNA; positions/extent unassembled' if not self.processed else 'copied DNA with processed AP sites and possible residual uracil; no whole-strand disappearance'
-        if self.heated:label+='; heat-derived strand/fragment distribution unassigned'
-        sc.strand('copy',[Segment(label,'[copied DNA/backbone class]',placeholder=True)])
+        if self.original_dna and not self.processed:
+            daughter = Segment('New DNA copied using dUTP', 'XXXXXXXX', placeholder=True)
+            sc.anneal('copy', [daughter], to='original',
+                      pair=(daughter.name, 'Original genomic DNA'), label='Newly copied DNA')
+            sc.note('copy', 'RNase H makes RNA fragments that can prime DNA synthesis. '
+                    'The positions of RNA–DNA joins and incorporated deoxyuridines remain open.')
+        else:
+            label = 'Copied DNA with processed AP sites and possible residual uracil'
+            if self.heated:
+                label += '; heat-derived strand and fragment distribution unassigned'
+            sc.strand('copy', [Segment(label, '[copied DNA or products]', placeholder=True)])
         if self.rna_remnants:sc.strand('rna',[Segment('source RNA/cleavage remnants; recovery unknown','[RNA/remnants]',placeholder=True)])
         if self.index_interval:
             sc.strand('reported index context', self.index_interval,
@@ -108,7 +147,8 @@ def protocol_graph():
     g.react('capture','Capture immune complexes then magnet-remove supernatant/wash3times',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,waste));g.discard(waste,'Actual source magnetic transfers;not perfect specificity/purity.')
     pk=inp('proteinase_k','100µg proteinaseK37°C2h,then60µg37°C1h')
     x=op('proteolysis',bound,'Digest antibody/protein;beads and remnants are not automatically removed',S.DIGESTION,((pk,R.CATALYST),))
-    x=clean('ip_release',x,'Discard beads;phenol-chloroform supernatant;Ethachinmate/ethanol recovery into40µlEB')
+    x=clean('ip_release',x,'Discard beads;phenol-chloroform supernatant;Ethachinmate/ethanol recovery into40µlEB',
+            retained_state=selected_hybrid())
     synthesis_buffer = inp('second_buffer', 'Source second-strand reaction buffer', K.CONDITION)
     d_utp = inp('second_dutp', 'Source separately added dUTP', K.MOLECULAR)
     bsa = inp('second_bsa', 'Source BSA addition', K.MOLECULAR)
@@ -118,7 +158,7 @@ def protocol_graph():
     x = op('second_strand', x, 'Copy DNA during the RNase H second-strand reaction',
            S.EXTENSION,
            ((polymerase, R.CATALYST), (rnase_h, R.CATALYST), (dna_ligase, R.CATALYST),
-            (d_utp, R.STRUCTURAL), (bsa, R.STRUCTURAL), (synthesis_buffer, R.CONDITION)),
+            (d_utp, R.NUCLEOTIDES), (bsa, R.STRUCTURAL), (synthesis_buffer, R.CONDITION)),
            state=UracilFates(),
            reason='The nuclease, polymerase and ligase act in one source reaction. RNA priming '
                   'fragments, repair extent and full nucleotide formulation remain open.')
@@ -132,7 +172,7 @@ def protocol_graph():
     repair_nts = inp('repair_dntps', 'Source Fix Ends dNTP supply', K.MOLECULAR)
     repair_buffer = inp('repair_buffer', 'Source T4 DNA ligase buffer with ATP', K.CONDITION)
     x = op('end_repair', x, 'Repair and phosphorylate the recovered DNA ends', S.END_REPAIR,
-           ((repair_pol, R.CATALYST), (repair_pnk, R.CATALYST), (repair_nts, R.STRUCTURAL),
+           ((repair_pol, R.CATALYST), (repair_pnk, R.CATALYST), (repair_nts, R.NUCLEOTIDES),
             (repair_buffer, R.CONDITION)), state=x.state,
            reason='The buffer is named for DNA ligase. The source lists T4 DNA polymerase and '
                   'PNK as the enzymes in this reaction. Exact treated DNA ends remain open.')
@@ -268,7 +308,7 @@ def protocol_graph():
         read_lengths={'Read 1': 150, 'Read 2': 150},
         deposited_reads=(DepositedReadLayout(
             'SRR2028291', (('Read 1', 101), ('Read 2', 101)),
-            'https://www.ncbi.nlm.nih.gov/sra/SRR2028291',
+            'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2028291&rettype=full&retmode=xml',
         ),),
         read_uses={'Read 1': 'Map as a pair and compare immunoprecipitated DNA with matched input',
                    'Read 2': 'Use the mapped mate orientation to identify the original RNA strand'},
@@ -299,33 +339,50 @@ def protocol_graph():
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     acquisition = graph.sequencing['library']
+    states = graph.materials
+    reference = truseq_index19_reference()
+    route = Workflow(MolecularState('Recovered selected IMR-90 RNA:DNA hybrid',
+                                   tuple(states['ip_release_kept'].state.rows())), track_graph=False)
+    route.react('Copy DNA after RNase H nicks the hybrid RNA', states['second_strand_out'].state.rows(),
+                name='Selected DNA duplex with a deoxyuridine-marked copied strand')
+    route.react('Repair the copied duplex ends and ligate the indexed adapters',
+                states['adapter_ligation_out'].state.rows(), name='Selected adapter-ligated DNA',
+                note='The supplement’s printed adenylation reagent leaves the exact DNA tails and '
+                     'ligation register open.')
+    route.react('Excise uracil and heat the copied products', states['ung_heat_out'].state.rows(),
+                name='Eligible original DNA and separate products of uracil processing')
+    route.react('Amplify the eligible DNA and recover the IMR-90 library contribution',
+                states['library'].state.rows(), name='Selected library contribution for the pooled run')
     return '\n'.join((
         head('RDIP-seq — source-limited model'),
         '<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The mapped orientation of Read 2 identifies the original RNA strand of the recovered human hybrid. '
-        'The two mates together locate the fragment in the genome.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', '150 reported', 'Genomic mate for locating the immunoprecipitated fragment', 'include'),
+            read_spec('Read 2', '150 reported', 'Mapped orientation identifies the original hybrid RNA strand', 'include'),
+        ), acquisition.limitation),
         deposited_read_layouts(acquisition),
-        sequencing_limitation(acquisition),
-        info(LIMIT),
-        info('The PCR precursor shows one inferred eligible adapter-bearing original DNA strand '
-             'among post-UNG products. Its historical primer landing sites remain unresolved.'),
+        panel(states['library'].state.rows(), caption='Recovered directional library. The reported '
+              'IMR-90 index is shown separately because its study-specific flanks remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(route),
+        '<details><summary>Full hybrid capture and directional library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Inferred TruSeq reference for the IMR-90 index</summary>',
+        panel(reference.rows(), caption=reference.statement), '</details>',
+        '<details><summary>Source wording and reagent discrepancies</summary>',
         info('The published supplement gives 200 ng/mL for sonication and 100 µL at 20 µg in '
              'the RNase I entry. It gives 0.5 mg proteinase K in one lysis description and '
              '2.5 µL at 20 mg/mL in another. The paper calls Table S4 adapter '
              'sequences, while the workbook provides index windows only. The paper describes a '
              'dUTP-containing RNA strand. The model distinguishes newly copied DNA from the '
-             'original RNA and preserves the printed reagent values.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'ip_release'})),
-        '<details><summary>Full preparation and material outcomes</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
+             'original RNA and preserves the printed reagent values.'), '</details>',
         '</main>',
     ))
 
@@ -340,6 +397,11 @@ def selftest():
     except ValueError:bad=True
     c('Selected processing event cannot be silently duplicated',bad,True)
     g=protocol_graph();c('Physical postligation cleanup precedes UNG',g.steps['ung'].inputs[0].material,'ligation_cleanup_kept')
+    c('RNase H copying pairs new DNA to the native DNA and separates RNA remnants',
+      tuple(g.materials['second_strand_out'].state.scene().strands[strand].partner
+            for strand in ('copy', 'rna')), ('original', None))
+    c('The conditional TruSeq reference begins the index read after the primer footprint',
+      truseq_index19_reference().product().top()[len(INDEX1_PRIMER):][:7], 'GTGAAAC')
     c('No automatic disposal at UNG output',g.steps['ung_heat'].inputs[0].material,'ung_out')
     c('PCR receives the heated mixture contributions rather than fresh stock',
       tuple(port.material for port in g.steps['pcr'].inputs[2:]),

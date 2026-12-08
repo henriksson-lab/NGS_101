@@ -35,6 +35,12 @@ def url_filename(url: str) -> str:
             form = query.get("form", "html").lower()
             suffix = "txt" if form == "text" else "html"
             return f"geo-{accession}-{target}-{view}.{suffix}"
+    if parsed.netloc.lower() == "eutils.ncbi.nlm.nih.gov" and path == "/entrez/eutils/efetch.fcgi":
+        query = dict(urllib.parse.parse_qsl(parsed.query))
+        accession = query.get("id", "").upper()
+        if (query.get("db") == "sra" and query.get("rettype") == "full"
+                and query.get("retmode") == "xml" and re.fullmatch(r"[SED]R[RX]\d+", accession)):
+            return f"sra-{accession}-full.xml"
     # Nature article ids contain dots (nprot.2013.038), and figure pages end in a bare
     # number shared by every article: name both pages by the article id.
     if parsed.netloc.lower() in {"nature.com", "www.nature.com"} and parts[0] == "articles":
