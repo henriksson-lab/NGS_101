@@ -5,10 +5,29 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "Zheng et al Science 2022 DOI:10.1126/science.abm1483",
+      "locator": "Zheng et al., Science 2022 DOI:10.1126/science.abm1483; source_pdf_1c29fef2fbc25eb3129e.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "methyl_13620",
+        "date": "2026-12-08",
+        "locations": "Publisher-version Methods, Sequencing",
+        "finding": "The two acquisition schedules and sample-index lengths are printed. Custom Read 1 primer details refer to published Table S8."
+      },
+      "pass_2": {
+        "reviewer": "root",
+        "date": "2026-12-08",
+        "locations": "Archived publisher PDF extraction, Sequencing lines 1363–1375 and Data availability lines 2149–2153",
+        "finding": "Confirmed both run schedules and their distinct Read 1 payloads. The publisher PDF cites Table S8 and identifies PRJNA803937 as the study deposit. No sequencing reads were examined."
+      }
+    },
+    {
+      "id": "published_supplement",
+      "role": "supplement",
+      "locator": "Zheng et al., Science 2022 supplementary materials, Table S8; https://www.science.org/doi/suppl/10.1126/science.abm1483/suppl_file/science.abm1483_sm.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Published Science version marked manual in MANIFEST; original revision supplement not present.",
+      "reason": "Prior direct publisher retrieval returned HTTP 403. The current lab mirror contains the defining article alone.",
       "pass_1": null,
       "pass_2": null
     },
@@ -30,6 +49,28 @@
         "locations": "Original bioRxiv main PDF extracted text lines 135-156",
         "finding": "Preprint describes droplets, Nextera fragmentation and bead barcode priming; publication-specific details remain unchecked."
       },
+      "discovered_from": "paper"
+    },
+    {
+      "id": "klein_2015",
+      "role": "linked_material",
+      "locator": "Klein et al., Cell 2015, DOI:10.1016/j.cell.2015.04.044",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "The published Bead synthesis section cites reference 44 for the adapted method.",
+      "pass_1": null,
+      "pass_2": null,
+      "discovered_from": "paper"
+    },
+    {
+      "id": "zilionis_2017",
+      "role": "linked_material",
+      "locator": "Zilionis et al., Nature Protocols 2017, DOI:10.1038/nprot.2016.154",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "The published Bead synthesis section cites reference 74 for the adapted method.",
+      "pass_1": null,
+      "pass_2": null,
       "discovered_from": "paper"
     },
     {
@@ -120,10 +161,10 @@
     {
       "claim": "Published 2022 hydrogel bead and sequencing adapter identities need comparison with available 2020 preprint oligo table",
       "disposition": "blocked",
-      "evidence": "First source pass only; any unavailable listed originals or linked chemistry documents remain unchecked."
+      "evidence": "The published article identifies Table S8 as the custom primer source. The published supplement and relevant procedural dependencies remain open."
     }
   ],
-  "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
+  "conclusion": "The publisher-version article now establishes the acquisition layouts. Published Table S8 and linked chemistry still need review before resolving the primer geometry or analyzing deposited reads.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",

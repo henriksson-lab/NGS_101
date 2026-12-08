@@ -4,8 +4,9 @@ Defining source: Zheng et al., 2022, *High-throughput, single-microbe genomics w
 
 ## Sources read
 
-- 🔴 Published *Science* article and supplement: **not readable** in this audit. `get_sources.py` reports no open full text (manual row, publisher page). PMC idconv has no PMCID. OpenAlex and Unpaywall list one green open-access location, OSTI purl 1959222. `www.osti.gov` still times out from this host, but the Internet Archive snapshot of that purl (2025-02-02) returned the file on 2026-10-17: it is a 24-page PDF whose first page is the **bioRxiv v1 preprint** cover (`doi: 10.1101/2020.12.14.422699`, posted 14 December 2020), 3,131,102 bytes against the 3,131,106-byte copy already on disk. The indexed "accepted manuscript" is therefore the preprint, not the published text, and the OSTI route is closed rather than pending. A plain request for the publisher supplement (`science.org/doi/suppl/10.1126/science.abm1483/suppl_file/science.abm1483_sm.pdf`) answers HTTP 403, and Europe PMC reports no PMCID and no open full text for PMID 35653470. The published article and supplement must still be obtained by hand and compared with everything below.
-- 🟡 Linked bioRxiv preprint 10.1101/2020.12.14.422699 v1 (superseded): supplementary Methods (`media-1`, text lines 40–113: MDA, tagmentation, bead synthesis, bead preparation, barcoding, pooling and library PCR, Illumina sequencing) and Table S6 (`media-3`, lines 217–700). The model uses these as **preprint-derived** facts because the published version is unavailable. They are never a published value.
+- 🟢 Published *Science* article, [author-lab mirror](https://drive.google.com/uc?export=download&id=1YP9OvFHr0qXfHCGFUQTZCwvKl3sQNU_M), archived as `source_pdf_1c29fef2fbc25eb3129e.pdf`. The current pass checked the published Methods, Sequencing, against the preprint read layout.
+- 🔴 Published Table S8 and the supplement remain unverified. The publisher supplement route returned HTTP 403. The previously indexed OSTI copy is the bioRxiv v1 preprint.
+- 🟡 Linked bioRxiv preprint 10.1101/2020.12.14.422699 v1 (superseded). The molecular model retains the preprint scope of supplementary Methods (`media-1`, lines 40–113) and Table S6 (`media-3`, lines 217–700).
 
 ## Molecular path (preprint)
 
@@ -30,7 +31,7 @@ Defining source: Zheng et al., 2022, *High-throughput, single-microbe genomics w
 
 {{= ' · '.join(s.name for s in microbe_seq.FINAL_LIBRARY) }}
 
-🟡 Sequencing: a custom Read-1 primer (IDT) is required. A 100-bp run uses Read 1 = 45 bp of barcode only, Index 1 = 8 bp and Read 2 = the remainder (microbial). A 300-bp run uses Read 1 = 150 bp (first 45 barcode, last 75 microbial). Because the custom primer sequence is not printed, the page gives a source-declared read table instead of a computed primer landing.
+🟢 Published Methods, Sequencing (`source_pdf_1c29fef2fbc25eb3129e.pdf.txt`, lines 1365–1377). Read 1 carries 45 barcode bases in the 100-base run. In the 300-base run it carries the barcode, an intervening adapter interval and 75 genomic bases. Read 2 carries genomic sequence in both runs and i7 is eight bases. The Methods identify Table S8 as the source for the required custom Read 1 primer. Its sequence and landing site remain unverified.
 
 🔴 Not printed in the inspected preprint sources: the initiating hydrogel oligo, `P5PE1`, the custom Read-1 primer, the commercial MDA primers, and any opposite (S7-side) primer in the barcoding droplet. These are open questions, not confirmed absences.
 
@@ -53,5 +54,5 @@ precursor. Its P5PE1 primer is named in the preprint and remains unplaced.
 
 ## Open questions
 
-- Every preprint-derived item above, until it is compared with the published article and supplement. No open route remains: the one indexed green copy is the preprint, so this needs a hand-obtained *Science* article and supplement.
+- Compare the preprint molecular model with the published supplement. The read layout is verified in the final article.
 - Hydrogel oligo, P5PE1 and custom Read-1 primer sequences. Klein 2015 and Zilionis 2017 bead methods are cited for bead synthesis and were not followed in this capped pass.

@@ -28,11 +28,11 @@ TITLE = "Microbe-seq — droplet single-microbe genome sequencing"
 NOTES = "01_microbe-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1126/science.abm1483">Zheng et al., <i>Science</i> (2022)</a>.'
 PREPRINT = ("bioRxiv 10.1101/2020.12.14.422699 v1 supplementary Methods and Table S6 "
-            "(preprint-derived; the published Science version was not readable in this audit)")
+            "(source for the inferred molecular model)")
 SUMMARY = "Individual microbes are lysed and MDA-amplified in droplets, tagmented by reagent fusion, then fused with barcode-bead droplets for barcoding PCR."
-CAVEAT = ("INFERRED — preprint-derived model. The published <i>Science</i> article and supplement were not readable "
-          "(publisher 403; the only open-access copy indexed for this DOI, OSTI purl 1959222, turns out to be the bioRxiv v1 preprint PDF); "
-          "conditions, oligos and read configuration come from the linked bioRxiv v1 supplement and may differ in the published version. "
+CAVEAT = ("INFERRED — preprint-derived molecular model. The published <i>Science</i> Methods confirm the "
+          "sequencing layouts and direct the reader to Table S8 for the custom Read 1 primer. "
+          "The published supplement remains unverified, so the depicted oligos and junctions retain their bioRxiv v1 scope. "
           "Table S6 prints the barcode-1 (8–11 nt, 96 oligos) and barcode-2 (8 nt, 384 oligos) extension oligos; the initiating hydrogel oligo, "
           "the P5PE1 primer and the custom Read-1 primer are not printed. The final library shows one 8-nt barcode-1 representative.")
 
@@ -98,11 +98,12 @@ FINAL_LIBRARY = Construct([
 FINAL_CAPTION = ("INFERRED — preprint Table S6 arms. The bead primer carries barcode 1, a 22-nt linker and barcode 2 "
                  "upstream of the Tn5 S5/mosaic-end arm; the Nextera i7 primer adds the single 8-nt sample index.")
 SEQ_PRIMERS = ()
-SEQUENCING_LIMITATION = ("A custom Read-1 primer (IDT) is required, but its sequence is not printed in the preprint; "
-                         "the Read-1 landing site is therefore not computed.")
-SEQUENCING_ENDING = ("Preprint supplementary Methods: a custom Read-1 primer is required. In a 100-bp run, Read 1 is 45 bp of barcode only, "
-                     "Index 1 is 8 bp and Read 2 contains microbial sequence. In a 300-bp run, Read 1 is 150 bp "
-                     "(first 45 bp barcode, last 75 bp microbial, adapter between).")
+SEQUENCING_LIMITATION = ("The published Methods specify a custom Read 1 primer and refer to Table S8. Its "
+                         "study-specific sequence and landing site remain unverified.")
+SEQUENCING_ENDING = ("Published Methods, Sequencing. In a 100-base run, Read 1 is 45 bases of barcode and "
+                     "Read 2 contains genomic sequence. In a 300-base run, the 150-base Read 1 has "
+                     "45 barcode bases, an adapter interval and 75 genomic bases. Read 2 also contains "
+                     "genomic sequence. Index 1 is eight bases for both configurations.")
 READ_SPECS = (
     sp.read_spec("Read 1", 45, "custom Read-1 primer: bead barcode 1, linker, barcode 2 (100-bp run; 150 in a 300-bp run)",
                  "extract"),

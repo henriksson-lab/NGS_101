@@ -101,7 +101,12 @@ def oligos():
 TITLE = 'CHANGE-seq — circularization for high-throughput analysis of nuclease genome-wide effects'
 NOTES = '01_change_seq.html'
 SOURCE = '<a href="https://doi.org/10.1038/s41587-020-0555-7">Lazzarotto et al., Nature Biotechnology (2020)</a>; exact reaction order and custom transposon from the paper’s Supplementary Protocol.'
-SUMMARY = 'A dU-bearing custom Tn5 transposome converts genomic DNA into exonuclease-resistant circles; Cas9 selectively reopens circles at on- and off-target sites, which become the ends of a dual-index Illumina library.'
+SUMMARY = (
+    'Read 1 and Read 2 report genomic DNA inward from the cleavage ends. '
+    'Index 1 and Index 2 identify the pooled libraries. The open workflow '
+    'starts with the adapter-bearing DNA template and follows it into the '
+    'indexed sequencing library.'
+)
 CAVEAT = 'INFERRED — supplied Set1 primer architectures and USER-opened arms are assigned from canonical vendor components of the named kit; study-specific primer members remain unassigned. The two custom Tn5 oligos are paper-specific. The downstream NEBNext adapter and example Set 1 index primers are canonical vendor sequences for the commercial products named by the protocol.'
 FINAL_CAPTION = 'One strand of the symmetric Cas9-linearized product is shown. Read 1 and Read 2 both enter genomic DNA from newly exposed nuclease-cleavage ends; the custom Tn5 circle-closing junction is internal to the selected insert rather than a sequencing adapter.'
 READ_LENGTHS = {'Read 1': 150, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8, 'Read 2': 150}

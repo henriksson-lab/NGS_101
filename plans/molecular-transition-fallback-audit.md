@@ -8750,3 +8750,20 @@ molecular groups and keep the sample's selective recoveries visible.
 For contact workflows, explain how the paired reads and the relevant
 barcode identify a genomic contact or candidate complex, and retain
 source-specific size selection and cleanup in the first view.
+
+### Checkpoint 14980 explain the signal and its library before the full workflow
+
+The [round ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14980.tsv)
+records ten public first-reading reviews. For fragment-end assays, state
+which part of the read is measured and distinguish recurring aligned ends
+or tag junctions from sample and molecular indexes. Keep the open route on
+the recovered analytical template and the product sent to sequencing. The
+shared batch and multimodal renderers can place the individual readouts
+before the workflow while preserving the original graph and its supporting
+disclosures.
+
+For partitioned libraries, name the read that carries the partition
+identifier and identify the genomic or transcript payload separately.
+The published Microbe-seq Methods now support the two run layouts. Its
+Table S8 and relevant procedural dependencies remain open, so the change
+updates the acquisition evidence and keeps the model's revision limits.

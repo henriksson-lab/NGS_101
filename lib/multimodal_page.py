@@ -10,7 +10,7 @@ from protocol_graph import AnnotationSlot
 from protocol_views import deposited_read_layouts, render_annotations, handoff_section, sequencing_limitation
 
 
-def render(m, *, compact_first_view: bool = False,
+def render(m, *, compact_first_view: bool = False, readout_first: bool = False,
            first_view: tuple[tuple[str, str], ...] = ()) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
@@ -37,6 +37,7 @@ def render(m, *, compact_first_view: bool = False,
         links = (f'<a href="#sequencing-library-{i}">{heading}</a>'
                  for i, (heading, *_rest) in enumerate(finals, start=1))
         parts.append('<p>Sequencing readouts · ' + ' · '.join(links) + '</p>')
+    workflow_start = len(parts)
     order_markup = []
     if callable(getattr(m, "oligos", None)):
         rows = oligo_rows(m.oligos())
@@ -60,6 +61,7 @@ def render(m, *, compact_first_view: bool = False,
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>',
                       workflow_panel(workflow, cls="long")])
+    readout_start = len(parts)
     for index, (heading, library, primers, caption, intro) in enumerate(finals):
         if index == 0:
             annotations(AnnotationSlot.SEQUENCING)
@@ -114,5 +116,7 @@ def render(m, *, compact_first_view: bool = False,
             parts.append(sp.read_spec_table(specs, note))
         if plan is not None and plan.deposited_reads:
             parts.append(deposited_read_layouts(plan, heading))
+    if readout_first:
+        parts[workflow_start:] = parts[readout_start:] + parts[workflow_start:readout_start]
     parts.extend((*order_markup, '</div>'))
     return "\n".join(parts)
