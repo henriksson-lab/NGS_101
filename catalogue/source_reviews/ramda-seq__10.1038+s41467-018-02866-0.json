@@ -71,14 +71,45 @@
       "discovered_from": "paper"
     },
     {
-      "id": "nsr_predecessor",
+      "id": "armour_2009",
       "role": "predecessor",
-      "locator": "Prior NSR design reports cited as refs21/22",
-      "availability": "unavailable",
+      "locator": "Armour et al. doi:10.1038/nmeth.1360, author-deposited Charlotte PDF displayed in the web index",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Original lines 176-178 explicitly inherit NSR design from refs21/22; predecessors not yet read.",
+      "pass_1": {
+        "reviewer": "checkpoint-13800-root",
+        "date": "2026-12-08",
+        "locations": "Fig. 1 and Online Methods, Oligonucleotides and Library generation",
+        "finding": "The design uses reverse-complement priming orientations for the two pools. Armour attaches 5′ amplification tails in its separate human GAII method. RamDA Supplementary Data 3 orders bare mouse hexamers."
+      },
+      "discovered_from": "paper"
+    },
+    {
+      "id": "ozsolak_2010",
+      "role": "predecessor",
+      "locator": "https://authors.library.caltech.edu/records/xk8v7-vaz89/files/Genome_Res.-2010-Ozsolak-519-25.pdf?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-13800-root",
+        "date": "2026-12-08",
+        "locations": "Genome Research 20 pp. 519–525, Methods, Design of mouse NSR hexamers",
+        "finding": "The reference defines 408 selected mouse hexamers. The Helicos cDNA tailing and sequencing route belongs to Ozsolak."
+      },
+      "discovered_from": "paper"
+    },
+    {
+      "id": "ozsolak_2010_table_s3",
+      "role": "supplement",
+      "locator": "https://authors.library.caltech.edu/records/xk8v7-vaz89/files/Supplemental_Table_S3.doc?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-13800-root",
+        "date": "2026-12-08",
+        "locations": "Original Supplemental Table S3, orders M_NSR_1 through M_NSR_408",
+        "finding": "Every indexed 5′→3′ hexamer matches RamDA Supplementary Data 3 first-strand pool. The RamDA second-strand orders are the exact reverse complements under the same row numbers."
+      },
       "discovered_from": "paper"
     },
     {
@@ -135,7 +166,7 @@
       "evidence": "The vendor primer frameworks are reviewed and used conditionally. The selected index pair and exact study stock composition remain unassigned; no two-pass absence conclusion."
     }
   ],
-  "conclusion": "The standard-plate model represents regional NSR copying and the mixed-arm Nextera XT example with checked fixed primer contacts. Exact native occupancy and index members remain open. NSR design precedents have not been reviewed in full.",
+  "conclusion": "The standard-plate model represents regional NSR copying and the mixed-arm Nextera XT example with checked fixed primer contacts. The design precedents establish the mouse NSR pool and the paired orientation design. Native occupancy and index members remain open.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -231,6 +262,20 @@
       ],
       "scope": "Bounded native analytical route and first-copy review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "checkpoint-13800",
+      "reviewer": "checkpoint-13800-root",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Delegated mouse NSR design, second-strand sequence continuity and the 0-hour mouse ES archive example.",
+      "locations": "Armour Fig. 1 and Online Methods; Ozsolak published Methods and Supplemental Table S3; compared with published RamDA Supplementary Data 3 and the previously reviewed XT original. GSE98664 RunInfo exact sample row GSM2608694 and prior study preprocessing Methods.",
+      "findings": "The two 408-member RamDA sets are bare six-mers. All first-strand orders match Ozsolak by row number. All second-strand orders are reverse complements. Use a distinct second-strand member to illustrate productive copying from a downstream site. RamDA_00h_G03 links to single-end NextSeq 500 SRR5516758. The archive carries fewer mean deposited bases than the reported 76-cycle recipe. The first 4,096 spots contain one 35–76-base biological read each. Exact searches for the reverse-complement mosaic end and the first 25 bases of each reverse-complemented XT read-primer region returned no hits in either consecutive half.",
+      "deferred": [
+        "Native primer occupancy, actual index acquisition and physical stock remain unresolved. The article describes analysis-time adapter trimming and length filtering; processing before archive submission remains open."
+      ],
+      "read_subset": "GSM2608694 / SRX2790135 / SRR5516758, spots 1–4096, vdb-dump SEQUENCE READ, READ_LEN, READ_TYPE. Checked one biological read and zero-length technical read per spot, then scanned two consecutive blocks independently.",
+      "verification": "Compared all 408 plus 408 study oligos to the cited source and computed derivative, and checked the independent second copying contact. Exact published C1 temperature wording checked in the PDF, with intended value open."
     }
   ]
 }

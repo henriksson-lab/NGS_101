@@ -407,6 +407,20 @@
       ],
       "verification": "Scoped suite and private render pass; publication remains blocked.",
       "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+    },
+    {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Selected endogenous RNA footprint library after recovered RNA material; no capture-label deployment or cell manipulation review.",
+      "locations": "Published Supplementary Table 1, items 28–39; published Supplementary Protocol §§ extraction of labelled RNA footprints, steps 58–68, and library steps 80–103; associated Methods, pp. 14–15.",
+      "findings": "Both printed 29.49 and 29.50 bodies share an activated 5′ end documented by the procedure and a 21-base body. The eight preceding bases remain tied to an unassigned variant. Show shared body through 3′ ligation and report both candidates in a disclosure. Replace repeated downstream workflow with a focused recovery disclosure and account for 16 previously uncovered footprint roles.",
+      "deferred": [
+        "Intact RNA and upstream source-inventory follow-up remain. The selected footprint 3′ adapter variant, that adapter’s distal modification, original complete VOR assignment and occupied acquisition contacts remain open."
+      ],
+      "oligo_scraper": "Ran bundle scraper; 57 hits. Four oversized datasets/manuscript assets were skipped by the scraper, while the published Table 1 and protocol were scanned and read. No absence claim or read sampling.",
+      "verification": "Fifteen native checks, direct build, source review, visible sequence and zero pairing. Audit 42 findings to 26, with pending_originals and upstream/intact RNA inventory unresolved."
     }
   ],
   "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."

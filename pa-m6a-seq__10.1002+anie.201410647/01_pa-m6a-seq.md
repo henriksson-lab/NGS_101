@@ -56,3 +56,12 @@ has one archived 50-base read per spot (read length standard deviation zero).
 This applies to the selected replicate. The GSE series lists multiple
 instruments, and its HiSeq classification does not apply to this replicate.
 Original cycles, primer landings and gel selection remain open. No reads were sampled.
+
+
+## Sequencing readout and independent antibody control
+
+The sequenced anti-m6A HeLa preparation retains antibody-protected RNA fragments. The Experimental Section describes adapter trimming and removal of the first and last bases before alignment. The matching archive run SRR1168293 reports a single 50-base stored read. That length is a property of the deposit. The kit-family library diagram uses the vendor workflow as a conditional reference. The parallel normal rabbit IgG validation in Figure 1a is separate from the sequenced material.
+
+The Wiley article links `anie_201410647_sm_miscellaneous_information.pdf`. The exact download returned HTTP 403. The original gel window, selected kit revision and native oligo contacts remain open.
+
+[Published Wiley article](https://doi.org/10.1002/anie.201410647) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR1168293)

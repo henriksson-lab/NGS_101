@@ -7692,3 +7692,31 @@ to continue from the named original or unresolved transition. Check
 author-supplied processing scripts when prose and oligo tables disagree.
 Keep processing offsets, physical oligo lengths and archive lengths
 distinct in the molecular model and readout.
+
+### Checkpoint 13800 renew first-reading sign-off on the assembled page
+
+Use scMNase-seq as the reference for a first reading. Explain the mate
+pair and cell index beside the inferred final library. Follow the
+recovered protected DNA through end preparation, ligation, indexing
+and selection. Put digestion and handling in the full preparation
+disclosure, and give individual reference diagrams their own labels.
+Keep the difference between published and sample-specific preparations
+beside the route. Apply this placement to other early readouts, including
+RamDA-seq's deposited read lengths and its separate primer-pool evidence.
+
+Restart first-reading sign-off against these rules. Carry forward
+chemistry and source findings. Open the assembled public pages in
+ranked batches and check them with all disclosures closed. Start with
+user-reported pages, open supplementary material and delayed readouts.
+Verify a top-of-page link when the readout follows the workflow. Open
+each independent disclosure to check what its label promises, then close
+it for sign-off. Record what the reads measure, the retained starting
+material and endpoint, and the source limits needed to interpret the route.
+
+The assembled baseline has 511 built schematics. The tool found one
+page with open secondary material and 254 with visible reactions before
+a recognized readout. Those counts rank inspection. A later heading may
+have a top-of-page link, and a construct may have no sequencing readout.
+Apply the current sign-off to each public page. Use it for disabled
+previews when they approach restoration. Keep the standing source and
+molecular checks for publication.

@@ -35,8 +35,10 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>',
-             '<p>In the HEK293T analysis, Read 1 records the protected DNA fragment. After adapter '
-             'trimming and alignment, its first mapped nucleotide supplies a candidate 6mA coordinate.</p>',
+             '<p>Read 1 starts at the end of the exonuclease-protected DNA fragment. '
+             'After trimming and alignment, the first mapped nucleotide gives a candidate '
+             'coordinate. In the native HEK293T analysis, candidates require support across '
+             'all three replicates.</p>',
              info(g.sequencing['library'].limitation),
              info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
@@ -305,7 +307,8 @@ def protocol_graph():
                    'replicates on NextSeq 500 (GSM3357736–GSM3357738) and the Ab151230 '
                    'replicates on MiSeq (GSM3432533–GSM3432535). NCBI RunInfo for the three '
                    'NextSeq replicates (SRR7759388–SRR7759390) records single-end runs with '
-                   'average spot lengths of 73, 73 and 74 bases. Instrument cycles, '
+                   'average spot lengths of 73, 73 and 74 bases. Replicate 3 '
+                   'GSM3357738 links specifically to SRR7759390. Instrument cycles, '
                    'occupied read-primer sites and index geometry remain open. A bounded '
                    'comparison of two HEK293T deposits supports the PG160-compatible '
                    '17-base interval, including repeated copies in some records. It leaves '

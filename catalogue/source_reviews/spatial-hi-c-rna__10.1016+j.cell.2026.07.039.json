@@ -79,6 +79,34 @@
         "finding": "The accession and release identify sequencing and analysis provenance independently of physical oligo orders. The exact Table S7 workbook endpoint still did not return the workbook; the dated processing archive does not substitute for table orders."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_hic_processed_r2_splitter",
+      "role": "linked_material",
+      "locator": "https://github.com/PengfeiGuo0123/Spatial-Hi-C-RNA/blob/main/Data%20preprocessing/HiC_preprocess/snakemake_Alignment/BC_process.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "checkpoint_13800_source_reader",
+        "date": "2026-12-08",
+        "locations": "Author main branch BC_process.py extractor; Snakefile bc_process, R1_rename and paired alignment rules.",
+        "finding": "Links filtered original R2 bases 23–30 and 61–68 to barcode output and bases 118 onward to the second genomic alignment. Archive version and physical geometry remain open."
+      }
+    },
+    {
+      "id": "author_rna_processed_r2_splitter",
+      "role": "linked_material",
+      "locator": "https://github.com/PengfeiGuo0123/Spatial-Hi-C-RNA/blob/main/Data%20preprocessing/RNA_preprocess/fastq_process.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "checkpoint_13800_source_reader",
+        "date": "2026-12-08",
+        "locations": "Author main branch fastq_process.py extractor; RNA Snakefile fq_process and star_solo inputs.",
+        "finding": "Links filtered original R2 bases 23–30 and 61–68 to barcode output and bases 99–108 to UMI output. Archive version and physical geometry remain open."
+      }
     }
   ],
   "bounded_checks": [
@@ -124,6 +152,20 @@
       ],
       "verification": "all 20 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native tissue Hi-C library readout and separate RNA barcode extraction.",
+      "locations": "Associated STAR Methods ll. 280 and 298–302; published Table S7, Primers worksheet; the authors’ single analysis repository, Hi-C and RNA preprocessing wrappers and extractor scripts on main.",
+      "findings": "On linker-filtered original Read 2, both extractors take barcode windows 23–30 and 61–68. Hi-C saves sequence from base 118 onward for alignment, while RNA extracts the UMI at 99–108. Expose both assignments and start the open Hi-C branch from the recovered genomic supernatant. The printed non-ATP P5 mix adds to 70 µL of 80 µL and the 10 µL balance is left unassigned.",
+      "deferred": [
+        "Archived tag wrappers and splitter files did not open. Exact native primer contacts, P5 ATP allocation, TSO/RT formulations and P5 splint N10 function remain open."
+      ],
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Thirty-eight native tests, direct build, source review, visible sequence and zero pairing pass. Sole mixture_limits hold."
     }
   ],
   "linked_information": {

@@ -93,3 +93,15 @@ averages leave original instrument cycles open. No reads were sampled.
 [Original TELP method](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381050/) ·
 [GEO series GSE66144](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66144) ·
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE66144)
+
+## Enriched output read file and comparisons
+
+Wild-type-designated mESC replicate 1 output GSM1615111 maps to
+SRR1812042. ENA lists one deposited read file, 45,709,541 read records
+and 6,902,140,691 bases, or 151 mean deposited bases per record. These
+are archive extents. The independent pre-AI and AI-treated input
+libraries provide comparisons for the C-to-T calls from the enriched
+library. The exact instrument cycle mask, study adapter and occupied
+primer contacts remain open. No reads were sampled.
+[Official ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR1812042&result=read_run&fields=run_accession,library_layout,read_count,base_count,fastq_ftp&format=tsv)
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/)

@@ -134,3 +134,24 @@ spatial barcodes and the UMI from Read 2. Those assignments describe
 the paired-end data used in analysis. Their base-by-base span on the
 selected libraries and the loaded primer sites remain open.
 [Published processing methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+
+## Read 2 intervals in the released preprocessing code
+
+On the author repository's main branch, the Hi-C wrapper passes
+linker-filtered original Read 2 to its barcode extraction script. That
+script takes the two 8-base windows at 23–30 and 61–68, in B then A
+order, and keeps base 118 onward for the second genomic alignment.
+The separate RNA extractor uses the same barcode positions and reads the
+RNA UMI from bases 99–108. These are one-based positions in the
+filtered reads. The P5 splint's N10 interval has no assigned role in
+this audit. The code at the archived tag was unavailable in this pass.
+[Hi-C extractor](https://github.com/PengfeiGuo0123/Spatial-Hi-C-RNA/blob/main/Data%20preprocessing/HiC_preprocess/snakemake_Alignment/BC_process.py) · [RNA extractor](https://github.com/PengfeiGuo0123/Spatial-Hi-C-RNA/blob/main/Data%20preprocessing/RNA_preprocess/fastq_process.py)
+
+The open Hi-C workflow starts at the retained genomic DNA supernatant.
+The shared tissue preparation and the RNA-library path from captured
+cDNA are in separate disclosures. For the Hi-C P5 ligation master, the
+printed non-ATP volumes total 70 µL of a stated 80 µL. The remaining
+10 µL are unassigned. The printed ATP value does not specify whether this
+is stock or final concentration, and the diagram leaves its allocation
+open.
+[STAR Methods, Hi-C library generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)

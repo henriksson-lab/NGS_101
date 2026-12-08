@@ -101,6 +101,20 @@
   "conclusion": "The original TELP route now supports a visible poly(C) tailing step. Study-specific adapted library assembly and source coverage remain unresolved.",
   "bounded_checks": [
     {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_source_reader",
+      "date": "2026-12-08",
+      "documents": 2,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "PMC4626315 native fC-CET sequencing and processing; exact ENA file report for enriched WT1 output SRR1812042; reviewed GEO branch crosswalk",
+      "findings": "Verified one deposited enriched file and 151 mean bases. Exposed the analytical role of both offered input libraries next to enriched Read 1.",
+      "oligo_scraper": "Reran cached bundle; source-supported TELP contacts and open output geometry preserved.",
+      "deferred": [
+        "Modified TELP order, historical adapter/primer stocks and native loaded geometry remain open. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-13",
       "reviewer": "expansion_dna_round13",
       "date": "2026-10-29",

@@ -82,6 +82,19 @@
         "finding": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry."
       },
       "pass_2": null
+    },
+    {
+      "id": "diagenode_c01070010_transposome_assembly",
+      "role": "vendor",
+      "locator": "https://www.diagenode.com/files/protocols/PRO_TransposomeAssemblyTagmentase.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_13800_source_reader",
+        "date": "2026-12-08",
+        "locations": "Diagenode C01070010 assembly guide, p. 1, product designation and Mosaic End Sequences.",
+        "finding": "Corroborates one unloaded enzyme stock and the paired 19-base donor interval. Historical C01070010 study preparation revision and loaded occupancy remain open."
+      }
     }
   ],
   "bounded_checks": [
@@ -141,6 +154,20 @@
       ],
       "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native mammalian joint contact/accessibility library after contact ligation.",
+      "locations": "Published Methods ll. 275–279, original PDF p. 15 and the later library paragraph; published Supplemental Tables 1–2; Diagenode C01070010 Transposome Assembly p. 1 mosaic-end specifications.",
+      "findings": "Associate transposase and donor with the same actual selected stock, retain conditional N501/N701 duplex after cleanup, and open the page with PE150 before the retained joint-library workflow. Source inventory covers all named positive roles. Confirm the manufacturer provides unloaded C01070010 and uses a 19-base duplex, with native occupancy and prewash formulation still unassigned.",
+      "deferred": [
+        "Historical Diagenode loading revision and occupied native tagmentation/barcode contacts, exact prewash formulation, and study sequencing primer contacts remain open."
+      ],
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
+      "verification": "Nineteen native tests, direct build, scoped notes and source review pass. Audit 76 findings to printed_reagent_descriptors with visible sequence and zero pairing."
     }
   ],
   "linked_information": {

@@ -69,6 +69,20 @@
   "conclusion": "Bounded publication hold retained after contained physical/inventory improvements. Original required pending_assembly remains uncovered: full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. Published source operational stages and known PG components are retained, but the full protected-end/product/TruSeq/run relation and a source-supported sequencing terminal remain unassembled. Literal inventory and typed components are not full molecular completion.",
   "bounded_checks": [
     {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "Published 6mACE native HEK293T readout; exact GSM3357738 Extraction/Data processing and RunInfo",
+      "findings": "Matched native replicate 3 to SRR7759390 and documented cross-replicate support as part of the readout interpretation.",
+      "oligo_scraper": "Reran on the cached originals; prior native orders unchanged.",
+      "deferred": [
+        "Native contacts and original acquisition cycles remain open. No new reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "post-6980",
       "reviewer": "checkpoint_6980_source_reader",
       "date": "2026-12-06",

@@ -113,9 +113,22 @@ extend from that site toward the first copy's 5′ end. This illustrates one
 productive local pairing and shows its duplex through bead recovery. It
 does not assign either register to a particular transcript or assert that
 the independent nicked, displaced, or unextended products share that
-geometry. The design precedents cited for NSRs remain unread. Raw reads in
-GSE98664 have not been sampled pending that procedural source review;
-fragmented sequencing reads also cannot assign the original positions of
-all founder primers.
+geometry. All 408 first-strand mouse NSRs match Ozsolak Supplemental
+Table S3 by row number. In Supplementary Data 3, each second-strand
+member is the reverse complement of the first-strand member of the same
+number. Armour supplies the paired pool design precedent. Its older
+amplification tails do not appear in the RamDA orders.
 [Defining Methods and Supplementary Data 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/) ·
-[GEO series GSE98664](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98664)
+[Ozsolak et al.](https://doi.org/10.1101/gr.102129.109) ·
+[Armour et al.](https://doi.org/10.1038/nmeth.1360)
+
+The zero-hour mouse ES sample RamDA_00h_G03 links GEO GSM2608694 to the
+single-end NextSeq 500 run SRR5516758. In biological spot rows 1–4,096,
+the archived reads span 35–76 bases. Exact searches for the reverse-
+complement mosaic end and the first 25 bases of each reverse-complemented
+Nextera read-primer region found no matches in either 2,048-spot block.
+The source reports 76 acquisition cycles and describes analysis-time adapter
+trimming and length filtering. Pre-deposit handling and native adapter
+identity remain open.
+[GEO sample GSM2608694](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2608694) ·
+[ENA run SRR5516758](https://www.ebi.ac.uk/ena/browser/view/SRR5516758)

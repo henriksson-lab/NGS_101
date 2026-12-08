@@ -62,6 +62,40 @@
       "inspection_scope": "Published Library amplification by in-vitro transcription and PCR; NEB M0544 Product Information",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "author_scedu_trim_a569f552",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/vincentvbatenburg/scEdU-seq/a569f55260f8d71443b5439a0b946f9bc1d399ee/raw_data_processing/2_trim.sh",
+      "source_version": "Author-published revision a569f552, raw_data_processing/2_trim.sh",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Line 14, paired Cutadapt invocation",
+      "pass_1": {
+        "reviewer": "checkpoint_13800_native_reader",
+        "date": "2026-12-08",
+        "locations": "Line 14, paired Cutadapt invocation",
+        "finding": "Both demultiplexed mates are handled by Cutadapt with mate-specific recognition patterns. These patterns do not identify physical stock or index cycles."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "author_scedu_map_a569f552",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/vincentvbatenburg/scEdU-seq/a569f55260f8d71443b5439a0b946f9bc1d399ee/raw_data_processing/3_map.sh",
+      "source_version": "Author-published revision a569f552, raw_data_processing/3_map.sh",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Line 13, paired BWA invocation",
+      "pass_1": {
+        "reviewer": "checkpoint_13800_native_reader",
+        "date": "2026-12-08",
+        "locations": "Line 13, paired BWA invocation",
+        "finding": "Both specifically named trimmed mates are passed to genomic alignment."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -114,6 +148,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native RPE-1 paired readout and molecular source inventory",
+      "locations": "Published scEdU-seq PMC11239516 Methods through line 200 and Supplementary Tables 2–3; defining-study author pipeline revision a569f552, 2_trim.sh line 14 and 3_map.sh line 13.",
+      "findings": "Use exact original trimming and alignment scripts to qualify both processed genomic mates without assigning an index-read mask. Record reaction sources from cellular labeling through retained library and preserve the Main Methods PNK buffer discrepancy.",
+      "deferred": [
+        "Exact selected index members, historical EdUClick and PNK stocks, full T7/PCR geometry, occupied sequencing sites and study physical mask remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
+      "verification": "15 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 75 to one."
     }
   ],
   "pending_linked_targets": [

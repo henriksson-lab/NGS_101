@@ -1400,11 +1400,15 @@ Keep the experimental read assignments visible at the readout, including
 what a mate or index measures when known. Primer tables and compatibility
 calculations may be folded. Where a reference provides the final-library
 drawing, label the reference at the drawing and state the experimental
-readout separately nearby.
+readout separately nearby. Scope archive observations to the deposited
+sample and place them beside the corresponding readout. For independent
+diagrams, name each disclosure for the molecular question it answers.
+Place supporting disclosures after the relevant route where possible.
 
 Restart presentation review from the assembled public pages with every
 disclosure closed. Check the readout and follow the visible route from
 its named starting material to the retained endpoint. Include any
 sections injected during site assembly. Record the readout location,
-the route and its consequential limits. The advisory presentation audit
-ranks candidates for this review.
+the route and its consequential limits. Before signing off, explain
+what each read measures and identify the visible changes that produce it.
+The advisory presentation audit ranks candidates for this review.

@@ -188,3 +188,16 @@ without that modification. The actual PG164 activation, reciprocal
 PG163 seal and native PCR and sequencing contacts remain open. No reads
 were sampled in this review.
 [Published 6mACE-seq Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+
+## Native reference replicate and candidate calling
+
+GSM3357738 links native HEK293T replicate 3 to SRR7759390. RunInfo
+records 37,699,964 single-end NextSeq 500 spots and 2,792,770,379
+deposited bases. The rounded mean is 74 bases per spot. The submitted
+processing requires support across all replicates before considering
+a candidate coordinate. Read 1's first mapped base after trimming
+provides the coordinate for that analysis. The deposited mean does
+not identify acquired cycles or native primer occupancy. No new reads
+were sampled.
+[Native GEO processing record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3357738)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSM3357738)

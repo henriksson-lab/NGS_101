@@ -50,6 +50,17 @@
         "finding": "The published native RNA prep delegates to the TruSeq Small RNA family. The recovered historical guide identifies separate adapters and a common RNA PCR primer plus indexed partner. Later revision history explicitly records an RP1 and index table correction, so neither the earliest guide nor the existing Rev. C reference chooses the kit actually used for PA-m6A-seq."
       },
       "pass_2": null
+    },
+    {
+      "id": "wiley_si_native_english",
+      "role": "linked_material",
+      "locator": "https://onlinelibrary.wiley.com/action/downloadSupplement?doi=10.1002%2Fanie.201410647&file=anie_201410647_sm_miscellaneous_information.pdf",
+      "availability": "unavailable",
+      "reason": "Exact linked publisher download returned HTTP 403.",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -122,6 +133,20 @@
         "English Wiley supplement inaccessible. Exact historical kit, ordered oligos, occupied junctions and study-specific gel and run configuration remain open."
       ],
       "verification": "Private suite, direct graph gates and source review validator; no renderer"
+    },
+    {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native human antibody-protected RNA readout and independent control",
+      "locations": "Published English article pp. 1587–1588, Figure 1a and Experimental Section; author-linked SRR1168293/GSM1326565 archive metadata; exact Wiley SI download response HTTP 403.",
+      "findings": "Render only the retained anti-m6A production route in its graph, with the separately prepared normal rabbit IgG control in its own disclosure. Lead with the single deposited mate and trimming interpretation. Keep the vendor-family library schematic explicitly conditional.",
+      "deferred": [
+        "Official English/Wiley supporting-information PDF and precise historical TruSeq kit, ligating stocks, gel window, primer occupancy and cycle recipe. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
+      "verification": "12 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from six to two."
     }
   ],
   "linked_information": {

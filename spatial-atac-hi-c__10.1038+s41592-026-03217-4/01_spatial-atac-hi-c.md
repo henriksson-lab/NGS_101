@@ -87,3 +87,22 @@ The authors’ wrapper passes original Read 2 to the splitter. The verified sour
 ### Checkpoint 4000 source follow-up
 
 The Methods identify the final operation as physical double size selection and report both AMPure ratios. The graph exposes the two bead contributions along with retained and excluded material, leaving the intermediate fraction and transfer schedule open. It preserves one joint library for the human-tissue assay. [Published Methods, DNA extraction and library construction](https://pmc.ncbi.nlm.nih.gov/articles/PMC13645645/)
+
+## Joint readout and the selected transposome
+
+The open workflow follows ligated contact DNA through tagging, the two
+spatial barcode reactions and the joint sequencing library. The published
+readout is paired 150-base acquisition. Read 2 supplies both the spatial
+barcodes and a genomic segment after preprocessing. The conditional
+N501/N701 duplex is carried through library cleanup rather than appearing
+only in a detached primer diagram. Its barcode junctions and actual
+sample indexes remain open. The prewash gives stock strengths without
+the individual component volumes.
+[Published Methods and Supplemental Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC13645645/)
+
+The named Diagenode C01070010 manufacturer guide specifies an unloaded
+enzyme and a paired 19-base mosaic end for the adapter duplex. In the
+graph, the catalyst and adapters come from the same selected aliquot of
+the assembled stock. Historical loading, the identity of occupied
+dimers and the native tissue junctions remain open.
+[Diagenode C01070010 assembly guide](https://www.diagenode.com/files/protocols/PRO_TransposomeAssemblyTagmentase.pdf)

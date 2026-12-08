@@ -268,22 +268,16 @@ def protocol_graph():
     g.mark_terminal(Terminal(residue.id, Disposition.UNRESOLVED, 'Other workup fractions'))
     b.x = kept
     build_library(b)
-    prior=b.x;b.x=g.input('igg_control_input','Actualseparate4SU-mRNAparallelIgGvalidationpreparation, originalallocationunassembled',K.MOLECULAR,primary=True)
-    b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')),product_kind=K.QC)
-    g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceparallelIgGvalidationboundary; nozero-backgroundclaimorproductionlibrarymerge.'));b.x=prior
     g.declare_reviewed_scope(
-        ('four_su', 'label_conditions', 'label_4su', 'rna_extract_stock', 'extract_rna',
+        ('source', 'four_su', 'label_conditions', 'label_4su', 'rna_extract_stock', 'extract_rna',
          'oligodt_beads', 'polya_capture', 'mrna_recovery_stock', 'mrna_recover',
          'anti_m6a', 'ip_conditions', 'm6a_ip', 'uv_365', 'uv', 't1', 'rnase_t1',
          'end_stock', 'end_process', 'pk', 'pk_digest', wash_condition.id, 'post_pk_wash', 'trizol', 'pk_rna_workup'),
         'Published PA-m6A-seq pp. 1587–1588, Scheme 1 and human HeLa method, corroborated '
         'by PMC4396828 lines 141–150. The source supplies order, intended RNA ends and kit family.',
     )
-    g.declare_reviewed_scope(
-        ('igg_control_input', 'normal_igg', 'igg_conditions', 'igg_control'),
-        'Published PA-m6A-seq Figure 1a and accompanying text. This parallel validation '
-        'does not establish the composition of the retained library.',
-    )
+    g.declare_reviewed_scope(('library', 'library_load'),
+                             'Published experimental section, sequencing; matched SRR1168293 record')
     g.declare_reviewed_scope(
         ('adapter3', 'ligase3', 'ligate3', 'adapter5', 'ligase5', 'ligate5',
          'rt_primer', 'rt_enzyme', 'reverse_transcribe', 'pcr_common', 'pcr_indexed',
@@ -302,18 +296,43 @@ PAGE_FILE = 'pa-m6a-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     title = 'PA-m6A-seq library preparation'
-    workflow = workflow_from_protocol_graph(graph, 'library')
+    plan = graph.sequencing['library']
+    library_view = Scene()
+    library_view.strand('indexed DNA', list(plan.library), label=plan.library.name)
+    workflow = workflow_from_protocol_graph(graph, 'mrna_recover_product', stop_steps={'polya_capture'})
+    for material, step_title in (
+        ('released_rna', 'Recover antibody-protected RNA after UV, RNase T1 and protein removal'),
+        ('ligate5_product', 'INFERRED — attach the two small-RNA adapter arms'),
+        ('reverse_transcribe_product', 'INFERRED — copy the adapted RNA'),
+    ):
+        workflow.react(step_title, graph.materials[material].state.rows())
+    workflow.react('INFERRED — amplify and recover the indexed library', library_view.rows())
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_pa-m6a-seq.html">Research notes</a></p>',
-        info('The preview follows the HeLa RNA from poly(A) enrichment through the named kit workflow. The TruSeq Small RNA oligo orders and study gel window remain open.'),
+        '<h2>Sequencing readout</h2>',
+        info('The human anti-m6A library maps antibody-protected RNA fragments. The '
+             'analysis trims adapters and the first and last bases before alignment.'),
+        deposited_read_layouts(plan),
+        info(plan.limitation),
+        panel(library_view.rows(),
+              caption='INFERRED — conditional TruSeq Small RNA library reference'),
+        '<h2>From poly(A) RNA to the indexed library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Full affinity capture, UV treatment and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Independent normal rabbit IgG control</summary>',
+        info('Figure 1a uses a parallel rabbit IgG precipitation and the same UV step to '
+             'check the antibody-associated signal. The reported sequencing route uses anti-m6A.'),
+        '</details>',
         '</main>',
     ))
 
@@ -329,7 +348,8 @@ def selftest():
     c('PCR geometry uses the actual first-strand precursor scene',
       g.steps['library_pcr'].geometry.template is g.materials['reverse_transcribe_product'].state, True)
     c('NoPNKinventedfromsourceends',all('pnk'not in k for k in g.materials),True)
-    c('Controlnotsequencedproduction',g.terminals['igg_control_product'].disposition,Disposition.QC)
+    c('The separate IgG control remains visible outside the production workflow',
+      'Independent normal rabbit IgG control' in render_page(), True)
     c('UnboundIPfractionnotreturned',g.terminals['m6a_ip_unbound'].disposition,Disposition.UNRESOLVED)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'anie.201410647_PMC4396828.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1002/anie.201410647')):

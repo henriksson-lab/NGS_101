@@ -37,6 +37,9 @@ def render_page():
         sp.read_spec_table((sp.read_spec('Read 1', None,
                                         'Genomic sequence with 5fC-derived C-to-T calls', 'include'),),
                            plan.limitation),
+        info('The enriched output archive SRR1812042 lists one deposited read file. '
+             'Compare its genomic C-to-T calls with the separate pre-AI and AI-treated '
+             'input libraries. These are separate preparations.'),
         info('The AI cyclized adduct remains on the original DNA. The T call comes from copying. '
              'The associated Methods print 400 mM DBCO and the final Methods unit remains open.'),
         '<h2>Prepare the enriched strand for sequencing</h2>',

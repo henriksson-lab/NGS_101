@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, ol
 from protocol_model import role
 from illumina import P5, P7
 from nextera import ME, S5, S7
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 import seqprimers as sp
@@ -14,7 +14,8 @@ SOURCE='Hayashi et al., <a href="https://doi.org/10.1038/s41467-018-02866-0">Nat
 SUMMARY="Not-so-random and oligo(dT) primers initiate a coupled RT/nicking/displacement reaction. Second-strand synthesis, bead recovery and scaled Nextera XT preparation produce the standard plate library."
 CAVEAT="This graph selects the original standard plate method with 13 library PCR cycles. Inferred panels show selected compatible RNA primer contacts and one filled Nextera XT fragment with different adapter arms. Native transcript sites, the full tagmented population, and sample index assignments remain open. Oligonucleotide sequences © 2016 Illumina, Inc. All rights reserved."
 FIRST_NSR_1="AAAGCA"
-SECOND_NSR_1=revcomp(FIRST_NSR_1)
+SECOND_NSR_2 = "CCGGTT"
+NSR_POOL_SIZE = 408
 XT_SOURCE = "Illumina Nextera XT guide 15031942 v03, pp. 12–13, 21; Adapter Sequences 1000000002694 v01, Nextera Transposase Adapters"
 XT_MOSAIC_END = Segment("Nextera XT mosaic end", ME, inferred=True)
 I5 = feature("ramda_xt_i5", "sample_index", "fixed", note="Study index member unassigned")
@@ -50,7 +51,7 @@ READ_SPECS_NOTE = ("The 76 cycles are from the published NextSeq 500 run. The se
 
 
 def oligos():
-    return (oligo("1st_MmNSR_1 (ordering example, not complete pool)",[Segment("first NSR",FIRST_NSR_1)]),oligo("2nd_MmNSR_1 (ordering example)",[Segment("second NSR",SECOND_NSR_1)]),oligo("oligo(dT)18",[Segment("dT18","T"*18)]))
+    return (oligo("1st_MmNSR_1 (example)",[Segment("first NSR",FIRST_NSR_1)]),oligo("2nd_MmNSR_2 (example)",[Segment("second NSR",SECOND_NSR_2)]),oligo("oligo(dT)18",[Segment("dT18","T"*18)]))
 
 
 def population(*names):
@@ -61,7 +62,8 @@ def population(*names):
 
 def primer_pool(name,example):
     sc=Scene();sc.strand('example',[Segment(name,example)],label=name+' source ordering example')
-    sc.strand('remaining_pool',[role('other distinct members of source408-member pool')],label='independent primer species; complete pool not reproduced')
+    sc.strand('remaining_pool', [role(f'other members of the {NSR_POOL_SIZE}-hexamer pool')],
+              label='independently synthesized primer species')
     return sc
 
 
@@ -70,7 +72,7 @@ def example_first_copy():
     return [
         Segment("Copied strand 5′ NSR", FIRST_NSR_1, inferred=True),
         Segment("Unknown copied RNA interval", "X" * 16, placeholder=True),
-        Segment("Compatible second NSR site", revcomp(SECOND_NSR_1), inferred=True),
+        Segment("Compatible second NSR site", revcomp(SECOND_NSR_2), inferred=True),
     ]
 
 
@@ -91,17 +93,21 @@ def first_strand_contact():
 
 
 def second_strand_contact():
-    cdna = example_first_copy()
-    primer = Segment("Source second NSR", SECOND_NSR_1)
-    view = Scene()
-    view.strand("first cDNA", cdna, label="Selected intact cDNA with a compatible 3′-side site", mod3="…")
-    view.anneal("primer", [primer], to="first cDNA", pair=(primer.name, cdna[-1].name),
-                label="Printed 2nd_MmNSR_1 primer", mod3="OH")
-    return view
+    cdna = Construct(example_first_copy(), name="First cDNA with a compatible 3′-side site")
+    primer = Construct([Segment("Printed 2nd_MmNSR_2", SECOND_NSR_2)])
+    return PrimerExtension(cdna, primer, len(SECOND_NSR_2),
+        "The chosen second-strand oligo pairs downstream of the first-strand primer. "
+        "The compatible transcript interval is inferred.")
 
 
 def duplex():
-    return Scene.duplex(example_first_copy(), label="INFERRED — regional cDNA duplex")
+    contact = second_strand_contact()
+    copied = contact.product("Second cDNA derived from the indicated contact")
+    view = Scene()
+    view.strand("first cDNA", contact.template.segments, label="INFERRED — regional cDNA duplex")
+    view.anneal("second cDNA", copied.segments, to="first cDNA",
+                pair=(contact.primer.segments[0].name, contact.template.segments[-1].name))
+    return view
 
 def second_mixture():
     sc=duplex()
@@ -134,7 +140,7 @@ def protocol_graph():
             StepKind.DIGESTION,
             ((denatured, InputRole.TEMPLATE), (dnase, InputRole.CATALYST),
              (ercc, InputRole.SPIKE_IN)), (cleaned, carried_dnase))
-    nsr=g.input('first_nsr','source408-member first-strand NSR pool',MaterialKind.OLIGO,state=primer_pool('1st_MmNSR_1',FIRST_NSR_1))
+    nsr=g.input('first_nsr', f'{NSR_POOL_SIZE} mouse first-strand hexamers',MaterialKind.OLIGO,state=primer_pool('1st_MmNSR_1',FIRST_NSR_1))
     dt=g.input('oligo_dt','oligo(dT)18',MaterialKind.OLIGO,state='T'*18)
     rt=g.input('rt','RNase-H-minus PrimeScript enzyme mix',MaterialKind.CATALYST)
     gp32=g.input('gp32','T4 gene32 single-strand-binding protein',MaterialKind.CONDITION)
@@ -159,7 +165,7 @@ def protocol_graph():
         'The figure supplies a compatible site, with no particular transcript or molecule count assigned.',
         state=first_strand_contact(),
     ))
-    second=g.input('second_nsr','source complementary second-strand NSR pool',MaterialKind.OLIGO,state=primer_pool('2nd_MmNSR_1',SECOND_NSR_1))
+    second=g.input('second_nsr', f'{NSR_POOL_SIZE} reverse-complement mouse hexamers for second-strand synthesis',MaterialKind.OLIGO,state=primer_pool('2nd_MmNSR_2',SECOND_NSR_2))
     kl=g.input('klenow','Klenow Fragment3′→5′exo−; ramp4→37°C1°C/min,37°C30min',MaterialKind.CATALYST)
     second_source = "Published Hayashi et al. Methods, standard plate library preparation, JATS line 182"
     second_buffer = g.input('second_buffer', 'NEB buffer 2 in second-strand mix',
@@ -323,8 +329,8 @@ def protocol_graph():
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
     g.annotate(Highlight(
         'index_pcr', 'Reported C1 temperature',
-        'The separate C1 method prints 130 °C for genomic DNA digestion. '
-        'That wording remains unverified. The standard plate method shown here reports 30 °C.',
+        'The methods PDF prints 130 °C for the separate C1 genomic DNA digestion. '
+        'The intended C1 setting remains open. The standard plate method shown here reports 30 °C.',
         slot=AnnotationSlot.INTRO,
     ))
     g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)

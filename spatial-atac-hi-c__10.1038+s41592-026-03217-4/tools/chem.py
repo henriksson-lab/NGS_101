@@ -14,14 +14,14 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,*,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=state is not None);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state,inferred=self.x.inferred);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder, *, state=None):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
@@ -82,7 +82,7 @@ def pcr_contact_reference():
                   "barcode junctions and selected sample index open.")
 
 
-def conditional_sequencing_contacts():
+def conditional_library_duplex():
     # The full N501 and N701 orderings supply opposite ends of this candidate product.
     forward = pcr_primer('P5').strands['primer'].segs
     reverse = pcr_primer('i7').strands['primer'].segs
@@ -93,8 +93,12 @@ def conditional_sequencing_contacts():
         Segment('Copied Nextera Read 2 arm', revcomp(nx.READ2_PRIMER)),
         *complement_segments(reverse[:2]),
     )
-    scene = Scene.duplex([replace(part, inferred=True) for part in parts],
-                         label='INFERRED — conditional N501/N701 daughter duplex')
+    return Scene.duplex([replace(part, inferred=True) for part in parts],
+                        label='INFERRED — conditional N501/N701 daughter duplex')
+
+
+def conditional_sequencing_contacts():
+    scene = conditional_library_duplex()
     read1 = Segment('Candidate Nextera Read 1 primer', nx.READ1_PRIMER)
     read2 = Segment('Candidate Nextera Read 2 primer', nx.READ2_PRIMER)
     scene.anneal('Read 1 primer', [read1], to='bottom', pair=(read1.name, "source A extension'"))
@@ -119,7 +123,16 @@ def protocol_graph():
     b.op('fill_biotin','Source50ulKlenowbiotinfillRT1h',S.END_REPAIR,(b.stock('klenow','Actual5ul5UulKlenowM0210L'),b.stock('fill_nt','Actual20ul.4mMbiotin14dATP+1uleach10mMdCTP/dGTP/dTTP',K.MOLECULAR,R.STRUCTURAL),b.cond('fill_buffer','5ul10xCutSmart/17ulwater')),product='End-filled contact substrates with biotin-labeled DNA and reaction companions; occupied ends remain open')
     b.op('contact_ligate','Ligate proximal chromatin DNA before transposition (100 µL, 16 °C overnight)',S.PROXIMITY_LIGATION,(b.stock('contact_ligase','Actual10ulT4ligaseM0202L'),b.stock('contact_bsa','Actual1ul20mgmlBSA',K.MOLECULAR,R.STRUCTURAL),b.cond('contact_buffer','10ul10xT4buffer/1ul10percentTriton/78ulwater')),product='On-slide proximity ligation mixture; contact junctions and unreacted ends remain unassembled.')
     b.clean('pre_tn5_wash','200ulpre-tagmentwashRT5min; source1MTris7.4/5MNaCl/1MMgCl2/10percentTween20/5percentBSA/water descriptors; finalformulationunassembled')
-    b.op('tagment','Source100ultransposition37C1h aftercontactligation',S.MAGIC,((transposome,R.STRUCTURAL),b.cond('tagment_buffer','50ul2xtagmentbuffer/33ulDPBS/1ul10percentTween20/3.5ulwater')),reason='Sourceactual7.5ulpreparedtransposome; completevendorbuffer/enddistribution/loaded-dimerproductsunassembled, notborrowedcanonicalTn5products.')
+    loaded_enzyme = g.product('loaded_transposase', 'Catalytic contribution of the selected transposome',
+                              K.CATALYST)
+    loaded_oligos = g.product('loaded_oligos', 'Adapter contribution of the same selected stock', K.ADAPTER)
+    g.react('transposome_components', 'Identify the enzyme and adapters in the selected transposome',
+            S.GENERIC, ((transposome,R.TEMPLATE),), (loaded_enzyme, loaded_oligos),
+            changes_molecule=False)
+    b.op('tagment','Tagment the ligated chromatin with the selected transposome stock',S.TAGMENTATION,
+         ((loaded_enzyme,R.CATALYST),(loaded_oligos,R.STRUCTURAL),
+          b.cond('tagment_buffer','Source tagmentation buffer and DPBS/Tween preparation')),
+         product='Tagmented contact DNA and co-present components; occupied junctions and end distribution remain open.')
     b.op('tn5_stop','Source100ul40mMEDTART5min',S.QUENCHING,(b.cond('edta','Actualsource40mMEDTAaddedsolution'),));b.clean('tn5_wash','Removeallreservoirliquid;2x500ulNEBuffer3.1/5min')
     for axis in ('A','B'):
         letter=axis.lower();stock=g.input('barcode_'+letter+'_plate','Actual50-channel preparedbarcode'+axis+'stockarray; exactA1/B1representativecomponentdrawn, not50solutionsmixedtogether',K.MOLECULAR,state=barcode_scene(axis),chemical_state={'whole_source_representative':WHOLE_SOURCE[axis+'1'],'source_preanneal':'10ul100uMbarcode+10ul100uMlinker1or2+20ul2xannealbuffer→25uMbarcode','whole_linker':'unassembled','spatial_assignment':'Orthogonal50channels; wholeROI remains physicallyononeslide'})
@@ -179,6 +192,7 @@ def protocol_graph():
                    'fragment ends, initial occupancy and sample index choice remain open.',
         ),
         product='On-bead PCR preparation with amplified DNA and remaining reaction components',
+        state=conditional_library_duplex(),
     )
     reference = pcr_contact_reference()
     g.annotate(DetailView("pcr", "INFERRED — terminal primer contacts after the 72 °C hold",
@@ -187,7 +201,7 @@ def protocol_graph():
     first_beads = g.input('first_size_beads', 'Source 0.55× AMPure bead contribution', K.SELECTION)
     second_beads = g.input('second_size_beads', 'Source 0.15× AMPure bead contribution', K.SELECTION)
     kept = g.product('double_size_product', 'Retained double-size-selected DNA library', K.MOLECULAR,
-                     state=b.x.state)
+                     state=b.x.state, inferred=b.x.inferred)
     excluded = g.product('double_size_excluded', 'Material excluded across both selection fractions', K.WASTE)
     g.react('double_size', 'Select the final library by the two reported AMPure ratios', S.SELECTION,
             ((b.x, R.TEMPLATE), (first_beads, R.SELECTION), (second_beads, R.SELECTION)),
@@ -199,7 +213,7 @@ def protocol_graph():
     platform = g.input('xplus_instrument', 'Illumina X Plus sequencer',
                        K.CONDITION, source=load_source)
     lib = g.product('joint_library', 'Single spatial DNA library for contact and accessibility analysis',
-                    K.LIBRARY, state=kept.state)
+                    K.LIBRARY, state=kept.state, inferred=kept.inferred)
     g.react('load', 'Submit the recovered joint library for Illumina X Plus sequencing', S.GENERIC,
             ((kept, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
             changes_molecule=False, source=load_source)
@@ -218,25 +232,65 @@ def protocol_graph():
         'barcode registers and actual sequencing primers remain unassigned.',
         conditional_sequencing_contacts(),
     ))
-    g.add_source_item(SourceItem('printed_reagent_descriptors','ActualmainPDFp15confirms36ul10percentSDS; prewashlists1MTris/5MNaCl/1MMgCl2/10percentTween/5percentBSAwithoutvolumes. Modelretainsprinteddescriptors, finalwashformulationunassembled.','No silentunitfix or provenpublicationerrorclaim; sourceonlyprimer/template/componentgeometrypartial.'));return g
+    g.declare_reviewed_scope(
+        ('source', 'fix', 'fa', 'quench', 'glycine', 'fix_wash', 'fix_wash_condition',
+         'permeabilize', 'lysis', 'sds', 'sds_stock', 'triton', 'triton_stock',
+         'restriction', 'restriction_buffer', 'dpnii', 'hinfi', 'digest_wash',
+         'digest_wash_condition', 'fill_biotin', 'fill_buffer', 'fill_nt', 'klenow',
+         'contact_ligate', 'contact_ligase', 'contact_bsa', 'contact_buffer'),
+        'Published PMC13645645 Methods line 275 and PDF p. 15, tissue preparation and on-slide contact ligation.',
+    )
+    g.declare_reviewed_scope(
+        ('pre_tn5_wash', 'pre_tn5_wash_condition', 'tn5_a', 'tn5_b', 'tn5_rev',
+         'tn5_enzyme', 'tn5_loading', 'transposome_prepare', 'transposome_aliquot', 'transposome_components',
+         'tagment', 'tagment_buffer', 'tn5_stop', 'edta', 'tn5_wash', 'tn5_wash_condition'),
+        'Published Methods and Supplemental Table 1, plus Diagenode C01070010 transposome '
+        'assembly guide. Donor 19-mer duplex is supported; historical loaded occupancy remains unresolved.',
+    )
+    g.declare_reviewed_scope(
+        ('barcode_a', 'barcode_a_conditions', 'barcode_a_ligase', 'barcode_a_plate',
+         'barcode_a_wash', 'barcode_a_wash_condition', 'barcode_b', 'barcode_b_conditions',
+         'barcode_b_ligase', 'barcode_b_plate', 'barcode_b_wash', 'barcode_b_wash_condition',
+         'roi_lyse', 'roi_buffer', 'pk', 'collect_lysate', 'reverse_crosslink', 'reverse_program',
+         'dna_purify', 'dna_purify_condition', 'biotin_capture', 't1', 'capture_buffer',
+         't1_wash', 't1_wash_condition', 'pcr_beads', 'p5_primer', 'i7_primer',
+         'pcr', 'pcr_clean', 'pcr_clean_condition', 'q5_stock', 'q5_components'),
+        'Published Methods, spatial barcoding and final library preparation, and Supplemental '
+        'Tables 1–2. Native barcode junctions, primer contacts and sample indexes remain unresolved.',
+    )
+    g.add_source_item(SourceItem(
+        'printed_reagent_descriptors', 'Native prewash formulation and contact-library geometry',
+        'The original PDF p. 15 states 36 µL of 10% SDS. The prewash gives stock '
+        'concentrations without component volumes. The assembled transposome population, '
+        'barcoded substrate junctions and study-specific primer occupancy remain open.',
+    ))
+    return g
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import PlanLimitationSection, render_annotations
 
     graph = protocol_graph()
     title = "Spatial-ATAC-Hi-C"
     return "\n".join((
         head(title),
         f'<main class="wrap"><h1>{title}</h1>',
-        info("The source reports paired-end acquisition. The archive packaging and native primer occupancy remain unresolved."),
-        "<h2>Transposome preparation</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "transposome_aliquot_selected")),
-        "<h2>Joint contact and accessibility library</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "joint_library")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        "<h2>Sequencing readout</h2>",
+        '<p>A single paired-end library supplies both contact and accessibility measurements. '
+        'Read 2 carries the spatial barcodes and one genomic segment.</p>',
+        PlanLimitationSection("joint_library").render(graph),
+        info("The 200 µL prewash lists stock concentrations without component volumes. "
+             "The final formulation remains open."),
+        "<h2>From the on-slide contact product to the joint library</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "joint_library",
+                                                    stop_steps={"contact_ligate"})),
+        '<details><summary>Native chromatin fragmentation and contact ligation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "contact_ligate_product")), '</details>',
+        '<details><summary>Separate Diagenode transposome preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "transposome_aliquot_selected")), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<p><a href="01_spatial-atac-hi-c.html">Research notes</a></p></main>',
     ))
 
@@ -245,7 +299,10 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();transposome_duplex('A');transposome_duplex('B')
-    c('Contactligationbeforetransposition',g.steps['pre_tn5_wash'].inputs[0].material,'contact_ligate_product');c('Transpositionusesactualselectedstock',g.steps['tagment'].inputs[1].material,'transposome_aliquot_selected');c('BarcodeBfollowsphysicalAworkup',g.steps['barcode_b'].inputs[0].material,'barcode_a_wash_kept');c('WholeROIlysisfollowsbothaxes',g.steps['roi_lyse'].inputs[0].material,'barcode_b_wash_kept');c('Opening hold uses selected 10 µL',g.steps['initial_extension'].inputs[0].material,'pcr_beads_selected');c('PCR consumes the preparation after the hold',g.steps['pcr'].inputs[0].material,'after_opening_hold');c('Retains20ulstock',g.terminals['pcr_beads_remainder'].disposition,Disposition.UNRESOLVED);c('OneactualQ5physicalstock',g.steps['q5_components'].inputs[0].material,'q5_stock');c('PCR uses all component contributions retained from the opening hold',
+    c('Contactligationbeforetransposition',g.steps['pre_tn5_wash'].inputs[0].material,'contact_ligate_product');c('Transposition uses both contributions from the same selected stock',
+        (tuple(port.material for port in g.steps['tagment'].inputs[1:3]),
+         g.steps['transposome_components'].inputs[0].material),
+        (('loaded_transposase', 'loaded_oligos'), 'transposome_aliquot_selected'));c('BarcodeBfollowsphysicalAworkup',g.steps['barcode_b'].inputs[0].material,'barcode_a_wash_kept');c('WholeROIlysisfollowsbothaxes',g.steps['roi_lyse'].inputs[0].material,'barcode_b_wash_kept');c('Opening hold uses selected 10 µL',g.steps['initial_extension'].inputs[0].material,'pcr_beads_selected');c('PCR consumes the preparation after the hold',g.steps['pcr'].inputs[0].material,'after_opening_hold');c('Retains20ulstock',g.terminals['pcr_beads_remainder'].disposition,Disposition.UNRESOLVED);c('OneactualQ5physicalstock',g.steps['q5_components'].inputs[0].material,'q5_stock');c('PCR uses all component contributions retained from the opening hold',
         tuple(port.material for port in g.steps['pcr'].inputs[1:]),
         tuple(g.steps['initial_extension'].outputs[1:]));c('Onephysicaljointlibrary',set(g.sequencing),{'joint_library'})
     root=sources_root()/Path(__file__).resolve().parents[1].name;p=root/'s41592-026-03217-4_supp_41592_2026_3217_MOESM1_ESM.pdf.txt'

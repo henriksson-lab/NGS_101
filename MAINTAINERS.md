@@ -329,6 +329,14 @@ headings and construct-only pages for manual inspection.
 Use `--first-view` to prioritize expanded secondary material and pages
 whose recognized readout follows a long workflow.
 
+For sign-off, inspect the assembled page with all disclosures closed.
+At the top, identify what each read or index measures and which parts of
+the final structure are inferred. Then follow the retained molecule
+through the open diagrams. Fold bench instructions and separately label
+independent molecular details. Record the actual first-view route and
+its limits. Recheck a prior sign-off if the default view changes or a
+reader reports an issue.
+
 For a default workflow that starts from an already represented intermediate,
 pass `first_view=((endpoint, starting_material),)` to `protocol_graph_panels()`.
 Both entries are graph material IDs. The starting material must be on the

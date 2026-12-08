@@ -40,13 +40,13 @@ def sequencing(plan, lib) -> str:
     )
     return "".join([
         '<h2>Sequencing readout</h2>',
-        f'<p>{html.escape(mates)} sequence opposite ends of each MNase-protected '
-        'DNA fragment. Together the mates locate the protected interval in the genome. '
-        'Indexed PCR labels the library from each cell.</p>',
-        '<p>The <a href="https://www.ebi.ac.uk/ena/browser/view/SRR6426710">GB3722 deposit</a> '
-        'contains two 50-base reads per sampled spot. Some reads from each mate extend into '
-        'a matching reference adapter arm. Instrument cycles and index acquisition remain open.</p>',
-        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — Multiplexing kit reference and read directions"),
+        f'<p>{html.escape(mates)} locate both ends of a protected genomic fragment. '
+        'The PCR index identifies the cell library.</p>',
+        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — Final library with kit 1005709 adapter arms"),
+        '<p class="caveat">The exact study adapter remains unassigned. Sampled GB3722 '
+        'spots have two 50-base reads. Matching read-through occurs for both mates. '
+        'Instrument cycles and index acquisition remain open. '
+        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR6426710">GB3722 reads</a></p>',
         '<details><summary>Read settings and conditional primer sites</summary>',
         sp.read_spec_table(read_specs, "Reported paired-end HiSeq 2500 acquisition."),
         table(("Read", "Primer", "Primer site", "First bases"), rows),
@@ -63,8 +63,17 @@ def render() -> str:
         info('<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
         sequencing(graph.sequencing["submitted_library"], lib),
         '<h2>How the library is built</h2>',
-        '<p class="caveat">The ligation drawing uses an Illumina kit 1005709 adapter as an inferred '
-        'reference. The study’s exact universal adapter stock remains unassigned.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library", stop_steps=frozenset({"recover_dna"})),
+            caption="From recovered MNase-protected DNA to the size-selected library"),
+        '<p class="caveat">The drawing follows the published Barski ligation and '
+        '160–300 bp selection. The GB3722 sample record cites Jin for library preparation, '
+        'reports circular carrier DNA during recovery and selects 200–300 bp. '
+        f'<a href="{SUPPLEMENT_URL}">Supplementary Methods</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179">GB3722 sample record</a></p>',
+        '<details><summary>Digestion, recovery and full preparation</summary>',
+        protocol_graph_panels(graph, cls="long"),
+        '</details>',
         '<details><summary>Reference adapter strands and oligo orders</summary>',
         '<p>The supplementary method cites '
         '<a href="https://doi.org/10.1016/j.cell.2007.05.009">Barski et al.</a> for Solexa '
@@ -84,21 +93,7 @@ def render() -> str:
         '</seq>',
         '<p><a href="01_scmnase-seq.html">Research notes</a></p>',
         '</details>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "library", stop_steps=frozenset({"recover_dna"})),
-            caption="From recovered MNase-protected DNA to the size-selected library"),
-        f'<p class="caveat">The walkthrough uses the published <a href="{SUPPLEMENT_URL}">'
-        'Supplementary Methods</a> '
-        '(Barski adapter procedure, 160–300 bp selection). The '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179">GB3722 mESC record</a> '
-        'cites Jin for the adapter procedure and reports circular carrier DNA and '
-        '200–300 bp selection for that deposit.</p>',
-        '<details><summary>Adapter contacts and PCR reference diagrams</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
-        '<details><summary>Digestion, recovery and full preparation workflow</summary>',
-        protocol_graph_panels(graph, cls="long"),
-        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</div>',
     ])
 

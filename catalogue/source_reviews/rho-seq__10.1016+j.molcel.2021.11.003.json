@@ -13,10 +13,11 @@
     {
       "id": "star_protocols",
       "role": "detailed_protocol",
-      "locator": "Published STAR Protocols 3, 101369, https://doi.org/10.1016/j.xpro.2022.101369",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9092995.1/PMC9092995.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Same-author companion. Key Resources and library preparation steps 11–14 qualify local primer-contact references; study-specific index and full-version applicability remain unassigned."
+      "reason": "Same-author companion. Key Resources and library preparation steps 11–14 qualify local primer-contact references; study-specific index and full-version applicability remain unassigned.",
+      "inspection_scope": "Published author follow-up Key Resources and library preparation steps 7–14, native yeast only."
     }
   ],
   "bounded_checks": [
@@ -60,6 +61,20 @@
         "Full final study version, native PCR and primer geometry and kit details"
       ],
       "verification": "17 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+    },
+    {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_native_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Native wild-type fission yeast RT primer continuity and library source inventory",
+      "locations": "Finet et al. version-of-record STAR Methods, Rho-seq library preparation; associated PMC8792297 Methods and Key Resources; authors’ STAR Protocols 101369 Key Resources and steps 7–14.",
+      "findings": "Use the author follow-up to qualify a local RT-primer footprint on the actual retained RNA adapter. Carry the candidate primer region through cDNA recovery and ligation of the stop-side adapter. Cover Silane handling and report where the follow-up places the unrelated control entry.",
+      "deferred": [
+        "Native historical yeast ribodepletion original and modified instructions, remaining original Engreitz/Shishkin scope, exact selected workups and study primer/index occupancies. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
+      "verification": "17 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 68 to one."
     }
   ],
   "linked_information": {

@@ -29,6 +29,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "13800",
+      "reviewer": "checkpoint_13800_source_reader",
+      "date": "2026-12-08",
+      "documents": 3,
+      "scope": "Bounded native preparation, sequencing and default view review.",
+      "locations": "Published protocol v1.0 ATAC delegation and associated Methods; exact 10x CG000338 Rev A §5.1–5.2, sequencing recommendations, Appendix p. 80; GSE178707 RunInfo",
+      "findings": "Replace the ATAC library fallback with Rev A sample-index PCR, two explicit retained fractions and the documented paired ATAC library. Lead with the recommended acquisition and preserve the mismatch with actual deposited aggregate extent.",
+      "oligo_scraper": "Reran on defining bundle and exact historical guide extraction, with sequence verified directly in Rev A Appendix.",
+      "deferred": [
+        "The generic NEAT GEX and reporter holds, exact ATAC precursor contacts and selected native index member remain open. No reads sampled."
+      ],
+      "verification": "Native self-test, private build, graph audit and pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-12",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-29",

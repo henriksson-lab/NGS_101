@@ -11,7 +11,9 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 PAGE_FILE = 'rho-seq.html'
 TITLE='Rho-seq: selected S.pombe R+/R− endogenous-RNA preparation'
-SOURCE='AssociatedauthorMS PMC8792297.1/NIHMS1756155 main260/268/288/keyadapters884–886. FinalpublishedbodyandgatedSIunverified; STAR 2022 companion reviewed for local primer contacts. Full source and assembly review remains open.'
+SOURCE = ('Finet et al., published STAR Methods, Rho-seq library preparation. '
+          'Associated PMC8792297 Methods and Key Resources; STAR Protocols 101369 '
+          'supports the inferred RT primer footprint and Silane recovery boundaries.')
 RNA_ADAPTER_BODY=revcomp(TRUSEQ_READ1)[:19]
 DNA_ADAPTER_BODY=revcomp(TRUSEQ_READ2)[:22]
 COMPANION_RT = 'ACACGACGCTCTTCCGA'
@@ -33,10 +35,6 @@ def written_ordering(name):
     terminal='ddC'if st.segs[-1].top=='C'and st.mod3.startswith('ddC')else'INVALID_TERMINAL'
     return '5′-'+st.mod5+'-'+''.join(x.top for x in st.segs[:-1])+'-'+terminal
 
-def ends(name):
-    sc=adapter(name);sc.strand('substrate',[Segment('source_substrate','[RNA fragment unassembled]'if name=='rna'else'[cDNA unassembled]',placeholder=True)],mod3='OH')
-    sc.ligation_end('substrate','source_substrate',kind='single-strand',polarity='3-prime',owner='substrate',text='SourceRNAafterFastAP orcDNA3OH;wholeproductunassembled');return sc
-
 def treated_ends():
     scene = Scene()
     scene.strand('RNA', [Segment('fragment', '[fragmented RNA]', placeholder=True)],
@@ -52,14 +50,14 @@ def before_rna_recovery():
     return scene
 
 
-def ligated_window(name):
+def ligated_window(name, *, substrate=None):
     scene = Scene()
-    substrate = Segment('source substrate', '[RNA fragment]' if name == 'rna' else '[cDNA fragment]',
-                        placeholder=True)
+    if substrate is None:
+        substrate = [Segment('source substrate', '[RNA fragment]', placeholder=True)]
     adapter_parts = list(adapter(name).strands['adapter'].segs)
-    scene.strand('adapted', [substrate, *adapter_parts], label='Representative ligated strand',
+    scene.strand('adapted', [*substrate, *adapter_parts], label='Representative ligated strand',
                  mod3='ddC; no 3′ OH')
-    scene.junction('adapted', substrate.name, adapter_parts[0].name, 'source 3′ adapter bond')
+    scene.junction('adapted', substrate[-1].name, adapter_parts[0].name, 'Source 3′ adapter bond')
     scene.strand('companions', [
         Segment('unresolved companions', '[other ligated and unligated material]', placeholder=True)
     ], label='Other reaction products')
@@ -109,7 +107,7 @@ def companion_universal_contact(indexed_extension):
 
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');stock=g.input('rna','SourcetotalRNAstockfromS.pombestudysample;WT/Δ4genotypeunassignedintheselectedchemistrypair;3ngsyntheticspikeadditiontimingnotreconstructed',K.MOLECULAR,primary=True)
+    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');stock=g.input('rna','Selected wild-type S. pombe total RNA before separation into R+ and R− preparations',K.MOLECULAR,primary=True)
     pair={a:g.product(a+'_input','Source30ugtotalRNAfor'+a+'chemicalcondition',K.MOLECULAR)for a in ('plus','minus')};rem=g.product('rna_remainder','UntransferredstartingRNAstockifany;amountunassigned',K.MOLECULAR);g.react('allocate_pair','SourceR+/R−chemistryallocations',S.SPLIT,((stock,R.TEMPLATE),),(*pair.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Actualstockallocationbeyondselectedconditionpairunassembled'))
     for arm,x in pair.items():
         def key(k):return arm+'_'+k
@@ -140,7 +138,7 @@ def protocol_graph():
            'Source zinc fragmentation conditions: 70 °C for 15 minutes', 'Fragmented RNA; ends and lengths unresolved')
         op('stop_fragmentation', 'Stop the fragmentation before the bead workup', S.QUENCHING,
            'Stop conditions following the cited Thermo AM8740 instructions', 'Stopped fragmented RNA mixture')
-        clean('silane1','SourceMyOneSILANE/RLTbetweenlibraryoperations')
+        clean('silane1', 'Recover fragmented RNA by the companion MyONE SILANE procedure')
         dn = g.input(key('dnase'), 'TURBO DNase, 2 U', K.CATALYST)
         ap = g.input(key('fastap'), 'FastAP, 3 U', K.CATALYST)
         b = g.input(key('end_buffer'), 'Source end processing: 37 °C, 30 min; Tris/Mg/Ca/K/Triton/DTT and RNase inhibitor', K.CONDITION)
@@ -154,13 +152,33 @@ def protocol_graph():
         a=g.input(key('rna_adapter'),'Source20pmolRNA-targetadapter;targetlabeldoesnotassignallsugarchemistry',K.ADAPTER,state=adapter('rna'),chemical_state={'five_prime':'P','three_prime':'ddC','polymer':'RNA-targetadapter;exactbodiesaswrittenwithT,sugarpartitionunassigned'})
         b=g.input(key('rna_adapter_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rna_template'),'RNA component of the same heated mixture',K.MOLECULAR,state=x.state);aret=g.product(key('retained_rna_adapter'),'Co-retained20pmoladaptercomponent;notnewaddition',K.ADAPTER,state=adapter('rna'));g.react(key('rna_adapter_prepare'),'Sourceadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
         lig=g.input(key('rna_ligase'),'SourceT4RNAligase39U/RNaseinh12U/Ligase1buffer/9percentDMSO/1mMATP/20percentPEG8000',K.CATALYST);y=g.product(key('rna_adapted'),'Source3adapter-ligated/unligatedRNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('rna'),inferred=True);g.react(key('rna_ligate'),'Source25C90min3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',aret.state,templ.state,statement='Associated manuscript line 288 and Key Resources line 884 establish the selected RNA 3′ acceptor and the 5′-phosphorylated donor. Full RNA and donor sugar assignments remain open.'));x=y;clean('silane3','Recover the adapter-bearing RNA before priming',state=y.state)
-        p=g.input(key('rt_primer'),'Source10pmolDNAprimer;wholeorderingunassembled,notanalytical32Pprimer',K.OLIGO);b=g.input(key('rt_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rt_template'),'RNA template component after primer addition and heat',K.MOLECULAR,state=x.state);pret=g.product(key('retained_rt_primer'),'Same-tubeDNAprimercomponent;notnewfreeprimeraddition',K.OLIGO);g.react(key('rt_prepare'),'SourceRTprimeradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(b,R.CONDITION)),(templ,pret))
+        primer = Segment('Companion 2022 RT primer', COMPANION_RT, inferred=True)
+        primer_state = Scene()
+        primer_state.strand('RT primer', [primer], label='INFERRED — companion RT primer')
+        p = g.input(key('rt_primer'), 'RT primer; candidate order from the author follow-up',
+                    K.OLIGO, state=primer_state)
+        b = g.input(key('rt_heat'), 'Source primer addition and heat', K.CONDITION)
+        reference = PrimerExtension(
+            Construct(list(x.state.strands['adapted'].segs), name='RNA adapter-bearing substrate'),
+            Construct([primer]), len(COMPANION_RT) - 1, 'The published follow-up primer supports this '
+            'local contact on the retained RNA adapter. Actual occupancy remains open.',
+            template_mod3='ddC')
+        templ = g.product(key('rt_template'), 'RNA component after adding the RT primer',
+                          K.MOLECULAR, state=x.state)
+        pret = g.product(key('retained_rt_primer'), 'Same-tube retained RT primer',
+                         K.OLIGO, state=primer_state)
+        g.react(key('rt_prepare'), 'Add the DNA primer and prepare the adapted RNA for RT',
+                S.THERMAL_TREATMENT, ((x,R.TEMPLATE),(p,R.STRUCTURAL),(b,R.CONDITION)), (templ,pret))
+        g.annotate(DetailView(key('rt_prepare'), 'INFERRED — companion RT primer contact',
+                              reference.statement, state=reference.rows()))
         rt=g.input(key('ssiii'),'SuperScript III for the library RT',K.CATALYST)
         nts=g.input(key('rt_dntps'),'Source RT dNTPs; per-base versus total concentration unassigned',K.MOLECULAR)
         first_copy = Scene()
         first_copy.strand('cDNA', [
-            Segment('Copied RNA interval', '[first-strand cDNA]', placeholder=True)
-        ], label='First-strand cDNA with unassigned sequence', mod3='OH')
+            primer, Segment('Copied RNA interval', '[first-strand cDNA]', placeholder=True),
+        ], label='INFERRED — first-strand cDNA with the companion primer region', mod3='OH')
+        first_copy.ligation_end('cDNA', 'Copied RNA interval', kind='single-strand',
+                                polarity='3-prime', owner='substrate')
         rt_product = ligated_window('rna')
         rt_product.strand('cDNA', list(first_copy.strands['cDNA'].segs),
                           label='cDNA copy shown separately', mod3='OH')
@@ -197,7 +215,7 @@ def protocol_graph():
             'Associated PMC8792297 JATS Methods line 288, RT primer digestion, RNA hydrolysis and cleanup')
 
         a=g.input(key('dna_adapter'),'Source40pmolDNAadapter',K.ADAPTER,state=adapter('dna'),chemical_state={'polymer':'DNA','five_prime':'P','three_prime':'ddC'});b=g.input(key('dna_heat'),'Source75C2min',K.CONDITION);templ=g.product(key('dna_template'),'cDNAcomponentofheatedmixture',K.MOLECULAR,state=x.state);aret=g.product(key('retained_dna_adapter'),'Co-retained40pmolDNAadaptercomponent;notnewaddition',K.ADAPTER,state=adapter('dna'));g.react(key('dna_prepare'),'SourceDNAadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
-        lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna'),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('dna'),statement='AssociatedMS288DNA3endligationandkey8865P/terminalddCadapter;fullcDNAsealedproductunassembled.'));x=y;clean('silane7','SourceMyOneSILANE/RLTbetweenlibraryoperations',state=y.state)
+        lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna', substrate=templ.state.strands['cDNA'].segs),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand', aret.state, templ.state, statement='Published library Methods give the cDNA 3′ ligation and 5′-phosphorylated, ddC-blocked donor. The selected companion primer region continues into the joined product.'));x=y;clean('silane7', 'Recover adapter-ligated cDNA by the companion SILANE procedure', state=y.state)
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)
         index = f.state.strands['barcoded_primer'].segs[1]
         copied_interval = Segment('Source amplicon interval', 'X' * 24, placeholder=True)
@@ -276,12 +294,27 @@ def protocol_graph():
             'The scope covers the selected S. pombe library operations and printed adapter bases. '
             'Exact RiboDepletion revision, priming contacts and individual Silane groupings remain open.',
         )
+    g.declare_reviewed_scope(('rna',), 'Published Finet et al. STAR Methods, endogenous yeast RNA input')
+    for arm in pair:
+        g.declare_reviewed_scope(tuple(f'{arm}_{step}' for step in (
+            'reduce', 'reduce_stock', 'quench', 'quench_stock', 'precip1', 'precip1_buffer',
+            'resuspend', 'resuspend_stock', 'rhodamine', 'rhodamine_stock', 'rhodamine_conditions',
+            'neutralize', 'neutralize_stock', 'phenol', 'phenol_buffer', 'precip2', 'precip2_buffer',
+            'ribodeplete', 'ribodeplete_stock',
+        )), 'Published Finet et al. STAR Methods, RNA rhodamine labeling and downstream input')
+        g.declare_reviewed_scope(tuple(f'{arm}_{step}' for step in (
+            'silane1', 'silane1_buffer', 'silane2', 'silane2_buffer', 'silane3', 'silane3_buffer',
+            'silane7', 'silane7_buffer', 'pcr', 'size1', 'size1_buffer', 'size2', 'size2_buffer',
+            'dna_qc_split',
+        )), 'Published Finet et al. STAR Methods and companion STAR Protocols steps 7–14, corresponding recoveries')
     g.add_source_item(SourceItem(
         'selected', SOURCE,
         'Published STAR Methods verify the local yeast library handoff and still cite '
         'Engreitz et al. 2013, Shishkin et al. 2015 and a modified Thermo yeast ribodepletion '
-        'protocol. Those source reviews, the study spike-in entry point, individual SILANE '
-        'workups and occupied library contacts remain open.'))
+        'protocol. The later author method places the spike-in before rhodamine labeling '
+        'and documents the corresponding SILANE recoveries and candidate RT primer. The '
+        'defining study allocation and exact workup implementation, procedural predecessors, '
+        'historical ribodepletion and occupied library contacts remain open.'))
     return g
 
 def render_page():

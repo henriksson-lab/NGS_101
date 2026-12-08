@@ -15,9 +15,9 @@ def operations(g):
         reason = ('The source delegates this molecular workflow to the historical Multiome guide. '
                   'The actual stock and product boundaries remain open.' if kind is S.MAGIC else '')
         g.react(key,label,kind,inputs,(y,),reason=reason);return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,output_kind=K.MOLECULAR):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,output_kind,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -169,9 +169,57 @@ def protocol_graph():
     remain=g.product('preamp_remaining','Other unallocatedpreampmaterial;notpresumeddiscarded',K.MOLECULAR)
     g.react('library_allocations','Separate manufacturerGEX/ATACcontinuationsand22uLreporterlibraryaliquots;geometryunassembled',S.SPLIT,((pre,R.TEMPLATE),),(gene,atac,adt,hto,remain))
     g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Exact totalpreampvolume/remainderfatenotassignedfrominspectedSI.'))
-    for key,x in (('gene',gene),('atac',atac)):
-        y=op(key+'_library',x,'Historical Multiome '+key+' library construction','Historicalmanufacturerrecipeunreviewed',kind=S.MAGIC,output_kind=K.LIBRARY)
-        end(g,y,'Sourceprotocolgenerates'+key+'sequencinglibrary;acceptedMSruncontextsconditional,notmergedwithpublishedSIrecipe.Exactprimergeometry/runlengthunassembled.')
+    gene_library = op('gene_library', gene, 'Historical Multiome gene library construction',
+                      'Historical manufacturer recipe unreviewed', kind=S.MAGIC,
+                      output_kind=K.LIBRARY)
+    end(g, gene_library, 'The generic Supplementary Protocol v1.0 GEX library remains a separate branch.')
+    atac_guide = '10x CG000338 Rev A, §5.1–5.2 and Appendix p. 80; delegated by NEAT-seq Step 10'
+    atac_amp = g.input('atac_amp_mix', 'Rev A Amp Mix', K.CATALYST, source=atac_guide)
+    atac_p5 = g.input('atac_primer_b', 'Rev A SI-PCR Primer B', K.OLIGO, source=atac_guide)
+    atac_p7 = g.input('atac_sample_index', 'Selected index from the Rev A ATAC sample-index plate',
+                      K.OLIGO, source=atac_guide)
+    atac_state = Scene.duplex((
+        Segment('P5', 'AATGATACGGCGACCACCGAGATCTACAC'),
+        Segment('10x cell barcode', 'N' * 16, placeholder=True),
+        Segment('Spacer', 'CGCGTCTG'),
+        Segment('Read 1N arm', 'TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG'),
+        Segment('Genomic insert', 'X' * 20, placeholder=True),
+        Segment('Read 2N arm', 'CTGTCTCTTATACACATCTCCGAGCCCACGAGAC'),
+        Segment('i7 sample index', 'N' * 8, placeholder=True),
+        Segment('P7 complement', 'ATCTCGTATGCCGTCTTCTGCTTG'),
+    ), label='Rev A ATAC library architecture')
+    atac_amplified = g.product('atac_indexed', 'Indexed ATAC library and PCR companions',
+                               K.MOLECULAR, state=atac_state, inferred=True)
+    g.react('atac_index_pcr', 'Amplify and index the ATAC library', S.PCR,
+            ((atac, R.TEMPLATE), (atac_p5, R.STRUCTURAL), (atac_p7, R.STRUCTURAL),
+             (atac_amp, R.CATALYST)), (atac_amplified,),
+            geometry=PCRGeometry.unavailable(
+                Scene(), reason='Rev A gives the final library architecture and primer roles. '
+                                'The modified NEAT pre-amplification mixture leaves the exact '
+                                'ATAC precursor contacts and sample index open.'),
+            source=atac_guide)
+    atac_small = clean('atac_remove_large', atac_amplified,
+                       'Rev A SPRIselect first separation, retain supernatant')
+    atac_library = clean('atac_recover_library', atac_small,
+                         'Rev A SPRIselect second separation, recover DNA from beads',
+                         output_kind=K.LIBRARY)
+    g.declare_reviewed_scope(
+        (atac_amp.id, atac_p5.id, atac_p7.id, 'atac_index_pcr',
+         'atac_remove_large_selection', 'atac_remove_large',
+         'atac_recover_library_selection', 'atac_recover_library', atac_library.id),
+        atac_guide)
+    g.sequence(atac_library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
+        read_uses={'Read 1': 'Sequence one end of the accessible DNA fragment.',
+                   'Read 2': 'Sequence the opposite end of the accessible DNA fragment.',
+                   'Index 1 (i7)': 'Identify the sample.',
+                   'Index 2 (i5)': 'Identify the cell barcode.'},
+        limitation='Rev A recommends 50-base Read 1, 49-base Read 2, an 8-base i7 sample '
+                   'index and a 16-base i5 cell barcode. On NextSeq 550 the guide specifies '
+                   'eight dark cycles before the i5 barcode. The associated study Methods '
+                   'report the recommended configuration. The selected CD4 memory ATAC lane '
+                   'GSM5396332 (SRR14882988) reports a rounded mean of 59 deposited bases per spot. '
+                   'The deposited extent does not identify individual acquired read cycles.'))
     for which,x in (('adt',adt),('hto',hto)):
         primers=g.input(which+'_primer_mix','Actual3ul25uM prepared F+R primer mix for this source reporter PCR',K.MOLECULAR)
         p5=g.product(which+'_p5','Source PS-modified P5 primer in actual3ul F+R mix',K.OLIGO,state=index_primer('p5').scene())
@@ -242,7 +290,7 @@ def protocol_graph():
         ('hash_allocation', 'pool_hashes', 'tf_stain', 'tf_wash', 'tf_wash_selection',
          'tagment', 'tagment_reagent', 'multiome', 'multiome_reagent', 'library_allocations',
          'gene_library', 'gene_library_reagent', 'gene_library_product',
-         'atac_library', 'atac_library_reagent', 'atac_library_product'),
+         'atac_library_input'),
         'Published Supplementary Protocol v1.0, steps 6–10. Multiome stages are delegated '
         'and represented only at the source-stated handoff.',
     )
@@ -265,19 +313,23 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
-        info(LIMIT), '<p><a href="01_neat.html">Research notes</a></p>',
+        '<p><a href="01_neat.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        '<p>The four libraries report RNA expression, accessible chromatin, antibody-derived '
-        'protein tags and sample hashtags. The printed reporter oligos carry a 12-base UMI '
-        'and a 36-base identity. Native read positions and cycles remain open.</p>',
-        markup(graph),
-        "<h2>Antibody-derived tags</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "adt_production", stop_steps={'library_allocations'})),
-        '<details><summary>Full antibody reporter workflow and separate hashtag library</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "adt_production")),
-        "<h2>Hashtag oligos</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "hto_production")),
-        "</details></main>",
+        '<p>ATAC reads both ends of each accessible DNA fragment. The recommended Multiome '
+        'layout reads the sample index in i7 and the cell barcode in i5. ADT, hashtag and '
+        'RNA libraries are separate. The printed reporter oligos carry a 12-base UMI '
+        'and a 36-base identity.</p>',
+        info(graph.sequencing['atac_recover_library_kept'].limitation),
+        '<h2>Index and recover the accessible DNA library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'atac_recover_library_kept', stop_steps={'library_allocations'})),
+        '<details><summary>Antibody-derived tag workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "adt_production")), '</details>',
+        '<details><summary>Separate hashtag workflow</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "hto_production")), '</details>',
+        '<details><summary>Scope and unresolved chemistry</summary>', info(LIMIT), markup(graph),
+        '</details>',
+        '</main>',
     ))
 
 

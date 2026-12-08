@@ -91,3 +91,10 @@ historical Thermo preparations still require review before read sampling.
 
 [Published STAR Methods](https://www.lafontainelab.com/wp-content/uploads/Finet2022.pdf#page=19)
 [Selected archive runs](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7775561%2CSRX7775562)
+
+
+## Companion-supported first-strand continuity
+
+The later author protocol prints the RT primer and separates recovery of fragmented, end-processed, RNA-adapted and cDNA-adapted material from the associated bead washes. The graph shows the local conditional RT contact on the retained RNA adapter and carries the candidate primer segment into the first cDNA and stop-side linker ligation. The exact occupied native primer and original cDNA extent remain open. The follow-up places its analytical spike-in before rhodamine labeling. Whether every selected study preparation used that exact allocation remains open.
+
+[Published Finet article](https://www.lafontainelab.com/wp-content/uploads/Finet2022.pdf) · [Authors’ STAR Protocols method](https://doi.org/10.1016/j.xpro.2022.101369)

@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,revcomp,feature,oligo,workflow_from_protocol_graph,workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,SourceClaim,SourceDiscrepancy,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
@@ -14,6 +14,17 @@ from protocol_views import render_annotations
 
 PAGE_FILE = 'proximity_clip.html'
 TITLE = 'Proximity-CLIP human RNA footprint library'
+FOOTPRINT_ADAPTER_VARIANTS = (
+    ('29.49', 'ATAGTA'),
+    ('29.50', 'TCATAG'),
+)
+
+
+def three_prime_adapter_segments():
+    return (
+        Segment('Unassigned 3′ adapter variant prefix', 'XXXXXXXX', placeholder=True),
+        Segment('Shared Table 1 3′ adapter body', TRUSEQ_SMALL_RNA_RA3),
+    )
 
 
 def five_prime_adapter_scene():
@@ -32,8 +43,7 @@ def ligated_footprint_scene():
     scene.strand('Doubly ligated footprint', [
         Segment('Table 1 RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U')),
         Segment('RNA footprint', '[footprint RNA]', placeholder=True),
-        Segment('Unassigned 3′ adapter variant prefix', 'XXXXXXXX', placeholder=True),
-        Segment('Shared Table 1 3′ adapter body', TRUSEQ_SMALL_RNA_RA3),
+        *three_prime_adapter_segments(),
     ])
     return scene
 
@@ -143,10 +153,19 @@ def render_page():
         '<h2>From the recovered footprint to its selected library</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'pippin_kept', stop_steps=frozenset({'foot_gel_precipitate'}))),
-        '<details><summary>Full footprint library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'pippin_kept')),
+        '<details><summary>Footprint size selection and RNA recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'foot_gel_precipitate_retained', stop_steps={'foot_ethanol'})),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Both printed 3′ adapter variants</summary>',
+        info('Supplementary Table 1 gives orders 29.49 and 29.50. The protocol '
+             'specifies preadenylation and a sample-specific choice. The selected '
+             'variant, role of the two N bases and distal modification remain open.'),
+        *(oligo('Footprint adapter ' + name, (Segment('Variable positions', 'NN', placeholder=True),
+                 Segment('Variant interval', prefix), Segment('Shared adapter body', TRUSEQ_SMALL_RNA_RA3)),
+                 mods='App') for name, prefix in FOOTPRINT_ADAPTER_VARIANTS),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<details><summary>Separate captured intact RNA library</summary>',
         info('Published step 79 specifies 10-minute fragmentation and reserves rRNA '
              'depletion for total-RNA controls. Inferred stages follow the later E7530 '
@@ -177,8 +196,9 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
 
 def adenylated_adapter_view():
     view = Scene()
-    name = 'Sample-specific 29-base 3′ adapter'
-    view.strand('adapter', [Segment(name, 'X' * 29, placeholder=True)], mod5='App')
+    parts = three_prime_adapter_segments()
+    view.strand('adapter', parts, mod5='App')
+    name = parts[0].name
     view.ligation_end('adapter', name, kind='single-strand', polarity='5-prime',
                       owner='adapter', text='Activated adapter end named in MOESM3 steps 84–87.')
     return view
@@ -188,10 +208,10 @@ def three_prime_ligation_product():
     view = Scene()
     view.strand('RNA', [
         Segment('Footprint RNA', '[footprint RNA]', placeholder=True),
-        Segment('Ligated 3′ adapter body', 'X' * 29, placeholder=True),
+        *three_prime_adapter_segments(),
     ])
-    view.junction('RNA', 'Footprint RNA', 'Ligated 3′ adapter body',
-                  'Reported RNA-to-adapter join; selected sequence unassigned')
+    view.junction('RNA', 'Footprint RNA', 'Unassigned 3′ adapter variant prefix',
+                  'Reported RNA-to-adapter join; selected prefix remains open')
     return view
 SOURCE='Benhalevy et al.2018 DOI10.1038/s41592-018-0220-y; active published protocolMOESM3 steps33–109; associatedAMPMC6289640 identity/overview and HiSeq2500/3000 report remain version-qualified.'
 @dataclass(frozen=True)
@@ -577,9 +597,19 @@ def protocol_graph():
                    'index reads and primers unresolved.'))
     g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','select_cycle_count','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
     g.declare_reviewed_scope(('rt_primer', 'ssiii', 'rt_nt', 'rt', 'cdna',
-                              'pcr_dilution_water', 'pcr_dilution'),
+                              'rt_heat', 'rt_heat_condition', 'pcr_dilution_water', 'pcr_dilution'),
                              'Published Supplementary Table 1, items 32–39, and '
                              'Supplementary Protocol Steps 99–103. Site occupancy is conditional.')
+    g.declare_reviewed_scope(
+        ('ligate3_gel', 'ligate3_gel_condition', 'ligate5_gel', 'ligate5_gel_condition', 'pippin_kept'),
+        'Published Supplementary Protocol steps 88–91, 95–98 and final Pippin recovery.',
+    )
+    g.declare_reviewed_scope(
+        ('foot_pk', 'foot_pk_reagent', 'foot_magnet', 'foot_magnet_condition',
+         'foot_organic', 'foot_organic_condition', 'foot_ethanol', 'foot_ethanol_condition',
+         'foot_ethanol_carrier'),
+        'Published Supplementary Protocol, extraction of labelled RNA footprints, steps 58–68.',
+    )
     g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))
     return g
 

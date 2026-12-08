@@ -77,3 +77,10 @@ remain open.
 ## Selected archive metadata
 
 The RPE-1 FUCCI single-pulse replicate GSM6447783 matches paired NextSeq 500 run SRR21016688. Its RunInfo mean is 301 bases per spot. The Methods report 100 cycles per mate and label Read 2 with the sample index. Their analysis uses mapped read pairs while distinguishing sample and sequencing indexes. The sample-specific archive aggregate leaves the instrument recipe and exact index placement unresolved. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR21016688)
+
+
+## The two processed reads in the genomic alignment
+
+The authors’ pipeline at revision `a569f552` trims both demultiplexed mates with Cutadapt and supplies both trimmed files to BWA. The trimming patterns include small-RNA-library and index-adjacent motifs. These are computational recognition patterns. They do not assign the actual physical body of any selected oligo, the index read or the acquired cycles. The scEdU source reports a 100-plus-100-cycle layout, while the selected single-pulse deposit averages 301 stored bases per paired spot. The archive mean does not resolve that readout discrepancy.
+
+[Published scEdU-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/) · [Author trimming script](https://raw.githubusercontent.com/vincentvbatenburg/scEdU-seq/a569f55260f8d71443b5439a0b946f9bc1d399ee/raw_data_processing/2_trim.sh) · [Author mapping script](https://raw.githubusercontent.com/vincentvbatenburg/scEdU-seq/a569f55260f8d71443b5439a0b946f9bc1d399ee/raw_data_processing/3_map.sh)

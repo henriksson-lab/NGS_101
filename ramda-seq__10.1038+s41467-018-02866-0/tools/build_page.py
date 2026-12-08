@@ -25,19 +25,29 @@ def render() -> str:
         '<p>The standard plate protocol makes cDNA from single-cell total RNA, '
         'then sequences the indexed Nextera XT library on a NextSeq 500.</p>',
         f'<p class="caveat">{S.CAVEAT}</p>',
-        render_annotations(graph, AnnotationSlot.INTRO),
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(S.READ_SPECS, S.READ_SPECS_NOTE),
         sequencing_limitation(plan),
-        '<details><summary>Inferred Nextera XT Read 1 entry</summary>',
         sp.diagram(plan.library, plan.primers, caption="Inferred Read 1 entry into the retained RamDA cDNA"),
-        '</details>',
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, collapse_precursors=True),
-        '<details><summary>Primer orders and additional molecular diagrams</summary>',
+        '<p>The first 4,096 archived spots for mouse ES sample RamDA_00h_G03 '
+        'contain one 35–76-base read apiece. The sampled reads leave the inferred adapter '
+        'structure unconfirmed. <a href="https://www.ebi.ac.uk/ena/browser/view/SRR5516758">'
+        'SRR5516758</a></p>',
+        '<h2>How the library is built</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(("post_pcr_retained", "cleaned"),)),
+        '<details><summary>Mouse NSR primer orders and binding diagrams</summary>',
+        '<p>All 408 first-strand orders match the Ozsolak mouse pool. Each second-strand '
+        'order is the reverse complement of the first-strand order with the same row number. '
+        'The two pictured primers illustrate a compatible copying route. The '
+        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/#MOESM6">study oligo table</a> '
+        'lists the two full pools.</p>',
         '<seq>', *S.oligos(), '</seq>',
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Separate C1 procedure and reported temperature</summary>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '</details>',
         f'<p><a href="{S.NOTES}">Research notes</a></p>',
         '</div>',

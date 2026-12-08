@@ -549,13 +549,15 @@ def protocol_graph():
         read_uses = {
             'hic': {
                 'Read 1': 'Genomic sequence for contact mapping.',
-                'Read 2': 'Filter by ligation linker 1 or 2 before Hi-C alignment. '
-                          'Store spatial barcodes separately in the contact pair file.',
+                'Read 2': 'For linker-filtered reads, the authors’ splitter takes spatial '
+                          'barcodes B and A from bases 23–30 and 61–68, and the second '
+                          'genomic sequence from base 118 onward.',
             },
             'rna': {
                 'Read 1': 'Transcript-derived sequence for expression mapping.',
-                'Read 2': 'Extract spatial barcodes A and B and the UMI for the '
-                          'gene-by-barcode expression matrix.',
+                'Read 2': 'For linker-filtered reads, the authors’ splitter takes spatial '
+                          'barcodes B and A from bases 23–30 and 61–68, and the RNA UMI '
+                          'from bases 99–108.',
             },
         }[name]
         g.sequence(lib, SequencingPlan(
@@ -578,7 +580,9 @@ def protocol_graph():
         'mixture_limits', 'Unresolved TSO, reverse-transcription and P5 ligation formulations',
         'The TSO paragraph gives a different resuspension volume from its component sum. '
         'The reverse-transcription nucleotide convention and the P5 master mix ATP allocation '
-        'remain open. Table S7 supplies the P5 splint stock orders. The N10 function is unassigned.',
+        'remain open. The listed non-ATP components account for 70 µL of the reported '
+        '80 µL P5 master. This leaves 10 µL unassigned. Table S7 supplies the stock '
+        'orders, and the P5 splint N10 function remains unassigned.',
     ))
     return g
 
@@ -610,10 +614,13 @@ def render_page():
             read_spec("Read 1", rna.read_lengths["Read 1"], rna.read_uses["Read 1"], "include"),
             read_spec("Read 2", rna.read_lengths["Read 2"], rna.read_uses["Read 2"], "extract"),
         ), rna.limitation),
-        "<h2>Hi-C library</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "hic_library")),
-        "<h2>RNA library</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "rna_library")),
+        "<h2>Hi-C library from the genomic DNA supernatant</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "hic_library", stop_steps={"partition"})),
+        '<details><summary>Shared tissue preparation and separation of the two fractions</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "gdna_supernatant")), '</details>',
+        '<details><summary>RNA library from the captured cDNA</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "rna_library", stop_steps={"partition"})),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))

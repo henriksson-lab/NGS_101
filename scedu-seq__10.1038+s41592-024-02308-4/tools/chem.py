@@ -299,10 +299,32 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
         read_uses={
-            'Read 1': 'Extract the reported cell index and UMI and align the genomic read pair.',
-            'Read 2': 'Align the genomic read pair. The Methods label Read 2 with the sample index.',
+            'Read 1': 'Extract the reported cell index and UMI, then use the processed mate for genomic alignment.',
+            'Read 2': 'Use the processed mate for genomic alignment. The Methods associate Read 2 with the sample index.',
         },
-        limitation=READOUT))
+        limitation=READOUT + ' The author workflow trims both mates with Cutadapt and '
+                   'maps both with BWA. Its trimming motifs leave the physical index mask unresolved.'))
+    g.declare_reviewed_scope((
+        'input', 'edu', 'edu_stock', 'pulse_wash', 'pulse_wash_condition', 'fix', 'fix_stock',
+        'block', 'block_condition', 'azide_biotin', 'click_catalyst', 'click', 'click_wash',
+        'click_wash_condition', 'sort_stock', 'sort', 'chosen_cell',
+    ), 'Published scEdU-seq Methods, selected RPE-1 single-pulse treatment through index sorting')
+    g.declare_reviewed_scope((
+        'lysis', 'lysis_stock', 'digest', 'digest_stock', 'endprep', 'endprep_stock',
+        'atail', 'atail_stock', 'ligate', 'ligate_oligo_0', 'ligate_stock', 'pool_cells',
+        'pool_reservoir', 'other_ligated_wells', 'oil_remove', 'oil_remove_condition',
+        'dna_clean', 'dna_clean_condition', 'edu_capture', 'streptavidin',
+        'reconstitute_primer', 'reconstitute_anneal', 'reconstitute_anneal_condition',
+        'reconstitute', 'reconstitute_enzyme', 'release_heat', 'complement_release',
+    ), 'Published scEdU-seq Methods, library preparation and enrichment, and Supplementary Table 2')
+    g.declare_reviewed_scope((
+        'ivt', 'ivt_stock', 'dnase', 'dnase_stock', 'rna_fragment', 'rna_fragment_stock',
+        'fragment_stop', 'fragment_stop_stock', 'rna_clean', 'rna_clean_condition',
+        'rt_aliquot', 'rt_primer', 'rt_anneal', 'rt_anneal_condition', 'rt', 'rt_enzyme',
+        'rnase', 'rnase_stock', 'pcr', 'pcr_stock', 'pcr_stock_components', 'pcr_water',
+        'pcr_oligo_0', 'pcr_oligo_1', 'final_clean1', 'final_clean1_condition', 'final_clean2',
+        'final_clean2_condition', 'final_bioanalyzer', 'final_qubit',
+    ), 'Published scEdU-seq Methods, Library amplification by in-vitro transcription and PCR, and Supplementary Table 3')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

@@ -65,3 +65,29 @@ step 4.1, then specifies PCR in step 4.2 (p. 44). The private model now follows
 both vendor stocks and the locally added reporter primers into that PCR.
 The exact native primer sequences, occupied precursor strands and
 Multiome-side reporter structure remain open. [10x Genomics CG000338 Rev A](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf#page=44)
+
+## Delegated Multiome ATAC library and CD4 readout
+
+The published Supplementary Protocol v1.0 continues the ATAC branch
+through the standard Multiome protocol. The associated Methods specify
+Rev A and its recommended ATAC sequencing configuration on NextSeq 550.
+The exact guide CG000338 Rev A, §5.1–5.2, separates sample-index PCR from
+two successive SPRIselect fractions. The first step retains the supernatant
+and the second recovers DNA from the beads. Appendix p. 80 gives the
+P5-to-P7 ATAC architecture with the 16-base cell barcode, spacer,
+genomic fragment and 8-base sample index. The selected index identity
+and occupied contacts in the NEAT pre-amplification mixture remain open.
+
+Rev A recommends 50-base Read 1 and 49-base Read 2. On NextSeq 550 the
+i5 stage has eight dark cycles followed by 16 imaged barcode bases.
+The i7 read is eight bases for sample assignment. The native CD4
+memory ATAC lane GSM5396332 links SRR14882988 on NextSeq 550. Its RunInfo
+spots average about 59 deposited bases, which cannot assign the original
+cycle mask or allocation across application and barcode reads. The
+generic ATAC guide route, its archived experiment and the separate
+reporter workflows retain their respective source scopes. No reads were
+sampled.
+[Defining article](https://www.nature.com/articles/s41592-022-01461-y)
+[Exact delegated Rev A guide](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf)
+[Exact CD4 ATAC record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5396332)
+[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE178707)

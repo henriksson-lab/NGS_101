@@ -124,3 +124,17 @@ and the downstream size selection. The predecessor's marker and
 cleanup details apply only to its own route unless the local Methods
 identify their use.
 [Hafner et al., PCR amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/)
+
+### The two printed footprint adapter orders
+
+Supplementary Table 1 entries 30 and 31 give the 29.49 and 29.50
+adapter bodies. Both begin with two N bases followed by a six-base
+variant interval and the shared 21-base body. Supplementary Protocol
+steps 84–87 identify the separately supplied, sample-specific
+preadenylated adapter. The graph now shows the shared body on the free
+adapter and the first ligation product. The two full candidates appear
+in a disclosure. The selected candidate, N-base function and distal
+modification remain open. The visible path follows the recovered
+footprint through both ligations and library preparation. Earlier
+footprint recovery and the independent intact-RNA library are folded.
+[Supplementary Table 1, items 30–31](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM1_ESM.pdf) · [Published Supplementary Protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)
