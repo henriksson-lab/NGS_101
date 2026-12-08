@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import dropchip as D
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, annotation_rows, oligo, panel,
+from chemdraw import (Construct, Scene, Segment, annotation_rows, duplex_rows, oligo, panel,
                       protocol_graph_panels, strand_row)
 from endprep import ligation_product_scene
 from page import head, info
@@ -91,7 +91,10 @@ def reads(graph) -> str:
                     seg("cell barcode", "N" * 8, "cbc", placeholder=True),
                     seg("PacI half", "TTAA"),
                     seg("genomic DNA", "XXXXXXXX...", placeholder=True)], name="Read 2")
-    return f"""<h2>Read layout</h2>
+    return f"""<h2 id="sequencing-readout">Sequencing readout</h2>
+<p>Both mates read opposite ends of the nucleosomal insert. The 8-base barcode
+identifies the originating cell on either mate. Read 2 carries an additional
+11-base constant before its barcode.</p>
 {sp.read_spec_table([
     sp.read_spec(role, plan.read_lengths.get(role), content, plan.read_uses[role])
     for role, content in rows if role in plan.acquired_roles
@@ -108,15 +111,34 @@ def reads(graph) -> str:
 
 def render() -> str:
     graph = D.protocol_graph()
+    final = graph.materials["library"].state
+    unpaired = tuple(part.name + "'" for part in final if part.is_role_token())
     return "\n".join([
-        head("Drop-ChIP library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+        head("Drop-ChIP library chemistry"), '<main class="wrap" data-protocol-complete="true">',
         '<h1>Drop-ChIP &mdash; barcoded nucleosomal DNA for single-cell ChIP-seq</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/nbt.3383">Rotem et al., '
              '<i>Nature Biotechnology</i> (2015)</a>.'),
-        '<div class="caveat"><b>Downstream adaptor boundary.</b> The paper publishes the '
-        'barcode adaptor, SC-PCR primers, restriction steps and read coordinates, but not '
-        'the Illumina adaptor or library-primer sequences. Those outer final-library regions '
-        'are dotted placeholders rather than a guessed TruSeq construct.</div>',
+        reads(graph),
+        panel(duplex_rows(final, label="representative Drop-ChIP library", unpaired=unpaired),
+              cls="long", caption="Barcodes and PacI half-sites flank the nucleosomal DNA. "
+                                  "Outer Illumina adapter and primer assignments remain open."),
+        '<h2>From blunt nucleosomal DNA to the sequenced library</h2>',
+        '<p>Blunt ligation adds the cell barcode at both ends. PacI leaves '
+        'the sites for SC-PCR, then BciVI trims the amplified ends before '
+        'Illumina adapter ligation. Repeat PacI reduces concatemer carryover '
+        'before the final library PCR.</p>',
+        '<p>The diagram uses the 60-base strand in Supplementary Table 2 and '
+        'calculates its complement. Fig. 3A calls the adapter 64 bp, and the '
+        'printed lower strands in Supplementary Fig. 2A disagree with the '
+        'forward order. The BciVI model computes a 3′ A overhang from the '
+        'restriction motif. The Methods label the overhang as 5′.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("paci_trimmed", "repaired_dna"), ("sc_amplicon", "recovered_dna"),
+            ("da_insert", "dephosphorylated"), ("adapter_ligated", "concentrated_bcivi"),
+            ("final_paci", "prepared_for_repeat_paci"), ("completed_pcr", "cleaned_post_paci"),
+        )),
+        '<details><summary>Oligo orders and published adapter discrepancies</summary>',
+        oligos(),
         '<div class="caveat"><b>Published source discrepancies.</b> Fig. 3A calls the '
         'barcode adaptors 64 bp, while Supplementary Table 2 lists 1,152 forward strands '
         'of 60 nt; the model uses the listed sequences and cannot establish a four-base '
@@ -132,12 +154,7 @@ def render() -> str:
         'oligos with the top-strand constant, so this model uses a listed top strand '
         'and computes its complement. The intended lower figure motifs remain uncertain. '
         'Fig. 2B labels the outer ends only “Illumina adapter”, leaving those bases unresolved.</div>',
-        reads(graph),
-        '<h2>From blunt nucleosomal DNA to the sequenced library</h2>',
-        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
-                              first_view=(("library", "repaired_dna"),)),
-        '<details><summary>Oligo orders and barcode adaptor</summary>',
-        oligos(), '</details></div>',
+        '</details></main>',
     ])
 
 

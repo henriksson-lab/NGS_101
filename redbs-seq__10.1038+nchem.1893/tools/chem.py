@@ -20,6 +20,11 @@ TRUSEQ_GUIDE = (
 SUMMARY='MspI/TruSeq libraries undergo NaBH4 reduction or remain untreated, then bisulfite and KAPA Uracil+ PCR. 5fC becomes 5hmC then CMS in redBS, and U in ordinary BS; the difference in C readout estimates 5fC.'
 CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The displayed TruSeq ends are inferred from Illumina guide 15026486 Rev. C. The study kit edition and exact adapter and primer assignments remain open.'" The cited Meissner RRBS original also uses MspI, but its fragment bins and methylated-adapter preparation belong to the earlier assay. The Booth addendum identifies GSE56572 as the source for deposited method summaries and reads."
 INITIAL=('C','5mC','5hmC','5fC')
+BASE_CLASSES = {
+    'input': INITIAL, 'reduced': ('C', '5mC', '5hmC', '5hmC'),
+    'red_bisulfite': ('U', '5mC', 'CMS', 'CMS'), 'bs_bisulfite': ('U', '5mC', 'CMS', 'U'),
+    'red_pcr': ('T', 'C', 'C', 'C'), 'bs_pcr': ('T', 'C', 'C', 'T'),
+}
 REFERENCE_ADAPTER_DT = Segment('Reference adapter dT', 'T', inferred=True)
 REFERENCE_INSERT_DA = Segment('Reference insert terminal dA', 'A', inferred=True)
 @dataclass(frozen=True)
@@ -27,13 +32,10 @@ class RedState:
  stage:str
  carryover:str=''
  def __post_init__(self):
-  if self.stage not in {'input','reduced','red_bisulfite','bs_bisulfite','red_pcr','bs_pcr'}:raise ValueError('unknownredBSchemicalstage')
+  if self.stage not in BASE_CLASSES:
+   raise ValueError(f'Unknown redBS chemical stage: {self.stage}')
  def rows(self):
-  values = {
-      'input': INITIAL, 'reduced': ('C', '5mC', '5hmC', '5hmC'),
-      'red_bisulfite': ('U', '5mC', 'CMS', 'CMS'), 'bs_bisulfite': ('U', '5mC', 'CMS', 'U'),
-      'red_pcr': ('T', 'C', 'C', 'C'), 'bs_pcr': ('T', 'C', 'C', 'T'),
-  }[self.stage]
+  values = BASE_CLASSES[self.stage]
   sc=Scene()
   for n,(old,new) in enumerate(zip(INITIAL,values)):
    strand = str(n)
@@ -56,7 +58,7 @@ FINAL_LIBRARY=Construct((role('unassembledgenomicTruSeqend'),role('genome-derive
 FINAL_CAPTION='Source-positive genomiclibraryroles;historicaladapter/indexmembersandfullstrandassemblyunassigned.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Source: HiSeq 2000, single-end 100 bases. Exact run primers, index mask and study adapter members remain unassigned.'
 SEQUENCING_ENDING='Compare C fractions between redBS and BS at matched genomic positions. Incomplete conversion and background require source controls; a C call does not uniquely identify 5fC.'
-READ_SPECS=(sp.read_spec('Read 1',100,'bisulfite-derivedgenomicsequence;CMS/5mCreadC,UreadT','include'),)
+READ_SPECS = (sp.read_spec("Read 1", 100, "Converted genomic sequence", "include"),)
 def digest_views():
     """Represent a local cut through one MspI site without assigning a genomic coordinate."""
     restriction = Digest(MSPI, 'N', 'N')
@@ -296,9 +298,45 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
- from batch_page import render
- return render(sys.modules[__name__], compact_first_view=True, link_readout=True,
-               collapse_precursors=True)
+    from chemdraw import panel, protocol_graph_panels
+    from page import head, info, table
+    from protocol_views import assemble_page
+
+    graph = protocol_graph()
+    read_rows = zip(INITIAL, BASE_CLASSES["red_pcr"], BASE_CLASSES["bs_pcr"])
+    return assemble_page(graph, (
+        head(TITLE), '<div class="wrap" data-protocol-complete="true">',
+        '<h1>redBS-seq &mdash; genomic 5fC with a matched bisulfite comparator</h1>',
+        info(SOURCE), f'<p><a href="{NOTES}">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(READ_SPECS, "HiSeq 2000 single-end sequencing for the mouse embryonic stem-cell libraries. "
+           "Index acquisition and native sequencing-primer landings remain open."),
+        table(("Starting base", "Reduced redBS call", "Untreated BS call"), read_rows),
+        '<p>Compare the C signal between the two independent preparations at the '
+        'same genomic position. The difference estimates 5fC against control-supported '
+        'background and conversion limits.</p>',
+        panel(graph.materials["red_sequencing_library"].state.rows(), cls="long",
+              caption="INFERRED — regional PCR sequence classes for the reduced library"),
+        panel(graph.materials["bs_sequencing_library"].state.rows(), cls="long",
+              caption="INFERRED — regional PCR sequence classes for the untreated library"),
+        '<h2>What changes in the reduced and untreated libraries</h2>',
+        '<p>Each preparation starts from an independent genomic aliquot and is '
+        'MspI-digested and adapter-ligated. Reduction converts 5fC to 5hmC only '
+        'in the redBS arm. During bisulfite conversion, 5hmC forms CMS, read '
+        'as C. Untreated 5fC converts to U and is copied as T.</p>',
+        protocol_graph_panels(
+            graph, collapse_precursors=True,
+            first_view=(("red_cut", "red_dna"),
+                        ("red_prepared", "red_tailed_dna"),
+                        ("red_reduced", "red_truseq_cleanup_dna"),
+                        ("red_converted", "red_quenched"),
+                        ("bs_converted", "bs_truseq_cleanup_dna")),
+        ),
+        '<details><summary>TruSeq reference, controls and study scope</summary>',
+        info(CAVEAT), '</details></div>',
+    ))
+
+
 def selftest():
     from checks import Check
     graph = protocol_graph()

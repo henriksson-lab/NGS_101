@@ -133,3 +133,22 @@ historical SMRTbell kit geometry stays unresolved.
 The symmetric PCR geometry uses the paired product represented by
 the founding copy. The initial reaction still shows the single-stranded
 switched cDNA and confirms its first contact separately.
+
+## What Sequel acquires and what circular consensus reports
+
+The original paper's Sequencing data processing section (PMC6876564
+JATS line 160) distinguishes polymerase acquisition, CCS generation and
+downstream filtering. The CCS tool admitted reads with one pass.
+Analysis generally required at least ten, including the calling of
+non-A bases in RNA tails. The paper describes the two bulk deposits
+SRR8798075 and SRR9130368 as CCS. The read layout shows the original
+RNA tail copied into cDNA and the inline sample barcode.
+
+Reference 9 is Picelli et al., *Nature Protocols* 2014,
+[Full-length RNA-seq from single cells using Smart-seq2](https://doi.org/10.1038/nprot.2014.006).
+Its Reagent Setup and Steps 7–11 establish the predecessor's anchored
+oligo-dT and template switch. PAIso-seq uses the RT primer printed in its
+own Supplementary Table 1 at the site added by RNA end extension.
+The model checks that contact on the recovered RNA–DNA template.
+The PAIso-seq reaction conditions and the historical SMRTbell hairpin
+junction remain unassigned.

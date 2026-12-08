@@ -477,6 +477,22 @@
         "The deposited data do not establish the physical hairpin junction. The exact historical SMRTbell kit, adapter attachment geometry and occupied sequencing primer remain unassigned."
       ],
       "verification": "Verified both matched bulk run records and access result. No read content was obtained or saved."
+    },
+    {
+      "round": "14120",
+      "reviewer": "root",
+      "date": "2026-12-08",
+      "scope": "Native bulk mouse GV-oocyte readout and RT contact.",
+      "documents": 3,
+      "locations": "Liu et al. 2019 PMC6876564 JATS Results Fig. 1/line 54, Methods 142–148 and 158–168, data availability 223–225; MOESM1 Supplementary Table 1; Picelli et al. 2014 original Nature Protocols Reagent Setup and Steps 7–11, DOI 10.1038/nprot.2014.006.",
+      "findings": "Put the retained SMRTbell and polymerase read before the workflow. Distinguish CCS generation from the usual analysis pass filter. Recheck the defining paper's exact RT and TSO replacements and verify the RT contact on the selected extended template. Derive the circular diagram from the selected production duplex.",
+      "deferred": [
+        "Historical SMRTbell kit, junctions and sequencing-primer landing",
+        "Actual 2019 RT conditions",
+        "Occupied guide span over native RNA"
+      ],
+      "oligo_scraper": "Ran the full local defining bundle and cited Smart-seq2 protocol text, then checked the relevant original sections.",
+      "verification": "Four native transcription checks, graph/pairing, no scoped chemistry contradictions and closed assembled readout review."
     }
   ]
 }

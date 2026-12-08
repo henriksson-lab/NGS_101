@@ -350,9 +350,9 @@ def selftest():
         t=p.read_text();c('Publishedpoolbeforeclicksequence','indexed DNA from all time points in the same time course were then mixed together. Then, Click-IT' in t,True);c('PublishedpostPCRsupernatant','the supernatant was cleaned-up with Agencourt AMPure XP beads' in t,True)
     c('Selected source scope satisfies publication requirements',g.publication_problems(),[]);c.report()
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, protocol_graph_panels
     from page import head, info
-    from protocol_views import assemble_page, WorkflowSection
+    from protocol_views import HandoffSection, assemble_page
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -366,27 +366,40 @@ def render_page():
              'Reverón-Gómez et al. (2018)</a>. Inferred dA:dT contact and KAPA '
              'P5/P7 intervals are shown locally. Exact adapter stock, index '
              'sequences and primer sites remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The single genomic read maps H3K4me3-associated nascent DNA '
+        'in the selected T0 library. Independent time-point indexes '
+        'distinguish the pooled fractions. Drosophila reads supply '
+        'the normalization reference.</p>',
         read_spec_table([
             read_spec("Read 1", "50 (HiSeq 4000) or 75 (NextSeq 500)",
                       "H3K4me3-associated DNA. Drosophila reads normalize the library.", "include"),
         ], "The selected sample’s instrument, loaded primer and index acquisition remain unassigned."),
+        panel(graph.materials["library"].state.rows(), cls="long",
+              caption="Regional T0 copy and independent time-point product classes. "
+                      "Outer P5/P7 intervals are inferred. Exact end and index sequences remain open."),
         AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Library preparation from recovered ChIP DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "pcr_supernatant", stop_steps=frozenset({"library_input"}))),
-        '<details><summary>Full qChOR workflow and bench preparation</summary>',
-        WorkflowSection("EdU-based qChOR workflow"),
-        '</details>',
+        '<h2>From pulse labeling to the captured nascent library</h2>',
+        '<p>EdU marks newly synthesized DNA, and ChIP selects the H3K4me3-associated '
+        'fraction. Indexing comes before pooling and click labeling. Streptavidin '
+        'retains the biotin-tagged DNA, and the PCR copies proceed in the '
+        'recovered supernatant.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("edu_pulse_product", "source"), ("chip_bound", "preclear_sn"),
+            ("indexed_ligate_product", "library_input_selected"),
+            ("indexed_timecourse_pool", "own_pool_input_selected"),
+            ("click_product", "click_input_selected"), ("t1_bound", "postclick_resuspend_product"),
+            ("pcr_supernatant", "t1_resuspend_product"),
+        )),
         '<details><summary>Additional ligation diagrams and analysis</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
         '<p>After alignment, duplicates are removed computationally and '
         'uniquely mapped H3K4me3 reads are extended to 250 bp for analysis. '
         'The direct biotin-dUTP capture route uses a different order of '
         'library preparation and capture.</p>',
-        '</details>',
+        HandoffSection(), '</details>',
         '<p><a href="01_chor-seq.html">Research notes and source scope</a></p></main>',
-    ])
+    ], collapse_detail_views=True)
 
 
 if __name__=='__main__':selftest()

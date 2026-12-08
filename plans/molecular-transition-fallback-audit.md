@@ -7973,3 +7973,23 @@ sequencing-compatibility view. The open route follows the fly
 contact library and gives the paired RNase control its own label. The
 [first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14100.tsv)
 records the ten pages and their remaining evidence limits.
+
+### Checkpoint 14120 trace readout through preparation and computation
+
+Check selected directory IDs against the restarted ledgers before
+assigning a protocol. The highest-ranked unreviewed pages include
+workflows with an established early readout and excess open panels.
+
+Show the physical molecule and the acquisition beside the analysis
+that interprets it. PAIso-seq now follows the native RNA tail from
+extension and RT through the cDNA duplex into the circular template.
+It distinguishes polymerase acquisition, consensus generation and
+downstream pass filtering. The checked RT contact uses the added DNA
+and the 2019 printed primer. The displayed SMRTbell leaves historical
+hairpin geometry and the sequencing primer site open.
+
+Apply the same distinction to captured fragments in Smart-seq3 and
+the comparative conversion libraries in redBS-seq. Give reads, controls
+and analytical exclusions their actual source scope. The
+[first-reading ledger](../catalogue/curation_rounds/2026-12-08-first-reading-14120.tsv)
+records the ten pages and their remaining evidence limits.

@@ -9,10 +9,6 @@ import seqprimers as sp
 TITLE="PAIso-seq — poly(A)-inclusive full-length isoform sequencing"
 NOTES="01_paiso-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-019-13228-9">Liu et al., <i>Nature Communications</i> (2019)</a>; detailed protocol <a href="https://doi.org/10.1038/s41596-022-00704-8">Nat. Protocols (2022)</a>.'
-SUMMARY = ("PacBio Sequel polymerase reads yield repeated subreads for circular consensus. "
-           "The consensus reports the transcript isoform, copied poly(A) tail and a 16-base "
-           "inline sample barcode. The study generally retained consensus reads with at "
-           "least ten passes. The deposited CCS reads represent the insert.")
 CAVEAT=('The 2019 paper (Methods, “PAIso-seq library construction”) names a PacBio '
         'SMRTbell Template Prep Kit without its version. The later <a href="https://doi.org/10.1038/s41596-022-00704-8">'
         '2022 author protocol</a> specifies kit 1.0-SPv3 (Materials and step 29), '
@@ -51,8 +47,9 @@ def extension_oligo_state(sample=3):
 def tso_state():return Construct([seg('sourceTSODNAprefix',PCR_HANDLE+TSO_LINKER),seg('rG1','G',note='physicalRNA G'),seg('rG2','G',note='physicalRNA G'),seg('LNA-G','G',note='physical+G lockednucleicacid')],name='original2019TSO')
 
 def first_parts(switched=False):
- parts=[seg('sourceRTprimer',RT_PRIMER),seg('copiedBC3',REPRESENTATIVE_BARCODE,'cbc',feature=SAMPLE_BARCODE),role('DNAcopyofnativeRNApolyAtail; nonAcontent/lengthretained'),role('antisense transcriptDNA')]
- if switched:parts += [role('native switchjunction/terminalC extentunassigned'),seg('copiedTSODNAprefix',revcomp(PCR_HANDLE+TSO_LINKER))]
+ parts=[seg('RT primer',RT_PRIMER),seg('BC3 copy',REPRESENTATIVE_BARCODE,'cbc',feature=SAMPLE_BARCODE),
+        role('copy of the native RNA tail'),role('antisense transcript cDNA')]
+ if switched:parts += [role('switch junction unassigned'),seg('TSO copy',revcomp(PCR_HANDLE+TSO_LINKER))]
  return parts
 PCR_REFERENCE=Construct(first_parts(True),name='Representative switched cDNA')
 PCR_BODY=Construct([seg('PCR primer',PCR_PRIMER)],name='Published PAIso-seq PCR primer')
@@ -60,9 +57,6 @@ FIRST_COPY=PrimerExtension(PCR_REFERENCE,PCR_BODY,len(PCR_PRIMER),
     'The printed PCR primer binds the copied TSO site on the native switched single strand.')
 INSERT=FIRST_COPY.product('PAIso2019 BC3 representative PCR daughter')
 
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
-SHOW_READ_CONTENT=False
 SEQUENCING_ENDING = (
     'PacBio Sequel polymerase reads yield subreads for circular consensus. Sample '
     'identity comes from a 16-nt barcode in the consensus sequence. The study '
@@ -77,36 +71,53 @@ READ_SPECS = (sp.ReadContent('Polymerase read', 'not fixed',
                             POLYMERASE_HANDLING),)
 
 def original_rna_parts(extended=False):
- parts = [role('original RNAtranscript; physicalU'),
-          role('original RNApolyAtail; variablelength and nonAcontent')]
+ parts = [role('original RNA transcript'),
+          role('native poly(A) tail with possible non-A bases')]
  if extended:
-  parts += [seg('DNAcopiedBC3',revcomp(REPRESENTATIVE_BARCODE),'cbc',feature=SAMPLE_BARCODE),
-            seg('DNAcopiedRTguide',revcomp(RT_PRIMER))]
+  parts += [seg('BC3 copied into DNA',revcomp(REPRESENTATIVE_BARCODE),'cbc',feature=SAMPLE_BARCODE),
+            seg('RT landing site in DNA',revcomp(RT_PRIMER))]
  return parts
 
-def native_state(stage, *, captured_duplex=None):
+
+def _rt_contact(released, primer):
+    scene = Scene()
+    scene.strand('template', released.strands['originalRNA'].segs,
+                 label='RNA with a 3′ DNA extension')
+    scene.anneal('primer', list(primer), to='template',
+                 pair=('RT primer', 'RT landing site in DNA'), label='2019 RT primer')
+    return scene
+
+
+def _smrtbell(captured_duplex):
+    return Construct([
+        *captured_duplex.strands['daughter'].segs,
+        role('first native hairpin'),
+        *captured_duplex.strands['daughteropposite'].segs,
+        role('second native hairpin'),
+    ], name='Closed 2019 SMRTbell')
+
+
+def smrtbell_rows(template):
+    return circle_rows(template, closure_label='Two hairpins join the opposite insert strands')
+
+
+def native_state(stage):
  sc=Scene()
  if stage in ('rna','extended','user'):
   parts = original_rna_parts(extended=stage != 'rna')
-  sc.strand('originalRNA',parts,label='originalRNA'+(' with dNTP-derived DNA3′extension' if stage!='rna' else ''))
-  if stage=='extended':sc.strand('guide',list(extension_oligo_state()),label='independent DNAguide; bothdUphysical, pairingextentunassigned')
-  if stage=='user':sc.strand('guidefragments',[role('USER-cleaved dUguideDNA fragments; chemistrynotphysicalremoval')])
+  sc.strand('originalRNA',parts,label='RNA with its DNA extension' if stage!='rna' else 'native RNA')
+  if stage=='extended':
+   sc.strand('guide',list(extension_oligo_state()),label='DNA guide with unassigned pairing span')
+  if stage=='user':
+   sc.strand('guidefragments',[role('cleaved guide DNA fragments')])
  elif stage in ('first','switched'):
-  sc.strand('cDNA',first_parts(stage=='switched'),label='actual '+('switched' if stage=='switched' else 'first')+' ssDNA')
+  sc.strand('cDNA',first_parts(stage=='switched'),label='switched cDNA' if stage=='switched' else 'first-strand cDNA')
   sc.strand('originalRNA',original_rna_parts(extended=True),
             label='Original RNA with DNA extension; pairing and subsequent recovery unassigned')
  elif stage in ('amplified','selected'):
-  parts=list(INSERT);sc.strand('daughter',parts,label='PCRdaughter DNA; originalRNA/dU/TSOrG/LNA modifications not copied')
+  parts=list(INSERT)
+  sc.strand('daughter',parts,label='tail-inclusive PCR daughter')
   sc.anneal('daughteropposite',complement_segments(parts),to='daughter',pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name+"'" for p in parts if p.is_role_token()))
- elif stage=='smrtbell':
-  parts=[*captured_duplex.strands['daughter'].segs,
-         role('native hairpin A; bases and ligating termini unassigned'),
-         *captured_duplex.strands['daughteropposite'].segs,
-         role('native hairpin B; bases and ligating termini unassigned')]
-  rows=list(circle_rows(Construct(parts,name='sourceclosedSMRTbell; topologyonly'),closure_label='two nativehairpins join oppositeinsertstrands; no fixedhairpinlength'))
-  residual=Scene();residual.strand('residuals',[role('possible originalDNA/RNA/guide/TSO/PCR and unclosedclasses; kit-specific recoveryunassigned')]);rows.extend(residual.rows())
-  return MolecularState('nativeSMRTbell closedcircuit; hairpinendgeometry unassigned',tuple(rows))
- sc.strand('otherlineages',[role('independent otherRNA species / possible guidefragments, residualoligos and originalcDNA; classrecoveryunassigned')])
  return sc
 
 def oligos():
@@ -119,20 +130,20 @@ def protocol_graph():
  def clean(i,l,x,state=None):
   sel=inp(i+'_selection',l,M.SELECTION);y=graph.product(i+'_out',l+'retained',x.kind,state=state or x.state);w=graph.product(i+'_waste','physicalnonretainedfraction',M.WASTE)
   graph.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));graph.discard(w,'Sourcephysical nonretainedfraction; complete classpuritynotasserted.');return y
- rna=graph.input('rna','selectedbulkGV-oocyte totalRNA; BC3guide branch',M.BIOLOGICAL,state=native_state('rna'),primary=True)
+ rna=graph.input('rna','RNA from bulk mouse GV oocytes',M.BIOLOGICAL,state=native_state('rna'),primary=True)
  guide=inp('extension_oligo','originalTableS1BC3DNAguide with2dU/T8spacing',M.OLIGO,extension_oligo_state())
  kl = inp('extension_polymerase', 'Klenow fragment (exo−)')
  nucleotides = inp('extension_nucleotides', 'Source dNTP substrate for end extension', M.MOLECULAR)
  extension_heat = inp('extension_temperature', '37 °C for 1 hour', M.CONDITION)
- extended=prod('extended','RNA–DNA chimeric3′extension plus originalDNAguide','extended')
- graph.react('extend_tail','Template originalRNA3′end extension with dNTP-derivedDNA',K.EXTENSION,((rna,I.TEMPLATE),(guide,I.STRUCTURAL),(kl,I.CATALYST),
+ extended=prod('extended','RNA with a barcoded 3′ DNA extension and its guide','extended')
+ graph.react('extend_tail','The RNA 3′ end gains a DNA copy of the barcode and RT landing site',K.EXTENSION,((rna,I.TEMPLATE),(guide,I.STRUCTURAL),(kl,I.CATALYST),
              (nucleotides,I.STRUCTURAL),(extension_heat,I.CONDITION)),(extended,))
  graph.declare_reviewed_scope((nucleotides.id, extension_heat.id),
                               'Published PAIso-seq Methods, PMC6876564 JATS 144')
  user = inp('user', 'USER enzyme (NEB)')
  cleavage_conditions = inp('user_incubation', '37 °C for 30 min', M.CONDITION)
- digested=prod('digested','endextendedRNA plus cleavedguideDNA fragments','user')
- graph.react('open_du','Cleave guideDNA at two physicaldU sites',K.DIGESTION,((extended,I.TEMPLATE),(user,I.CATALYST),(cleavage_conditions,I.CONDITION)),(digested,))
+ digested=prod('digested','Extended RNA and cleaved guide fragments','user')
+ graph.react('open_du','USER cleaves the DNA guide at its two dU sites',K.DIGESTION,((extended,I.TEMPLATE),(user,I.CATALYST),(cleavage_conditions,I.CONDITION)),(digested,))
  graph.declare_reviewed_scope((cleavage_conditions.id,),
                               'Published PAIso-seq Methods, PMC6876564 JATS 144')
  binding_buffer = inp('rna_binding_buffer', '50 µL RNA-binding buffer', M.CONDITION)
@@ -162,14 +173,22 @@ def protocol_graph():
              changes_molecule=False)
  graph.discard(spent_column,'The original carries the eluate forward.')
  graph.declare_reviewed_scope((column.id,'bind_rna_column',elution_water.id,'elute_rna'),SOURCE)
- rp=inp('rt_primer','TableS1RTprimer',M.OLIGO,Construct([seg('RTprimer',RT_PRIMER)]));rtase=inp('reverse_transcriptase','template-switchingRT; source sayssimilarlySmartseq2; exactpredecessorconditionsunread')
- first=prod('first','actualtail-inclusive firstssDNA plusoriginalRNA','first');graph.react('rt','Reverse-transcribe endextendedRNA withsourceRTprimer',K.REVERSE_TRANSCRIPTION,((released,I.TEMPLATE),(rp,I.STRUCTURAL),(rtase,I.CATALYST)),(first,))
+ rp=inp('rt_primer','Supplementary Table 1 RT primer',M.OLIGO,Construct([seg('RT primer',RT_PRIMER)]))
+ rtase=inp('reverse_transcriptase','Template-switching reverse transcriptase with unassigned 2019 conditions')
+ first=prod('first','Tail-inclusive first-strand cDNA and original RNA','first')
+ graph.react('rt','The RT primer lands on added DNA and copies the native RNA tail',K.REVERSE_TRANSCRIPTION,
+             ((released,I.TEMPLATE),(rp,I.STRUCTURAL),(rtase,I.CATALYST)),(first,))
+ graph.annotate(DetailView('rt', 'Reverse-transcription primer on the copied landing site',
+     'The 2019 RT primer pairs to the DNA extension added beyond the RNA tail. '
+     'The cited Smart-seq2 protocol uses an anchored oligo-dT. PAIso-seq supplies its own RT primer '
+     'and copies the tail from the added DNA landing site.',
+     state=_rt_contact(released.state, rp.state)))
  tso=inp('tso','original 2019 TSO with physical rGrG+G',M.OLIGO,tso_state())
  switched_scene=native_state('switched')
  switched=graph.product('switched','Switched ssDNA and co-present source templates',
                         M.MOLECULAR,state=MolecularState('Switched cDNA mixture',tuple(switched_scene.rows())),
                         chemical_state=PCR_REFERENCE)
- graph.react('switch','Template-switch at the reached RNA 5′ end',K.TEMPLATE_SWITCHING,
+ graph.react('switch','A template switch adds the opposite PCR handle',K.TEMPLATE_SWITCHING,
              ((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rtase,I.CATALYST)),(switched,))
  pp=inp('pcr_primer','original Table S1 single PCR primer stock',M.OLIGO,PCR_BODY)
  pol=inp('pcr_polymerase','KAPA HiFi HotStart ReadyMix; native cycle count unassigned')
@@ -181,7 +200,7 @@ def protocol_graph():
              K.SPLIT,((pp,I.TEMPLATE),),(initial,later))
  paired=graph.product('paired_pcr_input','Representative paired cDNA within amplification',
                       M.MOLECULAR,state=native_state('amplified'),chemical_state=INSERT,inferred=True)
- graph.react('first_pcr_copy','Copy the switched strand within the source PCR',
+ graph.react('first_pcr_copy','The first PCR copy forms the paired template',
              K.EXTENSION,((switched,I.TEMPLATE),(initial,I.STRUCTURAL),(pol,I.CATALYST)),
              (paired,),geometry=FIRST_COPY)
  amp=prod('amplified','Tail-inclusive PCR daughters plus residual templates','amplified')
@@ -190,7 +209,7 @@ def protocol_graph():
     statement='The same printed PCR primer binds opposite sites after the first copy. '
               'The RT and TSO linker tracts, unresolved switch junction and source '
               'tail remain internal to the selected amplification reference.')
- graph.react('pcr','Amplify the resulting paired cDNA with the same primer',K.PCR,
+ graph.react('pcr','The same primer species amplifies the cDNA from both ends',K.PCR,
              ((paired,I.TEMPLATE),(later,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=geometry)
  a=graph.product('allocated_200','portion allocated to >200-bp selection',M.MOLECULAR,state=amp.state)
  b=graph.product('allocated_2000','independent portion allocated to >2-kb selection',M.MOLECULAR,state=amp.state)
@@ -211,9 +230,14 @@ def protocol_graph():
  native_stock.strand('2019 kit hairpin', [role('Hairpin sequence and ligating termini unassigned')])
  adapter=inp('native_hairpin','SMRTbell hairpin adapter; exact sequence and end geometry unassigned',
              M.ADAPTER, state=native_stock)
- lib=graph.product('library','Closed SMRTbell template with possible original or unclosed classes',
-                   M.LIBRARY,state=native_state('smrtbell',captured_duplex=pool.state))
- graph.react('native_smrtbell','Ligate circular adapters to the pooled cDNA',K.LIGATION,
+ template = _smrtbell(pool.state)
+ residual = Scene()
+ residual.strand('residual', [role('possible unclosed products of unassigned recovery')])
+ bell_state = MolecularState('Closed SMRTbell and unresolved remainder',
+                            tuple([*smrtbell_rows(template), *residual.rows()]))
+ lib=graph.product('library','Closed SMRTbell template with possible unclosed products',
+                   M.LIBRARY,state=bell_state,chemical_state=template)
+ graph.react('native_smrtbell','Two hairpins close the selected cDNA duplex into a SMRTbell',K.LIGATION,
              ((pool,I.TEMPLATE),(adapter,I.STRUCTURAL),(kit,I.CONDITION)),(lib,),
              geometry=AdapterLigationGeometry.unavailable(
                  '2019 Fig. 1a identifies circular adapter ligation. The selected pool carries the '
