@@ -16,7 +16,9 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, complement, pa
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from protocol_graph import Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import (DepositedReadLayout, Highlight, ProtocolGraph, MaterialKind as K,
+                            InputRole as R, StepKind as S, SequencingPlan, SourceItem)
+from protocol_views import deposited_read_layouts
 
 PAGE_FILE = 'm1a-map.html'
 SOURCE = ('Li et al.2017 DOI10.1016/j.molcel.2017.10.019; associated accepted '
@@ -29,6 +31,10 @@ CDNA_CORE = revcomp(il.TRUSEQ_READ2[-22:])
 PCR_F = il.TRUSEQ_P5_FULL
 PCR_R_TAIL = il.TRUSEQ_READ2[:-1]
 READ_LENGTH = 150
+ARCHIVED_RUNS = {
+    'input': ('SRR5882577', 'SRR5882578'),
+    'minus': ('SRR5882579',),
+}
 
 
 @dataclass(frozen=True)
@@ -353,10 +359,18 @@ def protocol_graph():
               S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
               changes_molecule=False)
         g.declare_reviewed_scope((instrument.id, key('submit_library'), loaded.id), acquisition_source)
+        deposited = tuple(
+            DepositedReadLayout(run, (('Read 2', 150),), f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+            for run in ARCHIVED_RUNS.get(group, ())
+        )
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
                                          read_uses={'Read 1': 'Acquired but omitted from m1A-MAP analysis',
                                                     'Read 2': 'Extract the first ten bases as the molecular barcode, then align'},
-                                         limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. The standard Read 2 contact on the conditional duplex agrees with this barcode start. Actual run primer stocks and index acquisition remain unassembled.'))
+                                         limitation='Associated manuscript reports HiSeq X Ten paired 150-base reads. '
+                                                    'The first 10 bases of Read 2 are processed as the molecular barcode. '
+                                                    'The standard contact on the conditional duplex agrees with this start. '
+                                                    'Actual run primer stocks and index acquisition remain unassigned.',
+                                         deposited_reads=deposited))
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
     for prefix in ('input_','minus_','plus_'):
         g.declare_reviewed_scope(tuple(prefix + k for k in LIBRARY_TARGETS), SOURCE)
@@ -390,29 +404,43 @@ def render_page():
         sp.ReadContent('Read 2', str(plan.read_lengths['Read 2']),
                        'First ten bases are the molecular barcode, followed by cDNA',
                        'Extract the barcode and align the remainder'),
-    ), 'HiSeq X Ten paired acquisition. The archive contains only Read 2.')
-    first_copy, reference_library = paired_copy('input')
+    ), plan.limitation)
+    first_copy = g.steps['input_first_copy'].geometry
+    reference_library = g.materials['input_library'].state
     rt_step = g.steps['input_reverse_transcribe']
     rt_template = g.materials[rt_step.inputs[0].material].state
     rt_primer = g.materials[rt_step.inputs[1].material].state
     contact = rt_binding_scene(rt_template, ''.join(seg.top for seg in rt_primer))
     return ('<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model') +
             '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
-            info('Private incomplete associated-manuscript model. Input/IP-minus/IP-plus are separate; IP is not perfectly pure and AlkB is not assumed to erase every modification. '
-                 'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. The first PCR copy and the expected duplex are derived from the printed oligos. Methods S1, the cycling program and actual sequencing-primer stocks remain open.') +
-            '<h2>Sequencing readout</h2>' + readout +
-            '<p><a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456">Archive scope for BioProject PRJNA396456</a></p>' +
-            '<h2>Input library preparation from purified cDNA</h2>' +
+            '<h2 id="sequencing-readout">Sequencing readout</h2>' +
+            '<p>The study reports two 150-base reads per fragment. It uses the first 10 bases '
+            'of Read 2 as a molecular barcode, then maps the cDNA to compare mismatches across '
+            'input and the two immunoprecipitated libraries. Read 1 is omitted from the analysis. '
+            'The reverse PCR primer contributes a sample index to the library. Index acquisition is open.</p>' +
+            '<p>The associated Methods name HiSeq X Ten. SRA lists HiSeq 2500 for both input '
+            'replicates and the first untreated IP replicate. Those three deposits contain one '
+            '150-base mate that corresponds to Read 2.</p>' +
+            sp.diagram(reference_library, read_reference(reference_library),
+                       caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
+            '<h2>From adapter-bearing input RNA to the retained library</h2>' +
+            '<p>TGIRT can copy across a modification with a mismatch. A barcode enters the '
+            'retained DNA during cDNA adapter ligation, before indexed PCR.</p>' +
             workflow_panel(workflow_from_protocol_graph(g, 'input_library',
-                                                        stop_steps={'input_cdna_clean_cleanup'})) +
+                                                        stop_steps={'input_rt_denature'},
+                                                        omit_unchanged={'input_cdna_clean_cleanup',
+                                                                        'input_adapted_clean_cleanup'})) +
+            '<details><summary>Read assignments and archive records</summary>' + readout +
+            deposited_read_layouts(plan) +
+            deposited_read_layouts(g.sequencing['minus_loaded_library']) +
+            '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102040">GEO series GSE102040</a></p></details>' +
             '<details><summary>Full input preparation and acquisition</summary>' +
             workflow_panel(workflow_from_protocol_graph(g, 'input_loaded_library')) +
             '</details>' +
             '<details><summary>Reference primer contacts</summary>' +
             panel(contact.rows(), caption='Printed RT-primer contact on the recovered RNA-linked adapter.') +
             panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
-            sp.diagram(reference_library, read_reference(reference_library),
-                       caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
+            '<p>Methods S1, the study cycling program and actual sequencing-primer stock remain open.</p>' +
             '</details>' +
             ''.join('<details><summary>' + label + '</summary>' +
                     workflow_panel(workflow_from_protocol_graph(g, name + '_loaded_library')) + '</details>'

@@ -5,7 +5,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy,DepositedReadLayout,Disposition,Terminal
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
 TITLE="CAP-seq — native CXXC affinity purification"
@@ -183,16 +183,19 @@ def protocol_graph():
          K.CLEANUP, ((stopped_tail, I.TEMPLATE), (tail_workup, I.CONDITION)),
          (clean_tail, removed_tail), source=source)
  g.discard(removed_tail, "Physically separated by the MAP preparation’s precipitation.")
- end_geometry = reported_adapter_end(
-     "Legacy Illumina paired-end adapter", kind="cohesive", polarity="3-prime",
-     terminal_sequence=il.TRUSEQ_READ1[-1], inferred=True,
-     substrate_scenes=(clean_tail.state,),
+ adapter_end = pe_end_reference()
+ insert_tail, = (end for end in clean_tail.state.overhangs if end.strand == "top")
+ partner_tail, = adapter_end.overhangs
+ end_geometry = AdapterLigationGeometry.known(
+     "cohesive", clean_tail.state, adapter_end,
+     contact_pairs=((partner_tail, insert_tail),),
      statement="The cited MAP method names annealed Illumina PE adapters for its dA-tailed DNA. "
-               "The manufacturer's legacy PE orders support this 3′ dT. Complete CAP adapter "
-               "stock and occupied junctions remain open.",
+               "The manufacturer's legacy PE fork supports the inferred 3′ dT contact. "
+               "A matching donor interval occurs in one CAP deposit. Exact stock and "
+               "occupied junctions remain open.",
  )
  adapters = g.input("adapters", "Illumina paired-end adapter family named in the cited MAP preparation",
-                    M.ADAPTER, state=end_geometry.scenes[0], inferred=True)
+                    M.ADAPTER, state=adapter_end, inferred=True)
  ligase = g.input("ligase", "T4 DNA ligase named in the cited MAP preparation", M.CATALYST)
  ligation_buffer = g.input("map_ligation_buffer", "Cited MAP ligation buffer with PEG-6000",
                            M.CONDITION, source=stop_source)
@@ -203,12 +206,6 @@ def protocol_graph():
          ((clean_tail, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST),
           (ligation_buffer, I.CONDITION)), (adapted,),
          geometry=end_geometry)
- g.annotate(DetailView(
-     "ligate", "INFERRED — ligating end of the legacy PE DNA adapter reference",
-     "The vendor orders form a fork with a 5′-phosphorylated donor opposite a "
-     "single 3′ dT. The dT is complementary to the representative insert 3′ dA.",
-     pe_end_reference(),
- ))
  g.annotate(DetailView(
      "ligate", "INFERRED — one sealed end using a legacy PE DNA adapter reference",
      "The cited MAP procedure uses adenylated DNA and annealed Illumina PE adapters. "

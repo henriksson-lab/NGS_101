@@ -81,6 +81,14 @@ reach it near the end when the read spans the insert. These are kit-level
 predictions. The observed study-specific tail, adapter and exact trimming
 remain unresolved.
 
+The matched WT-MEF run SRR5140161 reports 42,908,708 reads for each
+of its two populated mates. Both mates have a mean of 125 bases and zero
+standard deviation. These run-level statistics establish the deposited
+length across the whole run. The separate prior subset supports a
+mate-1 start composition bias, with the physical tail orientation
+and occupied sequencing sites still open.
+[SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR5140161&rettype=full&retmode=xml)
+
 ## Genomic workup and paired-end endpoint
 
 The published supplement separates Centricon-10 concentration from

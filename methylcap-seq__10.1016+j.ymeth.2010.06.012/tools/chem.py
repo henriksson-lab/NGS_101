@@ -7,12 +7,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_views import render_annotations
+import seqprimers as sp
 
 PAGE_FILE = "methylcap-seq.html"
 TITLE = "MethylCap-seq — sequential salt fractions"
@@ -60,15 +61,16 @@ def legacy_sealed_end(substrate, adapter):
     return view
 
 
-def legacy_reverse_primer_contact(ligated):
-    template = ligated.strands['insert-to-adapter'].segs
-    interval = Segment('dA and bound adapter interval',
-                       ''.join(seg.top for seg in template[-3:]), inferred=True)
-    view = Scene()
-    view.strand('kit reference', (interval,))
-    view.anneal('Primer 2.1', (Segment('Primer 2.1', LEGACY_REVERSE_PRIMER, inferred=True),),
-                to='kit reference', pair=('Primer 2.1', interval.name))
-    return view
+def legacy_reference_copies(ligated, forward, reverse):
+    template = Construct([
+        Segment('Opposite legacy adapter arm', TRUSEQ_READ1, inferred=True),
+        *ligated.strands['insert-to-adapter'].segs,
+    ])
+    first = PrimerExtension(template, reverse, 1 + len(LEGACY_PHOSPHORYLATED_ARM),
+                            'Primer 2.1 pairs across the adapter arm and the adjacent dA.')
+    second = PrimerExtension(first.product(), forward, len(TRUSEQ_READ1),
+                             'Primer 1.1 uses the copied opposite arm.')
+    return first, second
 
 
 FRACTIONS = (("low", 500), ("medium", 600), ("high", 800))
@@ -191,6 +193,8 @@ def protocol_graph():
         ligase_buffer = graph.input(name + '_ligase_buffer', 'Guide DNA ligase buffer',
                                     MaterialKind.CONDITION, source=KIT_GUIDE)
         precursor = legacy_sealed_end(ligation_input.state, diluted_adapter.state)
+        insert_end, = (end for end in ligation_input.state.overhangs if end.strand == 'top')
+        adapter_end, = diluted_adapter.state.overhangs
         adapted = graph.product(name + '_adapted', f'Adapter-bearing {label} preparation',
                                 MaterialKind.MOLECULAR, state=precursor, inferred=True)
         graph.react(name + '_ligation', 'INFERRED — attach the historical kit adapter',
@@ -199,6 +203,7 @@ def protocol_graph():
                      (ligase, InputRole.CATALYST), (ligase_buffer, InputRole.CONDITION)), (adapted,),
                     geometry=AdapterLigationGeometry.known(
                         "cohesive", ligation_input.state, diluted_adapter.state,
+                        contact_pairs=((adapter_end, insert_end),),
                         statement="Illustrative legacy Genomic DNA fork and source dA/dT contact. "
                                   "Historical study lot, opposite end and complete product remain unresolved."),
                     source=KIT_GUIDE)
@@ -215,27 +220,29 @@ def protocol_graph():
                                  MaterialKind.CATALYST, source=KIT_GUIDE)
         pcr_program = graph.input(name + '_pcr_program', '14 cycles for the selected gel band',
                                    MaterialKind.CONDITION, source=SOURCE)
-        amplified_region = Scene.duplex([
-            Segment('Copied genomic fragment and unassigned primer-derived ends',
-                    'XXXXXXXX', placeholder=True),
-        ], label='Selected amplified duplex')
+        first_copy, second_copy = legacy_reference_copies(gel.state, primer1.state, primer2.state)
+        reference_amplicon = second_copy.product()
+        amplified_region = Scene.duplex(
+            list(reference_amplicon),
+            label='INFERRED — legacy kit reference amplicon with both adapter ends',
+        )
         amplified = graph.product(name + '_amplified', f'Amplified {label} library mixture',
-                                  MaterialKind.MOLECULAR, state=amplified_region)
-        graph.react(name + '_pcr', 'Amplify the selected library for the study’s 14 cycles',
+                                  MaterialKind.MOLECULAR, state=amplified_region,
+                                  chemical_state=reference_amplicon, inferred=True)
+        graph.react(name + '_pcr', 'INFERRED reference product — the selected band becomes an amplified duplex',
                     StepKind.PCR, ((gel, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                                    (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
                                    (pcr_program, InputRole.CONDITION)),
                     (amplified,), geometry=PCRGeometry.unavailable(
                         gel.state, reason='The retained 300 bp gel-band material supplies the library PCR template. '
-                        'Guide primer 2.1 has a conditional contact on the legacy reference strand. '
-                        'The study lot and that register on the retained gel-band strands remain '
+                        'Both contacts are checked on a conditional legacy reference. '
+                        'The study lot and the registers on the retained gel-band strands remain '
                         'unassigned. Separate P5/P7 qPCR assesses library generation.'),
                     source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
-        reference = legacy_reverse_primer_contact(gel.state)
         graph.annotate(DetailView(name + '_pcr', f'INFERRED — {label} legacy primer 2.1 contact',
-                                  'This contact spans the adapter strand and the immediately '
-                                  'adjacent insert dA on the kit-reference ligation product.',
-                                  state=reference))
+                                  first_copy.statement, state=first_copy.rows()))
+        graph.annotate(DetailView(name + '_pcr', f'INFERRED — {label} legacy primer 1.1 contact',
+                                  second_copy.statement, state=second_copy.rows()))
         library = recover('_library', amplified, 'Guide MinElute recovery after PCR',
                           kind=MaterialKind.LIBRARY)
         sequencing_stock = graph.product(name + '_ga_lane', f'{label} library retained for a separate GAII lane',
@@ -309,6 +316,9 @@ def protocol_graph():
                 '_ligation', '_purified_ligation_selection', '_purified_ligation_cleanup',
                 '_pcr_enzyme', '_library_selection', '_library_cleanup')),
             KIT_GUIDE + '; conditional legacy kit reference, exact study revision unresolved')
+        graph.declare_reviewed_scope(
+            tuple(name + suffix for suffix in ('_adapter', '_primer1', '_primer2')),
+            OLIGO_REFERENCE + '; stock-family reference, not a confirmed study lot')
     graph.add_source_item(SourceItem(
         "library", "Study-era IP-102-1001 adapter and primer assignments",
         "Sections 3.2 and 3.5 of the DOI-matched in-press copy describe separate GAII libraries. "
@@ -324,13 +334,20 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>', info(SOURCE),
         '<p><a href="01_source_access.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        info('The 500 mM, 600 mM and 800 mM NaCl eluates supply the LOW, MEDIUM and HIGH '
-             'GAII lanes, respectively. A 36-base Read 1 records the end of a captured '
-             'genomic fragment. Eligible unique alignments are extended to 234 bp in analysis.'),
-        info(KIT_GUIDE),
+        info('The 500 mM, 600 mM and 800 mM NaCl eluates go into separate GAII lanes. '
+             'The 36-base Read 1 maps one end of a fragment captured from each salt fraction. '
+             'The analysis extends eligible unique alignments to 234 bp.'),
+        info('INFERRED — the displayed adapter arms and amplified reference follow the '
+             'historical Illumina kit. The study-lot identity and read primer position remain open.'),
+        sp.diagram(graph.materials['low_amplified'].chemical_state, (sp.TRUSEQ['R1'],),
+                   caption='INFERRED — legacy kit Read 1 direction'),
         '<h2>Release the LOW fraction and make its sequencing library</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'low_submitted', stop_steps=frozenset({'wash_3'}))),
+            graph, 'low_ga_lane', stop_steps={'wash_3'},
+            omit_unchanged={
+                'low_purify', 'low_allocate', 'low_repair_cleanup', 'low_ligation_input_cleanup',
+                'low_purified_ligation_cleanup', 'low_library_cleanup', 'low_allocate_qc',
+            })),
         '<details><summary>Affinity capture and washes before elution</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'wash_3_beads')),
         '</details>',
@@ -343,7 +360,11 @@ def render_page():
         ])
     parts.extend([
         '<details><summary>Historical primer reference contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>',
+        info(KIT_GUIDE), render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', 36, 'Genomic fragment from the separately sequenced salt fraction', 'include'),),
+            'The defining protocol reports the read length. The diagram shows the vendor reference contact.'),
+        '</details>', '</main>',
     ])
     return ''.join(parts)
 

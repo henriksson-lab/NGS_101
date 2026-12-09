@@ -27,6 +27,62 @@
       "reason": "Actual source-linked MethodsS1 request reached PMC download gate; no substitute revision used.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_gse102040_family",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE102nnn/GSE102040/soft/GSE102040_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Native input/IP/demethylated IP sample titles and SRA relationships, GSM2722294–GSM2722299",
+        "finding": "Match each of the six native HEK293T libraries to its own experiment."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srx3048914_sra",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3048914&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Sample title, LIBRARY_LAYOUT, PLATFORM and SRR5882577 RUN Statistics/Read",
+        "finding": "input replicate 1: HiSeq 2500, SINGLE, empty first slot and fixed 150 bases in slot 1. The original Methods describe paired 150-base HiSeq X Ten acquisition and analysis of Read 2."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srx3048915_sra",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3048915&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Sample title, LIBRARY_LAYOUT, PLATFORM and SRR5882578 RUN Statistics/Read",
+        "finding": "input replicate 2: HiSeq 2500, SINGLE, empty first slot and fixed 150 bases in slot 1. The original Methods describe paired 150-base HiSeq X Ten acquisition and analysis of Read 2."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srx3048916_sra",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3048916&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Sample title, LIBRARY_LAYOUT, PLATFORM and SRR5882579 RUN Statistics/Read",
+        "finding": "IP replicate 1: HiSeq 2500, SINGLE, empty first slot and fixed 150 bases in slot 1. The original Methods describe paired 150-base HiSeq X Ten acquisition and analysis of Read 2."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -64,6 +120,20 @@
     "Directly cited prior originals and independent full source/linked-material reading."
   ],
   "bounded_checks": [
+    {
+      "round": "first-reading-15120",
+      "reviewer": "checkpoint_15120",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native m1A-MAP acquisition and retained cDNA",
+      "locations": "Previously reviewed associated STAR Methods 180, 268–272. Exact SRA Stats for SRX3048914–SRX3048916, matched via GEO family metadata.",
+      "findings": "Show the transcript mismatch and ten-base barcode readout before the library route; source and deposit report different instruments. Three matched deposited runs have fixed 150-base Read 2.",
+      "oligo_scraper": "Source bundle scraper run. Source statements verified in originals.",
+      "deferred": [
+        "Methods S1 and the cited Li et al. IP procedure. SRX3048917–19 received an HTTP 429 on automated retrieval; no new run data or reads sampled."
+      ],
+      "verification": "Native suite, private build and graph/visible-sequence/pairing checks."
+    },
     {
       "round": "post-12500",
       "reviewer": "checkpoint_12500_source_reader",

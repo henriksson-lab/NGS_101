@@ -85,7 +85,10 @@ FINAL_CAPTION='Role-only overview; distinct NT and TdT terminal libraries do not
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE='NextSeq500 paired-end75bp; exact historical kit adapter/primer polymers, acquired barcode mask and selected barcode members remain unassigned.'
 SEQUENCING_ENDING='NT and TdT readouts are combined computationally. First3bp of Read1 are trimmed in source processing; they are not declared a UMI. GenomicT adjacency can confound tail-based calling, motivating complementary NT information.'
-READ_SPECS=(sp.read_spec('Read 1',75,'NT- or TdT-derived genomic sequence; source trims first3bp','include'),sp.read_spec('Read 2',75,'opposite library end; no exact technical-cycle assignment supplied','include'))
+READ_SPECS = (
+ sp.read_spec('Read 1', 75, 'Nick-translation branch: mapped 5′ ends of the protected copy', 'include'),
+ sp.read_spec('Read 2', 75, 'Tailing branch: mapped 5′ ends after tail removal', 'include'),
+)
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,representation='published_instance',authority='Cao2020 published Materials and Methods; positive nickase-validation NT/TdT branches')
@@ -361,9 +364,13 @@ def library_rows(plan):
 
 
 def retained_routes(graph, nt_rows, tdt_rows):
- copied = graph.materials['nt_cleanup_dna']
- nt = Workflow(MolecularState('Recovered nick-translated DNA',
-                              tuple(copied.state.rows())), track_graph=False)
+ nt_input = graph.materials['nt_input']
+ nt = Workflow(MolecularState('Nicked DNA with old ends blocked',
+                              tuple(nt_input.state.rows())), track_graph=False)
+ nt.react('Copy nick-adjacent DNA into a protected tract',
+          graph.materials['nt_product'].state.rows(),
+          name='Phosphorothioate-bearing copy in the nick-translation mixture',
+          note='The mapped 5′ boundary derives from the start of this copy.')
  nt.react('Select the resistant copy of the nick-adjacent DNA',
           graph.materials['nt_oligo_cleanup_dna'].state.rows(),
           name='Recovered phosphorothioate-bearing oligonucleotide class',
@@ -371,10 +378,14 @@ def retained_routes(graph, nt_rows, tdt_rows):
  nt.react('Recover the NT library for Read 1 analysis', nt_rows,
           name='Library pool including its matched control',
           note='The historical SMART kit yields the amplified library. Its exact end sequences remain open.')
- tail = graph.materials['tdt_tailed']
- tdt = Workflow(MolecularState('DNA retaining a nick-side poly(T) tail',
-                               tuple(tail.state.rows())), track_graph=False)
- tdt.react('Copy the tailed strand using the paired primer',
+ tdt_input = graph.materials['tdt_denatured']
+ tdt = Workflow(MolecularState('Denatured DNA from the separate nicked aliquot',
+                               tuple(tdt_input.state.rows())), track_graph=False)
+ tdt.react('Mark the nick-side 3′ end with poly(T)',
+           graph.materials['tdt_tailed'].state.rows(),
+           name='DNA with a nick-side poly(T) tail',
+           note='The boundary next to the tail marks the site used in the tailing analysis.')
+ tdt.react('INFERRED — copy the strand primed on its poly(T) tail and add a second handle',
            graph.materials['tdt_switched'].state.rows(),
            name='Inferred switched DNA with partial library handles',
            note='The tail is on the other nick-side class, complementary to the NT evidence.')
@@ -396,20 +407,25 @@ def render_page():
      '<p>Map DNA nicks in a laboratory DH10B validation sample with two complementary '
      'library readouts. <a href="https://doi.org/10.1093/nar/gkaa473">Cao et al. (2020)</a>.</p>',
      '<h2 id="sequencing-readout">Sequencing readout</h2>',
-     sp.read_spec_table(
-         READ_SPECS,
-         "Both NextSeq 500 mates contain 75 bases. Analysis trims the first three bases "
-         "of Read 1, then uses Read 1 for the NT branch and Read 2 for the TdT branch. "
-         "The trimmed prefix bases, loaded primer sites and index acquisition remain unassigned."),
+     '<p><strong>Read 1</strong> in the nick-translation library maps the start of the '
+     'protected DNA copy. <strong>Read 2</strong> in the tailing library maps the '
+     'opposite strand near its added poly(T) tail. The analysis uses the two signals '
+     'together to call nicks. The primer sites and index acquisition remain unassigned.</p>',
      panel(nt_rows, caption='Nick-translation library at role level. Read 1 supplies the branch-specific mapping signal.'),
      panel(tdt_rows, caption='Poly(T)-tailing library at role level. Read 2 supplies the branch-specific mapping signal.'),
      '<p>Adjacent genomic T bases can complicate tail-based calls. The complementary '
      'nick-translation signal is analyzed separately before comparison.</p>',
-     AnnotationSlot.SEQUENCING,
      '<h2>Retained molecular routes</h2>',
      '<p>The branches start with separate aliquots of the nicked DNA. Each prepared '
      'library is pooled with its own matched negative control before sequencing.</p>',
      *retained_routes(graph, nt_rows, tdt_rows),
+     '<details><summary>Mate assignments and read processing</summary>',
+     sp.read_spec_table(
+         READ_SPECS,
+         "The Methods report paired 75-base NextSeq 500 reads. Analysis removes "
+         "adapters and trims the first three bases of Read 1 before alignment."),
+     AnnotationSlot.SEQUENCING,
+     '</details>',
      '<details><summary>Full nick-validation preparation and library workup</summary>',
      WorkflowSection('Complete molecular preparation'),
      '</details>',

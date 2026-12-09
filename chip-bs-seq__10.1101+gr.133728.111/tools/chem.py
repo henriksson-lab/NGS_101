@@ -7,11 +7,13 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
+from illumina import STEM, TRUSEQ_READ1
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = 'chip-bs-seq.html'
 SOURCE = 'Brinkman et al.2012 DOI10.1101/gr.133728.111; published PMC3371717 Methods140–150 and Fig1A.'
@@ -20,8 +22,12 @@ READOUT = (
     'The Methods describe a standard 36-base acquisition on Genome Analyzer IIx '
     'or HiSeq 2000, with low and high size-fraction reads combined after sequencing. '
     'The matched HCT116 H3K27me3 ChIP-BS deposit GSM699327 (SRR363943) is '
-    'single-end on Genome Analyzer IIx with an archived mean of 35 bases per spot. '
-    'The deposited length does not establish cycles or separate assignments for the two fractions.'
+    'single-end on Genome Analyzer IIx. Its 79,361,626 deposited reads are fixed at '
+    '35 bases. The archive groups them under one accession and leaves fraction assignments open.'
+)
+ADAPTER_REFERENCE = (
+    'Illumina Genomic DNA oligo listing, doc. 1000000002694 v22, Adapters, '
+    'and Smith et al. (2009), End Repair and Adapter Ligation of DNA Fragments'
 )
 
 
@@ -108,23 +114,36 @@ def protocol_graph():
     dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)), state=tailed)
     dna = recover('tail_extract', dna, 'Recover aqueous DNA after phenol extraction', molecular_reagent=True)
     dna = recover('tail_cleanup', dna, 'Recover dA-tailed DNA by ethanol precipitation', molecular_reagent=True)
+    adapter_stem = Segment('Genomic adapter stem interval', STEM, inferred=True)
+    adapter_bottom = Segment('Opposite stem interval', TRUSEQ_READ1[-len(STEM)-1:-1],
+                             inferred=True)
     adapter_view = Scene()
-    adapter_view.strand('methylated adapter end',
-                        (role('ATDBio adapter body unresolved'), Segment('terminal dT', 'T', inferred=True)),
-                        label='Representative 3′ end from the cited adapter chemistry')
+    adapter_view.strand('stem donor', (adapter_stem,),
+                        label='INFERRED — legacy genomic adapter stem, C supplied as 5mC')
+    adapter_view.anneal(
+        'methylated adapter end', (adapter_bottom, Segment('terminal dT', 'T', inferred=True)),
+        to='stem donor', pair=(adapter_bottom.name, adapter_stem.name),
+        label='Reciprocal adapter stem and 3′ dT, C supplied as 5mC',
+    )
     adapter_end = adapter_view.ligation_end('methylated adapter end', 'terminal dT', kind='cohesive',
                               polarity='3-prime', owner='adapter',
                               text='Inferred dT overhang complementary to the source dA tail')
-    adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact adapter orders unassigned', K.ADAPTER, state=adapter_view)
+    adapter = g.input(
+        'methylated_adapter',
+        'Preannealed ATDBio Illumina genomic adapters, with 5mC at adapter cytosines',
+        K.ADAPTER, state=adapter_view, inferred=True,
+        source=SOURCE + ' Adapter model from ' + ADAPTER_REFERENCE,
+    )
     ligation_buffer=atp_buffer('ligation_buffer')
     ligase = g.input('ligase', 'Actual2000UT4DNA ligase;16°C16–20h', K.CATALYST)
-    adapter_stem = Segment('Unknown paired adapter stem window', 'XXX...XXX', placeholder=True)
     retained_insert, paired_tail = dna.state.strands['top'].segs
     shown_tail, = (end for end in dna.state.overhangs if end.strand == 'top')
     local_seal = Scene.duplex(
         (retained_insert, paired_tail, adapter_stem),
-        label='INFERRED — one sealed dA/dT junction on a representative ligated fragment',
+        label='INFERRED — one sealed dA/dT junction with the legacy stem interval',
     )
+    local_seal.note('top', 'Adapter-stem C positions represent supplied 5mC.')
+    local_seal.note('bottom', 'Adapter-stem C positions represent supplied 5mC.')
     local_seal.junction('top', paired_tail.name, adapter_stem.name, 'Genomic 3′ dA to adapter 5′ end')
     local_seal.junction('bottom', retained_insert.name + "'", paired_tail.name + "'",
                         'Adapter 3′ dT to genomic 5′ end')
@@ -136,8 +155,9 @@ def protocol_graph():
         'cohesive', dna.state, adapter.state, contact_pairs=((adapter_end, shown_tail),),
         statement=('Brinkman et al. use a dA-tailed substrate and preannealed methylated Illumina '
                    'genomic adapters. Smith et al. (2009), End Repair and Adapter Ligation of DNA '
-                   'Fragments, describes the corresponding adapter 3′ dT overhang. This local '
-                   'inference supports a local seal and leaves full ATDBio strand orders and distal geometry unresolved.'))
+                   'Fragments, describes the corresponding adapter 3′ dT overhang and protection '
+                   'of adapter cytosines by methylation. The historical vendor family supports '
+                   'the inferred stem. The ATDBio fork arms and full orders remain open.'))
     g.react('ligate', 'INFERRED dA/dT contact — ligate methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
     dna = recover('ligation_extract', ligated, 'Recover aqueous DNA after phenol extraction', molecular_reagent=True)
     dna = recover('ligation_cleanup', dna, 'Recover ligated DNA by ethanol precipitation', molecular_reagent=True)
@@ -156,6 +176,7 @@ def protocol_graph():
     )
     after_conversion.junction('retained converted strand', paired_tail.name, adapter_stem.name,
                               'Retained ligation boundary in this surviving strand')
+    after_conversion.note('retained converted strand', 'Supplied adapter 5mC is protected in this model.')
     opposite_adapter, opposite_tail, _ = local_seal.strands['bottom'].segs
     opposite_tail = replace(opposite_tail, name='Adapter terminal dT retained at the seal')
     opposite_strand = 'reciprocal converted strand'
@@ -166,6 +187,7 @@ def protocol_graph():
     )
     after_conversion.junction(opposite_strand, opposite_tail.name, opposite_genome.name,
                               'Retained reciprocal ligation boundary')
+    after_conversion.note(opposite_strand, 'Supplied adapter 5mC is protected in this model.')
     after_conversion.strand('carrier and degradation products',
                             (role('Possible carrier DNA and conversion degradation products'),))
     low = g.product('low', 'Excised low-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
@@ -263,8 +285,8 @@ def protocol_graph():
             list(retained.segs[1:]),
             label='INFERRED — internal copied dA-to-adapter interval of a preparative amplicon',
         )
-        amplified_region.note('top', 'The inherited seal is internal to this interval. LPX-derived '
-                              'ends and the quantities of copies and residual material remain open.')
+        amplified_region.note('top', 'The copy preserves the adapter base identities at the '
+                              'internal seal. LPX-derived ends remain open.')
         amplified_region.junction('top', paired_tail.name, adapter_stem.name,
                                   'Copied position of the original dA-to-adapter seal')
         amplified_region.strand(
@@ -402,9 +424,9 @@ def protocol_graph():
                                  'Brinkman Methods lines 144–150 assigns dA tailing, ATDBio methylated '
                                  'adapters and Illumina LPX 1.1/2.1 to this library. Smith 2009, '
                                  'End Repair and Adapter Ligation of DNA Fragments and Size Selection, '
-                                 'supports a local single-base dA/dT contact and names the same PCR primers. '
-                                 'A longer contiguous interval on the study adapter or PCR oligo remains '
-                                 'unassigned. Additional cited ChIP and library originals remain open.'))
+                                 'supports the dA/dT contact and names the same PCR primers. '
+                                 'The legacy Illumina Genomic DNA stem is inferred. Exact ATDBio '
+                                 'arms, LPX orders and occupied contacts remain open.'))
     return g
 
 
@@ -418,21 +440,30 @@ def render_page():
              'H3K27me3-enriched fragments. Bisulfite separates the two parental '
              'sequence histories before PCR. The schematic shows both surviving '
              'strand classes and one representative copied interval.'),
-        '<h2>From the low-size gel slice to the retained library</h2>',
-        info('The private diagram follows the retained low-size branch. '
-             'The terminal EpiTect workup is inferred from the 09/2009 FFPE handbook. '
-             'The study edition and historical adapters and primers remain open.'),
+        '<h2>From dA-tailed ChIP DNA to the low-size sequencing library</h2>',
+        info('INFERRED — the local adapter stem follows the legacy Illumina Genomic DNA '
+             'reference, with the study’s 5mC substitution. The ATDBio fork arms, '
+             'exact LPX primers and their occupied sites remain open.'),
         workflow_panel(workflow_from_protocol_graph(
-            g, 'low_submitted', stop_steps=frozenset({'size_split'}))),
+            g, 'low_library', stop_steps={'tail_cleanup_step'},
+            omit_unchanged={
+                'ligation_extract_step', 'ligation_cleanup_step', 'low_pre_qc',
+                'low_epitect_bind_step', 'low_epitect_desalt_step', 'low_epitect_elute_step',
+                'low_post_qc', 'low_pcr_split', 'low_column_bound_step', 'low_column_step',
+                'low_assessment',
+            })),
         '<details><summary>Full low-size preparation</summary>',
         info(SOURCE),
-        info('The adapter contact and adjacent seals are inferred from the cited Smith method. '
-             'The paired window describes one insert end. Original modification, bisulfite '
-             'conversion and base copying remain distinct.'),
+        info('The paired adapter window describes one insert end. The terminal EpiTect '
+             'workup is inferred from the 09/2009 FFPE handbook.'),
         workflow_panel(workflow_from_protocol_graph(g, 'low_submitted')),
         '</details>',
         '<details><summary>Independent high-size library</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'high_submitted')),
+        '</details>',
+        '<details><summary>Reported sequencing and deposited length</summary>',
+        read_spec_table((read_spec('Read 1', 36, 'Bisulfite-derived genomic fragment', 'include'),),
+                        'The article reports 36 bases. SRR363943 stores fixed 35-base reads.'),
         '</details>',
         '</main>',
     ))

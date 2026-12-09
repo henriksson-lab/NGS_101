@@ -2,6 +2,17 @@
 
 Cao et al. (2020), [Nick-seq for single-nucleotide resolution genomic maps of DNA modifications and damage](https://doi.org/10.1093/nar/gkaa473).
 
+## What maps a nick
+
+The published analysis uses Read 1 for nick translation and Read 2 for
+terminal-transferase tailing. Figure 1 places the nick-side boundary at the
+start of the phosphorothioate-protected copy or next to the poly(T) tail,
+respectively. Adapter removal and trimming the first three bases of Read 1
+are computational preprocessing. Supplementary Table 3's coordinate, strand
+and coverage fields are downstream calls for the separate Nb.BsrDI validation.
+They cannot place the sequencing primers or identify the trimmed bases.
+[Figure 1 and DNA sequencing data processing](https://pmc.ncbi.nlm.nih.gov/articles/PMC7337925/).
+
 ## Capped sources and scope
 
 One reader,28October2026: published PMC7337925 main article, complete Materials and Methods and mechanism/discussion; published Supporting Information DOCX from the original supplementary ZIP (captions and source-file inventory). Mandatory complete-bundle scraper run; its high-scoring sequence hits are mapped genomic neighborhoods, not ordering oligos. The DOCX contains EMF images for Supplementary Figures1/2 and Table1; text extraction omits those graphics. Rendering was attempted with installed LibreOffice but failed in this sandbox, so those image details remain unread. No absence claim follows from the extraction. Publisher supplement originals are identified separately from the fetched superseded bioRxivv2; no preprint chemistry is adopted.

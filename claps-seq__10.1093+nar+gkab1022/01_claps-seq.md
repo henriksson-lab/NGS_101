@@ -153,12 +153,36 @@ and native PCR and sequencing contacts remain open. No reads were sampled.
 [Published CLAPS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
 [NEB M0544S Product Information](https://www.neb.com/en-us/products/m0544-nebnext-ultra-ii-q5-master-mix)
 
-The exact ENA and NCBI records for SRR15324464–SRR15324466 establish
-the native HeLa-S3 identities and paired NovaSeq acquisition. Their
-descriptors give no application-read start coordinates or fixed spot
-lengths. The 300 mean deposited bases per spot do not set per-mate
-cycles. The compact view now follows the continuous production graph
-from the retained extension reaction through release, adapter
-ligation and PCR, with unchanged recovery and wash views retained in
-the full preparation. Native PCR and read contacts remain unresolved.
-No reads were sampled.
+The run statistics for SRR15324464–SRR15324466 establish two 150-base
+mates per deposited spot for each endogenous HeLa-S3 replicate.
+The Methods leave the programmed cycle mask and acquired indexes
+unassigned. The Results assign the lesion-adjacent boundary to Read 1.
+The compact view follows the retained extension through release,
+adapter ligation and PCR. The full preparation preserves recovery and
+wash views. Native PCR and read contacts remain unresolved.
+
+[Published Results and Data processing](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/) · [First replicate](https://www.ebi.ac.uk/ena/browser/view/SRR15324464) · [Second replicate](https://www.ebi.ac.uk/ena/browser/view/SRR15324465) · [Third replicate](https://www.ebi.ac.uk/ena/browser/view/SRR15324466)
+
+## What the two cited predecessors establish
+
+The OG-seq Supporting Information describes labeling after fragmentation
+and sequencing a recovered complementary strand with a Swift library kit.
+CLAPS-seq labels before fragmenting and prepares its own sequenced strand
+through primer extension. Damage-seq Figure 1A and its accompanying Results
+explain how a blocked extension creates a lesion-adjacent read boundary.
+Damage-seq enriches the lesion with an antibody and captures the extended
+primer. CLAPS-seq captures the tagged genomic template and releases the
+copied strand. Both citations support the component strategies. The
+study-specific adapters, primer contacts and library finishing come from
+the CLAPS-seq preparation. The historical E7600S instructions remain an
+open procedural source, so no raw reads were sampled in this review.
+
+[OG-seq Supporting Information pp. S2–S3](https://doi.org/10.1021/jacs.6b12604.s001) · [Damage-seq Figure 1A and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/) · [CLAPS-seq Methods and Figure 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
+
+The amplified duplex in the open view shows the interval shared by
+both candidate kit models after a complete first copy. The outer arms
+remain unassigned. The current E7600S manual lists a 2024 update to its
+adapter and primer section. Its reference contacts support the shared
+model while the study-era oligos and acquired index roles remain open.
+
+[NEB E7600S manual, primer tables and revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)

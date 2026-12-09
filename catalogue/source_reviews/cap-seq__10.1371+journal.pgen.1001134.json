@@ -185,6 +185,20 @@
   "conclusion": "The Skene supplement and legacy vendor orders support a conditional amplicon and full Read 1 contact; the native CAP adapter and loaded acquisition chemistry remain open.",
   "bounded_checks": [
     {
+      "round": "15120",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native human blood CXXC sequencing library, GSM535953",
+      "locations": "Illingworth published Methods lines 218 and 226; Skene 2010 Supplemental Experimental Procedures, MAP DNA chromatography and Solexa Library Preparation; Illumina legacy paired-end Genomic DNA adapter table.",
+      "findings": "The cited paired-end library family establishes an inferred fork for the actual substrate and a checked local dA/dT contact. Earlier SRR040506 donor-motif observations corroborate the donor interval. The conditional amplified reference gives a computed Read 1 direction beside the source-declared single-end readout.",
+      "deferred": [
+        "Exact historical adapter orders and occupied contacts, PCR assignments, lane/run mapping, and loading/cycle settings. No new read sampling."
+      ],
+      "verification": "Native wrapper checks 3/3, built private page with 13 visible reactions after readout, genuine read table, visible sequence and zero pairing findings. One graph source hold.",
+      "oligo_scraper": "Ran the original cached protocol source bundle."
+    },
+    {
       "round": "13720",
       "reviewer": "checkpoint_13720_source_reader",
       "date": "2026-12-08",

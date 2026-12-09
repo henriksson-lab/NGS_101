@@ -11,9 +11,12 @@ TITLE = 'AlkAniline-Seq — positive selection of modification-derived RNA cleav
 NOTES = '01_alkaniline_seq.html'
 METHOD_SOURCE = "https://doi.org/10.1016/bs.mie.2021.06.001"
 KIT_SOURCE = "https://s3.amazonaws.com/pr-journal/77pfw26.pdf"
+SUPPLEMENT = "https://www.lafontainelab.com/wp-content/uploads/Marchand2018Supplemental.pdf"
+RUN_AUTHORITY = "Marchand et al. (2018), Supporting Information, p. 2, lines 35–53"
 KIT_AUTHORITY = "Marchand et al. 2021 §5.4; NEB E7300S/L vendor manual v5.0 (May 2018), pp. 18–20"
 SOURCE = (
     '<a href="https://doi.org/10.1002/anie.201810946">Marchand et al. (2018)</a>, Figure 1. '
+    f'<a href="{SUPPLEMENT}">Published Supporting Information</a>, p. 2. '
     f'<a href="{METHOD_SOURCE}">Marchand et al. (2021)</a>, §5.4. '
     f'<a href="{KIT_SOURCE}">NEB E7300 v5.0 (May 2018)</a>, pp. 18–20.'
 )
@@ -22,8 +25,8 @@ CAVEAT = (
     "Figure 1 of the 2018 article establishes selective 5′ attachment at N+1. "
     "The authors’ detailed 2021 protocol and a 2018 NEB kit manual support the inferred "
     "3′ adapter and RT-primer body and the order of the library steps. The original "
-    "Supporting Information remains inaccessible. Exact historical catalogue choice, "
-    "5′ adapter and PCR primers remain open. Other abasic-site-forming lesions can also produce signal."
+    "Supporting Information specifies NEB E7330S or an Illumina equivalent. The kit branch "
+    "for the depicted RNA sample, its actual 5′ adapter, and its PCR primers remain open."
 )
 RNA = role("RNA starting at N+1")
 BACKGROUND = role("RNA without a newly exposed 5′ phosphate")
@@ -38,15 +41,15 @@ FINAL_LIBRARY = Construct([
 ], name="AlkAniline source-qualified library endpoint")
 FINAL_CAPTION = 'The informative read 5′ coordinate is one nucleotide downstream of the susceptible position.'
 SEQ_PRIMERS = ()
-READ_LENGTHS = None
+READ_LENGTHS = {'Read 1': 50}
 SEQUENCING_INTRO = (
     'Read 1 starts at N+1, the first nucleotide of the selected downstream RNA fragment. '
     'The study maps reads end to end and counts those 5′ starts as evidence of cleavage at N.'
 )
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE = (
-    'The historical cycle count and loaded primer remain unassigned. '
-    'The later kit comparator shows a conditional primer contact.'
+    'The Supporting Information reports single-end 50-base reads on HiSeq 1000 or MiSeq. '
+    'The instrument for the illustrated sample, loaded primer and index read remain unassigned.'
 )
 
 def _rna(label, parts, *, mod5='', mod3=''):
@@ -203,8 +206,17 @@ def protocol_graph():
         (library,), geometry=PCRGeometry.unavailable(cdna.state, reason=
             'The shown precursor includes the RT-primer region. Actual 2018 PCR primer sequences and first-copy pairing remain open.'))
     g.declare_reviewed_scope((mix.id, 'library_mix_inventory', water.id), pcr_source)
-    g.sequence(library, SequencingPlan(library=library.state, acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'}, limitation=SEQUENCING_UNAVAILABLE))
+    instrument = g.input('instrument', 'Illumina HiSeq 1000 or MiSeq',
+                         MaterialKind.CONDITION, source=RUN_AUTHORITY)
+    loaded = g.product('loaded_library', 'Derived DNA library submitted for sequencing',
+                       MaterialKind.LIBRARY, state=library.state)
+    g.react('load_library', 'Submit the recovered library to single-end sequencing',
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=RUN_AUTHORITY)
+    g.declare_reviewed_scope((instrument.id, 'load_library', loaded.id), RUN_AUTHORITY)
+    g.sequence(loaded, SequencingPlan(library=loaded.state, acquired_roles=('Read 1',),
+        read_lengths=READ_LENGTHS, read_uses={'Read 1': 'Count mapped fragment starts'},
+        limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(('input','alkaline_condition','hydrolyse','phosphatase','dephosphorylate',
         'aniline_condition','aniline','adapter5','adapter3','ligase3','ligate3','ligated3','rt_primer','prime','primed','ligase5','ligate','rt_enzyme','rt',
         'library_forward','library_reverse','library_polymerase','library_pcr','library'), SOURCE)

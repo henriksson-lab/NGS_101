@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "srr5140161_sra_run_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR5140161&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SRR5140161, WT-MEF OG-enriched library",
+      "pass_1": {
+        "reviewer": "checkpoint_15120_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Experiment platform and library layout, sample identifiers and run Statistics/Read",
+        "finding": "Paired HiSeq 2500 run, two reads of mean length 125 bases and zero standard deviation, each present in all 42,908,708 spots. Deposited lengths do not assign tail position or primer contacts."
+      },
+      "pass_2": null
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/og-seq__10.1021+jacs.6b12604/jacs.6b12604_PMC5440228.xml.txt",
@@ -104,6 +119,19 @@
   "missing_claims": [],
   "conclusion": "The publisher supplement is now read and represented. This preview passes the visible-sequence gate and has a source-bounded sequencing endpoint, but exact study-specific kit and adapter/read provenance remain open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-10-first-reading-15120",
+      "reviewer": "checkpoint_15120_source_breaks",
+      "date": "2026-12-10",
+      "scope": "Native WT-MEF complementary-strand library, historical Swift reference and archive mate spans",
+      "locations": "Published ACS Supporting Information genomic library pp. S2–S3; DL-IL1SP-12/48 Swift 1S Plus manual pp. 5–11, including Informatic Analysis and Indexing PCR; original SRR5140161 SRA run read statistics.",
+      "findings": "Explain the regional enrichment and show the retained representative insert with the reported telomere repeat. Two populated deposited mates are fixed at 125 bases across 42,908,708 spots. Keep the prior mate-1 start composition observation alongside the Swift guide expectation for Read 2. Neither establishes the physical sequenced tail orientation.",
+      "deferred": [
+        "Study-specific historical Swift indexing format and selections, native occupied amplification and read-primer sites, and the precise trimmed interval. No new raw reads sampled."
+      ],
+      "documents": 3,
+      "verification": "Native test and build, protocol audit with visible sequence and duplex pairing checks."
+    },
     {
       "round": "post-7280",
       "reviewer": "checkpoint_7280_source_reader",

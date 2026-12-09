@@ -173,6 +173,19 @@
   "conclusion": "Source-qualified public partial schematic ready after bounded source-provenance and presentation fixes; exact unknown components and version limits retained. No complete chemistry or source-absence claim.",
   "bounded_checks": [
     {
+      "round": "2026-12-10-first-reading-15120",
+      "reviewer": "checkpoint_15120_source_breaks",
+      "date": "2026-12-10",
+      "scope": "Laboratory DH10B nick-validation libraries and complementary read assignments",
+      "locations": "Published JATS DNA sequencing data processing line 153, Figure 1 legend line 163 and results line 165; published Supplementary Table 3 sheet 52222-NT, coordinate, strand and coverage columns.",
+      "findings": "The first-read summary now separates the NT Read 1 and TdT Read 2 signals and links them to the new protected copy and poly(T)-marked boundary in the open routes. Table 3 rows are mapped sites from a different nickase validation and do not assign library structures. No new raw reads sampled.",
+      "deferred": [
+        "Historical SMART kit study primer members, actual read and index primer contacts, identity of the trimmed prefix."
+      ],
+      "documents": 2,
+      "verification": "Native test and build, protocol audit with visible sequence and duplex pairing checks."
+    },
+    {
       "round": "post-7820",
       "reviewer": "checkpoint_7820_source_reader",
       "date": "2026-12-06",

@@ -4,10 +4,10 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
-                            Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan,
+                            Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan, DepositedReadLayout,
                             AnnotationSlot, SourceClaim, SourceDiscrepancy)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -29,28 +29,43 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
     g = protocol_graph()
     plan = g.sequencing['submitted_library']
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT),
+             '<p><a href="' + NOTES + '">Research notes</a></p>',
              '<h2>Sequencing readout</h2>',
-             read_spec_table(
-                 (read_spec(role, plan.read_lengths[role], 'Complementary DNA from the selected OG preparation',
-                            plan.read_uses[role]) for role in plan.acquired_roles),
-                 'Paired acquisition. The exact primer assignments and index cycles remain open.',
-             ),
-             info(READOUT),
-             render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)]
+             '<p><strong>Read 1 and Read 2</strong> map fragments copied from the DNA strand '
+             'released during enrichment of oxidized guanines in wild-type mouse fibroblasts. '
+             'The analysis compares regional coverage with the matched input. The paper '
+             'reports paired 125-base acquisition. Both deposited mates are also 125 bases.</p>',
+             panel(g.materials['submitted_library'].state.rows(),
+                   caption='INFERRED — representative complementary-strand library with an observed telomere repeat. '
+                           'Exact adapter ends, primer contacts and index cycles remain open.'),
+             '<p>The Swift guide puts the Adaptase tail at the start of Read 2. A checked '
+             'subset of the deposit instead shows low complexity at the start of mate 1. '
+             'The physical orientation of the tail in this study remains unresolved.</p>']
     parts.extend((
-        '<h2>Complementary DNA library preparation</h2>',
+        '<h2>From released complementary DNA to the indexed library</h2>',
         workflow_panel(workflow_from_protocol_graph(g, 'submitted_library',
-                                                    stop_steps={'transfer_to_core'})),
+                                                    stop_steps={'transfer_to_core'},
+                                                    omit_unchanged={'extension_cleanup_step',
+                                                                    'ligation_cleanup_step'})),
+        '<details><summary>Mate lengths and Adaptase tail orientation</summary>',
+        read_spec_table(
+            (read_spec(role, plan.read_lengths[role], 'Complement-derived mouse genomic insert',
+                       plan.read_uses[role]) for role in plan.acquired_roles),
+            'The supplement reports paired 125-base acquisition. Index cycles remain open.',
+        ),
+        deposited_read_layouts(plan),
+        info(plan.limitation),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '<details><summary>Full OG enrichment and complementary-strand route</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'submitted_library')),
+        info(SOURCE), info(CAVEAT),
         '</details>',
     ))
     parts.append('</main>')
@@ -69,10 +84,10 @@ NOTES='01_og-seq.html'
 SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
 CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. The extension panel depicts an inferred regional primer contact with symbolic bases and lengths. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
 RUNINFO = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR5140161'
+SRA_RUN = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR5140161&rettype=full&retmode=xml'
 READOUT = ('The supplement specifies paired-end 125-cycle HiSeq v4 acquisition. '
-           'The selected WT-MEF OG-enriched archive run SRR5140161 reports paired HiSeq 2500 '
-           'and a mean of 250 deposited bases per spot. The separate bounded archive check '
-           'confirmed a 125-base deposited mate 1 in the first 1,500 complete pairs. Reads reflect the '
+           'Both deposited mates in the selected WT-MEF OG-enriched run SRR5140161 contain '
+           '125 bases across 42,908,708 spots. Reads reflect the '
            'complementary strand. The historical Swift guide predicts an untrimmed '
            'Adaptase tail at the start of Read 2 and potentially near the end of Read 1 if it reaches '
            'the far end of the insert. The study maps reads to NCBI37/mm9 and compares '
@@ -410,6 +425,8 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                      read_lengths={'Read 1': 125, 'Read 2': 125},
                                      read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                                     deposited_reads=(DepositedReadLayout(
+                                         'SRR5140161', (('Read 1', 125), ('Read 2', 125)), SRA_RUN),),
                                      limitation=READOUT))
     g.declare_reviewed_scope((
         'cells', 'harvest_centrifugation', 'harvest', 'desferal', 'bht',

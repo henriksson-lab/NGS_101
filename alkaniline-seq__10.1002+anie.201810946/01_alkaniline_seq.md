@@ -5,8 +5,8 @@
 description and later detailed protocol were read. The author-hosted
 [paper PDF](https://www.lafontainelab.com/wp-content/uploads/Marchand2018.pdf)
 and the [NEB small-RNA kit manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf)
-(version 9.0, July 2025) were also checked. Wiley's 2018 Supporting Information
-currently returns HTTP 403 to the source fetcher.
+(version 9.0, July 2025) were also checked. The original 2018 Supporting
+Information is accessible in an [author-hosted copy](https://www.lafontainelab.com/wp-content/uploads/Marchand2018Supplemental.pdf).
 
 ## Evidence used
 
@@ -31,10 +31,12 @@ currently returns HTTP 403 to the source fetcher.
   5′-{{= chem.RT_PRIMER.top }}-3′ as inferred physical assignments for
   the historical kit route. The dated 2025 manual corroborates that pair
   across the named product family.
-- The 2018 paper deposits its reads under ENA PRJEB26005. The original
-  Supporting Information link still returned an access error, and the
-  exact 2018 catalogue, 5′ adapter and PCR/index assignments remain
-  open. No public reads were sampled.
+- 🟢 The published Supporting Information specifies NEBNext Small RNA
+  Library Prep E7330S or an Illumina equivalent and 50-base single-end
+  sequencing on HiSeq 1000 or MiSeq. The study trims reads before
+  end-to-end alignment and counts the mapped 5′ ends. The instrument,
+  kit branch, primers and index settings for the depicted yeast
+  preparation remain unassigned.
 
 ## Construct logic
 
@@ -69,9 +71,8 @@ implementation and supplies no native graph reagent or run assignment. The
 reagents and primer footprints therefore remain unassigned on the actual cDNA
 precursor; the output duplex is not substituted as a PCR input.
 
-The earlier notes report SR50, but the original main passages re-read here
-establish Read 1 start semantics without its cycle count. That cycle assignment
-is now a deferred run question rather than an inherited acquisition default.
+The original main paper establishes Read 1 start semantics. The subsequently
+recovered Supporting Information supplies the single-end 50-base setting.
 Similarly, no sample-index width or member is imposed from the 2025 comparator.
 The shared recipe and shared readout constructor no longer choose these source
 decisions. No absence conclusion or historical-kit equivalence is established.
@@ -90,3 +91,25 @@ with a new N+1 5′ phosphate, joined to the 5′ adapter’s accepting
 be in the reaction mixture. The retained primer feeds first-strand
 synthesis, and the PCR precursor preserves that region while leaving
 the exact PCR primer landing sites open.
+
+## Published supporting methods
+
+The author-hosted PDF identifies the original Wiley attachment on the
+title page. Printed page 2 lines 35–53 name E7330S or an Illumina
+equivalent, report Bioanalyzer and Qubit measurements, and describe
+multiplexed single-end 50-base acquisition. Figure 1a in the main
+paper depicts the loss of background 5′ phosphates. The supplement
+describes the phosphatase treatment in terms of its 3′-end activity.
+The main workflow shows the schematic end reset, with native end
+abundances unassigned.
+
+The main paper identifies ENA PRJEB26005. The supplementary steps
+refer to Ayadi et al. for stopping alkaline hydrolysis and Zueva et
+al. for handling the aniline-treated RNA. Those original sections
+and the depicted yeast sample's actual kit branch are still open.
+No reads were sampled in this review.
+
+[Published Supporting Information](https://www.lafontainelab.com/wp-content/uploads/Marchand2018Supplemental.pdf) ·
+[Ayadi et al.](https://doi.org/10.1007/978-1-4939-7213-5_2) ·
+[Zueva et al.](https://doi.org/10.1111/j.1432-1033.1985.tb08704.x) ·
+[Study archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB26005)

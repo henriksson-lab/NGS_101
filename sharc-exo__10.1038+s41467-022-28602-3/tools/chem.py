@@ -3,12 +3,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+                      feature, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 from protocol_views import render_annotations
 from protocol_model import role
+from seqprimers import read_spec, read_spec_table
 
 def clean(g,key,x,label,*,state=None,kept_kind=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -119,6 +121,13 @@ def graph_for_branch(branch='vivo',trim=True):
         ), 'Published Methods, Extraction of crosslinked RNA, PDF text lines 1671–1684')
         x=op(g,'dnase',x,'SourceTURBODNase37°C20min',S.DIGESTION,catalyst=True,reagent='sourceTURBODNase',product='RNAplusDNAdigestionproducts/reagentsuntilsubsequentphysicalrecovery')
         x=clean(g,'rna_recover',x,'SourceNaOAc/phenol/isopropanolRNArecovery')
+        g.declare_reviewed_scope((
+            'sample', 'crosslink_environment', 'crosslink_reagent', 'crosslink',
+            'cellwash', 'cellwash_condition', 'lysis', 'lysis_reagent', 'pk', 'pk_reagent',
+            'dnase', 'dnase_reagent', 'rna_recover', 'rna_recover_condition',
+        ), 'Published SHARC-exo Methods, Cell culture, In vivo crosslinking and Extraction of '
+           'crosslinked RNA (PMC8854666 JATS lines 169–183); the cited extraction review '
+           'does not establish any unstated study settings.')
     else:x=clean(g,'invitro_recover',x,'SourceP4P6RNAethanolprecipitation')
     mn=g.input('rnaseiii_mn','Actual5mM MnCl2 contribution',K.MOLECULAR)
     shortcut=g.input('rnaseiii_buffer','Actual1x supplied Shortcut buffer',K.CONDITION)
@@ -131,6 +140,11 @@ def graph_for_branch(branch='vivo',trim=True):
     ])
     x=clean(g,'dd2d',x,'Source8%first/16%seconddenaturingureaMOPS2Dgels;exciseabovediagonal/gelcrushRNArecovery',
             state=crosslinked_rna)
+    g.declare_reviewed_scope((
+        'rnaseiii_mn', 'rnaseiii_buffer', 'rnaseiii_reagent', 'rnaseiii',
+        'fragment_recover', 'fragment_recover_condition', 'dd2d', 'dd2d_condition',
+    ), 'Published SHARC-exo Methods, RNA fragmentation and DD2D purification '
+       '(PMC8854666 JATS lines 185–193).')
     if branch=='p4p6':
         selected=g.product('p4p6_selected_fraction','Source DD2D RNA aliquot selected for'+('RNaseR' if trim else 'noRNaseR')+' branch',K.MOLECULAR,state=x.state)
         companion=g.product('p4p6_companion_fraction','Paired source DD2D aliquot for'+('noRNaseR' if trim else 'RNaseR')+' comparison; separate physical material',K.MOLECULAR,state=x.state)
@@ -141,6 +155,11 @@ def graph_for_branch(branch='vivo',trim=True):
         x=op(g,'rnaser',x,'SourceRNaseR'+('45°C2/12/24h' if branch=='vivo' else '37°C2hP4P6fraction')+'; noexactcrosslink-to-stopdistanceimposed',S.DIGESTION,catalyst=True,reagent='Actual20U source RNaseR catalyst',additional=((trim_atp,R.STRUCTURAL),(trim_buffer,R.CONDITION)),product='SelectedtrimmedcrosslinkedRNAs plusreleasedresidueproducts/untrimmedRNAs/enzymes; noinstantphysicalpurification')
         x=clean(g,'trim_recover',x,'SourceNaOAc/GlycoBlue/ethanolrecoveryaftertrimming',
                 state=crosslinked_rna)
+        if branch == 'vivo':
+            g.declare_reviewed_scope((
+                'rnaser_atp', 'rnaser_buffer', 'rnaser_reagent', 'rnaser',
+                'trim_recover', 'trim_recover_condition',
+            ), 'Published SHARC-exo Methods, RNase R treatment (PMC8854666 JATS line 197).')
     lig=g.input('proximity_rnl1','Actual5ul sourceT4RNA ligase1 catalyst',K.CATALYST);y=g.product('proximity_mix','NewphosphodiesterjoinedRNAclassesretainchemicalcrosslinks,plusalternative/unligatedRNA/reagents',K.MOLECULAR)
     lig_atp=g.input('proximity_atp','Actual1ul0.1mM ATP contribution',K.MOLECULAR)
     lig_inhibitor=g.input('proximity_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
@@ -154,6 +173,13 @@ def graph_for_branch(branch='vivo',trim=True):
     clarified = clean(g, 'prox_lig_clarify', stopped,
                       'Centrifuge and retain the RNA-containing supernatant')
     x = clean(g, 'lig_recover', clarified, 'Precipitate and recover RNA with ethanol')
+    g.declare_reviewed_scope((
+        'proximity_rnl1', 'proximity_atp', 'proximity_inhibitor', 'proximity_buffer',
+        'proximity_ligate', 'prox_lig_heat_stop', 'prox_lig_heat_stop_reagent',
+        'prox_lig_clarify', 'prox_lig_clarify_condition', 'lig_recover', 'lig_recover_condition',
+    ), 'Published SHARC-exo Methods, Proximity ligation (PMC8854666 JATS line 201); '
+       'the reagent additions and workup are explicit in the article. Native partner '
+       'identities and occupied ends remain open.')
     borate = g.input('decrosslink_borate', 'Published 5× borate decrosslinking buffer, pH 11',
                      K.CONDITION)
     water = g.input('decrosslink_dilute_reagent', 'Nuclease-free water for the borate working mix',
@@ -166,9 +192,11 @@ def graph_for_branch(branch='vivo',trim=True):
     x = op(g, 'decrosslink', diluted, 'Reverse the RNA crosslinks at 45 °C for 2 h',
            S.CHEMICAL_CONVERSION, reagent='Heat treatment of the prepared borate mixture',
            product='RNA with new ligation junctions, released crosslink material and reaction companions')
-    g.declare_reviewed_scope(('decrosslink_borate', 'decrosslink_dilute', 'decrosslink'),
-                             'Published SHARC-exo Methods, Reverse crosslinking.')
     x=clean(g,'debridge_recover',x,'Sourceethanol/GlycoBluerecovery')
+    g.declare_reviewed_scope(('decrosslink_borate', 'decrosslink_dilute_reagent', 'decrosslink_dilute',
+                              'decrosslink_reagent', 'decrosslink', 'debridge_recover_condition',
+                              'debridge_recover'),
+                             'Published SHARC-exo Methods, Reverse crosslinking.')
     acceptor = Scene()
     insert = Segment('recovered RNA', '[exact insert and end occupancy unresolved]', placeholder=True)
     acceptor.strand('selected RNA end', [insert], mod3='OH')
@@ -202,7 +230,7 @@ def graph_for_branch(branch='vivo',trim=True):
             S.GENERIC, ((x, R.TEMPLATE), (water, R.CONDITION)), (diluted,), changes_molecule=False)
     x=clean(g,'adapter_clean',diluted,'Source Zymo RNA Clean & Concentrator-5 recovery',state=diluted.state)
     g.declare_reviewed_scope(
-        ('ddc_adapter','adapter_rnl1','adapter_supplies','adapter_buffer','adapter_ligate',
+        ('adapter_heat', 'adapter_heat_reagent', 'ddc_adapter','adapter_rnl1','adapter_supplies','adapter_buffer','adapter_ligate',
          'adapter_digest_buffer','adapter_digest_inhibitor','free_adapter_digest_reagent',
          'free_adapter_digest','adapter_cleanup_water','adjust_adapter_cleanup_input','adapter_clean_condition','adapter_clean'),
         'Published SHARC-exo Methods, 3′ adapter ligation (PMC8854666 JATS line 209).')
@@ -281,6 +309,10 @@ def graph_for_branch(branch='vivo',trim=True):
                    state=linear_view)
     x = clean(g, 'dna_cleanup', washed, 'INFERRED — elute retained cDNA before circularization',
               state=linear_view)
+    g.declare_reviewed_scope((
+        'dna_cleanup_column', 'dna_cleanup_bind', 'dna_cleanup_wash_condition', 'dna_cleanup_wash',
+    ), column_source + '; the published Reverse transcription Methods name the same '
+       'product family for cDNA recovery. Study-era revision and conditions remain open.')
     cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST)
     circularized_state = circle
     if branch == 'vivo':
@@ -323,6 +355,10 @@ def graph_for_branch(branch='vivo',trim=True):
     g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='The heat-stopped circularization mixture enters PCR directly. The selected closed cDNA and '
                     'any linear carryover have unresolved primer sites. The cited targeted PCR does not identify this library pair.'),
             source='Published SHARC-exo Methods, cDNA circularization and library generation')
+    g.declare_reviewed_scope(('pcr_boundary',), 'Published SHARC-exo Methods, cDNA '
+                             'circularization and library generation (PMC8854666 JATS '
+                             'line 217), direct use of the heat-stopped circularization '
+                             'product. Reagents and contacts remain open.')
     size_source = 'Published SHARC-exo Methods, cDNA circularization and library generation'
     gel = g.input('library_native_gel', '6% native TBE gel', K.SELECTION)
     selected_band = g.product('library_gel_band', 'Excised library gel region at 175 bp and above',
@@ -359,8 +395,9 @@ def graph_for_branch(branch='vivo',trim=True):
         g.sequence(x, SequencingPlan(acquisition='unspecified',
             limitation='The deposited HeLa runs are single-end NovaSeq 6000. GEO '
                        'GSM5112821/SRX10181459 identifies one RNase R-trimmed HeLa library. '
-                       'This example does not assign an instrument mask to the broader '
-                       'in vivo preparation. '
+                       'Its run SRR13797235 reports one populated read per spot with a mean '
+                       'of 54.46 deposited bases and standard deviation of 25.27 bases. '
+                       'The instrument cycle setting remains open. '
                        'The published analysis trims the 3′ adapter, collapses duplicate reads, '
                        'and removes the 5′ header before reference alignment. These processing '
                        'steps leave the physical read and primer geometry unresolved. '
@@ -391,20 +428,60 @@ def circular_cdna_reference():
 def protocol_graph():return graph_for_branch()
 
 
+def retained_library_walkthrough(graph):
+    materials = graph.materials
+    initial = materials['trim_recover_kept'].state
+    route = Workflow(MolecularState('Gel-selected RNA after RNase R trimming',
+                                    tuple(initial.rows())), track_graph=False)
+    route.react('Join nearby RNA fragments, then reverse the crosslinks',
+                materials['adapter_heat_product'].state.rows(),
+                name='Recovered RNA after proximity ligation and crosslink reversal',
+                note='The phosphodiester junction can persist after the chemical link is reversed. '
+                     'Native partners and occupied ends remain open.')
+    route.react('Attach the 3′ adapter to an eligible RNA end',
+                materials['adapter_mix'].state.rows(), name='RNA with its 3′ adapter joined')
+    route.react('Copy adapted RNA and recover the cDNA',
+                materials['dna_cleanup_kept'].state.rows(),
+                name='Linear cDNA after RNA removal and column recovery',
+                note='The barcoded RT primer contributes a region of the first strand. '
+                     'Its native order and pairing footprint remain open.')
+    route.react('Close the selected cDNA strand',
+                materials['circles'].chemical_state.rows(), name='Selected circular cDNA class')
+    route.react('Amplify the circularized cDNA preparation',
+                materials['pcr_product'].state.rows(), name='Amplified library with partial geometry')
+    route.react('Recover the selected library size interval',
+                materials['size_kept'].state.rows(), name='Native gel-selected sequencing library')
+    return route
+
+
 def render_page():
     graph = protocol_graph()
     return '\n'.join((
         head('SHARC-exo'),
         '<main class="wrap"><h1>SHARC-exo</h1>',
         '<p><a href="01_sharc_exo.html">Research notes</a></p>',
-        info('Private schematic of the published mammalian in vivo route. The RNA–adapter '
-             'junction is shown for an eligible terminal hydroxyl. Complete barcoded RT, '
-             'circular-library PCR and sequencing geometry remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p><strong>Read 1</strong> in the matched single-end HeLa example can span '
+        'two RNA fragments joined in the library. A split alignment identifies the '
+        'two source intervals. The analysis removes the 3′ adapter and 5′ header. '
+        'The native RT barcode order, PCR primer sites and cycle setting remain open.</p>',
+        '<h2>From gel-selected crosslinked RNA to the selected library</h2>',
+        workflow_panel(retained_library_walkthrough(graph)),
+        '<details><summary>HeLa deposit and read processing</summary>',
+        read_spec_table((read_spec('Read 1', None, 'Library insert containing one or more RNA intervals',
+                                   'include'),),
+                        graph.sequencing['size_kept'].limitation),
+        '</details>',
+        '<details><summary>Full in vivo preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
-        info(graph.sequencing['size_kept'].limitation),
+        '</details>',
+        '<details><summary>Later RT primer contact and copied interval</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Independent P4–P6 RNA preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph_for_branch('p4p6'), 'p4p6_rna_kept')),
+        '</details>',
+        '<details><summary>Independent P4–P6 RNA preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph_for_branch('p4p6'), 'p4p6_rna_kept'),
+                       reference=True),
+        '</details>',
         '</main>',
     ))
 

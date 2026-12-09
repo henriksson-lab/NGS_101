@@ -102,3 +102,28 @@ The associated manuscript m1A-MAP Methods explicitly heat-inactivate PNK before 
 ### Checkpoint 13380
 
 The source reports 150-base paired acquisition. The archive describes its files as single-end because it contains only Read 2. The preview places that distinction next to the ten-base barcode extraction and keeps the separate IP libraries folded. The PMC Methods S1 attachment and the cited Li et al. IP Methods remain inaccessible through the tested links. [Study archive](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456) · [Methods S1](https://pmc.ncbi.nlm.nih.gov/articles/instance/5722686/bin/NIHMS915125-supplement-2.pdf) · [Cited IP paper](https://doi.org/10.1038/nchembio.2040)
+
+## The input library and its verified archive scope
+
+The readout follows the RNA-linker-bearing input. When reverse
+transcription reads through a modified base, the first-strand DNA
+can contain a mismatch. The barcode enters this selected cDNA during
+3′ adapter ligation. The forward and reverse PCR primers preserve the
+molecular barcode as the duplex gains the sample-index region. Read 2
+supplies the ten-base barcode followed by cDNA. The study omits Read 1
+from its mismatch analysis.
+
+The associated manuscript, STAR Methods line 180, names HiSeq X Ten
+and 150-base paired-end sequencing. The SRA experiment records for
+input replicates 1 and 2 and IP replicate 1 (GSM2722294–GSM2722296)
+list HiSeq 2500 and SINGLE. Each has two read slots in the statistics.
+Slot 0 is empty and slot 1 contains one 150-base read for every spot.
+That agrees with the deposited Read 2 scope while leaving the
+instrument discrepancy unresolved. Exact read statistics for the
+other three libraries remain unverified. No reads were sampled.
+
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/) ·
+[Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102040) ·
+[Input replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR5882577) ·
+[Input replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRR5882578) ·
+[IP replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR5882579)

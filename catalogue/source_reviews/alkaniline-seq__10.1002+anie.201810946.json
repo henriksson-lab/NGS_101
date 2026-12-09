@@ -1,6 +1,6 @@
 {
   "dir": "alkaniline-seq__10.1002+anie.201810946",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "author_paper",
@@ -43,23 +43,39 @@
     {
       "id": "wiley_supplement",
       "role": "supplement",
-      "locator": "Wiley supporting information for DOI 10.1002/anie.201810946",
-      "availability": "unavailable",
+      "locator": "https://www.lafontainelab.com/wp-content/uploads/Marchand2018Supplemental.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher supplement returned 403; not locally available."
+      "source_version": "Original anie_201810946_sm_miscellaneous_information.pdf, author-hosted copy",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Title page and rendered PDF p. 4 (printed p. 2), lines 22–53",
+        "finding": "E7330S or Illumina equivalent, distinct Bioanalyzer and Qubit measurements, and multiplexed single-end 50-base HiSeq 1000 or MiSeq. Specific library branch and primer choices remain open."
+      },
+      "pass_2": null
     },
     {
-      "id": "historic_kit_guide",
-      "role": "linked_material",
-      "locator": "2018 NEBNext Small RNA kit revision used by Marchand et al.",
-      "availability": "unavailable",
+      "id": "hydrolysis_stop_delegate",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1007/978-1-4939-7213-5_2",
+      "availability": "unread",
       "relevance": "relevant",
-      "discovered_from": "author_paper",
-      "reason": "Historical vendor revision unavailable; current manual may differ."
+      "discovered_from": "wiley_supplement",
+      "inspection_scope": "Supplement reference 2. Check only how the hydrolysis reaction was stopped."
+    },
+    {
+      "id": "aniline_workup_delegate",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1111/j.1432-1033.1985.tb08704.x",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "wiley_supplement",
+      "inspection_scope": "Supplement reference 3. Check post-aniline handling and which details the defining supplement overrides."
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-15",
@@ -73,15 +89,23 @@
       "finding": "Independently checked paper and current guide; original Wiley supplement and historical reagent revision not available."
     }
   },
-  "missing_claims": [
-    {
-      "claim": "The original 2018 kit adapter and exact read placement can be inferred from current guide.",
-      "disposition": "blocked",
-      "evidence": "At least one relevant named original source is unavailable or unreviewed; absence cannot be confirmed."
-    }
-  ],
-  "conclusion": "Independent source review found unresolved relevant source access or identity; no missing-information claim is accepted.",
+  "missing_claims": [],
+  "conclusion": "The original supplement establishes a study-wide single-end 50-base setting and names two permitted library branches. The selected kit branch, deployed oligos and delegated workups remain open. No absence claim accepted.",
   "bounded_checks": [
+    {
+      "round": "first-reading-15120",
+      "reviewer": "checkpoint_15120",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native yeast RNA cleavage library and published acquisition",
+      "locations": "Defining Figure 1a and original Wiley Supporting Information PDF p. 4, printed p. 2 lines 22–53.",
+      "findings": "Recovered the original supplement from the authors. Record SR50 and E7330S or an Illumina equivalent with their source scope.",
+      "oligo_scraper": "Source bundle scraper run. Source statements verified in originals.",
+      "deferred": [
+        "Named hydrolysis-stop and aniline workup delegates. Sample-specific kit/instrument, occupied sites and index acquisition."
+      ],
+      "verification": "Wrapper native suite, public diagram build, graph, visible sequence and pairing."
+    },
     {
       "round": "2026-12-06-molecular-transition-post-5300",
       "reviewer": "central_curation",

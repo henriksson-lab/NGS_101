@@ -118,12 +118,68 @@
       "discovered_from": "main",
       "availability": "unread",
       "relevance": "relevant",
-      "inspection_scope": "Review the directly cited data analysis procedure before assessing the usability of deposited reads.",
+      "inspection_scope": "The publisher abstract identifies the read-end cleavage-score workflow and links its analysis software. The procedure section remains unread. Defining HAC Methods line 85 cites this for data analysis.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "geo_gse157682_family",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE157nnn/GSE157682/soft/GSE157682_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Samples GSM4773229 and GSM4773230: title, preparation, relations and data_processing",
+        "finding": "HAC_1 and HAC_2 are native MCF7 samples. Records describe adapter/quality trimming before mature tRNA alignment."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srr12611936_sra",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12611936&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Sample TITLE, instruments and RUN Statistics/Read",
+        "finding": "HAC_1, single populated variable-length NextSeq 500 mate. Mean 29.21 bases."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srr12611937_sra",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12611937&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15120",
+        "date": "2026-12-10",
+        "locations": "Sample TITLE, instruments and RUN Statistics/Read",
+        "finding": "HAC_2, single populated variable-length NextSeq 500 mate. Mean 30.33 bases."
+      },
       "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "first-reading-15120",
+      "reviewer": "checkpoint_15120",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native MCF7 HAC sequencing and retained fragment",
+      "locations": "Defining PMC7969016 Methods line 85 and Figure 2A previously checked. Matched GEO samples and exact SRA run Statistics/Read.",
+      "findings": "Make the i+1 alignment start explicit. Trace aniline cleavage to selected library. The per-read statistics establish variable length for HAC_1 and HAC_2 independently of physical run cycles.",
+      "oligo_scraper": "Source bundle scraper run. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical kit/size selection and current holds; full TRAC-seq 2019 data-analysis procedure. No public reads sampled."
+      ],
+      "verification": "Native suite, private build and graph/visible-sequence/pairing checks."
+    },
     {
       "round": "post-6640",
       "reviewer": "checkpoint_6640_source_reader",

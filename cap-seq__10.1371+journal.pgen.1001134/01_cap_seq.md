@@ -229,9 +229,14 @@ The PCR inputs display the legacy PE Primer 1.0 and Primer 2.0 orders as **infer
 The first page shows one genomic Read 1 from enriched human blood and the
 36–72-base span across the five deposited runs. The main workflow follows
 adapter attachment, CXXC capture and recovery, then PCR and gel selection.
-The source DNA end-preparation and capture-matrix preparation have separate
-disclosures. The cited legacy reference, archive-length table and bounded
-read-motif observation are available individually. The archived run lengths
+The ligation-ready view places the inferred legacy paired-end fork next
+to the retained dA-tailed genomic substrate and checks the marked dT/dA
+contact. Skene's cited MAP preparation assigns the PE adapter family, and
+the donor interval already observed in SRR040506 supports that regional
+inference. The observed read does not identify a native phosphodiester
+junction or primer site. The readout shows the computed Read 1 direction on
+the conditional amplicon. The source DNA end-preparation, capture-matrix
+preparation and archive lengths have separate disclosures. The archived run lengths
 do not establish the acquisition mask or lane-to-run crosswalk.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2944787/)
 [Selected blood experiment](https://www.ncbi.nlm.nih.gov/sra/SRX019589)

@@ -8861,3 +8861,20 @@ occupied contacts. Count an inventory finding as addressed only when the
 original supports the reaction already on the graph or the step belongs
 to a separately documented workflow. DRAP3R and HyPro-seq retain one
 historical source hold each after this reconciliation.
+
+### Checkpoint 15120 follow citations through to their molecular contribution
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15120.tsv)
+tracks the protocols, inspected originals and remaining publication holds.
+Compare each predecessor with the selected preparation at the disputed
+reaction and the sequenced endpoint. For CLAPS-seq, OG-seq supplies the
+labeling strategy and Damage-seq supplies the stalling and read-boundary
+strategy. Each preparation uses its own library reagents. The main
+CLAPS-seq diagram follows the inferred interval shared by the two kit
+models, with the variable outer arms left unassigned.
+
+Use the stored-read statistics for the specific sample and retain the
+paper's acquisition statement alongside them. This matters when an archive
+reports two populated mates, keeps only one mate, or stores a shorter read
+than the paper's instrument output. Use the per-read archive fields and
+leave the programmed cycles open when the source provides only a run total.

@@ -112,6 +112,20 @@
   "conclusion": "Capped source-read notes and private incomplete graph. No full-publication,accepted absence or quantitative chemistry-validation claim.",
   "bounded_checks": [
     {
+      "round": "15120",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected HCT116 H3K27me3 ChIP-BS and endogenous genomic library",
+      "locations": "Brinkman published ChIP-BS-seq and MethylCap-BS-seq Methods and Figure 1A; Smith 2009, End Repair and Adapter Ligation of DNA Fragments and Size Selection; Illumina Genomic DNA oligo listing, Adapters.",
+      "findings": "The defining paper names methylated Illumina Genomic DNA adapters and the directly cited predecessor gives the dT end and fork. Infer the vendor 12-base stem and preserve it from the marked seal through bisulfite survival and amplification on the low-size branch. Full-run SRA SRR363943 metadata report one fixed 35-base read for all 79,361,626 submitted spots, distinct from the paper’s 36-base acquisition.",
+      "deferred": [
+        "Publisher DC1, full ATDBio methylated orders, LPX orders, native occupancy, and separation of the two library fractions in the archived accession. No raw reads sampled."
+      ],
+      "verification": "Native checks 12/12, 12 open reactions after readout and genuine read table, visible sequence and zero pairing findings. One graph source hold.",
+      "oligo_scraper": "Ran the original cached protocol source bundle."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-14",
       "reviewer": "round14_coordinator",
       "date": "2026-10-29",

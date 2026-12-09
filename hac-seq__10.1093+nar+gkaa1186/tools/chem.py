@@ -47,7 +47,7 @@ def pcr(g, key, template, label, primers, *, reference_duplex):
          (product,), geometry=geometry)
  return product
 
-def finish(g, x, limitation):
+def finish(g, x, group):
     acquisition_source = "Published HAC-seq PMC7969016 Methods line 85"
     instrument = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=acquisition_source)
     lib = g.product('library', 'Recovered HAC-seq library submitted for acquisition',
@@ -56,9 +56,14 @@ def finish(g, x, limitation):
             ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,), changes_molecule=False,
             source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), acquisition_source)
+    limitation = ('The published Methods specify NextSeq 500. The programmed cycles, '
+                  'index acquisition and native sequencing-primer contacts remain open.')
+    if group == 'HAC':
+        limitation += (' The selected HAC_1 and HAC_2 deposits contain one variable-length '
+                       'read per spot (mean 29.21 and 30.33 bases).')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Trim adapters and filter low-quality sequence before mature tRNA alignment'},
+        read_uses={'Read 1': 'Count mapped reads starting one nucleotide downstream of candidate cleavage sites'},
         limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Native small-RNA kit components and library selection',
@@ -320,9 +325,19 @@ def graph_for_group(group):
  x=op(g,'rephosphorylate',x,'Source T4PNK followingmanufacturer protocol; sourceend-repaired RNA5P/3OH,exactsequence/endpopulationsunassembled',S.PHOSPHORYLATION,'SourceT4polynucleotidekinase; before chemicalcleavage,not after',state=rna_end_classes(cleaved=False))
  x=recover_end_repaired_rna(g,x)
  if group in {'HAC','DM-HAC'}:
-  x=op(g,'hydrazine',x,'Source25ulicecold10%hydrazine/3MNaCl,onice4h; selectivechemistryreported,notcompleteconversion/absolute specificity imposed',S.CHEMICAL_CONVERSION,'Sourcehydrazine/highsalt conditions')
+  reacted = Scene()
+  reacted.strand(
+      'treated RNA', [Segment('End-repaired RNA', '[RNA containing a candidate cleavage site]',
+                              placeholder=True, inferred=True)],
+      label='INFERRED — representative hydrazine-treated RNA before cleavage',
+      mod5='P', mod3='OH')
+  x=op(g,'hydrazine',x,'Hydrazine treatment precedes the RNA backbone cleavage',
+       S.CHEMICAL_CONVERSION,'Source hydrazine and high-salt conditions',state=reacted)
   x=cleanup(g,'hydrazine_ethanol',x,'Sourceethanolprecipitationstops hydrazinereaction;RNA pellet retained')
-  x=op(g,'aniline',x,'Source100ulH2O:glacialacid:aniline7:3:1,RTdark2h;RNA classes includeuncleaved plus3prime5P/3OHfragments and5primefragmentswithdamaged3ends; exactblockedterminalchemistry notassigned',S.CHEMICAL_CONVERSION,'Sourceanilinecleavageconditions; component classes remain together in same tube',state=rna_end_classes(cleaved=True))
+  x=op(g,'aniline',x,'Cleavage generates a downstream fragment with a 5′ phosphate and 3′ hydroxyl',
+       S.CHEMICAL_CONVERSION,
+       'Source aniline cleavage conditions. Uncleaved and blocked 5′ fragment classes remain present.',
+       state=rna_end_classes(cleaved=True))
   x=cleanup(g,'aniline_ethanol',x,'Sourceethanolprecipitationafteraniline,redissolveH2O; no perfect removal of blocked5primefragments')
  if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'SourceHAC namedgroup post-cleavageAlkB;Fig2A onlyHAC hasthisstage')
  used,rest=split(g,'library_allocation',x,('100 ng recovered RNA fragments for the named NEBNext small-RNA library kit','Untransferred treated RNA stock; amount and fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'The Methods assign the library allocation separately for each treated preparation.'))
@@ -446,12 +461,7 @@ def graph_for_group(group):
  g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
                            'reference_allocate_sizing', 'reference_size_selection',
                            'reference_selected_size'), reference_source)
- return finish(g, x, 'GEO GSE157682 and NCBI RunInfo identify two single-end NextSeq 500 '
-               'deposits for each preparation. Mean stored lengths are 29 and 30 bases for '
-               'HAC, 40 and 41 for DM-HAC, and 43 and 44 for controls. The physical cycle mask, '
-               'index acquisition and native primer contacts remain open. The source distinguishes ligation-compatible '
-               '3′ fragments and full-length RNA from 5′ fragments with blocked 3′ ends. '
-               'Cleavage-site calling is downstream analysis.')
+ return finish(g, x, group)
 def protocol_graph():return graph_for_group('HAC')
 def selftest():
  from checks import Check,Source,have
@@ -486,26 +496,41 @@ PAGE_FILE = 'hac-seq.html'
 def render_page():
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
+    from seqprimers import ReadContent, read_spec_table
 
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'reference_selected_library',
-                                            stop_steps={'library_allocation'})
+    plan = graph.sequencing['library']
+    end = graph.materials['reference_selected_library']
+    workflow = workflow_from_protocol_graph(
+        graph, end.id, stop_steps={'hydrazine_ethanol'},
+        omit_unchanged={'aniline_ethanol', 'post_hac_alkb_stop', 'post_hac_alkb_phenol',
+                        'library_allocation', 'reference_post_pcr_recovery',
+                        'reference_allocate_sizing'})
     return "\n".join((
         head('HAC-seq'), '<main class="wrap"><h1>HAC-seq</h1>',
         '<p><a href="01_hac_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('Read 1 maps recovered MCF7 RNA fragments to mature tRNAs. '
-             'The analysis uses fragment ends to localize cleavage and compares the separate HAC, DM-HAC and control groups.'),
-        info(graph.sequencing['library'].limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Read 1 maps the recovered MCF7 RNA fragment. A mapped start at position i+1 '
+        'supports cleavage at the preceding position i. The study compares that signal '
+        'in the separately prepared HAC, DM-HAC and control libraries.</p>',
+        panel(end.state.rows(), caption='INFERRED — size-selected duplex for the historical E7300 '
+                                       'kit reference. The study’s exact index and read contacts are open.'),
         info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. '
              'The study incubates the RT at 60 °C, while E7300 v5.0 describes 50 °C. '
              'The displayed oligo contacts are conditional vendor references. '
              'The study kit revision and native template contacts remain open.'),
-        '<h2>From recovered RNA fragments to the HAC library</h2>',
+        '<h2>From cleaved MCF7 RNA to the retained HAC library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Deposited MCF7 HAC reads and processing</summary>',
+        read_spec_table((ReadContent('Read 1', 'unassigned', 'Recovered RNA fragment',
+                                     plan.read_uses['Read 1']),), plan.limitation),
+        '<p>GEO records GSM4773229 and GSM4773230 link to SRR12611936 and SRR12611937. '
+        'GEO describes adapter and quality trimming before mature tRNA alignment. '
+        'The deposit statistics give stored lengths and do not identify the '
+        'instrument cycle mask or what trimming preceded submission.</p></details>',
         '<details><summary>Complete HAC preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',

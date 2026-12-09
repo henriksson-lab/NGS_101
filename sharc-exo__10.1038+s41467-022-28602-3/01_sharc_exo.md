@@ -113,3 +113,17 @@ start library PCR from the heat-stopped circularized cDNA. The citation
 does not by itself identify a circular-library primer order. The relevant
 assay and its applicability to this PCR remain open.
 [Published SHARC-exo Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)
+
+### Single-end readout for the matched HeLa library
+
+The matched RNase R-trimmed HeLa preparation is GEO GSM5112821, SRA
+experiment SRX10181459 and run SRR13797235. The run record identifies
+NovaSeq 6000 single-end acquisition. It reports 11,513,789 populated
+reads, a mean deposited length of 54.46 bases and a standard deviation
+of 25.27 bases. The stored lengths do not establish the instrument
+cycle setting. The article detects RNA contacts from split alignments
+after removing the 3′ adapter and 5′ header. Circular-library PCR
+reagents and the occupied RT, PCR and sequencing contacts remain open.
+[Published data analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/) ·
+[HeLa GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5112821) ·
+[SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10181459&rettype=full&retmode=xml)

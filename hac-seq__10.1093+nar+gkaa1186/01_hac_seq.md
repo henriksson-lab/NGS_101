@@ -29,3 +29,26 @@ index primer, native occupied sites, and post-PCR selection remain open.
 No reads were sampled.
 [HAC Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7969016/)
 [E7300 May 2018 guide](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+
+## What the sequenced fragment measures
+
+The analysis counts starts at position i+1 relative to depth at
+i+1 to assess cleavage at position i. The selected downstream RNA
+fragment has a 5′ phosphate and 3′ hydroxyl after cleavage. That
+fragment can accept the adapters needed for sequencing. The
+companion 5′ fragment has a damaged 3′ end. Uncleaved RNA can also
+enter the library. The displayed kit contacts and size-selected
+duplex are conditional E7300 references.
+
+GEO pairs the native MCF7 HAC samples GSM4773229 and GSM4773230
+with SRR12611936 and SRR12611937. Their SRA run statistics show
+one populated, variable-length read per spot. The mean lengths
+are 29.21 and 30.33 bases with standard deviations of 10.33 and
+10.89 bases. GEO lists adapter trimming and quality filtering before
+mature tRNA mapping. The repository records do not specify which
+trimming happened before deposition or the number of cycles run.
+
+[Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7969016/) ·
+[Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157682) ·
+[SRA HAC_1](https://www.ncbi.nlm.nih.gov/sra/SRR12611936) ·
+[SRA HAC_2](https://www.ncbi.nlm.nih.gov/sra/SRR12611937)

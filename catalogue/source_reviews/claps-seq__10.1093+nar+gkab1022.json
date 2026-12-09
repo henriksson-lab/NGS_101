@@ -55,20 +55,94 @@
     {
       "id": "ogseq_procedural_ancestry",
       "role": "linked_material",
-      "locator": "https://doi.org/10.1021/jacs.6b12604",
-      "availability": "unread",
+      "locator": "https://doi.org/10.1021/jacs.6b12604.s001",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "source1",
-      "inspection_scope": "CLAPS-seq reference 22. Check the original scope of the optimized labeling procedure and its local changes in the defining Methods."
+      "inspection_scope": "Published ACS Supporting Information, Genomic DNA extraction and NGS sample preparation, pp. S2–S3, and Data analysis.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Published ACS Supporting Information, Genomic DNA extraction and NGS sample preparation, pp. S2–S3, and Data analysis.",
+        "finding": "Reference 22 supplies selective lesion-labeling ancestry. OG-seq labels after fragmentation and sends the released complementary strand to the Swift Accel-NGS 1S Plus kit. CLAPS-seq labels before fragmentation, makes its own extension strand, and supplies its own library reagents. The Swift steps are not inherited."
+      },
+      "pass_2": null
     },
     {
       "id": "damage_seq_procedural_ancestry",
       "role": "linked_material",
       "locator": "https://doi.org/10.1073/pnas.1614430113",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Published PMC5068337 Results, Cisplatin DNA Damage Map, Damage-seq product interpretation and Figure 1A caption, cached text lines 1136–1152.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Published PMC5068337 Results, Cisplatin DNA Damage Map, Damage-seq product interpretation and Figure 1A caption, cached text lines 1136–1152.",
+        "finding": "Reference 28 supplies the polymerase-stall and lesion-adjacent read logic. The original enriches lesions by an antibody and captures biotinylated extensions. CLAPS-seq captures the biotin-tagged template and releases the extension. No library recipe or oligo orders are inherited."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7600s_multiplex_oligos",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/e7600-nebnext-multiplex-oligos-for-illumina-dual-index-primers-set-1",
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "source1",
-      "inspection_scope": "CLAPS-seq reference 28. Check which original sequencing procedure, if any, the selected library inherits beyond the stated stalling strategy."
+      "inspection_scope": "CLAPS-seq Methods 121 lists E7600S or E7335L. Identify and verify the corresponding study-period E7600S instructions, including use of the universal/indexed oligos with the custom Ad2 product. The vendor product page is a locator for the named kit."
+    },
+    {
+      "id": "srr15324464_sra_run_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR15324464&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Experiment platform, sample title and Run Statistics/Read",
+        "finding": "Endogenous HeLa-S3 WT replicate 1, NovaSeq 6000, both populated mates mean 150 with zero standard deviation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srr15324465_sra_run_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR15324465&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Experiment platform, sample title and Run Statistics/Read",
+        "finding": "Endogenous HeLa-S3 WT replicate 2, NovaSeq 6000, both populated mates mean 150 with zero standard deviation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srr15324466_sra_run_statistics",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR15324466&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "Experiment platform, sample title and Run Statistics/Read",
+        "finding": "Endogenous HeLa-S3 WT replicate 3, NovaSeq 6000, both populated mates mean 150 with zero standard deviation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7600s_v6_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf",
+      "source_version": "NEB E7600S v6.0_6/24",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "pp. 11–12, full index primer tables, and p. 14, revision history. The current guide supports an inferred shared contact; the revision history lists updated adapter and primer information after the paper. This edition cannot identify the study-era version or the indices used."
     }
   ],
   "bounded_checks": [
@@ -157,6 +231,19 @@
         "Exact historical genomic KAPA source and study-selected multiplex/index member; full native PCR and sequencing contacts. Review the applicable predecessor and historically delegated NEB sources before making a bounded public-read check. No reads were sampled."
       ],
       "verification": "20 native checks and direct build pass. Visible sequence present and pairing lint reports zero. The graph reports only the remaining Native genomic CLAPS extension and final library geometry source hold."
+    },
+    {
+      "round": "2026-12-10-first-reading-15120",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Defining CLAPS article and cited OG-seq and Damage-seq component ancestry.",
+      "locations": "CLAPS lines 121, 129, 165, 177 and 223; OG-seq Supporting Information pp. S2–S3; Damage-seq Figure 1A and Results.",
+      "findings": "The selected endogenous preparation follows its own extension and library recipe. The open amplified duplex now shows the shared inferred interval and leaves outer primer arms unassigned. Exact run statistics independently establish paired 150-base deposits.",
+      "deferred": [
+        "Study-period E7600S instruction version, chosen historical kit and index, complete native PCR and sequencing contacts. Raw read sampling awaits the relevant delegated-manufacturer review."
+      ],
+      "verification": "Native test and build, source inventory audit, visible sequence and pairing lint."
     }
   ],
   "linked_information": {

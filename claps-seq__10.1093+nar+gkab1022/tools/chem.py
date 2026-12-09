@@ -7,8 +7,8 @@ from chemdraw import Construct, Scene, Segment, complement_segments, panel, revc
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import deposited_read_layouts, render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
 from seqprimers import read_spec, read_spec_table
@@ -281,12 +281,13 @@ def protocol_graph():
     first_copy = first_pcr_copy_reference(prod.state)
     copy = first_copy.strands['Conditional first copy']
     amplified_state = Scene.duplex(
-        [*copy.segs, Segment('Unassigned indexed library arm', 'XXX...XXX', placeholder=True)],
-        label='INFERRED — conditional E7335 PCR class retaining both terminal intervals',
+        [Segment('Unassigned outer Ad2-side arm', 'XXX...XXX', placeholder=True),
+         *copy.segs[1:],
+         Segment('Unassigned outer Extension Primer-side arm', 'XXX...XXX', placeholder=True)],
+        label='INFERRED — amplified interval shared by the two kit models',
     )
-    amplified_state.note('top', 'The same conditional copy carries the universal-primer arm '
-                         'and the complement of the Extension Primer. The index member and '
-                         'distal endpoint of the opposite arm remain open.')
+    amplified_state.note('top', 'The completed copy carries Ad2 and the complement of the '
+                         'Extension Primer. The outer arms depend on the selected kit and indexes.')
     pcr_source = 'Published CLAPS-seq Methods, PMC8643665 line 121'
     primer_stock = g.input('pcr_oligo_kit', 'One selected NEBNext multiplex oligo kit: E7335L or E7600S',
                            K.MOLECULAR, source=pcr_source)
@@ -395,18 +396,18 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={
-            'Read 1': 'Align jointly to hg19 with BWA MEM and deduplicate.',
-            'Read 2': 'Align jointly to hg19 with BWA MEM and deduplicate.',
+            'Read 1': 'Marks the candidate lesion boundary in the mapped genomic fragment.',
+            'Read 2': 'Provides the opposite mate for alignment of the copied fragment.',
         },
-        limitation='The Methods filter mapped reads for a reference guanine one nucleotide '
-                   'upstream of the strand-oriented 5′ boundary. They use the alignment start '
-                   'on the forward strand and the end on the reverse strand. The report specifies Illumina '
-                   'HiSeq X or NovaSeq and paired-end '
-                   'alignment. The three endogenous HeLa-S3 records (SRR15324464–SRR15324466) '
-                   'report paired NovaSeq 6000 and 300 mean '
-                   'deposited bases per spot. The individual run and experiment descriptors '
-                   'leave per-mate lengths open. Sequencing primer sites and the role of the '
-                   'degenerate adapter positions remain open.',
+        deposited_reads=tuple(
+            DepositedReadLayout(run, (('Read 1', 150), ('Read 2', 150)),
+                                f'https://www.ebi.ac.uk/ena/browser/view/{run}')
+            for run in ('SRR15324464', 'SRR15324465', 'SRR15324466')
+        ),
+        limitation='The Methods specify paired-end acquisition on Illumina HiSeq X or NovaSeq. '
+                   'The three endogenous HeLa-S3 archives identify NovaSeq 6000. '
+                   'The programmed cycle mask, acquired indexes, precise sequencing primer '
+                   'sites and role of the degenerate adapter positions remain open.',
     ))
     g.declare_reviewed_scope(
         ('extension_primer','primer_anneal','extension_components','extension_program','extend','exoi_enzyme','exoi',
@@ -437,18 +438,12 @@ def protocol_graph():
         capture_source,
     )
     g.add_source_item(SourceItem(
-        'pending', 'Native genomic CLAPS extension and final library geometry',
+        'native_library_geometry', 'Native genomic CLAPS extension and final library geometry',
         'The Methods name KAPA HiFi for genomic extension. The catalogue number printed for the '
         'separate OGT assay has no established applicability to the genomic branch. '
         'The selected Ad2 degenerate member, historical E7335L or E7600S kit and index, '
         'and native PCR and sequencing contacts remain open.'))
     return g
-
-
-GENOMIC_READS = (
-    read_spec('Read 1', None, 'Genomic CLAPS-seq read pair, first mate', 'include'),
-    read_spec('Read 2', None, 'Genomic CLAPS-seq read pair, second mate', 'include'),
-)
 
 
 def render_page():
@@ -459,15 +454,16 @@ def render_page():
         '<main class="wrap"><h1>CLAPS-seq</h1>',
         '<p><a href="01_claps-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The mates map the copied genomic fragment. The strand-oriented alignment '
-        'boundary provides the candidate lesion position: the analysis tests one '
-        'base upstream for a reference guanine. The schematic follows the '
+        '<p>Read 1 marks the candidate lesion boundary. The analysis tests for a reference '
+        'guanine one nucleotide upstream of the oriented alignment boundary. '
+        'Read 2 provides the opposite mate for mapping the fragment. The route follows the '
         'complement released from the bead-bound, labelled template.</p>',
-        read_spec_table(GENOMIC_READS, plan.limitation),
         panel(graph.materials['pcr_product'].state.rows(), cls='long',
-              caption='INFERRED — conditional E7335 library region with the copied '
-                      'Extension Primer and the Ad2-derived primer arm. The selected '
-                      'historical kit and actual primer positions remain open.'),
+              caption='INFERRED — region shared by the E7335 and E7600 library models '
+                      'if the first copy completes. The outer primer arms and exact '
+                      'sequencing contacts remain open.'),
+        '<p>Each of the three archived endogenous HeLa-S3 runs contains two 150-base mates. '
+        'The instrument cycle mask and acquired indexes remain open.</p>',
         info('Private schematic of the genomic HeLa route. INFERRED — one extension stops before '
              'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
              'geometry remain open.'),
@@ -478,6 +474,11 @@ def render_page():
                 'sds_stop', 'release_ethanol', 'ad2_clean', 'qc_split',
                 *(f'extension_wash_{n}' for n in range(1, 7)),
             })),
+        '<details><summary>Mate assignments and deposited lengths</summary>',
+        read_spec_table((read_spec(role, None, plan.read_uses[role], 'include')
+                         for role in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Full retained preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         '</details>',

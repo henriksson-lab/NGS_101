@@ -84,3 +84,20 @@ sequenced 600 mM and 800 mM fractions each have their own view. These
 are the standard fractions described in §§3.2 and 3.5. The preliminary
 salt-gradient screening did not define those three lane labels.
 [DOI-matched defining in-press copy](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq)
+
+## Inferred legacy library at both ends
+
+The DOI-matched in-press Methods name Illumina kit IP-102-1001.
+The kit guide identifies adapter mix 1000521 and PCR primers 1000537
+and 1000538. The corresponding historical Genomic DNA sequence
+listing supports a conditional reference for those components.
+Primer 2.1 copies from the phosphorylated adapter arm and adjacent
+insert dA. Primer 1.1 uses the opposite arm on the resulting
+daughter. The reference amplicon is carried through library recovery
+and the separate LOW, MEDIUM and HIGH lane allocations. The
+sequencing view derives the vendor Read 1 direction on that
+amplicon and separately reports the study's 36-base single read.
+The final-paginated Methods, exact study lot and native occupancy
+remain open. No reads were sampled.
+[Illumina IP-102-1001 guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
+[Illumina Genomic DNA oligo listing](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)

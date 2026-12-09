@@ -1948,6 +1948,10 @@
         {
           "url": "https://doi.org/10.1093/nar/gkab1022",
           "locator": "Published PMC8643665 Results text165 explicitly combines/optimizes selective labeling refs22/27 with polymerase stalling; original reference22 at462\u2013469 identifies OG-seq DOI10.1021/jacs.6b12604."
+        },
+        {
+          "url": "https://doi.org/10.1021/jacs.6b12604.s001",
+          "locator": "OG-seq Supporting Information, Genomic DNA extraction and NGS sample preparation, pp. S2–S3. OG-seq labels already-fragmented DNA and sends the recovered strand to a Swift library kit."
         }
       ],
       "rationale": "The source names OG-seq among the selective-labeling methods and explicitly says the CLAPS design optimizes and combines that reaction with a second strategy.",
@@ -1964,6 +1968,10 @@
         {
           "url": "https://doi.org/10.1093/nar/gkab1022",
           "locator": "Published PMC8643665 Results text165 explicitly credits Damage-seq for the stalling strategy; original reference28 at515\u2013522 identifies DOI10.1073/pnas.1614430113."
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/",
+          "locator": "Cisplatin DNA Damage Map, Damage-seq and XR-seq Products, and Figure 1A. Damage-seq captures the biotinylated extension after the lesion blocks synthesis."
         }
       ],
       "rationale": "The child source describes adapting Damage-seq\u2019s polymerase-stalling idea, while adding chemical OG labeling because unmodified OG does not itself block polymerase.",

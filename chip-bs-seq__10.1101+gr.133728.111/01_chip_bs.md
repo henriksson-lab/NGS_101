@@ -172,3 +172,24 @@ opposite directions. The displayed preparative PCR interval follows one of
 these strands. The figure's separated base symbols illustrate conversion and
 copying; they do not supply a continuous study adapter or genomic oligo
 sequence. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
+
+## Inferred legacy adapter stem and retained copied interval
+
+Brinkman specifies preannealed Illumina Genomic DNA adapters from ATDBio
+with cytosines supplied as 5mC. Smith's cited library Methods describe
+the fork and its 3′ dT overhang. The vendor reference supplies the 12-base
+paired stem of the legacy Genomic DNA adapter. Together these sources
+support drawing that stem as an inferred sequence at the dA/dT seal.
+The stem persists in the illustrated bisulfite-surviving strands. The
+amplified duplex preserves the copied base identities at that seal.
+ATDBio fork orders and LPX primer contacts remain open. The publisher's
+DC1 supplement is still unavailable, so no reads were sampled.
+[Brinkman Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
+[Smith adapter section](https://pmc.ncbi.nlm.nih.gov/articles/PMC2864123/)
+[Illumina Genomic DNA oligo listing](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+
+The original SRR363943 run record identifies HCT116 H3K27me3-ChIP-BS
+on the Genome Analyzer IIx and reports 79,361,626 deposited reads at
+35 bases each. The Methods' 36-base acquisition statement and the
+assignment of the two preparative size fractions have separate scope.
+[SRA run record](https://www.ncbi.nlm.nih.gov/sra/SRR363943)

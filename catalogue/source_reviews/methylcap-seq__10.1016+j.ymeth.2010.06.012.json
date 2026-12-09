@@ -69,6 +69,20 @@
   "conclusion": "Identity/accessonly;nofakegraphorchemistrycollectedcount. Actualdefiningoriginalaccessbarrier,notacceptedabsence.",
   "bounded_checks": [
     {
+      "round": "15120",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "MethylCap native genomic DNA salt fractions and historical GAII libraries",
+      "locations": "DOI-matched in-press copy §3.5; Illumina 11257047 Rev. A, pp. 5–6 and 9–12; Illumina Genomic DNA oligo listing, Adapters, PCR Primers and Genomic DNA Sequencing Primer.",
+      "findings": "The kit and matched vendor orders define a conditional adapter and primer-stock reference. Two checked primer extensions derive the representative kit amplicon and a computed Read 1 direction. The selected LOW route starts at washed beads and traces the salt eluate through a separate library; MEDIUM and HIGH retain independent lane preparations.",
+      "deferred": [
+        "Final publisher Methods §3.5, exact historical study revision, stock assignments and occupied native contacts. No raw reads sampled."
+      ],
+      "verification": "Native checks 3/3, private page with seven visible reactions after readout, genuine read table, visible sequence and zero pairing findings. Graph findings 10→1.",
+      "oligo_scraper": "Ran the original cached protocol source bundle."
+    },
+    {
       "round": "13700",
       "reviewer": "checkpoint_13700_source_reader",
       "date": "2026-12-08",
