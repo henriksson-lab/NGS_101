@@ -4,12 +4,13 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceClaim,SourceDiscrepancy
 from protocol_views import render_annotations
+from protocol_model import role
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P7, NEBNEXT_UNIVERSAL_PRIMER, NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, TRUSEQ_READ2
 
@@ -18,7 +19,8 @@ def state(label):
 
 def clean(g,key,current,procedure):
     reagent=g.input(key+'_reagent',procedure,K.SELECTION)
-    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',K.MOLECULAR)
+    kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',
+                   K.MOLECULAR,state=current.state)
     waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
 SOURCE='Dominissini et al.2016 DOI10.1038/nature16998; published SI Note2/3; associated accepted-manuscript PMC4842015 Methods144/160, final-VOR procedure applicability unverified.'
@@ -94,6 +96,13 @@ def protease_elution(g, bound):
     return clean(g, 'ethanol_recovery', rna, 'ethanol precipitation of the RNA extract')
 
 
+def modification_view(label, site):
+    scene = Scene()
+    scene.strand('RNA', (role('unknown 5′ RNA region'), role(site), role('unknown 3′ RNA region')),
+                 label=label)
+    return scene
+
+
 def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     if elution_method not in {'competitive', 'proteinase_k'}:
         raise ValueError('Choose the competitive or Proteinase K elution route')
@@ -112,7 +121,8 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         g.declare_reviewed_scope(PROTEASE_SCOPE, PROTEASE_SOURCE)
     else:
         competitor=g.input('competitor','Source free m1A mononucleoside molecular competitor; dose/packagingunassigned, notcovalentRNAconversion',K.MOLECULAR)
-        out=g.product('eluted','Competitively eluted RNA plus possible m1A competitor/carryover',K.MOLECULAR)
+        out=g.product('eluted','Competitively eluted RNA plus possible m1A competitor/carryover',K.MOLECULAR,
+                      state=modification_view('Selected recovered RNA', 'm¹A'))
         residual=g.product('residual_beads','Residual beads, possibly retained RNA and reagent background; partition unassembled',K.MOLECULAR)
         elution = g.input('competitive_elution', 'Competitive release with free m1A',
                           K.CONDITION)
@@ -124,7 +134,8 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         g.declare_reviewed_scope(COMPETITIVE_SCOPE, SOURCE)
     if rearranged:
         alkali=g.input('alkali','Associated AM50mMNa2CO3/2mMEDTApH10.4,1h at source50°C or60°C alternatives; no single temperature chosen',K.CONDITION)
-        out=g.product('rearranged','Selected partial m1A→m6A RNA rearrangement population; RNA residues retained, no assumption complete conversion',K.MOLECULAR)
+        out=g.product('rearranged','Selected partial m1A→m6A RNA rearrangement population; RNA residues retained, no assumption complete conversion',K.MOLECULAR,
+                      state=modification_view('Selected rearranged RNA', 'm⁶A'))
         rearrangement_source = 'Published m1A-seq Figure 1c, original MOESM112 artwork, and Supplementary Note 2'
         g.react('dimroth', 'Rearrange the selected eluted RNA before reverse transcription',
                 S.CHEMICAL_CONVERSION, ((current, R.TEMPLATE), (alkali, R.CONDITION)), (out,),
@@ -191,7 +202,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                       K.CATALYST, source=end_prep_source, inferred=True)
     prepared = g.product('prepared_cdna', 'Representative dA-tailed cDNA',
                          K.MOLECULAR, state=dA_tailed_scene(EndPreparedDuplex(
-                             Construct([insert]), five_prime_phosphate=False, overhang_inferred=True),
+                             Construct([insert]), five_prime_phosphate=None, overhang_inferred=True),
                              label='INFERRED — opposing 3′ dA overhangs'),
                          source=end_prep_source, inferred=True)
     g.react('prepare_cdna_ends', 'INFERRED — end-repair and dA-tail the purified cDNA',
@@ -404,6 +415,22 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['run_input']
+    start = graph.materials['eluted']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, caption in (
+        ('rearranged', 'Rearrange the selected m¹A residue before copying',
+         'The methyl group moves to N6 on the same RNA. Unrearranged molecules may remain in the preparation.'),
+        ('purified_cdna', 'Copy RNA into double-stranded cDNA',
+         'Sequencing examines DNA from the recovered immunoprecipitate and input libraries.'),
+        ('prepared_cdna', 'INFERRED — prepare the cDNA ends',
+         'The comparator supports opposing 3′ dA overhangs. The exact study end state remains open.'),
+        ('opened_cdna', 'INFERRED — attach and open the representative adapter',
+         'The depicted NEBNext arms remain on a conditional retained cDNA interval.'),
+        ('library', 'INFERRED — enrich and recover the library copy',
+         'The comparator demonstrates compatible primer contacts. The actual study index remains unassigned.'),
+    ):
+        output = graph.materials[endpoint]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head('m1A-seq'), '<main class="wrap"><h1>m1A-seq</h1>',
         '<p><a href="01_m1a_seq.html">Research notes</a></p>',
@@ -411,21 +438,22 @@ def render_page():
              'associated manuscript and a conditional NEBNext E7530 kit reference.'),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(
-            (sp.read_spec('Read 1', None,
+            (sp.read_spec('Read 1', HELA_REPLICATE_B_DEPOSITS[0].reads[0][1],
                           'RNA-derived cDNA. Compare immunoprecipitation and input coverage '
                           'to identify enriched regions.',
-                          'include'),), plan.limitation),
+                          'include'),),
+            'The selected HeLa IP and input deposits each store one 50-base read on HiSeq 2000. '
+            'The manuscript names HiSeq 2500. Exact acquisition settings and study index contacts remain open.'),
         panel(graph.materials['run_input'].state.rows(),
               caption='INFERRED — representative HeLa library after the conditional '
                       'NEBNext enrichment. Study-specific indexed ends and primer occupancy '
                       'remain unresolved.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<h2>Prepare the cDNA ends and open the adapter</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'opened_cdna',
-                                                    stop_steps={'purify_cdna'})),
-        '<h2>Copy the adapter-bearing library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'enriched_cdna',
-                                                    stop_steps={'enrichment_cleanup'})),
+        '<h2>From the recovered RNA to the sequencing library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Acquisition details and conditional primer contact</summary>',
+        info(plan.limitation),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '<details><summary>Full selected HeLa preparation and cluster handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'run_input')), '</details>',
         '</main>',

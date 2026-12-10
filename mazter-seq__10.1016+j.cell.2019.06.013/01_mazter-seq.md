@@ -152,3 +152,11 @@ workflow keeps the published rTd primer and the study’s 50 °C incubation
 with no heat inactivation. ExoSAP acts on the retained RNA–cDNA mixture.
 The exact run primer, programmed cycles and index acquisition remain open.
 [Invitrogen guide, pp. 1–2](https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf)
+
+Read alignment and cleavage scoring use different coordinates from the
+reference primer diagram. The aligned first-mate start and second-mate
+end delimit fragment coverage. The analysis compares ACA-site end counts
+with coverage at the same site, with neighboring ACA sites and sequence
+context determining which comparisons are usable. The hESC wild-type
+replicate 3 archive stores fixed 42-base mates.
+[Published STAR Methods, Read Alignment and Cleavage efficiency](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)

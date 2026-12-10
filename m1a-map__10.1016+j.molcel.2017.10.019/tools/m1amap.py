@@ -12,7 +12,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, complement, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp, complement, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
@@ -265,7 +265,7 @@ def protocol_graph():
             key('rt_mix'), 'Selected first-strand cDNA among RNA, free primers and shorter copies',
             K.MOLECULAR, state=selected_copy, inferred=True)
         react(key('reverse_transcribe'), 'TGIRT copying; RNA modification and DNA base outcomes remain distinct', S.REVERSE_TRANSCRIPTION,
-              ((heated_rna, R.TEMPLATE), (heated_primer, R.STRUCTURAL), (rt, R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_dtt,R.STRUCTURAL),(rt_inhib,R.STRUCTURAL),(rt_buffer,R.CONDITION)), (cdna_mix,))
+              ((heated_rna, R.TEMPLATE), (heated_primer, R.STRUCTURAL), (rt, R.CATALYST),(rt_nt,R.NUCLEOTIDES),(rt_dtt,R.STRUCTURAL),(rt_inhib,R.STRUCTURAL),(rt_buffer,R.CONDITION)), (cdna_mix,))
         exoi = inp(key('exoi'), 'ExonucleaseI,37°C30min', K.CATALYST)
         after_exo = g.product(
             key('after_exo'), 'Selected cDNA retained after excess-primer digestion',
@@ -311,7 +311,7 @@ def protocol_graph():
                             K.MOLECULAR, state=founding_mixture, chemical_state=founder,
                             inferred=True)
         pcr_reagents = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                        (polymerase, R.CATALYST), (pcr_nt, R.STRUCTURAL),
+                        (polymerase, R.CATALYST), (pcr_nt, R.NUCLEOTIDES),
                         (pcr_buffer, R.CONDITION))
         carried = tuple(
             (g.product(port.id + '_carried', port.label + ' carried in the same PCR preparation',
@@ -351,17 +351,23 @@ def protocol_graph():
         library = cleanup(key('library'), band, 'Recovered library DNA for sequencing',
                           'Recover library DNA from the selected gel fraction', kind=K.LIBRARY,
                           state=band.state)
-        acquisition_source = 'Associated PMC5722686 STAR Methods library construction, line 180'
-        instrument = inp(key('hiseq_x10'), 'Illumina HiSeq X Ten', K.CONDITION)
+        accession_runs = ARCHIVED_RUNS.get(group, ())
+        if accession_runs:
+            acquisition_source = 'Official experiment packages for ' + ', '.join(accession_runs)
+            platform = 'Illumina HiSeq 2500 for the selected archived example'
+        else:
+            acquisition_source = 'Associated PMC5722686 STAR Methods library construction, line 180'
+            platform = 'Illumina HiSeq X Ten specified in the associated manuscript'
+        instrument = inp(key('acquisition_platform'), platform, K.CONDITION, source=acquisition_source)
         loaded = g.product(key('loaded_library'), 'Recovered library submitted for paired acquisition',
                            K.LIBRARY, state=library.state)
-        react(key('submit_library'), 'Submit this separately prepared library on HiSeq X Ten',
+        react(key('submit_library'), 'Submit this separately prepared library for sequencing',
               S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
-              changes_molecule=False)
+              changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((instrument.id, key('submit_library'), loaded.id), acquisition_source)
         deposited = tuple(
-            DepositedReadLayout(run, (('Read 2', 150),), f'https://www.ncbi.nlm.nih.gov/sra/{run}')
-            for run in ARCHIVED_RUNS.get(group, ())
+            DepositedReadLayout(run, (('Stored field 2', 150),), f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+            for run in accession_runs
         )
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
                                          read_uses={'Read 1': 'Acquired but omitted from m1A-MAP analysis',
@@ -383,8 +389,8 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem('detailed_source_and_geometry', 'Published MethodsS1, prior IP original and complete RNA/cDNA/PCR/read geometry',
                                 'Methods S1 is the detailed library source, NIHMS915125-supplement-2.pdf. '
-                                'The PMC attachment and publisher PII supplementary path were inaccessible '
-                                'on the latest check. '
+                                'The recovered PMC-labelled attachment and the publisher mmc1 PDF '
+                                'contain Figures S1–S6. The detailed Methods S1 text is still unresolved. '
                                 'The m1A immunoprecipitation separately follows Li et al. 2016, '
                                 'doi:10.1038/nchembio.2040. The associated manuscript alone '
                                 'does not establish the inherited steps or complete native geometry.'))
@@ -405,6 +411,26 @@ def render_page():
                        'First ten bases are the molecular barcode, followed by cDNA',
                        'Extract the barcode and align the remainder'),
     ), plan.limitation)
+    start = g.materials['input_repaired_clean']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, caption in (
+        ('input_ligated_rna', 'Join the RiL19 adapter to the recovered RNA',
+         'The ligated RNA provides a fixed RT-primer landing site.'),
+        ('input_rt_mix', 'Copy RNA into cDNA with TGIRT',
+         'A selected first strand can contain a mismatch at a modified RNA position.'),
+        ('input_adapted', 'Ligate the UMI-bearing adapter to the cDNA',
+         'The ten-base barcode enters the DNA on this adapter.'),
+        ('input_first_pcr_copy', 'Copy the adapter-bearing strand',
+         'The reverse primer provides one founding contact. Its copied handle supports the forward primer.'),
+        ('input_library', 'Amplify and recover the selected library duplex',
+         'The primer-derived index remains distinct from the ligated UMI.'),
+    ):
+        output = g.materials[endpoint]
+        state = output.state
+        if isinstance(state, Construct):
+            state = Scene.duplex(state.segments,
+                                 unpaired=tuple(part.name + "'" for part in state if part.is_role_token()))
+        workflow.react(title, state.rows(), name=output.label, note=caption)
     first_copy = g.steps['input_first_copy'].geometry
     reference_library = g.materials['input_library'].state
     rt_step = g.steps['input_reverse_transcribe']
@@ -414,23 +440,19 @@ def render_page():
     return ('<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model') +
             '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
             '<h2 id="sequencing-readout">Sequencing readout</h2>' +
-            '<p>The study reports two 150-base reads per fragment. It uses the first 10 bases '
-            'of Read 2 as a molecular barcode, then maps the cDNA to compare mismatches across '
-            'input and the two immunoprecipitated libraries. Read 1 is omitted from the analysis. '
-            'The reverse PCR primer contributes a sample index to the library. Index acquisition is open.</p>' +
+            readout +
+            '<p>The reverse PCR primer contributes a separate sample index. Exact index acquisition remains open.</p>' +
             '<p>The associated Methods name HiSeq X Ten. SRA lists HiSeq 2500 for both input '
-            'replicates and the first untreated IP replicate. Those three deposits contain one '
-            '150-base mate that corresponds to Read 2.</p>' +
+            'replicates and the first untreated IP replicate. Those deposits have one populated '
+            '150-base field in the second position, consistent with Read 2. '
+            'The archive does not name its read role.</p>' +
             sp.diagram(reference_library, read_reference(reference_library),
                        caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
             '<h2>From adapter-bearing input RNA to the retained library</h2>' +
             '<p>TGIRT can copy across a modification with a mismatch. A barcode enters the '
             'retained DNA during cDNA adapter ligation, before indexed PCR.</p>' +
-            workflow_panel(workflow_from_protocol_graph(g, 'input_library',
-                                                        stop_steps={'input_rt_denature'},
-                                                        omit_unchanged={'input_cdna_clean_cleanup',
-                                                                        'input_adapted_clean_cleanup'})) +
-            '<details><summary>Read assignments and archive records</summary>' + readout +
+            workflow_panel(workflow) +
+            '<details><summary>Selected archive records</summary>' +
             deposited_read_layouts(plan) +
             deposited_read_layouts(g.sequencing['minus_loaded_library']) +
             '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102040">GEO series GSE102040</a></p></details>' +
@@ -471,8 +493,13 @@ def selftest():
       initial_copy.site()[0] - ligated_first_strand('example').span('source cDNA-adapter core')[0], 1)
     c('Derived PCR duplex preserves both identifier roles',
       [segment.feature.role for segment in duplex if segment.feature], ['umi', 'sample_index'])
-    c('Library branches and unknown source keep publication blocked',protocol_graph().publishable,False)
-    g=protocol_graph()
+    g = protocol_graph()
+    c('Archive instrument assignment is scoped to the selected input and minus branches',
+      tuple(g.materials[branch + '_acquisition_platform'].label for branch in ('input', 'minus', 'plus')),
+      ('Illumina HiSeq 2500 for the selected archived example',
+       'Illumina HiSeq 2500 for the selected archived example',
+       'Illumina HiSeq X Ten specified in the associated manuscript'))
+    c('Library branches and unknown source keep publication blocked',g.publishable,False)
     c('Actual gel-purified DNA outputs typed as libraries',tuple(g.materials[k+'_library'].kind for k in ('input','minus','plus')),(K.LIBRARY,)*3)
     c('Source-wide required item stays uncovered','detailed_source_and_geometry' in g.source_coverage,False)
     c('Only actual broad source obligation blocks publication',g.publication_problems(),["authoritative source item 'detailed_source_and_geometry' is not accounted for"])

@@ -68,3 +68,19 @@ assay template population remain open. The plasma adapter-dimer qPCR
 used distinct primers and conditions.
 [Published MAD-DASH Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6698666/),
 [KAPA KR0405 v8.17 guide](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf)
+
+## What survives into sequencing
+
+The open route follows one intact insert-bearing library duplex through
+adapter-dimer depletion and the second PCR. A broken dimer can remain in
+the reaction mixture. Its fragments lack one continuous template between
+the two primer sites. In the sequencing analysis, a read was assigned to
+the adapter-dimer class when trimming left no bases. Insert-bearing reads
+were considered separately, including short reads that failed the length
+filter. See the published Methods under Data analysis.
+
+GSM3207685 identifies a brain-RNA replicate with bead cleanup, multiplex
+adapter and adapter-dimer depletion. Its metadata records a HiSeq 2500
+and agrees with the selected preparation. The paper supplies the
+50-base read length. The sample record leaves the actual PCR index and
+index cycles open. [Matched GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207685)

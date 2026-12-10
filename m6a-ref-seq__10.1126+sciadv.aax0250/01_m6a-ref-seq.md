@@ -143,3 +143,12 @@ and occupied contacts remain unresolved.
 [Vazyme 2019 RNA-seq overview, Small RNA-Seq](https://www.lubio.ch/assets/PDFs/Vazyme_Library_Prep_for_RNA-Seq_190604.pdf#page=4)
 
 The bounded NR801 v7.1 comparison separately heats and chills RL5 before it joins the previously primed RNA and carries the distinct RT buffer into first-strand synthesis. Sections 8-3 and 8-4 support those preparation steps. The published 8% urea PAGE remains the study route. The comparator’s non-denaturing 6% PAGE does not establish a study kit version or a native adapter order.
+
+The HEK293T replicate 1 records store fixed 150-base mates for both MazF
+alone and FTO followed by MazF. The Methods distinguish ACA or its
+strand-equivalent TGT at read ends from intact motifs within reads. The
+matched FTO comparison and structure screen constrain the candidate call.
+Instrument cycles and loaded primer positions remain open.
+[Published processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6609220/)
+[Minus-FTO archive](https://www.ncbi.nlm.nih.gov/sra/SRR8450805)
+[Plus-FTO archive](https://www.ncbi.nlm.nih.gov/sra/SRR8450806)

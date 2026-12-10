@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -41,7 +41,8 @@ def render_page():
                      track_graph=False)
     for key, title, caption in (
         ('end_repair_product', 'Make a blunt genomic duplex',
-         'End-It repair supplies the duplex for tailing. Its genomic insert remains variable.'),
+         'End-It repair supplies the duplex for tailing. The two sequenced intervals in this '
+         'example align to the human XIST region. The physical ends remain open.'),
         ('a_tail_product', 'Add a 3′ dA tail at each end',
          'The inferred duplex presents the two source-described tailing sites.'),
         ('adapter_ligation_product', 'Add custom adapter arms',
@@ -56,13 +57,19 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>MapR</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>',
-        '<p>The HEK293 MapR library profiles genomic fragments released near native R-loops.</p>',
+        '<p>The HEK293 MapR library profiles genomic DNA released near native R-loops. '
+        'The pair locates each recovered fragment. Read density across many fragments '
+        'supports the enrichment profile.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(tuple(
             read_spec(role, f'{length} deposited bases', plan.read_uses[role], 'include')
             for role, length in deposit.reads
         ), 'The matched NextSeq 500 run stores 38 fixed bases from each fragment end. '
            'Original cycles, trimming, custom oligos and index acquisitions remain open.'),
+        '<p>The example uses the two mates of SRR7942338 spot 8219. They match opposite '
+        'strands at XIST across a 181-base reference span. The central reference gap '
+        'sets the display width. The sample’s interior bases and length, physical '
+        'termini and sequence beyond the observed windows remain open.</p>',
         '<h2>From recovered MapR DNA to the sequencing library</h2>',
         '<p>The short and detailed methods give different RNA- and protein-removal reagent amounts. '
         'The source wording is recorded below.</p>',
@@ -91,9 +98,9 @@ def selftest():
         text=src.path.read_text()
         c('Detailed printed RNaseA token remains source-qualified','5 0μg RNaseA' in text)
         c('Detailed proteinase stock mass differs from short5microgram method','2.5 μL Proteinase K (20 mg/ml)' in text and '5 μg proteinase K' in text)
-    start = g.materials['a_tail_product'].state.strands['top'].segs[0]
+    start = g.materials['a_tail_product'].state.strands['top'].segs[:-1]
     c('Recovered insert remains the prior tailed genomic interval',
-      g.materials['nextseq_library'].state.strands['fragment'].segs[1], start)
+      g.materials['nextseq_library'].state.strands['fragment'].segs[1:-1], start)
     archive = Source(src.path.parent / 'sra-SRX4776621-full.xml', 'Official SRA XML for SRX4776621')
     if have(c, archive, label='Matched HEK293 MapR archive'):
         doc = ET.parse(archive.path)
@@ -123,13 +130,13 @@ def ligate(g,ident,label,x,adapter_label):
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
     adapted = Scene()
-    insert, _ = x.state.strands['top'].segs
-    partner, _ = x.state.strands['bottom'].segs
+    *insert, _ = x.state.strands['top'].segs
+    *partner, _ = x.state.strands['bottom'].segs
     adapted.strand('fragment', (
-        role('custom adapter-derived end'), insert, role('opposite custom adapter-derived end'),
-    ), label='Representative adapter-bearing fragment')
-    adapted.anneal('insert_complement', (partner,), to='fragment',
-                   pair=(partner.name, insert.name))
+        role('custom adapter-derived end'), *insert, role('opposite custom adapter-derived end'),
+    ), label='INFERRED — adapter-bearing fragment with XIST read windows')
+    adapted.anneal('insert_complement', partner, to='fragment',
+                   pair=(partner[-1].name, insert[0].name))
     adapted.note('fragment', 'The genomic region is paired. Exact adapter strands and junctions are unassigned.')
     out=g.product(ident+'_product',label,K.MOLECULAR,state=adapted)
     geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_scene), 'The end-repaired and dA-tailed DNA is shown. Exact custom adapter ends and sealed junctions remain unresolved.')
@@ -159,6 +166,9 @@ READOUT = (
     'Original cycle counts, pre-deposit '
     'trimming, index reads and custom adapter assignments remain open.'
 )
+XIST_READ_1 = 'AATGCCCCTCCTCCAGAAATTATTGATGTGCAAAATGC'
+XIST_READ_2 = 'AGGGTGTGAGCAGTTGGGATCTTAATTTAATGGAAAAG'
+XIST_MAPPED_SPAN = 181
 
 @dataclass(frozen=True)
 class HybridPopulation:
@@ -246,8 +256,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
                              'The detailed protocol assigns only the library aliquot.'))
     g.declare_reviewed_scope(('allocate_library_input',), allocation_source)
-    insert = Segment("repaired MapR DNA fragment", "N" * 24, placeholder=True)
-    body = Construct([insert], name='Representative MapR DNA interval')
+    gap = XIST_MAPPED_SPAN - len(XIST_READ_1) - len(XIST_READ_2)
+    body = Construct([
+        Segment('Schematic flank before the first read window', 'XXXX', placeholder=True),
+        Segment('Read 2 observed bases on the XIST reference forward strand', XIST_READ_2, inferred=True),
+        Segment('Reference-width gap between mate windows', 'X' * gap, placeholder=True,
+                note='105 reference bases; the physical sample interval is unassigned'),
+        Segment('Read 1 observed bases oriented to the same strand', revcomp(XIST_READ_1), inferred=True),
+        Segment('Schematic flank after the last read window', 'XXXX', placeholder=True),
+    ], name='INFERRED — representative MapR fragment from SRR7942338 spot 8219')
     repaired = blunt_duplex_scene(body, label='INFERRED — representative blunt duplex')
     current = operation(g, 'end_repair', 'INFERRED — End-It repair yields a blunt duplex for dA tailing',
                         S.END_REPAIR, library_input, repaired, 'End-It repair reagents',
@@ -294,7 +311,7 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'submit_library', submission.id), acquisition_source)
     g.sequence(submission, SequencingPlan(
-        acquisition='unspecified', limitation=READOUT,
+        acquired_roles=('Read 1', 'Read 2'), limitation=READOUT,
         read_uses={'Read 1': 'Map one end of the recovered genomic fragment.',
                    'Read 2': 'Map the opposite end for the genomic enrichment profile.'},
         deposited_reads=(DepositedReadLayout(

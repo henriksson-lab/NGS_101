@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -396,6 +396,25 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['nextseq_library']
+    states = graph.materials
+    selected = states['size_select_kept']
+    route = Workflow(MolecularState('Size-selected tagged DNA from parental HCT116',
+                                    tuple(selected.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('fill_product', 'Fill the recessed strand with methyl-protected DNA',
+         'Synthetic 5mC protects the copied adapter region through conversion.'),
+        ('converted_pool', 'Recover bisulfite-converted template strands',
+         'Unprotected genomic cytosines convert to uracil. The protected adapter '
+         'anchors can still support amplification.'),
+        ('i7_extended', 'Copy the converted template from the first anchor',
+         'Polymerase reads through uracil in the selected template.'),
+        ('i5_extended', 'Copy the first daughter from the opposing anchor',
+         'The conditional duplex carries the two index positions.'),
+        ('nextseq_library', 'Recover the indexed library',
+         'The enriched genomic interval supplies the accessibility and methylation readout.'),
+    ):
+        output = states[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return "\n".join((
         head('Methyl-ATAC-seq'), '<main class="wrap"><h1>Methyl-ATAC-seq</h1>',
         '<p><a href="01_methyl_atac.html">Research notes</a></p>',
@@ -405,8 +424,9 @@ def render_page():
         'runs store 76 bases per spot. '
         'The reason for the difference and the acquired index settings remain open.</p>',
         sp.read_spec_table((sp.read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
-                                        'Align to locate accessible chromatin. Use the C/T calls '
-                                        'at covered genomic cytosines to infer methylation.',
+                                        'Remove the reported adapter before alignment. Use aligned '
+                                        'fragment positions to measure accessibility and C/T calls '
+                                        'in the genomic insert to infer methylation.',
                                         plan.read_uses['Read 1']),)),
         panel(graph.materials['nextseq_library'].state.rows(),
               caption='INFERRED — representative indexed library interval. '
@@ -417,12 +437,22 @@ def render_page():
         '<h2>From accessible chromatin fragments to the bisulfite library</h2>',
         '<p>The retained DNA comes from accessible chromatin in parental HCT116 nuclei. '
         'The workflow follows the selected fragments through repair, conversion and copying.</p>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library',
-                                                    stop_steps={'size_select'})),
+        workflow_panel(route),
         '<details><summary>Sequencing settings and archived parental runs</summary>',
         info(plan.limitation), deposited_read_layouts(plan), '</details>',
+        '<details><summary>Full protected fill-in and conversion preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library',
+                                                    stop_steps={'size_select'})), '</details>',
         '<details><summary>Chromatin tagging and size selection</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'size_select_kept')), '</details>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'size_select_kept')),
+        info('The original Omni-ATAC method supplies the selected lysis and wash context. '
+             'The methyl-ATAC study defines its own protected transposome, inactivation '
+             'and size selection. Suzuki’s BS-tagging method supports the methyl-dCTP '
+             'end-fill precedent for extracted DNA. Its conversion kit, primers and '
+             'PCR remain specific to that method.'),
+        '<p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5623106/">Corces et al., Omni-ATAC Methods</a> · '
+        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6120621/">Suzuki et al., BS-tagging Methods</a></p>',
+        '</details>',
         '<details><summary>Separate pre-conversion quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'qc_gel_readout',
                                                     stop_steps={'saved_ten_percent'}),

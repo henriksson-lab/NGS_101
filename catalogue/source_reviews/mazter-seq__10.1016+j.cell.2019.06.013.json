@@ -60,7 +60,7 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "sra_hesc_wt_replicate3",
-      "inspection_scope": "Official experiment for GSM3723218 hESC WT replicate 3. SRR8903048 stores two fixed 42-base mates on NextSeq 500."
+      "inspection_scope": "Official experiment for GSM3723218 hESC WT replicate 3. SRR8903048 stores two fixed 42-base mates on NextSeq 500. Checkpoint 16480 directly verified both SRR8903048 Run Statistics entries against the cached complete XML: average 42 and standard deviation zero for each stored mate."
     }
   ],
   "linked_information": {
@@ -240,6 +240,20 @@
         "Imanishi MazF terminal-chemistry follow-up and remaining cited protocol sources before sampling reads. No archive reads sampled."
       ],
       "verification": "8 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16480",
+      "reviewer": "round16480-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+      "locations": "Published Cell STAR Methods, Read Alignment and Cleavage efficiency, lines 3463–3484; publisher mmc7 workbook TableS6 rows 2–6; official SRX5688890 full XML SRR8903048 GSM3723218",
+      "findings": "Explain ACA-site end counts relative to paired fragment coverage and distinguish the modeled read entry and variable 3ILL tract from the deposited fixed 42-base mates.",
+      "deferred": [
+        "Actual primer occupancy, acquisition clock and sample index assignment remain open. Preserve uncertainty in using modeled contacts for the archived sample."
+      ],
+      "verification": "8 native checks, private build, structured readout ahead of 5 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "superseded_sources": [

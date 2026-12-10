@@ -9758,3 +9758,24 @@ and the matching acquisition. Trace the retained molecule from the
 selected chemical change to the read or mismatch used for the call.
 Check kit revisions and delegate originals before drawing an exact
 library boundary or sampling public reads.
+
+### Checkpoint 16480 from molecular selection to observed reads
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16480.tsv)
+tracks ten disabled candidates. The MapR archive supports two read windows
+from one pair mapping to XIST. The library diagram uses those windows
+with schematic flanks and open adapter geometry. m6A-REF-seq and
+MAZTER-seq distinguish archived lengths from instrument cycles and
+explain the meaning of aligned fragment boundaries. MAD-DASH now
+follows an intact small-RNA library duplex through adapter-dimer
+depletion and ties the readout to the matched brain sample metadata.
+All ten retain their publication holds.
+
+### Next batch resolve methylation assignment and fragment boundaries
+
+Review Methyl-CODEC, Methyl-MAPS, Methyl-seq (Brunner), Methyl-SNP-seq,
+MethylSaferSeqS, MINCE-seq, Mint-ChIP, Mod-seq, MSCC and mTAG-seq.
+Check the source that establishes strand assignment and where each
+sequencing signal originates. Trace enrichment, physical fragment
+boundaries and chemical conversion independently. Apply study-specific
+adapter or read evidence only to the preparation it describes.

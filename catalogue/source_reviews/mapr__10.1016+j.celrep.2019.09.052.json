@@ -27,6 +27,24 @@
         "locations": "Source SI article identity and legends; protein characterization and controls, not adapter recipes",
         "finding": "Selected source identity and scope read; unrelated biological results not used for chemistry."
       }
+    },
+    {
+      "id": "srx4776621",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4776621&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA XML for the matched HEK293 replicate.",
+      "inspection_scope": "GSM3406753, SRR7942338 NextSeq 500, paired mate statistics and sample identity. Earlier saved first 10,000 spots reused only in the documented paired reference comparison."
+    },
+    {
+      "id": "ucsc_hg19_xist_example",
+      "role": "other",
+      "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chrX;start=73035000;end=73085000",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "UCSC hg19 sequence at chrX:73035000–73085000 (zero-based half-open).",
+      "inspection_scope": "Sequence window inclusive of the defining Figure 2E XIST example; exact locally unique inward alignments of SRR7942338 spot 8219."
     }
   ],
   "linked_information": {
@@ -110,6 +128,20 @@
       ],
       "oligo_scraper": "Complete MapR bundle checked, 15 hits in three representations. EMSA oligos are outside the native sequencing route.",
       "verification": "7 local suite checks passed."
+    },
+    {
+      "round": "16480",
+      "reviewer": "checkpoint_16480_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary HEK293 MapR replicate 3 and an inferred paired genomic fragment in the published XIST example.",
+      "locations": "Associated defining PMC6870988 Figure 2E and Methods lines 162–168, 248; previously reviewed selected SRR7942338 archived sample and saved first 10,000 spots; exact UCSC hg19 chrX:73035000–73085000 reference window.",
+      "findings": "Matches spot 8219 as the sole inward pair with two locally unique exact 38-base matches in the window. R2 maps forward at 73067972 and R1 reverse at 73068115, for a 181-base reference span with both mates at minimum Phred 30. Carries the observed windows through the inferred native reaction states, using a 105-base reference-width placeholder while leaving the actual sample interior bases and length, original ends and adapters unassigned. Declares the two archived mate roles in the plan.",
+      "deferred": [
+        "This is a local reference check. Actual study custom adapters, original cycles, full physical termini, barcode and primer occupancy remain open. No new reads were downloaded; the previously reviewed saved sample was reused."
+      ],
+      "verification": "Ten native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence now passes, pairing lint reports zero, and notes expand. The custom oligo source hold remains.",
+      "oligo_scraper": "15 hits in three cached source texts. EMSA oligos remain outside the selected production route."
     }
   ]
 }

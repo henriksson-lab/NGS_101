@@ -165,6 +165,20 @@
       ],
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "16480",
+      "reviewer": "checkpoint_16480_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary separate low, medium and high salt methylated genomic fractions with the local study and compatible guide explicitly bounded.",
+      "locations": "DOI-matched in-press Brinkman copy Figure 1 and Sections 3.2 and 3.5; publisher bibliographic record PII S1046202310001660; original Illumina 11257047 Rev. A pp. 5–12 and the previously checked corresponding stock context.",
+      "findings": "Validates the local 2.1 primer site directly on each inferred gel-retained adapter-bearing strand, making the 1.1 contact conditional on the resulting copied end. Puts structured single-end 36-base acquisition before the LOW molecular path, with separate salt fractions and 234-base analysis extension.",
+      "deferred": [
+        "The version-of-record full-text route returned HTTP 403. The precise study kit revision, actual lot and native occupied primer and sequencing sites remain open. Later paired sample-mapping sources do not identify the original Brinkman libraries. No reads were sampled."
+      ],
+      "verification": "Three native checks and the private build pass. Structured readout precedes eight visible reactions. Visible sequence passes and pairing lint reports zero. One exact source and historical-stock hold remains.",
+      "oligo_scraper": "Zero candidates in the local vendor bundle. Primer placement relies on the existing checked order reference and current native geometry comparison, not absence inferred from the scraper."
     }
   ],
   "checkpoint_5680_scope": "Added the missing locus-qPCR arm and represented each reported analytical operation explicitly. The published final text and exact kit revision remain open.",

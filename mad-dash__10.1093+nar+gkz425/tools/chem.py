@@ -94,7 +94,8 @@ def pcr1_copying_reference():
 def operation(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete chemistry unassembled'):
     catalytic=kind in {S.DIGESTION,S.DEPROTEINIZATION}
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalytic else K.CONDITION)
-    y=g.product(key+'_product',label+'; original molecules and unremoved companions persist',K.MOLECULAR)
+    y=g.product(key+'_product',label+'; original DNA and unremoved companions persist',
+                K.MOLECULAR, state=x.state, inferred=x.inferred)
     kw={'reason':'Source operation known; full molecular inventory and product geometry unassembled.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalytic else R.CONDITION)),(y,),**kw);return y
 def separate(g,key,x,label):
@@ -145,7 +146,7 @@ def pcr(g,key,x,cycles,*,reference=(), duplex_reference=None):
                 state=state,inferred=state is not None)
     g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,
             ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),
-             (nucleotides,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
+             (nucleotides,R.NUCLEOTIDES),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         x.state if x.state is not None else missing_scene('Incoming DNA mixture; full duplex geometry unresolved'),
         reason=('Companion views verify a copying path on a conditional RNA-derived reference. '
                 'Actual occupied templates and full reaction products remain unresolved.' if reference else
@@ -196,7 +197,9 @@ def protocol_graph():
     cas=g.input('cas9','Source Cas9 protein binding stock plusNEBuffer3.1/BSA; not SI NEBuffer3/20min variant',K.MOLECULAR)
     rnp=g.product('rnp','Source pre-complexed guide/Cas9 preparation including unbound components',K.CATALYST)
     g.react('precomplex','Source main37C15min Cas9/guide precomplex beforeDNA addition',S.BINDING,((guides,R.TEMPLATE),(cas,R.STRUCTURAL)),(rnp,))
-    cut=g.product('cut_mixture','Source conditional Cas9 cleavage products, uncut target/offtarget DNA and bound/unbound RNP; no perfect depletion or physical removal',K.MOLECULAR)
+    cut=g.product('cut_mixture','Source conditional Cas9 cleavage products, intact DNA and '
+                  'bound/unbound RNP. The view selects one intact small-RNA library duplex.',
+                  K.MOLECULAR, state=x.state, inferred=x.inferred)
     g.react('cleave','Source main37C2h treatment of limited-PCR dsDNA',S.DIGESTION,((x,R.TEMPLATE),(rnp,R.CATALYST)),(cut,))
     x=operation(g,'rnase',cut,'Source RNaseA37C15min digests susceptible RNA/guide molecules; fragments remain',S.DIGESTION,'Source RNaseA')
     x=operation(g,'protease',x,'Source ProteinaseK37C15min; protein/peptide remnants remain',S.DEPROTEINIZATION,'Source ProteinaseK')
@@ -298,6 +301,25 @@ def protocol_graph():
         'This scope covers the named steps and primer inventory. Native contacts, sample assignment '
         'and historical adapter-end geometry remain open.',
     )
+    g.declare_reviewed_scope(
+        ('rna', 'adapter3', 'ligase2', 'ligate3', 'rt_primer', 'anneal_rt',
+         'adapter5_1', 'adapter5_2', 'adapter5_3', 'adapter5_4', 'pool_adapter5',
+         'ligase1', 'ligate5', 'allocate_rt'),
+        'Published MAD-DASH Methods, PMC6698666 line 56, and Supplemental Materials v3 '
+        'adapter discussion and ligation. Table S1 provides the listed oligo bodies. '
+        'The conflicting A3 end assignments remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('pcr1_mix_inventory', 'pcr2_mix_inventory', 'pre_mad_clean_selection', 'pre_mad_clean'),
+        'Published MAD-DASH Methods and Supplemental Materials v3 First PCR, pre-MAD-DASH bead cleanup, '
+        'and Second PCR. The PCR components are carried together in each master mix.',
+    )
+    g.declare_reviewed_scope(
+        ('guide_pool', 'cas9', 'precomplex', 'cleave', 'rnase_reagent', 'rnase',
+         'protease_reagent', 'protease', 'pk_inactivate_reagent', 'pk_inactivate'),
+        'Published MAD-DASH Methods, PMC6698666 lines 54 and 58. These observations establish '
+        'the treatment and handling order for the selected analytical DNA library.',
+    )
     g.sequence(pooled, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         read_uses={'Read 1': 'Sequence the small-RNA insert for alignment after adapter trimming.'},
@@ -324,6 +346,9 @@ def render_page():
     for key, label, caption in (
         ('pcr1_product', 'Copy the small-RNA insert and add indexed sequencing handles',
          'Limited PCR creates indexed duplex copies that enter the depletion step.'),
+        ('cut_mixture', 'Cleavage disrupts adapter-dimer templates',
+         'The drawing follows an intact insert-bearing duplex. Broken adapter dimers can remain '
+         'in the reaction and lack a continuous template between the two primer sites.'),
         ('pcr2_product', 'Amplify intact templates after depletion',
          'The same primers copy the surviving full-length templates. Cleaved molecules can remain in the reaction.'),
         ('production', 'Retain the bead-size-selected library',
@@ -341,6 +366,10 @@ def render_page():
            'custom indexes. The shown 7-base PCR index is a table example with no sample '
            'assignment. The 6-base interval belongs to the RNA adapter. Index cycles remain open. '
            'The supplement’s adapter-end wording differs from the ligation-compatible polarity.'),
+        '<p>The analysis counted adapter-dimer reads as reads with zero bases after adapter trimming. '
+        'Reads with an insert were analyzed separately. '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207685">'
+        'Matched multiplex-adapter brain sample</a>.</p>',
         '<h2>From the first cDNA copy to the retained library</h2>',
         workflow_panel(route),
         '<details><summary>Full small-RNA library preparation and pooling</summary>',

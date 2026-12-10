@@ -372,7 +372,8 @@ def add_library_boundary(graph, arm, recovered):
         deposited_reads=(DepositedReadLayout(
             run, (('Read 1', 150), ('Read 2', 150)), f'https://www.ncbi.nlm.nih.gov/sra/{run}'
         ),),
-        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        read_uses={mate: 'Locate cut ends and intact internal ACA sites in the aligned RNA interval.'
+                   for mate in ('Read 1', 'Read 2')},
         limitation=f'HEK293T replicate 1 ({sample}, {run}) has two 150-base deposited mates '
                    'on HiSeq X Ten. Run-cycle settings, loaded primer contacts and index '
                    'acquisition remain open.',
@@ -497,15 +498,15 @@ def render_page():
             '<main class="wrap"><h1>m6A-REF-seq</h1>' +
             '<p><a href="01_m6a-ref-seq.html">Research notes</a></p>' +
             '<h2 id="sequencing-readout">Sequencing readout</h2>' +
-            '<p>Both reads supply aligned RNA sequence. The analysis compares ACA at the '
-            'ends of reads with ACA within reads across the matched minus- and plus-FTO '
-            'libraries. Instrument cycles and index acquisition remain open.</p>' +
+            '<p>MazF cleavage creates RNA fragments that begin at susceptible ACA sites. '
+            'The aligned reads distinguish a terminal ACA from an intact internal ACA. '
+            'The study compares these observations in matched samples with and without FTO. '
+            'A protected internal ACA supplies candidate evidence of m6A.</p>' +
             sp.read_spec_table(
-                (sp.read_spec(read, 'Acquisition open', 'RNA-derived sequence used for terminal and internal ACA calls',
-                              minus.read_uses[read]) for read in minus.acquired_roles),
-                'The two 150-base intervals are deposited read lengths for HEK293T replicate 1.') +
-            deposited_read_layouts(g.sequencing['minus_loading'], 'Minus FTO') +
-            deposited_read_layouts(g.sequencing['plus_loading'], 'Plus FTO') +
+                (sp.read_spec(read, f'{length} stored', minus.read_uses[read], 'include')
+                 for read, length in minus.deposited_reads[0].reads),
+                'Both matched HEK293T replicate 1 archives store fixed paired 150-base reads. '
+                'Instrument cycles, primer contacts and index acquisition remain open.') +
             info('The study starts with purified mRNA. The 18S rRNA sequence in the cleavage '
                  'view comes from the Figure 2B reference window. The study-selected NR801 '
                  'revision, oligos and read geometry remain unresolved.') +
@@ -515,6 +516,9 @@ def render_page():
             workflow_panel(workflow_from_protocol_graph(g, 'minus_loading')) +
             '</details><details><summary>Matched plus-FTO library preparation</summary>' +
             workflow_panel(workflow_from_protocol_graph(g, 'plus_loading')) +
+            '</details><details><summary>Matched HEK293T run records</summary>' +
+            deposited_read_layouts(g.sequencing['minus_loading'], 'Minus FTO') +
+            deposited_read_layouts(g.sequencing['plus_loading'], 'Plus FTO') +
             '</details><details><summary>Historical kit and enzyme references</summary>' +
             f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
             f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +

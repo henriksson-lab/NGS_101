@@ -548,6 +548,20 @@
         "Remaining original Supplementary Note procedures, actual native production kit stock and full primer contacts."
       ],
       "verification": "6 local checks passed; source review schema validated."
+    },
+    {
+      "round": "16480",
+      "reviewer": "round16480_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Follow the physical RNA rearrangement into the conditional cDNA library",
+      "locations": "Published Supplementary Note 2 and Figure 1c, including cached MOESM118 PDF; associated PMC4842015 m1A-seq Methods line 160; previously matched exact SRR2086046/SRR2086047 stored lengths retained in scope.",
+      "findings": "The main view follows the selected RNA chemical rearrangement through cDNA, inferred end and adapter handling, and recovered library. Unassigned 5′ end phosphorylation remains explicit. The selected archive's fixed 50-base reads are visible and distinct from the manuscript instrument context.",
+      "deferred": [
+        "Keep disabled. Final version-of-record diagnostic Methods, historical E7530 and exact study primer, index and end geometry remain open. The instrument discrepancy remains visible. No reads sampled."
+      ],
+      "verification": "7 native checks passed, private build and audit with two graph findings and sequence gate met. Structured readout precedes five open reactions, pairing is clean and note renders.",
+      "oligo_scraper": "Mandatory source scraper ran. Figure and Methods evidence supports the represented RNA stage. No exact native primer was added."
     }
   ],
   "checkpoint_3500": {

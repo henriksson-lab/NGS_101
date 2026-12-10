@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
@@ -233,11 +233,15 @@ def protocol_graph():
                     StepKind.PCR, ((gel, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                                    (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
                                    (pcr_program, InputRole.CONDITION)),
-                    (amplified,), geometry=PCRGeometry.unavailable(
-                        gel.state, reason='The retained 300 bp gel-band material supplies the library PCR template. '
-                        'Both contacts are checked on a conditional legacy reference. '
-                        'The study lot and the registers on the retained gel-band strands remain '
-                        'unassigned. Separate P5/P7 qPCR assesses library generation.'),
+                    (amplified,), geometry=StrandPCRGeometry(
+                        gel.state,
+                        (PCRStrandContact('insert-to-adapter', primer2.id, primer2.state,
+                                          first_copy.anneal_nt),),
+                        'Primer 2.1 matches the reconstructed dA junction and adapter arm '
+                        'on the conditional gel-recovered strand. Primer 1.1 uses a '
+                        'complete reference daughter. Exact study stock and occupancy '
+                        'remain open. Separate P5/P7 qPCR assesses library generation.',
+                        template_id=gel.id),
                     source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
         graph.annotate(DetailView(name + '_pcr', f'INFERRED — {label} legacy primer 2.1 contact',
                                   first_copy.statement, state=first_copy.rows()))
@@ -333,10 +337,13 @@ def render_page():
     parts = [
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>', info(SOURCE),
         '<p><a href="01_source_access.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('The 500 mM, 600 mM and 800 mM NaCl eluates go into separate GAII lanes. '
-             'The 36-base Read 1 maps one end of a fragment captured from each salt fraction. '
-             'The analysis extends eligible unique alignments to 234 bp.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', 36, 'One genomic end of a captured fragment, from a separate lane '
+            'for each salt fraction', 'include'),),
+            'The 500 mM, 600 mM and 800 mM NaCl eluates are distinct GAII libraries. '
+            'The analysis normalizes each fraction by its own mapped read count and '
+            'extends eligible unique alignments to 234 bp in software.'),
         info('INFERRED — the displayed adapter arms and amplified reference follow the '
              'historical Illumina kit. The study-lot identity and read primer position remain open.'),
         sp.diagram(graph.materials['low_amplified'].chemical_state, (sp.TRUSEQ['R1'],),
@@ -361,9 +368,6 @@ def render_page():
     parts.extend([
         '<details><summary>Historical primer reference contacts</summary>',
         info(KIT_GUIDE), render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        sp.read_spec_table((sp.read_spec(
-            'Read 1', 36, 'Genomic fragment from the separately sequenced salt fraction', 'include'),),
-            'The defining protocol reports the read length. The diagram shows the vendor reference contact.'),
         '</details>', '</main>',
     ])
     return ''.join(parts)

@@ -583,8 +583,12 @@ def render_page():
         '<p>MAZTER-seq measures RNA cleavage at ACA sites to infer methylation context.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         seqprimers.read_spec_table(tuple(
-            seqprimers.read_spec(read, length, plan.read_uses[read], 'include') for read, length in ARCHIVE.reads
-        ), 'The study’s hESC wild-type replicate 3 archive stores 42 bases per mate. The reported coverage measure uses paired, aligned read boundaries.'),
+            seqprimers.read_spec(read, f'{length} stored', plan.read_uses[read], 'include')
+            for read, length in ARCHIVE.reads
+        ), 'The study’s hESC wild-type replicate 3 archive stores 42 bases per mate.'),
+        '<p>The analysis compares fragment ends at each ACA site with coverage across that '
+        'site. Paired alignments define the covered interval. Reduced cleavage can support '
+        'methylation inference, with sequence and structure affecting cleavage.</p>',
         '<p>The modeled Read 1 reference enters the illustrated ACA boundary. The Read 2 reference '
         f'first traverses the {len(read2_region)}-base variable 3ILL tract. Actual primer occupancy and '
         'index acquisition remain open.</p>',

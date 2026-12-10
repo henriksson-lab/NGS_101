@@ -116,3 +116,27 @@ use. The captured-fragment mates support regional genomic enrichment.
 Their archive length does not establish programmed cycles or the exact
 custom adapter. No new read sampling was performed.
 [Original MapR article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870988/)
+
+## Observed human read windows in the retained fragment
+
+Figure 2E reports MapR enrichment at XIST. The exact matched GSM3406753
+sample is HEK293 MapR replicate 3 and the single paired run is SRR7942338.
+After the already documented review of the MapR and cited CUT&RUN methods,
+we reused the saved first 10,000 spots. We matched both full 38-base mates
+and their reverse complements to the UCSC hg19 XIST reference window.
+Seven spots had at least one exact locally unique hit. Only spot 8219 had
+two locally unique inward-facing hits on opposite strands within 1 kb.
+Both mates have minimum Phred quality 30. The positive-strand Read 2
+begins at 73,067,972 and the reverse-strand Read 1 covers
+73,068,115–73,068,153, with coordinates zero-based and end-exclusive.
+The mapped span is 181 bases. The check establishes local uniqueness
+within this window. Genome-wide uniqueness remains open.
+
+The diagram marks the inferred precursor windows supported by these
+two observed reads. It uses the 105-base reference gap as the width
+between the windows and schematic widths for the flanks. The sample’s
+interior bases and length, physical termini, custom adapters and
+pre-deposit trimming remain open. The comparison reused saved reads.
+[MapR Figure 2E](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870988/)
+[Official run SRR7942338](https://www.ncbi.nlm.nih.gov/sra/SRR7942338)
+[UCSC hg19 XIST reference window](https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chrX;start=73035000;end=73085000)

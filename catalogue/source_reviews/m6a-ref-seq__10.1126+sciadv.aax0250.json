@@ -73,6 +73,38 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Vazyme 2019 RNA-seq product overview, p. 4, Small RNA-Seq. Lists NR801 with N813–N816 index primer kits. Does not specify the historical study stock or order."
+    },
+    {
+      "id": "srr8450805_full_xml",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8450805&rettype=full&retmode=xml",
+      "source_version": "NCBI SRA full XML for SRR8450805",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "hek293t_replicate1_archive",
+      "pass_1": {
+        "reviewer": "round16480-library-reader",
+        "date": "2026-12-10",
+        "locations": "GSM3566973 Experiment metadata and each Run Statistics Read entry",
+        "finding": "HiSeq X Ten, two fixed 150-base stored reads (SD zero). The instrument program and loaded oligos remain open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srr8450806_full_xml",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR8450806&rettype=full&retmode=xml",
+      "source_version": "NCBI SRA full XML for SRR8450806",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "hek293t_replicate1_archive",
+      "pass_1": {
+        "reviewer": "round16480-library-reader",
+        "date": "2026-12-10",
+        "locations": "GSM3566974 Experiment metadata and each Run Statistics Read entry",
+        "finding": "HiSeq X Ten, two fixed 150-base stored reads (SD zero). The instrument program and loaded oligos remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -251,6 +283,20 @@
         "Study-selected NR801 revision, oligo orders and occupied terminal and index geometry. No raw reads sampled."
       ],
       "verification": "8 native checks, private build, 6 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 2 source obligations."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16480",
+      "reviewer": "round16480-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+      "locations": "Zhang et al. published PMC6609220 Results Fig. 2 and Methods lines 169–175; official SRA full XML SRR8450805 and SRR8450806 (GSM3566973/74)",
+      "findings": "State how terminal and internal ACA observations are used in matched FTO comparison. Surface the fixed 150-base deposited mates, with the matched run records folded under the retained route.",
+      "deferred": [
+        "Study-selected NR801 revision, ordered adapters, occupied primer sites, actual cycle program and index acquisition remain open. No raw reads needed to verify archive statistics."
+      ],
+      "verification": "8 native checks, private build, structured readout ahead of 6 open reactions, 2 graph findings, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "superseded_sources": [

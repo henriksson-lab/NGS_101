@@ -264,6 +264,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/m1a-id-seq__10.1038+nchembio.2040-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "7 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible native sequence missing; 0 pairing findings."
+    },
+    {
+      "round": "16480",
+      "reviewer": "round16480_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Source-positive AMV conditions and the separate stop reference",
+      "locations": "Published Supplementary Figures 4–5b pp. 6–7; official GSE73941 sample extract protocols GSM1906563/65 and exact SRR2636907 paired archive. Nature main DOI serves a subscription preview.",
+      "findings": "The graph now records the source's AMV nucleotide and magnesium contributions. Paired 101-base stored lengths are visible in the untreated readout. The inferred 28S stop explains the signal and remains a separate analytical reference.",
+      "deferred": [
+        "Keep disabled. The detailed defining Methods, exact NEB kit, adapter and primer strings and acquired cycle mask remain open. The production route still has no source-qualified visible sequence. No reads sampled."
+      ],
+      "verification": "8 native checks passed, private build and audit with one graph finding and sequence gate unmet. Structured readout precedes two open reactions. No pairing findings and note renders.",
+      "oligo_scraper": "Mandatory source scraper ran. No validation primer or analytical reference was borrowed for the production library."
     }
   ]
 }

@@ -213,6 +213,24 @@
         "locations": "Product specification v1, effective August 2015, p. 1.",
         "finding": "Verifies the manufacturer's M0212S catalogue number for the named exonuclease-deficient Klenow enzyme. The study's M2012S spelling is preserved as a discrepancy."
       }
+    },
+    {
+      "id": "corces_2017_omni_atac",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5623106/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Corces et al. Nature Methods 2017, DOI 10.1038/nmeth.4396.",
+      "inspection_scope": "Online Methods, Omni-ATAC protocol. Selected study uses its own inactivation and size selection. Distinguishes the precursor’s downstream conventional library and sequencing."
+    },
+    {
+      "id": "suzuki_2018_bs_tagging",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6120621/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Suzuki et al. Genome Research 2018, DOI 10.1101/gr.232587.117.",
+      "inspection_scope": "Methods, BS-tagging and analysis. Klenow exo-minus with 5-methyl-dCTP supports fill precedent on extracted DNA; distinct conversion kit, PCR and library stocks are outside methyl-ATAC inheritance."
     }
   ],
   "linked_information": {
@@ -354,6 +372,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Fourteen native tests, direct build, scoped notes and source review pass. Audit 34 graph findings to sole pending hold, with visible sequence and zero pairing."
+    },
+    {
+      "round": "16480",
+      "reviewer": "checkpoint_16480_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary parental HCT116 analytical methyl-ATAC library and relevant delegated method boundaries.",
+      "locations": "Published PMC6581052 Figure 1 and Methods lines 104–116; original Corces PMC5623106 Online Methods, Omni-ATAC protocol; original Suzuki PMC6120621 Methods, BS-tagging and analysis.",
+      "findings": "Separates Corces lysis and wash context and Suzuki methyl-dCTP fill-in precedent from the selected study’s adapted preparation. The visible route now follows retained fragments through protected fill-in, conversion, two copied anchors and recovery from the production branch. The readout separates adapter trimming, fragment alignment and genomic methylation interpretation.",
+      "deferred": [
+        "Lu 2015 exact predecessor remains deferred, as do the exact historical kit revisions, native loaded populations, primer occupancies, index roles and nominal versus deposited lengths. No reads were sampled."
+      ],
+      "verification": "Fifteen native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The native assembly and sequencing hold remains.",
+      "oligo_scraper": "Nine candidates in three defining-bundle text files. Original-method chemical ancestry supports roles; neither predecessor substitutes its fixed oligo orders for this study."
     }
   ],
   "unlinked_page_adjudication": {

@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -81,12 +81,17 @@ def render_page():
         '<p><a href="01_m1a_id_seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(tuple(
-            read_spec(role, None, plan.read_uses[role], 'include') for role in plan.acquired_roles
-        ), 'Separate untreated and demethylated IP libraries support enrichment and '
-           'demethylation-sensitive endpoint comparisons. The sample records report '
-           'removal of two artificial 5′ bases during processing. Exact instrument cycles, '
-           'index acquisition and primer footprints remain open.'),
+            read_spec(role, length, plan.read_uses[role], 'include')
+            for role, length in NATIVE_DEPOSIT.reads
+        ), 'These lengths are the stored untreated-sample mates. Exact instrument cycles, '
+           'index acquisition and primer footprints remain open. The sample records report '
+           'removal of two artificial 5′ bases during processing.'),
         '<p>' + NATIVE_ARCHIVE + ' <a href="https://www.ncbi.nlm.nih.gov/sra/SRR2636907">Matched archive</a></p>',
+        '<p>The assay compares IP enrichment and whether the cDNA stop signal weakens after '
+        'demethylation. In the published 28S reference, reverse transcription approaches '
+        'm¹A1322 from the RNA downstream side.</p>',
+        panel(comparison.materials['native_hybrid'].state.rows(),
+              caption='INFERRED — selected stop on the published 28S reference comparison'),
         '<h2>From the recovered untreated RNA to the retained library</h2>',
         workflow_panel(route),
         '<details><summary>Full deposited native IP-RNA library preparation</summary>',
@@ -142,7 +147,7 @@ def comparison_graph():
     rt = g.input('amv', 'AMV reverse transcriptase', K.CATALYST)
     dntp = g.input('dntp', 'Source 0.2 mM dNTP substrate', K.MOLECULAR)
     magnesium = g.input('magnesium', 'Source 10 mM Mg²⁺ condition', K.CONDITION)
-    reagents = ((primer, R.STRUCTURAL), (dntp, R.STRUCTURAL), (rt, R.CATALYST),
+    reagents = ((primer, R.STRUCTURAL), (dntp, R.NUCLEOTIDES), (rt, R.CATALYST),
                 (magnesium, R.CONDITION))
     hybrid = g.product('hybrid', 'Selected complementary copy across demethylated A1322',
                        K.QC, state=molecular_window('A', stage='selected copy'))
@@ -189,8 +194,11 @@ def library_graph(name, accession):
     rt = g.input(name + '_amv', 'AMV reverse transcriptase', K.CATALYST, source=source)
     rt_primer = g.input(name + '_rt_primer', 'RT primer with unresolved study-specific sequence',
                         K.OLIGO)
-    nt = g.input(name + '_rt_nt', 'RT nucleotide supply described by the sample record',
+    nt = g.input(name + '_rt_nt', '0.2 mM dNTP substrate in the deposited preparation',
                  K.MOLECULAR, source=source)
+    amv_source = 'Published m1A-ID-seq Supplementary Figure 5b, AMV library conditions'
+    mg = g.input(name + '_rt_mg', '10 mM Mg²⁺ for the selected AMV conditions',
+                 K.CONDITION, source=amv_source)
     copied = Segment('RNA-derived DNA interval', '[RNA-derived cDNA]', placeholder=True)
     first_view = Scene()
     first_view.strand('cDNA', [copied], label='Selected cDNA from the IP RNA')
@@ -200,8 +208,10 @@ def library_graph(name, accession):
                       K.MOLECULAR, state=first_view)
     g.react(name + '_copy', 'Copy the prepared IP RNA with AMV',
             S.REVERSE_TRANSCRIPTION, ((ready, R.TEMPLATE), (rt, R.CATALYST),
-                                       (rt_primer, R.STRUCTURAL), (nt, R.STRUCTURAL)),
-            (first,), source=source)
+                                       (rt_primer, R.STRUCTURAL), (nt, R.NUCLEOTIDES),
+                                       (mg, R.CONDITION)),
+            (first,), source=source + '; ' + amv_source)
+    g.declare_reviewed_scope((mg.id,), amv_source)
     retained_view = Scene()
     retained_view.strand('library interval', [copied], label='RNA-derived library interval; complete ends unresolved')
     library = g.product(name + '_sequencing_library', 'Reported ' + name + ' sequencing library',
@@ -256,6 +266,9 @@ def selftest():
       (native.steps['native_copy'].inputs[0].material,
        demethylated.steps['demethylated_copy'].inputs[0].material),
       ('native_rt_preparation', 'demethylated_rt_preparation'))
+    c('AMV copying receives distinct nucleotide and magnesium contributions',
+      tuple(port.role for port in native.steps['native_copy'].inputs[-2:]),
+      (R.NUCLEOTIDES, R.CONDITION))
     c('Exact archived mate lengths are scoped to the untreated sample',
       (native.sequencing['native_submission'].deposited_reads,
        demethylated.sequencing['demethylated_submission'].deposited_reads,

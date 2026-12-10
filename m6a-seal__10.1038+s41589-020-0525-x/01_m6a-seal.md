@@ -48,7 +48,7 @@ both eluates and does not assign recovery or labeling efficiency.
 [Deposited replicate-1 input](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487614)
 
 The deposited sample names the Ultra II Directional RNA kit. The available
-E7760/E7765 manual, §§1A.3–1A.4, supports first-strand synthesis and a
+E7760/E7765 revision 4.0, §§4.2–4.4, supports first-strand synthesis and a
 dUTP-containing second strand at kit-family scope. The model records
 the reported human paired-end acquisition. The exact study kit revision,
 any additional fragmentation, the final adapter and PCR assembly, and
@@ -66,7 +66,7 @@ native junctions, and primer and index assignments remain open.
 
 ### Adapter opening in the kit reference
 
-The current E7760/E7765 purified-mRNA guide treats ligated reference adapters with USER before purification. Both conditional library routes now show that ordering and carry the opened reference precursor into bead recovery. The study's actual adapter stock and USER use remain open. [NEB purified-mRNA reference, §§4.6.5–4.7](https://www.neb.com/protocols/protocol-for-use-with-purified-mrna-or-rrna-depleted-rna-and-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765).
+The April 2021 E7760/E7765 purified-mRNA guide treats ligated reference adapters with USER before purification. Both conditional library routes now show that ordering and carry the opened reference precursor into bead recovery. The study's actual adapter stock and USER use remain open. [NEB purified-mRNA reference, §§4.6.5–4.7](https://www.neb.com/protocols/protocol-for-use-with-purified-mrna-or-rrna-depleted-rna-and-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765).
 
 ## Candidate index primer contact
 
@@ -81,3 +81,9 @@ The published Methods subsection “m6A-SEAL-seq and library construction” nam
 ## Selected readout evidence
 
 The first HEK293T input and enriched samples, GSM4487614 and GSM4487610, link to paired HiSeq X Ten runs SRR11581703 and SRR11581699. Both report 300 bases per spot on average. Their spot counts agree with the corresponding human replicate 1 input and IP entries in Supplementary Table 1, which separately reports paired 150-base acquisition. The archive does not resolve the input collection point described differently in the article and in GEO. No reads were sampled. [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129979) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE129979)
+
+The April 2021 NEB guide places bead recovery of the second-strand cDNA before
+end preparation. The conditional input and IP library routes now follow that
+handoff. The guide postdates publication and describes the directional kit.
+The article and deposit differ in kit naming and when input RNA was reserved.
+[NEB E7760/E7765 revision 4.0, §4](https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf)

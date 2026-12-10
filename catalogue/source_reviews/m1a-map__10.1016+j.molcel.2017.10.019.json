@@ -24,7 +24,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5722686/bin/NIHMS915125-supplement-2.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Actual source-linked MethodsS1 request reached PMC download gate; no substitute revision used.",
+      "reason": "PMC lists this attachment as detailed Methods S1. The authoritative BioStudies copy bearing that attachment name instead contains Figures S1–S6, as does publisher mmc1. The separate publisher mmc2 PDF route returned 404. The detailed protocol text was not recovered.",
       "pass_1": null,
       "pass_2": null
     },
@@ -83,6 +83,16 @@
         "finding": "IP replicate 1: HiSeq 2500, SINGLE, empty first slot and fixed 150 bases in slot 1. The original Methods describe paired 150-base HiSeq X Ten acquisition and analysis of Read 2."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_figures_mmc1",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276517307943-mmc1.pdf",
+      "alternate_locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5722686/NIHMS915125-supplement-2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "associated_article",
+      "inspection_scope": "Molecular Cell supplemental cover and Figures S1–S6 headings. The BioStudies attachment bearing the PMC Methods S1 filename contains the same figure material. Neither was used as the detailed procedure."
     }
   ],
   "linked_information": {
@@ -245,6 +255,20 @@
         "NIHMS915125-supplement-2.pdf exact Methods S1, and remaining native RNA/cDNA and PCR boundaries."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "16480",
+      "reviewer": "round16480_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Acquisition scope and connected RNA-to-indexed-library template",
+      "locations": "Associated PMC5722686 STAR Methods lines 178–180 and analysis 266–272; exact selected archive experiment records for platform and populated second field; recovered publisher mmc1 and PMC-labelled supplement containing Figures S1–S6, not the detailed protocol.",
+      "findings": "The selected archived input and untreated IP examples explicitly use their verified HiSeq 2500 context while the separate comparison follows the manuscript HiSeq X Ten report. The opening readout includes barcode extraction and a compact route through RNA adapter, TGIRT, cDNA adapter and indexed product.",
+      "deferred": [
+        "Keep disabled. The attachments obtained so far are figure collections; actual Methods S1, cited 2016 IP preparation and complete native primer/readout geometry remain open. No reads sampled."
+      ],
+      "verification": "18 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and note renders.",
+      "oligo_scraper": "Mandatory source scraper ran. Published main-method oligos and exact archive metadata were checked. No detail was inferred from the figure attachment mislabel."
     }
   ],
   "conclusion": "Selected 3′ adapter ligation and PCR product geometry are derived from published manuscript oligos. Methods S1, prior IP protocol and exact acquisition remain open.",

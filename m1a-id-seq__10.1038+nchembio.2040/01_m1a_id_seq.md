@@ -56,3 +56,14 @@ of each copying outcome open. No study reads were sampled.
 
 
 The 28S reverse-transcription views illustrate selected outcomes at A1322 from Supplementary Figures 4–5. The native and demethylated sequencing graphs begin at the RNA inputs identified by GSM1906563 and GSM1906565 and carry each preparation into paired HiSeq 2500 acquisition. The exact relationship between the 28S assay products and the deposited library intermediates remains open, along with the exact NEB module and library assembly.
+
+## The AMV stop comparison at the readout
+
+The selected untreated HEK293T IP archive stores two 101-base reads.
+Its sample record names AMV and 0.2 mM dNTPs. Published Supplementary
+Figure 5b gives 10 mM Mg²⁺ for the selected condition. The panel at
+the readout shows a selected stop at the separately identified 28S
+site from Supplementary Figures 4–5. It models loss of the copied
+interval beyond the stop. Exact production library oligo sequences
+and read-primer contacts remain open, so the 28S reference does not
+supply known sequence to the production route.

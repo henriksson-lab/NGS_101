@@ -72,6 +72,14 @@
       "inspection_scope": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "matched_brain_archive",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE116nnn/GSE116029/soft/GSE116029_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSM3207685 title, source, preparation, instrument and BioSample fields match the brain bead-cleanup multiplex adapter sample. The matched metadata leave hard index assignment and raw cycles open."
     }
   ],
   "linked_information": {
@@ -159,6 +167,21 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/mad-dash__10.1093+nar+gkz425-15720-oligos.txt. Relevant hits were checked at original source locations. No absence conclusion.",
       "verification": "14 native checks; private build; structured readout ahead of 3 retained reactions; 29 graph findings; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16480",
+      "reviewer": "bounded_publication_followup",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Endogenous small-RNA library from the bead-cleaned human brain cohort.",
+      "locations": "PMC6698666 published Methods and Data analysis, JATS lines 54–66. Published Supplemental Materials v3 ligation, first and second PCR, and bead cleanup. Matched original GSE116029 family record, GSM3207685 fields.",
+      "findings": "The retained insert-bearing duplex continues through dimer cleavage, subsequent handling and PCR2. Cleavage makes dimers discontinuous. Empty reads after trimming are the sequencing classification. The sample record links the selected route to the reported platform. Source inventory now accounts for the positive observations only.",
+      "deferred": [
+        "Exact A3 terminal chemistry; native occupied PCR/read contacts and index cycles.",
+        "Alon 2011 and remaining predecessor supplements. No reads sampled."
+      ],
+      "oligo_scraper": "Full cached bundle scan yielded 50 sequence candidates across four files. No oligo transcription changed.",
+      "verification": "14 native checks, direct private build, sequence gate passes, first view has four retained reactions after readout and zero pairing findings. One source obligation holds publication."
     }
   ],
   "independent_implementation_recheck": {

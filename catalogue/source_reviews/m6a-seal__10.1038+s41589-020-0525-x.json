@@ -90,6 +90,21 @@
         "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7760_e7765_april_2021_manual",
+      "role": "vendor",
+      "locator": "https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf",
+      "source_version": "NEB E7760/E7765 revision 4.0 (April 2021)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16480-library-reader",
+        "date": "2026-12-10",
+        "locations": "§4.2–§4.9, specifically §§4.4, 4.5, 4.6.1 and 4.6.5–7, 4.7.8–9, 4.8.1A/B and 4.9; revision history p. 49",
+        "finding": "Conditional directional guidance establishes the cDNA cleanup, end prep and downstream recovery stages. It postdates the study and does not assign the native kit or separate oligo products. Exact PDF viewed through the browser mirror; automated cache retrieval in publisher cooldown."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -178,6 +193,20 @@
         "Historical kit edition and second-strand label fate, exact adapter and occupied primer and index geometry, and published-versus-deposited input allocation remain open. No reads sampled."
       ],
       "verification": "4 native checks, direct build, 6 visible linked reaction steps after the readout, visible sequence and zero pairing findings. Audit retains 27 source and comparator-inventory findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16480",
+      "reviewer": "round16480-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No public raw reads sampled.",
+      "locations": "Wang et al. published Methods and Supplementary Figure 1/Table 1; NEB E7760/E7765 revision 4.0 (April 2021), §4 and revision history p. 49, verified in manufacturer mirror",
+      "findings": "Add the conditional second-strand cDNA bead cleanup before end preparation on both library paths. Tie end prep, ligation, recovery and PCR inventory to exact comparison sections. Keep both source discrepancies visible with a compact enrichment readout.",
+      "deferred": [
+        "April 2021 guide postdates publication. Study kit identity and revision, input-allocation history, USER applicability and actual adapter, PCR and index contacts remain open."
+      ],
+      "verification": "5 native checks, private build, structured readout ahead of 6 open reactions, graph findings reduced from 27 to 1, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed; only exact original evidence was used."
     }
   ],
   "linked_information": {
@@ -191,7 +220,7 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round27",
     "date": "2026-10-30",
-    "scope": "Already-selected publishedSI MOESM1original only:Table1 43\u201344/120,Fig1 388\u2013391,Fig7\u201315 417\u2013466,Note3 583\u2013617; mainfullMethodsunavailable. Before-openpeerrecord/tmp/round27-targeted-peer-original-counts.tsv. Noadditionaloriginal.",
+    "scope": "Already-selected publishedSI MOESM1original only:Table1 43–44/120,Fig1 388–391,Fig7–15 417–466,Note3 583–617; mainfullMethodsunavailable. Before-openpeerrecord/tmp/round27-targeted-peer-original-counts.tsv. Noadditionaloriginal.",
     "finding": "Notes distinguishmodel-RNAFTO/DTToptimization,biologicalpoly(A)+conditionsandcontrolIVT/spikeallocation. PE150HiSeq-XtenandSR75NextSeq500supported. No corecapture/libraryrecipeoradapterinferredfromqPCR/SELECT. Selectedscopeclosed,nocriticaldefect;notfullsource/absenceaudit."
   }
 }

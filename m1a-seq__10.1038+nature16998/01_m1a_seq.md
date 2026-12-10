@@ -160,3 +160,15 @@ remain open.
 
 
 The preview carries the cluster-prepared library into the single-read acquisition described in the associated manuscript. The instrument difference between the manuscript and matched deposit remains visible. Final published Methods equivalence and exact kit revision remain unresolved.
+
+## From the recovered RNA to the retained library
+
+Published Supplementary Note 2 and Figure 1c distinguish chemical
+rearrangement of the selected RNA from the later library copy.
+The open route follows that RNA into an inferred NEBNext
+kit-family library. It leaves 5′ end phosphorylation unassigned.
+The HeLa IP and input replicate B runs each store one 50-base
+read on HiSeq 2000, while the associated manuscript names HiSeq
+2500. The archive lengths and instrument are confined to those
+two records. Exact acquired cycles and historical preparation
+geometry remain unresolved.
