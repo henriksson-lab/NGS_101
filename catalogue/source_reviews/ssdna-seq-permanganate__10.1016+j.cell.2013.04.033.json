@@ -30,6 +30,34 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual standard retrieval returned PMC preparing/download gate; original contents uninspected."
+    },
+    {
+      "id": "raji_srx263007",
+      "role": "linked_material",
+      "discovered_from": "associated_manuscript",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX263007&rettype=full&retmode=xml; sra-SRX263007-full.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15920-first-reading",
+        "date": "2026-12-10",
+        "locations": "Original DESIGN_DESCRIPTION and SRR823514 Read Statistics",
+        "finding": "Original Raji workflow explicitly includes dCTP plus labeled dUTP tailing and post-capture S1 tail removal. Selected forward stored read length fixed 50 bases."
+      }
+    },
+    {
+      "id": "kuchen_2010_dna_library",
+      "role": "linked_material",
+      "discovered_from": "raji_srx263007",
+      "locator": "https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Kuchen2010Immunity.pdf#page=10; DOI 10.1016/j.immuni.2010.05.009; associated PMC2909788.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15920-first-reading",
+        "date": "2026-12-10",
+        "locations": "Published Experimental Procedures, Epigenetic Analysis, PDF page 10; associated text lines 159–161",
+        "finding": "The DNA-library section delegates to Illumina’s instructions and gives no kit revision or adapter order. The small-RNA library subsection is a separate workflow."
+      }
     }
   ],
   "linked_information": {
@@ -85,6 +113,20 @@
         "2013 Extended Experimental Procedures and companion workbook remain access-blocked in the existing source record. No later alternative method assigned."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "15920",
+      "reviewer": "checkpoint-15920-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Original human Raji replicate 2 genomic permanganate capture and readout",
+      "locations": "Associated PMC3684982 Results 104–110 and Figure 3; original SRX263007 DESIGN_DESCRIPTION and run SRR823514 Statistics; cited Kuchen et al. 2010 published Experimental Procedures p. 10, Epigenetic Analysis, confirmed in associated PMC2909788 text lines 159–161",
+      "findings": "Four open reactions distinguish blocked original ends, newly accessible ends, biotin tailing and the retained genomic insert after tail removal. Exact Raji archive establishes original dCTP/Biotin-16-dUTP tailing, 150–450 bp shearing, bead release and S1 tail removal before libraries, independently of later method variants. Kuchen delegates DNA library preparation to historical Illumina instructions without an identified revision or orders. The matched HiSeq 2000 run stores a fixed 50-base forward read per spot.",
+      "deferred": [
+        "Original Extended Experimental Procedures and companion table, exact tail order and remaining cleavage geometry, historical Illumina library protocol and occupied read/index contacts. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/ssdna-seq-permanganate__10.1016+j.cell.2013.04.033-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "8 native checks; private build; structured readout ahead of 4 retained reactions; 1 graph finding; visible sequence missing; 0 pairing findings."
     }
   ]
 }

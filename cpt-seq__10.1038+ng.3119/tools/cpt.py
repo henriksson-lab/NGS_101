@@ -7,12 +7,12 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature, oligo, revcomp,
+from chemdraw import (Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, oligo, revcomp,
                       workflow_from_protocol_graph, workflow_panel, panel)
 from page import head,info
 from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
-from protocol_graph import (ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,
+from protocol_graph import (DepositedReadLayout,ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,
     SequencingPlan,SourceItem,Terminal,Disposition,MolecularRelation)
 
 PAGE_FILE='cpt-seq.html'
@@ -49,7 +49,7 @@ RUN_LIMIT = ('Final published Methods specify HiSeq 2000 paired-end 51-base geno
              'that reused the human libraries describes dark cycles between each pair of '
              'index components. Its description leaves the exact original programmed '
              'cycle counts and Index 2 primer open. The matched NA12878 archive run '
-             'SRR1554094 reports 102 mean deposited bases per paired spot.')
+             'SRR1554094 stores fixed 51-base forward and reverse reads.')
 
 
 def identity(part):
@@ -106,11 +106,14 @@ class ContiguityState:
 
     def scene(self):
         sc=Scene()
-        for key in ['first','second']:
-            sc.strand(key,[role('unassigned indexed genomic fragment '+key)],label='representative fragment')
-        sc.note('first',('Source-declared association through bound transposase; not a covalent join between the drawn fragments.'
-                         if self.associated else 'Released fragments; association no longer preserves physical linkage.'))
-        sc.note('second',self.stage+'; fragment count, cut positions and retention probabilities unassigned')
+        for key, side, index in (('first', 'A', T5[0]), ('second', 'B', T7[0])):
+            tagged_end = transposon(side, index)
+            adjacent = Segment('Unassigned genomic interval ' + side, 'X' * 12, placeholder=True)
+            sc.strand(key, (*tagged_end, adjacent), label='INFERRED — fragment with one indexed end')
+            sc.junction(key, tagged_end.segments[-1].name, adjacent.name, 'Transferred transposon end')
+        sc.note('first', ('The fragments remain associated by bound transposase.'
+                          if self.associated else 'The indexed fragments are now physically separate.'))
+        sc.note('second', 'The opposite ends and fragment count remain unassigned.')
         return sc
 
 
@@ -172,7 +175,9 @@ def index_primer_state(side):
 
 def protocol_graph():
     g=ProtocolGraph('CPT-seq — representative transposition/physical-well route',authority=SOURCE)
-    dna=g.input('hmw_dna','High-molecular-weight human DNA; one of96 transposition reactions',K.BIOLOGICAL,primary=True)
+    native = Scene.duplex((Segment('High-molecular-weight human DNA', 'X' * 24, placeholder=True),))
+    dna=g.input('hmw_dna','High-molecular-weight human DNA; one of96 transposition reactions',
+                K.BIOLOGICAL, state=native, primary=True)
     stock=g.input('adapter_stock','Representative corrected Table4 A1/B1 oligos annealed to pMENTS',K.ADAPTER,state=adapters())
     protein=g.input('tn5_protein','EZ-Tn5 protein; source adapter loading37C1h',K.MOLECULAR)
     loaded=g.product('loaded','Loaded transposome stock; exact dimer composition unassigned',K.MOLECULAR,state=adapters())
@@ -392,6 +397,8 @@ def protocol_graph():
     g.sequence(acquired,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)", "Index 2 (i5)"),
         read_lengths=GENOMIC_READ_LENGTHS,
+        deposited_reads=(DepositedReadLayout('SRR1554094', (('Read 1', 51), ('Read 2', 51)),
+                                             'https://www.ncbi.nlm.nih.gov/sra/SRR1554094'),),
         read_uses={"Index 1 (i7)": "extract"},limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
@@ -425,34 +432,57 @@ def oligos():
 
 def render_page():
     g = protocol_graph()
-    reference = g.sequencing['library_for_sequencing'].library
+    plan = g.sequencing['library_for_sequencing']
+    reference = plan.library
     i7_gap, i5_gap = index_connector_spans(reference)
     t7, p7 = index1_reference_spans(reference)
-    sc = Scene()
-    sc.strand('reference', list(reference), label='Conditional Figure 3 part order')
-    return '\n'.join((head('CPT-seq — bounded source model'),'<main class="wrap"><h1>CPT-seq</h1>',
+    start = g.materials['hmw_dna'].state
+    route = Workflow(MolecularState('High-molecular-weight human genomic DNA', tuple(start.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('complexes', 'Transposition adds the first pair of compartment codes',
+         'The transferred A and B ends carry T5 and T7. Bound transposase holds neighboring fragments in association.'),
+        ('aliquot', 'Associated fragments enter new physical wells',
+         'Pooling and redistribution establish the second partitioning tier before release.'),
+        ('released', 'Dissociation releases the separate tagged fragments',
+         'The fragments now share a physical well. Their individual transposition codes stay attached.'),
+        ('extended', 'INFERRED — extension completes the adapter-bearing duplex',
+         'The A1/B1 reference derives its two PCR footprints from the copied connector ends.'),
+        ('amplified', 'INFERRED — indexed PCR adds a second pair of codes',
+         'The PCR tags distinguish the physical wells. Their combination with T5 and T7 identifies the linked-read partition.'),
+        ('library', 'The pooled sequencing library retains both barcode tiers',
+         'The four-component layout persists through cleanup. The displayed kit members illustrate the structure.'),
+    ):
+        state = g.materials[key].state
+        if isinstance(state, Construct):
+            state = Scene.duplex(list(state), unpaired=tuple(seg.name+"'" for seg in state if seg.is_role_token()))
+        route.react(title, state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head('CPT-seq'), '<main class="wrap"><h1>CPT-seq</h1>',
         '<p class="research-notes"><a href="01_cpt-seq.html">Research notes</a></p>',
-        info('INFERRED — A1/B1 example from corrected Table4, with representative FC-121-1012 N501/N701 PCR indexes. Protein-held contiguity is not an intact covalent DNA backbone. The exact original index-cycle program and Index 2 primer remain open.'),
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(reference, KNOWN_PRIMERS, caption='INFERRED — A1/B1 and N501/N701 reference with four compartment codes'),
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 51, 'Genomic sequence at one end of the tagged fragment.', 'include'),
+            sp.read_spec('Read 2', 51, 'Genomic sequence at the opposite end.', 'include'),
+            *REPORTED_INDEX_WINDOWS,
+        ), RUN_LIMIT),
+        info('The corrected Table 4 workbook supplies connector A ending TCCACGC. '
+             'Figure 3 appears to show TCCACCC. The selected drawing uses the workbook.'),
+        '<h2>From the transposition well to the four-code library</h2>', workflow_panel(route),
+        '<details><summary>Full transposition, allocation, PCR and cluster preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g,'library_for_sequencing')), '</details>',
+        '<details><summary>Source oligos and compatible sequencing-primer placements</summary>',
+        *oligos(),
         info(f'<a href="{PUBLISHED_PDF}">Final published Online Methods</a> and '
              f'<a href="{INDEX_SOURCE}">Illumina September 2012 letter, p. 3</a>. {INDEX_NOTICE}'),
-        info('Publisher correction: the first five Table4 rows were originally missing; the corrected20May2015 workbook is used. Figure3 appears to print connectorA ending TCCACCC, whereas that workbook prints TCCACGC. The model uses the workbook; the graphic-letter difference remains unadjudicated. No source value is silently repaired.'),
-        *oligos(),workflow_panel(workflow_from_protocol_graph(g,'library_for_sequencing')),
-        panel(sc.rows(),caption='INFERRED — four component codes separated by the source adapters/connectors; no contiguous index-cycle map assumed.'),
-        sp.section(final_reference(),KNOWN_PRIMERS,required_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)"),
-                   read_lengths=GENOMIC_READ_LENGTHS, show_read_content=False,
-                   intro='Known source run-primer sites on the conditional reference. '
-                         'The two 51-base genomic reads are explicit.'),
-        sp.read_spec_table(REPORTED_INDEX_WINDOWS, RUN_LIMIT),
-        f'<p>For the published Index 1 primer, the selected molecule places T7 at extension bases '
-        f'{t7.cycles} and PCR i7 at {p7.cycles}. These positions count synthesized bases from '
-        'the primer’s 3′ end.</p>'
-        f'<p>The reconstructed molecule places {i7_gap} bases between T7 and PCR i7 '
-        f'and {i5_gap} bases between PCR i5 and T5. These are connector lengths. '
-        'The companion six-read description lists genomic Read 1, T7, PCR i7, PCR i5, T5, '
-        'and genomic Read 2 in that order. It identifies dark intervals between T7 and PCR i7 '
-        'and between PCR i5 and T5. '
-        'Exact programmed durations and primer operations remain open. '
-        f'<a href="{COMPANION_SUPPLEMENT}">Adey et al., CPT-seq six-read supplement</a>.</p></main>'))
+        sp.section(reference,KNOWN_PRIMERS,required_roles=(*GENOMIC_READ_LENGTHS, 'Index 1 (i7)'),
+                   read_lengths=GENOMIC_READ_LENGTHS, show_read_content=False),
+        f'<p>The Index 1 primer puts T7 at extension bases {t7.cycles} and PCR i7 at {p7.cycles}. '
+        f'The intervening connector is {i7_gap} bases for Index 1 and {i5_gap} bases for Index 2. '
+        'The companion study reports dark intervals between the component reads. '
+        f'<a href="{COMPANION_SUPPLEMENT}">Companion six-read supplement</a>.</p></details></main>',
+    ))
 
 
 SOURCE_OLIGO_EXCEPTIONS = {

@@ -9417,7 +9417,7 @@ compatible period NEBNext read contacts without assigning the
 actual GATC kit revision. DPC-Seq still lacks qualifying sequence in
 a visible reaction.
 
-### Next batch trace fragment ends and strand-specific read entry
+### Checkpoint 15920 trace fragment ends and strand-specific read entry
 
 Review original Hi-C, CPT-seq, Click-code-seq, BACS, CapZyme-Seq,
 snAP-seq, TRAC-seq, ssDNA-Seq (permanganate), purified-DNA TruePrime,
@@ -9426,3 +9426,20 @@ substrate and check whether the selected fragment retains a chemically
 marked end or a copied signature. Match library and reference material
 to the source that names it. Where an original describes several
 fractions, follow the selected retained fraction through read entry.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15920.tsv)
+records the ten reviews. Original Hi-C shows paired read entry on a
+conditional two-ended copy and ties the selected archive to two fixed
+76-base reads. snAP-seq and TRAC-seq carry their new read-facing ends
+into the library views. Purified-DNA TruePrime has an Ion Torrent
+readout and a separate yield assay. TruePrime and ssDNA-Seq
+(permanganate) still lack qualifying sequence in a visible reaction.
+
+### Next batch trace retained samples and analytical controls
+
+Review CypherSeq, MEDUSA, DART-seq, RNA Bind-n-Seq, RNA Tagging,
+LAF-Seq, PLATO, LoopSeq, DASH and SEQRS. Select a source-described
+analytical preparation and distinguish the read that contributes
+sequence evidence from identifiers used to group or filter reads.
+Check whether the depicted control changes the chemical input, the
+recovered fraction or only the interpretation of the readout.

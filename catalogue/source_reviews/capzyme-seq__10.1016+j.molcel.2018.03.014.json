@@ -27,19 +27,24 @@
     {
       "id": "original_table_s1_native_scope",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5935523/bin/NIHMS952835-supplement-3.xlsx",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC5935523/NIHMS952835-supplement-3.xlsx; NIHMS952835-supplement-3.xlsx",
       "source_version": "Official linked Table S1 workbook for DOI 10.1016/j.molcel.2018.03.014",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "defining",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint-15920-first-reading",
+        "date": "2026-12-10",
+        "locations": "Sheet1 rows 3–10 and original B3 rich-text index",
+        "finding": "Verified i107, s128A, RP1, RPI1 and s1115 for downstream analytical library preparation. RPI1 CGTGAT is bold as printed."
+      },
       "pass_2": null,
-      "reason": "The official linked workbook did not return a readable original through the checked route."
+      "reason": "The preserved official BioStudies mirror returns the exact previously inaccessible original Table S1 workbook."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Original Table S1 and exact published Methods remain open."
+    "notes": "Exact original Table S1 read in the EBI archive. Published final Methods, historical kit instructions and native occupancy remain open."
   },
   "missing_claims": [],
   "bounded_checks": [
@@ -70,6 +75,20 @@
       ],
       "verification": "Source-record check only; selected native experiment lacks a scoped private preview",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15920",
+      "reviewer": "checkpoint-15920-first-reading",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected downstream analytical capture of processed RNA ends; upstream promoter design outside scope",
+      "locations": "Associated PMC5935523 STAR Methods text lines 239–265 and read processing 282–286; original Table S1 NIHMS952835-supplement-3.xlsx Sheet1 rows 3–10, including rich-text bold RPI1 index bases",
+      "findings": "Original Table S1 resolves the exact orders of i107, s128A, RP1, RPI1 and s1115. The conditional RP1 copy reaches the published s128A interval and supplies the complementary 21-base RPI1 contact. The retained amplicon gives the s1115-compatible positions 1–4 for treatment, 5–15 for molecule and 16 for transcript start. The separate RPI1 sample-index example is retained without claiming its acquisition. Three open reactions now follow the selected RNA end into the read-bearing DNA.",
+      "deferred": [
+        "Native s128A occupancy, exact Micellula revision and template/primer occupancy, actual study index member and read cycles, selected acquisition and other procedural originals. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/capzyme-seq__10.1016+j.molcel.2018.03.014-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "4 native checks including all five original oligo orders; private build; structured readout ahead of 3 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
     }
   ],
   "downstream_library_endpoint_review": {

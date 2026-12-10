@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      oligo, panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry
@@ -30,17 +31,49 @@ def cleanup(g, ident, source, template, state):
 def render_page():
     import html
     from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
+
     g = protocol_graph()
+    plan = g.sequencing['library_loading']
+    retained = Workflow(MolecularState(
+        'Adapter-bearing DNA retained by the first affinity capture',
+        tuple(g.materials['cold_retained'].state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('hot_eluted', 'Release the selected genomic fragment at the AP boundary',
+         'Hot cleavage releases a fragment that begins one nucleotide after the AP site. '
+         'The tagged residue remains associated with the first beads.'),
+        ('supernatant', 'Retain the unbound fragment after the second capture',
+         'The selected AP-derived fragment stays in the supernatant as the beads remove '
+         'still-biotinylated DNA.'),
+        ('copied', 'Copy toward the new genomic 5′ boundary',
+         'The source P7-derived end supplies the priming region. The inferred local '
+         'copy depicts the terminal dA shown in Figure 2c. Its installation remains open.'),
+        ('p5_ligated', 'Seal the P5 adapter beside the first retained genomic base',
+         'The depicted dA/dT contact places P5 beside the AP-derived phosphate. '
+         'The selected covalent junction tracks the start of the genomic read.'),
+        ('library_loading', 'Amplify the recovered boundary-bearing DNA',
+         'The conditional duplex retains that first genomic position and the separate P7-side sample index. '
+         'Exact native sequencing-primer placement and index acquisition remain open.'),
+    ):
+        state = g.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT),
-             deposited_read_layouts(g.sequencing['library_loading']),
-             info('Private incomplete model. ' + CAVEAT),
-             '<h2>From the recovered AP products to the selected library</h2>',
-             workflow_panel(workflow_from_protocol_graph(
-                 g, 'library_loading', stop_steps={'negative_selection'},
-             )),
+             '<p><a href="' + NOTES + '">Research notes</a></p>',
+             '<p>This HeLa library reports fragment starts generated at endogenous DNA abasic sites.</p>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
+             read_spec_table((
+                 read_spec('Read 1', 75, 'Strand-specific genomic start used to locate the preceding AP site',
+                           'include'),
+                 read_spec('Read 2', 75, 'Paired mate outside the published AP-site tracks', 'not_used'),
+             ), 'Stored mate lengths for the four HeLa control-siRNA enrichments on NextSeq 500.'),
+             '<p>The published genomic tracks use Read 1 and place each candidate AP site one '
+             'nucleotide upstream of its aligned start. The adapter carries a sample index '
+             'whose acquisition remains open.</p>',
+             '<h2>From the captured AP-containing DNA to the selected library</h2>',
+             workflow_panel(retained),
              '<details><summary>Full HeLa preparation, source oligos and analytical routes</summary>']
+    parts.append(info(SOURCE + ' ' + CAVEAT))
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
@@ -51,7 +84,9 @@ def render_page():
                   ), reference=True),
                   '<h3>Separate reference wells</h3>',
                   workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve'), reference=True),
-                  '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW,
+                  '</details>', '<details><summary>Matched stored read lengths</summary>',
+                  deposited_read_layouts(plan), '</details>',
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW,
                                                    collapse_detail_views=True), '</main>'])
     return '\n'.join(parts)
 
@@ -68,10 +103,6 @@ TITLE='snAP-seq — hot AP-site cleavage followed by negative biotin selection'
 NOTES='01_snap-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41557-019-0279-9">Liu et al. (2019)</a>; associated accepted manuscriptPMC6589398 Methods105–115 and publisherSI Table1/adapter and extraction Methods.'
 CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry. INFERRED — the AP-facing dA/dT contact follows Figure 2c and Supplementary Table 1; the route that installs the A is unresolved. A separate P7 adapter reference illustrates a conditional reverse PCR contact.'
-READOUT=('The four HeLa control-siRNA enrichments have paired 75-base reads in the '
-         'NextSeq 500 deposit ERR2777659–ERR2777662. The instrument cycle mask and '
-         'physical index acquisition remain open. The genomic analysis uses Read 1 '
-         'and reports sites one nucleotide upstream of the read start.')
 PREVIEWS=(('Native HeLa AP enrichment and library route','library_loading'),('Prepare first capture beads','first_beads'),('Prepare negative-selection beads','second_ready'))
 P7_TOP=il.TRUSEQ_READ2
 P7_CORE=revcomp(P7_TOP)[1:]
@@ -112,13 +143,15 @@ def p5_adapter():
 def ap_facing_copy_end(p7_bottom):
     """Retain the P7 order on the selected Figure 2c template and its copy."""
     sc = Scene()
-    copied = Segment("Genomic copy near the AP boundary", "XXXX", placeholder=True)
-    original = Segment("Original genomic interval", "xxxx", placeholder=True)
+    copied = Segment("Internal genomic copy", "XXX", placeholder=True)
+    copied_start = Segment("Copy of the first retained genomic base", "X", placeholder=True)
+    original = Segment("First retained genomic base", "x", placeholder=True)
+    interior = Segment("Original genomic interval beyond the start", "xxx", placeholder=True)
     terminal_a = Segment("Figure 2c terminal A", "A", inferred=True)
-    sc.strand("copy", (copied, terminal_a),
+    sc.strand("copy", (copied, copied_start, terminal_a),
               label="INFERRED — AP-facing interval of the P7-initiated copy")
-    sc.anneal("original", (original, *p7_bottom.segs), to="copy",
-              pair=(original.name, copied.name), mod5="phosphate", mod3=p7_bottom.mod3,
+    sc.anneal("original", (original, interior, *p7_bottom.segs), to="copy",
+              pair=(original.name, copied_start.name), mod5="phosphate", mod3=p7_bottom.mod3,
               label="AP-cleaved original retaining the P7-bottom region")
     sc.note("original", "The AP-facing register is the checked window. The distal P7 junction is unresolved.")
     sc.overhang("copy", terminal_a.name, polarity="3-prime", owner="substrate",
@@ -136,7 +169,7 @@ def ap_facing_p5_seal(precursor, adapter):
     product.strand('sealed original', (*top, original, *p7_end), mod3=precursor.strands['original'].mod3,
                    label='INFERRED — P5 seal and retained P7-bottom region on the original strand')
     product.anneal('P7-initiated copy', copy, to='sealed original',
-                    pair=(copy[0].name, original.name),
+                    pair=(copy[-2].name, original.name),
                     label='Copy terminates in the Figure 2c dA')
     product.anneal('P5bottom', bottom, to='sealed original',
                     pair=('P5 body complement', 'P5 paired body'), mod5='phosphate')
@@ -189,14 +222,19 @@ class APHistory:
                                    role('New genomic copy; extent and duplex geometry unassigned'),
                                    Segment('AP-facing terminal A depicted in Figure 2c', 'A', inferred=True)],
                       label='Klenow product before custom P5 ligation', mod5='Me(source primer notation)')
+        elif self.forward_copy is not None:
+            sc = Scene.duplex(
+                tuple(replace(part, inferred=True) for part in self.forward_copy),
+                label='INFERRED — reciprocal library duplex with retained AP-facing boundary',
+                unpaired=tuple(part.name + "'" for part in self.forward_copy if part.is_role_token()),
+            )
+            sc.strand('carryover', [role('possible residual templates and off-target DNA')],
+                      label='Independent carryover classes')
         else:
             sc.strand('library',[role('source P5-derived end; full geometry unassembled'),role('AP-boundary-derived genomic DNA'),role('P7-derived end with source6nt index; exact placement unassigned',length_bp=None,molecular_feature=INDEX)],label='source copied/PCR library roles')
             if self.representative_copy is not None:
                 sc.strand('reverse primer copy', [replace(part, inferred=True) for part in self.representative_copy],
                           label='INFERRED — conditional reverse-primer daughter strand', mod3='OH')
-            if self.forward_copy is not None:
-                sc.strand('forward primer copy', [replace(part, inferred=True) for part in self.forward_copy],
-                          label='INFERRED — conditional forward daughter after reciprocal copying')
             sc.strand('carryover',[role('residual templates/off-target DNA; complete removal not asserted')],label='possible physical carryover')
         if self.stage in {'captured','cold','hot_eluent','supernatant','second_bound','primed','copied','p5_ligated','library'}:
             sc.strand('blocker',[role('possible poly(dI:dC) blocking DNA carryover; partition/recovery unquantified')],label='independent blocking DNA, not joined to genomic sequence')
@@ -563,5 +601,10 @@ def selftest():
     representative = g.materials['library_stock'].state.representative_copy
     c('Recovered library retains the conditional reverse-primer copy',
       representative.segments[0].top, PCR_REVERSE)
+    boundary = g.materials['ds_clean'].state.strands['original'].segs[0]
+    c('The first genomic base after AP cleavage persists through the P5 seal and PCR',
+      (g.materials['p5_ligated'].state.strands['sealed original'].segs[3] is boundary,
+       any(boundary.name in part.name for part in g.materials['library_stock'].state.forward_copy)),
+      (True, True))
     c('Actual KAPA fraction terminates as QC',g.terminals['qa_result'].disposition,Disposition.QC)
     c.report(exit_on_fail=True)

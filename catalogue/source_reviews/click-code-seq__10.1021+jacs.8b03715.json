@@ -148,6 +148,21 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "3 self-tests, private page build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "15920",
+      "reviewer": "checkpoint_15920_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected yeast BY4741 genomic 8-oxoG sequencing route and WT.oxoG.rep2 acquisition.",
+      "locations": "Published Supporting Information pp. S6–S8 and Table S1, yeast genomic DNA click/ligation, indexing and Analysis; original GSE112212 family record GSM3061026 sample extraction and processing; original SRR6879696 SRA XML.",
+      "findings": "Follows the coded yeast strand through locator attachment, affinity recovery, opposite adapter attachment, and the two PCR stages. The fixed eight-base lesion locator is checked at positions 1–8 of the inferred Read 1 entry. The separate six-base P7 index interval remains an inferred candidate physical feature. The SI reports SE150 and the matched WT replicate stores one fixed 151-base read; both values remain visible.",
+      "deferred": [
+        "Defining article body, assigned L-P5/L19 and sample index member, occupied sequencing sites and exact index acquisition remain open. The selected GEO record calls the oligo L19, while the SI mentions both names and prints the biotinylated L-P5 order.",
+        "No reads were sampled. Genuine delegated library scope remains incomplete."
+      ],
+      "verification": "Three native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The library_completion source hold remains open. Research note computed expressions expand successfully.",
+      "oligo_scraper": "Twenty-one candidates in the published Supporting Information bundle. Table S1 and yeast Methods support the selected order and separate conditional read contacts."
     }
   ],
   "integration_verification": {

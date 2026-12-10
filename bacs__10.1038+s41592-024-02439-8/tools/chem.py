@@ -8,22 +8,24 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
-from page import head, info, table
+from page import head, info
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
-from protocol_model import role
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole,
+                            MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_views import render_annotations
 
 PAGE_FILE = "bacs.html"
 SOURCE = "doi:10.1038/s41592-024-02439-8, Methods: BACS for Ψ detection and bioinformatic analysis"
-CDNA = role("HeLa RNA-derived first-strand cDNA")
 RNA_ADAPTER = Segment("RNA-target adapter", TRIM_SEEN_IN_READ2[:19])
 RT_ARM = Segment("Study RT primer", TRUSEQ_READ1[-19:])
 UMI = Segment("6-base UMI", "NNNNNN", "umi", placeholder=True, length_bp=6,
               feature=feature("cdna_umi", "umi", "random"))
 ADAPTER = Segment("cDNA adapter arm", TRIM_SEEN_IN_READ1[:22])
+ARCHIVE = DepositedReadLayout("SRR27276083", (("Read 1", 60), ("Read 2", 60)),
+                             "https://www.ncbi.nlm.nih.gov/sra/SRR27276083")
 
 
 def strand(label, parts, *, mod5="", mod3=""):
@@ -83,7 +85,8 @@ def protocol_graph():
                 (rt_template, recovered_primer, retained_nt), changes_molecule=False)
     hybrid = Scene()
     hybrid.strand("RNA template", (rna_region, RNA_ADAPTER), mod3="SpC3")
-    copied = Segment("Copied HeLa cDNA window", revcomp(rna_region.top), placeholder=True)
+    copied = Segment("Copied HeLa cDNA interval", revcomp(rna_region.top), placeholder=True,
+                     note="Displayed width is schematic. The native insert length is unassigned.")
     hybrid.anneal("cDNA", (RT_ARM, copied), to="RNA template",
                   pair=(RT_ARM.name, RNA_ADAPTER.name), mod3="OH")
     mixture = graph.product("rt_mixture", "Representative RNA/cDNA hybrid and RT reaction companions",
@@ -106,7 +109,7 @@ def protocol_graph():
     graph.react("quench_exoi", "Stop excess-primer digestion with EDTA", StepKind.QUENCHING,
                 ((digested, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (quenched,))
     hydrolysis = graph.input("rna_hydrolysis", "NaOH and heat for hydrolysis", MaterialKind.CONDITION)
-    cdna_state = strand("Control first strand", (RT_ARM, CDNA), mod3="OH")
+    cdna_state = strand("Control first strand", hybrid.strands["cDNA"].segs, mod3="OH")
     hydrolyzed = graph.product("rna_hydrolyzed", "First-strand cDNA alongside RNA hydrolysis products",
                                MaterialKind.MOLECULAR, state=cdna_state)
     graph.react("remove_rna", "Hydrolyze the RNA template without a physical cleanup",
@@ -127,14 +130,16 @@ def protocol_graph():
                                       "T4 RNA ligase buffer, PEG 8000 and DMSO",
                                       MaterialKind.CONDITION)
     ready = Scene()
-    ready.strand("cdna", [RT_ARM, CDNA], label="Control cDNA acceptor", mod3="OH")
-    ready.strand("adapter", [UMI, ADAPTER], label=adapter.label, mod5="P", mod3="SpC3")
-    ready.ligation_end("cdna", CDNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
+    accepted = purified.state.strands["strand"]
+    donor = adapter.state.strands["strand"]
+    ready.strand("cdna", accepted.segs, label="Control cDNA acceptor", mod3=accepted.mod3)
+    ready.strand("adapter", donor.segs, label=adapter.label, mod5=donor.mod5, mod3=donor.mod3)
+    ready.ligation_end("cdna", copied.name, kind="single-strand", polarity="3-prime", owner="substrate")
     ready.ligation_end("adapter", UMI.name, kind="single-strand", polarity="5-prime", owner="adapter")
     geometry = AdapterLigationGeometry.known(
         "single-strand", purified.state, ready, statement="Ligate the donor 5′ phosphate to the compatible cDNA 3′ hydroxyl.")
-    product_state = strand("UMI adapter on the cDNA 3′ end", (RT_ARM, CDNA, UMI, ADAPTER), mod3="SpC3")
-    product_state.junction("strand", CDNA.name, UMI.name, text="sealed cDNA–adapter junction")
+    product_state = strand("UMI adapter on the cDNA 3′ end", (*accepted.segs, *donor.segs), mod3=donor.mod3)
+    product_state.junction("strand", copied.name, UMI.name, text="sealed cDNA–adapter junction")
     joined = graph.product("ligated_cdna", "cDNA with a covalently attached UMI adapter",
                            MaterialKind.MOLECULAR, state=product_state)
     anneal_heat = graph.input("cdna_adapter_heat", "70 °C for 2 min, then immediately on ice",
@@ -276,6 +281,7 @@ def protocol_graph():
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},
+        deposited_reads=(ARCHIVE,),
         read_uses={
             "Read 1": "Trim the published adapter motifs and retain the insert mate.",
             "Read 2": "In the released human workflows, extract the six-base UMI from the "
@@ -283,7 +289,7 @@ def protocol_graph():
         },
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
                    "The matched HeLa total-RNA control GSM7979764 (SRR27276083) reports "
-                   "120 bases per paired spot on average. The archive offers two biological "
+                   "two fixed 60-base mates. The archive lists two biological "
                    "mate files. Run metadata gives no index cycles or raw UMI coordinates. "
                    "Both released human analysis workflows extract the UMI from the first six "
                    "bases of Read 2 after adapter trimming. fastp then merges the read mates before "
@@ -317,25 +323,54 @@ def protocol_graph():
 
 
 def render_page():
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
     plan = graph.sequencing["loaded_library"]
+    start = graph.materials["adapted_control_rna"]
+    retained = Workflow(MolecularState(
+        "Adapter-bearing untreated HeLa RNA", tuple(start.state.rows())), track_graph=False)
+    for key, action, caption in (
+        ("rt_mixture", "Copy the adapter-bearing RNA",
+         "The RT primer contacts the fixed RNA adapter. Its extension carries the selected "
+         "transcript interval into first-strand DNA."),
+        ("before_ligation_eluate", "Recover the first-strand DNA",
+         "RNA hydrolysis and physical cleanup leave the selected DNA strand with an available 3′ hydroxyl."),
+        ("ligated_cdna", "Join the six-base UMI adapter to the cDNA",
+         "The phosphorylated adapter seals onto the same first strand. Its random six-base region "
+         "stays next to the RNA-derived interval."),
+        ("loaded_library", "Amplify the adapted cDNA and recover the library",
+         "The selected copy retains the UMI. The study used unique dual-index primers, "
+         "and their occupied native footprints and index reads remain open."),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return "\n".join([
         head("BACS human control"), '<main class="wrap"><h1>BACS human untreated control</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
-        info(SOURCE),
-        '<h2>Sequencing readout</h2>',
-        '<p>The untreated HeLa control was sequenced on NextSeq 2000. '
-        'The raw UMI coordinates, index acquisition and exact primer contacts remain open.</p>',
-        table(("Read", "Bases", "Processing"),
-              [(read, str(plan.read_lengths[read]), plan.read_uses[read])
-               for read in plan.acquired_roles]),
-        '<h2>Native control library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "loaded_library")),
+        '<p>The untreated HeLa library provides a baseline for the U-to-C signature '
+        'recorded in a separate treated BACS library.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec("Read 1", plan.read_lengths["Read 1"], "RNA-derived cDNA insert mate", "include"),
+            read_spec("Read 2", plan.read_lengths["Read 2"],
+                      "Six-base UMI at the start after adapter trimming, followed by insert sequence",
+                      "extract_then_include"),
+        ), "Published NextSeq 2000 setting and fixed stored lengths in HeLa total-RNA control SRR27276083."),
+        '<p>The analysis extracts the UMI before merging the two insert mates. '
+        'Raw UMI coordinates, index acquisition and exact primer landing remain open.</p>',
+        '<h2>From the untreated RNA to the control library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full control-library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "loaded_library")), '</details>',
         '<details><summary>Concentration check, index stock and read evidence</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Separate library concentration check</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "qubit_measurement", stop_steps={"allocate_qubit"})),
+        deposited_read_layouts(plan),
         info(plan.limitation),
         info('The <a href="https://www.neb.com/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs">'
              'E6440 vendor index table</a> describes the nominal eight-base index members. '
@@ -360,5 +395,8 @@ def selftest():
           "ligated_cdna")
     check("Index PCR consumes the second Silane eluate",
           graph.steps["index_pcr"].inputs[0].material, "after_ligation_eluate")
+    check("The first strand survives RNA removal and UMI adapter ligation",
+          graph.materials["ligated_cdna"].state.strands["strand"].segs[:2],
+          graph.materials["rt_mixture"].state.strands["cDNA"].segs)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

@@ -4,11 +4,13 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
+from protocol_graph import DepositedReadLayout, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from pcr import PCRGeometry
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -25,23 +27,43 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
-    from protocol_views import PlanLimitationSection
-
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
-             '<p>Read 1 maps enriched genomic fragments. Their distribution supports the '
-             'analysis of exposed DNA regions.</p>',
-             PlanLimitationSection('ssdna_acquisition').render(g),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.append('</main>')
-    return '\n'.join(parts)
+    plan = g.sequencing['ssdna_acquisition']
+    start = g.materials['blocked'].state
+    route = Workflow(MolecularState('Oxidized genomic DNA with blocked original 3′ ends',
+                                    tuple(start.rows(selected_only=True))), track_graph=False)
+    for key, title, caption in (
+        ('mungbean_product', 'Expose new 3′ ends at nuclease-sensitive regions',
+         'Mung bean nuclease cuts susceptible DNA. An end that accepts the next TdT '
+         'reaction is drawn with a representative 3′ hydroxyl.'),
+        ('tagged', 'Tail the new 3′ ends with biotin-containing DNA',
+         'The matched Raji record specifies dCTP and biotin-16-dUTP. The tail’s order '
+         'and length are open.'),
+        ('captured', 'Recover biotin-bearing genomic fragments from the sheared DNA',
+         'Streptavidin selection retains fragments extending from the labelled ends.'),
+        ('tails_removed_product', 'Remove the biotinylated tails from the recovered fragments',
+         'The selected archive names S1 for tail removal. The remaining genomic DNA '
+         'is the library insert class; the exact post-cleavage ends remain open.'),
+    ):
+        output = g.materials[key]
+        route.react(title, output.state.rows(selected_only=True), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<p><a href="' + NOTES + '">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'include'),),
+                        'Where the mapped genomic fragments accumulate supports inference of '
+                        'exposed regions. The Raji replicate 2 library is made after biotin-tail '
+                        'removal. Read orientation at the tagged end, cycles and index acquisition remain open.'),
+        '<p>HiSeq 2000 run SRR823514 stores one fixed 50-base read per spot. '
+        '<a href="' + RAJI_DEPOSIT.source_url + '">Matched archive</a></p>',
+        '<h2>From the blocked original ends to the library input</h2>',
+        workflow_panel(route),
+        '<details><summary>Full human Raji preparation and source discrepancies</summary>',
+        info(plan.limitation),
+        workflow_panel(workflow_from_protocol_graph(g, 'ssdna_acquisition')), '</details>',
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check
@@ -54,6 +76,9 @@ def selftest():
     c('Nuclease action retains physical DNA products',all(g.materials[mid].kind is not K.WASTE for mid in g.steps['mungbean'].outputs))
     c('Fragmentation retains both labelled and unlabelled source classes',all(g.materials[mid].kind is not K.WASTE for mid in g.steps['sonicate'].outputs))
     c('Capture companion fractions have unresolved source fate rather than invented disposal',g.terminals['nonselected'].disposition,Disposition.UNRESOLVED)
+    c('S1 tail removal follows bead release and precedes the final library',
+      (g.steps['tails_removed'].inputs[0].material, g.steps['library_boundary'].inputs[0].material),
+      ('recover_captured', 'recover_detagged'))
     c.report()
 
 def population(label):
@@ -70,35 +95,40 @@ def op(g,ident,label,kind,current,new_state,reagent_label,reagent_kind=K.CONDITI
 PAGE_FILE='ssdna-seq.html'
 TITLE='ssDNA-Seq (permanganate)'
 NOTES='01_ssdna-seq.html'
-SOURCE='<a href="https://doi.org/10.1016/j.cell.2013.04.033">Defining article</a>; Associated accepted manuscript PMC3684982 Results104–110/Fig3 and Methods146–148; detailed originalSI gated'
-CAVEAT='Selected original2013 permanganate/mung-bean/TdT route. Oxidation, blocked original3′ends and new nuclease-associated/TdT-accepted ends are separate source classes; exact lesion constitution,5′geometry, quantities and workups require originalSI. Later2017S1/detailed library recipe is not silently substituted. Molecular digestion products remain until actual source separation. INFERRED — TdT-accepted3′OH is a selected end interpretation from source tailing; exact nuclease end geometry remains unreviewed.'
-PREVIEWS=(("Source-qualified molecular operation route","ssdna_acquisition"),)
+SOURCE = 'Associated accepted manuscript PMC3684982, Results 104–110, Figure 3 and Methods 146–148'
+RAJI_SOURCE = 'Author-deposited SRX263007, DESIGN_DESCRIPTION and run SRR823514 Statistics'
+RAJI_DEPOSIT = DepositedReadLayout('SRR823514', (('Read 1', 50),),
+                                   'https://www.ncbi.nlm.nih.gov/sra/SRR823514')
+GENOMIC_INTERVAL = Segment('locally paired genomic interval', 'NNNN', placeholder=True)
 
 @dataclass(frozen=True)
 class EndHistory:
     stage:str
     def __post_init__(self):
-        if self.stage not in {'native','oxidized','blocked','cleaved','tagged','sheared','captured','library'}:raise ValueError('unsupported original permanganate ssDNA-seq stage')
-    def rows(self):
+        if self.stage not in {'native','oxidized','blocked','cleaved','tagged','sheared','captured','detagged','library_input','library'}:raise ValueError('unsupported original permanganate ssDNA-seq stage')
+    def rows(self, *, selected_only=False):
         sc=Scene()
         if self.stage=='library':
-            sc.strand('library',[role('unassembled source Illumina library end'),role('genomic end-associated DNA fragment'),role('opposite source end; biotin-tail processing unreviewed')],label='library roles, no complete sequence claim')
+            sc.strand('library',[role('unassembled Illumina library end'), GENOMIC_INTERVAL,
+                                 role('opposite unresolved library end')],label='Read-bearing retained genomic interval')
         else:
             label='source genomic DNA; no oxidation assigned' if self.stage=='native' else 'source oxidized pyrimidine class, preferentially exposedT; exact adduct constitution unassembled'
-            sc.strand('genomic',[role(label)],label='original genomic DNA class')
-            if self.stage in {'blocked','cleaved','tagged','sheared','captured'}:
+            if not selected_only or self.stage in {'native', 'oxidized'}:
+                sc.strand('genomic',[role(label)],label='original genomic DNA class')
+            if self.stage == 'blocked' or (not selected_only and self.stage in {'cleaved','tagged','sheared','captured'}):
                 old_dna = role('original DNA flank')
                 terminator = Segment('incorporated cordycepin','A',inferred=True,
                                      note='Cordycepin lacks the 3′ hydroxyl used for extension')
                 sc.strand('old_end',[old_dna,terminator],
                           label='INFERRED representative blocked original end',mod3='no 3′ OH')
                 sc.junction('old_end',old_dna.name,terminator.name,'TdT addition')
-            if self.stage in {'cleaved','tagged','sheared','captured'}:
-                interior = Segment('locally paired genomic interval', 'NNNN', placeholder=True)
-                partner = Segment('paired genomic complement', 'nnnn', placeholder=True)
+            if self.stage in {'cleaved','tagged','sheared','captured','detagged','library_input'}:
+                interior = GENOMIC_INTERVAL
+                partner, = complement_segments([interior])
                 strand = [interior]
-                if self.stage != 'cleaved':
-                    tail = role('3′ tail with biotinylated nucleotide residues')
+                has_tail = self.stage in {'tagged', 'sheared', 'captured'}
+                if has_tail:
+                    tail = role('3′ tail containing dC and biotin-16-dU')
                     strand.append(tail)
                 sc.strand('new_end', strand, label='Regional view of a nuclease-generated duplex',
                           mod3='inferred TdT-accepted OH' if self.stage == 'cleaved' else '')
@@ -106,10 +136,15 @@ class EndHistory:
                           pair=(partner.name, interior.name), label='complementary DNA interval')
                 sc.note('new_end_partner', 'Only a paired interior is aligned. The opposing 5′ end and '
                         'its position relative to the selected 3′ end are unresolved.')
-                if self.stage != 'cleaved':
+                if has_tail:
                     sc.junction('new_end', interior.name, tail.name, 'TdT addition at the new 3′ end')
-                sc.strand('digestion_products',[role('other genomic fragments and possible cleavage products; no disposal at nuclease action')],label='other physical DNA')
-        sc.strand('carryover',[role('possible unblocked/unlabelled/backgroundDNA, RNA/protein and reaction remnants; fractions unquantified')],label='possible other material, no perfect specificity')
+                if not selected_only:
+                    sc.strand('digestion_products',[role('other genomic fragments and possible cleavage products; no disposal at nuclease action')],label='other physical DNA')
+                    if self.stage == 'detagged':
+                        sc.strand('released tails', [role('released biotin-bearing DNA fragments')],
+                                  label='S1 cleavage products before cleanup')
+        if not selected_only:
+            sc.strand('carryover',[role('possible background DNA, RNA, protein and reaction remnants')],label='other material')
         return sc.rows()
 
 def protocol_graph():
@@ -145,7 +180,8 @@ def protocol_graph():
                              sample_source)
     exposure=g.input('permanganate_environment','Source living-cell oxidation environment; actual concentration, time and temperature unreviewed in original SI',K.CONDITION)
     current=op(g,'permanganate','Source living-cell KMnO4 oxidation, preferential exposed pyrimidines/T; no arbitrary genomic coordinate assigned',S.CHEMICAL_CONVERSION,current,EndHistory('oxidized'),'Actual source KMnO4 molecular oxidant; dose/workup and exact originalSI recipe uninspected',K.MOLECULAR,R.STRUCTURAL,additional=((exposure,R.CONDITION),))
-    current=op(g,'recovery_boundary','Original genomicDNA isolation/quenches/workups before end processing; detailedSI uninspected',S.MAGIC,current,current.state,'source original preparation boundary, not2017S1recipe; physical partition and RNase/protease details unreviewed')
+    current=cleanup(g, 'oxidized_dna', 'Quench oxidation, remove RNA and protein, then recover genomic DNA',
+                    current, current.state)
     tdt=g.input('blocking_tdt','source TdT for original-end chain termination',K.CATALYST)
     cord=g.input('cordycepin','source chain-terminating cordycepin5′triphosphate',K.MOLECULAR,state=molecule('source blocking nucleotide', (
         Segment('Cordycepin base', 'A', note='3′-deoxyadenosine supplied as the 5′ triphosphate'),
@@ -156,22 +192,43 @@ def protocol_graph():
             S.TAILING,((current,R.TEMPLATE),(tdt,R.CATALYST),(cord,R.STRUCTURAL)),(blocked,),
             source='Associated PMC3684982 Results text 104 and Fig. 3A caption text 474.')
     current=op(g,'mungbean','INFERRED — selected TdT-accepted3OH class after source mungbean cleavage; exact complete termini unreviewed',S.DIGESTION,blocked,EndHistory('cleaved'),'source mungbean nuclease; exact5′end polarity/bases/conditions unreviewed',K.CATALYST,R.CATALYST)
+    current=cleanup(g, 'recover_cleaved', 'Purify nuclease-treated DNA before tailing',
+                    current, current.state)
     tdt=g.input('tagging_tdt','source TdT for newly exposed3′end tailing',K.CATALYST)
-    nucleotides=g.input('biotin_nucleotides','source biotinylated nucleotide tailing pool; exact original nucleotides/ratios unreviewed',K.MOLECULAR,state=molecule('source tailing nucleotides',(role('biotinylated nucleotides; no index or UMI meaning assigned'),)))
+    nucleotides=g.input('biotin_nucleotides','dCTP and biotin-16-dUTP in the original Raji tailing mixture',
+                        K.MOLECULAR,
+                        state=mixture(('dCTP', (Segment('dCTP base', 'C'),)),
+                                      ('Biotin-16-dUTP', (Segment('modified deoxyuridine', 'U'),))),
+                        source=RAJI_SOURCE)
     tagged=g.product('tagged','source3′biotin-tailed end-associated DNA plus unlabelled/other fragments',K.MOLECULAR,state=EndHistory('tagged'))
     g.react('biotin_tail','Source TdT3′tailing of nuclease-associated ends, not covalent tag transfer to every genomic molecule',S.TAILING,((current,R.TEMPLATE),(tdt,R.CATALYST),(nucleotides,R.STRUCTURAL)),(tagged,))
-    current=op(g,'sonicate','Source sonication near200bp; labelled and unlabelled DNA remain',S.FRAGMENTATION,tagged,EndHistory('sheared'),'source sonication; exact conditions requireSI')
+    current=cleanup(g, 'recover_tagged', 'Recover DNA and remove free tailing nucleotides',
+                    tagged, tagged.state)
+    current=op(g,'sonicate','Shear the labelled DNA into the reported 150–450 bp fraction',
+               S.FRAGMENTATION,current,EndHistory('sheared'),'Source sonication in the selected Raji archive')
     beads=g.input('streptavidin','source streptavidin selection of biotinylated DNA',K.SELECTION)
     selected=g.product('captured','source biotin-selected DNA class; capture/recovery and background unquantified',K.MOLECULAR,state=EndHistory('captured'))
     other=g.product('nonselected','source nonselected companion fractions; exact physical fate/workup unassembled',K.MOLECULAR,state=population('unlabelled/other genomic fragments and preparation material'))
     g.react('capture','Source physical streptavidin selection after sonication',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(beads,R.SELECTION)),(selected,other))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Do not assign uninspected original wash/disposal recipe.'))
-    prep=g.input('illumina_prep','Actual source-delegated Illumina library molecular supplies; stock packaging, tail removal/end repair/adapters/PCR unreviewed',K.MOLECULAR)
+    selected = cleanup(g, 'recover_captured', 'Release the bead-bound DNA and purify the eluate',
+                       selected, selected.state)
+    trimmed = op(g, 'tails_removed', 'Remove biotinylated tails from the captured DNA',
+                 S.DIGESTION, selected, EndHistory('detagged'), 'S1 nuclease for tail removal',
+                 K.CATALYST, R.CATALYST)
+    purified = cleanup(g, 'recover_detagged', 'Recover the genomic fragments after tail removal',
+                       trimmed, EndHistory('library_input'))
+    prep=g.input('illumina_prep','Illumina library preparation cited through Kuchen et al. 2010',
+                 K.MOLECULAR, source=RAJI_SOURCE)
     library=g.product('library','source Illumina end-associated genomic library roles',K.LIBRARY,state=EndHistory('library'))
-    g.react('library_boundary','Original genomic Illumina library boundary; no2017S1/tail-removal/adapter recipe inherited',S.MAGIC,((selected,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Source main/Fig3 establishes Illumina endpoint; gated2013SI determines actual molecular construction and biotin-tail fate.')
+    g.react('library_boundary','Prepare the library from the recovered genomic fragments',
+            S.MAGIC,((purified,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),
+            reason='SRX263007 names Kuchen et al. 2010 for Illumina library construction. '
+                   'Their epigenetic analysis delegates DNA preparation to Illumina without '
+                   'specifying the historical instruction revision or oligo orders.')
     acquisition_source = ('Associated PMC3684982 Results lines 104–106 and Figure 3A, '
                           'and Raji archive experiments SRX263006 and SRX263007')
-    instrument = g.input('illumina_instrument', 'Genome Analyzer II or HiSeq 2000, depending on replicate',
+    instrument = g.input('illumina_instrument', 'HiSeq 2000 for matched Raji replicate 2',
                          K.CONDITION, source=acquisition_source)
     submitted = g.product('ssdna_acquisition', 'Selected ssDNA-seq library at acquisition',
                           K.LIBRARY, state=library.state)
@@ -181,19 +238,25 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_ssdna_library', submitted.id), acquisition_source)
     g.declare_reviewed_scope(
         (prep.id, 'library_boundary'),
-        acquisition_source + '; the original shows Illumina library preparation after '
-        'streptavidin selection. Coverage is limited to this transfer and preparation boundary. '
-        'The delegated library reagent identity, chemistry and biotin-tail fate remain open.')
+        RAJI_SOURCE + '; selected fragments enter library preparation after the S1 tail '
+        'removal and physical cleanup. Exact library chemistry remains open.')
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
+        deposited_reads=(RAJI_DEPOSIT,),
         read_uses={'Read 1': 'Map the sequenced genomic fragment to the selected Raji DNA reference.'},
         limitation='Raji replicates SRX263006 and SRX263007 use single-end Illumina sequencing. '
                    'Replicate 1 has Genome Analyzer II deposits with mean lengths of 26 or 36 bases. '
-                   'Replicate 2 has a HiSeq 2000 deposit with a 50-base mean. ENA sample titles '
+                   'Replicate 2 SRR823514 has one fixed 50-base stored read per spot on HiSeq 2000. ENA sample titles '
                    'say Mus musculus, while the submitter descriptions, organism fields and cell-line '
                    'attributes identify human Raji. Exact run cycles, index acquisition and primer '
                    'sites remain open.'))
     # Literal main-supported inputs and operations. The exact workup and native library chemistry remain open.
     g.declare_reviewed_scope(('cells','permanganate_reagent','permanganate_environment','permanganate','blocking_tdt','cordycepin','block_original_ends','mungbean_reagent','mungbean','tagging_tdt','biotin_nucleotides','biotin_tail','sonicate_reagent','sonicate','streptavidin','capture'),'Associated manuscript PMC3684982 Results104–106. Selected operational classes only; exact molecular ends, doses, recovery and Illumina producer remain unreviewed.')
+    g.declare_reviewed_scope(
+        ('oxidized_dna_condition', 'oxidized_dna_step', 'recover_cleaved_condition',
+         'recover_cleaved_step', 'recover_tagged_condition',
+         'recover_tagged_step', 'recover_captured_condition', 'recover_captured_step',
+         'tails_removed_reagent', 'tails_removed', 'recover_detagged_condition',
+         'recover_detagged_step'), RAJI_SOURCE)
     g.add_source_item(SourceItem('gated_original_si','Original2013ExtendedExperimentalProcedures/figures and tables','https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf ; actual preparing-download gate. Companion02.xls also gated.'))
     return g

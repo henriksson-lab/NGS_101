@@ -57,8 +57,11 @@ the existing cDNA–adapter junction.
 The official series GSE241849 identifies GSM7979764 as an untreated
 HeLa total-RNA control and GSM7979772 as a separate poly(A) control.
 The associated runs, SRR27276083 and SRR27276125 respectively, are
-paired NextSeq 2000 records averaging 120 bases per spot. This
-corroborates the 60-base mates reported in the Methods. Sample-index
+paired NextSeq 2000 records with two fixed 60-base stored mates. The
+untreated total-RNA control follows the same cDNA interval from reverse
+transcription through hydrolysis, UMI ligation and the selected amplified
+duplex. The separate treated library supplies the pseudouridine-associated
+U-to-C signal. Sample-index
 assignments and exact primer contacts remain open.
 No reads were sampled.
 

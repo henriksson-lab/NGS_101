@@ -173,6 +173,21 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
       "oligo_scraper": "Ran the owning bundle oligo scraper. Existing source transcriptions were reused; no sequence values were edited."
+    },
+    {
+      "round": "15920",
+      "reviewer": "checkpoint_15920_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary NA12878 genomic library, with inferred A1/B1 and N501/N701 example codes.",
+      "locations": "Final published Amini PDF Online Methods, Library preparation and Sequencing, text lines 1090–1190; revised Supplementary Table 4 workbook, Correction Notice and Oligonucleotide_Seuqneces rows A1/B1 and sequencing primers; original SRR1554094 SRA XML. Existing companion six-read evidence reused in its qualified scope.",
+      "findings": "Shows indexed transposon ends on separate DNA strands before physical-well allocation, with transposase association described separately from DNA backbone continuity. The route follows release, connector copying and the two physical-well PCR codes. Puts both genomic reads and the four components of the two index reads up front. SRR1554094 stores both genomic mates at fixed 51-base lengths.",
+      "deferred": [
+        "Exact experimental well-index pair, Index 2 binding, original programmed dark intervals and handling of early fragment ends remain open. Companion index descriptions remain scoped to their reported application.",
+        "Connector A discrepancy remains visible. The corrected workbook is used for the conditional sequence. No reads were sampled."
+      ],
+      "verification": "Thirty-four native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes and pairing lint reports zero. Three graph holds remain open. Research note computed expressions expand successfully.",
+      "oligo_scraper": "206 candidates in two cached source text files. Original corrected transposon A1/B1 and run-primer orders independently checked."
     }
   ],
   "conclusion": "The companion published procedure identifies dark interval positions and reuse of the human libraries. Original exact programmed dark-cycle lengths, Index 2 primer and loaded index acquisition remain open.",

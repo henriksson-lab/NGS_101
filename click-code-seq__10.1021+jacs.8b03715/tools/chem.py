@@ -6,13 +6,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
+from chemdraw import (Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 import illumina as il
 import seqprimers as sp
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension, PCRStrandContact, StrandPCRGeometry
-from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_views import render_annotations
@@ -241,7 +241,9 @@ def protocol_graph():
                           authority=SOURCE, representation="published_instance")
     indexed = Construct([
         Segment("P5-uni outer arm", il.TRUSEQ_P5_FULL, inferred=True),
-        Segment("Eight copied locator bases", P5_UNI_SUFFIX[:-1], inferred=True),
+        Segment("Eight copied locator bases", P5_UNI_SUFFIX[:-1], inferred=True,
+                feature=feature('click_code.locator', 'inline_barcode', 'fixed',
+                                note='Fixed lesion locator trimmed before genomic alignment')),
         Segment("Complement of the lesion-site dG", P5_UNI_SUFFIX[-1], inferred=True),
         role("yeast genomic fragment"),
         Segment("P7 indexed primer inner arm", revcomp(il.TRUSEQ_READ2), inferred=True),
@@ -421,12 +423,14 @@ def protocol_graph():
     graph.annotate(DetailView(raw.id, "INFERRED — P7-index on the Vent copy",
                               second_copy.statement, state=second_copy.rows()))
     graph.annotate(SourceDiscrepancy(
-        "index_pcr", "Study records name different click oligos",
-        (SourceClaim("Published Supporting Information, yeast genomic DNA methods", "Biotin-tagged L-P5-azido."),
-         SourceClaim("GEO GSM3061025 extraction metadata", "L19-azido.")),
-        "The selected reference follows the published yeast Methods and Table S1.",
-        "It specifies the biotin-tagged oligo for the yeast route and the subsequent capture uses biotin.",
-        "The GEO metadata does not independently settle the exact oligo used in that sample."))
+        "index_pcr", "The yeast preparation uses two oligo names in its source records",
+        (SourceClaim("Published Supporting Information, yeast genomic DNA methods and Table S1",
+                     "The method names biotin-modified L-P5-azido in a sentence that also mentions L19-azido. "
+                     "Table S1 prints the biotinylated L-P5 order."),
+         SourceClaim("GEO GSM3061026 extraction metadata", "L19-azido.")),
+        "Use the printed biotinylated L-P5 order for the reference molecule.",
+        "That order supplies the affinity handle required by the reported streptavidin capture.",
+        "The exact oligo assigned to replicate 2 remains open."))
     beads = graph.input("spriselect", "SPRIselect beads", MaterialKind.CONDITION, source=SOURCE)
     purified = graph.product("purified_indexed", "Purified indexing PCR product", MaterialKind.MOLECULAR,
                              state=indexed, inferred=True)
@@ -484,18 +488,20 @@ def protocol_graph():
     graph.annotate(SourceDiscrepancy(
         loaded.id, "The yeast recipe and archive report different read lengths",
         (SourceClaim("Published Supporting Information, yeast library sequencing", "MiSeq single-end 150"),
-         SourceClaim("GSM3061026, linked SRR6879696", "Mean deposited length 151 bases")),
-        "Use the published 150-base recipe and report the archive mean separately.",
-        "The archive value summarizes deposited spots and does not specify programmed cycles.",
+         SourceClaim("GSM3061026, linked SRR6879696", "One fixed 151-base stored read")),
+        "Use the published 150-base recipe and report the archive length separately.",
+        "The original archive records zero variation in stored read length.",
         "The reason for the difference and the exact instrument mask remain open.",
         slot=AnnotationSlot.AFTER_WORKFLOW,
     ))
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
                                         read_uses={"Read 1": "extract_then_include"},
+                                        deposited_reads=(DepositedReadLayout('SRR6879696', (('Read 1', 151),),
+                                                                             'https://www.ncbi.nlm.nih.gov/sra/SRR6879696'),),
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
                                                    "with the locator in the first eight cycles. GEO replicate "
                                                    "GSM3061026 links to single-end MiSeq run SRR6879696, "
-                                                   "which reports a mean deposited length of 151 bases. "
+                                                   "which stores one fixed 151-base read per spot. "
                                                    "Its processing trims eight 5′ bases before alignment. "
                                                    "Physical sequencing oligo, per-replicate index and exact "
                                                    "run mask remain open."))
@@ -530,23 +536,44 @@ def render_page():
     if index_contact is None or index_contact.reads_from != "P7 index":
         raise ValueError("The reference index contact must lead into the published P7 index interval")
     plan = graph.sequencing["loaded_yeast_library"]
+    start = graph.materials['lesion_marked'].state
+    route = Workflow(MolecularState('Selected lesion-side yeast strand bearing terminal propargyl-dG',
+                                     tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('clicked_yeast_dna', 'INFERRED — click chemistry attaches the lesion locator',
+         'The covalent triazole joins the locator to the terminal modified dG.'),
+        ('captured_yeast_dna', 'Biotin affinity retains the selected coded DNA',
+         'The retained strand supplies the lesion-end marker and genomic interval for library preparation.'),
+        ('released_strand', 'INFERRED — the opposite adapter adds the L-P7 arm',
+         'Bead-bound phosphorylation and ligation precede release of the representative single strand.'),
+        ('indexed_pcr', 'INFERRED — the first PCR copies the locator and adds an index',
+         'P5-uni contacts the locator-bearing original. The Vent-derived opposite arm supplies the P7-index contact.'),
+        ('loaded_yeast_library', 'The second PCR enriches the indexed library',
+         'The fixed locator remains at Read 1 entry. The sample-index member and index acquisition remain open.'),
+    ):
+        state = graph.materials[key].state
+        if isinstance(state, Construct):
+            state = Scene.duplex(list(state), unpaired=tuple(seg.name+"'" for seg in state if seg.is_role_token()))
+        route.react(title, state.rows(), name=title, note=caption)
+    locator, = sp.feature_spans(library, (read1,), plan.read_lengths)
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
         '<h2>Sequencing readout</h2>',
-        info(plan.limitation),
-        '<details><summary>Inferred primer contacts</summary>',
-        info("The modeled Read 1 contact starts at the locator. The compatible Index 1 contact "
-             "begins at the six-base Table S1 P7 index region."),
         sp.diagram(library, (read1, index1), caption="INFERRED — standard Read 1 and Index 1 reference contacts"),
-        '</details>',
-        '<h2>Yeast library preparation</h2>',
-        info("Private yeast library preview. The selected lesion-side intermediate follows "
-             "Supporting Figures S1 and S7. The released strand and indexed-duplex termini "
-             "are inferred from the printed adapter and indexing primers. The insert and sample index are symbolic."),
+        sp.read_spec_table((sp.read_spec('Read 1', 150,
+                                        f'Locator at bases {locator.cycles}, followed by the lesion-adjacent '
+                                        'genomic sequence. Trim the locator before mapping.',
+                                        'extract_then_include'),), plan.limitation),
+        info('The six-base P7 index interval is a physical feature in the candidate library. '
+             'The original archive does not establish a separate index read.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, "loaded_yeast_library")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>From the coded yeast lesion to the sequencing library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full yeast lesion processing and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "loaded_yeast_library")), '</details>',
+        '<details><summary>Indexing and amplification primer contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         "</main>",
     ])
 

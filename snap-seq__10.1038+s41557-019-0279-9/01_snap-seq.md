@@ -154,6 +154,12 @@ No reads were sampled.
 [ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-7152/E-MTAB-7152.sdrf.txt)
 [ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB28471)
 
+The inferred duplex tracks the first retained genomic base immediately
+after the AP site through the P5 seal and the reciprocal PCR copies.
+The results place the candidate AP site one nucleotide upstream of
+the aligned Read 1 start. Native primer placement and index acquisition
+remain open.
+
 ### Genomic DNA allocation before labeling
 
 Supplementary Information, DNA isolation for snAP-seq, p. 4, places Qubit 2.0 quantification after extraction and uses up to 5 µg of the quantified HeLa stock for Covaris M220 sonication to an average of 450 bp. The analytical and fragmentation portions are now separate. The modeled enrichment starts from native genomic AP sites. [Published Supplementary Information](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)

@@ -155,6 +155,21 @@
       ],
       "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
       "verification": "9 native checks, direct private build, visible sequence and zero pairing findings. Two source obligations remain."
+    },
+    {
+      "round": "15920",
+      "reviewer": "checkpoint_15920_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected original HindIII GM06990 human chromatin and the retained paired contact library.",
+      "locations": "Associated PMC2858594 lines 112–118 and Fig. 1A caption; Illumina #1000000002694 v16 p. 72 obsolete PE adapter, PCR and read oligos; original SRR027956 SRA experiment/run XML. Previously reviewed original Science Supporting Online Material sections I–II reused.",
+      "findings": "Follows the biotin-marked HindIII junction from fill-in and proximity ligation through terminal biotin removal, shearing, bead retention and PE library copying. Both period sequencing primers land on the conditional two-ended daughter. A separate local copy shows the directly supported PE2.0 contact. SRR027956 stores fixed forward and reverse reads of 76 bases each, consistent with the paired 76-base alignment inputs.",
+      "deferred": [
+        "Native distal adapter seal, actual occupied acquisition primers, selected PCR cycles and the full two-lane run mapping remain open. No reads were sampled.",
+        "The original workflow and period-reference geometry support an inferred representative molecule under the existing source holds."
+      ],
+      "verification": "Nine native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. Two graph source items remain open. Research note computed expressions expand successfully.",
+      "oligo_scraper": "Two hundred hits in the cached oligo reference. Historical paired-end primer orders read directly on vendor p. 72."
     }
   ],
   "checkpoint_6480_sequential_contacts": {

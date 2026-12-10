@@ -141,6 +141,20 @@
         "locations": "Independently read original ENA study XML for SRP085855 and original experiment XMLs SRX2134246, SRX2134247, SRX2134248, SRX2134251, plus both local filereport.tsv files after full source-bundle scraper.",
         "finding": "Confirmed study PRJNA341815, four WGA libraries TP/R/M/NA and TruePrime design label; all experiment records are paired HiSeq 2500 metadata. Neither study nor experiments name NEB, NEBNext, adapter/oligo or any LIBRARY_CONSTRUCTION_PROTOCOL. Metadata cannot resolve the downstream kit or junction."
       }
+    },
+    {
+      "id": "ion_plus_period_adapter_reference",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0006846_PrepAmpliconLibr_using_IonPlusFragLibraryKit_UB.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Thermo Fisher bulletin MAN0006846 Rev B.0 April 2016, p. 23 and revision history.",
+      "pass_1": {
+        "reviewer": "first-reading-15920",
+        "date": "2026-12-10",
+        "locations": "Non-barcoded A adapter and P1 adapter sequences, printed p. 23.",
+        "finding": "The period bulletin prints an ordinary Ion Plus amplicon adapter example. Product scope is independent of the study’s purified whole-genome amplification library."
+      }
     }
   ],
   "linked_information": {
@@ -276,6 +290,20 @@
       ],
       "scope": "Bounded native analytical route and visible sequence check.",
       "verification": "Local build and suites passed, zero pairing problems and chemistry contradictions, visible sequence gate failed."
+    },
+    {
+      "round": "15920",
+      "reviewer": "first-reading-15920",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected purified human genomic preparation, the independent yield assay, and the Ion Torrent readout boundary.",
+      "locations": "Published PMC5141293 JATS Methods “Whole genome amplification” and Figure 9; published Supplemental Figure 2 legend, text lines 211–216; Ion Plus manufacturer bulletin MAN0006846 Rev B.0, pp. 23 and 25.",
+      "findings": "The open path follows the selected 1 ng purified genomic DNA allocation through the six-hour amplification to Ion Torrent sequencing. One copied genomic interval persists through the unresolved library handoff. The three-hour Figure 4 yield experiment keeps its distinct sample, shows a connected inferred primer and daughter, and stays in a separate disclosure. Vendor Ion Plus adapter examples stay in an independent reference disclosure.",
+      "deferred": [
+        "Study-specific Ion Torrent deposit, preparation, adapter and junction geometry, index acquisition and read lengths remain unresolved. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran mandatory bundle scraper, including the registered period vendor original. The Figure 3a assay and cell-identity PCR oligos were not assigned to production.",
+      "verification": "Five native checks, direct private build, structured readout ahead of two retained reactions and zero pairing findings. Study-specific Ion Torrent library obligation and visible-sequence gate remain open."
     }
   ]
 }

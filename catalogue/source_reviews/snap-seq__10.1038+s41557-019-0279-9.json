@@ -55,6 +55,15 @@
         "finding": "Reference standards and sample libraries are assayed separately, with the standards producing a curve for analytical quantification. The study does not name this specific edition or configuration."
       },
       "pass_2": null
+    },
+    {
+      "id": "snap_e_mtab_7152_sdrf",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/E-MTAB-7152/E-MTAB-7152.sdrf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "accepted_article",
+      "inspection_scope": "Control-siRNA HeLa enrichment ERR2777659–ERR2777662, paired 150-base spots with the second read starting at base 76. Prior ENA PRJEB28471 review corroborates NextSeq 500."
     }
   ],
   "linked_information": {
@@ -194,6 +203,20 @@
       "round": "checkpoint-9120",
       "reviewer": "checkpoint-9120-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "15920",
+      "reviewer": "round15920_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and retained control-siRNA HeLa genomic AP library",
+      "locations": "Associated PMC6589398 Methods lines 105–115 and Fig. 2c. Published MOESM1 Supplementary Table 1 and sequencing-processing sections, extracted lines 255–270. Original ArrayExpress E-MTAB-7152 SDRF selected control-siRNA annotations, run IDs and paired read positions.",
+      "findings": "The selected molecule passes from the hot AP-cleavage eluate into the unbound second-selection fraction, receives a copied local end and the P5 seal, and retains the first genomic base in the reciprocal library duplex. The matched 75-base readout places a candidate AP site one nucleotide upstream of the Read 1 start used by the published genomic tracks. Separate bead preparations and quantification remain folded.",
+      "deferred": [
+        "Version-of-record procedural Methods, exact historical Ultra II configuration, origin of Figure 2c terminal dA, full occupied sequencing primer sites and index acquisition. No reads sampled."
+      ],
+      "verification": "18 native checks passed, direct private build, structured readout ahead of 5 open reactions, visible sequence, 3 graph findings and 0 pairing findings.",
+      "oligo_scraper": "Defining bundle queried. Native fixtures verify source P5/P7 orders and both PCR primers. A new check verifies the same first retained genomic base before the P5 seal and in the derived PCR product."
     }
   ],
   "pending_linked_targets": [

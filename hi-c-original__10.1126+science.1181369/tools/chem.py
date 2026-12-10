@@ -5,12 +5,12 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, DepositedReadLayout, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import PE_PCR_PRIMER_2, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
+from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from restriction import Digest, RestrictionEnzyme
 from page import head, info
@@ -31,15 +31,43 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    import seqprimers as sp
+
     g = protocol_graph()
+    start = g.materials['digest_product'].state
+    route = Workflow(MolecularState('HindIII-cut chromatin from human GM06990 cells', tuple(start.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('fill_product', 'HindIII ends are filled with biotin-marked cytosines',
+         'The filled terminus supplies both a blunt ligation end and a recoverable affinity tag.'),
+        ('join_product', 'Proximity ligation puts the contact junction inside the duplex',
+         'The selected filled ends create the NheI-sensitive HindIII junction described in Figure 1A.'),
+        ('stripped', 'Terminal biotin is removed from unligated DNA',
+         'The internal junction retains biotin. Shearing then releases fragments around the contact.'),
+        ('tailed', 'The selected sheared contact fragment gains opposing 3′ dA ends',
+         'The internal biotin remains available for streptavidin selection.'),
+        ('output', 'Streptavidin retains the marked contact fragment',
+         'The size-selected duplex proceeds to adapter ligation on the beads.'),
+        ('adapted_capture', 'INFERRED — the period PE adapter joins a selected retained end',
+         'The intact local dA/dT junction supports one PE2.0 contact.'),
+        ('sequencing_library', 'INFERRED — copying preserves the contact sequence in the library',
+         'The representative two-ended copy carries compatible read contacts on opposite sides of the insert.'),
+    ):
+        route.react(title, g.materials[key].state.rows(), name=title, note=caption)
+    plan = g.sequencing['sequencing_library']
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT),
-             '<h2>HindIII contact junction</h2>', info('Private incomplete model. ' + CAVEAT),
-             workflow_panel(workflow_from_protocol_graph(g, 'join_product', stop_steps={'fix'})),
-             '<h2>From the selected junction-bearing fragments to the library</h2>',
-             workflow_panel(workflow_from_protocol_graph(g, 'sequencing_library',
-                                                         stop_steps={'gel_selection_step'})),
+             '<h2>Sequencing readout</h2>',
+             sp.diagram(plan.library, plan.primers,
+                        caption='INFERRED — paired genomic read entry on the period PE reference'),
+             sp.read_spec_table((
+                 sp.read_spec('Read 1', 76, 'Genomic sequence at one end of the contact fragment.', 'include'),
+                 sp.read_spec('Read 2', 76, 'Opposite genomic end, mapped independently to place the contact.', 'include'),
+             ), 'The original supplementary alignment routine uses both mates. The junction lies '
+                'inside the retained fragment at a variable distance from the sequenced ends.'),
+             info(READOUT), info(CAVEAT),
+             '<h2>From the HindIII cut to the paired contact library</h2>',
+             workflow_panel(route),
              '<details><summary>Full preparation, analytical comparisons and oligo orders</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
@@ -88,8 +116,8 @@ READOUT = (
     'The Illumina Genome Analyzer reads opposite ends of each retained contact fragment. '
     'The original alignment methods use paired 76-base reads. The HindIII GM06990 archive '
     'sample <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM455133">GSM455133</a> '
-    'links to <a href="https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX011608">SRR027956</a>, '
-    'which reports a mean of 152 deposited bases per paired spot. The lane-specific cycle '
+    'links to <a href="https://www.ncbi.nlm.nih.gov/sra/SRR027956">SRR027956</a>, '
+    'which stores fixed 76-base forward and reverse reads. The lane-specific cycle '
     'mask and exact occupied sequencing primers remain open.'
 )
 PREVIEWS=(("Source-qualified partial molecular route","sequencing_library"),
@@ -288,10 +316,14 @@ def finish_library(g, captured):
             S.SELECTION, (*((trial, R.TEMPLATE) for trial in trial_products),
                           (trial_gel, R.SELECTION)), (analysed, programme))
     g.mark_terminal(Terminal(analysed.id, Disposition.QC, 'Analytical material stays on the trial gel.'))
-    copied_interval = first.product('Conditional PE2.0 daughter')
+    local_copy = first.product('Conditional PE2.0 daughter')
+    g.annotate(DetailView(washed.id, 'INFERRED — local PE2.0 daughter',
+                          'The retained one-end precursor establishes this copied interval.',
+                          state=Scene.duplex(list(local_copy))))
+    copied_interval = reciprocal.product('Conditional two-ended Hi-C library copy')
     amplified_duplex = Scene.duplex(
         list(copied_interval),
-        label='INFERRED — library copy of the retained Hi-C contact and one PE end',
+        label='INFERRED — two-ended Hi-C library copy',
     )
     amplified_duplex.note('top', 'The copied junction retains its bases. The internal '
                                   'biotin substituent of the original is outside the daughter DNA.')
@@ -348,6 +380,10 @@ def finish_library(g, captured):
             source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'allocate_lanes', *(part.id for part in allocations)),
                              acquisition_source)
+    from seqprimers import custom
+
+    read_primers = (custom('Read 1', 'Period PE Read 1 Sequencing Primer', TRUSEQ_READ1, PE_SOURCE),
+                    custom('Read 2', 'Period PE Read 2 Sequencing Primer', PE_READ2_PRIMER, PE_SOURCE))
     for i, allocation in enumerate(allocations, 1):
         suffix = '' if i == 1 else '_lane_2'
         loaded = g.product('sequencing_library' + suffix,
@@ -359,7 +395,10 @@ def finish_library(g, captured):
                 changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((load_step, loaded.id), acquisition_source)
         g.sequence(loaded, SequencingPlan(
-            acquired_roles=('Read 1', 'Read 2'),
+            library=copied_interval, primers=read_primers,
+            acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 76, 'Read 2': 76},
+            deposited_reads=(DepositedReadLayout('SRR027956', (('Read 1', 76), ('Read 2', 76)),
+                                                 'https://www.ncbi.nlm.nih.gov/sra/SRR027956'),) if i == 1 else (),
             limitation='SOM Section II aligns paired 76-base reads. The exact instrument '
                        'cycle mask, occupied primer contacts and production PCR cycle selection remain open.',
         ))
@@ -440,6 +479,6 @@ def protocol_graph():
         'native_paired_end_acquisition', 'Native paired sequencing primer and lane programming',
         'The Science article and SOM Section II establish two GM06990 lanes and paired '
         '76-base alignment inputs. GSM455133 links to SRR027956, with a matching '
-        'mean of 152 deposited bases per paired spot. The instrument mask and actual occupied run primers '
+        'fixed 76-base reads in both directions. The instrument mask and actual occupied run primers '
         'remain open.'))
     return g

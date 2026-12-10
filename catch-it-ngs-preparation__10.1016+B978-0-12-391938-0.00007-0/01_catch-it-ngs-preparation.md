@@ -61,6 +61,14 @@ The read cycles, selected quantification method and exact sequencing
 primers remain open.
 [Published chapter, §3.7 and Fig. 7.4](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=15)
 
+The connected schematic now starts from the purified, blunt-ended,
+5′-phosphorylated chromatin duplex. It follows the same selected insert
+through addition of one 3′ dA to each strand at opposite ends, ligation
+of the annealed PE adapters and both ordered PCR contacts. The local
+geometry checks each dA against the adapter’s dT. Analytical aliquots
+remain separate from the retained paired-end library. [Published
+chapter, §§3.2–3.7](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=12)
+
 ### Checkpoint 3900 source follow-up
 
 The standard fetcher recovered the complete author-hosted chapter. Section 3.7 separates analytical gel and concentration checks from dilution of the retained preparation before flow-cell application. The graph now carries that production dilution into the sequencing interface. Printed p. 184 gives a 2 µM preparation value, which is not an independently measured flow-cell loading concentration. The exact instrument primers and cycles remain open. [Published chapter, §3.7](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=16)

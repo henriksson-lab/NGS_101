@@ -18,7 +18,7 @@ The 12 written bases of the L-P7-c arm pair to the end of L-P7, leaving the five
 
 The private indexing model reconstructs the released strand, with P5-uni's nine-base 3′ arm spanning the first eight L-P5-azido bases and the lesion-site propargyl-dG. A separate reference shows the P7 primer's terminal arm annealing to the Vent copy. The two successive copies give a representative indexed duplex for checking the Q5 contacts. Actual occupied Q5 sites remain open. The preview continues through the post-Q5 cleanup and the reported MiSeq endpoint. The eight copied locator bases occupy the first eight read cycles in the authors' reported analysis. The physical sequencing primer and specific sample index choice remain unresolved. [Supporting Information, yeast library construction and read analysis](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
 
-The GEO extraction metadata names L19-azido, while the published supplement's yeast method explicitly calls for biotinylated L-P5-azido. The model follows the latter, which supplies the biotin handle for bead recovery. The GEO sample annotation leaves the actual per-sample reagent assignment open. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3061025) · [Supporting Information](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
+The yeast Supplementary Methods mention both biotin-modified L-P5-azido and L19-azido in one sentence. Table S1 gives the biotinylated L-P5 order, which the model uses as the conditional capture molecule. GEO extraction metadata names L19-azido. The GEO sample annotation leaves the actual per-sample reagent assignment open. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3061025) · [Supporting Information](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
 
 The bounded recheck used the browser-readable published supplement, sections S5–S7, Figure S7 caption and Table S1, and the cached GEO sample extraction metadata. The mandatory scraper found no local extracted original in the source cache. The browser-readable Table S1 supplied the checked orderings. The defining full text, physical lesion and bead-ligation stages, and applicable historical vendor instructions remain open. No study reads were sampled.
 
@@ -107,8 +107,7 @@ The study's second BY4741 replicate, GSM3061026, links to BioSample
 SAMN08773084 and SRA experiment SRX3832355, corroborates the MiSeq platform,
 and records trimming eight 5′ bases during alignment. This is post-acquisition
 processing of the locator interval. Its record repeats the P7-index1–3 primer
-family without identifying the assigned member. RunInfo identifies
-SRR6879696 as single-end MiSeq with a mean deposited length of 151 bases.
+family without identifying the assigned member. The original SRR6879696 run XML identifies one fixed 151-base stored read on MiSeq.
 The sequencing plan retains the supplement's reported SE150 acquisition
 and records the archive value separately. The physical cycle and index
 masks remain open.

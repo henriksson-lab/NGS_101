@@ -57,6 +57,20 @@
         "Historical instrument and sequencing primer layout. Commercial alternatives outside modeled route."
       ],
       "oligo_scraper": "Local source bundle contains zero extractable originals. Browser PDF \u00a73.2 checked directly."
+    },
+    {
+      "round": "15920",
+      "reviewer": "checkpoint-15920-first-reading",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Drosophila S2 chromatin DNA, original custom paired-end chapter route",
+      "locations": "Teves et al. authors’ hosted typeset chapter, DOI/title p. 169; §§3.2–3.7 on pp. 180–184, and paired HiSeq 2000 sequencing Figure 7.4 on p. 183",
+      "findings": "Three open graph-derived reactions now run from the purified blunt 5′-phosphorylated duplex through opposed 3′ dA tails, directly checked dA/dT adapter contacts and two ordered PCR contacts. The same insert continues through bead recovery and to the paired readout. Both historical primer matches remain scoped as compatibility; analytical QC draws from separate aliquots. No matching acquisition accession assigned to the illustrative chapter samples.",
+      "deferred": [
+        "Upstream chromatin preparation, exact occupied sequencing primers, selected run cycles and sample identity, exact quantification branch and remaining delegated protocols. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/catch-it-ngs-preparation__10.1016+B978-0-12-391938-0.00007-0-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "5 native checks; private build; structured readout ahead of 3 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

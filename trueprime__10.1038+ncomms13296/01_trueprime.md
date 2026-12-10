@@ -30,3 +30,22 @@ purified-DNA workflow therefore still lacks a source-positive visible
 reaction sequence.
 
 The published Fig. 3a–b primase assay tests defined short GTCC-family oligonucleotides. The preceding Dean et al. study uses a defined primer for a different M13mp19 experiment. Neither experiment supplies a native sequence for purified human genomic WGA or a library adapter for the separate 6 h Ion Torrent sample in Supplementary Fig. 2. Those inputs remain unassigned.
+
+## Purified-DNA readout and separate adapter reference
+
+The preview follows the 1 ng purified genomic DNA allocation from
+Supplementary Figure 2 through six-hour amplification to an Ion Torrent
+library. The sequencing result asks whether reads can be assigned to
+human genomic DNA. The library diagram carries a representative copied
+interval and leaves the study adapter ends, index and read length open.
+The separate three-hour yield experiment illustrates a de novo primer
+on its genomic template and the longer DNA daughter produced by
+strand displacement.
+[Published article and Supplementary Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)
+
+The April 2016 Ion Plus bulletin, MAN0006846 Rev B.0, p. 23, gives the
+A and P1 adapter structures for its non-barcoded amplicon example.
+These platform reference oligos appear in their own disclosure.
+The study provides no linkage to that kit or to either installed
+adapter. Public reads were left unsampled.
+[Ion Plus manufacturer bulletin](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0006846_PrepAmpliconLibr_using_IonPlusFragLibraryKit_UB.pdf#page=23)

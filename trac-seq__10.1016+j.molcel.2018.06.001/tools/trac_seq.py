@@ -5,7 +5,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                     feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, TRIM_SEEN_IN_READ1, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -14,7 +15,7 @@ from protocol_graph import (
     AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     Disposition, SequencingPlan, SourceItem, Terminal,
 )
-from protocol_views import render_annotations, sequencing_limitation
+from protocol_views import render_annotations
 
 SOURCE='Lin et al.2018 DOI10.1016/j.molcel.2018.06.001; accepted manuscript PMC6086580 Results101–103, Discussion137, Methods351–353; VOR/SI applicability unverified'
 
@@ -53,6 +54,7 @@ ADAPTER_3 = Segment('3′ SR adapter', TRIM_SEEN_IN_READ1[:21], inferred=True)
 ADAPTER_5 = Segment('5′ SR RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
 RT_PRIMER = Segment('SR RT primer', revcomp(ADAPTER_3.top), inferred=True)
 RNA_FRAGMENT = role('Selected cleavage fragment; sequence unassigned')
+RNA_CUT_BASE = Segment('First retained RNA base after cleavage', 'N', placeholder=True)
 PROCESSING_ADAPTER = 'AGATCGGAAGAGCACA'
 
 LIBRARY_SOURCE = (
@@ -62,24 +64,54 @@ LIBRARY_SOURCE = (
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['trac_submission']
+    retained = Workflow(MolecularState(
+        'Cleavage-derived small-RNA preparation',
+        tuple(graph.materials['cleaved'].state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('ligate_3_rna', 'Add the 3′ adapter to the recovered RNA fragment',
+         'The selected downstream fragment keeps its cleavage-derived 5′ end. The other end '
+         'gains the primer-binding sequence.'),
+        ('ligate_5_rna', 'Seal the 5′ adapter at the cleavage-derived end',
+         'The 5′ adapter joins at the phosphate. The first retained RNA base stays immediately '
+         'after that boundary.'),
+        ('cdna', 'Copy the tagged fragment into DNA',
+         'The selected cDNA copy spans the same first retained base and its adjacent adapter.'),
+        ('trac_submission', 'Amplify the selected cDNA for sequencing',
+         'The reference product carries the cleavage-side boundary into the library. '
+         'The displayed index comes from the vendor reference. The study index remains open.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_trac_seq.html">Research notes</a></p>',
-        info('Private schematic. INFERRED — the dataset-linked follow-up and '
-             'NEB E7300S/L manual v5.0 support the displayed adapters, RT primer and '
-             'conditional PCR primer contacts and amplified library. The study lot and index assignment remain open. '
-             'The cleavage view includes a representative upstream product alongside the selected downstream fragment. '
-             'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
-        '<h2>Sequencing readout</h2>',
-        sequencing_limitation(graph.sequencing['trac_submission']),
-        info(f'The authors’ dataset-linked processing example trims {PROCESSING_ADAPTER} '
-             'when adapter sequence is present. This motif describes the read-through interval. '
-             'The full stock order and run-specific index and primer remain open.'),
-        '<h2>Selected library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')),
+        '<p>TRAC-seq detects candidate tRNA m7G sites from the 5′ ends generated after cleavage. '
+        'The new RNA fragment begins one nucleotide after the modified site.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                                   'Align to mature mouse tRNA and count cleavage-associated 5′ starts',
+                                   'include'),),
+                        'Published single-end setting on NextSeq 500 in the dataset-linked follow-up.'),
+        '<p>The matched wild-type treated and AlkB-only runs store variable reads averaging '
+        '31.16 and 34.23 bases, respectively. Their archived lengths and the reported 75-base '
+        'setting describe different parts of the record.</p>',
+        '<h2>From the recovered cleavage fragment to the selected library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full selected chemical cleavage and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')), '</details>',
         '<details><summary>Vendor primer and index comparisons</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Matched archives and adapter read-through</summary>',
+        info(f'The authors’ dataset-linked processing example trims {PROCESSING_ADAPTER} '
+             'when any adapter sequence is present. The published sample records are '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR6936912">treated SRR6936912</a> and '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR6936910">AlkB-only SRR6936910</a>.'),
+        '</details>',
         '</main>',
     ))
 
@@ -122,7 +154,7 @@ def inferred_library(g, rna):
                            text='SR adapter 3′ hydroxyl' if five_prime else 'SR adapter 5′ rApp')
         if five_prime:
             receiving = deepcopy(template.state)
-            receiving.ligation_end('selected RNA', RNA_FRAGMENT.name, kind='single-strand',
+            receiving.ligation_end('selected RNA', RNA_CUT_BASE.name, kind='single-strand',
                                    polarity='5-prime', owner='substrate',
                                    text='Cleavage-derived RNA 5′ phosphate')
             statement = 'The inferred E7300 ligation joins the 5′ SR adapter 3′ hydroxyl to the cleavage-derived RNA 5′ phosphate.'
@@ -152,10 +184,10 @@ def inferred_library(g, rna):
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
     ligated = ligand('ligate_5', hybrid, '5′')
     rt = g.input('rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST)
+    rna_parts = ligated.state.strands['selected RNA'].segs
     cDNA_view = Construct([
-        RT_PRIMER, role('Copy of the selected RNA'),
-        Segment('Copy of the 5′ SR RNA adapter', revcomp(ADAPTER_5.top.replace('U', 'T')),
-                inferred=True),
+        *ligated.state.strands['retained RT primer'].segs,
+        *complement_segments(rna_parts[:-1]),
     ], name='Selected first-strand cDNA')
     rt_view = Scene()
     rt_view.strand('selected first-strand cDNA', cDNA_view.segments, label=cDNA_view.name)
@@ -259,7 +291,8 @@ def inferred_library(g, rna):
                                'read starts downstream of candidate m7G sites.'},
         limitation='The dataset-linked protocol steps 61–62 specify single-end 75 bp on NextSeq 500 '
                    'and identify GSM3076144 / SRR6936912 as the treated wild-type R1/E mouse ES cell '
-                   'example. That run identification does not resolve study-era index identity or '
+                   'example. SRR6936912 and the matched AlkB-only SRR6936910 store a single variable-length read '
+                   'with respective means of 31.16 and 34.23 bases. That run identification does not resolve study-era index identity or '
                    'the occupied sequencing-primer contact.'))
     g.declare_reviewed_scope((
         'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
@@ -301,7 +334,7 @@ def protocol_graph():
                         'Sodium acetate and cold ethanol for recovery after reduction')
     aniline=g.input('aniline','Water/glacialaceticacid/aniline7:3:1,roomtemperature/dark2h',K.CONDITION)
     cleavage_products = Scene()
-    cleavage_products.strand('downstream RNA', [RNA_FRAGMENT],
+    cleavage_products.strand('downstream RNA', [RNA_CUT_BASE, RNA_FRAGMENT],
                              label='Selected fragment downstream of m7G', mod5='p')
     cleavage_products.strand('upstream RNA', [role('Upstream RNA interval')],
                              label='INFERRED — upstream fragment, end chemistry unassigned')
@@ -349,6 +382,11 @@ def selftest():
       (geometry.template is graph.materials['cdna'].state,
        tuple((contact.strand, contact.primer_id, contact.anneal_nt) for contact in geometry.contacts)),
       (True, (('selected first-strand cDNA', 'sr_pcr_primer', 21),)))
+    simulated_library = graph.materials['trac_submission'].state
+    c('Both library strands retain the first base after cleavage as a paired unknown',
+      tuple(tuple(part.top.upper() for part in simulated_library.strands[strand].segs
+                  if RNA_CUT_BASE.name in part.name) for strand in ('top', 'bottom')),
+      (('N',), ('N',)))
     original=Source(sources_root()/'trac-seq__10.1016+j.molcel.2018.06.001'/'j.molcel.2018.06.001_PMC6086580.xml.txt','accepted manuscript Methods353')
     if have(c,original,label='source freecarrier/cleavage check'):
         text=' '.join(original.path.read_text().split());c('source explicitly identifies free m7GTP carrier','1 mM free m7GTP' in text,True)

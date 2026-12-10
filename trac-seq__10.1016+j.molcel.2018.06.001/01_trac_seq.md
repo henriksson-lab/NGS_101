@@ -147,3 +147,13 @@ Index 1 return contact is a conditional comparison on the daughter
 strand, and the 2018 study index and full PCR geometry remain open.
 [Dataset-linked procedure, steps 57–59](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/) ·
 [NEB E7300 v5.0 manual, p. 18](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+
+The schematic keeps the first nucleotide after cleavage as a distinct
+unknown base through the inferred 5′ adapter junction and both library
+strands. The retained fragment starts one nucleotide after the selected
+m7G site. The matched treated SRR6936912 and AlkB-only SRR6936910 archive
+records name NextSeq 500, with one populated variable-length biological
+read averaging 31.16 and 34.23 bases respectively. These stored lengths
+leave the relation to the stated 75-base acquisition setting open.
+[Treated run](https://www.ncbi.nlm.nih.gov/sra/SRR6936912) ·
+[AlkB-only run](https://www.ncbi.nlm.nih.gov/sra/SRR6936910)

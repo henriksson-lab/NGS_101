@@ -6,23 +6,29 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_views import render_annotations
 from page import head, info
-from seqprimers import SeqPrimer, diagram, locate, read_spec, read_spec_table
+from seqprimers import SeqPrimer, diagram, feature_spans, read_spec, read_spec_table
 
 PAGE_FILE = "capzyme-seq.html"
-COMPANION_TABLE = "Published STAR Protocols 1, 100002, Key Resources Table"
-S1115 = SeqPrimer("Read 1", "s1115", "CTACAC" + TRUSEQ_SMALL_RNA_RA5, COMPANION_TABLE)
+TABLE_S1 = "Vvedenskaya et al. 2018, original Table S1, library oligo rows"
+S1115 = SeqPrimer("Read 1", "s1115", "CTACAC" + TRUSEQ_SMALL_RNA_RA5, TABLE_S1)
+S128A = "CCTTGGCACCCGAGAATTCCA"
+RPI1_P7 = "CAAGCAGAAGACGGCATACGAGAT"
+RPI1_INDEX = "CGTGAT"
+RPI1_CONTACT = "GTGACTGGAGTT" + S128A
 
 
 def i107():
     return [
-        Segment("i107 fixed RNA arm", "GUUCAGAGUUCUACAGUCCGACGAUC", "r1", inferred=True),
-        Segment("treatment barcode", "AGUC", "cbc", inferred=True,
-                feature=feature("capzyme.treatment", "sample_index", "whitelist",
+        Segment("i107 fixed RNA arm", "GUUCAGAGUUCUACAGUCCGACGAUC", "r1"),
+        Segment("treatment barcode", "AGUC", "cbc",
+                feature=feature("capzyme.treatment", "inline_barcode", "whitelist",
                                 whitelist="CapZyme-Seq i105–i108")),
         Segment("molecular tag", "N" * 11, "umi", placeholder=True,
                 feature=feature("capzyme.molecule", "umi", "random")),
@@ -54,8 +60,8 @@ def protocol_graph():
     donor.strand("i107", i107(), mod3="OH")
     rna = graph.input("processed_rna", "Representative processed in vitro RNA",
                       MaterialKind.MOLECULAR, state=substrate, primary=True)
-    adapter = graph.input("i107", "INFERRED study i107 order from the published companion", MaterialKind.ADAPTER,
-                          state=donor, inferred=True, source=COMPANION_TABLE)
+    adapter = graph.input("i107", "Published i107 RNA adapter", MaterialKind.ADAPTER,
+                          state=donor, source=TABLE_S1)
     ligase = graph.input("rna_ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
     adapted = graph.product("adapted_rna", "i107-bearing representative RNA",
                             MaterialKind.MOLECULAR, state=after, inferred=True)
@@ -89,7 +95,9 @@ def protocol_graph():
                 changes_molecule=False, source=downstream)
     selected_rna = recover("rna_gel", pooled, "Recover the approximately 150 nt RNA band",
                            "10% denaturing urea PAGE and gel recovery", select=True)
-    rt_primer = graph.input("s128a", "Defining study s128A; occupied site unassigned", MaterialKind.OLIGO)
+    rt_primer = graph.input("s128a", "Published s128A RT primer; occupied RNA site unassigned",
+                            MaterialKind.OLIGO, state=Construct([Segment("s128A", S128A)]),
+                            source=TABLE_S1)
     primer_conditions = graph.input("rt_preincubation", "Heat and cool before adding reverse transcriptase",
                                     MaterialKind.CONDITION)
     prepared_rna = graph.product("prepared_rt_template", "Recovered RNA mixed with s128A after heating and cooling",
@@ -109,14 +117,18 @@ def protocol_graph():
                                 placeholder=True, inferred=True)
     cdna_view = Scene()
     cdna_view.strand("i107 cDNA", [
-        Segment("s128A region, order open", "[s128A]", placeholder=True, inferred=True),
+        Segment("s128A", S128A, inferred=True),
         *copied_regions,
     ], label="INFERRED — representative first-strand cDNA reaching i107")
     first_strand_view = Scene()
     first_strand_view.strand("original RNA", prepared_rna.state.strands["product"].segs,
                             label="Retained i107-ligated RNA template")
-    first_strand_view.strand("i107 cDNA", cdna_view.strands["i107 cDNA"].segs,
-                            label=cdna_view.strands["i107 cDNA"].label)
+    first_strand_view.anneal(
+        "i107 cDNA", cdna_view.strands["i107 cDNA"].segs, to="original RNA",
+        pair=(copied_regions[-1].name, "i107 fixed RNA arm"),
+        unpaired=("s128A", copied_regions[0].name),
+        label=cdna_view.strands["i107 cDNA"].label,
+    )
     first_strand = graph.product("rt_product", "First-strand cDNA and RNA template",
                                  MaterialKind.MOLECULAR, state=first_strand_view, inferred=True)
     graph.react("reverse_transcribe", "Make first-strand cDNA from the recovered RNA", StepKind.REVERSE_TRANSCRIPTION,
@@ -145,27 +157,41 @@ def protocol_graph():
                 changes_molecule=False, source=downstream)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Untransferred stock remains outside the depicted reaction."))
-    rp1 = graph.input("rp1", "RP1 common PCR primer from the companion reagent table",
+    rp1 = graph.input("rp1", "RP1 common PCR primer from the original Table S1",
                       MaterialKind.OLIGO,
                       state=Construct([Segment("RP1", P5 + TRUSEQ_SMALL_RNA_RA5[:-5], inferred=True)]),
-                      source=COMPANION_TABLE)
-    indexed_primer = graph.input("index_pcr_primer", "Illumina indexed PCR primer; study member open",
-                                  MaterialKind.OLIGO)
+                      source=TABLE_S1)
+    indexed_primer = graph.input("index_pcr_primer", "Table S1 RPI1 index example",
+                                  MaterialKind.OLIGO, state=Construct([
+                                      Segment("RPI1 P7 arm", RPI1_P7),
+                                      Segment("RPI1 sample-index example", RPI1_INDEX,
+                                              feature=feature("capzyme.rpi1", "sample_index", "fixed")),
+                                      Segment("RPI1 3′ arm", RPI1_CONTACT),
+                                  ]),
+                                  source=TABLE_S1)
     polymerase = graph.input("epcr_polymerase", "Phusion HF for Micellula emulsion PCR",
                              MaterialKind.CATALYST)
+    binding = StrandPCRGeometry(
+        pcr_input.state,
+        (PCRStrandContact("i107 cDNA", rp1.id, rp1.state, len(TRUSEQ_SMALL_RNA_RA5[:-5])),),
+        "RP1 pairs to the copied i107 interval on the representative cDNA.",
+    )
+    first_copy, = binding.bindings()
+    reciprocal = PrimerExtension(
+        first_copy.product("Conditional full RP1 copy"),
+        indexed_primer.state, len(S128A),
+        "The original RPI1 3′ arm can pair on a copy that extends through s128A. "
+        "The study sample-to-index assignment remains open.",
+    )
+    product = reciprocal.product("Conditional i107 amplicon with the Table S1 RPI1 example")
     amplified = graph.product("amplified_cdna", "Emulsion PCR products with conditional i107 read end",
-                              MaterialKind.MOLECULAR, state=sequencing_reference(), inferred=True)
+                              MaterialKind.MOLECULAR, state=product, inferred=True)
     graph.react("emulsion_pcr", "Amplify the selected cDNA with Illumina index primers",
                 StepKind.PCR, ((pcr_input, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
                                (indexed_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=StrandPCRGeometry(
-                    pcr_input.state,
-                    (PCRStrandContact("i107 cDNA", rp1.id, rp1.state, len(TRUSEQ_SMALL_RNA_RA5[:-5])),),
-                    "The companion RP1 3′ arm can pair to the copied i107 interval on the "
-                    "retained representative cDNA. Native occupancy, the s128A contact and "
-                    "the opposite index-primer assignment remain open.",
-                ),
-                source=downstream)
+                (amplified,), geometry=binding, source=downstream)
+    graph.annotate(DetailView("emulsion_pcr", "INFERRED — reciprocal RPI1 contact",
+                              reciprocal.statement, state=reciprocal))
     aqueous = recover("recover_epcr", amplified, "Break the emulsion and recover aqueous DNA",
                       "Micellula emulsion workup")
     recovered = recover("precipitate_cdna", aqueous, "Recover DNA by ethanol precipitation",
@@ -186,73 +212,95 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=downstream)
     graph.declare_reviewed_scope((platform.id, "submit_pool"), downstream)
     graph.sequence(loaded, SequencingPlan(
-        library=sequencing_reference(), primers=(S1115,),
+        library=product, primers=(S1115,),
         acquired_roles=("Read 1",),
         read_uses={"Read 1": "extract_then_include"},
         limitation="The conditional s1115 contact places treatment barcode at bases 1–4, molecular tag at 5–15, and RNA start at base 16. Total cycles and separate index acquisition remain open.",
     ))
     graph.declare_reviewed_scope(("processed_rna", "i107", "rna_ligase", "attach_i107"),
-                                 graph.authority + "; " + COMPANION_TABLE)
+                                 graph.authority + "; " + TABLE_S1)
     graph.declare_reviewed_scope(("other_treatment_rna", "pool_rna", "s128a", "rt_preincubation", "prepare_rt", "rt_enzyme",
                                  "reverse_transcribe", "rnase_h", "remove_rna", "cdna_diluent", "dilute_cdna",
                                  "allocate_epcr", "rp1",
                                  "index_pcr_primer", "epcr_polymerase", "emulsion_pcr",
                                  "other_indexed_libraries", "pool_libraries", "library_pool"),
-                                 downstream + "; " + COMPANION_TABLE)
+                                 downstream + "; " + TABLE_S1)
     graph.add_source_item(SourceItem(
         "remaining_library", "Defining study library sequence and precursor",
-        "Original Table S1, occupied s128A/PCR contacts, Micellula revision and full index assignment remain open.",
+        "Table S1 supplies i107, s128A, RP1, RPI1 and s1115. Native s128A and PCR "
+        "occupancy, the exact Micellula revision and sample-index assignment remain open.",
     ))
     return graph
 
 
-def sequencing_reference():
-    """The sequenced end of the conditional RP1/i107 amplified product."""
-    arm, barcode, tag = i107()
-    rp1 = P5 + TRUSEQ_SMALL_RNA_RA5[:-5]
-    read_dna = Construct([
-        Segment("RP1", rp1, inferred=True),
-        Segment("Copied remainder of i107 fixed arm", arm.top[-5:].replace("U", "T"),
-                inferred=True),
-        Segment(barcode.name, barcode.top.replace("U", "T"), feature=barcode.feature,
-                inferred=True),
-        Segment(tag.name, tag.top, placeholder=True, feature=tag.feature, inferred=True),
-        Segment("Transcript-derived DNA region", "X" * 8, placeholder=True),
-    ], name="Conditional amplified i107 end")
-    site = locate(read_dna, S1115)
-    if site is None or site.free5 or not site.reads.startswith(barcode.top.replace("U", "T")):
-        raise ValueError("s1115 must pair in full immediately before the i107 treatment barcode")
-    return read_dna
-
-
 def render_page():
     graph = protocol_graph()
+    start = graph.materials["processed_rna"]
+    route = Workflow(MolecularState("Processed RNA with a ligation-competent 5′ monophosphate",
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ("adapted_rna", "Join i107 to the processed RNA 5′ end",
+         "The inline treatment barcode and molecular tag now precede the original RNA start."),
+        ("rnase_treated_cdna", "Copy the tagged end into first-strand DNA",
+         "The selected copy retains both identifiers and the RNA-start boundary. The s128A "
+         "RNA binding site remains open. RNA is digested after copying."),
+        ("library_pool", "Recover the amplified library for NextSeq",
+         "The inferred duplex carries both inline identifiers and a separate index-primer end."),
+    ):
+        output = graph.materials[key]
+        state = output.state
+        if isinstance(state, Construct):
+            unknown = tuple(s.name + "'" for s in state if s.is_role_token())
+            state = Scene.duplex(state.segments, label=state.name, unpaired=unknown)
+        route.react(title, state.rows(), name=title, note=caption)
     return "".join([
         head("CapZyme-Seq"), '<main class="wrap"><h1>CapZyme-Seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
-        info("Private preview from i107 ligation on representative monophosphorylated RNA to NextSeq acquisition. "
-             "The treatment assignment comes from the 2018 study and the oligo ordering "
-             "from its companion protocol's Key Resources Table."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library_pool")),
-        diagram(sequencing_reference(), (S1115,),
-                caption="INFERRED — s1115 contact across the RP1 and i107 reference end"),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec("Read 1", None,
+            read_spec("Read 1", "unassigned",
                       "Bases 1–4 treatment barcode; 5–15 molecular tag; base 16 RNA 5′ start.",
                       "extract_then_include"),
-        ), note="The 2018 associated manuscript reports high-output Illumina NextSeq sequencing "
-                "with custom primer s1115. The reference leaves the total cycles and index acquisition open."),
+        ), note="The custom s1115 read places the treatment label and molecular tag before "
+                "the first base of the transcript. The treatment label links the read to "
+                "the processing reaction used to distinguish 5′ end classes. NextSeq "
+                "cycles and separate index acquisition remain open."),
+        '<h2>From the processed RNA end to the indexed cDNA library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full selected RNA library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "library_pool")),
+        '</details>',
+        '<details><summary>Custom sequencing and reciprocal PCR primer contacts</summary>',
+        diagram(graph.sequencing["library_pool"].library, (S1115,),
+                caption="INFERRED — s1115 contact across the RP1 and i107 reference end"),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         "</main>",
     ])
 
 
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
 
     check = Check()
-    check("i107 ordering from the companion Key Resources Table",
+    check("i107 ordering from the original Table S1",
           "".join(segment.top for segment in i107()),
           "GUUCAGAGUUCUACAGUCCGACGAUCAGUC" + "N" * 11)
     check("Preview renders the covalent junction",
-          "i107 covalently joined to the RNA" in render_page(), True)
+          "Join i107 to the processed RNA 5′ end" in render_page(), True)
+    graph = protocol_graph()
+    material = graph.sequencing["library_pool"].library
+    spans = feature_spans(material, (S1115,), {"Read 1": 15})
+    check("The retained amplicon gives the two inline identifiers the reported positions",
+          sorted((span.feature.role, span.cycle_start, span.cycle_end) for span in spans),
+          [("inline_barcode", 1, 4), ("umi", 5, 15)])
+    workbook = sources_root() / Path(__file__).resolve().parents[1].name / "NIHMS952835-supplement-3.xlsx.txt"
+    if have(check, Source(workbook, "https://doi.org/10.1016/j.molcel.2018.03.014")):
+        orders = dict(tuple(line.split("\t", 2)[:2])
+                      for line in workbook.read_text().splitlines() if "\t" in line)
+        check("All five analytical library oligos match the original Table S1",
+              ("".join(part.top for part in i107()), S128A, S1115.seq,
+               graph.materials["rp1"].state.top(), graph.materials["index_pcr_primer"].state.top()),
+              tuple(orders[name] for name in ("i107", "s128A", "s1115", "RP1", "RPI1")))
     check.report()

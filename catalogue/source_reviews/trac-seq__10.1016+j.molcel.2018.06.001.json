@@ -99,6 +99,24 @@
         "finding": "Metadata confirms matching original murine TRAC-seq samples on NextSeq 500. No sequencing reads sampled."
       },
       "discovered_from": "read_1"
+    },
+    {
+      "id": "srr6936912",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6936912&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_gse112670",
+      "inspection_scope": "SRX3881584/GSM3076144, WT R1/E mouse ES treated sample on NextSeq 500. One populated single-end field with mean 31.16 bases and SD 8.31. Secondary field has zero length."
+    },
+    {
+      "id": "srr6936910",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6936910&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_gse112670",
+      "inspection_scope": "SRX3881582/GSM3076142, matched AlkB-only sample on NextSeq 500. One populated single-end field with mean 34.23 bases and SD 9.70. Secondary field has zero length."
     }
   ],
   "linked_information": {
@@ -239,6 +257,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source-oligo guard.",
       "oligo_scraper": "Cached bundle scraper run. Source fact confirmed at located original."
+    },
+    {
+      "round": "15920",
+      "reviewer": "round15920_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and retained cleavage-derived mouse ES cell tRNA library",
+      "locations": "Associated PMC6086580 Methods lines 351–353 and Results 101–103. Published dataset-linked Nat Protoc steps 52–62 and 65 are retained from prior qualification. Original SRR6936912 and SRR6936910 XML sample and variable-length run statistics.",
+      "findings": "The first retained nucleotide after the m7G cleavage is carried from the phosphorylated RNA fragment through both adapter joins, RT and reciprocal PCR as a paired unknown. The readout separates aligned cleavage-associated starts from the original modification. The 75-base published setting and the matched reads’ variable stored means of 31.16 and 34.23 are distinguished.",
+      "deferred": [
+        "Study adapter and index orders, occupied native sequencing sites, exact relation of stored to acquired lengths, and unresolved upstream demethylation/vendor delegates. The 2018 article does not identify its actual library kit revision. No reads sampled."
+      ],
+      "verification": "7 native checks passed, direct private build, structured readout ahead of 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Defining bundle queried; retained the data-linked SR kit reference and checked that the cleavage-side base survives through both terminal library strands."
     }
   ]
 }
