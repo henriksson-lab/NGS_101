@@ -9398,7 +9398,7 @@ from the bases copied into the sequenced fragment. MiGS and Mod-seq
 tie reported archive lengths to their selected examples. m1A-ID-seq
 still lacks qualifying sequence in a visible production reaction.
 
-### Next batch trace selected material into indexed readouts
+### Checkpoint 15900 trace selected material into indexed readouts
 
 Start with HyPR-seq, DPC-Seq, mTAG-seq, NICHE-seq, OS-Seq, PADSE-seq and
 PIC, whose graphs include unresolved preparation steps. Review NOIR
@@ -9406,3 +9406,23 @@ sequencing, Apt-seq and TruePrime Single Cell in the same round. Check
 the selected ordinary analytical preparations, including how enrichment,
 compartment, or aliquot is recorded. Keep a molecular tag, a sequenced
 barcode, and an index read separately grounded in the matched source.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15900.tsv)
+records the ten reviews. PIC follows its RT barcode and UMI through
+the retained library, and the matched archive distinguishes the
+15-base identifier read from its 45-base mate. OS-Seq keeps the
+published target-identifying mate separate from the single genomic
+read stored in the matched archive. TruePrime Single Cell checks
+compatible period NEBNext read contacts without assigning the
+actual GATC kit revision. DPC-Seq still lacks qualifying sequence in
+a visible reaction.
+
+### Next batch trace fragment ends and strand-specific read entry
+
+Review original Hi-C, CPT-seq, Click-code-seq, BACS, CapZyme-Seq,
+snAP-seq, TRAC-seq, ssDNA-Seq (permanganate), purified-DNA TruePrime,
+and the CATCH-IT NGS preparation. Start at the isolated analytical
+substrate and check whether the selected fragment retains a chemically
+marked end or a copied signature. Match library and reference material
+to the source that names it. Where an original describes several
+fractions, follow the selected retained fraction through read entry.

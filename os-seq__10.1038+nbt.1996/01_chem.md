@@ -32,12 +32,26 @@ Supplementary Methods steps 4–6 show both surface partners and the
 two sequencing-primer contacts. In the unindexed OS-Seq-366 reference,
 Read 1 approaches the captured human genomic interval and Read 2 starts
 at the synthetic 40-base probe. The acquisition plan records 40 bases
-for each mate. The diagram shows one paired surface construct with the
-probe member and genomic bases unspecified. Exact cluster processing,
+for each mate. The diagram shows the conditional CDKN2A_1 surface construct
+with unspecified adjoining genomic bases. Exact cluster processing,
 modified surface primer inventory and selected probe-panel membership
 remain open.
 [Version of record and Supplementary Methods](https://www.nature.com/articles/nbt.1996)
 
 ```
-{{duplex: chem.surface_readout_reference()}}
+{{duplex: chem.protocol_graph().materials["library"].state}}
 ```
+## Selected CDKN2A_1 probe and matched archive
+
+Published Supplementary Table 4 lists the CDKN2A_1 target-specific
+40 bases. The extent of the compatible surface copy derives from the
+printed target and common D and Read 2 tracts in Supplementary Methods
+pp. 3–5. The selected singleplex view shows this inferred probe pair and
+the adjacent copied genomic region, whose flanking bases remain open.
+[Published Supplementary Table 4](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.1996/MediaObjects/41587_2011_BFnbt1996_MOESM14_ESM.pdf)
+
+The source reports 40-base genomic Read 1 and 40-base probe-identifying
+Read 2 for OS-Seq-366. The matching unindexed NA18507 experiment SRX092160
+lists run SRR331904 with one fixed 40-base forward read. The archive
+record leaves retention of the reported Read 2 open.
+[Matched archive record](https://www.ncbi.nlm.nih.gov/sra/SRX092160)

@@ -45,3 +45,7 @@ native reporter junctions and Sangon library additions remain open.
 ### Second author-linked archive project
 
 The [PRJNA1185922 NCBI run summary](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1185922) returned 18 paired NovaSeq 6000 records with 300 mean deposited bases per spot. The archive summary supplies no verified mapping to the selected fixed-cell reporter route. The provider handoff remains separate from the unresolved molecular library preparation. No archived reads were sampled.
+
+The original fixed-cell Supplementary Fig. S17 on PDF page 22 shows a 51-base analyzed interval for the approximately 30 nm case. Its first 21 bases are the protein field, followed by 30 molecular-ID bases. The HER1 example starts with `ACGTACGAGTCTTTATGTGCC`, matching the printed BPcel-1 order. The independent Sanger comparison in Fig. S15 marks the six-base HER1 barcode `ACGTAC`. The schematic infers that both fields survive in the selected reporter copy and leaves the exact native junction and instrument read placement open.
+
+The experiment XML for the linked project identifies SK-BR-3, BT-474 and MCF-7 groups labelled CRE and DRE. The SK-BR-3 CRE1 and DRE1 examples each store two 150-base reads on NovaSeq 6000. The defining article and supplement leave those group labels unmapped to the specific HER2 proximity range and preparation shown here.

@@ -123,6 +123,20 @@
       ],
       "verification": "all 11 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15900",
+      "reviewer": "checkpoint-15900-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary Ramos and 3T3 cell mixture, retained short aptamer and transcript library classes",
+      "locations": "Published PMC5811598 Results and Methods JATS lines 55–63 and 95–107; published MOESM1 Supplementary Tables 1–2, TD05 and TC/TD/TE primer; directly cited Macosko 2015 Cell original Supplemental Experimental Procedures, text lines 158–167",
+      "findings": "Source-scoped Drop-seq inheritance supports inferred Read 1 cell-barcode/UMI and Read 2 payload roles without importing the predecessor cycle counts. The paired DNA aptamer and separate transcript cDNA carry bead identifiers. The expected short aptamer class retains TD05 and its primer-installed Nextera tract; transcript tagmentation supplies the corresponding tract to the separate transcript class. Both graph-owned states persist through AMPure and MiSeq submission. The publication offers data by author request and provides no accession.",
+      "deferred": [
+        "Actual aptamer read masks, library junctions, assignment of the sample index and exact study primer contacts. No public read deposit linked from the defining article; no public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/apt-seq__10.1038+s41598-018-21153-y-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "12 native checks; private build; structured readout ahead of 3 retained reactions; 2 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

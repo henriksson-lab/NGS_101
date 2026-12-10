@@ -2,15 +2,16 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
-from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
+from page import head
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.TRANSCRIPTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
@@ -59,8 +60,10 @@ def pcr(g, key, template, label):
     opposite = PrimerExtension(
         first_copy, reverse, len(contact),
         'RNA PCR2 pairs to the copied randomhexRT handle after the selected first extension.')
+    duplex = Scene.duplex(opposite.product().segments,
+                          label='INFERRED — selected PIC amplicon with the retained inline identifiers')
     product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
-                        K.MOLECULAR, state=amplicon_reference(), inferred=True)
+                        K.MOLECULAR, state=duplex, inferred=True)
     g.react(key, label, S.PCR, ((template, R.TEMPLATE), (p1, R.STRUCTURAL),
                                (p2, R.STRUCTURAL), (enzyme, R.CATALYST), (water, R.CONDITION)),
             (product,), geometry=geometry, source=source)
@@ -81,17 +84,20 @@ def finish(g,x,limitation):
  g.declare_reviewed_scope((platform.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'),
+     deposited_reads=(ARCHIVE,),
      read_uses={'Read 1': 'Extract the six-base UMI and six-base RT sample barcode',
                 'Read 2': 'Map the expression read to the reference genome'},
      limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from illumina import P5,P7,TRUSEQ_SMALL_RNA_RA5,TRUSEQ_SMALL_RNA_RA3
 SOURCE='Published PMC8292322.1 main56–66/136–176 and published MOESM1 SI p7 whole oligo table (rendered). PubMed identity counts as original1; three-original cap closed. Selected eight-NPOM-cage RT primer, not all optimization controls.'
 CAGED_WRITTEN='GCCGGTAATACGACTCACTATAGGGtttGAGttCtACAGTCCGACGATCNNNNNNTCGAAGttTTTTTTTTTTTTTTTTTTTTTTV'
 RANDOM_HEX='GCCTTGGCACCCGAGAATTCCA'+'N'*6
 PCR1=P5+'GTTCAGAGTTCTACAGTCCGA'
 PCR2=P7+'CGTGAT'+'GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
+ARCHIVE = DepositedReadLayout('SRR10867798', (('Read 1', 15), ('Read 2', 45)),
+                             'https://www.ncbi.nlm.nih.gov/sra/SRR10867798')
 @dataclass(frozen=True)
 class SourceCagedODN:
  written:str=CAGED_WRITTEN
@@ -114,38 +120,41 @@ def pcr1_contact():
     return next(PCR1[i:] for i in range(len(PCR1)) if PCR1[i:] in before_umi)
 
 
-def final_rt_reference():
+def uncaged_cdna_reference():
+    before_umi, after_umi = CAGED_WRITTEN.upper().split('NNNNNN', 1)
+    upstream, contact, spacer = before_umi.partition(pcr1_contact())
+    return (
+        Segment('Promoter-side interval', upstream, inferred=True),
+        Segment('Primer-derived PCR1 contact', contact, inferred=True),
+        Segment('Primer spacer', spacer, inferred=True),
+        Segment('First RT UMI', 'N' * 6, placeholder=True,
+                feature=feature('pic_umi', 'umi', 'random')),
+        Segment('Source-example first RT sample barcode', after_umi[:6],
+                feature=feature('pic_rt_sample', 'sample_index', 'fixed')),
+        Segment('First RT poly(dT) segment', after_umi[6:-1], inferred=True),
+        Segment('First RT anchor', after_umi[-1], placeholder=True),
+        Segment('Selected transcript-derived interval', 'N' * 20, placeholder=True,
+                note='Symbolic span with unassigned sequence and length.'),
+    )
+
+
+def amplified_rna_reference(cdna):
+    scene = Scene()
+    parts = cdna.strands['top'].segs[1:]
+    scene.strand('aRNA', tuple(replace(part, top=part.top.replace('T', 'U')) for part in parts),
+                 label='INFERRED internal interval of a tag-bearing amplified RNA fragment')
+    return scene
+
+
+def final_rt_reference(fragment):
     """Representative PCR-eligible copy from the fragmented aRNA preparation."""
     scene = Scene()
     scene.strand("RT copy", [
         Segment("randomhexRT handle", RANDOM_HEX[:-6]),
         Segment("randomhexRT N6", "N" * 6, placeholder=True),
-        Segment("variable aRNA copy", "[aRNA copy]", placeholder=True),
-        Segment("copied uncaged primer region", revcomp(pcr1_contact()), inferred=True),
+        *complement_segments(fragment.strands['aRNA'].segs),
     ], label="INFERRED eligible randomhexRT product")
     return scene
-
-def amplicon_reference():
-    # Selected product retains the inline identifiers and both observed contact regions.
-    before_umi, after_umi = CAGED_WRITTEN.upper().split('NNNNNN', 1)
-    contact = pcr1_contact()
-    spacer = before_umi.partition(contact)[2]
-    barcode = after_umi[:6]
-    return Scene.duplex([
-        Segment('RNA PCR1 arm', PCR1, inferred=True),
-        Segment('RT handle after PCR1 contact', spacer, inferred=True),
-        Segment('first RT UMI', 'N' * 6, placeholder=True,
-                feature=feature('pic_umi', 'umi', 'random'), inferred=True),
-        Segment('first RT sample barcode', barcode,
-                feature=feature('pic_rt_sample', 'sample_index', 'fixed'), inferred=True),
-        Segment('copied aRNA interval', 'XXX...XXX', placeholder=True),
-        Segment('random-hexamer window', 'N' * 6, placeholder=True, inferred=True),
-        Segment('RNA PCR2 contact and sequencing arm', revcomp(PCR2[len(P7) + 6:]), inferred=True),
-        Segment('PCR sample index complement', revcomp(PCR2[len(P7):len(P7) + 6]),
-                feature=feature('pic_pcr_sample', 'sample_index', 'fixed'), inferred=True),
-        Segment('P7 complement', revcomp(P7), inferred=True),
-    ], label='INFERRED selected PIC amplicon; insert and fragment boundary unresolved')
-
 
 def rt(g,key,x,label,primer,*,state=None):
  pr=g.input(key+'_primer',label+' source RT primer',K.OLIGO,state=primer);e=g.input(key+'_enzyme',label+' SuperscriptII/dNTP/DTT/RNaseOut/buffer stock',K.CATALYST);y=g.product(key+'_product','Source RNA/cDNA hybrids plus original RNA, unextended primers, enzyme/reagents and biological companions',K.MOLECULAR,state=state);g.react(key,label,S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(pr,R.STRUCTURAL),(e,R.CATALYST)),(y,));return y
@@ -172,12 +181,15 @@ def protocol_graph():
  g.declare_reviewed_scope(('rt_heat_stock','rt_heat','rt_cool_stock','rt_cool'),
                           'Published PMC8292322, Methods, In situ RT')
  x=rt(g,'in_situ_rt',x,'Source primer mix65C then4C before SSII; cagedODN250ng,dNTP;1xFirstStrand/DTT/RNaseOut/SSII100U;42C60min,70CPBS10min',SourceCagedODN().scene())
+ uncaged = Scene()
+ uncaged.strand('cDNA', uncaged_cdna_reference(), label='INFERRED selected uncaged cDNA')
  x=op(g,'image_and_uncage',x,'Remove NPOM cages from the irradiated region',
-      S.CHEMICAL_CONVERSION, 'Region-selective UV exposure. Nonirradiated molecules remain in the specimen.')
+      S.CHEMICAL_CONVERSION, 'Region-selective UV exposure. Nonirradiated molecules remain in the specimen.',
+      state=uncaged)
  g.declare_reviewed_scope(('image_and_uncage_stock', 'image_and_uncage'),
                           'Published PMC8292322, Methods, UV irradiation')
- x=op(g,'lysis',x,'Source0.1%Tween/400ugml ProteinaseK PBS55C30min',S.DEPROTEINIZATION,'Source ProteinaseK and lysis buffer; DNA/RNA are not declared digested by proteolysis')
- other=g.input('other_barcode_lysates','Actual independently prepared source replicates carrying distinct RT sample barcodes; identities unassigned',K.MOLECULAR,primary=True);pooled=g.product('pooled_lysates','Source physically combined distinct-barcode lysates and companions',K.MOLECULAR);g.react('pool_replicates','Source pooling after lysis, before hybrid purification',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=cleanup(g,'minelute',pooled,'Source QiagenMinElute PCR purification of cDNA:mRNA hybrids; H2Oelution')
+ x=op(g,'lysis',x,'Source0.1%Tween/400ugml ProteinaseK PBS55C30min',S.DEPROTEINIZATION,'Source ProteinaseK and lysis buffer; DNA/RNA are not declared digested by proteolysis',state=x.state)
+ other=g.input('other_barcode_lysates','Actual independently prepared source replicates carrying distinct RT sample barcodes; identities unassigned',K.MOLECULAR,primary=True);pooled=g.product('pooled_lysates','Source physically combined distinct-barcode lysates and companions',K.MOLECULAR,state=x.state);g.react('pool_replicates','Source pooling after lysis, before hybrid purification',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=cleanup(g,'minelute',pooled,'Source QiagenMinElute PCR purification of cDNA:mRNA hybrids; H2Oelution')
  x=allocated(g,'second_strand_allocation',x,'Source15ul recovered hybrids for second-strand reaction')
  second_strand_source = 'Published PMC8292322, Methods, Second-strand DNA synthesis'
  polymerase = g.input('second_strand_polymerase', 'DNA polymerase in the second-strand reaction',
@@ -191,7 +203,9 @@ def protocol_graph():
  buffers = g.input('second_strand_buffers', 'First- and Second-Strand buffers',
                    K.CONDITION, source=second_strand_source)
  cdna = g.product('second_strand_product', 'Second-strand cDNA copies and retained reaction mixture',
-                  K.MOLECULAR, source=second_strand_source)
+                  K.MOLECULAR, source=second_strand_source,
+                  state=Scene.duplex(x.state.strands['cDNA'].segs,
+                                     label='INFERRED promoter-bearing cDNA duplex'))
  g.react('second_strand', 'Copy cDNA in the coupled second-strand reaction', S.EXTENSION,
          ((x, R.TEMPLATE), (polymerase, R.CATALYST), (ligase, R.CATALYST),
           (rnase_h, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffers, R.CONDITION)),
@@ -202,26 +216,44 @@ def protocol_graph():
  x=cdna
  x=cleanup(g,'ampure_ds',x,'Source AMPureXP purification of double-stranded cDNA; H2Oelution')
  x=allocated(g,'ivt_allocation',x,'Source6.4ul ds-cDNA eluate into T7IVT')
- x=op(g,'ivt',x,'Source MEGAscriptT7:1.6ul each A/G/C/UTP plus1.6ul10xbuffer+1.6ulenzyme,37C17h; aRNA copies plus DNA/reagents retained',S.TRANSCRIPTION,'Source T7 RNA polymerase and NTPs; exact transcribed molecular endpoints unassembled')
- x=op(g,'turbo_dnase',x,'Source1ulTURBODNase2U/ul,37C15min; DNA hydrolysis products remain until physical workup',S.DIGESTION,'Source TURBO DNase')
- x=op(g,'exosap',x,'Source6ulExoSAP-IT37C15min; exact historical reagent/end products unassembled',S.DIGESTION,'Source ExoSAP-IT PCR Product Cleanup Reagent')
+ x=op(g,'ivt',x,'Source MEGAscriptT7:1.6ul each A/G/C/UTP plus1.6ul10xbuffer+1.6ulenzyme,37C17h; aRNA copies plus DNA/reagents retained',S.TRANSCRIPTION,'Source T7 RNA polymerase and NTPs; exact transcribed molecular endpoints unassembled',state=amplified_rna_reference(x.state))
+ x=op(g,'turbo_dnase',x,'Source1ulTURBODNase2U/ul,37C15min; DNA hydrolysis products remain until physical workup',S.DIGESTION,'Source TURBO DNase',state=x.state)
+ x=op(g,'exosap',x,'Source6ulExoSAP-IT37C15min; exact historical reagent/end products unassembled',S.DIGESTION,'Source ExoSAP-IT PCR Product Cleanup Reagent',state=x.state)
  x=op(g,'fragment',x,'Fragment amplified RNA at 94 °C for 3 minutes',S.FRAGMENTATION,
-      'Source Tris-acetate, potassium acetate and magnesium acetate fragmentation buffer')
+      'Source Tris-acetate, potassium acetate and magnesium acetate fragmentation buffer',state=x.state)
  x=op(g,'fragment_quench',x,'Add EDTA before RNAClean XP recovery',S.QUENCHING,
-      '2.75 µL of 0.5 M EDTA, pH 8.0, published Methods PMC8292322 line 168')
+      '2.75 µL of 0.5 M EDTA, pH 8.0, published Methods PMC8292322 line 168',state=x.state)
  x=cleanup(g,'rnaclean',x,'Source RNACleanXP purification of fragmented aRNAs; H2Oelution')
  x=allocated(g,'second_rt_allocation',x,'Source5ul aRNA eluate for randomhex RT')
- x=rt(g,'randomhex_rt',x,'Source randomhexRT250ng/dNTP65C5min then4C before SSII;25C10min/42C1h',oligo_scene('source randomhexRT',RANDOM_HEX),state=final_rt_reference())
+ x=rt(g,'randomhex_rt',x,'Source randomhexRT250ng/dNTP65C5min then4C before SSII;25C10min/42C1h',oligo_scene('source randomhexRT',RANDOM_HEX),state=final_rt_reference(x.state))
  x=allocated(g,'pcr_allocation',x,'Source9ul RT product enters final PCR')
  x=pcr(g,'library_pcr',x,'Source RNA PCR1/2 primers1.8ul each10uM/22.5ulPhusionHFmastermix/9.9ulH2O;98C30s;11x98C10s/60C30s/72C30s;72C10min')
  x=cleanup(g,'library_size',x,'Source AMPureXP purification/size selection250–500bp; no perfect size threshold asserted')
  x=assay(g,'bioanalyzer_qc',x,'Agilent Bioanalyzer 2100 high-sensitivity DNA assay', 'Measured library fragment profile')
  x=assay(g,'quant_qc',x,'Clontech Library Quantification Kit', 'Measured library quantity')
+ g.declare_reviewed_scope(
+     ('in_situ_rt', 'in_situ_rt_primer', 'in_situ_rt_enzyme'),
+     'Published PMC8292322, Methods, In situ RT, and published MOESM1 oligo table.')
+ g.declare_reviewed_scope(
+     ('lysis', 'lysis_stock', 'minelute', 'minelute_condition', 'other_barcode_lysates',
+      'pool_replicates', 'second_strand_allocation'),
+     'Published PMC8292322, Methods, UV irradiation and second-strand DNA synthesis.')
+ g.declare_reviewed_scope(
+     ('ampure_ds', 'ampure_ds_condition', 'ivt_allocation', 'ivt', 'ivt_stock',
+      'turbo_dnase', 'turbo_dnase_stock', 'exosap', 'exosap_stock', 'fragment', 'fragment_stock',
+      'fragment_quench', 'fragment_quench_stock', 'rnaclean', 'rnaclean_condition'),
+     'Published PMC8292322, Methods, Second-strand DNA synthesis and IVT, lines 164–168.')
+ g.declare_reviewed_scope(
+     ('second_rt_allocation', 'randomhex_rt', 'randomhex_rt_enzyme', 'randomhex_rt_primer',
+      'pcr_allocation', 'library_pcr', 'library_pcr_enzyme', 'library_pcr_p0', 'library_pcr_p1',
+      'library_size', 'library_size_condition', 'bioanalyzer_qc', 'bioanalyzer_qc_assay',
+      'bioanalyzer_qc_measure', 'quant_qc', 'quant_qc_assay', 'quant_qc_measure'),
+     'Published PMC8292322, Methods, Library preparation and sequencing, line 172 and MOESM1 oligo table.')
  return finish(g, x, 'The Methods describe HiSeq 1500 and extract the six-base UMI followed by '
                'the six-base RT sample barcode from Read 1. Read 2 supplies the expression sequence. '
                'The dorsolateral neural-tube replicate GSM4258767 links to paired run SRR10867798, '
-               'which reports 60 bases per spot on average. Individual mate lengths, the index '
-               'cycle mask and full primer contacts remain unassigned.')
+               'which stores fixed 15-base and 45-base fields. The index cycle mask and full '
+               'primer contacts remain unassigned.')
 
 
 
@@ -230,25 +262,54 @@ PAGE_FILE = 'pic.html'
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import PlanLimitationSection, render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    retained = Workflow(MolecularState(
+        'Selected uncaged first-strand cDNA',
+        tuple(graph.materials['image_and_uncage_product'].state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('second_strand_product', 'Copy the selected cDNA into a promoter-bearing duplex',
+         'Second-strand synthesis copies through the uncaged primer-derived region. The same '
+         'six-base UMI and inline sample-code region remain on the cDNA.'),
+        ('ivt_product', 'Amplify the selected cDNA as RNA',
+         'T7 transcription copies the identifier-bearing segment into amplified RNA. '
+         'The drawing shows an internal interval with unresolved transcript ends.'),
+        ('randomhex_rt_product', 'Copy a retained amplified-RNA fragment back into DNA',
+         'A selected fragment retains both identifiers and the primer-derived contact. '
+         'The random-hexamer primer supplies the other PCR handle.'),
+        ('library', 'Add the final sequencing arms and recover the library',
+         'The two conditional PCR contacts produce the modeled duplex. The separate PCR index '
+         'region stays distinct from the inline RT sample barcode.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return "\n".join((
         head('PIC'), '<main class="wrap"><h1>PIC</h1>',
-        '<h2>Sequencing readout</h2>',
-        info(
-            'This preview follows an E14.5 mouse neural-tube transcriptomic library. '
-            'The imaged region supplies the spatial assignment and the RT barcode identifies the specimen.'
-        ),
-        PlanLimitationSection('library').render(graph),
-        '<h2>From the recovered amplified RNA to the selected library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'library', stop_steps=frozenset({'rnaclean'}))),
+        '<p>PIC profiles RNA from an imaged region of the E14.5 mouse neural tube. '
+        'Light exposes the primer-derived region needed for downstream copying.</p>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, length, plan.read_uses[role], handling)
+            for (role, length), handling in zip(ARCHIVE.reads, ('extract', 'include'), strict=True)
+        ), 'Fixed stored lengths in dorsolateral replicate 75DL-1, SRR10867798, on HiSeq 1500.'),
+        '<p>The inline barcode identifies a specimen and the imaged region supplies spatial assignment. '
+        'The displayed barcode sequences are published primer examples. The study does not assign '
+        'them to this archived replicate or specify a separate index acquisition.</p>',
+        '<h2>From the uncaged cDNA to the sequenced RNA-derived library</h2>',
+        workflow_panel(retained),
         '<details><summary>Full PIC preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>Conditional PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Matched stored read lengths</summary>',
+        deposited_read_layouts(plan),
         '</details>',
         "</main>",
     ))
@@ -258,6 +319,12 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph();c('NPOM source identity retains eight positions',len(SourceCagedODN().cage_positions),8);c('All four source aliquots retain physical stock',all(k+'_1' in g.terminals for k in ('second_strand_allocation','ivt_allocation','second_rt_allocation','pcr_allocation')),True);c('Proteolysis is deproteinization',g.steps['lysis'].kind,S.DEPROTEINIZATION);c('No complete source-molecular/read claim',bool(g.publication_problems()),True)
+ c('The same inline barcode and UMI persist through both copies and the final library',
+   tuple(tuple(sorted(part.feature.id for part in g.materials[key].state.strands[strand].segs
+                      if part.feature and part.feature.id != 'pic_pcr_sample'))
+         for key, strand in (('ivt_product', 'aRNA'), ('randomhex_rt_product', 'RT copy'),
+                             ('library', 'top'))),
+   (('pic_rt_sample', 'pic_umi'),) * 3)
  src=Source(sources_root()/'pic__10.1038+s41467-021-24691-8'/'s41467-021-24691-8_supp_41467_2021_24691_MOESM1_ESM.pdf.txt','PublishedSIp7 whole oligo table rendered')
  if have(c,src,label='PublishedSI'):
   t=''.join(src.path.read_text().split());c('Whole selected eight-cage modification pattern exact',CAGED_WRITTEN in t,True);c('Whole randomhex and both final PCR primers exact',all(x in t for x in (RANDOM_HEX,PCR1,PCR2)),True)

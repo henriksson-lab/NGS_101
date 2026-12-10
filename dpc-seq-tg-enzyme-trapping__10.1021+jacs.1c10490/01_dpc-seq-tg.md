@@ -35,3 +35,17 @@ opening of its deoxyuridine-containing loop. The private model shows the
 dA/dT base pair as a conditional vendor contact. The study's exact adaptor
 stock and the molecule after on-resin ligation and USER remain unresolved.
 No public reads were inspected.
+## Selected parental HEK293T acquisition
+
+The matched Tg-enriched sample GSM5580233 / SRR15905056 and independent
+input GSM5580231 / SRR15905054 each store one fixed 101-base HiSeq 4000
+read. The selected genomic enrichment assay interprets fragment coverage.
+The sequencing-primer register and index acquisition remain open.
+[Selected enriched archive record](https://www.ncbi.nlm.nih.gov/sra/SRX12195495) · [Matched input record](https://www.ncbi.nlm.nih.gov/sra/SRX12195493)
+
+The manuscript calls the preparation NEBNext Ultra and gives E7103S.
+NEB guide version 6.1_5/20 identifies E7103S as Ultra II with purification
+beads. The guide supports an inferred local dA/dT contact and USER-mediated
+opening for the compatible hairpin class. The kit orders its oligos
+separately. The actual oligo stock and native product geometry remain open.
+[Historical NEB guide](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf#page=1)

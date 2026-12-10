@@ -151,6 +151,48 @@
         "locations": "Independently read original ENA study XML for SRP085855 and original experiment XMLs SRX2134246, SRX2134247, SRX2134248, SRX2134251, plus both local filereport.tsv files after full source-bundle scraper.",
         "finding": "Confirmed study PRJNA341815, four WGA libraries TP/R/M/NA and TruePrime design label; all experiment records are paired HiSeq 2500 metadata. Neither study nor experiments name NEB, NEBNext, adapter/oligo or any LIBRARY_CONSTRUCTION_PROTOCOL. Metadata cannot resolve the downstream kit or junction."
       }
+    },
+    {
+      "id": "neb_e7335_period_v31",
+      "role": "vendor",
+      "locator": "https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NEB E7335 printed v3.1 April 2016, pp. 2, 5 and 7–8; required materials, adapter order, universal and indexed primer orders.",
+      "pass_1": {
+        "reviewer": "first-reading-15900",
+        "date": "2026-12-10",
+        "locations": "NEB E7335 printed v3.1 April 2016, pp. 2, 5 and 7–8; required materials, adapter order, universal and indexed primer orders.",
+        "finding": "The sheet supports both insert-facing read flanks for a reference oligo family compatible with E6000, E6040, E7370 and E7645. The study NEBNext stock remains open. Browser-visible original inspected. Automated download was challenged and no binary copy is cached."
+      }
+    },
+    {
+      "id": "sra_srr4159313_full",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR4159313&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original SRR4159313, SRX2134246 experiment, platform, Spot Descriptor and Run Statistics.",
+      "pass_1": {
+        "reviewer": "first-reading-15900",
+        "date": "2026-12-10",
+        "locations": "Original SRR4159313, SRX2134246 experiment, platform, Spot Descriptor and Run Statistics.",
+        "finding": "The matched HiSeq 2500 archive marks two Application Reads and gives fixed 125 bases per read, both zero length standard deviation. Index acquisition and study primer identity remain open."
+      }
+    },
+    {
+      "id": "neb_e7335_2024_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NEB E7335 v8.0 June 2024, pp. 4–5 and kit components; same modeled read-flank sequence in the later manufacturer original.",
+      "pass_1": {
+        "reviewer": "first-reading-15900",
+        "date": "2026-12-10",
+        "locations": "NEB E7335 v8.0 June 2024, pp. 4–5 and kit components; same modeled read-flank sequence in the later manufacturer original.",
+        "finding": "An independent vendor revision corroborates the exact depicted flanks. It supplies no evidence for the 2016 GATC kit revision."
+      }
     }
   ],
   "linked_information": {
@@ -241,6 +283,32 @@
       ],
       "scope": "Bounded original and primary metadata review. No exact native WGA primer or library anchor verified, and no new publication-wide absence claim.",
       "verification": "Native test and build, pairing lint and source-review schema run. Visible-sequence gate still fails."
+    },
+    {
+      "round": "15900",
+      "reviewer": "first-reading-15900",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected HEK293 single-cell genomic sequencing preparation, focusing on the retained WGA fragment and paired readout.",
+      "locations": "Published PMC5141293 JATS Results line 78 and Methods Single-cell WGA and Sequencing lines 148–158. NEB E7335 v3.1 April 2016 pp. 2, 5 and 7–8. Exact SRR4159313 XML, Spot Descriptor, platform and Run Statistics.",
+      "findings": "A connected route follows the same modeled de novo primer through strand displacement, sampling of an amplified genomic fragment and conditional NEBNext flanks. The period oligo manual cross-lists four plausible NEBNext DNA kits and establishes two compatible insert-facing read contacts without choosing GATC stock or indexes. The matched archive stores fixed 125 bases per forward and reverse application read.",
+      "deferred": [
+        "Exact historical GATC kit instructions and local staging, occupied primers, native junctions, complete library and index acquisition. No archive reads sampled pending applicable source review."
+      ],
+      "oligo_scraper": "Ran mandatory scraper on the source bundle; the defining article’s separate assay primers were not used in the production route.",
+      "verification": "Seven native checks, direct private build, structured readout ahead of five open reactions, visible sequence, one graph finding and zero pairing findings."
+    },
+    {
+      "round": "15900-manufacturer-transcription",
+      "reviewer": "first-reading-15900",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Independent transcription check for the reference flanks.",
+      "locations": "Manufacturer NEB E7335 v8.0 June 2024, adapter overview, index primer sequences and universal PCR primer.",
+      "findings": "Both compatible read flanks are verified against the cached official manufacturer sheet. This check corroborates the period order and leaves the historical kit revision open.",
+      "deferred": [
+        "The applicable historical GATC kit revision and oligos remain unresolved."
+      ]
     }
   ],
   "open_model_questions": [

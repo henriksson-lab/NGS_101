@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
+from chemdraw import (Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
@@ -55,12 +55,11 @@ def index_pe_adapter():
 
 def multiplex_pcr_geometry():
     """Model the two primer-site states within one PE-400-1001 tube."""
-    insert = Segment('mTAG genomic interval with possible covalent remnant',
-                     '[insert unassembled]', placeholder=True)
+    insert = GENOMIC_PARTS
     inpe1_foot = Segment('Index PE long adapter', TRUSEQ_READ1, 'r1', inferred=True)
     inpe2_site = Segment('A-tail junction and Index PE short adapter',
                          'A'+INDEX_PE_SHORT, 'r2', inferred=True)
-    before_copying = Construct([inpe1_foot, insert, inpe2_site],
+    before_copying = Construct([inpe1_foot, *insert, inpe2_site],
                                'INFERRED two-ended ligated fraction')
     inpe1 = PCRPrimer('InPE 1.0', TRUSEQ_P5_FULL, len(TRUSEQ_READ1))
     inpe2 = PCRPrimer('InPE 2.0', TRUSEQ_READ2, len(inpe2_site.top))
@@ -71,7 +70,7 @@ def multiplex_pcr_geometry():
     )
     copied = Construct([
         Segment('InPE 1.0-derived arm', inpe1.sequence, 'r1', inferred=True),
-        insert,
+        *insert,
         *complement_segments([Segment('InPE 2.0-derived arm', inpe2.sequence, 'r2', inferred=True)]),
     ], 'INFERRED InPE-derived duplex within the same PCR')
     indexed = PCRGeometry.exact(
@@ -119,6 +118,22 @@ class SelectedCpG:
         if self.stage!='SSbiotin':raise ValueError('DTT needsdisulfidecapturetag')
         return replace(self,stage='thiol-remnant')
 
+CPG = Segment('Illustrative selected CpG cytosine', 'C', inferred=True)
+GENOMIC_PARTS = (
+    Segment('Unknown genomic interval', 'X' * 8, placeholder=True),
+    CPG,
+    Segment('CpG partner G', 'G', inferred=True),
+    Segment('Unknown distal insert', 'X' * 8, placeholder=True),
+)
+
+
+def marked_cpg(label, drawing=None):
+    if drawing is None:
+        drawing = Scene.duplex(GENOMIC_PARTS, on=CPG.name, label='Representative human genomic duplex')
+    drawing.mark('top', CPG.name, label)
+    return drawing
+
+
 PAGE_FILE = "mtag-seq.html"
 
 def protocol_graph():
@@ -130,30 +145,30 @@ def protocol_graph():
             S.SPLIT,((x,R.TEMPLATE),),(selected,inputdna),changes_molecule=False)
     x=selected
     repaired_end = blunt_duplex_scene(
-        Construct([Segment('Human genomic duplex', 'X' * 24, placeholder=True)]),
+        Construct(GENOMIC_PARTS),
         label='Representative end-filled genomic DNA; phosphate status unassigned',
     )
     x=op(g,'end_repair',x,'End-fill the sheared genomic DNA in the historical Fast DNA End Repair kit',
          S.END_REPAIR,reagent='Fermentas End Repair Enzyme Mix, 20 °C for 10 min, then 75 °C for 20 min and step cooling',
-         catalyst=True,state=repaired_end)
+         catalyst=True,state=marked_cpg('Selected unmodified cytosine', repaired_end))
     x=cleanup(g,'repair_clean',x,'Purify end-filled DNA with ZR-96 DNA Clean & Concentrator-5',
               state=x.state)
     em=g.input('tag_enzyme','Actual source Mediumclick eM.SssI90nM contribution, not amine or optimization conditions',K.CATALYST)
     donor=g.input('tag_donor','Actual source Ado6azide25uM donor contribution',K.MOLECULAR)
-    x=op(g,'tag',x,'SourceMediumIntensityeM.SssI90nM/Ado6azide25µM37°C30or60min;80°C10min',S.CHEMICAL_CONVERSION,reagent='Source Mediumclick37C30or60min/80C10min and buffer conditions; no inferred identity for unnamed mainbuffer component',product='SelectedazidoalkylatedCpG DNA plus otherDNA/enzyme/cofactorremnants; tagnotglucosyl5hmC',extra_inputs=((em,R.CATALYST),(donor,R.STRUCTURAL)))
+    x=op(g,'tag',x,'SourceMediumIntensityeM.SssI90nM/Ado6azide25µM37°C30or60min;80°C10min',S.CHEMICAL_CONVERSION,reagent='Source Mediumclick37C30or60min/80C10min and buffer conditions; no inferred identity for unnamed mainbuffer component',product='SelectedazidoalkylatedCpG DNA plus otherDNA/enzyme/cofactorremnants; tagnotglucosyl5hmC',state=marked_cpg('Azide tag on the selected cytosine'),extra_inputs=((em,R.CATALYST),(donor,R.STRUCTURAL)))
     addition=g.input('click_addition','Actual source5ul highthroughput addition containing4.4ulTris and0.6ul20mM DBCO-S-S-PEG3biotin inDMF',K.MOLECULAR)
     linker=g.product('click_linker','DBCO-S-S-PEG3biotin contribution from same actual5ul addition',K.MOLECULAR)
     solvent=g.product('click_solvent','Tris/DMF conditions from same actual5ul addition',K.CONDITION)
     g.react('click_components','Expose actual addition components, not fresh stocks or physical separation',S.GENERIC,((addition,R.STRUCTURAL),),(linker,solvent),changes_molecule=False)
-    x=op(g,'click',x,'SourcehighthroughputDBCO-S-S-PEG3biotin37°C2h',S.CHEMICAL_CONVERSION,reagent='Sourcehighthroughput37C2h programme after actual5ul addition',product='CovalentSSbiotin-taggedunmodifiedCpGDNA plus unreactedDNA/freeprobe/reagents',extra_inputs=((linker,R.STRUCTURAL),(solvent,R.CONDITION)))
+    x=op(g,'click',x,'SourcehighthroughputDBCO-S-S-PEG3biotin37°C2h',S.CHEMICAL_CONVERSION,reagent='Sourcehighthroughput37C2h programme after actual5ul addition',product='CovalentSSbiotin-taggedunmodifiedCpGDNA plus unreactedDNA/freeprobe/reagents',state=marked_cpg('Covalent biotin tag with a disulfide linkage'),extra_inputs=((linker,R.STRUCTURAL),(solvent,R.CONDITION)))
     x=cleanup(g,'click_clean',x,'SourceZR96DNAcleanConcentrator5/elute32µl')
-    beads=g.input('beads','SourceMyOneStreptavidinT1 concentratedstock8µl/32µlDNA; mainC1route separate',K.SELECTION);bound=g.product('bound','SourcecapturedDNA/beadcomplex plus possible nonspecificspecies',K.MOLECULAR);removed=g.product('capture_wash','Physicallyremovedsupernatant and3highsalt/2lowsaltwashfractions',K.WASTE)
+    beads=g.input('beads','SourceMyOneStreptavidinT1 concentratedstock8µl/32µlDNA; mainC1route separate',K.SELECTION);bound=g.product('bound','SourcecapturedDNA/beadcomplex plus possible nonspecificspecies',K.MOLECULAR,state=marked_cpg('Tagged DNA retained by streptavidin'));removed=g.product('capture_wash','Physicallyremovedsupernatant and3highsalt/2lowsaltwashfractions',K.WASTE)
     g.react('capture','SourceT1capture2hRT900rpm andwash',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,removed));g.discard(removed,'Source actualremoved binding/wash fractions, not perfectcapture.')
     dtt=g.input('dtt_reductant','Actual source50mMDTT in20ul highthroughput release solution; not standaloneC1 200mM route',K.MOLECULAR)
-    x=op(g,'dtt',bound,'Sourcehighthroughput50mMDTT/60mMTrispH7.8,1hmixing',S.CHEMICAL_CONVERSION,reagent='Source60mMTrispH7.8/1h900rpm programme',product='ReleasedDNA withthiol-sidechainremnant plusbeads/biotinlinkerproducts/DTT; allremainuntilmagnet',extra_inputs=((dtt,R.STRUCTURAL),))
-    stock=g.input('magnet','Sourcemagneticplate',K.CONDITION);released=g.product('released','SourcecollectedDNA retainingcovalenttagremnant; not nativeunmodifiedC or reportedmethylationfraction',K.MOLECULAR);waste=g.product('bead_fraction','Source separatedbeads/linkerremnants and possibleretainedDNA',K.WASTE)
+    x=op(g,'dtt',bound,'Sourcehighthroughput50mMDTT/60mMTrispH7.8,1hmixing',S.CHEMICAL_CONVERSION,reagent='Source60mMTrispH7.8/1h900rpm programme',product='ReleasedDNA withthiol-sidechainremnant plusbeads/biotinlinkerproducts/DTT; allremainuntilmagnet',state=marked_cpg('DNA-bound thiol remnant'),extra_inputs=((dtt,R.STRUCTURAL),))
+    stock=g.input('magnet','Sourcemagneticplate',K.CONDITION);released=g.product('released','SourcecollectedDNA retainingcovalenttagremnant; not nativeunmodifiedC or reportedmethylationfraction',K.MOLECULAR,state=x.state);waste=g.product('bead_fraction','Source separatedbeads/linkerremnants and possibleretainedDNA',K.WASTE)
     g.react('collect','SourcephysicalmagneticseparationafterDTT',S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(released,waste));g.discard(waste,'Sourceactualbeadremoval; noquantitativereleaseassumption.');x=released
-    enriched_bgi = g.product('bgi_enriched_stock', 'Enriched preparation received by BGI', K.MOLECULAR)
+    enriched_bgi = g.product('bgi_enriched_stock', 'Enriched preparation received by BGI', K.MOLECULAR, state=released.state)
     input_bgi = g.product('bgi_input_stock', 'Independent non-enriched control received by BGI', K.MOLECULAR)
     bgi_source = 'Kriukienė et al., published mTAG-seq Methods'
     g.react('ngs_transfer', 'Submit enriched DNA and the separate sheared input to BGI',
@@ -163,24 +178,24 @@ def protocol_graph():
                              'The independent control library preparation is outside the selected enriched branch.'))
     g.declare_reviewed_scope(('ngs_transfer',), bgi_source)
     x=enriched_bgi
-    body = Construct([Segment('Enriched genomic duplex', 'N' * 24, placeholder=True)])
+    body = Construct(GENOMIC_PARTS)
     tailed = dA_tailed_scene(EndPreparedDuplex(
         body, five_prime_phosphate=False, overhang_inferred=True))
     x=op(g,'atail',x,'INFERRED — opposing 3′ dA tails in the kit preparation',
-         S.TAILING,reagent='Historical kit adenylation enzyme',catalyst=True,state=tailed)
+         S.TAILING,reagent='Historical kit adenylation enzyme',catalyst=True,state=marked_cpg('DNA-bound thiol remnant', tailed))
     adapter = g.input('adapter', 'Historical PE-400-1001 Index PE adapter', K.ADAPTER,
                       state=index_pe_adapter())
     ligase = g.input('ligase', 'Source adapter ligation enzyme', K.CATALYST)
     joined = Scene()
-    flank = Segment('Selected genomic interval', 'N' * 24, placeholder=True,
-                    note='Schematic span; sequence and length unassigned')
+    flank = GENOMIC_PARTS
     tail = Segment('Selected DNA terminal dA', 'A', inferred=True)
     short_arm = adapter.state.strands['Index PE short'].segs
-    joined.strand('Selected sealed strand', [flank, tail, *short_arm],
+    joined.strand('Selected sealed strand', [*flank, tail, *short_arm],
                   label='INFERRED — end of one adapter-ligated genomic strand')
-    partner = complement_segments([flank])[0]
-    joined.anneal('Genomic partner', [partner], to='Selected sealed strand',
-                  pair=(partner.name, flank.name))
+    partner = complement_segments(flank)
+    joined.anneal('Genomic partner', partner, to='Selected sealed strand',
+                  pair=(CPG.name + "'", CPG.name))
+    joined.mark('Selected sealed strand', CPG.name, 'DNA-bound thiol remnant')
     long_arm = adapter.state.strands['Index PE long'].segs
     joined.anneal('Index PE long arm', long_arm, to='Selected sealed strand',
                   pair=('paired stem', 'paired stem complement'),
@@ -302,18 +317,47 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['sequencing_library']
+    start = graph.materials['end_repair_product'].state
+    route = Workflow(MolecularState('End-filled human brain genomic DNA', tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('tag_product', 'The selected unmodified CpG acquires an azide tag',
+         'The representative cytosine is marked at its native position.'),
+        ('click_product', 'A cleavable biotin tag attaches to the azide',
+         'Biotin supplies the affinity handle on the same genomic duplex.'),
+        ('bound', 'Streptavidin retains the tagged fragment class',
+         'The separately sheared input control remains outside this affinity path.'),
+        ('released', 'Reduction recovers DNA with a covalent tag remnant',
+         'The bead-bound biotin fraction is separated before the selected DNA proceeds to BGI.'),
+        ('atail_product', 'INFERRED — the recovered genomic duplex receives 3′ dA ends',
+         'The kit family supports opposing overhangs before adaptor attachment.'),
+        ('ligated', 'INFERRED — a kit-reference adaptor joins the genomic end',
+         'The retained ligated strand supplies the local universal-primer footprint.'),
+        ('sequencing_library', 'INFERRED — indexed PCR yields the sequencing copies',
+         'Copies report ordinary genomic sequence. The sample index member and acquisition mask remain open.'),
+    ):
+        state = graph.materials[key].state
+        if isinstance(state, Construct):
+            state = Scene.duplex(list(state))
+        route.react(title, state.rows(), name=title, note=caption)
+    primer_source = 'Cummings et al. 2010 and the named PE-400-1001 kit family'
+    primers = (sp.custom('Read 1', 'Compatible read primer 1', TRUSEQ_READ1, primer_source),
+               sp.custom('Read 2', 'Compatible read primer 2', TRUSEQ_READ2, primer_source))
     return "\n".join((
         head('mTAG-seq'), '<main class="wrap"><h1>mTAG-seq</h1>',
         '<p><a href="01_mtag_seq.html">Research notes</a></p>',
         info('Private preview of the enriched human brain DNA library. Inferred local adapter '
              'and primer contacts use the historical kit reference.'),
         '<h2>Sequencing readout</h2>',
+        sp.diagram(graph.materials['sequencing_library'].state, primers,
+                   caption='INFERRED — paired genomic read entry from the kit-family reference'),
         sp.read_spec_table(
             (sp.read_spec(role, plan.read_lengths[role],
                           'One end of an enriched genomic DNA fragment', plan.read_uses[role])
              for role in plan.acquired_roles), plan.limitation),
-        '<h2>Adapt the enriched genomic fragment and add the sample index</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'amp', stop_steps={'ngs_transfer'})),
+        info('GSE36305 contains the study’s microarray data. The matching human-brain '
+             'sequencing deposit remains open.'),
+        '<h2>From the selected CpG to the genomic sequencing library</h2>',
+        workflow_panel(route),
         '<details><summary>Full selected enrichment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),

@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, revcomp, feature, complement_segments
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -64,6 +64,8 @@ def finish(g,x,limitation):
  g.declare_reviewed_scope((ga2x.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},
+     deposited_reads=(DepositedReadLayout('SRR331904', (('Read 1', 40),),
+                                          'https://www.ncbi.nlm.nih.gov/sra/SRX092160'),),
      read_uses={'Read 1': 'Read native genomic target DNA',
                 'Read 2': 'Identify the synthetic primer probe used for target capture'},
      limitation=limitation))
@@ -77,12 +79,15 @@ COMMON='CGAGATCT'+TRUSEQ_READ1
 READ1=TRUSEQ_READ1
 READ2='CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT'
 SOURCE='PMC4336783 author manuscriptMethods68–98;publishedSI MOESM13ESM primerTablep2/moleculareventspp3–5 controls exactoligos. Finalmainnotcompared.'
-def surface_readout_reference():
+# Supplementary Table 4, CDKN2A_1 row, target-specific 40 nt.
+TARGET = 'GAGGCTCTGAGAAACCTCGGGAAACTTAGATCATCAGTCA'
+TARGET_SITE = Segment('CDKN2A_1 target on a selected template strand', TARGET, inferred=True)
+PROBE_SITE = Segment('CDKN2A_1 surface-derived probe', revcomp(TARGET), inferred=True)
+D_ARM = Segment('Flow-cell D arm', P7)
+R2_TRACT = Segment('Read 2 primer tract', READ2)
+def surface_readout_reference(genomic_copy):
     return Construct([
-        Segment('D flow-cell arm', P7),
-        Segment('Read 2 primer tract', READ2),
-        Segment('target-specific probe 40-mer', 'N' * 40, placeholder=True),
-        Segment('captured human DNA', 'XXX...XXX', placeholder=True),
+        D_ARM, R2_TRACT, PROBE_SITE, genomic_copy,
         Segment('Read 1 primer tract on the opposite strand', revcomp(READ1)),
         Segment('remainder of the C flow-cell arm', P5_RC[4:]),
     ], name='OS-Seq-366 clustered DNA reference')
@@ -113,10 +118,11 @@ class SourceAdapter:
 
 def protocol_graph():
  g=ProtocolGraph('OS-Seq — originalunindexedcolumn-probe capture case',authority=SOURCE,representation='published_instance')
- x=g.input('genomic','Source1ug genomicDNA; exactsampleunassigned; optionalindexedcasesseparate',K.MOLECULAR,primary=True)
+ x=g.input('genomic','Selected unindexed NA18507 genomic DNA library',K.MOLECULAR,primary=True)
  x=op(g,'fragment',x,'CovarisE210R source500bpmeanfragments',S.FRAGMENTATION)
- insert = Construct([Segment('Selected genomic interval', 'X' * 22, placeholder=True,
-                             note='Sequence and length unassigned')])
+ insert = Construct((Segment('Unknown genomic interval 5′ of target', 'X' * 12, placeholder=True),
+                     TARGET_SITE,
+                     Segment('Unknown genomic interval 3′ of target', 'X' * 12, placeholder=True)))
  repaired = blunt_duplex_scene(insert, label='Selected end-repaired DNA',
                                five_prime_phosphates=(True, True))
  x=op(g,'end_repair',x,'50ulKlenow/T4DNApolymerase/T4PNK,dNTP,T4ligaseATPbuffer25C45min',S.END_REPAIR,state=repaired)
@@ -127,7 +133,7 @@ def protocol_graph():
  inv=SourceAdapter()
  library = Construct([
     Segment('left adapter arm', inv.top),
-    Segment('unknown genomic insert', 'N' * 22, placeholder=True),
+    *insert,
     Segment('right adapter arm', revcomp(inv.top)),
  ], name='Supplementary Methods unindexed adapter-ended duplex')
  ad=g.input('adapter','Sourceunindexedadapterduplex,topterminalPSbond/bottom5phosphate',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','2000UT4DNAligase/ATPbuffer25C1h;sourceadapterannealing85→20Cthen4Cseparatestockconditioning',K.CATALYST);y=g.product('ligated','Source adapter-ended DNA with companion ligation products',K.MOLECULAR,state=library);g.react('ligation','Sourcesingle-adapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(x.state,ad.state),statement='PublishedSITableactualterminalPS-T/bottom5P andmain3A-tailedDNA;fullselectedgenomicjunctionunassembled.'))
@@ -161,15 +167,18 @@ def protocol_graph():
                            (probe_ramp, R.CONDITION)), (annealed_probes,), source=surface_source)
  extension_enzyme = g.input('surface_extension_enzyme', 'Polymerase in the historical Illumina v4 reagents',
                             K.CATALYST, source=surface_source)
+ probe = Scene()
+ probe.strand('extended D probe', (D_ARM, R2_TRACT, PROBE_SITE), mod5='surface',
+              label='INFERRED — extended D primer from the CDKN2A_1 template')
  extended_probes = g.product('extended_surface_probes', 'Immobilized D-primer copies before template removal',
-                            K.MOLECULAR)
+                            K.MOLECULAR, state=probe)
  g.react('modify_lawn', 'Extend occupied D primers on the surface', S.EXTENSION,
          ((annealed_probes, R.TEMPLATE), (extension_enzyme, R.CATALYST)),
          (extended_probes,), source=surface_source)
  strip = g.input('surface_strip_conditions', 'Historical Illumina v4 denaturation and wash',
                  K.CONDITION, source=surface_source)
  modified = g.product('modified_lawn', 'Extended immobilized D primers and remaining C/D lawn',
-                      K.MOLECULAR)
+                      K.MOLECULAR, state=probe)
  removed = g.product('probe_templates_removed', 'Original probe templates and inactive strands in the wash',
                      K.WASTE)
  g.react('clean_modified_lawn', 'Denature and remove the untethered oligonucleotides',
@@ -203,40 +212,91 @@ def protocol_graph():
                  K.MOLECULAR)
  g.react('load_capture', 'Load the diluted library onto the capture flow cell', S.POOL,
          ((diluted, R.TEMPLATE), (modified, R.TEMPLATE)), (mix,))
+ contact = Scene()
+ contact.strand('extended D probe', (D_ARM, R2_TRACT, PROBE_SITE), mod5='surface',
+                label='INFERRED — selected immobilized CDKN2A_1 probe')
+ template = strands[0].state.strands['forward'].segs
+ contact.anneal('genomic template', template, to='extended D probe',
+                pair=(TARGET_SITE.name, PROBE_SITE.name),
+                unpaired=tuple(part.name for part in template if part != TARGET_SITE),
+                label='Selected genomic library strand')
  hybrid = g.product('hybridized_targets', 'Genomic strands hybridized to immobilized probes with unbound companions',
-                    K.MOLECULAR)
+                    K.MOLECULAR, state=contact)
  incubation = g.input('target_hybridization_conditions', 'Source 65 °C, 20 hours', K.CONDITION)
  occupied = g.product('capture_probe_component', 'Immobilized probe component of the loaded flow cell',
-                      K.MOLECULAR)
+                      K.MOLECULAR, state=modified.state)
  target = g.product('capture_target_component', 'Genomic DNA component on the loaded flow cell',
                     K.MOLECULAR, state=diluted.state)
  g.react('loaded_capture_components', 'Identify the co-present genomic and immobilized DNA components',
          S.GENERIC, ((mix, R.TEMPLATE),), (target, occupied), changes_molecule=False)
  g.react('target_hybridize', 'Hybridize genomic strands to the surface probes', S.HYBRIDIZATION,
          ((target, R.TEMPLATE), (occupied, R.STRUCTURAL), (incubation, R.CONDITION)), (hybrid,))
+ copied = Scene()
+ copied_genomic, copied_adapter = complement_segments(template[:template.index(TARGET_SITE)])
+ copied.strand('surface copy', (D_ARM, R2_TRACT, PROBE_SITE, copied_genomic, copied_adapter),
+               label='INFERRED — D-linked template copy', mod5='surface')
  x = op(g, 'target_capture', hybrid, 'Extend the occupied immobilized primers', S.EXTENSION,
-        'Historical Illumina v4 extension reagents')
+        'Historical Illumina v4 extension reagents', state=copied)
  x=cleanup(g,'template_wash',x,'SourcepostextensiondenatureandwashremovesoriginalgenomictemplateDNA')
- x=op(g,'bridge',x,'Source96→40C18minhybridizelibrary12basetailtoC,extendbothC/targetends;twosurfacecopies',S.EXTENSION,'SourceIlluminav4DNApolymerase;fullC/Dsurfacechemistryunassembled')
- x=op(g,'cluster_processing',x,'Sourcestandardv4bridgeamplification/clusterprocessing;actualCdeoxyU/D8oxoGhandlingnotassembled')
- return finish(g,x,'GAIIxOSSeq366PE40/OSSeq11kPE60 areseparateknownsourcecases;selectedcolumn366casePE40. Read1genomicDNA,Read2syntheticprimer-probe,notassumedbothindependentgenomicmoleculeends. Optionalindexes6basesnotmodelUMIs;historicalC/Dmodifiedsurfaceandfullflowcell/readgeometryunassembled.')
+ reference = surface_readout_reference(copied_genomic)
+ x=op(g,'bridge',x,'Extend the captured fragment and the opposite surface primer',S.EXTENSION,
+      'Historical Illumina v4 extension reagents', state=reference)
+ x=op(g,'cluster_processing',x,'Amplify and process the captured material on the flow cell',
+      state=reference)
+ return finish(g,x,'The article reports paired 40-base reads for OS-Seq-366. '
+               'The matched NA18507 archive run SRR331904 records one fixed 40-base forward read. '
+               'Retention of the reported probe-identifying Read 2 in that deposit remains open. '
+               'The selected singleplex library has no assigned sample index.')
 PAGE_FILE = 'os-seq.html'
 
 
 def render_page():
+    import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import sequencing_limitation
 
     graph = protocol_graph()
-    title = 'OS-Seq — private source preview'
-    parts = ['<!doctype html><html lang="en">', head(title),
-             '<main class="wrap">', f'<h1>{title}</h1>', info('The original supplementary oligo table supports the selected single-adapter library and surface probe. The physical surface and complete native read geometry remain open.')]
-    for endpoint, plan in graph.sequencing.items():
-        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
-        parts.append(sequencing_limitation(plan))
-    parts.append('</main></html>')
-    return '\n'.join(parts)
+    title = 'OS-Seq'
+    plan = graph.sequencing['library']
+    start = graph.materials['modified_lawn'].state
+    route = Workflow(MolecularState('Extended D primer on the GAIIx flow cell', tuple(start.rows())),
+                     track_graph=False)
+    for key, label, caption in (
+        ('hybridized_targets', 'The immobilized probe captures complementary genomic DNA',
+         'The CDKN2A_1 candidate uses a printed OS-Seq-366 target-specific interval.'),
+        ('target_capture_product', 'Copying links probe identity and adjacent genomic sequence',
+         'The extended D primer retains the 40-base probe interval and gains the adjoining genomic DNA.'),
+        ('bridge_product', 'INFERRED — the captured template acquires both cluster primer sites',
+         'Extension through the C contact supplies the opposite arm. Historical modified-primer processing remains open.'),
+        ('library', 'The processed cluster presents two different read entries',
+         'Read 1 faces the genomic insert. Read 2 faces the capture-probe interval.'),
+    ):
+        state = graph.materials[key].state
+        if isinstance(state, Construct):
+            state = Scene.duplex(list(state))
+        route.react(label, state.rows(), name=label, note=caption)
+    reference = graph.materials['library'].state
+    primers = (sp.custom('Read 1', 'Published sequencing primer 1', READ1, SOURCE),
+               sp.custom('Read 2', 'Published sequencing primer 2', READ2, SOURCE))
+    return '\n'.join((
+        head(title), '<main class="wrap">', '<h1>'+title+'</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(reference, primers, caption='INFERRED — supplementary molecular model for one OS-Seq-366 probe'),
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 40, 'Genomic target sequence for variant analysis.', 'include'),
+            sp.read_spec('Read 2', 40, 'Synthetic probe sequence identifying the captured target.', 'extract'),
+        ), plan.limitation),
+        info('<a href="https://www.ncbi.nlm.nih.gov/sra/SRX092160">Matched NA18507 archive record</a>.'),
+        '<h2>From the immobilized probe to both sequencing read entries</h2>',
+        workflow_panel(route),
+        '<details><summary>Full capture, copying and cluster preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Independent preparation of the genomic adapter library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product')), '</details>',
+        '<details><summary>Independent flow-cell probe preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'modified_lawn')), '</details></main>',
+    ))
 
 
 def selftest():

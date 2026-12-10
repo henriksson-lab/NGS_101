@@ -58,3 +58,23 @@ paired acquisition without resolving the NEBNext product or historical
 oligo stock. The visible reaction sequence gate still fails.
 
 The published Fig. 3a–b primase assay uses a defined short template and Fig. 3d uses M13mp18. The HEK293 single-cell WGA route instead primes its own genomic DNA. Methods gives Covaris fragmentation and NEBNext preparation at GATC Biotech without the exact kit or adapter. The published assay oligo and the separate cell-identity PCR primers do not supply a WGA or NEBNext reaction input.
+
+## Paired reads on the selected single-cell library
+
+The original SRR4159313 archive describes forward and reverse
+application reads on HiSeq 2500. Both store exactly 125 bases per
+spot, in agreement with the paired 125-base strategy in the paper.
+The preview follows a de novo primer into a local strand-displacement
+copy, then shows the amplified genomic fragment used in the
+sequencing library. The displayed priming position and width are
+schematic.
+[Matched SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR4159313)
+
+The April 2016 NEB E7335 oligo manual v3.1 links the same oligo family
+to E6000, E6040, E7370 and E7645 and prints both insert-facing flanks.
+The later NEB oligo sheet independently lists the same two
+flanks. These sources support an inferred local paired-read diagram.
+The exact GATC kit, identity and location of any index,
+native junctions and occupied contacts remain open. Archived read
+sequences were left unsampled.
+[Period NEB E7335 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...) · [NEB E7335 v8.0 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf)

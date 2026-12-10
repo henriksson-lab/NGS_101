@@ -60,6 +60,21 @@
       ],
       "scope": "Unindexed pre-capture DNA only",
       "verification": "13 local checks, 3 source oligos and source schema passed"
+    },
+    {
+      "round": "15900",
+      "reviewer": "checkpoint_15900_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected unindexed NA18507 OS-Seq-366 column-probe route, with one published CDKN2A_1 probe candidate.",
+      "locations": "Associated PMC4336783 Methods 68–98, Data availability 118; Supplementary Methods MOESM13 pp. 2–5; published Supplementary Table 4 MOESM14 row CDKN2A_1; matched SRX092160/SRR331904 archive layout and READ statistics.",
+      "findings": "Derives the extended surface probe from the printed target-specific 40 nt and verifies pairing to the selected genomic template. The compact route follows capture, probe extension and cluster preparation into the compatible distinct read entries. The paper reports two 40-base reads with a genomic and a probe-identifying role. The matching archive stores one fixed 40-base forward read.",
+      "deferred": [
+        "The matched archive does not establish retention of the reported probe-derived Read 2. The exact native cluster processing with the modified C and D primers, full probe panel usage and specimen-specific flanking sequence remain open.",
+        "The final article vs associated manuscript comparison, exact historic stock versions and programmer exports require follow-up. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. Thirty-eight authoritative and unaccounted source-inventory findings remain.",
+      "oligo_scraper": "Thirty-two candidates from three cached source text files. The target-specific 40-base interval was checked against original Table 4 PDF layout."
     }
   ],
   "linked_information": {

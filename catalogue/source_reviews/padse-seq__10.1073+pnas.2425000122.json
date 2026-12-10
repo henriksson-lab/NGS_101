@@ -23,6 +23,20 @@
       "source_version": "PublishedSI Methods133\u2013187(fixed-cellAb-DNAconjugation/assay/SDA/PCR/outsourcedNGS), applicablePCRNGS124\u2013131, actualTableS1originalp28/p29 renderedandread (Assori/TPcel/SPcel1/BPcel1\u20133/FP142s/RPcel whole modifiedorderings); origami/Sanger/fluorescencevalidationnotmerged.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "prjna1185922_run_metadata",
+      "role": "linked_material",
+      "discovered_from": "source_0",
+      "locator": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1185922; original 18 experiment package XML and exact sra-SRX26723271-full.xml / sra-SRX26723254-full.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15900-first-reading",
+        "date": "2026-12-10",
+        "locations": "Original Experiment DESIGN_DESCRIPTION and Run Statistics",
+        "finding": "SK-BR-3 CRE1 and DRE1 examples use paired NovaSeq 6000, with two fixed 150-base stored reads. The mapped record identity and use for the selected HER2 route remain open."
+      }
     }
   ],
   "linked_information": {
@@ -92,6 +106,20 @@
         "Sangon library recipe, index and flowcell primer identities, and actual acquisition layout."
       ],
       "verification": "21 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15900",
+      "reviewer": "checkpoint-15900-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected endogenous HER2 proximity reporters from fixed human cells, approximately 30 nm case",
+      "locations": "Published PMC12012555 Results JATS lines 153–169; published SI PDF pp. 3–5 fixed-cell and provider steps, rendered Figs. S15/S17 pp. 20 and 22, Table S1 p. 29; linked PRJNA1185922 experiment package XML DESIGN_DESCRIPTION and run Statistics",
+      "findings": "Readout explains the 51-base analyzed interval, its 21-base BP-derived field and the 30-base TP molecular ID. The Fig. S17 HER1 protein field matches BPcel-1; independent Fig. S15 labels the ACGTAC six-base HER1 tag. Both fields now carry through the inferred reporter and 5 ng provider aliquot. Two retained reactions precede closed bench and contact detail. Exact SK-BR-3 CRE1/DRE1 XML candidates each store paired fixed 150-base NovaSeq reads; these group labels remain unmapped to the specific HER2 range and preparation and are excluded from the selected acquisition claim.",
+      "deferred": [
+        "Native junctions and full reporter distribution, Sangon library steps, selected sample/experiment mapping, and read and index acquisition geometry. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/padse-seq__10.1073+pnas.2425000122-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "23 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
     }
   ],
   "independent_implementation_recheck": {

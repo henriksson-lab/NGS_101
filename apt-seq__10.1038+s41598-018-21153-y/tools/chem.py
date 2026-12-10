@@ -1,11 +1,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head,info
 from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -15,9 +17,9 @@ def operations(g):
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(y,),changes_molecule=changes_molecule);return y
-    def clean(key,x,label,kind=K.MOLECULAR):
+    def clean(key,x,label,kind=K.MOLECULAR,*,state=None):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,kind)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,kind,state=state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -57,33 +59,40 @@ class AptamerPopulation:
     copied:bool=False
     def scene(self):
         sc=Scene()
-        sc.strand('aptamer',[Segment('source left flank',APT_HANDLE),Segment('TD05 affinity sequence',TD05_CORE,feature=feature('aptseq.td05','feature_barcode','fixed')),Segment('source right flank',APT_RIGHT),Segment('printed B before A tail','B',placeholder=True,note='Source IUPAC B is C/G/T;not biotin.'),Segment('source polyA tail','A'*21)],label='DNA TD05 example;source folded population' if self.folded else 'DNA TD05 source strand;fold state no longer asserted')
+        sc.strand('aptamer',[Segment('source left flank',APT_HANDLE),Segment('TD05 affinity sequence',TD05_CORE,feature=feature('aptseq.td05','feature_barcode','fixed')),Segment('source right flank',APT_RIGHT),Segment('printed B before A tail','B',placeholder=True,bottom='V',note='Source IUPAC B is C/G/T.'),Segment('source polyA tail','A'*21)],label='DNA TD05 example;source folded population' if self.folded else 'DNA TD05 source strand;fold state no longer asserted')
         sc.note('aptamer','One published panel member;other source aptamers differ. No binding specificity/yield or predicted fold supplied.')
         if self.copied:
-            sc.strand('aptamer copy', [
-                Segment('Copied aptamer upstream interval', 'X' * 24, placeholder=True),
-                Segment('Complement of the source left flank', revcomp(APT_HANDLE), inferred=True),
-            ], label='INFERRED — selected DNA copy reaching the complete TD05 flank')
-            sc.strand('transcript RNA', [Segment('transcript', '[mRNA]', placeholder=True)],
-                      label='RNA retained in the transcript cDNA hybrid')
-            sc.strand('transcript cDNA', [Segment('transcript copy', '[barcoded cDNA]', placeholder=True)],
-                      label='DNA copy of the captured transcript')
+            bead = bead_reference_parts()
+            dna = complement_segments(sc.strands['aptamer'].segs[:-1])
+            sc.anneal('aptamer copy', [*bead, *dna], to='aptamer',
+                      pair=('Selected 3′ dT footprint', 'source polyA tail'),
+                      label='INFERRED — selected DNA copy with the bead-derived identifiers')
+            fragment = Segment('RNA-derived interval', 'X' * 24, placeholder=True)
+            sc.strand('transcript RNA', [fragment], label='Separate RNA template class')
+            copied, = complement_segments([fragment])
+            sc.anneal('transcript cDNA', [*bead[1:4], copied], to='transcript RNA',
+                      pair=(copied.name, fragment.name),
+                      label='INFERRED — cDNA with bead-derived identifiers')
         sc.aptamer_population=self;return sc
 
 
 DROPSEQ_REFERENCE = 'Cited Drop-seq laboratory protocol v3.1, 28 December 2015, p. 3'
 
 
-def mixed_amp_reference():
+def mixed_amp_reference(precursor):
     """Show the source-qualified contributions before tagmentation."""
     scene = Scene()
+    copied_identifiers = complement_segments(bead_reference_parts()[1:4])
     scene.strand('Aptamer amplicon', [
         Segment('Primer-derived Nextera tail', APT_EXTENSION, inferred=True),
         Segment('Primer-derived aptamer flank', APT_HANDLE, inferred=True),
-        Segment('Continuing aptamer-derived DNA', '[aptamer-derived DNA]', placeholder=True),
+        *precursor.strands['aptamer'].segs[1:-1],
+        Segment('Copied tail and junction interval', '[tail and junction]', placeholder=True),
+        *copied_identifiers,
     ], label='Selected aptamer PCR descendant; full duplex and opposite end open')
     scene.strand('Transcript-derived DNA', [
         Segment('Transcript-derived sequence', '[cDNA amplicon]', placeholder=True),
+        *copied_identifiers,
     ], label='Separate transcript cDNA amplicon class in the same preparation')
     return scene
 
@@ -97,6 +106,7 @@ def tagmented_reference(precursor):
     scene.strand('Transcript-derived DNA', [
         Segment('Source Nextera-installed transcript tract', nx.S7, inferred=True),
         Segment('Transcript-derived sequence', '[cDNA fragment]', placeholder=True),
+        *precursor.strands['Transcript-derived DNA'].segs[1:],
     ], label='INFERRED — selected transcript fragment with a source-described 5′ tract')
     scene.note('Transcript-derived DNA', 'The Methods describe this fixed tract. The complete native junction and opposite end remain open.')
     return scene
@@ -160,7 +170,7 @@ def protocol_graph():
             source='Methods 99: template switching on transcript cDNA and DNA-dependent aptamer copying.')
     primer=g.input('aptamer_primer','Published TC/TD/TE Nextera-tailed aptamer primer',K.OLIGO,state=Construct([Segment('source Nextera overhang',APT_EXTENSION),Segment('source aptamer binding flank',APT_HANDLE)]))
     smart=g.input('smart','Published DropSeq smartPCRprimer',K.OLIGO,state=Construct([Segment('smartPCR',SMART)]))
-    product=g.product('mixed_amp','Co-amplified transcript andaptamerDNA population;stillone physical mixture',K.MOLECULAR, state=mixed_amp_reference(), inferred=True)
+    product=g.product('mixed_amp','Co-amplified transcript andaptamerDNA population;stillone physical mixture',K.MOLECULAR, state=mixed_amp_reference(copied.state), inferred=True)
     supplies=g.input('pcr_supplies','Actual source13cycle jointPCR supply inventory; enzyme identity/dose, thermal recipe and stock packaging unassembled',K.MOLECULAR)
     polymerase=g.product('pcr_polymerase','Polymerase functional component ofsameactualPCRsupplies; identity unassembled',K.CATALYST)
     nucleotides=g.product('pcr_nucleotides','Nucleotide functional component ofsameactualPCRsupplies; dose/packaging unassembled',K.MOLECULAR)
@@ -255,7 +265,7 @@ def protocol_graph():
         'the complete index order remain open.',
         state=transcript_contact))
     x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
-              kind=K.LIBRARY)
+              kind=K.LIBRARY, state=indexed.state)
     run_source = 'Published PMC5811598, Single-cell experiments and Sequencing and data analysis'
     device = g.input('miseq', 'Illumina MiSeq with MiSeq Reagent Kit v3',
                      K.CONDITION, source=run_source)
@@ -267,6 +277,8 @@ def protocol_graph():
     g.declare_reviewed_scope((device.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Inferred from Drop-seq: capture the cell barcode and molecular UMI.',
+                   'Read 2': 'Inferred from Drop-seq: sequence the transcript or DNA aptamer payload.'},
         limitation='The published paired-end MiSeq workflow sequences aptamers and '
                    'transcripts jointly. Aptamer matching and UMI collapse are computational. '
                    'Instrument cycle counts, exact index and sequencing-primer sites remain open.'))
@@ -282,10 +294,41 @@ def tso_inventory():return MixedSugarTSO().scene()
 
 def render_page():
     graph = protocol_graph()
-    return (head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
-            + '<p><a href="01_apt.html">Research notes</a></p>'
-            + workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library'))
-            + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) + '</main>')
+    start = graph.materials['capture_product']
+    plan = graph.sequencing['submitted_library']
+    route = Workflow(MolecularState('Bead-captured material from the droplet',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('copied', 'Copy bead-captured DNA aptamers and RNA transcripts',
+         'A DNA aptamer becomes a DNA–DNA pair. An RNA transcript initially forms an RNA–DNA '
+         'hybrid. Copies from both classes acquire the bead-derived cell barcode and UMI.'),
+        ('nextera_product', 'Supply both library classes with Nextera-compatible ends',
+         'The aptamer PCR primer adds its tail during amplification. Tagmentation supplies '
+         'the corresponding tract to the transcript class.'),
+        ('submitted_library', 'Recover the two classes together for MiSeq',
+         'The selected views retain their bead-derived identifiers. Native junctions and '
+         'the actual sample-index member remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>Apt-seq</h1>',
+        '<p><a href="01_apt.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'extract'),
+            read_spec('Read 2', 'unassigned', plan.read_uses['Read 2'], 'include'),
+        ), 'The paper reports paired MiSeq reads for joint aptamer and transcript analysis. The '
+           'cited Drop-seq read architecture supports the inferred roles. The aptamer sequence '
+           'identifies its own DNA class. The cell barcode links the two classes, and the UMI '
+           'groups copies. Exact run cycles, index acquisition and native primer contacts remain open.'),
+        '<h2>From the bead-captured material to the joint library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full joint aptamer and transcript preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        '<details><summary>Index-primer contacts for the two library classes</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details></main>',
+    ))
 def selftest():
     from checks import Check
     from storage import sources_root
@@ -304,4 +347,8 @@ def selftest():
     bead_input=next(p.material for p in g.steps['copy'].inputs if p.role is R.STRUCTURAL)
     c('Copying consumes retained bead component rather than a second stock addition',(bead_input in g.steps['capture'].outputs,g.steps['capture'].inputs[1].material in g.steps['encapsulate'].outputs),(True,True))
     c('One extension reaction represents both copied substrate classes',g.steps['copy'].kind,S.EXTENSION)
+    c('The retained joint library preserves both bead-derived identifiers in each class',
+      tuple(tuple(part.feature.id for part in strand.segs if part.feature)
+            for strand in g.materials['submitted_library'].state.strands.values()),
+      (('aptseq.td05', 'aptseq.umi', 'aptseq.cell'), ('aptseq.umi', 'aptseq.cell')))
     c.report()

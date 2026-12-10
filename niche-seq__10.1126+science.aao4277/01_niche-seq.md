@@ -58,21 +58,20 @@ assembly stay open. No reads were sampled.
 
 ## Transcription handle in the cited first-strand architecture
 
-Jaitin et al. 2014 Supplementary Table S7 places a T7 promoter in
-the first-strand primer upstream of the cell and molecular tags.
-The private NICHE-seq view now shows that promoter as an inferred
-region of the delegated precursor. The exact local primer order and
-remaining fixed-arm sequence are unassigned, as are the subsequent
-pooling, library construction and read geometry.
+Jaitin et al. 2014 Supplementary Table S7 prints a fixed handle
+including the T7 promoter, a six-base cell barcode, a four-base random
+molecular tag and the anchored dT tract. The private page shows the whole
+cited oligo as a conditional first-strand reference. The exact local
+primer order and subsequent native library assembly remain open.
 [Cited MARS-seq article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4412462/)
 
 ### Matched lymph-node library archive record
 
 GEO GSM2788364 identifies AB1655 as an uninfected mouse lymph-node
 sample from a photoactivated T zone and explicitly cites Jaitin et al.
-2014 for the library method. It links SRX3200876. NCBI RunInfo lists
-SRR6053937 as NextSeq 500 single-end with a mean of 66 bases per
-deposited spot. The mean leaves the original cycle mask and index
-recipe unresolved. No reads were sampled.
+2014 for the library method. It links SRX3200876, whose original run XML
+identifies SRR6053937 as NextSeq 500 single-end with fixed 66-base stored
+reads. The original cycle mask and index recipe remain open. No reads
+were sampled.
 
-[GEO GSM2788364](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2788364) · [NCBI RunInfo SRX3200876](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3200876)
+[GEO GSM2788364](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2788364) · [NCBI run SRR6053937](https://www.ncbi.nlm.nih.gov/sra/SRR6053937)

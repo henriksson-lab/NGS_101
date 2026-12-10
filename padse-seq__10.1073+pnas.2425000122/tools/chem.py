@@ -3,11 +3,13 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -39,6 +41,10 @@ TP=TP_HEAD+'N'*30+TP_TAIL
 FP='AACCAAATAAACAACAGTCTTTAA'
 RP='TCAGCACATTCAGTTTCATCTCAAG'
 MOLECULAR_ID = feature('padse.tp.mid','inline_barcode','random',note='SourceTPmolecularID; ordinaryUMIusage/minimalcontextnotassumed')
+HER1_ID = 'ACGTAC'
+HER1_REPORTER_REGION = 'ACGTACGAGTCTTTATGTGCC'
+HER1_FEATURE = feature('padse.protein.her1', 'feature_barcode', 'fixed',
+                       note='Six-base HER1 barcode shown in published SI Fig. S15.')
 SOURCE_ORDERINGS={'sp':'N3-'+SP,**{k:'N3-'+v for k,v in BP.items()},'assori':ASSORI,'tp':TP,'fp':FP,'rp':RP}
 def literal(seq,azide=False):
     identity=next((k for k,v in BP.items()if v==seq),None)
@@ -114,15 +120,18 @@ def protocol_graph():
          (nickase, conditions),
          product='Selected nicked extension class with a new priming site; exact register unresolved')
     reporter = Scene()
-    if not TP_HEAD.endswith(RP) or any(FP not in probe for probe in BP.values()):
+    if not TP_HEAD.endswith(RP) or FP + HER1_REPORTER_REGION not in BP['her1']:
         raise ValueError('The source reporters no longer contain the modeled primer intervals')
     reporter.strand('SDA reporter', (
         Segment('FP142s interval in the BP-derived region', FP, inferred=True),
-        Segment('remaining protein-ID region and junction', 'XXXXXXXX', placeholder=True),
+        Segment('HER1 barcode', HER1_ID, inferred=True, feature=HER1_FEATURE),
+        Segment('Remaining displayed BPcel-1 interval', HER1_REPORTER_REGION[len(HER1_ID):],
+                inferred=True),
+        Segment('Native reporter junction', 'XXXXXXXX', placeholder=True),
         Segment('copied TP molecular ID', 'N' * 30, placeholder=True, inferred=True,
                 feature=MOLECULAR_ID),
         Segment('complementary RPcel interval', revcomp(RP), inferred=True),
-    ), label='INFERRED representative BP extension product containing both IDs')
+    ), label='INFERRED — representative BPcel-1 reporter containing both IDs')
     reporter.note('SDA reporter',
                   'Compatible primer intervals shown on a complete-copy path. '
                   'Exact nick and release boundaries, retained flanks and other reporter species remain open.')
@@ -204,9 +213,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         limitation='The fixed-cell NGS Methods refer to the origami NGS subsection for '
                    'the provider handoff. Platform, run settings, adapter and read landing '
-                   'remain open for this sample. Linked project PRJNA1185922 lists 18 '
-                   'paired NovaSeq 6000 runs with 300 mean deposited bases per spot. The run '
-                   'summary does not assign a specific run to the selected fixed-cell route.'))
+                   'remain open for this sample. The linked project PRJNA1185922 uses CRE '
+                   'and DRE group labels for the three cell lines. Their correspondence '
+                   'to the selected HER2 route and proximity range remains open.'))
     g.add_source_item(SourceItem('unassembled','Knownsource5azidewholeprobes/TPN30/proteinlabelsretained; fullAbDNAbackbone/nick/SDAproducts/providerlibraryunassembled.','Localcomputedpairingsareconditionalcandidateviews, notwholechemicalvalidation orsourceabsence.'));return g
 
 PAGE_FILE = 'padse-seq.html'
@@ -216,21 +225,38 @@ TITLE = 'PADSE-seq fixed-cell DNA reporter workflow'
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    start = graph.materials['sda_supernatant']
+    route = Workflow(MolecularState('Collected proximity reporter DNA from the fixed-cell supernatant',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('pcr_product', 'Copy the protein and molecular IDs into a PCR duplex',
+         'On the inferred complete-copy path, RPcel extends across the template ID '
+         'and the BPcel-1 region. FP142s pairs to the resulting copy.'),
+        ('outsource_aliquot_selected', 'Select the PCR product for the sequencing provider',
+         'The aliquot carries the reporter IDs. Provider adapter, index and read placement remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_padse-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Reporter barcodes identify the measured protein pair. The template supplies '
-        'the molecular ID. The outsourced library’s read assignments and cycle counts remain open.</p>',
-        info(plan.limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', 'unassigned',
+                      'The BP-derived field identifies the protein near HER2. '
+                      'The template contributes a separate 30-base molecular ID.', 'include'),
+        ), 'Supplementary Figure S17 shows a 51-base analyzed interval for the ~30 nm fixed-cell case. '
+           'The displayed protein field occupies 21 bases, including the six-base HER1 barcode '
+           'ACGTAC in this example. The analyzed interval is part of the readout. Its mate, '
+           'position in the instrument read and cycle count remain open.'),
         '<h2>Recovered reporter to provider library</h2>',
-        info('Private preview of the published human fixed-cell HER2 case. '
-             'Source probes, the reporter template, and RPcel and FP142s are shown in their '
-             'preparative steps. INFERRED — the reporter shows compatible intervals on one complete-copy path. '
-             'The PCR product is transferred to Sangon for library preparation. '
-             'Its complete geometry and the outsourced adapter, index and read layout remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'collect_supernatant'})),
+        '<p>Activated proximity probes contribute the protein field to the displaced DNA reporter '
+        'that is recovered from the supernatant.</p>',
+        workflow_panel(route),
+        '<details><summary>Reciprocal primer contact and provider read limits</summary>',
+        info(plan.limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '<details><summary>Full fixed-cell reporter preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '</main>',
@@ -246,6 +272,10 @@ def selftest():
     c('The selected provider aliquot retains the copied molecular ID',
       [len(part) for part in provider_input.strands['top'].segs if part.feature == MOLECULAR_ID],
       [30])
+    c('The selected provider aliquot retains the HER1 barcode and 21-base observed interval',
+      ([part.top for part in provider_input.strands['top'].segs if part.feature == HER1_FEATURE],
+       len(HER1_REPORTER_REGION)),
+      ([HER1_ID], 21))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'pnas.2425000122_supp_pnas.2425000122.sapp.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1073/pnas.2425000122')):
         t=re.sub(r'\s+','',p.read_text())

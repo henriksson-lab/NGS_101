@@ -58,7 +58,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Original Results lines 50–52.",
+        "locations": "Original Results lines 50\u201352.",
         "finding": "Plate-based arrangement and molecular/cellular barcoding framework."
       }
     },
@@ -75,6 +75,15 @@
         "locations": "Publisher title leaf and Table S7.",
         "finding": "Original barcoded oligo(dT) first-strand primer class; exact local NICHE-seq use remains unverified."
       }
+    },
+    {
+      "id": "srx3200876",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3200876&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "GSM2788364 / AB1655 uninfected mouse lymph-node T zone, NextSeq 500, SRR6053937, one original FASTQ and one fixed 66-base stored read."
     }
   ],
   "bounded_checks": [
@@ -116,7 +125,7 @@
       "documents": 1,
       "scope": "Closed-source bounded provenance/selection/inventory fixes; full original publication obligations retained",
       "locations": "science.aao4277_PMC7234837.xml(.txt): Same selectedmain47/49/51 naiveLNfrontend andMARSdelegation; no supplement/originalMARSbody.",
-      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging→dissociation→physicalFACS→MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
+      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging\u2192dissociation\u2192physicalFACS\u2192MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
       "deferred": [
         "pending: actualsource-specificwholelibrary andlinkedhistorical/localoriginals"
       ],
@@ -164,6 +173,20 @@
         "Exact cited Science supplemental Methods body and which library details apply to the selected native cells."
       ],
       "verification": "8 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15900",
+      "reviewer": "round15900_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and selected uninfected lymph-node T-zone reference library",
+      "locations": "Associated NICHE-seq PMC7234837 Results lines 47 and 51. Directly cited Jaitin et al. 2014 original supplement Table S7, complete barcoded RT primer. Original archive SRX3200876, AB1655 identity, submitted FASTQ, platform and run statistics.",
+      "findings": "The default route starts from sorted-cell polyadenylated RNA and shows the whole cited MARS-seq reference primer with its six-base cell barcode, four-base molecular tag and checked oligo(dT) contact. The conditional cDNA inherits those regions. Spatial selection is a fluorescence signal. The matched single-end archive stores fixed 66-base reads.",
+      "deferred": [
+        "Inaccessible local SCIENCE supplementary Methods, exact local primer and array assignments, occupied native sequencing sites and barcode/index positions. No reads sampled."
+      ],
+      "verification": "9 native checks passed, direct private build, structured readout ahead of 2 open reactions, visible sequence, 3 graph findings and 0 pairing findings.",
+      "oligo_scraper": "Defining cache queried. Native verification compares the complete conditional primer against the original Jaitin Table S7, with sorted-cell geometry scoped to a reference."
     }
   ],
   "linked_information": {

@@ -29,4 +29,6 @@ The published library preparation Methods describe high-sensitivity Bioanalyzer 
 
 ## Selected archive metadata
 
-The dorsolateral mouse neural-tube replicate GSM4258767 (75DL-1) has a paired HiSeq 1500 run, SRR10867798. RunInfo reports an average of 60 bases per spot and leaves each mate length and cycle mask unassigned. The paper’s analysis assigns the UMI and sample barcode to Read 1 and maps Read 2. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR10867798)
+The dorsolateral mouse neural-tube replicate GSM4258767 (75DL-1) has a paired HiSeq 1500 run, SRR10867798. The XML lists corresponding original R1 and R2 files and fixes their stored lengths at 15 and 45 bases. The paper’s analysis assigns the UMI and sample barcode to Read 1 and maps Read 2. The instrument index schedule and assignment of the example primer barcodes to this replicate remain open. [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR10867798)
+
+The modeled selected cDNA carries both inline identifiers through the promoter-bearing duplex, amplified RNA and second reverse transcription. The two final PCR primer contacts are checked on that inherited interval. The full amplified RNA start and fragmentation endpoints remain open.

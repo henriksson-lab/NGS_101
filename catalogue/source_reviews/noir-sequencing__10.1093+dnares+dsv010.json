@@ -23,6 +23,20 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped"
+    },
+    {
+      "id": "drr027510_run_metadata",
+      "role": "linked_material",
+      "discovered_from": "source1",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR027510&rettype=full&retmode=xml; sra-DRR027510-full.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15900-first-reading",
+        "date": "2026-12-10",
+        "locations": "Original experiment READ_SPEC, PLATFORM and Run Statistics",
+        "finding": "Selected TK102U MiSeq 5 ng. Forward Application Read mean 138.98 bases and SD 17.37. The additional Statistics field has zero bases."
+      }
     }
   ],
   "bounded_checks": [
@@ -55,6 +69,20 @@
       ],
       "verification": "32localchecks11SiMSen/10NOIR/11Cypherpass;3privatebuilds/schema/pairing0problems pass;sourceguard7checked0failed0exempt12unassembledinputs,notfullsequencevalidation;chemistry0established73unresolved0contradictory. Coordinatorindependentcriticalreviewclosed2026-10-29;noconsequentialsourceflow/chemistrydefect,notabsenceaudit. Cypherupfrontcloningroutewordingcorrectedtoreflectunassignedroute;actualgraphunchanged.",
       "oligo_scraper": "Mandatorybundle scraper:SiMSen76candidates/NOIR47/Cypher17; selectedoriginalpointersandmodificationsverified,notabsenceevidence."
+    },
+    {
+      "round": "15900",
+      "reviewer": "checkpoint-15900-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected endogenous human TK102U 5 ng MiSeq library and distinct technical index",
+      "locations": "Published PMC4535617 Methods §§2.3–2.4, Results §3.3 and Data Availability; published supplement Methods pp. 1–2, Fig. S5 and Table S3; exact DRA002833 run DRR027510 XML, READ_SPEC, platform and run Statistics",
+      "findings": "Readout follows the source 15-base constrained molecule barcode independently of the six-base sample index. A compatible TruSeq primer computed on the graph-owned loaded duplex gives molecular barcode positions 6–20; actual occupancy remains open. Two visible reactions follow the retained copy and selected library. Exact 5 ng DRR027510 has one forward application read of variable stored length, mean 138.98 and SD 17.37; the zero-count technical field has no stored bases. Nominal 150-base spots describe a different metadata field.",
+      "deferred": [
+        "Native ligation registers and occupied first-copy contacts, selected sample index, cycle mask, technical index acquisition, and independent Ion and heteroduplex graph branches. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/noir-sequencing__10.1093+dnares+dsv010-15900-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 15 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

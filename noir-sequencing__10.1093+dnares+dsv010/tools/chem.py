@@ -2,11 +2,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,complement_segments,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
-from protocol_views import render_annotations
+import seqprimers as sp
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -45,7 +46,48 @@ def finish(g,x,readout):
 def render_page():
     graph = protocol_graph()
     _, indexed_copy = tk102u_copying_reference()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'<h2>Illumina preparation</h2>'+workflow_panel(workflow_from_protocol_graph(graph,'illumina_load_out'))+info(graph.sequencing['illumina_load_out'].limitation)+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+panel(indexed_copy.rows(), caption=indexed_copy.statement)+'</main>'
+    loaded = graph.materials['illumina_load_out']
+    plan = graph.sequencing[loaded.id]
+    reference = Construct(loaded.state.strands['top'].segs, name='Selected TK102U indexed duplex')
+    primer = sp.TRUSEQ['R1']
+    barcode, = sp.feature_spans(reference, (primer,), {'Read 1': len('AGCTA') + len(PATTERN)})
+    linear = graph.materials['illumina_linear_out']
+    route = Workflow(MolecularState('Linear TK102U copy with the ligated molecular barcode',
+                                    tuple(linear.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('illumina_pcr_out', 'Copy the tagged insert and append a sample index',
+         'The inferred example retains the 15-base molecular barcode and adds the '
+         'separate six-base sample index. Index 1 is a published oligo example.'),
+        ('illumina_load_out', 'Recover the indexed duplex for MiSeq',
+         'Bead cleanup retains the indexed DNA. The sample-index member and '
+         'technical index acquisition remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>NOIR sequencing</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'extract_then_include'),
+        ), 'For the selected single-end MiSeq library, a compatible TruSeq reference places '
+           f'the constrained molecular barcode at positions {barcode.cycles}. '
+           'Read families grouped by this barcode support consensus and molecule counting. '
+           'The six-base sample index belongs to the separate indexing primer.'),
+        '<p>5 ng TK102U run DRR027510 stores one variable-length read per spot '
+        '(mean 138.98 bases). The nominal 150-base spot does not establish a fixed '
+        'stored read length. <a href="https://www.ncbi.nlm.nih.gov/sra/DRR027510">Matched archive</a></p>',
+        '<h2>From the barcoded linear copy to the retained MiSeq library</h2>',
+        workflow_panel(route),
+        '<details><summary>Illumina adapter and primer contacts</summary>',
+        panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from Table S3'),
+        sp.diagram(reference, (primer,), caption='INFERRED — compatible TruSeq Read 1 contact'),
+        panel(indexed_copy.rows(), caption=indexed_copy.statement), '</details>',
+        '<details><summary>Full Illumina library preparation and archive scope</summary>',
+        info(plan.limitation), workflow_panel(workflow_from_protocol_graph(graph, loaded.id)), '</details>',
+        '<details><summary>Independent Ion Proton library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details></main>',
+    ))
 
 
 from checks import Source,have
@@ -311,10 +353,9 @@ def protocol_graph():
                                       'reported erroneous-tag cutoff before molecule counting.'},
                 limitation='Published MiSeq single-end acquisition. DDBJ DRA002833 links '
                            'DRR027510, DRR027511, DRR027512 and DRR027513 to the 5, 10, '
-                           '20 and 40 ng Illumina inputs, respectively. Their mean '
-                           'deposited read lengths are about 139, 139, 140 and 141 '
-                           'bases. The 5 ng experiment metadata records a nominal '
-                           '150-base spot, distinct from the deposited mean. Technical '
+                           '20 and 40 ng Illumina inputs, respectively. DRR027510 stores '
+                           'one variable read per spot, mean 138.98 bases and standard '
+                           'deviation 17.37. The nominal spot description is 150 bases. Technical '
                            'index acquisition and exact primer placement remain open.'))
     dna=g.input('ds_dna','Independentsourceheteroduplexdouble-strand-labelvalidationexperiment;notallclinicalinput',K.MOLECULAR,primary=True)
     x=prepare(g,o,'ds',dna,'Ion')
@@ -339,6 +380,11 @@ def selftest():
     c('PCRonlyafterpostlinearphysicalpurification',g.steps['ion_pcr_mix'].inputs[0].material,'ion_linear_clean_kept')
     c('DSreplacementdoesnotrunthroughlinear10cycles','ds_linear' in g.steps,False)
     c('IonandIlluminaoriginaltemplatesindependent',g.steps['ion_digest'].inputs[0].material!=g.steps['illumina_digest'].inputs[0].material,True)
+    reference = Construct(g.materials['illumina_load_out'].state.strands['top'].segs)
+    barcode, = sp.feature_spans(reference, (sp.TRUSEQ['R1'],), {'Read 1': len('AGCTA') + len(PATTERN)})
+    c('Compatible Read 1 reaches the molecular barcode after the five fixed bases',
+      (barcode.feature.id, barcode.cycle_start, barcode.cycle_end),
+      (BarcodeClass('Illumina', PATTERN).semantic.id, 6, 20))
     src=Source(sources_root()/'noir-sequencing__10.1093+dnares+dsv010'/'dnares_dsv010_supp_supp_dsv010_dsv010supp.pdf.txt','PublishedSI TableS3ILMadS00andmolecularbarcodefootnote')
     if have(c,src,label='Sourceplatformbarcodetranscription'):
         t=src.path.read_text();c('WholeILMadS00sourcebodyretained',''.join(s.top for s in ill_adapter().segments) in t,True)

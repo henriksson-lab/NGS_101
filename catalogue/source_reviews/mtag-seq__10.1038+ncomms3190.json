@@ -136,6 +136,21 @@
       ],
       "oligo_scraper": "Ran complete source bundle and verified literal primary-source sequences.",
       "verification": "15 focused tests, source oligo guard 5 checked and 0 failed, and zero pairing lint errors."
+    },
+    {
+      "round": "15900",
+      "reviewer": "checkpoint_15900_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human post-mortem brain high-throughput click enrichment and BGI paired-end library.",
+      "locations": "Published ncomms3190 Methods lines 902–904, Data availability line 924; Supplementary Methods MOESM598 p. S19 high-throughput click and release; GSE36305 family SOFT sample entries. Earlier reviewed Illumina PE-400-1001 kit-family oligo evidence reused in its qualified scope.",
+      "findings": "Tracks an illustrative unmethylated CpG across azide tagging, covalent biotin attachment, affinity retention, reductive release, dA tailing and the local adapter attachment. The default readout shows the compatible paired genomic read entries and both reported 90-base reads. The sample index remains a library feature with no assigned separate index acquisition.",
+      "deferred": [
+        "The GSE36305 family records contain microarray samples and have no SRX links. Exact matched NGS archive, used sample index member, occupied native sequencing sites and historical kit lot remain open.",
+        "Exact workup around the additional pre-PCR reducing treatment and the other BGI input-control library remain open. No reads were sampled."
+      ],
+      "verification": "Fifteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The pending source hold remains open.",
+      "oligo_scraper": "Twenty-three candidates from three cached source text files. Original Supplementary Methods check distinguished the sequencing route from the independently prepared microarray DNA."
     }
   ],
   "checkpoint_5040_scope": "Checked parent kit and paper-specific conditions; current private proof of representative local contacts leaves selected index and construction/acquisition scope open.",

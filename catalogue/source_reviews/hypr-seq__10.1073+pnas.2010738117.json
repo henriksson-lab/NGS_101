@@ -54,6 +54,15 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The exact PMC attachment endpoint did not return a readable workbook in the checked route."
+    },
+    {
+      "id": "srr12646008",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12646008&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source2",
+      "inspection_scope": "GSM4783936 endogenous K562 highly expressed panel on NextSeq 550. Two variable stored fields with means 41.84 and 11.77 and standard deviations 0.64 and 0.61, with paired-named submitted files but no READ_SPEC roles."
     }
   ],
   "bounded_checks": [
@@ -166,7 +175,23 @@
       "documents": 1,
       "locations": "Cited protocols.io v1 page had no readable body; PNAS Dataset S3 and supplement endpoints did not return usable documents.",
       "findings": "Preserve the allocated mixed premix through droplet generation and explicitly carry the known bead-primer strand into released droplet material. No new reagent sequence or indexing assignment.",
-      "deferred": ["Exact Protocols.io v1 body, Dataset S3 and published SI PDF."]
+      "deferred": [
+        "Exact Protocols.io v1 body, Dataset S3 and published SI PDF."
+      ]
+    },
+    {
+      "round": "15900",
+      "reviewer": "round15900_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "First reading and retained bead-indexed reporter from endogenous K562 RNA",
+      "locations": "Published PNAS Materials and Methods, Design of HyPR-seq Probes, Custom Barcoded Bead Design, Experimental Protocol, Sequencing and Computational Pipeline, pp. 33409–33411, web originals. Exact SRR12646008 XML per-field statistics and original file records.",
+      "findings": "The open readout explains the reporter UMI, probe identity, bead barcode and well barcode. The selected DNA probe remains intact through reporter ligation and co-compartmentalized copying. The computed reporter duplex carries both identifiers and the matching Index 1 footprint on the bead-derived interval. The published index-length conflict remains visible. The exact K562 archive has two variable stored fields.",
+      "deferred": [
+        "The local published article binary, SI Appendix Fig. S2, Dataset S3 soluble-index primer workbook and protocols.io v1 body remain inaccessible. Exact local probe orders, occupied emulsion products, well-index arm and instrument index-cycle assignment remain open. No reads sampled."
+      ],
+      "verification": "10 native checks passed, 1 cached original check skipped, direct private build, structured readout ahead of 3 open reactions, visible sequence, 2 graph findings and 0 pairing findings. Verified note helper with the graph-derived state.",
+      "oligo_scraper": "Defining cache queried. Checked printed whole B1H1, readout and bead oligo in the publisher web Methods. Local guard exceptions document the independently verified but uncached original text."
     }
   ],
   "linked_information": {

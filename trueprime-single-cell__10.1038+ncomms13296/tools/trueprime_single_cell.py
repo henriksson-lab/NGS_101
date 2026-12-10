@@ -5,45 +5,36 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[1] / "lib")]
 
-from batch_page import render
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from checks import Check
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_model import molecule, role
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind, Terminal)
+import seqprimers as sp
 
 
 PAGE_FILE = "trueprime-single-cell.html"
 TITLE = "TruePrime Single Cell WGA"
 NOTES = "01_trueprime_single_cell.html"
 SOURCE = '<a href="https://doi.org/10.1038/ncomms13296">Picher et al., <i>Nature Communications</i> (2016)</a>.'
-SUMMARY = ("An intact HEK293 cell is lysed in Buffer L2, neutralized, then TthPrimPol makes short DNA primers "
-           "that phi29 polymerase extends by strand displacement.")
-CAVEAT = ("The model follows Picher et al., Methods ‘Single-cell WGA’: 10 min on ice with L2, then "
-          "3 or 6 h amplification at 30 °C. The inferred priming diagram shows a local "
-          "paired interval of schematic width. The contemporaneous SYGNIS "
-          "<a href=\"https://www.pacificscience.co.th/userfiles2/fckeditor/121912/file/Sygnis-TruePrime-Single-Cell-WGA-Handbook(1).pdf\"><i>TruePrime Single Cell WGA Kit v2.0 Handbook</i></a>, "
-          "p. 11, instead gives 5 min at room temperature plus 1 min at 95 °C "
-          "after L2, then 3 h with 6 h optional. The paper does not state which handbook revision "
-          "was used, so the difference remains unresolved. The downstream NEBNext kit and adapter "
-          "sequence are not resolved in this model. The <a href=\"../trueprime__10.1038+ncomms13296/trueprime.html\">purified-DNA WGA branch</a> "
-          "starts instead with Buffer D alkaline denaturation.")
-FINAL_LIBRARY = Construct([role("TruePrime-amplified single-cell genomic DNA")],
-                          name="single-cell WGA product")
-FINAL_CAPTION = "Amplified single-cell genomic DNA, before sequencing adapters."
-SEQ_PRIMERS = ()
-READ_LENGTHS = None
-SEQUENCING_INTRO = ""
-SEQUENCING_ENDING = "The paper reports ethanol precipitation, Covaris fragmentation, NEBNext library preparation and paired-end HiSeq 2500 v4 sequencing (125 bp reads) at GATC Biotech."
-SEQUENCING_UNAVAILABLE = "The NEBNext kit generation, adapter bases and sequencing-primer landing sites are unresolved."
-
-
-def oligos():
-    return ()
+HANDBOOK = ('The paper describes L2 incubation on ice. The SYGNIS '
+            '<a href="https://www.pacificscience.co.th/userfiles2/fckeditor/121912/file/Sygnis-TruePrime-Single-Cell-WGA-Handbook(1).pdf">'
+            'version 2.0 handbook</a> describes room-temperature and heated lysis. '
+            'The study does not identify its handbook revision.')
+NEB_REFERENCE = "NEB E7335 oligo manual, v3.1 (April 2016), pp. 2, 5 and 7–8"
+NEB_PRIMERS = (
+    sp.SeqPrimer("Read 1", "Compatible NEBNext Read 1 footprint", TRUSEQ_READ1, source=NEB_REFERENCE),
+    sp.SeqPrimer("Read 2", "Compatible NEBNext Read 2 footprint", TRUSEQ_READ2, source=NEB_REFERENCE),
+)
+TRUEPRIME_ARCHIVE = DepositedReadLayout(
+    "SRR4159313", (("Read 1", 125), ("Read 2", 125)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR4159313",
+)
 
 
 # Source-owned Picher 2016 amplification and downstream experiment.
-def add_amplification(graph, template, *, authority: str, duration: str):
+def add_amplification(graph, template, *, authority: str):
     """Prime exposed DNA de novo, then extend it by strand displacement."""
     primpol = graph.input("tth_primpol", "TthPrimPol (Enzyme 1)", MaterialKind.CATALYST)
     phi29 = graph.input("phi29", "phi29 DNA polymerase (Enzyme 2)", MaterialKind.CATALYST)
@@ -56,7 +47,7 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     graph.react("add_wga_mix", "Add the complete WGA mix to the neutralized lysate",
                 StepKind.GENERIC,
                 ((template, InputRole.TEMPLATE), (water, InputRole.CONDITION),
-                 (buffer, InputRole.CONDITION), (nucleotides, InputRole.STRUCTURAL),
+                 (buffer, InputRole.CONDITION), (nucleotides, InputRole.NUCLEOTIDES),
                  (primpol, InputRole.CATALYST), (phi29, InputRole.CATALYST)),
                 (combined,), changes_molecule=False, source=authority)
     site = Segment("genomic priming interval", "N" * 8, placeholder=True,
@@ -74,17 +65,22 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     graph.react("prime", "Synthesize short DNA primers directly from dNTPs",
                 StepKind.EXTENSION,
                 ((combined, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
-                 (nucleotides, InputRole.STRUCTURAL)),
+                 (nucleotides, InputRole.NUCLEOTIDES)),
                 (primed,), source=authority)
+    span = Segment("Adjacent genomic template", "N" * 16, placeholder=True)
+    daughter = Segment("New strand-displacement copy", "N" * len(span), placeholder=True)
+    local_copy = Scene()
+    local_copy.strand("template", [span, site], label="Representative genomic template window")
+    local_copy.anneal("extended_primer", [primer, daughter], to="template",
+                       pair=(primer.name, site.name), label="INFERRED — extended de novo primer")
+    local_copy.note("extended_primer", "The view follows one daughter interval within branched WGA DNA.")
     amplified = graph.product(
         "amplified", "branched multiple-displacement WGA product",
-        MaterialKind.MOLECULAR,
-        state=molecule("TruePrime-amplified genomic DNA", (
-            role("long genomic copies"), role("displaced single strands"))),
+        MaterialKind.MOLECULAR, state=local_copy, inferred=True,
     )
-    graph.react("amplify", f"Reprime and extend by strand displacement at 30 °C for {duration}",
+    graph.react("amplify", "Strand displacement extends the primer and exposes new template strands",
                 StepKind.EXTENSION,
-                ((primed, InputRole.TEMPLATE), (nucleotides, InputRole.STRUCTURAL),
+                ((primed, InputRole.TEMPLATE), (nucleotides, InputRole.NUCLEOTIDES),
                  (primpol, InputRole.CATALYST),
                  (phi29, InputRole.CATALYST)),
                 (amplified,), source=authority)
@@ -125,20 +121,20 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 StepKind.FRAGMENTATION,
                 ((precipitated, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
                 (fragments,), source=seq_src)
-    library_view = Scene.duplex(
-        fragments.state.strands["top"].segs,
-        label="INFERRED — retained amplified DNA interior in the library",
-    )
-    library_view.note("top", "Library-facing junctions are outside the assigned window. "
-                      "The vendor kit and occupied ends remain unresolved.")
+    reference = Construct([
+        Segment("NEBNext reference Read 1 arm", TRUSEQ_READ1, inferred=True),
+        *fragments.state.strands["top"].segs,
+        Segment("NEBNext reference Read 2 arm", revcomp(TRUSEQ_READ2), inferred=True),
+    ], name="Conditional NEBNext genomic library interval")
+    library_view = Scene.duplex(list(reference), label="INFERRED — compatible NEBNext library interval")
     library = graph.product("sequencing_library", "NEBNext library with unresolved kit identity",
-                            MaterialKind.LIBRARY, state=library_view, inferred=True, source=seq_src)
-    graph.react("library_prep", "Prepare the reported NEBNext sequencing library",
+                            MaterialKind.LIBRARY, state=library_view, chemical_state=reference,
+                            inferred=True, source=seq_src)
+    graph.react("library_prep", "INFERRED — the library carries compatible sequencing flanks",
                 StepKind.MAGIC, ((fragments, InputRole.TEMPLATE),), (library,),
-                reason="The selected Picher Methods name NEBNext at GATC Biotech. Deleye et al. "
-                       "(2016, srep31825) uses NEBNext Ultra and a distinct TruSeq PCR-free route "
-                       "for independent TruePrime specimens at another facility. The GATC kit "
-                       "catalogue code, library primer stocks and adapter geometry remain open.",
+                reason="Picher names NEBNext at GATC Biotech. The conditional interval uses "
+                       "compatible period NEB E7335 primer arms. The GATC kit catalogue code, "
+                       "library primer stocks, junctions and index layout remain open.",
                 source=seq_src)
     graph.add_source_item(SourceItem(
         "gatc_library_preparation",
@@ -148,17 +144,20 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
     instrument = graph.input("sequencer", "GATC Biotech Illumina HiSeq 2500 v4",
                              MaterialKind.CONDITION, source=seq_src)
     submitted = graph.product("submitted_library", "NEBNext library at paired-end acquisition",
-                              MaterialKind.LIBRARY, state=library.state)
+                              MaterialKind.LIBRARY, state=library.state, chemical_state=reference,
+                              inferred=True)
     graph.react("submit_library", "Send the NEBNext library to HiSeq acquisition",
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=seq_src)
     graph.declare_reviewed_scope(("sequencer", "submit_library", "submitted_library"), seq_src)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 125, "Read 2": 125},
+        deposited_reads=(TRUEPRIME_ARCHIVE,),
+        read_uses={"Read 1": "Map one end of the amplified HEK293 genomic fragment",
+                   "Read 2": "Map the opposite end of the fragment"},
         limitation=("The article reports paired 125-base reads on HiSeq 2500 v4. "
-                    "The matched TruePrime run SRR4159313 reports paired reads and a mean "
-                    "of 250 deposited bases per spot. The NEBNext kit version, adapter "
-                    "bases and primer sites remain unresolved.")))
+                    "The matched TruePrime run SRR4159313 stores two fixed 125-base reads per spot. "
+                    "The exact NEBNext kit, occupied primer sites and index acquisition remain open.")))
     return submitted
 
 
@@ -235,7 +234,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.QUENCHING,
                 ((lysate, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
                 (template,), source=SOURCE)
-    amplified = add_amplification(graph, template, authority=preparation, duration="3 or 6 h")
+    amplified = add_amplification(graph, template, authority=preparation)
     add_reported_sequencing(graph, amplified, authority=SOURCE)
     graph.declare_reviewed_scope([
         "cultured_cells", "cell_pbs", "rinse_cells", "cell_trypsin", "detach_cells",
@@ -249,10 +248,43 @@ def protocol_graph() -> ProtocolGraph:
 
 
 def render_page():
-    return render(sys.modules[__name__], private_preview=True)
+    from page import head
+
+    graph = protocol_graph()
+    library = graph.materials["submitted_library"].chemical_state
+    plan = graph.sequencing["submitted_library"]
+    route = workflow_from_protocol_graph(
+        graph, "sequencing_library", stop_steps=frozenset({"add_wga_mix"}),
+        omit_unchanged=frozenset({"precipitate"}),
+    )
+    return "\n".join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        f'<p><a href="{NOTES}">Research notes</a> · {SOURCE}</p>',
+        '<p>TruePrime makes DNA primers on the genome of one HEK293 cell. '
+        'The amplified fragments supply a paired-end whole-genome library.</p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec("Read 1", plan.read_lengths["Read 1"], "One end of the copied genomic fragment", "include"),
+            sp.read_spec("Read 2", plan.read_lengths["Read 2"], "Opposite end of the copied fragment", "include"),
+        ), plan.limitation),
+        sp.diagram(library, NEB_PRIMERS, "INFERRED — read footprints in a compatible 2016 NEBNext library"),
+        '<p>The period E7335 sheet supplies a compatible pair of library flanks. '
+        'The study names the NEBNext family and leaves the exact library kit, '
+        'native end junctions and index layout open.</p>',
+        '<h2>From the neutralized single-cell DNA to the sequencing library</h2>',
+        workflow_panel(route),
+        '<details><summary>Single-cell isolation, lysis and complete preparation</summary>',
+        '<p>' + HANDBOOK + ' The source gives a 3- or 6-hour amplification at 30 °C.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")), '</details>',
+        '</main>',
+    ))
 
 
 def selftest():
+    import re
+    import xml.etree.ElementTree as ET
+    from storage import sources_root
+
     c = Check()
     graph = protocol_graph()
     c("single-cell input and L2 lysis, without purified-DNA Buffer D",
@@ -260,4 +292,31 @@ def selftest():
        "denaturation_condition" in graph.materials), (True, True, False))
     c("Unresolved GATC library preparation blocks publication",
       any("gatc_library_preparation" in problem for problem in graph.publication_problems()))
+    c("The extension retains the same modeled de novo primer",
+      graph.materials["amplified"].state.strands["extended_primer"].segs[0] is
+      graph.materials["primed"].state.strands["de novo primer"].segs[0], True)
+    c("The reference read footprints face into the retained Covaris fragment",
+      tuple(sp.locate(graph.materials["submitted_library"].chemical_state, p).strand
+            for p in NEB_PRIMERS), ("bottom", "top"))
+    c("The experimental read lengths remain distinct from deposited statistics",
+      graph.sequencing["submitted_library"].deposited_reads, (TRUEPRIME_ARCHIVE,))
+    cache = sources_root() / HERE.parent.name
+    sheet = cache / "manuale7335.pdf.txt"
+    if sheet.is_file():
+        original = sheet.read_text()
+        orders = re.sub(r"[^A-Z]", "", original)
+        c("The manufacturer oligo sheet independently prints both reference flanks",
+          "Version 8.0_6/24" in original and all(p.seq in orders for p in NEB_PRIMERS), True)
+    else:
+        c.skip("Manufacturer oligo transcription", "cached NEB original unavailable")
+    archive = cache / "sra-SRR4159313-full.xml"
+    if archive.is_file():
+        record = ET.parse(archive)
+        run = record.find(".//RUN[@accession='SRR4159313']")
+        c("The matched archive stores two fixed 125-base application reads",
+          (record.findtext(".//INSTRUMENT_MODEL"), tuple(
+              (row.get("average"), row.get("stdev")) for row in run.findall("Statistics/Read")
+          )), ("Illumina HiSeq 2500", (("125", "0"), ("125", "0"))))
+    else:
+        c.skip("Matched archival read statistics", "cached SRA original unavailable")
     c.report()
