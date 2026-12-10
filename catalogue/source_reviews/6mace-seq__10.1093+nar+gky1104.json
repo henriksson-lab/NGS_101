@@ -69,6 +69,20 @@
   "conclusion": "Bounded publication hold retained after contained physical/inventory improvements. Original required pending_assembly remains uncovered: full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. Published source operational stages and known PG components are retained, but the full protected-end/product/TruSeq/run relation and a source-supported sequencing terminal remain unassembled. Literal inventory and typed components are not full molecular completion.",
   "bounded_checks": [
     {
+      "round": "first-reading-15140",
+      "reviewer": "checkpoint_15140",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native HEK293T protected template and sequencing handoff",
+      "locations": "Published 6mACE-seq Methods lines 84–88 and Table S1, plus prior exact SRA XML run statistics SRR7759388–SRR7759390.",
+      "findings": "Use the graph-owned PG162 extension and conditional PG164 ligation in the first workflow. Preserve state through the dimer cleanup and add a single-end NextSeq 500 submission scoped to matching native human libraries. Originals report one populated variable-length stored read each.",
+      "oligo_scraper": "Ran the source bundle scraper and checked the selected statements in the originals.",
+      "deferred": [
+        "Native PG164 activation, reciprocal seal, exact amplification and sequencing-primer contacts, index assignment and cycles remain open. No new read sampling."
+      ],
+      "verification": "Native suite, preview and publication audit. One substantive assembly hold remains."
+    },
+    {
       "round": "13800",
       "reviewer": "checkpoint_13800_source_reader",
       "date": "2026-12-08",

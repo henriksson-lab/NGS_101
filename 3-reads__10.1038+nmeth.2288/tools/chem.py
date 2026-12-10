@@ -107,13 +107,11 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec(
-            'Read 1', f"{forward_plan.read_lengths['Read 1']} reported",
-            'Forward route: transcript-derived sequence toward the RNA 3′ end',
-            'include'),), 'Mouse CU₅T₄₅ cell line mix, Genome Analyzer IIx. '
-                           'GEO sample GSM1039195 explicitly identifies forward sequencing.'),
-        info(forward_plan.read_uses['Read 1'] + ' Exact loaded primer and index '
-             'acquisition remain open.'),
+        info('Read 1 progresses through the transcript-derived sequence toward the '
+             'RNA 3′ end in the selected mouse forward library. '
+             + forward_plan.read_uses['Read 1'] + ' The reported length is 72 bases. '
+             'The matched SRA deposit stores fixed 80-base reads. Exact loaded '
+             'primer and index acquisition remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         panel(graph.materials['sequencing_input'].state.rows(),
               caption='INFERRED — selected forward-route library view. The printed '
@@ -124,6 +122,12 @@ def render_page():
              'assignments and reciprocal PCR contacts remain open.'),
         '<h2>From the captured RNA to the forward-route library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Forward acquisition and read classification</summary>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', f"{forward_plan.read_lengths['Read 1']} reported",
+            'Transcript-derived sequence toward the RNA 3′ end and informative terminal As',
+            'include'),), 'Mouse CU₅T₄₅ cell line mix, Genome Analyzer IIx, GSM1039195.'),
+        '</details>',
         '<details><summary>Full forward-route capture and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         '</details>',
@@ -191,25 +195,25 @@ def cross_labelled_rt_contact():
     return reference
 
 
-def phosphorylated_fragment(rna):
+def phosphorylated_fragment(parts):
     ready = Scene()
-    ready.strand('RNA fragment', [rna], label='Selected ligation-competent RNA',
+    ready.strand('RNA fragment', parts, label='Selected ligation-competent RNA',
                  mod5='phosphate', mod3='OH')
-    ready.ligation_end('RNA fragment', rna.name, kind='single-strand',
+    ready.ligation_end('RNA fragment', parts[-1].name, kind='single-strand',
                        polarity='3-prime', owner='substrate')
     return ready
 
 
-def three_prime_join(rna, adapter, substrate=None):
+def three_prime_join(substrate, adapter):
     parts = adapter.construct().segments + [Segment('terminal_ddC', 'C')]
     ready = adapter.scene()
-    substrate = phosphorylated_fragment(rna) if substrate is None else substrate
+    rna = substrate.strands['RNA fragment'].segs
     ready.ligation_end('adapter', parts[0].name, kind='single-strand',
                        polarity='5-prime', text='Activated adapter 5′ end')
     joined = Scene()
-    joined.strand('selected ligation product', [rna, *parts],
+    joined.strand('selected ligation product', [*rna, *parts],
                   mod5='phosphate', mod3='2′,3′-dideoxy (blocked)')
-    joined.junction('selected ligation product', rna.name, parts[0].name)
+    joined.junction('selected ligation product', rna[-1].name, parts[0].name)
     return AdapterLigationGeometry.known(
         'single-strand', substrate, ready,
         statement='Local inferred 3′ hydroxyl on a compatible RNA fragment joins the '
@@ -228,7 +232,7 @@ def five_prime_join(three_joined, adapter):
     joined = Scene()
     joined.strand('selected ligation product', [adapter, *parts], mod3='2′,3′-dideoxy (blocked)')
     joined.junction('selected ligation product', adapter.name, parts[0].name)
-    joined.junction('selected ligation product', parts[0].name, parts[1].name)
+    joined.junction('selected ligation product', parts[1].name, parts[2].name)
     return AdapterLigationGeometry.known(
         'single-strand', ready,
         statement='Local inferred adapter 3′ hydroxyl joins the source-phosphorylated RNA 5′ end. '
@@ -327,20 +331,21 @@ def graph_for_direction(direction='reverse'):
             ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, wash_waste), source=capture_source)
     g.discard(wash_waste, 'The low-salt wash is physically separated from the beads.')
     x=op(g,'rnase_h',washed,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
+    rna = role('Native terminal RNA fragment')
+    tail = Segment('Residual poly(A) example', 'AAA', inferred=True,
+                   note='Three illustrative terminal adenosines. The actual residual length varies.')
     release = Scene()
-    release.strand('tail-retaining RNA', [role('native terminal RNA fragment'),
-                   role('residual non-genomic adenosines; exact count unassigned')],
+    release.strand('tail-retaining RNA', [rna, tail],
                    label='Representative released class with an informative residual tail')
     release.strand('RNA without an informative tail', [role('other released RNA fragments')],
                    label='Separate released population; fragment end identities and frequencies unassigned')
     released=g.product('released','Collected RNA eluate after RNase H',K.MOLECULAR,state=release);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))
     x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH',state=released.state)
-    rna = Segment('RNA fragment', '[RNA fragment]', placeholder=True, inferred=True)
     x=op(g,'pnk',x,'SourceT4kinase5endphosphorylation',S.END_REPAIR,reagent='SourceT4kinase',catalyst=True,product='5phosphorylatedRNAclassesplusenzymaticremnants;notadjacentRNAseqSAP3enddephosphorylation',
-         state=phosphorylated_fragment(rna))
+         state=phosphorylated_fragment(x.state.strands['tail-retaining RNA'].segs))
     x=clean(g,'rneasy',x,'SourceRNeasycleanup',state=x.state)
     adapter = BlockedAdapter(direction)
-    geometry, joined = three_prime_join(rna, adapter, x.state)
+    geometry, joined = three_prime_join(x.state, adapter)
     a = g.input('three_adapter', f'Published Table 1 {direction} 3′ adapter',
                 K.ADAPTER, state=adapter.scene(), chemical_state=adapter)
     ligation_source = 'Associated PMC3560312 Methods line 131 and published Supplementary Table 1'
@@ -370,14 +375,16 @@ def graph_for_direction(direction='reverse'):
     adapter_dna = adapted_rna[0].top.replace('U', 'T')
     first_strand = Scene()
     first_strand.strand('selected first-strand cDNA', [
-        role('RT primer, insert and origin remain open'),
+        role('RT primer and occupied origin remain open'),
+        Segment('Copy of the residual poly(A) example', revcomp(tail.top), inferred=True),
+        role('Copy of the terminal RNA fragment'),
         Segment('Copy of the retained 5′ RNA adapter', revcomp(adapter_dna), inferred=True),
     ], label='INFERRED — selected cDNA reaching the 5′ RNA adapter')
     first_strand.strand('carried RNA', adapted_rna,
                         label='Representative adapted RNA before PCR; hybrid occupancy unassigned')
     first_strand.junction('carried RNA', adapted_rna[0].name, adapted_rna[1].name,
                           'Retained RNA 5′ adapter bond')
-    first_strand.junction('carried RNA', adapted_rna[1].name, adapted_rna[2].name,
+    first_strand.junction('carried RNA', adapted_rna[2].name, adapted_rna[3].name,
                           'Retained RNA 3′ adapter bond')
     x = g.product('rt_product', 'RT mixture containing cDNA and carried RNA and reagents',
                   K.MOLECULAR, state=first_strand)

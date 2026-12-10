@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+from chemdraw import (Construct, Scene, Segment, complement_segments,
                       feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from endprep import blunt_duplex_scene
@@ -31,23 +31,16 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     return out
 
 def render_page():
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import ReadContent, read_spec_table
     g = protocol_graph()
-    plan = g.sequencing['library']
+    plan = g.sequencing['sequenced_library']
     states = g.materials
-    recovered = molecule('Recovered protected DNA', states['recovered'].state.segments)
-    route = Workflow(MolecularState('Recovered selected protected DNA',
-                                    tuple(recovered.rows())), track_graph=False)
-    route.react('Extend PG162 across the retained protected DNA', states['extended'].state.rows(),
-                name='Selected local PG162/Phi29 extension')
-    route.react('Attach the forward adapter at the end of the Phi29 daughter',
-                states['forward_ligation_product'].state.rows(), name='Conditional PG164 seal')
-    route.react('Copy both adapter-derived ends and recover the amplified class',
-                states['library'].state.rows(), name='Conditional RP1/RPI library',
-                note='The RPI contact is on a conditional first PCR copy. Actual adapter activation, '
-                     'primer occupancy, index member and read cycles remain open.')
+    route = workflow_from_protocol_graph(
+        g, 'library', stop_steps={'recovered_step'},
+        omit_unchanged={'forward_cleanup_step'},
+    )
     return '\n'.join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-             '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
              '<p>Single-end Read 1 reports the strand of an exonuclease-protected DNA '
              'fragment. After 3′ adapter trimming and alignment, the first mapped '
@@ -55,16 +48,16 @@ def render_page():
              'calibrated this interpretation with a single-site control. The HEK293T '
              'analysis required support across all three replicates. The first '
              'instrument cycle and exact sequencing-primer landing remain open.</p>',
-             panel(states['library'].state.rows(), caption='INFERRED — candidate human library duplex'),
+             panel(states['sequenced_library'].state.rows(), caption='INFERRED — candidate HEK293T library duplex'),
              info('Private incomplete model. ' + CAVEAT),
              '<h2>From the eluted protected DNA to the library</h2>',
              workflow_panel(route),
              '<details><summary>Read assignment and matched HEK293T acquisition metadata</summary>',
-             read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
-                             plan.limitation), '</details>',
+             read_spec_table((ReadContent('Read 1', 'unassigned', 'Protected human DNA fragment',
+                                          plan.read_uses['Read 1']),), plan.limitation), '</details>',
              '<details><summary>Full protection, digestion and library preparation</summary>',
-             workflow_panel(workflow_from_protocol_graph(g, 'library')), '</details>',
-             '<details><summary>Reference oligo orders</summary>', *oligos(), '</details>',
+             workflow_panel(workflow_from_protocol_graph(g, 'sequenced_library')), '</details>',
+             '<details><summary>Reference oligo orders</summary>', info(SOURCE), *oligos(), '</details>',
              '<details><summary>Polymerase reference and PCR contacts</summary>',
                   info(f'<a href="{PHI29_REFERENCE}">{PHI29_AUTHORITY}</a>. '
                        'The current product reference supports the displacement capability used in the local model.'),
@@ -337,13 +330,22 @@ def protocol_graph():
                                    'Recovery of other molecular classes remains unresolved.')
     current = cleanup(g, 'library', 'Recover library after 0.8× AMPure XP dimer depletion',
                       amplified, final_state, kind=K.LIBRARY)
-    g.sequence(current, SequencingPlan(
+    acquisition_source = ('Published PMC6294517 library Methods line 84; GEO GSM3357736–GSM3357738 '
+                          'and matching HEK293T SRA runs SRR7759388–SRR7759390.')
+    nextseq = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=acquisition_source)
+    loaded = g.product('sequenced_library', 'Recovered HEK293T library supplied to single-end sequencing',
+                       K.LIBRARY, state=current.state)
+    g.react('load_library', 'Submit the recovered human library to NextSeq 500',
+            S.GENERIC, ((current, R.TEMPLATE), (nextseq, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((nextseq.id, 'load_library', loaded.id), acquisition_source)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim the 3′ adapter, map to the human reference, and record the first mapped nucleotide'},
         limitation='The published Methods specify single-end reads. The first mapped base '
                    'provides the candidate site coordinate in this analysis. GEO lists the HEK293T '
                    'replicates on NextSeq 500 (GSM3357736–GSM3357738) and the Ab151230 '
-                   'replicates on MiSeq (GSM3432533–GSM3432535). NCBI RunInfo for the three '
+                   'replicates on MiSeq (GSM3432533–GSM3432535). SRA statistics for the three '
                    'NextSeq replicates (SRR7759388–SRR7759390) records variable deposited reads. '
                    'The three deposited means and standard deviations in bases are 73.06 ± 6.43, '
                    '73.91 ± 4.66 and 74.08 ± 4.26. Replicate 3 '

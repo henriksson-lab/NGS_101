@@ -64,6 +64,20 @@
   "conclusion": "The verified version of record and supplement describe differently organized preparation lanes. The matched archive establishes instrument/layout, and its reported mean length differs from the paper. Native adapter cap geometry, PCR contacts and instrument cycles remain open.",
   "bounded_checks": [
     {
+      "round": "15140",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native Arabidopsis thaliana Ler-1 AlfI SOLiD library",
+      "locations": "Wang published Online Methods, 2b-RAD and quality filtering; published Supplementary Table 6, Table 10 and detailed SOLiD Ligation and Amplification; original SRA SRR374361 sample and Statistics.",
+      "findings": "Declare the two marked opposed NN-to-tag contacts for the existing inferred long-strand seals. Distinguish the physical six-base barcode from the single archived application read, and the 35-base analysis input from the 50-base stored read. Keep later primer contacts conditional on the inferred PCR descendant.",
+      "deferred": [
+        "Exact native adapter pool members, short-strand seals, inverted cap geometry, mapping between published amplification descriptions and instrument program. No reads sampled."
+      ],
+      "verification": "19 native checks, seven visible production reactions after the readout, genuine read table, visible sequence and zero pairing findings. Two graph source holds.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-17",
       "reviewer": "dna_round17",
       "date": "2026-10-29",

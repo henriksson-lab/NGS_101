@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "bl01_per_mate_stats_15140",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2510774&rettype=full&retmode=xml",
+      "source_version": "BL01, SRX2510774, GSM2465022, SAMN06250182",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15140_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Sample attributes, Experiment Platform/Library Layout, Run Statistics/Read for all three records",
+        "finding": "HaeIII two-step K562 BL01 is archived on HiSeq 2500. SRR5195149 has 100 bases per mate in 8,124,484 spots; SRR5195150 and SRR5195151 have 125 per mate in 60,607,777 and 98,688,232 spots respectively. All per-read length SDs are zero."
+      },
+      "pass_2": null
+    },
+    {
       "id": "published_peer_review_opening",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM2_ESM.pdf",
@@ -86,6 +101,19 @@
   "missing_claims": [],
   "conclusion": "Source-qualified private incomplete operational graph; no full source review, public promotion or accepted missing information.",
   "bounded_checks": [
+    {
+      "round": "2026-12-10-first-reading-15140",
+      "reviewer": "checkpoint_15140_source_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native HaeIII/two-step BL01 S2-spanning library",
+      "locations": "Published main Methods 96–106 and Supplementary Methods §§1, 4–11; original SRA SRX2510774 read statistics.",
+      "findings": "Carry the compatible intact bridge class from ligation through the selected S2-spanning DNA into a regional library copy. Record fixed 100/125-base mate lengths for each of the three HiSeq 2500 deposits separately from the reported HiSeq X Ten recipe.",
+      "deferred": [
+        "Source fixation and quench discrepancy, study-specific Q5 program, native full library and remaining occupied contacts. No raw reads sampled."
+      ],
+      "verification": "Native test and build, protocol audit, visible sequence and duplex pairing checks."
+    },
     {
       "round": "post-7640",
       "reviewer": "checkpoint_7640_source_reader",

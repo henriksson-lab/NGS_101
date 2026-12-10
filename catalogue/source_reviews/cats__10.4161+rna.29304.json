@@ -32,6 +32,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "first-reading-15140",
+      "reviewer": "checkpoint_15140",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Endogenous R10 U2OS poly(A)-enriched RNA and retained MiSeq library",
+      "locations": "Published PMC4179956 Results lines 94, 102 and 106, Methods lines 154, 162 and 166, Figure 3A, and original supplement S4 option 1 and rendered S5A (PDF p. 9). Prior independently checked MiSeq custom-primer guide supports the instrument role.",
+      "findings": "Move the source-matched, PNK-treated R10 branch into the primary diagram. Separate C39R as a synthetic control. The gel lane shows 19 cycles and the post-extraction sizing. Exact custom Read 1 contact is verified on the inferred switched duplex. The acquisition source item covers that priming and reported read role.",
+      "oligo_scraper": "Ran the source bundle scraper and checked the selected statements in the originals.",
+      "deferred": [
+        "The exact study-cycle partition, index and mate acquisition, sample-specific post-RT aliquot and rare-structure branches are unassigned. The graph starts from prepared, fragmented poly(A)-enriched RNA and does not incorporate exact upstream isolation recipes.",
+        "The previous title/DOI/author/R10/C39R archive search and this follow-up did not identify a matching run. No reads were sampled."
+      ],
+      "verification": "Ten native checks. Wrapper-free graph/visible-sequence/pairing audit pass."
+    },
+    {
       "round": "post-7620",
       "reviewer": "checkpoint_7620_source_reader",
       "date": "2026-12-06",

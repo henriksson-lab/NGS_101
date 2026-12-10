@@ -43,3 +43,24 @@ blunt duplex through the reported purification, before Klenow adds the
 opposing 3′ dA overhangs. Both views use the same unknown genomic insert.
 Adapter strand ordering and PCR contacts remain open.
 [Published DSB-Seq Sections 3.4–3.5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4139894/)
+
+## Scope of the cited preparation and recovery control
+
+Methods §3.4 cites Kouzine et al. (2013) as a predecessor to the DSB
+labeling preparation. That study's Figure 3A uses nuclease-generated
+DNA ends to report accessible single-stranded intervals, then
+biotin-labels and selectively recovers the fragments. The DSB study
+specifies its own genomic DNA end-labeling step, recovery, S1 tail removal
+and common library preparation in §§3.4–3.5. The accepted predecessor
+manuscript points to Extended Experimental Procedures for further detail.
+That linked supplement remains inaccessible. It does not currently
+support an adapter or primer assignment for the selected DSB library.
+[Predecessor Figure 3 and Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3684982/) ·
+[Linked Extended Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf)
+
+The unlabelled recovery control starts with separate DNA and ends at
+the recovery measurement in Figure 3. Its graph is independent of the
+production library. The source does not assign that aliquot to
+sequencing. The native adapter contacts and actual run recipe remain
+open. No raw reads were sampled.
+[Defining Methods and Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4139894/)

@@ -109,3 +109,16 @@ condition and the fates of the excluded regions are in the full workflow.
 The selected route follows the SOLiD supplement’s preparation and
 purification sections. Native adapter contacts and the exact instrument
 program remain open.
+
+The ligation-ready view marks the two intended contacts for the
+representative Ler-1 tag. Adapter 1 pairs with the bottom strand's
+3′ dinucleotide while its long strand can join the top 5′ end. Adapter
+2 pairs with the opposite dinucleotide. The actual NN member and cap
+bonds are unresolved. Supplementary Table 10 and the detailed
+amplification section place the six-base sample barcode inside the
+sld-4 primer arm; the barcode stays visible in the selected gel product.
+SRR374361 declares a single forward application read. Its fixed
+50-base stored length does not assign a separate barcode read or explain
+the 35-base analysis span.
+[Supplementary Methods and Table 10](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf)
+[Selected run](https://www.ncbi.nlm.nih.gov/sra/SRR374361)

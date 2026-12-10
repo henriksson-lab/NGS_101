@@ -10,7 +10,8 @@ from chemdraw import (
 )
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+                            SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
@@ -51,6 +52,11 @@ def unknown_pcr(g,key,x,label,reagent):
 from chemdraw import revcomp,feature
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX1_PRIMER
 SOURCE='Published2017PMC5696378Methods90–106;publishedMOESM1standardHaeIII/two-stepligationprotocol734–957,originaloligosp10–11/fixationp12rendered. Wholejunction/readgeometryunassembled.'
+BL01_ARCHIVE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2510774&rettype=full&retmode=xml'
+BL01_READ_LAYOUTS = tuple(
+    DepositedReadLayout(run, (('Read 1', bases), ('Read 2', bases)), BL01_ARCHIVE)
+    for run, bases in (('SRR5195149', 100), ('SRR5195150', 125), ('SRR5195151', 125))
+)
 @dataclass(frozen=True)
 class BiotinBridge:
     sequence:str='CGCGATATCTTATCTGACT'
@@ -142,10 +148,32 @@ def conditional_universal_contact(graph):
 def split(g,key,x,label,storage=False):
     a=g.product(key+'_used','Source selected production aliquot',K.MOLECULAR,state=x.state);b=g.product(key+'_remainder','Independent source remainder',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.STORED if storage else Disposition.UNRESOLVED,'Source explicitly −20Cstored bead aliquots.' if storage else 'Unassigned fraction fate, no implicit discard.'));return a
 
-def end_preparation_views(interval):
-    insert = Segment(interval, 'XXXXXXXX', placeholder=True)
-    blunt = Scene.duplex([insert], label='Selected blunt duplex')
-    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=None,
+def joined_contact_fragment(linker):
+    """Representative S2-spanning fragment with both genomic partners present."""
+    fifth = Segment('First genomic interval', 'XXXXXXXX', placeholder=True)
+    third = Segment('Second genomic interval', 'XXXXXXXX', placeholder=True)
+    left = Segment('First genomic dA', 'A', inferred=True)
+    right = Segment('Second genomic dA', 'A', inferred=True)
+    f_core, f_tip = linker.strands['s2_f'].segs
+    r_core, r_tip = linker.strands['s2_r'].segs
+    view = Scene()
+    view.strand('contact strand', (fifth, left, f_core, f_tip, third),
+                label='INFERRED — intact S2 bridge between two genomic intervals')
+    view.anneal('contact partner', (*complement_segments((third,)), right, r_core, r_tip,
+                  *complement_segments((fifth,))), to='contact strand',
+                pair=(r_core.name, f_core.name))
+    view.junction('contact strand', left.name, f_core.name, 'First genomic 3′ hydroxyl to S2 5′ P')
+    view.junction('contact strand', f_tip.name, third.name, 'S2 3′ hydroxyl to second genomic 5′ end')
+    view.junction('contact partner', right.name, r_core.name, 'Second genomic 3′ hydroxyl to S2 5′ P')
+    view.junction('contact partner', r_tip.name, fifth.name + "'", 'S2 3′ hydroxyl to first genomic 5′ end')
+    view.note('contact strand', 'The internal biotin-dT is on S2-F. This is the intact '
+              'junction-spanning class, with genomic bases, recovery and occupancy unassigned.')
+    return view
+
+
+def end_preparation_views(parts):
+    blunt = Scene.duplex(parts, label='Selected blunt duplex')
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct(parts), five_prime_phosphate=None,
                                              overhang_inferred=True),
                              label='Selected dA-tailed duplex')
     return blunt, tailed
@@ -167,52 +195,46 @@ def protocol_graph():
     x = op(g, 'open_quench', x, 'Quench SDS with Triton X-100', S.QUENCHING,
            reagent='Supplementary Methods §4b, water and Triton X-100',
            product='Triton-quenched nuclear preparation for digestion')
-    blunt, tailed = end_preparation_views('Genomic fragment')
+    blunt, tailed = end_preparation_views((Segment('Genomic fragment', 'XXXXXXXX', placeholder=True),))
     x=op(g,'haeiii',x,'SourceHaeIII100U37C2–16h',S.DIGESTION,reagent='SourceHaeIII/buffer',catalyst=True,product='Source blunt genomic fragments plus uncut/crosslinked DNA and enzyme retained',state=blunt)
     x=op(g,'a_tail',x,'INFERRED — opposing 3′ dA ends after Klenow tailing',S.TAILING,reagent='dATP and Klenow exo−, 37 °C for 40 min',catalyst=True,product='Selected3A-tailed genomic ends plus unprocessed blunt DNA and companions',state=tailed,inferred=True)
     bridge=BiotinBridge()
     linker=g.input('s2_bridge','SourceS2 duplex; both 5′ P and internal biotin-dT',
                    K.ADAPTER,state=bridge.scene(),chemical_state=bridge)
     cat=g.input('s2_ligase','Source T4 DNA ligase',K.CATALYST)
-    fragment_end = x.state.strands['top'].segs
-    linker_end = linker.state.strands['s2_f'].segs
-    sealed = Scene()
-    sealed.strand('local joined strand', (*fragment_end, *linker_end),
-                  label='INFERRED — selected genomic DNA–S2 strand')
-    sealed.junction('local joined strand', fragment_end[-1].name, linker_end[0].name,
-                    'Fragment 3′ hydroxyl to S2 5′ phosphate')
-    y=g.product('ligated','Contact preparation containing a selected local S2 seal',
+    sealed = joined_contact_fragment(linker.state)
+    y=g.product('ligated','Contact preparation with a selected intact S2-spanning fragment',
                 K.MOLECULAR,state=sealed,inferred=True)
     s2_geometry = s2_end_geometry(linker.state, x.state)
     g.react('s2_ligate','Source continuous S2/T4 ligation',S.LIGATION,
             ((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),
             geometry=s2_geometry)
     x=cleanup(g,'postligation_pellet',y,'Source centrifugation and pellet retention',state=y.state)
-    x=op(g,'exo',x,'Sourcelambdaexonuclease/ExoI37C1h',S.DIGESTION,reagent='Sourcelambdaexonuclease/ExoI',catalyst=True,product='ContactDNA plus unprocessedDNA and free-linker digestion debris; no debris disappears before extraction')
-    x=op(g,'proteinase',x,'SourcePK/SDS55Catleast2h;NaCl68C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK/SDS/NaCl',catalyst=True,product='DNA and proteolytic fragments/crosslink remnants until physical extraction')
-    x=cleanup(g,'partition_pci',x,'Separate and retain the aqueous phase after phenol–chloroform–isoamyl alcohol in the MaXtract tube')
+    x=op(g,'exo',x,'Sourcelambdaexonuclease/ExoI37C1h',S.DIGESTION,reagent='Sourcelambdaexonuclease/ExoI',catalyst=True,product='ContactDNA plus unprocessedDNA and free-linker digestion debris; no debris disappears before extraction',state=sealed,inferred=True)
+    x=op(g,'proteinase',x,'SourcePK/SDS55Catleast2h;NaCl68C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK/SDS/NaCl',catalyst=True,product='DNA and proteolytic fragments/crosslink remnants until physical extraction',state=sealed,inferred=True)
+    x=cleanup(g,'partition_pci',x,'Separate and retain the aqueous phase after phenol–chloroform–isoamyl alcohol in the MaXtract tube',state=sealed)
     x=op(g,'precipitation_incubation',x,'Incubate the precipitation mixture at −80 °C for 1 hour',
          S.THERMAL_TREATMENT,reagent='GlycoBlue, sodium acetate and isopropanol added to retained aqueous phase',
-         product='Precipitation mixture before centrifugation; recovery and carryover unassigned')
-    x=cleanup(g,'extract',x,'Centrifuge, remove the supernatant, wash the DNA pellet twice in 75% ethanol and resuspend in 130 µL EB')
-    x=op(g,'shear',x,'SourceCovaris400bptarget',S.FRAGMENTATION,product='Biotin-linker-bearing and untagged genomic fragments; no immediate capture selection')
+         product='Precipitation mixture before centrifugation; recovery and carryover unassigned',state=sealed,inferred=True)
+    x=cleanup(g,'extract',x,'Centrifuge, remove the supernatant, wash the DNA pellet twice in 75% ethanol and resuspend in 130 µL EB',state=sealed)
+    x=op(g,'shear',x,'SourceCovaris400bptarget',S.FRAGMENTATION,product='Biotin-linker-bearing and untagged genomic fragments; no immediate capture selection',state=sealed,inferred=True)
     beads=g.input('beads','SourceM280streptavidin beads',K.MOLECULAR);beads=cleanup(g,'bead_wash',beads,'SourceB&Wwash2/I-Block45minRT/B&Wwash2')
     block=g.input('salmon_dna','Source1ugSalmonSpermDNA blocking stock; independent DNA remains possible carryover',K.MOLECULAR);b=g.product('blocked','Blocked beads plus blocking DNA; no covalent genomic linkage asserted',K.MOLECULAR);g.react('block','SourceSalmonSpermDNA30minRT',S.BINDING,((beads,R.TEMPLATE),(block,R.STRUCTURAL)),(b,));b=cleanup(g,'block_wash',b,'SourceB&Wwash2 after DNA blocking; recovery/carryover not quantified')
-    mix=g.product('capture_mix','BeadboundbiotinDNA and freeDNA/blocker/other companions',K.MOLECULAR);g.react('capture','Source45minRTstreptavidin capture',S.BINDING,((x,R.TEMPLATE),(b,R.STRUCTURAL)),(mix,));x=cleanup(g,'capture_wash',mix,'Source5xSSC/SDSwash,2xB&W,EB; beadassociatedDNA retained, blocker recovery unassigned')
-    blunt, tailed = end_preparation_views('Contact DNA fragment')
+    mix=g.product('capture_mix','BeadboundbiotinDNA and freeDNA/blocker/other companions',K.MOLECULAR,state=x.state,inferred=True);g.react('capture','Source45minRTstreptavidin capture',S.BINDING,((x,R.TEMPLATE),(b,R.STRUCTURAL)),(mix,));x=cleanup(g,'capture_wash',mix,'Source5xSSC/SDSwash,2xB&W,EB; beadassociatedDNA retained, blocker recovery unassigned',state=mix.state)
+    blunt, tailed = end_preparation_views(x.state.strands['contact strand'].segs)
     x=op(g,'repair',x,'INFERRED — blunt ends after on-bead repair',S.END_REPAIR,reagent='PNK, T4 DNA polymerase and Klenow, 37 °C for 30 min',catalyst=True,product='Selected repaired genomic ends plus possible blockingDNA/enzymes/remnants',state=blunt,inferred=True)
     x=cleanup(g,'repair_wash',x,'Source2xTWB55C2min',state=x.state)
     x=op(g,'second_a',x,'INFERRED — opposing 3′ dA ends after on-bead tailing',S.TAILING,reagent='Klenow exo− and dATP, 37 °C for 30 min',catalyst=True,product='Selected3Aends plus unprocessedDNA/possibleblockingDNA and remnants',state=tailed,inferred=True)
     x=cleanup(g,'a_wash',x,'Source2xTWB/Quickligationbufferwash',state=x.state)
     yf=g.input('y_f','Source5P Y-adapter-F',K.OLIGO,state=oligo_state('y_f'));yr=g.input('y_r','SourceY-adapter-R;5P not asserted',K.OLIGO,state=oligo_state('y_r'));ya=g.product('y_adapter','Source annealed Y adapter with 3′ dT',K.ADAPTER,state=sequencing_adapter_end());temp=g.input('anneal_temperature','SourceTNE/95C2min then programmed cooling',K.CONDITION);g.react('anneal_y','SourceYadapter annealing',S.HYBRIDIZATION,((yf,R.TEMPLATE),(yr,R.STRUCTURAL),(temp,R.CONDITION)),(ya,))
-    insert_end, dA = x.state.strands['top'].segs
+    *insert_parts, dA = x.state.strands['top'].segs
     y_forward = ya.state.strands['Y-F'].segs
     junction = Scene()
-    junction.strand('joined DNA', [insert_end, dA, *y_forward],
+    junction.strand('joined DNA', [*insert_parts, dA, *y_forward],
                     label='INFERRED — one locally ligated Y-F strand')
     junction.junction('joined DNA', dA.name, y_forward[0].name,
                       'Selected fragment 3′ hydroxyl to Y-F 5′ phosphate')
-    paired_end = complement_segments([insert_end])
+    paired_end = complement_segments(insert_parts)
     y_reverse = ya.state.strands['Y-R'].segs
     junction.anneal('opposing DNA', [*y_reverse, *paired_end], to='joined DNA',
                     pair=(y_reverse[-1].name, dA.name),
@@ -283,14 +305,16 @@ def protocol_graph():
                              'Published BL-Hi-C Supplementary Methods §§10–11')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=BL01_READ_LAYOUTS,
         read_uses={'Read 1': 'Trim the linker, align genomic sequence and form paired tags before deduplication.',
                    'Read 2': 'Trim the linker, align genomic sequence and form paired tags before deduplication.'},
         limitation='Published Supplementary Methods §11 describes HiSeq X Ten paired-end '
                    'acquisition at 2 × 150 bases. '
                    'The deposited five-million-cell HaeIII/two-step replicate BL01 '
                    '(GSM2465022) names HiSeq 2500 in its instrument field. '
-                   'BL01 is linked through BioSample SAMN06250182 to SRA experiment SRX2510774. The BL01 run mask '
-                   'remains open. The supplementary oligo inventory prints the index window '
+                   'BL01 is linked through BioSample SAMN06250182 to SRA experiment SRX2510774. '
+                   'The deposited runs have fixed 100- or 125-base mates. Acquisition and '
+                   'trimming settings for those runs remain open. The supplementary oligo inventory prints the index window '
                    'in the Index Primer 1.0 molecular order; §11 gives genomic read '
                    'lengths for the HiSeq X Ten recipe and leaves index cycles open.'))
     g.declare_reviewed_scope(
@@ -333,8 +357,8 @@ def protocol_graph():
         'The selected HaeIII/two-step S2 workflow and local contacts follow the original. '
         'Exact occupied junctions, complete final-library end assembly and acquisition '
         'primers remain open. Supplementary Methods §10 delegates Q5 cycling, whose '
-        'study-specific settings remain open. The selected run mask could not be verified using BL01 '
-        'public experiment metadata. The separately described S1 and overhang-enzyme routes '
+        'study-specific settings remain open. The BL01 archive establishes deposited mate lengths, '
+        'with the acquisition mask still open. The separately described S1 and overhang-enzyme routes '
         'do not define this preparation.'))
     return g
 
@@ -343,6 +367,7 @@ PAGE_FILE = 'bl-hi-c.html'
 
 def render_page():
     import seqprimers as sp
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
@@ -355,15 +380,16 @@ def render_page():
         '<p>Read 1 and Read 2 report the genomic ends of a captured contact. '
         'The analysis trims bridge-linker sequence, aligns the mates and forms '
         'deduplicated paired-end tags for the contact map. The published HiSeq X Ten '
-        'recipe gives 150 bases per mate. BL01 is archived as HiSeq 2500 and its '
-        'acquired cycle counts remain open.</p>',
+        'recipe gives 150 bases per mate. BL01 is archived as three HiSeq 2500 runs '
+        'with deposited mate lengths of 100 or 125 bases. Exact cycles remain open.</p>',
         panel(graph.materials['library'].state.rows(), cls='long',
               caption='INFERRED — local sequence in a retained library molecule. '
                       'The combined two-end structure remains open.'),
         info('The printed Index Primer 1.0 window includes two bases that pair with Y-F. '
              'The instrument’s index register and cycle count for BL01 remain open.'),
         '<h2>From captured contact DNA to the sequencing library</h2>',
-        '<p>The biotin-captured DNA is end-repaired and dA-tailed for the '
+        '<p>The illustrated fragment retains S2 between two genomic intervals. '
+        'The biotin-captured DNA is end-repaired and dA-tailed for the '
         'Y-adapter. The shown primer contact anchors a representative copy. '
         'The two AMPure stages first retain the supernatant, then recover '
         'the final bead-bound DNA.</p>',
@@ -387,6 +413,7 @@ def render_page():
         sp.read_spec_table(
             (sp.read_spec(role, None, 'One end of a genomic proximity fragment', 'include')
              for role in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(plan),
         '</details>',
         '</main>',
     ))

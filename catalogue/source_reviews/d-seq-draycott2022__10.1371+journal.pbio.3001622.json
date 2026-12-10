@@ -100,6 +100,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "first-reading-15140",
+      "reviewer": "checkpoint_15140",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected native BY4741 RNA-linked adapter and reverse transcription",
+      "locations": "Published PMC9129914 Methods lines 159–161, Figure 1D, and the authors’ 2023 chapter Key resources (p. 7), §§3.5–3.6. Prior GEO family record GSM5341468 and BioSample SAMN19337388 crosswalk.",
+      "findings": "Carry a candidate 21-base preadenylated adapter with a final dideoxycytidine through the RNA linkage. Check the complementary 21-base oWG915 footprint and retain that primer in the selected cDNA and copied library. The later chapter supports an inferred contact because the two methods share the ATP-free adapter operation and subsequent reverse transcription, with different RT conditions and incompletely specified original oligos.",
+      "oligo_scraper": "Ran the source bundle scraper and checked the selected statements in the originals.",
+      "deferred": [
+        "Original adapter/PCR orders and occupancy, UMI origin and native read layout remain open. The matching GEO preparation links processed tracks, while later SRA examples are separate RNA-seq control samples. No reads sampled."
+      ],
+      "verification": "Native suite, preview and publication audit. One substantive source item remains."
+    },
+    {
       "round": "post-6580",
       "reviewer": "checkpoint_6580_source_reader",
       "date": "2026-12-06",

@@ -21,6 +21,9 @@ NOTICE = ('Published Figure 1D shows a 100–120 nt RNA selection, while the Met
           'state 70–80 nt. The diagram follows the Methods. The 90–100 nt full-length '
           'cDNA selection belongs to the separate RNA-seq control.')
 FOLLOW_UP = 'Draycott et al. 2023 authored D-seq chapter, Key resources table and §3.8'
+RNA_ADAPTER_REFERENCE = 'GGAATTCTCGGGTGCCAAGGC'
+RT_PRIMER_REFERENCE = 'CCTTAAGAGCCCACGGTTCCG'[::-1]
+RT_REFERENCE = 'Draycott et al. 2023 authored D-seq chapter, Key resources table and §§3.5–3.6.'
 STOP_LINKER_BODY = 'GTGCAAGTCTCAAGATGTCAGGCTCGATC'[::-1]
 CAPTURE_SOURCE = (
     'Draycott et al. 2022, yeast RNA isolation; Carlile et al. 2015, '
@@ -37,8 +40,9 @@ def selected_rna_acceptor():
 
 def source_rna_adapter():
     sc = Scene()
-    sc.strand('adapter', [Segment('RNA adapter', '[source RNA adapter]', placeholder=True)],
-              label='Source preadenylated adapter', mod5='App')
+    sc.strand('adapter', [Segment('RNA adapter', RNA_ADAPTER_REFERENCE, inferred=True)],
+              label='INFERRED — preadenylated adapter from the later library method',
+              mod5='App', mod3='terminal ddC')
     sc.ligation_end('adapter', 'RNA adapter', kind='single-strand', polarity='5-prime', owner='adapter')
     return sc
 
@@ -185,31 +189,46 @@ def protocol_graph():
  clean('rna_gel_elute', 'Elute RNA from the selected gel slices overnight at 4 °C in '
        '400 µL of 300 mM sodium acetate pH 5.5, 1 mM EDTA and 100 U/mL RNasin')
  clean('rna_precip','SourceprecipitationafterRNAgelelution')
- a=g.input('three_adapter','SourcepreadenylatedIDTRNA3adapter;wholebody/modificationsunassembled',K.ADAPTER,state=source_rna_adapter(),chemical_state={'source_activation':'preadenylated','terminal_blocking':'unassigned'})
+ a=g.input('three_adapter', 'Source preadenylated IDT adapter for the RNA 3′ end', K.ADAPTER,
+           state=source_rna_adapter(), chemical_state={
+               'source_activation':'preadenylated', 'terminal_blocking':'unassigned'})
  acceptor = x.state.strands['rna'].segs[0]
  donor = a.state.strands['adapter'].segs[0]
  adapted = Scene()
- adapted.strand('selected tagged RNA', [acceptor, donor], label='INFERRED — RNA joined to its 3′ adapter')
+ adapted.strand('selected tagged RNA', [acceptor, donor],
+                label='INFERRED — RNA joined to the candidate 3′ adapter', mod3='terminal ddC')
  adapted.junction('selected tagged RNA', acceptor.name, donor.name,
                   'RNA 3′ end to adapter 5′ end')
- geom=AdapterLigationGeometry.known('single-strand',x.state,a.state,statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exact adapter body and distal blocking remain unassigned.')
+ geom=AdapterLigationGeometry.known(
+     'single-strand', x.state, a.state,
+     statement='Both methods attach a preadenylated IDT adapter to the RNA 3′ end. '
+               'The later 20-base body plus terminal ddC is a candidate. '
+               'The original stock and its terminal block remain unassigned.')
  op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','First T4 RNA ligase; BY4741 rep1 GEO record identifies ligase I'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),),state=adapted)
  g.declare_reviewed_scope(
      ('rna_ligase', 'rna_ligate'),
      'Published D-seq library Methods line 160 and GEO GSM5341468 extraction protocol.')
  clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
- primer_region = Segment('RT primer region', '[RT primer]', placeholder=True)
+ primer_region = Segment('RT primer region', RT_PRIMER_REFERENCE, inferred=True)
  primer_view = Scene()
  primer_view.strand('RT primer', [primer_region], mod3='OH')
- primer = g.input('rt_primer', 'Source RT primer; whole order unassigned', K.OLIGO,
+ primer = g.input('rt_primer', 'Source RT primer shown with candidate oWG915 footprint', K.OLIGO,
                   state=primer_view)
  b = g.input('rt_anneal_condition', 'RNA and primer annealing conditions', K.CONDITION)
+ primed = deepcopy(x.state)
+ primed.anneal('retained primer', [primer_region], to='selected tagged RNA',
+               pair=(primer_region.name, donor.name),
+               label='INFERRED — oWG915 contact on the candidate linked adapter')
  template = g.product('rt_template', 'Adapter-ligated RNA after primer annealing',
-                      K.MOLECULAR, state=x.state)
+                      K.MOLECULAR, state=primed, inferred=True)
  ret = g.product('rt_retained_primer', 'Primer carried forward from annealing',
                  K.OLIGO, state=primer_view)
- g.react('rt_anneal', 'The RT primer anneals to the tagged RNA', S.THERMAL_TREATMENT,
+ g.react('rt_anneal', 'INFERRED — the RT primer pairs to the RNA-linked adapter', S.THERMAL_TREATMENT,
          ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (b, R.CONDITION)), (template, ret))
+ g.annotate(DetailView('rt_anneal', 'Authors’ later RNA adapter and oWG915 contact',
+                      RT_REFERENCE + ' The printed 5′-to-3′ primer is the reverse complement '
+                      'of the DNA adapter including its final dideoxycytidine. The original '
+                      'kit orders and occupancy remain unassigned.', state=primed))
  rt = g.input('ssiii', 'SuperScript III reverse transcriptase', K.CATALYST)
  nts = g.input('rt_dntps', 'RT nucleotide supply', K.MOLECULAR)
  buf = g.input('rt_conditions', 'Source RT buffer, DTT and RNase inhibitor', K.CONDITION)
@@ -312,7 +331,7 @@ def protocol_graph():
  x = eluate
  reporter = x.state.strands['stop product']
  amplified_view = Scene.duplex(
-  [replace(reporter.segs[0], top='XXXX'),
+  [reporter.segs[0],
    replace(reporter.segs[1], top='X' * 24),
    replace(reporter.segs[2], top='XXXX'), reporter.segs[3]],
   label='Representative copied interval of the two-linker RT-stop cDNA',
@@ -373,7 +392,8 @@ def render_page():
     workflow = Workflow(MolecularState('Recovered 70–80 nt RNA', tuple(starting_rna.rows())),
                         track_graph=False)
     for material, title in (
-        ('rna_ligate_product', 'The selected RNA gains a 3′ adapter'),
+        ('rna_ligate_product', 'INFERRED — the selected RNA gains the candidate 3′ adapter'),
+        ('rt_template', 'INFERRED — the RT primer pairs to the linked adapter'),
         ('rt_product', 'Reverse transcription yields a truncated cDNA class'),
         ('cdna_select_kept', 'The 50–80 nt cDNA fraction is retained'),
         ('cdna_ligate_product', 'INFERRED — the stop-side linker joins the cDNA'),
@@ -393,10 +413,10 @@ def render_page():
         'after duplicate collapse. The deposit supplies processed tracks and leaves '
         'the mate layout and raw cycle positions unassigned.</p>',
         info(NOTICE),
-        info('INFERRED — the stop-side linker constant body comes from the authors’ later oWG920 '
-             'order. The aliquot and ligation program agree with the 2022 paper. The later '
-             'chapter uses a different RT program and specifies NEB M0204S (T4 RNA ligase 1). '
-             'The original primer stocks, linker UMI and distal block remain open.'),
+        info('INFERRED — the authors’ 2023 chapter supplies candidate RNA adapter, RT '
+             'primer and stop-side linker intervals. The original and later methods '
+             'use different RT programs and describe different stop-side ligases. '
+             'Those comparisons leave the actual primer stocks and index layout open.'),
         '<h2>From the selected RNA to the library pool</h2>',
         workflow_panel(workflow),
         '<details><summary>Read processing and acquisition limits</summary>',

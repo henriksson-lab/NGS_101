@@ -67,3 +67,23 @@ give general thermocycling guidance. They do not establish the historical
 four-primer cycling program. No raw reads were sampled.
 [Published Supplementary Methods, Table 1 and §§2 and 9–11](https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM1_ESM.pdf) ·
 [NEB M0493 protocol](https://www.neb.com/en/protocols/pcr-using-q5-hot-start-high-fidelity-dna-polymerase-m0493?pdf=true)
+
+## Intact S2-spanning fragments and the matched BL01 deposit
+
+The two-step HaeIII preparation uses the S2-F/S2-R duplex. The
+representative library traces an intact S2 bridge between two dA-tailed
+genomic intervals through sonication and biotin capture, then through
+on-bead end preparation and a compatible Y-adapter end. PCR copies the
+bridge bases as part of the genomic contact insert. The 5′ phosphorylation
+of both ordered bridge strands and the internal biotin-dT on S2-F support
+this selected class. Exact genomic breakpoints, the full two-ended
+product, and occupation of the amplification and read sites remain open.
+[Published protocol, Supplementary Methods §§1, 4–11](https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM1_ESM.pdf)
+
+The published HiSeq X Ten recipe reports two 150-base reads. SRA
+experiment SRX2510774 identifies the BL01 HaeIII/two-step K562
+preparation as HiSeq 2500. Its three runs have fixed paired deposited
+lengths of 100 bases in SRR5195149 and 125 bases in SRR5195150 and
+SRR5195151. These stored lengths leave the programmed cycles,
+trimming, and index mask open.
+[BL01 SRA experiment statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2510774&rettype=full&retmode=xml)

@@ -146,6 +146,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "15140",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected mouse CU₅T₄₅ forward library and terminal RNA readout",
+      "locations": "Associated PMC3560312 Figure 1A/1C and JATS Methods lines 129–141; published Supplementary Table 1, adapters and primers; publisher article identity and supplement link.",
+      "findings": "Preserve an illustrative short RNA A tract from RNase H release through phosphorylation and the ligation against that same terminal segment. Carry its complementary DNA tract through the first-strand and conditional PCR views. Explain the forward Read 1 direction and distinction between reported 72-base acquisition and fixed 80-base archived sequences.",
+      "deferred": [
+        "Final-version Methods comparison, actual occupied RT primer, full reciprocal PCR contact and native library duplex. No reads sampled."
+      ],
+      "verification": "16 native checks, five visible production reactions after readout, genuine read table, visible sequence and zero pairing findings. Two graph source holds.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "post-6740",
       "reviewer": "checkpoint_6740_source_reader",
       "date": "2026-12-06",

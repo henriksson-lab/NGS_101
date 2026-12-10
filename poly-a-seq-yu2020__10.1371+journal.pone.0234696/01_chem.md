@@ -184,3 +184,27 @@ gel window. The separate HiSeq HeLa spike-in library SRR10058828
 No reads were sampled.
 [NextSeq descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR5314571) ·
 [HiSeq X Ten descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR10058828)
+
+## What the initial NextSeq read measures
+
+The read proceeds from the 3′ UTR toward the tail. The copied transcript
+supplies the alignment anchor. The sequencer reads poly(T) on the first
+cDNA strand and calls poly(A). The published Methods report a 300-base
+read. The selected HeLa archive descriptor reports one deposited
+301-base read.
+
+The published Methods describe an RT primer complementary to the 3′
+adapter. The HeLa_PolyA_seq_1 GEO record describes an RT primer with a
+5′ adapter and randomized hexamer. The diagram follows the published
+route. The primer order for the deposited sample remains unresolved.
+
+The general library Methods give 250–350 and 300–500 bp purification
+windows. Figure 4A and Table 3 describe the first HeLa comparison,
+with 250–350 and 350–450 as its separate fractions. Supplementary
+Table S1 lists Large and Small for HeLa_B1_R1 and HeLa_B1_R2.
+GEO names the NextSeq deposits by sample and replicate without a
+Large or Small assignment. The main diagram carries the polymer
+through the source-reported size selection and leaves the individual
+deposit's fraction open. No reads were sampled.
+
+[Published Figure 1A, Figure 4A and Table 3](https://doi.org/10.1371/journal.pone.0234696) · [GEO sample GSM2522818](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2522818) · [ENA run SRR5314571](https://www.ebi.ac.uk/ena/browser/view/SRR5314571)

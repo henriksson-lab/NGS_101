@@ -184,3 +184,17 @@ Multiplexing Index Read Sequencing Primer has no full match in either
 known strand interval of that reference. The study-selected index member,
 index primer and cycle mask remain unassigned. No additional reads were
 sampled. [Published whole-genome Online Methods](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf#page=10) · [Illumina Adapter Sequences, p. 30](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30)
+
+## Whole-run evidence for the K562 paired readout
+
+The original SRA experiment record for SRX520273 identifies the
+whole-genome K562 library on HiSeq 2000. All three runs, SRR1248177,
+SRR1248178 and SRR1248179, have two populated reads per spot.
+Each mate has a mean of 101 bases, zero standard deviation and a
+read count equal to the spot count. This confirms the deposited
+lengths for the full selected experiment. The 150-base statement
+has the scope of the general mapping Methods. The inferred final
+duplex shows the computed legacy PE directions into the contact
+fragment. Actual occupied primers and the acquired index remain
+unassigned. No additional reads were sampled.
+[SRA experiment record](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX520273&rettype=full&retmode=xml)

@@ -8878,3 +8878,25 @@ paper's acquisition statement alongside them. This matters when an archive
 reports two populated mates, keeps only one mate, or stores a shorter read
 than the paper's instrument output. Use the per-read archive fields and
 leave the programmed cycles open when the source provides only a run total.
+
+### Checkpoint 15140 tie the measured interval to the retained molecule
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15140.tsv)
+records the selected samples, checked originals and remaining source holds.
+When the paper and archive describe a preparation differently, keep both
+accounts near the affected diagram. The Yu Poly(A)-seq diagram follows
+the published adapter-primed route, records the archived RT description,
+and shows how Read 1 traverses the copied transcript toward the tail.
+The first HeLa comparison's size fractions have their own scope.
+
+Check read mates against the specimen and deposited run. Keep
+sample-specific read lengths separate from generic mapping settings,
+and use figure-defined ligation geometry only on the substrate shown
+in that figure.
+
+CATS passes for the native R10 preparation after the annotated
+custom Read 1 contact was checked against the representative library.
+The R10 lane and the separately prepared C39R control have distinct
+preparations. The finder lists the verified custom-primer readout.
+The exact acquired index roles and allocation of the 77 reported run
+cycles remain open.

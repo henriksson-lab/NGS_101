@@ -3,6 +3,36 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "figs1_native_p5_and_readout",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=2",
+      "source_version": "Published MOESM1, Supplementary Figure 1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15140_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Original rendered page 2, panels (a)–(d)",
+        "finding": "Panels (a) and (d) depict a pre-existing partner 3′ dA at the future P5 end before TDP2, the P5 seal after freeing the 5′ phosphate, and Read 1 at P5 versus Read 2 at P7. Panels (b) and (c) depict separate non-acquiring outcomes."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "p5_author_reply_native_linkage",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM2_ESM.pdf",
+      "source_version": "Published MOESM2 peer review and author response",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15140_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Author replies to reviewer 2, extracted lines 553–581",
+        "finding": "The authors confirm that a suitable 5′ phosphate unmasked by TDP2 supports ligation to the P5 donor, while the 3′ phosphate branch cannot be joined to the adapters."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/cc-seq__10.1038+s41467-019-12802-5/s41467-019-12802-5_PMC6813358.xml",
@@ -102,6 +132,19 @@
   "missing_claims": [],
   "conclusion": "Positivecappedpreparativereading; privatepartialmodelonly.Noacceptedabsence/fullmolecularreview/publicpromotion.",
   "bounded_checks": [
+    {
+      "round": "2026-12-10-first-reading-15140",
+      "reviewer": "checkpoint_15140_source_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Untreated native human RPE-1 end geometry and mate roles",
+      "locations": "Published Methods lines 217–225, Supplementary Figure 1 rendered p. 2 and Table 5, and author response MOESM2 lines 553–581.",
+      "findings": "Carry the partner dA from initial end preparation across P7 ligation and TDP2, verify a P5 dA:dT contact and depict the compatible seams. Map Read 1 to P5 and Read 2 to P7. Computed two regional reference PCR contacts and derived a representative duplex from the P7-founded copy.",
+      "deferred": [
+        "Exact historical kit revision and native PCR and sequencing contacts, external ends and cycle masks. No raw reads sampled."
+      ],
+      "verification": "Native test and build, protocol audit, visible sequence and duplex pairing checks."
+    },
     {
       "round": "2026-10-30-ngs-expansion-31",
       "reviewer": "dna_round31",

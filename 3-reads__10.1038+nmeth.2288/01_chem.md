@@ -146,3 +146,18 @@ HTTP 403. No reads were sampled.
 [Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1039195) ·
 [Matched ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR618488) ·
 [Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR618488&rettype=full&retmode=xml)
+
+## Retained poly(A) bases at the adapter junction
+
+The associated Figure 1 and read analysis connect the RNase H-released
+poly(A) remnant to the non-genomic bases used to identify a poly(A) site.
+The selected molecular class now carries one illustrative short A tract
+through phosphorylation and the two adapter ligations. The inferred
+cDNA shows the complementary T tract, and the forward reference PCR
+copy restores the A tract next to the RNA 3′ adapter boundary. The
+three-bases example illustrates orientation. The RNA molecules have varying
+residual tail lengths. The paper's requirement for two non-genomic As
+applies in read analysis. The version-of-record Methods and native
+primer assignments remain open.
+[Associated Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/figure/F1/)
+[Published oligo supplement](https://www.nature.com/articles/nmeth.2288#Sec21)

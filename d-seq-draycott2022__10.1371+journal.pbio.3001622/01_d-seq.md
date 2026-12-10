@@ -107,3 +107,19 @@ processed strand tracks. It leaves the original mate roles, instrument
 cycles and physical UMI placement open.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468) ·
 [BBDuk parameter guide](https://bbmap.org/tools/bbduk)
+
+## Inferred RNA-adapter and RT-primer contact
+
+The 2022 library procedure and the authors’ 2023 chapter use a
+preadenylated IDT adapter for ATP-free RNA 3′ ligation. The later
+order table supplies the 20-base adapter body and one terminal
+dideoxycytidine. The later oWG915 order is printed 3′ to 5′.
+Reading that order from 5′ to 3′ gives a complete antiparallel
+contact to the 21-base adapter, including its dideoxycytidine.
+The conditional diagram preserves the bound primer in the
+truncated cDNA and the representative PCR duplex. The later
+chapter uses different ligation and RT conditions, so the exact
+2022 stocks remain unassigned.
+
+[Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9129914/) ·
+[Authors’ 2023 chapter, Key resources and §§3.5–3.6](https://austindraycott.com/wp-content/uploads/2023/11/Draycott_D-seq_MIE_2023.pdf)

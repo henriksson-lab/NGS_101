@@ -14,16 +14,21 @@ Turchinovich et al. (2014), **Capture and Amplification by Tailing and Switching
 
 🟡 For the cel-miR-39 control in Figure 2, the graph derives a representative first cDNA with the primer-derived dT tract and the depicted three-base switching junction. The P5-arm primer lands on the copied TSO site and makes a second cDNA. The P7-arm primer lands on the copied RT handle and installs the index. Copying that indexed strand yields the duplex with both full sites for repeated amplification. These copies occur in one PCR and do not imply intervening transfers. The full reaction mixture includes the other source templates and products.
 
-The graph defaults to the selected 1 ng synthetic RNA route with DNA and the source 1 or 10 µl RT transfers also explicit. Native template ends, tail lengths, the full switching-junction distribution, linked extraction and fragmentation protocols, and exact read masks remain open.
+The graph defaults to the R10 poly(A)-enriched U2OS RNA library.
+The synthetic RNA and DNA preparations have separate graph branches.
+Native template ends, tail lengths, switching-junction distribution
+and exact read masks remain open.
 
 The defining Methods report endogenous U2OS poly(A)-enriched RNA and
 bisulfite-treated DNA alongside the synthetic control. The model carries
 the selected control's PCR product sequence through column and gel recovery,
 QC and loading. The full Figure S4 primer pairs on this representative
 library across the copied TSO and three-base switching region. The
-acquisition mask remains unspecified. The native U2OS route still needs
-review of the cited NEBNext isolation and fragmentation modules for RNA
-and the QIAamp and EpiTect preparations for bisulfite-treated DNA.
+acquisition mask remains unspecified. The R10 model starts from the
+fragmented, poly(A)-enriched stock described by the authors. Exact
+historical guide revisions for its upstream enrichment and fragmentation
+remain open. The QIAamp and EpiTect preparations belong to the separate
+bisulfite-treated DNA route.
 
 ### RNA-control sequencing recovery
 
@@ -107,3 +112,28 @@ reports 77 cycles and leaves the kit revision unassigned. The capacity
 comparison cannot identify the original revision, the run mask, or
 the number of cycles spent on individual template and index reads.
 [Illumina MiSeq System User Guide, reagent kit sizes](https://genecenter.ru/resources/miseq_system.pdf#page=18)
+
+## Selected R10 library and acquisition
+
+The primary schematic follows fragmented, poly(A)-enriched U2OS RNA
+through PNK pretreatment, tailing, anchored cDNA synthesis, template
+switching, PCR and library recovery. The authors explicitly apply the
+synthetic RNA method to this cellular sample and name the local PNK
+step. Supplementary Figure S5A (PDF p. 9) shows an R10 lane at 19 PCR
+cycles, preparative 4% agarose gel recovery and a post-extraction sizing
+profile. The native 3′ end needed for tailing and the representative
+switch junction are inferred. The native input sequence and PCR aliquot
+volume remain open. The Results report the R10 library peak at
+171 bp by Bioanalyzer. Exact gel excision limits remain open.
+
+The study's custom Read 1 primer is printed in Supplementary Figure S4,
+option 1. Its contact spans the copied switch interval of the candidate
+duplex assembled from the two printed PCR primers. The physical library
+contains the sample index from the PCR primer. The article reports
+77 MiSeq cycles overall, and Figure 3A supports a minimum of 70 bases
+in the R10 pool, which also contained the independently prepared C39R
+control. The exact Read 1 length and any Read 2 or index acquisition
+remain unassigned. Searches by title, DOI, author, R10 and C39R
+returned no matched public run. No reads were sampled.
+
+[Defining paper and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)

@@ -67,9 +67,15 @@ def alfi_tag():
 
 def ligation_geometry(tag, adapter_stocks):
     statement = ("The retained AlfI tag has two 3′ dinucleotide ends. The two actual "
-                 "adapter stocks each carry a 3′ NN pool. Sequence member, the "
-                 "adapter-to-end assignment and the occupied bonds remain open.")
-    return AdapterLigationGeometry.known("cohesive", tag, *adapter_stocks, statement=statement)
+                 "adapter stocks each carry a 3′ NN pool. The marked contacts refer "
+                 "to the representative product with a compatible member at each end. "
+                 "The actual pool members and short-strand seals remain open.")
+    tag_ends = {end.strand: end for end in tag.overhangs}
+    contacts = [(stock.overhangs[0], tag_ends[strand])
+                for stock, strand in zip(adapter_stocks, ('central bottom', 'central top'), strict=True)]
+    return AdapterLigationGeometry.known(
+        "cohesive", tag, *adapter_stocks, statement=statement, contact_pairs=contacts,
+    )
 
 
 from chemdraw import Construct,feature,revcomp
@@ -239,7 +245,7 @@ def protocol_graph():
     pcr_source = 'Published 2b-RAD Supplementary Methods, PCR amplification steps 1–2.'
     for key, substrate, label, scale in (
         ('test_pcr', test, 'Analytical PCR across the source cycle checkpoints', 1),
-        ('prep_pcr', production, 'PCR copies the adapter-bearing tag and sample index', 5),
+        ('prep_pcr', production, 'INFERRED — the tag acquires the primer arms and sample barcode', 5),
     ):
         enzyme = g.input(key + '_phusion', f'{0.2 * scale:g} µL Phusion polymerase',
                          K.CATALYST, source=pcr_source)
@@ -277,8 +283,9 @@ def protocol_graph():
         g.react(key, label, S.PCR, inputs, (out,), source=pcr_source,
                 geometry=PCRGeometry.unavailable(
                     substrate.state, reason='The incoming ligated tag class has a drawn duplex interior. '
-                    'Local sld-3 and sld-4 contacts match the ordinary short adapter cores; occupancy on '
-                    'the ligated tag, inverted cap geometry and subsequent sld-5/sld-6 sites remain open.'))
+                    'Local sld-3 and sld-4 contacts match the ordinary short adapter cores. '
+                    'The sld-5/sld-6 sites are checked only on an inferred PCR descendant. '
+                    'Native occupancy, including the inverted cap boundaries, remains open.'))
         if key == 'prep_pcr':
             g.annotate(DetailView(key, 'INFERRED — sld-5/sld-6 sites after the first copies',
                                   later_contacts.statement, state=later_contacts.rows()))
@@ -385,7 +392,7 @@ PAGE_FILE = '2b-rad.html'
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
 
     from chemdraw import panel
 
@@ -404,8 +411,10 @@ def render_page():
         '<p><a href="01_2b_rad.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         info('Read 1 covers the restriction tag in the selected Arabidopsis Ler-1 AlfI library. '
-             'The published filtering excludes tag positions 1 and 33.'),
-        readout,
+             'The paper describes 35-base reads entering filtering and excludes tag positions '
+             '1 and 33. The deposit stores fixed 50-base reads. The six-base sample barcode '
+             'is carried in the illustrated PCR arm. The selected barcode member and any '
+             'separate barcode read remain unassigned.'),
         panel(graph.materials['solid_submitted'].state.rows(),
               caption='INFERRED — selected gel-recovered library. Exact native SOLiD '
                       'primer contacts remain unresolved.'),
@@ -415,6 +424,9 @@ def render_page():
              'overhangs. Actual genomic sites and inverted cap geometry remain open.'),
         protocol_graph_panels(graph, private_preview=True,
                               first_view=(('eluate', 'digest_remaining'),), collapse_precursors=True),
+        '<details><summary>SOLiD analysis and deposited read length</summary>',
+        readout, deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Local sld-3 and sld-4 primer contacts</summary>',
         panel(sld3_short_adapter_contact().rows(),
               caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),

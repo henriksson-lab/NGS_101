@@ -134,6 +134,20 @@
   "conclusion": "The fetched version of record verifies the selected whole-genome Methods. The native post-ligation strand assembly, actual index member and index acquisition remain open.",
   "bounded_checks": [
     {
+      "round": "15140",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native K562 whole-genome contact library",
+      "locations": "Version-of-record whole-genome library and mapping Methods; published Table 23 oligo orders; original SRA experiment SRX520273, platform, sample and Statistics entries.",
+      "findings": "All three linked K562 runs store fixed 101-base mates across their full spot counts. Record each typed deposited layout, preserve the difference with the 150-base general mapping Methods, and show both computed legacy PE directions on the inferred final duplex.",
+      "deferred": [
+        "Native bridge and insert strand geometry, occupied instrument primers, selected eight-base index and acquisition. No new read sampling."
+      ],
+      "verification": "12 native checks, eleven visible reactions after readout, genuine read table, visible sequence and zero pairing findings. One graph source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle."
+    },
+    {
       "round": "7860",
       "reviewer": "bounded-read-check-7860",
       "date": "2026-12-06",

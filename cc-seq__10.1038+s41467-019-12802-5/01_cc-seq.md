@@ -103,9 +103,9 @@ The source inventory covers the named Proteinase K and recovery supplies,
 custom adapters, TDP2 treatment, PCR contributions and final allocation
 for sequencing. The schematic distinguishes the formerly protein-linked
 P5 end from the sheared P7 end of the untreated RPE-1 route. The historical
-Ultra II revision and PCR oligos, native P5 acceptor and whole seals, and
-the occupied sequencing sites and cycle masks remain open. No raw reads
-were sampled. [Published Methods and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
+Ultra II revision and PCR stock, occupied sequencing sites and cycle
+masks remain open. No raw reads were sampled.
+[Published Methods and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
 
 ## Separate Ultra II end-preparation and ligation supplies
 
@@ -119,14 +119,26 @@ and PCR cycle recommendations between those versions. The study does
 not specify which release applied. The investigated older NEB protocol
 URL did not return the historical original.
 
-The P7-side local seal stays visible after TDP2 and P5 ligation, with the
-P5-side occupancy unassigned. The native P5 acceptor, historical PCR
-oligos and acquisition sites remain open. No reads were sampled.
+The P7-side local seal stays visible through TDP2 and P5 ligation.
+The exact historical PCR stock and acquired primer sites remain open.
 [Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [NEB E7645/E7103 manual, §§1–2 and p. 14](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)
 
 
 ## Library ends in the untreated human preparation
 
-Supplementary Table 5 specifies the 3′ dT on the P5 donor. The study first joins P7 at the sheared end, then uses TDP2 to expose the 5′ phosphate at the formerly protein-linked end before adding P5. The second ligation omits another end repair. The donor and the unmasked DNA appear as separate precursor drawings. The final library panel near the readout shows the selected P7-side interval while leaving the recipient P5 overhang and seam open.
+Supplementary Figure 1a,d depicts an added 3′ dA on the strand opposite
+the covalently linked 5′ end before TDP2. TDP2 exposes the 5′ phosphate.
+The 3′ dT on the Table 5 P5 adapter pairs with that pre-existing dA,
+allowing ligation without another end repair. The figure assigns Read 1
+to the P5-side former protein-linked terminus and Read 2 to the
+P7-side sheared end. Figure 1b,c separately shows the library selection
+against 3′ protein-linked ends and fragments with P7 at both ends.
 
-[Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) · [Supplementary Table 5](https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=17)
+The inferred diagram joins both strands at the P5 side of the eligible
+5′-linked class and retains the local P7 seal. The compatible reference
+PCR tracts pair across their respective adapter and genomic dA intervals.
+The regional amplicon leaves the actual order and occupancy of the PCR
+primers, the outer library ends and index acquisition open.
+[Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/) ·
+[Supplementary Figure 1](https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=2) ·
+[Supplementary Table 5](https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf#page=17)

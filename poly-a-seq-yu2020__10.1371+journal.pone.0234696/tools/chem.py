@@ -8,6 +8,7 @@ from protocol_graph import DepositedReadLayout, ProtocolGraph, MaterialKind as K
 from pcr import PCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = 'poly-a-seq.html'
 TITLE = 'Poly(A)-seq — Yu et al. 2020'
@@ -330,7 +331,7 @@ def protocol_graph_for(mode='nextseq'):
         selected = g.product('size_kept', 'Recovered PCR library for the selected sample',
                              K.MOLECULAR, state=x.state, inferred=True)
         excluded = g.product('size_waste', 'Material outside the applied size window', K.WASTE)
-        g.react('size', 'Recover a PCR fraction using the reported size windows', S.SELECTION,
+        g.react('size', 'The selected size fraction retains the amplified cDNA duplex', S.SELECTION,
                 ((x, R.TEMPLATE), (window, R.SELECTION)), (selected, excluded),
                 changes_molecule=False,
                 reason='The published windows overlap. The applied window for an individual sample '
@@ -394,11 +395,17 @@ def protocol_graph_for(mode='nextseq'):
         'historical_library_junctions', 'Historical adapter, terminal-tagging and PCR junctions',
         'Yu et al. library preparation Methods name GnomeGen, ScriptSeq v2 and the later '
         'SMARTer route. Exact study stock revisions and all native contacts remain open.'))
-    g.add_source_item(SourceItem(
-        'sample_size_window_and_spike', 'Selected size window and assay-specific spike-in workup',
-        'The Methods give overlapping size windows. Supplementary Table S4A and Figures S3/S4 '
-        'provide later spike-in analysis and gel evidence. Individual production window '
-        'assignment and exact spike-template-to-library handoff remain open.'))
+    if mode == 'nextseq':
+        g.add_source_item(SourceItem(
+            'sample_size_window', 'Size-fraction assignment for the selected NextSeq deposit',
+            'The Methods give general 250–350 and 300–500 bp windows. Results Figure 4A '
+            'and Table 3 distinguish the first HeLa comparison at 250–350 and 350–450. '
+            'GEO sample GSM2522818 does not identify a retained size fraction.'))
+    else:
+        g.add_source_item(SourceItem(
+            'spike_workup', 'Assay-specific spike-in workup',
+            'Supplementary Table S4A and Figures S3/S4 provide later spike-in analysis '
+            'and gel evidence. The exact spike-template-to-library handoff remains open.'))
     g.add_source_item(SourceItem(
         'native_read_geometry', 'Native sequencing primer and index geometry',
         'The defining article and published S5 Figure identify the platform-specific read '
@@ -436,8 +443,9 @@ def add_acquisition(g, stock, mode, *, library_id):
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
         deposited_reads=(DEPOSITED[mode],) if mode in DEPOSITED else (),
-        read_uses={'Read 1': 'Trim poly(G) and adapters, then use pA-finder to identify '
-                             'poly(A) regions and map their upstream sequence.'} if mode == 'nextseq'
+        read_uses={'Read 1': 'Read through the upstream transcript sequence into the tail. '
+                             'Trim poly(G) and adapters, then map the upstream sequence and '
+                             'estimate tail length.'} if mode == 'nextseq'
                   else {'Read 1': 'Call poly(A) tails on end 1 and compare the spike-ins.'},
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
                    'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
@@ -457,7 +465,7 @@ def reported_spike_adapter_interval():
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
 
     parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
              '<p><a href="01_chem.html">Research notes</a></p>',
@@ -468,16 +476,32 @@ def render_page():
                   'prepared library set. The Results describe sequencing that set again on NovaSeq.')]
     nextseq = protocol_graph_for('nextseq')
     later = protocol_graph_for('hiseq')
+    primary = nextseq.sequencing['library']
     parts.extend(('<h2>Sequencing readout</h2>',
-                  '<p>Read 1 reads the tail and can supply upstream sequence for alignment. The '
-                  'NextSeq 500 method reports one 300-base read. The HiSeq X Ten runs use 150-base '
-                  'mates and the NovaSeq 6000 runs use 250-base mates. Their poly(A) analysis '
-                  'uses Read 1. The analytical role of Read 2 remains open.</p>',
+                  '<p>Read 1 starts on the transcript side and runs toward the tail. The '
+                  'upstream transcript sequence identifies the RNA. The poly(T) tract on '
+                  'the first cDNA strand yields poly(A) base calls. The NextSeq 500 Methods '
+                  'report one 300-base read.</p>',
+                  panel(nextseq.materials['library'].state.rows(),
+                        caption='INFERRED — size-selected NextSeq library region. On the first '
+                                'cDNA strand, Read 1 traverses the copied transcript toward '
+                                'the poly(T) tract, from right to left in this view. Exact '
+                                'primer and index contacts remain open.'),
                   '<p>The matched NextSeq archive records one 301-base read. '
                   '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR5314571">HeLa_PolyA_seq_1 archive</a></p>',
+                  '<p>For the published route, the RT primer is complementary to the 3′ adapter. '
+                  'The submission record for HeLa_PolyA_seq_1 describes an RT primer with a '
+                  '5′ adapter and randomized hexamer. The diagram follows the paper; the '
+                  'native primer order remains unresolved.</p>',
                   '<h2>From the recovered poly(A) fragments to the NextSeq library</h2>',
                   workflow_panel(workflow_from_protocol_graph(
-                      nextseq, 'library', stop_steps={'capture'})),
+                      nextseq, 'size_kept', stop_steps={'capture'},
+                      omit_unchanged={'cdna_clean'})),
+                  '<details><summary>Read 1 handling and deposited length</summary>',
+                  read_spec_table((read_spec('Read 1', primary.read_lengths['Read 1'],
+                                             primary.read_uses['Read 1'], 'include'),)),
+                  deposited_read_layouts(primary),
+                  '</details>',
                   '<details><summary>Full NextSeq preparation</summary>',
                   workflow_panel(workflow_from_protocol_graph(nextseq, 'library')),
                   '</details>',
@@ -485,6 +509,9 @@ def render_page():
                   render_annotations(nextseq, AnnotationSlot.AFTER_WORKFLOW),
                   '</details>',
                   '<details><summary>Separate HiSeq X Ten and NovaSeq preparation</summary>',
+                  '<p>The later HiSeq X Ten runs use 150-base mates and the NovaSeq 6000 runs '
+                  'use 250-base mates. Their poly(A) analysis uses Read 1. The contribution of '
+                  'Read 2 to the reported analysis remains open.</p>',
                   workflow_panel(workflow_from_protocol_graph(later, 'hiseq_library'),
                                  caption='HiSeq X Ten · paired 150 nt'),
                   workflow_panel(workflow_from_protocol_graph(

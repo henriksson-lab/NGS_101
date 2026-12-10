@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, Row, feature, revcomp, oligo, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Row, feature, revcomp, oligo, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
@@ -16,7 +16,7 @@ from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 from illumina import PE_READ2_PRIMER, TRUSEQ_READ1
 from page import head, info
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
 
 def mixture(*species):
     sc = Scene()
@@ -36,19 +36,20 @@ def render_page():
     import html
     g = protocol_graph()
     plan = g.sequencing['library_at_acquisition']
+    library = Construct(g.materials['library_at_acquisition'].state.strands['top'].segs)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Both mates report ends of the K562 whole-genome contact fragment. '
-        'The analysis extracts genomic intervals after removing adapter or primer '
-        'sequence and maps the two ends to assign a contact. The library Methods '
-        'and selected deposit support 101-base mates. The general mapping Methods '
-        'report 150 bases. The eight-base index in the reference identifies the '
-        'library. The study index member and acquired index recipe remain open.</p>',
-        panel(g.materials['library_at_acquisition'].state.rows(), cls='long',
-              caption='INFERRED — the conditional indexed library duplex. '
-                      'The native bridge/insert strand assembly remains open.'),
+        'The analysis removes adapter or primer sequence and maps the genomic '
+        'intervals to assign a contact. All three K562 deposits store two fixed '
+        '101-base reads, as reported in the library Methods. The general mapping '
+        'Methods report 150 bases. The eight-base index in the reference identifies '
+        'the library. The selected index member and acquired index recipe remain open.</p>',
+        sp.diagram(library, MATE_REFERENCE_PRIMERS,
+                   caption='INFERRED — paired genomic read directions on the '
+                           'conditional library duplex. Native occupied sites remain open.'),
         '<h2>From the in-gel contact to the sequencing library</h2>',
         '<p>The biotin bridge records the contact during in-gel ligation. '
         'Recovered DNA receives sequencing adapters. Streptavidin selects '
@@ -69,7 +70,7 @@ def render_page():
                           'One end of the contact fragment after adapter and primer removal',
                           'include') for role in plan.acquired_roles),
             plan.limitation),
-        info(READOUT), '</details>',
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Streptavidin capture reagent preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'washed_beads')), '</details>',
         '<details><summary>Final library quantification</summary>',
@@ -88,11 +89,16 @@ TITLE='DNase Hi-C — biotin bridges and whole-genome in-gel ligation'
 NOTES='01_dnase-hi-c.html'
 SOURCE='<a href="https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf">Ma et al., version of record</a>, Online Methods and Table 23.'
 CAVEAT='Selected K562 whole-genome route. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. The adapter-ligated contact and PCR copying path are representative and inferred. The study index member remains unresolved.'
-READOUT=('The library preparation Methods specify 101-base HiSeq 2000 mates. The mapping '
-         'Methods report 150 bases. Deposited SRR1248177 and SRR1248178 subsets support 101 bases '
-         'for the selected K562 example. The eight-base sample index sits between the P7 block '
-         'and the common reverse PCR arm. Table 23 lists both orientations for each member. '
-         'Its acquisition and the selected index member remain open.')
+K562_EXPERIMENT_XML = (
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
+    '?db=sra&id=SRX520273&rettype=full&retmode=xml'
+)
+MATE_REFERENCE_PRIMERS = (
+    sp.custom('Read 1', 'Legacy PE Read 1', TRUSEQ_READ1, 'Illumina Adapter Sequences, p. 30',
+              min_anneal=len(TRUSEQ_READ1)),
+    sp.custom('Read 2', 'Legacy PE Read 2', PE_READ2_PRIMER, 'Illumina Adapter Sequences, p. 30',
+              min_anneal=len(PE_READ2_PRIMER)),
+)
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
 BLOCK_TOP='GCTGAGGGAC'
@@ -581,20 +587,16 @@ def protocol_graph():
             S.GENERIC, ((sequenced, R.TEMPLATE), (hiseq, R.CONDITION)), (submitted,),
             changes_molecule=False, source=amplification_source)
     g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), amplification_source)
-    for read_role, strand, sequence in (
-        ("Read 1", "bottom", TRUSEQ_READ1),
-        ("Read 2", "top", PE_READ2_PRIMER),
-    ):
-        primer_name = f"Illumina legacy PE {read_role} reference primer"
+    for primer, strand in zip(MATE_REFERENCE_PRIMERS, ('bottom', 'top')):
         contact = PrimerExtension(
             Construct(submitted.state.strands[strand].segs, name=f"Retained {strand} library strand"),
-            Construct([Segment(primer_name, sequence, inferred=True)]),
-            len(sequence),
-            f"The legacy PE {read_role} primer from Illumina document 1000000002694 v00 p. 30 "
+            Construct([Segment(primer.name, primer.seq, inferred=True)]),
+            len(primer.seq),
+            f"The legacy PE {primer.role} primer from Illumina document 1000000002694 v00 p. 30 "
             f"has one complementary interval on the {strand} strand of the submitted "
             "Table 23 library reference.",
         )
-        g.annotate(DetailView("submit_library", f"INFERRED — legacy PE {read_role} contact on the retained library",
+        g.annotate(DetailView("submit_library", f"INFERRED — legacy PE {primer.role} contact on the retained library",
                               contact.statement + " The primer loaded in the study and the acquired "
                               "index role remain unassigned.", state=contact.rows()))
     mate_use = 'Remove adapter and primer tracts, then align the remaining fragment.'
@@ -603,14 +605,14 @@ def protocol_graph():
         read_lengths={'Read 1': 101, 'Read 2': 101},
         deposited_reads=tuple(
             DepositedReadLayout(run, (('Read 1', 101), ('Read 2', 101)),
-                                'https://www.ebi.ac.uk/ena/browser/view/' + run)
-            for run in ('SRR1248177', 'SRR1248178')
+                                K562_EXPERIMENT_XML)
+            for run in ('SRR1248177', 'SRR1248178', 'SRR1248179')
         ),
         read_uses={'Read 1': mate_use, 'Read 2': mate_use},
         limitation='The published library preparation states 101 bases per mate. For the selected '
-                   'K562 replicate SRX520273, all three deposited runs report 202 bases per paired '
-                   'spot on average. The previously checked subsets of SRR1248177 and SRR1248178 '
-                   'establish the deposited mate lengths shown here. The published mapping method assigns demultiplexing and '
+                   'K562 replicate SRX520273, complete per-mate archive statistics '
+                   'report a fixed 101-base span for every mate in all three runs. '
+                   'The published mapping method assigns demultiplexing and '
                    'adapter-fragment extraction to analysis of the acquired pairs. The retained '
                    '25–80-base intervals are mapping inputs. Physical primer and index geometry remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_ampure','mix_digest_beads','allocate_digest_tubes','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail_datp','library_a_tail_buffer','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
@@ -632,8 +634,8 @@ def protocol_graph():
         (SourceClaim('Version of record, whole-genome library amplification', '101 bases per paired-end read'),
          SourceClaim('Version of record, mapping and processing', '150 bases per paired-end read')),
         'The model uses 101 bases per mate for the selected K562 replicate.',
-        'SRR1248177, SRR1248178 and SRR1248179 each average 202 bases per paired spot, '
-        'corroborating the preparation Methods for this replicate.',
+        'SRR1248177, SRR1248178 and SRR1248179 each store two 101-base mates across '
+        'the full run, corroborating the preparation Methods for this replicate.',
         'Physical index cycles and the scope of the reported 150-base layout remain unresolved.'))
     return g
 

@@ -1,5 +1,6 @@
 """Private source-owned CC-seq selected human post-extraction component."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -69,18 +70,20 @@ class B:
                     changes_molecule=False, source=source)
         graph.declare_reviewed_scope(('loading_split', other.id, 'pool', instrument.id,
                                       'submit_pool', library.id), source)
-        read_use = ('Align both mates to hg19 and infer the protein-linked 5′ terminus '
-                    'from the fully aligned pair with terminalMapper.')
         graph.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
-            read_uses={'Read 1': read_use, 'Read 2': read_use},
+            read_uses={
+                'Read 1': 'Map the formerly protein-linked 5′ terminus at the P5 end.',
+                'Read 2': 'Map the sheared end at P7 and retain the paired alignment.',
+            },
             limitation=limitation,
         ))
         graph.add_source_item(SourceItem(
             'native_cc_library_geometry', 'Native human CC-seq assembly and instrument acquisition',
             'The selected human preparation uses a custom P7 before TDP2 and a custom P5 afterward. '
-            'The historical Ultra II protocol revision and PCR oligo stock, native P5 acceptor and '
-            'complete joins, occupied sequencing sites and selected mate and index cycles remain open.'))
+            'Supplementary Figure 1 supports the represented P5-side substrate, strand '
+            'joins and mate directions. The historical Ultra II protocol revision, PCR oligo '
+            'stock, exact sequencing-primer contacts and selected mate and index cycles remain open.'))
         return graph
 
 from illumina import TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
@@ -122,28 +125,65 @@ def p5_adapter_end():
     return scene
 
 
-def sealed_p7_reference(sheared, *, tdp2_unmasked=False, after_p5=False):
+def sealed_p7_reference(sheared, *, tdp2_unmasked=False):
     """Preserve the sheared-end junction while the opposite 5′ end is unmasked."""
     donor = adapter(7)
     view = Scene()
     view.strand('sealed strand', (*sheared.strands['Tailed strand'].segs, *donor.strands['top'].segs),
                 label='INFERRED — P7 sealed to the sheared end',
-                mod5=('P5-side occupancy unassigned' if after_p5 else
-                      'P after TDP2' if tdp2_unmasked else 'Top2-linked end'),
+                mod5='P after TDP2' if tdp2_unmasked else 'Top2-linked end',
                 mod3=donor.strands['top'].mod3)
-    genomic_partner = sheared.strands["Companion strand"].segs[0]
+    genomic_partner, acceptor_a = sheared.strands["Companion strand"].segs
     genomic_interval = sheared.strands["Tailed strand"].segs[0]
-    view.anneal("Regional genomic partner", [genomic_partner], to="sealed strand",
+    view.anneal("Regional genomic partner", [genomic_partner, acceptor_a], to="sealed strand",
                 pair=(genomic_partner.name, genomic_interval.name),
-                label="Retained local duplex interval; distal end unresolved")
+                label="INFERRED — pre-existing genomic dA at the future P5 end", mod3='OH')
     view.anneal('P7 opposing strand', donor.strands['bottom'].segs, to='sealed strand',
                 pair=('core_rc', 'core'), mod5=donor.strands['bottom'].mod5, mod3=donor.strands['bottom'].mod3)
     view.junction('sealed strand', 'Sheared-end dA', 'core',
                   'Genomic 3′ hydroxyl sealed to P7 5′ phosphate')
-    view.note('sealed strand', 'This local projection retains the paired genomic interval. The partner’s terminal groups and the Top2-side geometry remain unassigned.')
-    if after_p5:
-        view.note('sealed strand', 'P5 has been supplied at the opposite end. The P5-side backbone seal and occupied termini remain unassigned.')
+    view.note('sealed strand', 'Supplementary Figure 1a,d shows the opposite 3′ dA '
+                               'already present before TDP2 in this selected class.')
     return view
+
+
+def p5_contact_and_seal(precursor, donor):
+    """Selected P5-side junction supported by Supplementary Figure 1a,d."""
+    donor_top, donor_bottom = (donor.strands[key] for key in ('top', 'bottom'))
+    acceptor = precursor.strands['sealed strand']
+    partner = precursor.strands['Regional genomic partner']
+    interval, p5_side_a = partner.segs
+    ready = deepcopy(donor)
+    ready.anneal('Formerly protein-linked genomic end', partner.segs, to='top',
+                 pair=(p5_side_a.name, 'cohesive_T'), mod3=partner.mod3)
+    d_a = ready.overhang('Formerly protein-linked genomic end', p5_side_a.name,
+                         polarity='3-prime', owner='substrate')
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', precursor, ready, contact_pairs=((ready.overhangs[0], d_a),),
+        statement='INFERRED — Supplementary Figure 1a,d places the pre-existing genomic '
+                  '3′ dA opposite the P5 donor dT. The TDP2-unmasked genomic 5′ phosphate '
+                  'is adjacent to the P5 3′ hydroxyl. No second end repair enters this route.',
+    )
+    p5_top = [replace(s, name='P5 ' + s.name, inferred=True) for s in donor_top.segs]
+    p5_bottom = [replace(s, name='P5 ' + s.name, inferred=True) for s in donor_bottom.segs]
+    product = Scene()
+    product.strand('sealed strand', (*p5_top, *acceptor.segs),
+                   label='INFERRED — P5 joins the formerly protein-linked end',
+                   mod5=donor_top.mod5, mod3=acceptor.mod3)
+    product.anneal('Regional genomic partner', (*partner.segs, *p5_bottom),
+                   to='sealed strand', pair=(interval.name, acceptor.segs[0].name),
+                   label='INFERRED — companion strand across the P5 junction',
+                   mod5=partner.mod5, mod3=donor_bottom.mod3)
+    p7_partner = precursor.strands['P7 opposing strand']
+    product.anneal('P7 opposing strand', p7_partner.segs, to='sealed strand',
+                   pair=('core_rc', 'core'), mod5=p7_partner.mod5, mod3=p7_partner.mod3)
+    product.junction('sealed strand', p5_top[-1].name, acceptor.segs[0].name,
+                     'P5 3′ hydroxyl joins the TDP2-unmasked genomic 5′ phosphate')
+    product.junction('Regional genomic partner', p5_side_a.name, p5_bottom[0].name,
+                     'Genomic 3′ dA joins the P5 5′ phosphate')
+    product.junction('sealed strand', 'Sheared-end dA', 'core',
+                     'Retained P7-side seal')
+    return geometry, product
 
 
 PAGE_FILE = 'cc-seq.html'
@@ -162,8 +202,8 @@ def render_page():
         ('endprep_product', 'The sheared end gains a 3′ dA'),
         ('ligate_p7_product', 'INFERRED — the P7 adapter joins the sheared end'),
         ('tdp2_product', 'TDP2 unmasks the formerly protein-linked end'),
-        ('ligate_p5_product', 'Supply P5 to the TDP2-unmasked end'),
-        ('pcr_product', 'INFERRED — PCR copies across the shown P7 junction'),
+        ('ligate_p5_product', 'INFERRED — P5 joins the TDP2-unmasked end'),
+        ('pcr_product', 'INFERRED — copy the library interval between the two adapter joins'),
         ('size_select_kept', 'The 200–600 bp library fraction is retained'),
     ):
         workflow.react(caption, graph.materials[material].state.rows())
@@ -171,18 +211,19 @@ def render_page():
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_cc-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both mates align to the human reference. The paired alignment locates '
-        'the formerly protein-linked 5′ end. The Methods report paired 42-base '
+        '<p>Read 1 starts at the formerly protein-linked 5′ end next to P5. '
+        'Read 2 starts at the sheared end next to P7 and supports the paired '
+        'alignment to the human reference. The Methods report paired 42-base '
         'NextSeq 500 or 75-base MiSeq acquisition. Sample-specific instrument '
         'cycles and index reads remain unassigned.</p>',
         '<p>The two matched untreated RPE-1 deposits have variable-length mates. '
         'Mean deposited lengths are about 41.5 bases per mate on NextSeq 500 and '
         '74.5 on MiSeq.</p>',
         info('In the untreated RPE-1 route, P7 marks the sheared end and P5 marks the '
-             'formerly protein-linked end. The representative P7 seal uses the Table 5 adapter. '
-             'The native P5 acceptor and the precise sequencing-primer sites remain open.'),
+             'formerly protein-linked end. Supplementary Figure 1 shows both joins for '
+             'the eligible class. The precise sequencing-primer sites remain open.'),
         panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — retained library region spanning the P7 junction'),
+              caption='INFERRED — retained library copy spanning the P5 and P7 ends'),
         '<h2>From the recovered DNA to the CC-seq library</h2>',
         workflow_panel(workflow),
         '<details><summary>Read assignments and archive statistics</summary>',
@@ -278,11 +319,12 @@ def protocol_graph():
     sheared_end.strand('Tailed strand', [insert, Segment('Sheared-end dA', 'A')],
                        label='Selected P7-side local DNA duplex')
     opposite = Segment('Opposite insert interval', 'XXXXXXXX', placeholder=True)
-    sheared_end.anneal('Companion strand', [opposite], to='Tailed strand',
-                       pair=(opposite.name, insert.name))
+    sheared_end.anneal('Companion strand', [opposite, Segment('P5-side dA', 'A', inferred=True)],
+                       to='Tailed strand', pair=(opposite.name, insert.name), mod3='OH')
     sheared_end.overhang('Tailed strand', 'Sheared-end dA', polarity='3-prime', owner='substrate')
-    sheared_end.note('Tailed strand', 'The Top2-side end is outside this view and remains unresolved.')
-    b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
+    sheared_end.note('Companion strand', 'INFERRED — Supplementary Figure 1a,d depicts '
+                     'a 3′ dA opposite the still protein-linked 5′ end.')
+    b.op('endprep', 'Repair and A-tail the eligible 3′ genomic ends', S.END_REPAIR,
          ((cat, R.CATALYST), (nt, R.NUCLEOTIDES), (prep_buffer, R.CONDITION)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
     b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(ligase,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
@@ -291,13 +333,10 @@ def protocol_graph():
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
     b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
     p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=p5_adapter_end(),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
-    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known(
-             'cohesive', b.x.state, p5.state,
-             statement='Supplementary Table 5 gives the donor 3′ dT. TDP2 frees the recipient '
-                       '5′ phosphate, and the source omits a second end repair. The donor and '
-                       'the unmasked DNA are independent views. The recipient overhang and '
-                       'seam remain unassigned.'),
-         state=sealed_p7_reference(sheared_end, after_p5=True))
+    p5_geometry, p5_product = p5_contact_and_seal(b.x.state, p5.state)
+    b.op('ligate_p5', 'INFERRED — ligate P5 at the TDP2-unmasked DNA end', S.LIGATION,
+         ((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),
+         p5_geometry, state=p5_product)
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     g.declare_reviewed_scope(
         ('pk', 'proteinase', 'glycogen', 'precip_conditions', 'carrier', 'precipitate_condition',
@@ -306,7 +345,7 @@ def protocol_graph():
          'tdp2_clean_condition', 'tdp2_clean', 'p5', 'p5_ligase', 'ligate_p5',
          'p5_clean_condition', 'p5_clean'),
         'Published CC-seq, DNA end repair and adapter ligation, PMC6813358 line 217 and '
-        'Supplementary Table 5. The paper names the initial kit and the later reaction classes. '
+        'Supplementary Figure 1a,d and Table 5. The paper names the initial kit and the later reaction classes. '
         'Exact historical kit and second ligation stocks remain unassigned.')
     g.declare_reviewed_scope((kit.id, 'kit_components', ligase.id),
                              kit_source + '; same-kit comparison without assigning the study revision.')
@@ -321,23 +360,32 @@ def protocol_graph():
             S.GENERIC, ((master_mix, R.TEMPLATE),), (enzyme, nucleotide),
             changes_molecule=False, source=pcr_source)
     g.declare_reviewed_scope((master_mix.id, 'pcr_mix_components'), pcr_source)
-    forward_primer = b.stock('p5_pcr_primer', 'Universal primer at the P5 end', K.OLIGO, R.STRUCTURAL)
+    p5_footprint = Construct([Segment('Reference P5 universal-primer 3′ tract', TRUSEQ_READ1,
+                                      inferred=True)], name='Compatible P5 universal-primer tract')
+    forward_primer = b.stock('p5_pcr_primer', 'Universal primer at P5; reference pairing tract only',
+                            K.OLIGO, R.STRUCTURAL, state=p5_footprint, inferred=True)
     p7_footprint = Construct([Segment('Reference P7 indexed-primer 3′ tract', TRUSEQ_READ2,
                                       inferred=True)], name='Compatible P7 indexed-primer tract')
     reverse_primer = b.stock('p7_pcr_primers', 'Indexed pool at P7; reference pairing tract only',
                             K.OLIGO, R.STRUCTURAL, state=p7_footprint, inferred=True)
     geometry = StrandPCRGeometry(
-        b.x.state, (PCRStrandContact('sealed strand', reverse_primer[0].id,
-                                    p7_footprint, len(p7_footprint)),),
-        'INFERRED — the standard P7 contact spans the custom adapter core and the '
-        'genomic-side dA across the selected covalent junction. The actual index stock '
-        'and opposite P5 contact remain unassigned.',
+        b.x.state, (
+            PCRStrandContact('sealed strand', reverse_primer[0].id, p7_footprint, len(p7_footprint)),
+            PCRStrandContact('Regional genomic partner', forward_primer[0].id,
+                             p5_footprint, len(p5_footprint)),
+        ),
+        'INFERRED — each compatible primer 3′ tract spans its corresponding custom '
+        'adapter core and genomic-side dA in the selected ligated class. Exact study '
+        'primer stocks, 5′ tails and occupied sites remain open.',
     )
-    founder, = geometry.bindings()
-    amplified = Scene()
-    amplified.strand('P7-founded extension', founder.product().segments,
-                     label='INFERRED — one copy crossing the sheared-end junction')
-    b.op('pcr', 'INFERRED — local P7 contact in Ultra II enrichment', S.PCR, (
+    p7_copy, _ = geometry.bindings()
+    amplified = Scene.duplex(
+        p7_copy.product().segments,
+        label='INFERRED — regional amplified duplex with both adapter intervals',
+    )
+    amplified.note('top', 'The two reference tracts delimit this represented region. '
+                           'Full flow-cell tails and study index are outside the model.')
+    b.op('pcr', 'INFERRED — two compatible regional contacts in Ultra II enrichment', S.PCR, (
         forward_primer, reverse_primer,
         (enzyme, R.CATALYST), (nucleotide, R.NUCLEOTIDES),
     ), state=amplified, geometry=geometry)

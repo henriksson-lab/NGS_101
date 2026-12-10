@@ -3,6 +3,30 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "kouzine_2013_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3684982.1/PMC3684982.1.xml",
+      "source_version": "Associated accepted manuscript, NIHMS472536, DOI 10.1016/j.cell.2013.04.033",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15140_source_breaks",
+        "date": "2026-12-10",
+        "locations": "Results, ssDNA-Seq paragraph; Figure 3A caption; Experimental Procedures and Supplemental Information",
+        "finding": "DSB-seq reference 24 reports labeling and recovery of nuclease-generated ends for ssDNA-Seq. Local DSB Methods §§3.4–3.5 specify the selected DSB procedure and library. The manuscript directs extended details to its supplement."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "kouzine_2013_methods_supplement",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf",
+      "source_version": "Associated Extended Experimental Procedures listed in original JATS",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "PMC Cloud lists three manuscript objects and omits the linked PDF. The publisher CDN candidate returned HTTP 403. The actual extended methods were not inspected, leaving procedural applicability and read investigation open."
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4139894.1/PMC4139894.1.xml",
@@ -19,6 +43,19 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-10-first-reading-15140",
+      "reviewer": "checkpoint_15140_source_breaks",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native human DSB library and independent negative-label control",
+      "locations": "Published PMC4139894 Figure 1b, Results §2.2, Figure 3 and Methods §§3.4–3.7; cited Kouzine et al. Figure 3A and accompanying Results/Methods.",
+      "findings": "Tie the explicit released-fragment route to the defining source. Separate the negative-label control as its own graph and research disclosure. The cited procedure establishes a terminal-label/select precedent; the DSB library order is specified locally.",
+      "deferred": [
+        "Exact cited predecessor Extended Experimental Procedures inaccessible. Historical Illumina adapter and PCR/read contacts, actual instrument mask, printed 200 mL and exposure discrepancy remain open. No raw reads sampled."
+      ],
+      "verification": "Native test and build, protocol audit, visible sequence and duplex pairing checks."
+    },
     {
       "round": "2026-10-30-ngs-expansion-34",
       "reviewer": "dna_owner_round34",

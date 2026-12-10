@@ -8,8 +8,8 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
-    def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
-        self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
+    def __init__(self,title,authority,start,kind=K.BIOLOGICAL,*,source_id='source'):
+        self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input(source_id,start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
     def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
@@ -69,22 +69,30 @@ AUTHORITY='Published2014PMC4139894main3.4DSB/common3.5/3.1/Fig1b/5/3.7; actualPD
 def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
 
-def protocol_graph():
-    b=B('DSB-Seq2014 source-specific biotin/TdT preparation',AUTHORITY,'Source500ug preparedHCT116HMWgDNA; common3.1/3.2upstream extraction/ETOexposure outside graph',K.MOLECULAR);g=b.g;production=b.x
-    # Separate actual500ug control preparation; never a fresh duplicate of production output.
-    b.x=g.input('control_dna','Actual separate500ugHMWgDNA source negative-label control preparation',K.MOLECULAR,primary=True)
+def negative_control_graph():
+    control_source = 'Published DSB-seq Results §2.2, Figure 3 and Methods §3.4'
+    b = B('Independent DSB-seq negative-label control', control_source,
+          'Separate high-molecular-weight DNA for the negative-label control',
+          K.MOLECULAR, source_id='control_dna')
+    g = b.g
     b.op('control_tail','Source negative-label tailing: substituteTTP forbiotin16dUTP',S.TAILING,(b.stock('control_tdt','SourcecontrolTdT24000U',K.CATALYST,R.CATALYST),b.stock('control_dctp','Sourcecontrol0.5mMdCTP',K.MOLECULAR,R.STRUCTURAL),b.stock('control_ttp','SourceTTP substitutesbiotin16dUTP, exactsourceorderingretained',K.MOLECULAR,R.STRUCTURAL),b.cond('control_conditions','Source same3mlTdTbuffer37C30min exceptlabelsubstitution')),
        product='Unlabelled tailing mixture; complete end distribution remains unassigned')
-    b.op('control_workup','Source negative-label selection/recovery control; exact downstream processing/quantification allocation unassembled',S.MAGIC,(b.stock('control_preparation','Actual source parallelworkup/selectionpreparation; internalstocks/fractionsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='SourceResults2.2/Fig2 define a negative control of labeling andselection, but complete processing/terminalS1 allocation ofcontrol material unassembled.')
-    control_source = 'Published DSB-seq Figure 3 and Methods §3.4'
+    b.op('control_workup','Source negative-label selection/recovery control; exact downstream processing/quantification allocation unassembled',S.MAGIC,(b.stock('control_preparation','Actual source parallelworkup/selectionpreparation; internalstocks/fractionsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Source Results §2.2 and Figure 3 define a negative control of labeling and selection. Its full workup and S1 allocation remain open.')
     measured = g.product('control_measured', 'Assayed negative-label recovery control', K.QC)
     g.react('control_measure', 'Quantify DNA recovered from the negative-label control',
             S.GENERIC, ((b.x, R.TEMPLATE),), (measured,), changes_molecule=False,
             source=control_source,
             reason='Figure 3 reports recovered DNA normalized to cell count. The assay stock is unassigned.')
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical control.'))
-    g.declare_reviewed_scope(('control_measure',), control_source)
-    b.x=production
+    g.declare_reviewed_scope((
+        'control_dna', 'control_tdt', 'control_dctp', 'control_ttp', 'control_conditions',
+        'control_tail', 'control_preparation', 'control_workup', 'control_measure',
+    ), control_source)
+    return g
+
+
+def protocol_graph():
+    b=B('DSB-Seq2014 source-specific biotin/TdT preparation',AUTHORITY,'Source500ug preparedHCT116HMWgDNA; common3.1/3.2upstream extraction/ETOexposure outside graph',K.MOLECULAR);g=b.g
     b.op('tdt','Source500ugDNA/3mlRochebuffer/24000UTdT37C30min',S.TAILING,(b.stock('tdt_enzyme','SourceTdT24000U',K.CATALYST,R.CATALYST),b.stock('dctp','Source0.5mMdCTP tailing substrate',K.MOLECULAR,R.STRUCTURAL),b.stock('biotin_dutp','Source0.02mMBiotin16dUTP covalenttail label',K.MOLECULAR,R.STRUCTURAL),b.cond('tdt_conditions','Source3mlRocheTdTbuffer37C30min')),
        product='Source biotin-nucleotide-containing3tails plus unreactedDNA/freeNTPs; no quantitative DSB specificity/yield claim')
     b.op('tdt_stop','SourceEDTA20mM stop',S.QUENCHING,(b.cond('edta','Source20mMfinalEDTA'),))
@@ -105,6 +113,16 @@ def protocol_graph():
     b.clean('release_clean', 'Purify released DNA with QIAquick before removing biotin tails')
     b.op('s1','Source30US1nuclease/110ulrecommendedbuffer37C30min',S.DIGESTION,(b.stock('s1_enzyme','SourceFermentasS1nuclease30U',K.CATALYST,R.CATALYST),b.cond('s1_conditions','Source110ulrecommendedbuffer37C30min')),product='Source tail-removal DNA classes plus remaining/incompletelycleaved/damagedDNA and tailfragments; exact molecular ends unassembled')
     b.clean('s1_clean','SourceQIAquickPCRpurification afterS1')
+    g.declare_reviewed_scope((
+        'source', 'tdt_enzyme', 'dctp', 'biotin_dutp', 'tdt_conditions', 'tdt', 'edta',
+        'tdt_stop', 'tail_extract_condition', 'tail_extract', 'tail_precipitate_first_condition',
+        'tail_precipitate_first', 'tail_clean_condition', 'tail_clean', 'sonication', 'sonicate',
+        'streptavidin_beads', 'capture', 'capture_wash_condition', 'capture_wash',
+        'release_buffer', 'release', 'release_clean_condition', 'release_clean',
+        's1_enzyme', 's1_conditions', 's1', 's1_clean_condition', 's1_clean',
+    ), 'Published PMC4139894 Methods §3.4 and Figure 1b, DSB label and recovery. '
+       'The precursor reference is a tagging and enrichment precedent. The local paper '
+       'specifies these DSB steps, including release and S1 tail removal.')
     body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
                               note='Schematic region; sequence and length unassigned')])
     blunt = Scene.duplex(tuple(body), label='Selected blunt end-repaired duplex', mod5='p', mod3='OH')
@@ -169,7 +187,19 @@ def protocol_graph():
         limitation='The published Methods specify Illumina Genome Analyzer sequencing and '
                    'alignment of 36-base reads to hg19. The analysis removes redundant reads. '
                    'The deposited layout, instrument cycles, primer contacts and index roles remain open.'))
-    g.add_source_item(SourceItem('source_discrepancy','Source3.4actualPDFp9literal200mLTE retained, intendedvolumeunresolved. Methods3.1ETO20min versusFig5caption5min bothretained.','No silentunit/dose repair; no fullsource/reaction/absenceaudit.'));return g
+    g.add_source_item(SourceItem(
+        'source_discrepancy', 'Unresolved values in the source DSB preparation',
+        'Methods §3.4 prints 200 mL for TE resuspension. Methods §3.1 reports 20 '
+        'minutes of exposure and Figure 5 reports 5 minutes. The intended volume '
+        'and exposure of the sequenced preparation remain open.',
+    ))
+    g.add_source_item(SourceItem(
+        'native_library_ends', 'Historical Illumina adapter and native acquisition',
+        'Methods §§3.5 and 3.7 give the PCR primer orders and mapped read length. '
+        'Historical adapter stock, the occupied PCR and sequencing-primer contacts, '
+        'and the instrument recipe remain open.',
+    ))
+    return g
 
 PAGE_FILE = 'dsb-seq.html'
 
@@ -218,7 +248,8 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>Independent negative-label recovery control</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'control_measured'), reference=True),
+        workflow_panel(workflow_from_protocol_graph(negative_control_graph(), 'control_measured'),
+                       reference=True),
         '</details>',
         '</main>',
     ))
@@ -232,8 +263,9 @@ def selftest():
     c('S1usesreleasedpurifiedDNA',g.steps['s1'].inputs[0].material,'release_clean_kept')
     c('LibraryrepairfollowsS1',g.steps['end_repair'].inputs[0].material,'s1_clean_kept')
     c('PCRusesactualselectedband',g.steps['pcr'].inputs[0].material,'pre_pcr_gel_kept')
-    c('ControlisactualindependentDNA',g.steps['control_tail'].inputs[0].material,'control_dna')
-    c('Controlisnotproductionreads',g.terminals['control_measured'].disposition,Disposition.QC)
+    control = negative_control_graph()
+    c('ControlisactualindependentDNA',control.steps['control_tail'].inputs[0].material,'control_dna')
+    c('Controlisnotproductionreads',control.terminals['control_measured'].disposition,Disposition.QC)
     c('Sourceunitnotnormalized',LITERAL_TE_ML,200)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'ijms150713111_PMC4139894.xml.txt'
     if have(c,Source(p,'https://doi.org/10.3390/ijms150713111')):

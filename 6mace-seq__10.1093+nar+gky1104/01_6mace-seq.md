@@ -241,3 +241,16 @@ The native HEK293T analysis requires support in all three replicates.
 The mapped coordinate leaves the instrument’s untrimmed first cycle,
 occupied primer sites and actual index settings unresolved.
 [Published article, Figure 1B and data-processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+
+The retained HEK293T workflow uses the graph’s recovered single strand,
+local PG162 extension, forward-adapter end view and candidate library
+duplex. The separate post-ligation cleanup preserves the modeled
+strand state. Dimer depletion selects the library supplied to single-end
+NextSeq 500 sequencing. The original SRA records for all three native
+replicates identify that instrument. Their variable deposited lengths
+leave instrument cycles and the actual native forward ligation and
+primer positions open.
+
+[HEK293T replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR7759388) ·
+[HEK293T replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRR7759389) ·
+[HEK293T replicate 3](https://www.ncbi.nlm.nih.gov/sra/SRR7759390)

@@ -316,6 +316,20 @@
         "finding": "The exact sample record supports the already modeled HeLa NextSeq branch. It cannot transfer historical kit components or sample-cycle masks to the later HiSeq X Ten or NovaSeq branches. The Methods identify GnomeGen K02420-L on the separate later scope."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse84287_family_soft",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE84nnn/GSE84287/soft/GSE84287_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-10",
+        "locations": "GSM2522818–GSM2522825 and GSM4056967–GSM4056968, sample titles, processing and SRA identifiers.",
+        "finding": "NextSeq sample records identify cell lines and replicate numbers without named size fractions. The distinct later HiSeq spike-in records have separate sample names and identifiers. The initial HeLa record describes an RT primer with a 5′ adapter and randomized hexamer, whereas the defining published Methods describe an adapter-complementary RT primer."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -548,6 +562,19 @@
       "deferred": [
         "Exact GnomeGen adapter bases and activation remain open; the drawing is a local end view without a bead-association assignment."
       ]
+    },
+    {
+      "round": "2026-12-10-first-reading-15140",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native HeLa NextSeq read direction and retained size fraction.",
+      "locations": "Published Fig. 1A, Results lines 124–130 and 254–284; Supplementary Table S1 HeLa rows; GEO GSE84287 and GSM2522818.",
+      "findings": "The first cDNA serves as the read template. Identify the shared read direction from copied transcript toward poly(T). The first HeLa comparison reports specific size selections, while archive labels do not give a sample-to-fraction mapping. Show the archive and paper descriptions of RT primer side by side.",
+      "deferred": [
+        "Actual NextSeq size-fraction assignment, historical GnomeGen oligos, and native PCR and sequencing contacts. Review delegated study-era kit applicability before raw read sampling."
+      ],
+      "verification": "Native test and build, publication graph/sequence audit, source checklist and duplex pairing checks."
     }
   ],
   "implementation_review": {
