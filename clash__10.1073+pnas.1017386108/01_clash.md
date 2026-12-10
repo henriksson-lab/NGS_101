@@ -108,3 +108,5 @@ The cited CRAC Figure 1C and Discussion show proteinase K release before RNA cop
 ## Selected readout evidence
 
 The published Chimeric Reads in CLASH Data and Bioinformatics Analyses sections assign the 50-nt Solexa reads to an analysis that separately maps the two intervals in a selected chimeric cDNA. Neither section establishes an instrument mate layout for that historical preparation. The complete CLASH and delegated CRAC supplements remain open. [Published CLASH article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/)
+
+The selected yeast view follows the joined RNA through the inferred CRAC proteinase release and complementary DNA copy. Both RNA-derived intervals remain in the final duplex. Unknown flanks and outer linker contributions use paired placeholders to indicate local geometry without assigning their bases or lengths. The 50-base readout can support two alignment hits on the same cDNA. [Published Figure 2A and Bioinformatic Analyses](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/) [Cited CRAC precursor](https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/)

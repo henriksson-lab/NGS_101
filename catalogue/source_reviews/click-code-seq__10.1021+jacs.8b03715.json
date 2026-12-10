@@ -59,7 +59,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3740_source_reader",
         "date": "2026-12-06",
-        "locations": "ETH library cover and English abstract pp. v\u2013vi",
+        "locations": "ETH library cover and English abstract pp. v–vi",
         "finding": "Chapter 2 is the yeast genome study. Appendix B is named as the detailed Click-code-seq library-preparation protocol. Text of the appendix is beyond the available front matter."
       },
       "pass_2": null
@@ -163,6 +163,20 @@
       ],
       "verification": "Three native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. The library_completion source hold remains open. Research note computed expressions expand successfully.",
       "oligo_scraper": "Twenty-one candidates in the published Supporting Information bundle. Table S1 and yeast Methods support the selected order and separate conditional read contacts."
+    },
+    {
+      "round": "16760",
+      "reviewer": "checkpoint_16760_readout",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected endogenous BY4741 genomic oxidative-lesion analytical branch, focusing on local end and read parsing.",
+      "locations": "Published ACS Supporting Information 10.1021/jacs.8b03715.s001 pp. S6–S8 (genomic library and analysis), Fig. S7 and Table S1 L-P7-c; official SRR6879696 XML Statistics; prior GEO name discrepancy retained.",
+      "findings": "One continuous five-position genomic contact window follows the ligated product into the released strand and indexed duplex. The local opposite-base contact persists until denaturation. After trimming the eight-base code, the mapped strand-facing end locates the lesion. Original run stores 151 bases and the SI reports SE150.",
+      "deferred": [
+        "Full defining 2018 Methods and exact thesis Appendix B remain unverified. Actual five genomic bases, splint member, replicate L-P5/L19, occupied sequencing sites and P7 index assignment/acquisition stay open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+      "verification": "4 native tests, direct private build, structured readout before 5 visible reactions, visible sequence, 1 graph finding and zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
     }
   ],
   "integration_verification": {

@@ -288,7 +288,7 @@ def render_page():
         state = output.state
         if isinstance(state, Construct):
             state = Scene.duplex(state.segments, label=state.name)
-        route.react(title, state.rows(), name=title, note=caption)
+        route.react(title, state.rows(), name=output.label, note=caption)
     return "".join([
         head("CATCH-IT"),
         '<main class="wrap"><h1>CATCH-IT library preparation</h1>',
@@ -299,6 +299,9 @@ def render_page():
             sp.read_spec('Read 2', 'unassigned', 'Map the opposite end and infer fragment length.', 'include'),
         ), plan.limitation + ' The historical PE primers place the two compatible read '
                              'starts at opposite edges of the Drosophila insert.'),
+        sp.diagram(submitted.state, READOUT,
+                   caption="Inferred read directions from the historical Illumina PE primer orders",
+                   short_labels=True),
         '<h2>From the end-repaired DNA to the paired-end library</h2>',
         workflow_panel(route),
         '<details><summary>Full library preparation and analytical aliquots</summary>',
@@ -309,7 +312,7 @@ def render_page():
         panel(forward.rows(), caption=f"PE forward primer on the first copy ({len(copied_site)} bases paired)"),
         sp.section(
             submitted.state, READOUT, heading="Compatible historical paired-end primer sites",
-            required_roles=(), show_read_content=False,
+            required_roles=(), show_read_content=False, show_diagram=False,
             intro="INFERRED — the Illumina legacy PE DNA oligo table gives the matching "
                   "sequencing primers. The placements show compatibility on the derived "
                   "amplicon. The sequencing-primer stock and read cycle count for the "
@@ -334,4 +337,9 @@ def selftest():
           graph.steps['ligate_adapters'].geometry.cohesive_end_compatibility(), True)
     check("The local preview renders ligation in the connected route",
           "Ligate the paired-end adapters" in render_page(), True)
+    page = render_page()
+    check("One read-direction diagram precedes the retained molecular route",
+          (page.count("<figcaption>Inferred read directions from the historical Illumina PE primer orders"),
+           page.index("Inferred read directions") < page.index("From the end-repaired DNA"),
+           "Sequencing primers on the final library" in page), (1, True, False))
     check.report()

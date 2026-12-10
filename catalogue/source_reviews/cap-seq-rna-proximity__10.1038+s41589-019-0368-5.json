@@ -279,6 +279,20 @@
       "locations": "Published MOESM15 Figure 16 and Table 3, published MOESM18 sheet A-Mito enriched RNAs, MOESM16 Reporting Summary and exact reference NC_012920.1.",
       "date": "2026-12-10",
       "oligo_scraper": "Ran bundle scraper; reviewed each displayed sequence in the named original."
+    },
+    {
+      "round": "16760",
+      "reviewer": "round16760_rna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human mitochondrial endogenous RNA and the downstream analytical copy and library.",
+      "locations": "Published MOESM15 Supplementary Fig. 16 and Table 3, MOESM16 Reporting Summary randomization, and RefSeq NC_012920.1 positions 4141–4250. Earlier published Source Data Figure 2 evidence identifying MT-ND1 retained.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows checked originals.",
+      "findings": "The selected MT-ND1 interval is shown in recovered RNA, a checked local RNA–cDNA hybrid and the final library duplex. The two Table 3 primers have inward reference-only contacts and appear in a separate qPCR disclosure. The sequencing readout retains source-positive transcript assignment and reported replicate index alternation.",
+      "deferred": [
+        "Native main Methods, published production-library adapter orders, RT primer and index/read contacts and exact run assignment remain open. No reads sampled. The Nature landing page identified the article; its Methods body did not open."
+      ],
+      "verification": "10 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence and 0 pairing findings. One authoritative hold."
     }
   ],
   "checkpoint_3600": {

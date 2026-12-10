@@ -10063,3 +10063,23 @@ and cP-RNA-seq. Prioritize each named original or demonstrated
 junction that can resolve a remaining publication hold. Follow
 ligated, released and copied material through the selected endpoint,
 keeping inferred support separate from study-specific reagent identity.
+
+### Checkpoint 16760 retained strands and review rules
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16760.tsv)
+records nine reviewed previews. circTAIL-seq was deferred at the
+user’s request and remains disabled. The new review rules in
+`AGENTS.md` and `DESIGN.md` apply to every reviewed protocol,
+including disabled previews. The CATCH-IT preview uses one primary
+read-direction diagram and keeps the primer table in a disclosure.
+The CHART-seq and ChIP-exo repairs use a versioned RNA reference and
+the recovered detailed procedure, respectively.
+
+### Next batch follow the retained library into readout
+
+Start with CPT-seq to complete the next 20-protocol push. Then review
+CRAC, cyPhyRNA-seq, DAF-seq, dip-CAB-seq, DM-seq, Nano-C, nested
+patch PCR, NGGM and Pore-Cupine. For each, locate the specific
+source or contact that could resolve the recorded hold. Keep the
+selected molecule, its read assignment and any companion material
+traceable in the assembled view.

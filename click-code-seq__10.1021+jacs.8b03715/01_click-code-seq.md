@@ -137,3 +137,19 @@ Wu’s 2019 ETH thesis places the yeast study in Chapter 2 and names Appendix B 
 ### Reference index read contact
 
 🟡 The source PCR orders place the six-base P7 index next to the standard TruSeq Index 1 contact. The diagram checks this contact on the same duplex as the locator-bearing Read 1 contact. A physical index interval in the library leaves the acquired Index 1 role and the selected index member unresolved. The ACS full article and the ETH thesis appendix remain open source items. [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
+
+## The retained genomic contact window
+
+The published supplement's Table S1 prints a five-position random arm
+on L-P7-c. The private page now assigns one corresponding unknown
+five-position genomic window to the selected yeast strand. That same window
+passes through the ligated product, released first strand and indexed
+duplex. The local lesion-side contact is still shown before denaturation.
+The actual genomic bases and occupied splint member remain open.
+
+The first eight bases are removed before alignment. The strand-facing end
+of the mapped read supplies the lesion coordinate. The candidate six-base
+P7 index interval is a physical feature of the library, with its member
+and acquisition unassigned. The supplement reports SE150 and the matched
+archive stores single reads of 151 bases.
+[Published Supporting Information](https://ndownloader.figshare.com/files/12533270?format=pdf) · [SRR6879696](https://www.ncbi.nlm.nih.gov/sra/SRR6879696)

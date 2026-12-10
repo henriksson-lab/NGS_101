@@ -35,13 +35,11 @@
     {
       "id": "barrier_0",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc",
-      "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3243364/NIHMS338311-supplement-01.doc",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Bookkeeping updated after direct PMC canonical and PMC Cloud URLs did not yield an accessible attachment in this pass. The publisher PDF confirms the Extended Experimental Procedures are a separate supplement.",
-      "pass_1": null,
-      "pass_2": null
+      "source_version": "Exact original NIHMS338311-supplement-01.doc, recovered through EMBL-EBI BioStudies.",
+      "inspection_scope": "Experimental Procedures yeast ChIP and ChIP-exo steps 2–15. Native P2/P1 and PCR orders, nick repair, RecJf, TEV recovery, AMPure cleanup and gel selection. Exact occupied seals, library contacts and instrument instructions remain open."
     },
     {
       "id": "venters_pugh_2009_chip",
@@ -88,6 +86,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Wang et al. 2014 Methods distinguish public Reb1 SRA044886 reanalysis from their separate Illumina library with printed P5 adapter. The published 2011 route used SOLiD. The later P5 order does not establish a native reagent of the 2011 library."
+    },
+    {
+      "id": "cell_mmc1_analysis_tables",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867411013511-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Publisher Cell article mmc1, Tables S1 and S2.",
+      "inspection_scope": "Comparative signal evaluation and rebinding-location assessment. The exact Extended Experimental Procedures is a distinct original."
     }
   ],
   "linked_information": {
@@ -214,6 +221,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
       "verification": "10 native checks, direct private build and zero pairing findings. One source obligation native_solid_library_sources remains and visible sequence is missing."
+    },
+    {
+      "round": "16760",
+      "reviewer": "checkpoint_16760_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Original budding yeast Reb1 SOLiD analytical library.",
+      "locations": "Exact NIHMS338311-supplement-01.doc Experimental Procedures yeast ChIP and ChIP-exo steps 2–15; Cell article Methods p. 1417; separate publisher mmc1 Tables S1/S2, which report signal and call comparisons. The distinct 2012 comparator is retained.",
+      "findings": "Recovers original P1 and P2 strand pairs and PCR primer orders. Shows the checked 23-base native P2 extension contact, adds on-resin nick repair and RecJf preceding TEV release, and carries the same paired genomic region across P1 ligation and AMPure recovery.",
+      "deferred": [
+        "Native P1/P2 seals, fully occupied native PCR contacts, historical instrument instructions and archived run mask remain open. SRR346368 and SRR346400 are matching Reb1 accession leads but exact run statistics are not assigned here. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
+      "oligo_scraper": "Defining cache returned one candidate; exact recovered legacy DOC scan returned eight candidate rows in one text conversion. Separate mmc1 comparative tables scan returned no candidates."
     }
   ],
   "independent_implementation_review": {

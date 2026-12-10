@@ -49,3 +49,7 @@ Genome Analyzer IIx. The instrument cycle mask remains open. The defining
 supplement and full cited library procedure still need review before any
 read sampling. [GEO replicate](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475)
 [NCBI run](https://www.ncbi.nlm.nih.gov/sra/SRR364999)
+
+### Representative roX2 capture contact
+
+The study’s RNase H alternative replaces desthiobiotin with biotin, and the sample names R2.1b–R2.3b. The authors’ patent Table 1 prints the R2.1 targeting body. Its exact complementary RNA window occurs once at positions 75–98 of the roX2 reference transcript NR_002105.3. Together these sources support the inferred local R2.1b contact in the shared capture route. The complete native probe and spacer order and the full DNA library assembly remain open. RNase H cleaves the paired RNA, and the associated genomic DNA continues separately. [Simon et al., RNase H Elution](https://pmc.ncbi.nlm.nih.gov/articles/PMC3251105/) · [US20150056615A1, Table 1](https://patents.google.com/patent/US20150056615A1/en) · [RefSeq roX2 RNA](https://www.ncbi.nlm.nih.gov/nuccore/NR_002105.3)

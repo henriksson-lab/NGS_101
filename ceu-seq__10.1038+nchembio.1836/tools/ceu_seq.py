@@ -218,12 +218,13 @@ def add_cdna_preparation(graph, template):
     insert_copy = role('RNA-derived cDNA; stop position unassigned')
     copied_parts = (linker_copy, insert_copy)
     cdna_view = Scene()
-    cdna_view.strand('cDNA', (*primer_parts, *copied_parts), mod5='Phos',
+    cdna_view.strand('cDNA', (*primer_parts, *copied_parts), mod5='Phos', mod3='OH',
                      label='Selected first-strand cDNA')
     rt = graph.input('superscript_iii', 'SuperScript III reverse transcriptase', K.CATALYST)
     reaction = deepcopy(cdna_view)
-    reaction.strand('parental RNA', [role('Linker-bearing RNA template')],
+    reaction.strand('parental RNA', (rna, linker_leader, linker_tail), mod3='Puromycin',
                     label='Original RNA in the first-strand preparation')
+    reaction.blank('parental RNA')
     cdna = graph.product('first_cdna', 'First-strand cDNA preparation', K.MOLECULAR,
                          state=reaction, inferred=True)
     graph.react('reverse_transcribe', 'Reverse transcribe linker-bearing RNA',
@@ -281,9 +282,10 @@ def add_linearization(graph, prepared):
     paired_cut = Segment('Paired cut-oligo interval', CUT[:23])
     duplex = Scene()
     duplex.strand('cDNA', (cdna_site,), label='Local cDNA circle window')
-    duplex.anneal('cut', (paired_cut, Segment('Cut-oligo tail outside the checked window', CUT[23:])),
+    oligo_tail = Segment('Unpaired cut-oligo tail', CUT[23:])
+    duplex.anneal('cut', (paired_cut, oligo_tail),
                   to='cDNA', pair=(paired_cut.name, cdna_site.name),
-                  label='Published cut oligo')
+                  label='Published cut oligo', unpaired=(oligo_tail.name,))
     hybrid = graph.product('hybrid', 'Retained indexed cDNA circle with the cut oligo at its BamHI window',
                             K.MOLECULAR, state=circle.state)
     graph.react('cut_oligo_annealing', 'INFERRED — cut-oligo pairing across the BamHI site',
@@ -302,7 +304,7 @@ def add_linearization(graph, prepared):
         *copied_parts,
         *primer_prefix(),
         Segment('RT-derived handle at the new 3′ side', RT_HANDLE[:cut_offset], inferred=True),
-    ), label='Linear cDNA')
+    ), label='Linear cDNA', mod5='P', mod3='OH')
     linear = graph.product('linear_cdna', 'Opened cDNA circle, selected cut-site geometry',
                            K.MOLECULAR, state=linear_view)
     graph.react('linearize', 'INFERRED — BamHI opens the cDNA circle', S.DIGESTION,
@@ -427,9 +429,11 @@ def render_page():
     route = Workflow(MolecularState('Recovered pseudouridine-enriched RNA with its 3′ linker',
                                     tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
-        ('selected_cdna', 'Prime from the RNA linker and recover the first-strand DNA',
+        ('first_cdna', 'Reverse transcription copies the RNA from its linked end',
          'The biotin–CMC–Ψ adduct can stop the copy one nucleotide 3′ of the RNA site. '
-         'The sequenced landmark is a cDNA endpoint.'),
+         'The linker-bearing RNA and first-strand DNA are present together.'),
+        ('selected_cdna', 'The gel retains the first-strand DNA',
+         'The retained strand carries the RT-primer phosphate and its inline barcode.'),
         ('recovered_circle', 'Close the recovered single-stranded cDNA',
          'The copied RNA region and primer-derived barcode travel together on the circle.'),
         ('linear_cdna', 'Open the DNA circle at the BamHI site',
@@ -447,7 +451,8 @@ def render_page():
         sp.read_spec_table((sp.read_spec('Read 1', None,
                                         'Four-base sample barcode, two trimmed bases and RNA-derived sequence',
                                         plan.read_uses['Read 1']),),
-                           'CeU-seq compares mapped cDNA endpoints to locate native Ψ. '
+                           'CeU-seq compares cDNA stops with a mock control. An aligned start '
+                           'one nucleotide 3′ of the adduct provides evidence for native Ψ. '
                            + plan.limitation),
         f'<p><a href="{GEO}">WT pulldown sample</a> · '
         f'<a href="{DEPOSIT.source_url}">Matched archive</a></p>',
@@ -478,6 +483,9 @@ def selftest():
     cut_index = closed.sequence.index(BAMHI.site) + BAMHI.top_cut
     c('reopening rotates the verified circle and preserves its complete selected strand',
       opened_bases, closed.sequence[cut_index:] + closed.sequence[:cut_index])
+    reopened = opened.strands['cDNA']
+    c('The modeled BamHI break gives the opened cDNA a 5′ phosphate and 3′ hydroxyl',
+      (reopened.mod5, reopened.mod3), ('P', 'OH'))
     original=Source(sources_root()/'ceu-seq__10.1038+nchembio.1836'/'nchembio.1836_41589_2015_BFnchembio1836_MOESM157_ESM.pdf.txt','publisher FigS2 caption; image separately inspected')
     if have(c,original,label='source figure caption'):
         text=' '.join(original.path.read_text().split())

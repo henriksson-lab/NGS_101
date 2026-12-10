@@ -3,7 +3,8 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, DepositedReadLayout, SequencingPlan, Terminal, Disposition
@@ -185,13 +186,22 @@ def protocol_graph():
                      K.CATALYST, source=ORIGINAL_SOURCE)
     rt_primer = graph.input('original_rt_primer','Historical kit RT primer; occupied register unassigned',
                             K.OLIGO,source=ORIGINAL_SOURCE)
-    cdna_view = scene('first cDNA', '[complement of adapted RNA; native contacts unresolved]')
+    primer_arm = Segment('RTP 3′ arm', revcomp(adapter_region.top), inferred=True)
+    cdna_view = Scene()
+    cdna_view.strand('first cDNA', [
+        role('Unassigned 5′ primer extent'),
+        primer_arm,
+        Segment('RNA-derived first-strand DNA', 'XXX...XXX', placeholder=True),
+        role('Copied 5′ adapter region'),
+    ], label='INFERRED — regional cDNA supported by the RA3/RTP comparison')
+    cdna_view.strand('original RNA', both_view.strands['selected doubly adapted RNA'].segs,
+                     label='Possible original adapter-bearing RNA')
+    cdna_view.blank('original RNA')
     original_cdna = graph.product('original_cdna', 'First-strand cDNA for kit PCR',
                          K.MOLECULAR, state=cdna_view, inferred=True)
     graph.react('original_rt', 'Generate cDNA from the directionally adapted RNA',
                 S.REVERSE_TRANSCRIPTION, ((doubly_tagged,R.TEMPLATE),(rt_primer,R.STRUCTURAL),(rt,R.CATALYST)),
                 (original_cdna,), source=ORIGINAL_SOURCE)
-    primer_arm = Segment('RTP 3′ arm', revcomp(adapter_region.top), inferred=True)
     extra_base = Segment('RTP 5′ base beyond RA3', 'G', inferred=True)
     contact = Scene()
     contact.strand('adapter-bearing RNA', both_view.strands['selected doubly adapted RNA'].segs,
@@ -212,10 +222,12 @@ def protocol_graph():
     observed_band = Scene.duplex([
         Segment('5′ adapter-derived span reported for the cDNA band', 'N' * 55, placeholder=True),
         Segment('Approximate BT-474 insert span', 'N' * 35, placeholder=True, inferred=True),
-        Segment('3′ adapter-derived span reported for the cDNA band', 'N' * 63, placeholder=True),
-    ], label='Figure 5B — representative ~153 bp amplified cDNA size')
-    observed_band.footer('The size observation leaves primer sequences and occupied sites unassigned.',
-                         'top')
+        replace(adapter_region, name='Inferred RA3-derived bases within the 3′ library arm'),
+        Segment('Remainder of the reported 3′ adapter-derived span',
+                'N' * (63 - len(adapter_region)), placeholder=True),
+    ], label='INFERRED — regional duplex consistent with the Figure 5B band')
+    observed_band.footer('The alignment trim supports this interval. Complete library arms '
+                         'and occupied primer sites remain open.', 'top')
     amplified = graph.product('original_amplified', 'Amplified cDNA from the 2015 kit preparation',
                               K.LIBRARY, state=observed_band, inferred=True,
                               source=ORIGINAL_SOURCE + '; Figure 5B legend')
@@ -272,21 +284,34 @@ def render_page():
     original = protocol_graph()
     plan = original.sequencing["original_sequencing_library"]
     title = "cP-RNA-seq — BT-474 library"
+    start = original.materials["original_cip_recovery_kept"]
+    route = Workflow(MolecularState('Size-selected BT-474 RNA after phosphatase',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, action in (
+        ("original_periodate_product", "Periodate oxidizes the unprotected 3′ ends"),
+        ("original_pnk_product", "The cyclic-phosphate class gains a 3′ hydroxyl"),
+        ("original_3_adapted", "A 3′ adapter marks the newly available end"),
+        ("original_both_adapted", "The second adapter supplies the other library flank"),
+        ("original_cdna", "Reverse transcription copies the adapter-bearing RNA"),
+        ("original_amplified", "PCR produces the size-observed library duplex"),
+    ):
+        output = original.materials[key]
+        route.react(action, output.state.rows(), name=action)
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        info('One read samples the RNA-derived insert selected by terminal chemistry. '
-             'Analysis trims the reported 3′ adapter interval before alignment.'),
-        info(plan.limitation),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                        'The BT-474 HiSeq 2000 archive stores one fixed 50-base read. '
+                        'Mapped insert ends describe RNA fragments selected for an original '
+                        '3′ cyclic phosphate. Instrument cycles and index acquisition remain open.'),
         '<h2>2015 BT-474 input preparation</h2>',
         info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
              'The original preparation diagram uses the procedural Methods window.'),
+        workflow_panel(route),
+        '<details><summary>Full 2015 workflow and archived read layout</summary>',
         workflow_panel(workflow_from_protocol_graph(original, "original_sequencing_library")),
-        '<details><summary>Deposited read length</summary>',
-        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
-                        'The reported library used an Illumina HiSeq 2000.'),
-        deposited_read_layouts(plan), '</details>',
+        deposited_read_layouts(plan), info(plan.limitation), '</details>',
         '<details><summary>Historical kit primer comparison</summary>',
         info(HISTORICAL_GUIDE),
         render_annotations(original, AnnotationSlot.AFTER_WORKFLOW), '</details>',
@@ -539,6 +564,12 @@ def selftest():
     native = protocol_graph()
     c('The upstream PNK-selected RNA reaches the original library route',
       native.steps['original_3_ligation'].inputs[0].material, 'original_kit_input_kept')
+    native_rt = native.materials['original_cdna'].state.strands['first cDNA'].segs
+    native_amplicon = native.materials['original_amplified'].state.strands['top'].segs
+    c('The conditional amplicon retains the source trimming interval copied at RT',
+      (revcomp(native_rt[1].top), native_amplicon[2].top,
+       sum(len(segment) for segment in native_amplicon)),
+      (TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA3, 153))
     c('Audit publication gate follows the native preparation',
       native.publication_problems(),
       ["authoritative source item 'pending' is not accounted for"])

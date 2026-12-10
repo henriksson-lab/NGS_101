@@ -337,6 +337,9 @@ distinction does not waive source checks or establish that information is absent
 
 ## Rules that are easy to break
 
+Apply these rules whenever reviewing an existing protocol, writing a new one
+or changing a shared renderer. Apply them to disabled previews during repair.
+
 - **A finished schematic needs sequence in a visible reaction step.** The site
   verifier requires at least three consecutive known bases on one displayed
   strand in the input or output of a visible reaction before publication.
@@ -404,6 +407,25 @@ distinction does not waive source checks or establish that information is absent
   or a change affects the assembled default view. Before signing off, open
   the supporting disclosures one at a time to verify that alternate outcomes,
   written procedures and independent molecular views are still findable.
+- **Show each distinct library readout once.** Use one primary diagram for each
+  distinct library and readout. Put the sequenced construct and read directions
+  on that diagram when the model supports them. Keep one visible label per
+  feature or reaction, and use the read summary or a closed primer table for
+  details that would otherwise repeat it. Review repeated labels across stages,
+  including headings, arrows, captions and repeated copies of the same duplex.
+  Show one representative example when variants share the same molecular route
+  and read interpretation. Keep additional source variants in the notes. Show
+  multiple examples when the difference changes a reaction, an identifier's
+  position or the way a read is interpreted.
+- **Name reagents by their role in this preparation.** Explain on first use what
+  a borrowed or commercial oligo does to the molecule being drawn. Keep its
+  exact order, catalogue identity and kit of origin in the primer or source
+  details. Distinguish the PCR primer that builds a read site or index from the
+  sequencing primer that uses that site. Surface source-supported bases,
+  termini and contacts in the diagram, including clearly marked inferences.
+  State remaining uncertainty at the specific end, contact, oligo or read it
+  affects. A general label such as “outer geometry unassigned” cannot stand
+  in for known molecular features or a supported local reconstruction.
 - **Keep unrelated molecules visibly separate in reaction states.** Use one
   single strand, duplex or molecular complex as the main view of each state.
   Pair aligned strands through `chemdraw.Scene.anneal()`, including a short
@@ -412,6 +434,16 @@ distinction does not waive source checks or establish that information is absent
   independent molecules, draw separate labelled groups with space between
   them. Preserve their physical presence in the graph. Use shared coordinates
   only for a documented molecular relation.
+- **Account for strands and intervals across steps.** Follow the existing
+  molecule and each known segment through the next state. Identify the operation
+  that removes, separates, copies or chemically changes any segment that
+  disappears from the retained view. Record co-retained and excluded material in
+  the graph and use labelled disclosures when their diagrams interrupt the
+  main route. Distinguish a diagram that zooms to a local contact from a product
+  that physically lost the surrounding material. Check both standalone and
+  reaction diagrams with the pairing linter. If a degenerate base class
+  establishes a contact or stopping boundary, use `iupac_complement` for the
+  complementary class and verify the stated relationship.
 - **A reaction is a `chemdraw.Workflow`, not several unrelated panels.** Start from one
   `MolecularState` and call `react()` for each operation; it automatically uses the prior
   output as the next input. Render it once with `workflow_panel()`. Reserve `panel()` for

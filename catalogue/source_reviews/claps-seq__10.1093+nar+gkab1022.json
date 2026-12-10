@@ -244,6 +244,20 @@
         "Study-period E7600S instruction version, chosen historical kit and index, complete native PCR and sequencing contacts. Raw read sampling awaits the relevant delegated-manufacturer review."
       ],
       "verification": "Native test and build, source inventory audit, visible sequence and pairing lint."
+    },
+    {
+      "round": "16760",
+      "reviewer": "checkpoint_16760_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected endogenous human HeLa-S3 analytical library.",
+      "locations": "Published PMC8643665 Figure 1A, Methods lines 117–129 and Results line 177; original Supplementary Table S1; manufacturer E7600 v6.0 pp. 11–14 and revision history. Exact selected SRR15324464–66 statistics carried from prior review.",
+      "findings": "Retains the full local Ad2 stem and possible annealed five-base splint on the selected ligation product. Opens four molecular changes from the annealed primer to the inferred amplified duplex. Fixed 150-base archived mates and their analytical roles appear in the opening structured table.",
+      "deferred": [
+        "Native splint member, historical E7335L versus E7600S kit and index, genomic KAPA formulation, exact PCR/read contacts and index acquisition remain open. The manufacturer revision history places E7600 v4.0 in the study era but does not establish its exact content for the selected sample. No reads were sampled."
+      ],
+      "verification": "Twenty-one native checks and private build pass. Structured readout precedes four connected reactions. Visible sequence and pairing pass. One graph source hold remains.",
+      "oligo_scraper": "Defining bundle and vendor scan returned 26 candidates across three source files. Native oligo orders checked against original Table S1."
     }
   ],
   "linked_information": {

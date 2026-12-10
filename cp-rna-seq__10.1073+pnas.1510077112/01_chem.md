@@ -129,3 +129,21 @@ index in the separate 2016 procedure preview remains a symbolic kit example.
 [ENA experiment SRX1060214](https://www.ebi.ac.uk/ena/browser/view/SRX1060214)
 
 [NCBI fixed read layout for SRR2064659](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2064659&rettype=full&retmode=xml)
+
+## The 2015 BT-474 read and retained adapter interval
+
+The principal view starts at size-selected, phosphatase-treated RNA
+and connects terminal chemistry to directional adapter ligation, first-strand
+DNA and the amplified duplex. The 2015 Methods report a 3′ adapter trimming
+sequence that matches the vendor RA3 interval. Its conditional
+complement now appears in the first-strand view. The inferred final duplex
+includes the interval within the 3′ library span and preserves the approximate
+55/35/63 bp dimensions from Figure 5B. The observed size and the trimming
+evidence give no exact native primer order or occupied contact.
+
+One fixed 50-base read is stored for the 2015 BT-474 HiSeq 2000 archive.
+Analysis trims the adapter and compares the RNA-derived fragment to reference
+tRNAs. The historical vendor comparison and the independent 2016 workflow
+have separate disclosures. The original 2015 appendix and actual cycles and
+index assignments remain open.
+[Published 2015 article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/) · [SRR2064659](https://www.ncbi.nlm.nih.gov/sra/SRR2064659)

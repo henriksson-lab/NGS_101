@@ -186,3 +186,7 @@ adapter and primer section. Its reference contacts support the shared
 model while the study-era oligos and acquired index roles remain open.
 
 [NEB E7600S manual, primer tables and revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)
+
+### Retained Ad2 contact and matched reads
+
+The selected complementary DNA ends immediately before the labelled guanine in the inferred stopping model. After release from the original template, a compatible member of the Ad2 N5 pool can hold that terminal window against the Ad2 arm. The product shows the annealed splint and the local covalent join. The exact native splint member, post-ligation occupancy and full PCR primer contacts remain open. The three endogenous HeLa-S3 archives each store fixed 150-base mates. Read 1 supplies the coordinate next to the candidate lesion and Read 2 maps the opposite end. The current E7600 manual’s revision history lists v4.0 in January 2020 and v5.0 in July 2022, with a revised primers and adapters section in v6.0. The v6.0 contact is a comparison and the exact study kit and printed revision remain open. [CLAPS Figure 1A, Methods and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/) · [NEB E7600 manual revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf#page=14)

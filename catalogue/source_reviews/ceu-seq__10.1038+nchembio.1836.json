@@ -247,6 +247,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/ceu-seq__10.1038+nchembio.1836-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "5 native checks; private build; structured readout ahead of 4 retained reactions; 2 graph findings; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16760",
+      "reviewer": "checkpoint_16760_readout",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected unengineered human WT pseudouridine pulldown. Follow first-strand material, BamHI reopening and downstream read interpretation.",
+      "locations": "Author-hosted published Li et al. VOR Online Methods Library construction lines 2065–2114 and Definition of stop rate lines 2138–2147; NEB R0136 cut-site description and schematic; exact SRX768620/SRR1663494 XML Run Statistics.",
+      "findings": "Original RNA with linker and new first-strand DNA coexist before gel recovery. The selected cDNA termini and the unpaired cut-oligo tail are explicit. The circular sequence is preserved when the modeled BamHI break gives 5′ P and 3′ OH. Readout derives Ψ evidence from mapped stop comparison and gives the published 50 versus 51 stored distinction.",
+      "deferred": [
+        "Native PCR occupancy and acquisition, reason for reported/stored length difference and full sequence identities remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+      "verification": "6 native tests, direct private build, structured readout before 5 visible reactions, visible sequence, 2 graph findings, zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
     }
   ],
   "blocking_condition": "The local ordered PCR and iCLIP-derived oligos are available from the published Library construction section. Actual occupied precursor contacts and loaded sequencing/index geometry remain unresolved.",

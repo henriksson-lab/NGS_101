@@ -370,6 +370,20 @@
         "Exact pnas.1510077112.sapp.pdf returned HTTP 404 via PMC author package route and HTTP 403 via the legacy publisher attachment URL. The known source access block remains. Native occupied RT/PCR contacts, index and physical cycles are unassigned. No read sequences were examined."
       ],
       "verification": "12 native and reference tests; direct audit with the intended 2015 appendix/primer hold, visible sequence and no pairing findings."
+    },
+    {
+      "round": "16760",
+      "reviewer": "checkpoint_16760_readout",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Original ordinary BT-474 endogenous tRNA-half preparation, 2015 only for the main route.",
+      "locations": "Honda et al. 2015 PNAS full text via PMC, Fig. 5A/B and Results lines 223–235, Methods and Bioinformatics lines 323–329; Illumina 15004197 Rev. F (February 2014), directional adapter and RT sections; exact SRX1060214/SRR2064659 XML Statistics.",
+      "findings": "Use a connected compact readout-first native route. The source RA3 trimming interval is visible on the regional first-strand reference and the terminal conditional duplex, within the published approximately 153 bp size. The observed one fixed 50-base stored read remains distinct from native acquisition cycles. Keep the 2016 workflow as a folded comparison.",
+      "deferred": [
+        "Exact 2015 appendix remains inaccessible at the canonical PNAS/PMC routes. Native adapter stock and exact occupied RT/PCR/sequence contacts, index assignment, cycles and branch-specific 5′ phosphorylation conditions remain unresolved. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. No absence conclusion from scraper output.",
+      "verification": "13 native/reference tests, direct private build, structured readout before 6 visible reactions, visible sequence, 1 graph finding and zero pairing or scoped chemistry contradictions; oligo guard and schema passed."
     }
   ],
   "implementation_review": {

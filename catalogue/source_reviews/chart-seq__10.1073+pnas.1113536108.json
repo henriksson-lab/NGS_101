@@ -99,6 +99,15 @@
       "relevance": "relevant",
       "discovered_from": "source_3",
       "inspection_scope": "Official SRX106072/GSM833475 roX2 CHART RNase-eluted replicate 1. SRR364999 on Genome Analyzer IIx stores two fixed 40-base mates."
+    },
+    {
+      "id": "rox2_nr_002105_3_contact",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NR_002105&rettype=fasta&retmode=text",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Exact NCBI RefSeq NR_002105.3, Drosophila melanogaster lncRNA:roX2.",
+      "inspection_scope": "The reverse complement of patent Table 1 R2.1 occurs once at bases 75–98. The study-specific probe body is an inference from the source’s affinity-label change and GEO naming."
     }
   ],
   "linked_information": {
@@ -133,7 +142,7 @@
   "open_questions": [
     "Fullmodifiedmolecule/oligo/end/index/readgeometry andexactphysicalfractionfatesremainunassembled."
   ],
-  "conclusion": "Identity/accessonly; uncollectedchemistry,nograph.",
+  "conclusion": "A private native roX2 capture model follows the source-supported RNA/DNA interval and recovered genomic fraction. The exact study probe orders and complete library remain open.",
   "bounded_checks": [
     {
       "round": "post-7640",
@@ -193,6 +202,20 @@
         "No archive reads sampled."
       ],
       "verification": "4 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence absent, 2 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16760",
+      "reviewer": "checkpoint_16760_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected Drosophila roX2 RNase H-eluted associated genomic DNA library.",
+      "locations": "Published PMC3251105 Results, RNase H Elution lines 1243–1246, and Methods l. 1271; authors’ US20150056615A1 Table 1 R2.1; exact RefSeq NR_002105.3 positions 75–98. Existing GSM833475 and SRR364999 identities carried.",
+      "findings": "Displays a complementary 24-base RNA/DNA contact as an explicit inference from the paper’s affinity-label change and the named probe family. Confirms one complementary interval in the roX2 reference. Keeps probe RNA capture distinct from the physically separate genomic sequencing input.",
+      "deferred": [
+        "Exact native R2.1b–R2.3b orders and spacer attachments, original PNAS supplement and Kingston 2011 companion, assembly of the modified PE ChIP-seq library, native sequencing contacts and acquired indexes remain open. No reads were sampled."
+      ],
+      "verification": "Five native checks and private build pass. Structured readout precedes four visible reactions. Visible sequence now passes, pairing has zero findings. Two graph findings remain.",
+      "oligo_scraper": "Defining cached bundle scan returned no candidates. Patent Table 1 and transcript original independently establish the shown region."
     }
   ]
 }

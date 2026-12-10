@@ -31,6 +31,7 @@ P7_INDEX_FEATURE = feature(
 )
 CLICK_OLIGO = "TCGACGGCAGATCGGAAGAGCGTTT"
 LP7_SPLINT_ARM = "AGATCGGAAGAG"
+LP7_RANDOM_NT = 5
 
 
 def lp7_adapter_scene(*, tagged_parts=()):
@@ -40,18 +41,17 @@ def lp7_adapter_scene(*, tagged_parts=()):
         raise ValueError("Source L-P7 splint no longer pairs at the L-P7 terminus")
     outer = Segment("L-P7 outer arm", il.TRUSEQ_READ2[:-len(arm)])
     lp7_end = Segment("L-P7 paired arm", arm)
-    splint_end = Segment("Random 5′ splint end", "NNNNN", placeholder=True)
-    genomic_end = Segment("Genomic 5′ contact window", splint_end.top.lower(), placeholder=True)
+    splint_end = Segment("Random 5′ splint end", "N" * LP7_RANDOM_NT, placeholder=True)
     scene = Scene()
     if tagged_parts:
-        scene.strand("long", (outer, lp7_end, genomic_end, *tagged_parts),
+        scene.strand("long", (outer, lp7_end, *tagged_parts),
                      mod3="TEG-biotin", label="INFERRED — selected bead-associated ligation product")
     else:
         scene.strand("long", (outer, lp7_end), mod3="OH")
     scene.anneal("splint", (splint_end, Segment("L-P7-c paired arm", LP7_SPLINT_ARM)),
                  to="long", pair=("L-P7-c paired arm", lp7_end.name), mod3="phosphate")
     if tagged_parts:
-        scene.junction("long", lp7_end.name, genomic_end.name,
+        scene.junction("long", lp7_end.name, tagged_parts[0].name,
                        "INFERRED — selected L-P7–genomic junction")
         scene.junction("long", "Propargyl-dG", "L-P5-azido locator arm")
     else:
@@ -210,6 +210,9 @@ def lesion_marking(graph, tagged_parts):
     joined = Scene()
     joined.strand("coded strand", tagged_parts, mod3="TEG-biotin",
                   label="INFERRED selected strand with attached locator")
+    joined.anneal("opposite strand", [site_complement], to="coded strand",
+                  pair=(site_complement.name, prop_g.name),
+                  label="INFERRED local contact before denaturation")
     joined.junction("coded strand", prop_g.name, tagged_parts[-1].name,
                     "Triazole linkage joins the modified nucleotide and locator")
     labelled = graph.product("labelled_yeast_dna", "Click-labelled preparation before purification",
@@ -239,13 +242,17 @@ def lesion_marking(graph, tagged_parts):
 def protocol_graph():
     graph = ProtocolGraph("Click-code-seq: indexed yeast library amplification",
                           authority=SOURCE, representation="published_instance")
+    genomic_end = Segment("Genomic 5′ contact window", "N" * LP7_RANDOM_NT, placeholder=True)
+    genomic_body = Segment("Remaining yeast genomic interval", "XXX...XXX", placeholder=True)
     indexed = Construct([
         Segment("P5-uni outer arm", il.TRUSEQ_P5_FULL, inferred=True),
         Segment("Eight copied locator bases", P5_UNI_SUFFIX[:-1], inferred=True,
                 feature=feature('click_code.locator', 'inline_barcode', 'fixed',
                                 note='Fixed lesion locator trimmed before genomic alignment')),
         Segment("Complement of the lesion-site dG", P5_UNI_SUFFIX[-1], inferred=True),
-        role("yeast genomic fragment"),
+        genomic_body,
+        Segment("Copy of the genomic 5′ contact window", revcomp(genomic_end.top),
+                placeholder=True, inferred=True),
         Segment("P7 indexed primer inner arm", revcomp(il.TRUSEQ_READ2), inferred=True),
         Segment("P7 index", "N" * 6, "cbc", placeholder=True,
                 feature=P7_INDEX_FEATURE),
@@ -253,13 +260,14 @@ def protocol_graph():
     ], name="Selected indexed yeast library family")
     native = Construct([
         Segment("L-P7 arm", il.TRUSEQ_READ2, inferred=True),
-        role("yeast genomic fragment"),
+        genomic_end,
+        genomic_body,
         Segment("Propargyl-dG", "G", inferred=True),
         Segment("L-P5-azido locator arm", CLICK_OLIGO, inferred=True),
     ], name="Reconstructed released single strand")
     native_view = Scene()
     native_view.strand("released", list(native), mod3="TEG-biotin")
-    native_view.junction("released", "L-P7 arm", "yeast genomic fragment",
+    native_view.junction("released", "L-P7 arm", genomic_end.name,
                          "INFERRED — retained L-P7–genomic junction")
     native_view.junction("released", "Propargyl-dG", "L-P5-azido locator arm",
                          "INFERRED — triazole junction at the attached locator")
@@ -559,11 +567,12 @@ def render_page():
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.diagram(library, (read1, index1), caption="INFERRED — standard Read 1 and Index 1 reference contacts"),
         sp.read_spec_table((sp.read_spec('Read 1', 150,
                                         f'Locator at bases {locator.cycles}, followed by the lesion-adjacent '
-                                        'genomic sequence. Trim the locator before mapping.',
+                                        'genomic sequence. After trimming the locator, the mapped '
+                                        'strand-facing end identifies the lesion coordinate.',
                                         'extract_then_include'),), plan.limitation),
         info('The six-base P7 index interval is a physical feature in the candidate library. '
              'The original archive does not establish a separate index read.'),
@@ -588,5 +597,9 @@ def selftest():
           "purified_indexed")
     check("MiSeq uses the purified Q5 product", graph.terminals["loaded_yeast_library"].disposition,
           Disposition.SEQUENCING)
+    ligated = graph.materials["bead_ligation"].state.strands["long"].segs
+    released = graph.materials["released_strand"].state.strands["released"].segs
+    check("The same five-base genomic contact window follows the ligated strand into release",
+          (ligated[2:], len(released[1])), (released[1:], LP7_RANDOM_NT))
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import (MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph,
                       workflow_panel)
 from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SourceClaim, SourceDiscrepancy, SourceItem,
@@ -14,6 +14,13 @@ from protocol_model import role
 SOURCE = "Simon et al. 2011, doi:10.1073/pnas.1113536108, Results and Materials and Methods"
 REPLICATE = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475"
 ARCHIVE = "https://www.ncbi.nlm.nih.gov/sra/SRR364999"
+R21_BODY = "TAACACCAATTTACCCTTTCGATG"
+R21_CONTACT = Segment("R2.1b candidate DNA body", R21_BODY, inferred=True)
+ROX2_CONTACT = Segment("roX2 RNA paired interval, NR_002105.3 positions 75–98",
+                       revcomp(R21_BODY).replace("T", "U"),
+                       inferred=True)
+CONTACT_SOURCE = ("Published Results, RNase H Elution; US20150056615A1 Table 1 R2.1; "
+                  "GEO GSM833475 R2.1b and RefSeq NR_002105.3 nt 75–98. Local targeting interval inferred.")
 
 
 def selected_chromatin(*, capture_state='unbound', dna_label='Associated genomic DNA interval'):
@@ -22,14 +29,14 @@ def selected_chromatin(*, capture_state='unbound', dna_label='Associated genomic
     if capture_state == 'unbound':
         scene.strand('rox2', [role('roX2 RNA')], label='Chromatin-associated RNA')
     if capture_state in {'hybrid', 'on beads'}:
-        target = Segment('Unassigned roX2 contact interval', 'N' * 12, placeholder=True)
-        capture = Segment('Complementary DNA interval', 'N' * 12, placeholder=True)
-        scene.strand('rox2', [target], label='Selected local roX2 RNA interval')
-        scene.anneal('capture', [capture], to='rox2', pair=(capture.name, target.name),
-                     label='Bead-associated C-oligo' if capture_state == 'on beads' else 'C-oligo')
+        scene.strand('rox2', [ROX2_CONTACT], label='INFERRED roX2 RNA contact')
+        scene.anneal('capture', [R21_CONTACT], to='rox2',
+                     pair=(R21_CONTACT.name, ROX2_CONTACT.name),
+                     label='Bead-associated C-oligo' if capture_state == 'on beads' else 'C-oligo',
+                     mod3='biotin; spacer unassigned')
     if capture_state == 'cleaved':
-        scene.strand('capture', [role('C-oligo on resin')],
-                     label='Capture stock after cleavage of hybridized RNA')
+        scene.strand('capture', [R21_CONTACT], mod3='biotin; spacer unassigned',
+                     label='C-oligo retained on resin after cleavage of hybridized RNA')
     top = Segment('Unassigned internal genomic sequence', 'N' * 18, placeholder=True)
     bottom = Segment('Complementary genomic strand', 'N' * 18, placeholder=True)
     scene.strand('genomic_top', [top], label=dna_label)
@@ -55,7 +62,8 @@ def protocol_graph():
                  (hybridization, InputRole.CONDITION)),
                 (hybrid,), source=replicate)
     graph.declare_reviewed_scope((extract.id,), SOURCE)
-    graph.declare_reviewed_scope((probes.id, hybridization.id, "hybridize"), replicate)
+    graph.declare_reviewed_scope((probes.id, hybridization.id, "hybridize"),
+                                 replicate + "; " + CONTACT_SOURCE)
     graph.annotate(SourceDiscrepancy(
         "hybridize", "Preclearing in the RNase H-eluted route",
         (SourceClaim("Published Materials and Methods, RNase H elution",
@@ -193,8 +201,8 @@ def render_page():
     for key, action, caption in (
         ('hybrid', 'Hybridize the C-oligo to roX2',
          'The capture oligo pairs with roX2 RNA. Associated genomic DNA is a separate molecule. '
-         'The local windows illustrate pairing. Their lengths, replicate-specific oligo sequence '
-         'and native boundaries remain open.'),
+         'This inferred local pair uses the reported R2.1 body and the paper’s '
+         'affinity-tag substitution. The complete native R2.1b order remains open.'),
         ('captured', 'Retain the hybrid on streptavidin beads',
          'The affinity-tagged C-oligo keeps the hybrid and associated chromatin in the bead fraction.'),
         ('eluate', 'Release and recover the associated chromatin',
@@ -244,6 +252,10 @@ def selftest():
           graph.steps["digest_hybrid_rna"].inputs[0].material, "rinsed_resin")
     check("Enzymatic elution and physical separation remain distinct",
           graph.steps["recover_eluate"].inputs[0].material, "digested")
+    hybrid = graph.materials["hybrid"].state.strands
+    check("The roX2 candidate is paired to the local 24-base DNA window",
+          (hybrid["capture"].partner, hybrid["capture"].segs[0].top, hybrid["rox2"].segs[0].top),
+          ("rox2", R21_BODY, "CAUCGAAAGGGUAAAUUGGUGUUA"))
     check("Conditional shearing consumes recovered DNA and leaves downstream library open",
           (graph.steps["reference_shear_dna"].inputs[0].material,
            graph.terminals["reference_library_input"].disposition),

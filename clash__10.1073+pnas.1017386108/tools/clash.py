@@ -170,8 +170,9 @@ def protocol_graph():
                       K.OLIGO, inferred=True)
     pcr_enzyme = g.input('pcr_enzyme', 'PCR polymerase; source stock unresolved',
                          K.CATALYST, inferred=True)
-    duplex = Scene.duplex(cdna_parts, on=copied_arms[1].name,
-                          unpaired=tuple(part.name + "'" for part in cdna_parts if part.is_role_token()),
+    duplex_parts = [replace(part, top='XXXX') if part.is_role_token() else part
+                    for part in cdna_parts]
+    duplex = Scene.duplex(duplex_parts, on=copied_arms[1].name,
                           label='INFERRED — selected cDNA duplex spanning both RNA arms')
     duplex.junction('top', second_flank.name, first_flank.name, 'Copied RNA–RNA junction')
     duplex.note('top', 'Both recorded RNA intervals are complemented in the selected first-strand view. '
@@ -217,6 +218,9 @@ def render_page():
     for key, title, caption in (
         ('hybrid', 'Recover a selected molecule with joined RNA arms',
          'Figure 2A provides both known RNA intervals. The exact flanks and native joined ends remain open.'),
+        ('released_hybrid', 'Release the selected RNA before copying',
+         'The cited CRAC comparator supports proteinase release. Exact residual peptide '
+         'occupancy and CLASH workup remain open.'),
         ('first_cdna', 'INFERRED — copy the RNA chimera into cDNA',
          'The represented first strand copies the two arms and their direct junction.'),
         ('sequenced_library', 'Amplify and recover the hybrid-derived cDNA',
@@ -228,14 +232,11 @@ def render_page():
         head('CLASH'), '<main class="wrap"><h1>CLASH</h1>',
         '<p><a href="01_clash.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('The reported 50-nt Illumina–Solexa reads can span the cDNA copy of a directly '
-             'joined yeast RNA junction. The analysis searches for two separately mappable '
-             'intervals in one read. The run layout, native linker stock and sequencing '
-             'contacts remain open.'),
-        read_spec_table((ReadContent('Reported Solexa read', '50 bases (reported)',
-                                    'cDNA spanning two separately mappable RNA intervals',
+        read_spec_table((ReadContent('Reported Solexa read', '50 bases',
+                                    'cDNA spanning two RNA-derived intervals',
                                     'Map both intervals within the same read to infer the RNA pairing.'),),
-                        graph.sequencing[terminal].limitation),
+                        'The mapping allows a short gap or overlap between the two hits. '
+                        'Native linker identity, the run layout and sequencing-primer positions remain open.'),
         '<h2>From the recovered RNA complex to the sequenced cDNA</h2>',
         workflow_panel(retained),
         '<details><summary>Full yeast complex recovery</summary>',
@@ -268,6 +269,11 @@ def selftest():
       [seg.top for seg in graph.materials['sequenced_library'].state.strands['top'].segs if not seg.placeholder],
       [revcomp(seg.top.replace('U', 'T')) for seg in
        reversed(graph.materials['hybrid'].state.strands['hybrid RNA'].segs) if not seg.placeholder])
+    duplex = graph.materials['sequenced_library'].state
+    c('Unknown duplex regions remain paired across the copied junction',
+      (duplex.strands['bottom'].partner, duplex.strands['bottom'].unpaired,
+       duplex.strands['top'].cells().keys() == duplex.strands['bottom'].cells().keys()),
+      ('top', (), True))
     c('Unreviewed chemistry remains a publication blocker',
       any('unreviewed_chemistry' in issue for issue in graph.publication_problems()), True)
     c.report()

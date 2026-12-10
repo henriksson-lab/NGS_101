@@ -165,3 +165,21 @@ the automated local text check against that original.
 ### Checkpoint 3940 source follow-up
 
 The published library paragraph specifies 8% TBE gel purification after PCR, distinct from the earlier 6% urea-PAGE cleanup. The preprocessing subsection separately identifies demultiplexing, trimming and removal of the two bases following the barcode. The selected archive mean and nominal 50-base single-end recipe remain separate, and the loaded sequencing primer remains unassigned. [Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome)
+
+## Fate of the first-strand DNA and the reopened circle
+
+Published Online Methods describe first-strand copying from the RNA linker
+followed by denaturing gel purification, CircLigase II closure and opening
+with BamHI at the cut-oligo-supported duplex. The picture now keeps the
+original linker-bearing RNA beside the new cDNA before gel selection.
+The isolated cDNA has a primer-derived 5′ phosphate and a 3′ hydroxyl.
+Opening the modeled circle preserves its sequence and gives the selected
+strand a new 5′ phosphate and 3′ hydroxyl. The local view marks the
+four-base cut-oligo tail outside the paired region.
+
+The mapped 5′ start one base 3′ of the candidate site contributes evidence
+for native pseudouridine by comparison with the mock treatment. The
+barcode and two trimmed bases describe acquisition and processing. The
+sample reports 50-base single-end sequencing and the matching archive
+stores 51-base reads. Native PCR and loaded sequencing contacts remain open.
+[Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) · [BamHI cut-site reference](https://www.neb.com/en-au/products/r0136-bamhi) · [SRR1663494](https://www.ncbi.nlm.nih.gov/sra/SRR1663494)

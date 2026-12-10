@@ -4,7 +4,7 @@ Rhee and Pugh2011, *Comprehensive genome-wide protein-DNA interactions detected 
 
 ## Originals and scope
 
-🟢 Associated accepted manuscript NIHMS338311/PMC3243364, originalidentity checked; ExperimentalProcedures132, Results design/Fig1 read. The [final published Cell article, Experimental Procedures, p. 1417](https://www.cell.com/article/S0092867411013511/pdf#page=10) confirms ethanol precipitation, 95 °C denaturation and P2 primer extension in that order. The source explicitly points to full chemistry in SupplementaryInformation DOC; its exact PMCroute was on a challenge cooldown and no chemistryDOC was obtained. The XLS target is marked TDM/gated outside the available cloudobjects. Mandatory scraper1candidate/1mainfile, not evidence of unavailable oligos. No recursively cited sources followed after this cap.
+🟢 Associated accepted manuscript NIHMS338311/PMC3243364, originalidentity checked; ExperimentalProcedures132, Results design/Fig1 read. The [final published Cell article, Experimental Procedures, p. 1417](https://www.cell.com/article/S0092867411013511/pdf#page=10) confirms ethanol precipitation, 95 °C denaturation and P2 primer extension in that order. The source explicitly points to full chemistry in SupplementaryInformation DOC; the exact chemistry DOC is now recovered through EMBL-EBI BioStudies. The XLS target is marked TDM/gated outside the available cloudobjects. Mandatory scraper1candidate/1mainfile, not evidence of unavailable oligos. No recursively cited sources followed after this cap.
 
 ## Source operations
 
@@ -70,7 +70,7 @@ SOLiD 5500-specific end tailing or assign those stocks to every
 original sample. The 2011 Extended Experimental Procedures and
 native oligo contacts remain open.
 
-Zanton and Pugh’s 2004 [ChIP-Chip and Microarray Expression Assays](https://pmc.ncbi.nlm.nih.gov/articles/PMC534727/) documents sonication before antibody enrichment and a separate array input control. This records the upstream ChIP lineage. The ChIP-exo source defines its own retained material for end polishing, and the historical SOLiD adapter orders remain unresolved.
+Zanton and Pugh’s 2004 [ChIP-Chip and Microarray Expression Assays](https://pmc.ncbi.nlm.nih.gov/articles/PMC534727/) documents sonication before antibody enrichment and a separate array input control. This records the upstream ChIP lineage. The ChIP-exo source defines its own retained material for end polishing, and the historical SOLiD adapter orders are now identified from the recovered supplement.
 
 The regional P2-bearing duplex geometry of the λ-resection product remains visible through resin elution, proteinase K treatment and ethanol precipitation. The 95 °C step separates the P2-bearing strand for extension. The [2011 extended procedures attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc) remained inaccessible when rechecked. The later SOLiD 2.0 oligo set remains a reference.
 
@@ -81,10 +81,16 @@ boundaries. It follows the retained yeast ChIP DNA through on-resin end
 polishing, P2 ligation, resection and P2-primed copying before P1 ligation.
 The full chromatin preparation and the later SOLiD 2.0 oligo comparison
 are expandable. The 2011 article establishes the order and reagent roles.
-The exact historical oligos, loaded sites and cycle settings remain open
+The native historical orders are recovered. Loaded sites and cycle settings remain open
 pending the extended methods and matched run evidence. No reads were
 sampled. [Published Figure 1 and Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf#page=10)
 
 ## Native Reb1 sequence through library preparation
 
-The private preview follows the `TTACCCG` site shown for native yeast Reb1 in Figure 1B. Figure 2A–B places the motif in the interval between opposing peaks. The drawing preserves that representative interval through λ resection, release from resin and protein removal, then shows its complementary copy in the P1/P2 library. Flank lengths and the distance from the illustrated ends to the motif remain schematic. The library readout reports genomic tags from the exonuclease boundary. Their paired peak calls come from alignment and strand-specific analysis. The exact Extended Experimental Procedures attachment is still inaccessible through the checked routes. The 2011 P1/P2 oligo orders, occupied primer sites and run cycles remain open. [Published Figures 1 and 2](https://www.cell.com/article/S0092867411013511/pdf#page=2) [Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf#page=10) [Extended Experimental Procedures attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc)
+The private preview follows the `TTACCCG` site shown for native yeast Reb1 in Figure 1B. Figure 2A–B places the motif in the interval between opposing peaks. The drawing preserves that representative interval through λ resection, release from resin and protein removal, then shows its complementary copy in the P1/P2 library. Flank lengths and the distance from the illustrated ends to the motif remain schematic. The library readout reports genomic tags from the exonuclease boundary. Their paired peak calls come from alignment and strand-specific analysis. The recovered Extended Experimental Procedures gives the native 2011 P1/P2 oligo orders. Native occupied PCR and sequencing contacts and run cycles remain open. [Published Figures 1 and 2](https://www.cell.com/article/S0092867411013511/pdf#page=2) [Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf#page=10) [Extended Experimental Procedures attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc)
+
+### Retained duplex at the P1 ligation boundary
+
+The exact 2011 Extended Experimental Procedures identifies the two P2 strands, the native P2 extension primer, the two P1 strands and the separate P2/P1 PCR primers. The native P2 extension primer is 23 bases, while its printed P2 PCR counterpart is 21 bases. The selected P2 extension contact pairs against a 23-base interval of the inferred adapter-derived strand. Its remaining template bases, the actual native P2 and P1 sealing registers and the presence of exact downstream PCR contacts are separate claims.
+
+The regional P1 precursor reuses the opposing genomic strand and the daughter copied from the preceding P2-primed extension. The selected Reb1 motif and its complement stay paired. The recovered procedure also places nick repair before λ exonuclease, RecJf after λ, TEV recovery in yeast and AMPure recovery after P1 ligation. Study-specific acquisition instructions and programmed cycles remain open. [Published Cell Figure 1 and Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf) · [NIHMS338311 Extended Experimental Procedures](https://www.ebi.ac.uk/biostudies/files/S-EPMC3243364/NIHMS338311-supplement-01.doc)

@@ -3,7 +3,8 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
@@ -74,6 +75,10 @@ def ad2_product(substrate, adapter):
     s = Scene()
     s.strand('Ad2-tagged extension strand', [*extension.segs, *donor.segs],
              label='INFERRED Ad2-tagged DNA extension product', mod3=donor.mod3)
+    splint = adapter.strands['bottom']
+    s.anneal('Ad2 splint', splint.segs, to='Ad2-tagged extension strand',
+             pair=(splint.segs[0].name, donor.segs[0].name), mod3=splint.mod3,
+             label='INFERRED compatible splint may remain annealed at the ligation junction')
     s.junction('Ad2-tagged extension strand', extension.segs[-1].name, donor.segs[0].name)
     return s
 
@@ -449,11 +454,30 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['acquired_library']
+    states = graph.materials
+    precursor = states['extension_template']
+    route = Workflow(MolecularState('Bead-associated DNA with its annealed extension primer',
+                                   tuple(precursor.state.rows())), track_graph=False)
+    for action, product, explanation in (
+        ('Copy the retained strand to the labelled lesion', 'extend_product',
+         'One inferred extension ends immediately before the marked guanine.'),
+        ('Release the selected copy from its template', 'complement_release',
+         'The labelled genomic template stays in the bead-associated fraction.'),
+        ('Join Ad2 to the stopped copy', 'ligate2_product',
+         'A matching member of the five-base splint pool can hold the ends together at the join.'),
+        ('Amplify the ligated product', 'pcr_product',
+         'The conditional duplex retains the copied interval. Exact outer primer arms remain open.'),
+    ):
+        state = states[product]
+        route.react(action, state.state.rows(), name=action, note=explanation)
     return '\n'.join((
         head('CLAPS-seq'),
         '<main class="wrap"><h1>CLAPS-seq</h1>',
         '<p><a href="01_claps-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec(role, '150 deposited', plan.read_uses[role], 'include')
+                         for role in plan.acquired_roles),
+                        'All three matched endogenous HeLa-S3 NovaSeq 6000 runs store 150-base mates.'),
         '<p>Read 1 marks the candidate lesion boundary. The analysis tests for a reference '
         'guanine one nucleotide upstream of the oriented alignment boundary. '
         'Read 2 provides the opposite mate for mapping the fragment. The route follows the '
@@ -462,21 +486,14 @@ def render_page():
               caption='INFERRED — region shared by the E7335 and E7600 library models '
                       'if the first copy completes. The outer primer arms and exact '
                       'sequencing contacts remain open.'),
-        '<p>Each of the three archived endogenous HeLa-S3 runs contains two 150-base mates. '
-        'The instrument cycle mask and acquired indexes remain open.</p>',
+        '<p>The instrument cycle mask and acquired indexes remain open.</p>',
         info('Private schematic of the genomic HeLa route. INFERRED — one extension stops before '
              'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
              'geometry remain open.'),
         '<h2>From the selected stopped extension to the CLAPS-seq library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'pcr_product', stop_steps={'extension_components'},
-            omit_unchanged={
-                'sds_stop', 'release_ethanol', 'ad2_clean', 'qc_split',
-                *(f'extension_wash_{n}' for n in range(1, 7)),
-            })),
+        workflow_panel(route),
         '<details><summary>Mate assignments and deposited lengths</summary>',
-        read_spec_table((read_spec(role, None, plan.read_uses[role], 'include')
-                         for role in plan.acquired_roles), plan.limitation),
+        info(plan.limitation),
         deposited_read_layouts(plan),
         '</details>',
         '<details><summary>Full retained preparation</summary>',
@@ -503,9 +520,13 @@ def selftest():
     c('Sequencedrouteisreleasedcomplement',g.steps['neutralize'].inputs[0].material,'complement_release')
     released = g.materials['release_ethanol_kept'].state.strands['extension'].segs
     ligation = g.steps['ligate2'].geometry.scenes[1]
-    product = g.materials['ligate2_product'].state.strands['Ad2-tagged extension strand'].segs
+    ligated = g.materials['ligate2_product'].state
+    product = ligated.strands['Ad2-tagged extension strand'].segs
     c('Ad2 contact and seal retain the released strand without adding a copied interval',
       (ligation.strands['substrate'].segs, product[:-1]), (released, released))
+    c('The selected Ad2 splint retains the full source stem and five-base window',
+      (ligated.strands['Ad2 splint'].partner, ''.join(s.top for s in ligated.strands['Ad2 splint'].segs)),
+      ('Ad2-tagged extension strand', AD2B))
     c('Boundtemplateunresolved',g.terminals['bound_biotin_dna'].disposition,Disposition.UNRESOLVED)
     c('QCnotproductionPCR',g.steps['pcr'].inputs[0].material,'production')
     c('Library PCR receives catalyst, nucleotides and buffer from the same M0544S stock',

@@ -102,3 +102,5 @@ source tables. No matched raw-read accession was identified in the
 reviewed originals for this preparation.
 [Published article and Figure 2 source data](https://www.nature.com/articles/s41589-019-0368-5) ·
 [Human mitochondrial reference NC_012920.1](https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1)
+
+The selected MT-ND1 reference window appears first on RNA recovered from the affinity beads, then in a conditional RNA–cDNA hybrid and the sequenced cDNA duplex. The label site and library primer/adapter orders remain open. The two published analytical qPCR primers independently map to reference coordinates 4141–4250. They are shown in the qPCR disclosure. [Published Supplementary Figure 16 and Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf) [Human mitochondrial reference NC_012920.1](https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1)

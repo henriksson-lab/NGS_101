@@ -1413,6 +1413,33 @@ assignments, place optional run settings and primer-site tables after the
 open molecular route as well. This keeps the readout adjacent to the
 molecular explanation that supports it.
 
+Use one primary diagram per distinct library readout. When the evidence
+supports read directions on the final construct, draw them together.
+Place calculated landings and primer orders in a disclosure without
+repeating the construct. Review visible labels throughout the page so
+each identifies a distinct feature, state or transition. If multiple
+examples share the same chemistry and read interpretation, show one
+representative and keep source variants in the notes. Show a separate
+example when its structure changes a contact, identifier position or read.
+
+Use the reagent's function in the selected workflow as its visible name.
+A borrowed kit primer can add an index to a library of a different type.
+Explain that function where the primer enters and put the product name,
+order and source in the supporting detail. Distinguish the oligo that
+builds the site from the sequencing primer that later occupies it. Draw
+supported intervals and termini even when the complete stock or
+junction is unresolved. Place the uncertainty beside the affected
+feature and identify the source of any inference.
+
+The retained route accounts for each known strand and interval. If a
+strand leaves the route, the graph records the physical selection,
+conversion or discard that explains its fate. A local view can omit
+flanking regions or companion material when its caption states what
+is represented and the full graph preserves their fate. Validate
+standalone duplexes and reaction states. When an IUPAC class establishes
+a stopping boundary or contact, compute the complementary class and
+verify that it supports the stated reaction.
+
 Restart presentation review from the assembled public pages with every
 disclosure closed. Check the readout and follow the visible route from
 its named starting material to the retained endpoint. Include any
