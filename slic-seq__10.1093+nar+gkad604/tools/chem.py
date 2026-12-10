@@ -318,7 +318,7 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('barcode_discrepancy', 'modelled', 'dna5_ligate',
         'The original DNA5 N10 is shown physically. The author example trims ten bases from '
         'processed terminal regions. The archived README lists an alternative.'))
-    g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','Reference 29 associated manuscript, biological RNA library Methods, reviewed. Extended Protocols and m1A-Map dependency remain open.'))
+    g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','Reference 29 associated manuscript and Extended Protocols, biological RNA library steps 38–40, reviewed. These confirm the Table S1 fixed RNA3 arm, RT primer and DNA5 order in the predecessor scope. The Slic-seq Methods and Table S1 differ; the m1A-MAP dependency remains open.'))
     return g
 
 PAGE_FILE = 'slic-seq.html'
@@ -351,21 +351,23 @@ def render_page():
              'The GEO sample record repeats the main Methods orderings. The physical adapter '
              'variant and exact amplification and sequencing contacts remain open.'),
         AnnotationSlot.INTRO,
-        '<h2>Sequencing readout</h2>',
-        info('Treated HEK293T replicate 1 has two 150-base mates that are mapped as pairs. '
-             'EndoV cleavage creates a new RNA 3′ end next to inosine. The analysis combines '
-             'the mapped truncation with the mismatch at the second base of the processed read. '
-             'The physical primer positions and any index acquisition remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table([
+            read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+            for role in plan.acquired_roles
+        ], 'Treated HEK293T replicate 1. Both mates store 150 bases. The trims '
+           'refer to an author analysis example.'),
+        info('EndoV cleavage creates a new RNA 3′ end beside inosine. The analysis combines '
+             'the mapped truncation with an A-to-G mismatch at the second base of a processed, '
+             'strand-oriented read. The exact raw cycle, library primer positions and index '
+             'acquisition remain open.'),
         panel(graph.materials['library'].state.rows(),
               caption='INFERRED — selected Table S1 library regions'),
         '<h2>From the inosine-adjacent cleavage to the sequenced cDNA</h2>',
         AnnotationSlot.BEFORE_WORKFLOW,
         workflow_panel(workflow),
-        '<details><summary>Mate assignments, trimming and archive evidence</summary>',
-        read_spec_table([
-            read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
-            for role in plan.acquired_roles
-        ], plan.limitation),
+        '<details><summary>Alternative trims and archive evidence</summary>',
+        info(plan.limitation),
         deposited_read_layouts(plan),
         '</details>',
         '<details><summary>Full extraction, end processing and library preparation</summary>',

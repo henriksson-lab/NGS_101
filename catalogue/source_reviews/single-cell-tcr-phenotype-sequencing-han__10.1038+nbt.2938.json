@@ -33,6 +33,29 @@
       "relevance": "relevant",
       "inspection_scope": "Full correction paragraph, PMC lines 69–70. The correction changes the first-reaction TCR V-region primer concentration from 0.6 µM to 0.06 µM each.",
       "source_identity": "Authors’ corrigendum; Nat Biotechnol 33:210 (2015), DOI 10.1038/nbt0215-210c"
+    },
+    {
+      "id": "genbank_km004027_summary",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=nuccore&id=KM004027&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "article"
+      ],
+      "inspection_scope": "Official title identifies the partial human clonal TCR beta mRNA record. No sequencer-mate data inferred."
+    },
+    {
+      "id": "han_reference13_library_methods",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.1311861110",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": [
+        "article"
+      ],
+      "inspection_scope": "DOI and article identity confirmed from bibliographic PMC3740842 JATS and the defining reference 13.",
+      "reason": "Publisher PDF retrieval returned HTTP 403; the exact JATS contains bibliographic details and abstract without procedural Methods."
     }
   ],
   "bounded_checks": [
@@ -105,6 +128,21 @@
       ],
       "oligo_scraper": "Defining bundle scraped, giving 152 hits. Primer roles and barcoding topology checked in rendered figures and published Supplementary Table 3.",
       "verification": "14 native checks, direct private build, structured readout before reaction panels, fixed visible sequence, one graph source hold and zero pairing findings."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint-16640-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "PMC4337815 Online Methods TCR sequencing and phenotyping and Sequencing data analysis lines 124–132; official GenBank summary KM004027; earlier PMC3740842 DOI-linked bibliographic JATS and PDF access attempt.",
+      "findings": "Distinguished cDNA mate purpose, well-identification tags and the separate receptor consensus/transcript match analyses. Documented that the checked GenBank record is a partial clonal TCR mRNA result and leaves raw read layout unresolved.",
+      "deferred": [
+        "Native primer-pool occupancy, actual run layout and ref. 13 library Methods (PDF HTTP 403; accessible JATS abstract only).",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16640-single-cell-tcr-phenotype-sequencing-han-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "14 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 1 source graph holds and zero pairing findings. Scoped oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {

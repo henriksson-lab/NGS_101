@@ -180,3 +180,13 @@ The selected v2 direct-index view distinguishes DASH complex assembly from expos
 ### v1 direct indexing on the selected cDNA
 
 🟡 The v1 cDNA amplification primers in Table S2 install opposite terminal tracts compatible with Nextera-family i7 and i5 primers. The preview checks both inward contacts on the selected preamplified cDNA and carries the same cDNA interval into the inferred indexed product. The outer arms and index members remain symbolic. The v1 methods report direct indexing and do not assign either actual primer order. [Published Methods and Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
+
+## Published custom primer difference at the readout
+
+The readout places the author-reported mates and index assignments
+beside a representative size-selected v2 copy. On the existing
+pre-index cDNA reference, the Methods candidate has a full local match.
+The Table S2 candidate has at most a four-base exact 3′ contact on that
+reference. The previously sampled Read 1 records support the first
+16 bases as the position of the UMI. The exact loaded Read 1 primer and
+archived index payload remain open.

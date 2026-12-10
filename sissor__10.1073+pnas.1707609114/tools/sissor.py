@@ -448,7 +448,10 @@ def retained_core_route(graph):
     route.react('Copy from the incised site',
                 states['core_fill_mixture'].state.rows(), name='INFERRED — copied genomic fragment',
                 note='The recovered duplex replaces the representative dU-derived gap with a DNA base.')
-    route.react('Attach the loop adapter and open its dU site with USER',
+    route.react('Attach the NEBNext loop adapter to the copied fragment',
+                states['core_ligate_mixture'].state.rows(), name='CoRE duplex carrying the closed adapter',
+                note='The genomic interval stays in the copied DNA. The exact ligation register remains open.')
+    route.react('Open the attached adapter loop with USER',
                 states['loop_cleanup'].state.rows(), name='Recovered CoRE duplex after USER opening',
                 note='Opening the adapter acts outside the retained genomic duplex interval.')
     route.react('Add the chamber index and recover the library',
@@ -470,8 +473,9 @@ def render_page():
                                    'include'),),
                         'Reported second HiSeq round. The sample index identifies a chamber. '
                         'Independent complementary fragments can support consensus when recovered.'),
-        '<p>The reported second-round read is 100 bases. The matched archive for Cell 3 '
-        'Chamber 01 contains one variable-length read field and leaves its acquisition round open.</p>',
+        '<p>The Cell 3 Chamber 01 archive has one populated variable-length field. The run '
+        'record leaves its acquisition round and physical index read open. The chamber identifier '
+        'tracks the partition of recovery, while genomic sequence is aligned separately.</p>',
         '<h2>Retained CoRE molecular route</h2>',
         retained_core_route(graph),
         '<details><summary>Published acquisition programs and source limits</summary>',

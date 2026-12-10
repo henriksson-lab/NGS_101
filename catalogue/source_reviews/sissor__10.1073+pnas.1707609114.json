@@ -184,6 +184,20 @@
       ],
       "verification": "22 native checks, private build, structured readout and zero pairing findings. Visible native sequence gate correctly fails. Three CoRE graph source obligations remain.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint_16640_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary human SISSOR CoRE library and Cell 3 Chamber 01 archive.",
+      "locations": "Published SISSOR supporting Appendix §§ I.3 and I.5; official SRR5514743 exact archive read statistics. Previously scoped assay-specific Peters and vendor comparisons retained.",
+      "findings": "Shows the attached loop-adapter state before USER opening as two retained-route changes. Distinguishes the chamber identifier, genomic alignment, and one populated variable archive field from the nominal second-round acquisition.",
+      "deferred": [
+        "Printed blocked-primer initiation, occupied CoRE adapter and PCR contacts, chamber index acquisition, and exact run-to-round mapping remain open. No qualifying triplet appears in the native visible reaction. No reads were sampled."
+      ],
+      "verification": "Twenty-two native checks and the private build pass. Structured readout precedes six visible reactions. Pairing has no findings. Three graph holds and the visible sequence gate remain.",
+      "oligo_scraper": "Eight candidates in two cached source-bundle text files. No native historical oligo was assigned from the free adapter comparison."
     }
   ],
   "superseded_sources": [

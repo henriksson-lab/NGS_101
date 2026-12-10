@@ -59,12 +59,12 @@ def finish(g,x,readout):
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     g.add_source_item(SourceItem(
         'native_target_assignments', 'Native target/primer and sample index assignments',
-        'Published Supplementary Table S1 supplies distinct hairpin variants and TP_2 orders. '
-        'The modeled TP_2 uses the standard GG forward body; native target mixtures and '
+        'Published Supplementary Table S1 supplies distinct hairpin variants and TP_4 orders. '
+        'The modeled TP_4 uses the standard GG forward body; native target mixtures and '
         'sample-to-index assignments remain open.'))
     g.add_source_item(SourceItem(
         'native_read_register', 'Selected full-run primer and acquisition assignment',
-        'Published Methods list MiSeq and HiSeq 2500 with alternative layouts. The TP_2 '
+        'Published Methods list MiSeq and HiSeq 2500 with alternative layouts. The TP_4 '
         'contact views support a conditional product. The actual sample schedule and occupied '
         'read and index contacts remain open.'))
     return g
@@ -83,7 +83,7 @@ def render_page():
     umi, = (span for span in sp.feature_spans(final, primers, plan.read_lengths)
             if span.read == 'Read 1' and span.feature == UMI)
     start = graph.materials['dna'].state
-    route = Workflow(MolecularState('INFERRED — human TP_2 target on hg19', tuple(duplex_rows(start))),
+    route = Workflow(MolecularState('INFERRED — human TP_4 target on hg19', tuple(duplex_rows(start))),
                      track_graph=False)
     for key, title, caption in (
         ('barcode_pcr_out', 'Target-specific copying adds the molecular barcode',
@@ -98,24 +98,30 @@ def render_page():
     return "\n".join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info(LIMIT), markup(graph),
-        '<h2>Sequencing readout</h2>',
+        markup(graph),
+        '<p>The preview follows the TP53 amplicon TP_4, which Table S1 assigns to the '
+        'plasma five-target panel used to measure spiked tumor DNA.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.diagram(final, primers,
-                   caption='INFERRED — standard-GG TP_2 library with a candidate i7 contact'),
-        info(f'The insert uses the <a href="{TP2_REFERENCE_URL}">hg19 reference interval</a> '
+                   caption='INFERRED — standard-GG TP_4 library with a candidate i7 contact'),
+        info(f'The insert uses the <a href="{TP4_REFERENCE_URL}">hg19 reference interval</a> '
              'specified in Table S1. The sample genotype and index member remain open.'),
         sp.read_spec_table((
             sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                         f'Bases {umi.cycles} identify the original molecule. The following primer-derived '
-                         'sequence orients the read so the target can be grouped into a consensus.',
+                         f'Bases {umi.cycles} carry the molecular barcode. The following primer-derived '
+                         'sequence orients the read. Reads from the target with the same barcode support a consensus.',
                          'extract_then_include'),
         ), plan.limitation),
-        '<h2>From the human TP_2 target to the indexed amplicon</h2>',
+        '<p>The six-base sample index is a separate physical feature of the PCR2 product. '
+        'Its acquisition and the exact TP_4 run mode remain open.</p>',
+        '<h2>From the plasma TP_4 target to the indexed amplicon</h2>',
         workflow_panel(route),
-        '<details><summary>Full selected TP_2 preparation and sizing aliquot</summary>',
+        '<details><summary>Full selected TP_4 preparation and sizing aliquot</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
-        '<details><summary>Conditional TP_2 primer contacts</summary>',
-        tp2_readout(final, primers),
+        '<details><summary>Conditional TP_4 primer contacts</summary>',
+        tp4_readout(final, primers),
+        '</details>',
+        '<details><summary>Hairpin and target source limits</summary>', info(LIMIT),
         '</details></main>',
     ))
 
@@ -126,8 +132,8 @@ from checks import Source,have
 from storage import sources_root
 import illumina as il
 TITLE='SiMSen-Seq — source hairpin-protected molecular barcoding'
-SOURCE='PublishedPMC4914102 Methods65–75/Results79–93/Fig1; TableS1File008workbook universalprimers andTP2row,File006SIcaptions'
-LIMIT='Private incomplete source model. Source N12 is a molecular identifier and six-basePCRindex identifies samples. Hairpin stem complementarity is computed,not thermal folding probability or perfectmisprimingprotection. Maintext74.0±0.3°C versusFig1caption70.01±0.24°C hairpinTm remains a visible source discrepancy; no value chosen for a calculation. StandardGGprimerinventoryisnotalltargetprimers:TableS1SMA1/SMA4lackGGandSMA2hasGGG;fullvariantorders/allocationunassembled. Complete target mixtures and read-primer landing remain unassigned. Table S1 target-specific orders and their sample allocation are required before extending the modeled TP_2 contact to another target.'
+SOURCE='PublishedPMC4914102 Methods65–75/Results79–93/Fig1; TableS1File008workbook universalprimers andTP4row,File006SIcaptions'
+LIMIT='Private incomplete source model. Source N12 is a molecular identifier and six-basePCRindex identifies samples. Hairpin stem complementarity is computed,not thermal folding probability or perfectmisprimingprotection. Maintext74.0±0.3°C versusFig1caption70.01±0.24°C hairpinTm remains a visible source discrepancy; no value chosen for a calculation. StandardGGprimerinventoryisnotalltargetprimers:TableS1SMA1/SMA4lackGGandSMA2hasGGG;fullvariantorders/allocationunassembled. Complete target mixtures and read-primer landing remain unassigned. Table S1 target-specific orders and their sample allocation are required before extending the modeled TP_4 contact to another target.'
 ENDPOINT='loading_production'
 STEM='GGACACTCTTTCCC'
 ADAPTER='GG'+il.TRUSEQ_READ1
@@ -152,38 +158,35 @@ def primer_inventory():
 def sample_primer():
     return Construct([Segment('P7',il.P7),Segment('source6ntsampleindex','N'*6,placeholder=True,feature=INDEX),Segment('sourcePCRarm','GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')])
 
-TP2_FORWARD = "GACCTCAGGCGGCTCATAG"
-TP2_REVERSE = "GATTCCTCACTGATTGCTCTTAGGT"
-TP2_LENGTH = 139
-# UCSC hg19 chr17:7,578,174–7,578,312, plus strand. The two terminal
-# primer footprints match the Table S1 TP_2 orders in the expected orientation.
-TP2_REFERENCE_URL = (
-    "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7578173;end=7578312"
+TP4_FORWARD = "AGACCTCAGGCGGCTCATAG"
+TP4_REVERSE = "GTGGAAGGAAATTTGCGTGTGGA"
+TP4_LENGTH = 88
+# UCSC hg19 chr17:7,578,173–7,578,260, plus strand. The two terminal
+# primer footprints match the Table S1 TP_4 orders in the expected orientation.
+TP4_REFERENCE_URL = (
+    "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7578172;end=7578260"
 )
-TP2_REFERENCE_INTERIOR = (
-    "GGCACCACCACACTATGTCGAAAAGTGTTTCTGTCATCCAAATACTCCACACGCAAATTTCCTTCC"
-    "ACTCGGATAAGATGCTGAGGAGGGGCCAG"
-)
+TP4_REFERENCE_INTERIOR = "GGCACCACCACACTATGTCGAAAAGTGTTTCTGTCATCCAAATAC"
 REVERSE_ARM = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 
 
-def tp2_geometry():
+def tp4_geometry():
     target = Construct([
-        Segment('TP_2 forward site', TP2_FORWARD),
-        Segment('Inferred hg19 TP_2 interior', TP2_REFERENCE_INTERIOR, inferred=True),
-        Segment('TP_2 reverse site', revcomp(TP2_REVERSE)),
-    ], name='Table S1 TP_2 target on hg19')
+        Segment('TP_4 forward site', TP4_FORWARD),
+        Segment('Inferred hg19 TP_4 interior', TP4_REFERENCE_INTERIOR, inferred=True),
+        Segment('TP_4 reverse site', revcomp(TP4_REVERSE)),
+    ], name='Table S1 TP_4 target on hg19')
     barcoding = PCRGeometry.exact(
-        target, PCRPrimer('TP_2 protected forward', StandardProtectedPrimer(TP2_FORWARD).sequence,
-                          len(TP2_FORWARD)),
-        PCRPrimer('TP_2 reverse', REVERSE_ARM + TP2_REVERSE, len(TP2_REVERSE)),
-        statement='Table S1 TP_2 plus the standard universal primer bodies. The physical example assumes the standard GG forward ordering.',
+        target, PCRPrimer('TP_4 protected forward', StandardProtectedPrimer(TP4_FORWARD).sequence,
+                          len(TP4_FORWARD)),
+        PCRPrimer('TP_4 reverse', REVERSE_ARM + TP4_REVERSE, len(TP4_REVERSE)),
+        statement='Table S1 TP_4 plus the standard universal primer bodies. The physical example assumes the standard GG forward ordering.',
     )
     barcode_product = Construct([
         *primer_inventory().strands['source'].segs[:-1],
         *target.segments,
         Segment('copied reverse universal arm', revcomp(REVERSE_ARM)),
-    ], name='Representative TP_2 barcoded duplex')
+    ], name='Representative TP_4 barcoded duplex')
     library = PCRGeometry.exact(
         barcode_product,
         PCRPrimer('Illumina forward', il.NEBNEXT_UNIVERSAL_PRIMER, len(il.TRUSEQ_READ1)),
@@ -192,7 +195,7 @@ def tp2_geometry():
     )
     return barcoding, library
 
-def tp2_final_library(barcoded):
+def tp4_final_library(barcoded):
     forward_prefix = il.NEBNEXT_UNIVERSAL_PRIMER[:-len(il.TRUSEQ_READ1)]
     return Construct((
         Segment("Forward PCR2 library extension", forward_prefix, inferred=True),
@@ -200,13 +203,13 @@ def tp2_final_library(barcoded):
         Segment("Sample index complement", "N" * 6, placeholder=True,
                 feature=INDEX, inferred=True),
         Segment("P7 complement", revcomp(il.P7), inferred=True),
-    ), name="Representative indexed TP_2 duplex")
+    ), name="Representative indexed TP_4 duplex")
 
 
-def tp2_readout(final, primers):
-    return sp.section(final, primers, heading="Reference read and index contacts on TP_2",
+def tp4_readout(final, primers):
+    return sp.section(final, primers, heading="Reference read and index contacts on TP_4",
                       required_roles=(), show_read_content=False,
-                      intro="The printed primers pair to the derived TP_2 product. "
+                      intro="The printed primers pair to the derived TP_4 product. "
                             "The stated production schedules both acquire Read 1 for 150 bases. "
                             "Whether the representative pool also acquired Read 2 and its "
                             "sample-index cycles remains open.")
@@ -214,15 +217,15 @@ def tp2_readout(final, primers):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
-    barcoding, library = tp2_geometry()
-    x=g.input('dna','Source 5–100 ng genomic DNA or cfDNA; selected TP_2 interval shown',
+    barcoding, library = tp4_geometry()
+    x=g.input('dna','Selected TP_4 interval from the published pooled plasma DNA panel',
               K.MOLECULAR, state=barcoding.template, primary=True, inferred=True,
-              source=SOURCE + '; TP_2 interior from the plus-strand hg19 reference: ' + TP2_REFERENCE_URL)
+              source=SOURCE + '; TP_4 interior from the plus-strand hg19 reference: ' + TP4_REFERENCE_URL)
     f=g.input('forward','Sourcehairpin-protectedforwardprimerpool;shownstandardGGcomponentexampleonly,SMAnoGG/GGGvariantsandactualpanelallocationunassembled',K.OLIGO,state=primer_inventory())
-    r=g.input('reverse', 'Reverse target primer inventory, inferred complete TP_2 component shown',
+    r=g.input('reverse', 'Reverse target primer inventory, inferred complete TP_4 component shown',
               K.OLIGO, state=Construct((
                   Segment('published reverse universal arm', REVERSE_ARM, inferred=True),
-                  Segment('published TP_2 target region', TP2_REVERSE),
+                  Segment('published TP_4 target region', TP4_REVERSE),
               )), source=SOURCE)
     ap=g.input('accuprime','Actual source0.2UAccuPrimeTaqHighFidelity',K.CATALYST)
     ab=g.input('accuprime_buffer','Actual1xAccuPrimePCRBufferII contributions; internal nucleotide/formulation inventory unassembled',K.MOLECULAR)
@@ -237,7 +240,7 @@ def protocol_graph():
     qp=g.product('q5_enzyme','Polymerase component of same actual Q5 supply',K.CATALYST);qn=g.product('q5_nucleotides','Copresent nucleotide component of same Q5 supply',K.MOLECULAR);qb=g.product('q5_buffer','Buffer component of same Q5 supply',K.CONDITION)
     g.react('q5_components', 'View co-present components of the same Q5 Master Mix; exact formulation unassigned', S.GENERIC,
             ((q5,R.TEMPLATE),), (qp,qn,qb), changes_molecule=False)
-    x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library,state=tp2_final_library(library.template))
+    x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library,state=tp4_final_library(library.template))
     x,rest=o.split('clean_allocate',x,'Source36µLPCR2productforpurification','OtherPCR2materialnotforcedintocleanup')
     x=o.clean('ampure',x,'Source0.83–1.0xAMPuredependingampliconlength;20µLTEelution')
     x = o.qc('fragment_analyzer', x, 'Separate Fragment Analyzer analytical sizing aliquot')
@@ -255,7 +258,7 @@ def protocol_graph():
             changes_molecule=False, source=source)
     g.declare_reviewed_scope((device.id,), source)
     return finish(g, loading, 'Full-production sequencing was on MiSeq or HiSeq 2500 in single- '
-                  'or paired-end 150-base mode. The representative TP_2 pool is not assigned '
+                  'or paired-end 150-base mode. The representative TP_4 pool is not assigned '
                   'to one of those modes. Neither index read nor Read 2 is assigned for this pool. Some libraries were checked separately with '
                   'low-depth MiSeq Nano Kit v2 single-end 150-base sequencing. Consensus '
                   'calling does not physically alter library DNA.')
@@ -268,13 +271,13 @@ REVIEWED_TARGETS=tuple('dna forward reverse accuprime accuprime_buffer barcode_p
 
 def selftest():
     from checks import Check
-    c=Check();p=StandardProtectedPrimer('GACCTCAGGCGGCTCATAG');h=p.hairpin();g=protocol_graph()
+    c=Check();p=StandardProtectedPrimer(TP4_FORWARD);h=p.hairpin();g=protocol_graph()
     c('Source PCR reactions are typed',(g.steps['barcode_pcr'].kind,g.steps['library_pcr'].kind),(S.PCR,S.PCR))
     c('Q5 nucleotides derive from actual same stock',g.steps['q5_components'].outputs,('q5_enzyme','q5_nucleotides','q5_buffer'))
     c('Library stock handoff preserves library class',g.materials['fragment_analyzer_production'].kind,K.LIBRARY)
     c('Source declares PCR2 products sequencer-ready',g.materials['pool_out'].kind,K.LIBRARY)
     target = g.materials['dna'].state
-    c('TP_2 reference has the published amplicon length', len(target), TP2_LENGTH)
+    c('TP_4 reference has the published amplicon length', len(target), TP4_LENGTH)
     c('Native target and run obligations remain open', g.publication_problems(), [
         "authoritative source item 'native_target_assignments' is not accounted for",
         "authoritative source item 'native_read_register' is not accounted for",
@@ -287,11 +290,12 @@ def selftest():
     c('PCR2receivesactualtransferredfraction',g.steps['library_pcr'].inputs[0].material,'pcr2_allocate_production')
     c('PCR2leftovernotdiscardedbyassumption',g.terminals['clean_allocate_other'].disposition,Disposition.UNRESOLVED)
     c('Pooldoesnotreceiveanalyticalsizealiquot',g.steps['pool'].inputs[0].material,'fragment_analyzer_production')
-    src=Source(sources_root()/'simsen-seq__10.1093+nar+gkw224'/'nar_gkw224_supp_gkw224_Supplementary_Data_nar-03291-met-g-2015-File008.xlsx.txt','PublishedTableS1universalforward/hairpin/targetTP2rows')
+    src=Source(sources_root()/'simsen-seq__10.1093+nar+gkw224'/'nar_gkw224_supp_gkw224_Supplementary_Data_nar-03291-met-g-2015-File008.xlsx.txt','PublishedTableS1universalforward/hairpin/targetTP4rows')
     if have(c,src,label='Sourcehairpincomponenttranscription'):
         t=src.path.read_text();c('Wholegenericforwardbodymatchesoriginal',ADAPTER+'N'*12+'AT'+TAIL+'-fwd target primer' in t,True)
-        row = next(x for x in t.splitlines() if x.startswith('TP_2\t')).split('\t')
+        row = next(x for x in t.splitlines() if x.startswith('TP_4\t')).split('\t')
         c('Selected forward target matches the Table S1 row', p.target, row[11])
-        c('Selected reverse target matches the Table S1 row', TP2_REVERSE, row[12])
+        c('Selected reverse target matches the Table S1 row', TP4_REVERSE, row[12])
+        c('Selected target is in the published plasma panel', row[5], 'x')
         c('Universal reverse arm occurs in Table S1', REVERSE_ARM in t, True)
     c('Incompletegeometrynopublicpromotion',g.publishable,False);c.report()

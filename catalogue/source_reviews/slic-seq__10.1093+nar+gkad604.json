@@ -56,6 +56,17 @@
         "finding": "The example trims ten bases at opposite ends of processed mates. The README describes a six-base 5′ plus ten-base 3′ alternative; no exact selected-sample option or physical blocker is assigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "zhou_extended_protocols_biological_library",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC6884687/NIHMS1536713-supplement-2.docx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "zhou2019_cited_native_library_boundary"
+      ],
+      "inspection_scope": "Associated NIHMS1536713-supplement-2.docx biological RNA library construction steps 38–40, lines 533–572. Checked matching Table S1 fixed arm and blocker, RT primer and DNA5 adapter, with local Slic-seq differences and actual source conflict retained."
     }
   ],
   "bounded_checks": [
@@ -187,6 +198,21 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Matched GEO orderings against the published Methods and existing Table S1 review.",
       "verification": "23 native checks, direct build, source-review validation and pairing lint passed. The preview has visible sequence and retains two graph holds."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint-16640-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Published PMC10484733 Methods lines 119 and 127 and Results 159–179; published Table S1; original Zhou NIHMS1536713-supplement-2.docx, Extended Protocols steps 38–40 lines 533–572.",
+      "findings": "Made both mate assignments visible and distinguished the processed second-base mismatch from raw cycle positions. The predecessor arm and C3-blocker comparison corroborates parts of the conditional Table S1 geometry.",
+      "deferred": [
+        "Actual adapter orders still conflict across defining sources. Earlier m1A-MAP dependency, selected processing trim, native primer contacts and index cycles remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16640-slic-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "23 native checks, private build, structured readout ahead of 5 visible reactions, visible sequence present, 2 source graph holds and zero pairing findings. Scoped oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {

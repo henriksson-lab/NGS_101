@@ -448,7 +448,7 @@ def full_v2_graph():
                 ((stock,R.TEMPLATE),),(polymerase,nt,buf,*primer_components),
                 changes_molecule=False,source=SOURCE)
         inputs = (*((primer,R.STRUCTURAL) for primer in primer_components),
-                  (polymerase,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION))
+                  (polymerase,R.CATALYST),(nt,R.NUCLEOTIDES),(buf,R.CONDITION))
         if index:
             extension = PrimerExtension(
                 x.state, f.state, anneal_nt=27,
@@ -709,8 +709,9 @@ def full_v2_graph():
 def render_page():
     from protocol_graph import AnnotationSlot
     from page import head, info
-    from chemdraw import MolecularState, Workflow, duplex_rows, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, OligoSection, OligoEntry, render_annotations
+    import seqprimers as sp
     from seqprimers import read_spec, read_spec_table
     graph = protocol_graph()
     v1 = graph_for_version(1)
@@ -721,6 +722,9 @@ def render_page():
         'Selected first-strand preparation after UDG',
         tuple(states['abasic_tso'].state.rows())), track_graph=False)
     preamplified = states['preamplify_product'].state
+    table_primer = sp.custom('Read 1', 'Table S2 Read 1', TABLE_V2_READ1, SOURCE)
+    table_match = max((len(table_primer.seq) - hit.free5 for hit in
+                       sp.locate_all(preamplified, table_primer, min_anneal=1)), default=0)
     route.react('Copy the cDNA with its retained UMI and transcript interval',
                 duplex_rows(preamplified,
                             unpaired=tuple(part.name + "'" for part in preamplified
@@ -734,21 +738,7 @@ def render_page():
                 name='INFERRED — retained interval and unresolved index connections')
     return assemble_page(graph,(head('Smart-seq-total v2'),'<div class="wrap"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
       '<p class="research-notes"><a href="01_smart_total.html">Research notes</a></p>',
-      '<h2>Sequencing readout</h2>',
-      info('The analysis extracts the first 16 bases of Read 1 as a UMI for the UMI-bearing class. '
-           'Read 2 supplies transcript sequence. The methods report two 12-cycle index reads. '
-           'Their archived payload and physical primer contacts remain unassigned.'),
-      f'<p>The HEK293T v2 run <a href="{archive.source_url}">{archive.accession}</a> deposited '
-      f'{archive.reads[0][1]} and {archive.reads[1][1]} bases per mate on NextSeq 500.</p>',
-      '<p>The v2 Methods and Table S2 give different custom Read 1 primer orders. '
-      'The depicted UMI boundary is supported by the sequenced tag. The loaded primer remains unresolved.</p>',
-      '<h2>v2 RNA-to-library workflow</h2>',
-      info('The selected molecule carries its UMI into cDNA preamplification, indexing and the '
-           'retained plate material. The full view records the independent plate pools and their subsequent combination.'),
-      workflow_panel(route),
-      '<details><summary>Full v2 preparation and physical pooling</summary>',
-      workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')), '</details>',
-      '<details><summary>v2 sequencing settings, oligos and concentration measurements</summary>',
+      '<h2 id="sequencing-readout">Sequencing readout</h2>',
       read_spec_table((
           read_spec('Read 1', plan.read_lengths['Read 1'],
                     'First 16 bases carry the UMI in the UMI-bearing class.', plan.read_uses['Read 1']),
@@ -759,6 +749,21 @@ def render_page():
           read_spec('Index 2 (i5)', plan.read_lengths['Index 2'],
                     'Author-reported custom index read. Exact payload open.', plan.read_uses['Index 2']),
       ), plan.limitation),
+      f'<p>The HEK293T v2 run <a href="{archive.source_url}">{archive.accession}</a> deposited '
+      f'{archive.reads[0][1]} and {archive.reads[1][1]} bases per mate on NextSeq 500.</p>',
+      '<p>The v2 Methods and Table S2 give different custom Read 1 primer orders. '
+      'The Methods candidate pairs across its full sequence on the representative pre-index cDNA. '
+      f'The Table S2 candidate has an exact terminal match of at most {table_match} bases there. '
+      'The observed tag supports the UMI boundary. The loaded primer remains unresolved.</p>',
+      panel(states['plate1_size_kept'].state.rows(), cls='long',
+            caption='INFERRED — size-selected v2 founding-copy interval and unresolved well-index regions'),
+      '<h2>v2 RNA-to-library workflow</h2>',
+      info('The selected molecule carries its UMI into cDNA preamplification, indexing and the '
+           'retained plate material. The full view records the independent plate pools and their subsequent combination.'),
+      workflow_panel(route),
+      '<details><summary>Full v2 preparation and physical pooling</summary>',
+      workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')), '</details>',
+      '<details><summary>v2 custom sequencing primers and concentration measurements</summary>',
       '<h3>Published custom Read 1 discrepancy</h3><p>Methods line 133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC. '
       'Table S2 p. 37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 primer value.</p>',
       OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),

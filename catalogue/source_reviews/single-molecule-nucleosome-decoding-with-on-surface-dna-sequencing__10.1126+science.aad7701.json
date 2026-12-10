@@ -94,6 +94,20 @@
       ],
       "oligo_scraper": "Mandatory cache scan reviewed against source text. Output /tmp/round15700-surface-nucleosome-scrape.txt. No sequence-absence conclusion.",
       "verification": "14 native checks; private build; structured readout ahead of 4 reactions; strand_fates remains; visible sequence present; 0 pairing findings."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint-16640-surface-strand-fates",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected endogenous mouse ESC adapter footprint and physical molecular fates.",
+      "locations": "Associated PMC4904710 Results and Fig. 4A, and issued US11479805B2 Example 4 and SEQ IDs 4–6. Publisher supplement and associated DOCX retrieval rechecked.",
+      "findings": "Carries the same inferred tethered adapter through capture and USER exposure. Shows the opposing interval before cleavage and records its cleavage products independently of the retained DNA. Exact opposite-strand sugar chemistry remains open.",
+      "deferred": [
+        "Complete Science supplemental Methods (publisher request challenged; associated BioStudies file redirect did not deliver the DOCX), covalent junction, native uracil sugar identity and full acquisition conditions. Cited SBS source remains a scoped dependency. No sequence reads sampled."
+      ],
+      "oligo_scraper": "Defining cache rechecked against the author patent’s exact Figure 4 oligo section.",
+      "verification": "15 native checks; private build; four open reactions and one authoritative source hold; visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

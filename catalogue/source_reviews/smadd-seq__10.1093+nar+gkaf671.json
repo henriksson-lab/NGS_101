@@ -41,6 +41,23 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "DNA repair/end preparation and adapter ligation/cleanup for the named kit; actual study guide revision unassigned."
+    },
+    {
+      "id": "neb_t3060_v30_yeast",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manualt3060.pdf?hash=0FA39FAF9C63BFC6DF4E7CB995776D91&rev=667e1391e07b4684a8ca19682aac7c5d",
+      "inspection_scope": "NEB T3060 manual rev 3.0 (March 2024), yeast part 2 and part 3, pp. 24–25. The named kit supports lysis, separate protein-rich phase, glass-bead capture and elution. Unknown native revision and exact study lysis settings stay open."
+    },
+    {
+      "id": "srx28217673",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX28217673&rettype=full&retmode=xml",
+      "inspection_scope": "Exact SRR32943364 aligned BAM, sphe chrom DNA, MinION, one variable populated field mean 11177.65 and SD 18479.00. The archive description refers to recovery from two wells; selected published methods describes three. No reads sampled."
     }
   ],
   "linked_information": {
@@ -100,8 +117,8 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
-      "locations": "Defining NAR gkaf671 PMC12276009, measurement library preparation, JATS line 98; existing review of the historical SQK-LSK110 guide sections 4\u20135.",
-      "findings": "Render the downstream loop\u2019s incoming DNA as a paired unknown duplex with two explicitly marked opposing 3\u2032 dA overhangs. Keep 5\u2032 group states and Adapter Mix F ligating contact unresolved.",
+      "locations": "Defining NAR gkaf671 PMC12276009, measurement library preparation, JATS line 98; existing review of the historical SQK-LSK110 guide sections 4–5.",
+      "findings": "Render the downstream loop’s incoming DNA as a paired unknown duplex with two explicitly marked opposing 3′ dA overhangs. Keep 5′ group states and Adapter Mix F ligating contact unresolved.",
       "deferred": [
         "Exact historical AMX-F ligating strands and matching sealed physical ends. No page wrapper exists."
       ],
@@ -135,6 +152,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper run. The retained native fragment and undisclosed adapter gained no invented fixed bases.",
       "verification": "13 native checks, direct private build, source review schema and 0 pairing findings; 17 source-inventory findings plus the expected negative visible-sequence gate."
+    },
+    {
+      "round": "16640",
+      "reviewer": "round16640_spatial",
+      "date": "2026-12-10",
+      "scope": "native DNA recovery and archive scope",
+      "locations": "Published PMC12276009, Spheroplast recovery, Oxford nanopore sequencing and Basecalling Methods 94–102. Official NEB T3060 revision 3.0 yeast parts 2–3 pp. 24–25 and existing ONT SQK-LSK110 guide. Exact original SRX28217673 aligned BAM metadata.",
+      "findings": "Account for source-positive DNA preparation and native library handoffs. Infer a physically separated upper DNA phase before glass-bead capture from the comparator. Show a held adapter-bearing end and distinguish genomic basecalls from current-based adduct inference. Report the aligned archive field and note the archive two-well description versus three published wells.",
+      "documents": 3,
+      "deferred": [
+        "No known three-base reaction window. Exact AMX-F sequence, occupied end and native extraction revision, actual sample exposure and upstream predecessor inventory remain open. No reads sampled."
+      ],
+      "verification": "13 native checks passed, readout before 3 open steps, private build, audit with one graph finding and visible sequence remains unverified, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "independent_implementation_recheck": {

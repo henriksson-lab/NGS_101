@@ -42,20 +42,18 @@ def adapter_scene():
 
 
 def surface_dna_view(stage, insert):
-    """Keep the original duplex and show the patent-supported post-USER contact."""
+    """Track the same inferred tethered strand across primer-site exposure."""
     scene = Scene()
-    if stage in {'exposed', 'primed'}:
-        edge = Segment('5′ adapter base outside the primer contact', FIGURE_4_TEMPLATE[0], inferred=True)
-        site = Segment('adapter priming interval', FIGURE_4_TEMPLATE[1:], inferred=True)
-        template = [insert, edge, site]
-        scene.strand('retained template', template, mod3='biotin',
-                     label='INFERRED — Figure 4 adapter contact, native junction unresolved')
-        partners = complement_segments([insert])
-    else:
-        site = Segment('adapter priming interval', 'XXXXXX', placeholder=True)
-        scene.strand('retained template', [insert, site],
-                     label='INFERRED — representative adapter-bearing DNA')
-        partners = complement_segments([insert, site])
+    edge = Segment('Adapter base outside the primer contact', FIGURE_4_TEMPLATE[0], inferred=True)
+    site = Segment('Adapter priming interval', FIGURE_4_TEMPLATE[1:], inferred=True)
+    scene.strand('retained template', (insert, edge, site), mod3='biotin',
+                 label='INFERRED — Figure 4 tethered strand from the authors’ patent')
+    partners = complement_segments([insert])
+    if stage in {'ligated', 'intact'}:
+        covered = Segment('Uracil-bearing adapter span', 'N' * len(FIGURE_4_TEMPLATE),
+                          placeholder=True, inferred=True,
+                          note='The native uracil residues and their sugar identity remain open.')
+        partners.insert(0, covered)
     scene.anneal('nucleosomal complementary strand', partners, to='retained template',
                  pair=(partners[-1].name, insert.name),
                  label='Original DNA complement')
@@ -128,10 +126,16 @@ def protocol_graph():
     g.react('user_inventory', 'Represent the two catalytic roles of a single USER stock',
             S.GENERIC, ((enzyme_stock, R.TEMPLATE),), (udg, lyase), changes_molecule=False,
             source=user_ref)
-    b.op('user', 'Digest the uracil-bearing, non-biotinylated adapter strand',
-         S.DIGESTION, ((udg, R.CATALYST), (lyase, R.CATALYST)),
-         product='Surface-tethered DNA with an exposed primer site, with digestion products of unresolved fate',
-         state=surface_dna_view('exposed', genomic))
+    exposed = g.product('user_product', 'Surface-tethered DNA with an exposed primer site',
+                        K.MOLECULAR, state=surface_dna_view('exposed', genomic))
+    cleaved_adapter = g.product('cleaved_adapter_strand', 'Cleaved uracil-bearing adapter fragments',
+                                K.MOLECULAR)
+    g.react('user', 'Digest the uracil-bearing, non-biotinylated adapter strand', S.DIGESTION,
+            ((dna, R.TEMPLATE), (udg, R.CATALYST), (lyase, R.CATALYST)),
+            (exposed, cleaved_adapter))
+    g.mark_terminal(Terminal(cleaved_adapter.id, Disposition.UNRESOLVED,
+                             'The cleaved material leaves the selected priming site. Recovery and fragment boundaries remain open.'))
+    b.x = exposed
     g.declare_reviewed_scope(('user_stock', 'user_inventory', 'user'), user_ref)
     primer_scene = Scene()
     primer_scene.strand('SBS primer', [FIGURE_4_PRIMER])
@@ -194,7 +198,7 @@ def render_page():
         ('retained_surface_dna', 'Displace histones while retaining the tethered DNA',
          'The genomic duplex remains in place for sequencing.'),
         ('user_product', 'Expose the adapter priming site',
-         'Cleavage targets the uracil-bearing non-biotinylated adapter strand. The tethered genomic duplex remains.'),
+         'Cleavage removes material from the complementary adapter strand and exposes the same tethered sequence for the primer.'),
         ('surface_library', 'Bind the sequencing primer on the same slide',
          'Extension reads into the genomic DNA from the exposed adapter side.'),
     ):
@@ -211,13 +215,13 @@ def render_page():
         ), 'Figure 4A shows two example incorporation images. The acquired read length remains open.'),
         '<h2>From the surface-bound DNA to the sequencing substrate</h2>',
         workflow_panel(route),
-        '<p>The Figure 4 primer contact is inferred from the authors’ patent. Its opposite strand '
-        'is printed with rU, while the journal describes uracil and USER cleavage. The native '
-        'sugar identity and ligation junction remain open.</p>',
+        '<p>The fixed tethered adapter sequence and Figure 4 primer contact are inferred '
+        'from the authors’ patent. The native uracil sugar identity and ligation junction remain open.</p>',
         '<details><summary>Evidence for the Figure 4 primer contact</summary>',
         '<p>The authors’ issued patent explicitly assigns SEQ IDs 4–6 to its Figure 4 sequencing '
         'experiment. The corresponding journal panel supports transferring the 32-base primer contact '
-        'as an inference. One adapter base remains upstream of the contact. '
+        'as an inference. One adapter base remains upstream of the contact. The patent uses '
+        'rU notation on the opposite strand, and the article reports USER cleavage of that strand. '
         '<a href="https://patents.google.com/patent/US11479805B2/en">US11479805B2</a></p></details>',
         '<details><summary>Full nucleosome preparation and sequencing handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'surface_library')), '</details>',
@@ -236,6 +240,15 @@ def selftest():
       tuple(g.materials[key].state.strands['retained template'].segs[0]
             for key in ('captured_surface', 'retained_surface_dna', 'user_product', 'surface_library')),
       (g.materials['mnase_product'].state.strands['top'].segs[0],) * 4)
+    precleavage = g.materials['retained_surface_dna'].state.strands
+    postcleavage = g.materials['user_product'].state.strands
+    c('Site exposure preserves the same tethered strand and removes the opposing adapter span',
+      (postcleavage['retained template'].segs,
+       tuple(part.name for part in precleavage['nucleosomal complementary strand'].segs[:1]),
+       postcleavage['nucleosomal complementary strand'].segs,
+       g.terminals['cleaved_adapter_strand'].disposition),
+      (precleavage['retained template'].segs, ('Uracil-bearing adapter span',),
+       precleavage['nucleosomal complementary strand'].segs[1:], Disposition.UNRESOLVED))
     c('Figure 4 primer pairs to the adapter 3′ interval, leaving one 5′ base',
       (len(FIGURE_4_TEMPLATE), revcomp(FIGURE_4_PRIMER.top)),
       (33, FIGURE_4_TEMPLATE[1:]))

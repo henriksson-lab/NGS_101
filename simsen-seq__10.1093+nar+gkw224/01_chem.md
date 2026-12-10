@@ -2,6 +2,19 @@
 
 DefiningDOI[10.1093/nar/gkw224](https://doi.org/10.1093/nar/gkw224). This is a capped published-source pass and private incomplete model, not a finished schematic or accepted absence audit.
 
+## Selected plasma TP_4 library
+
+The preview now uses TP_4, the 88-base TP53 amplicon explicitly marked in
+Table S1’s Plasma 5-plex column. The prior TP_2 model below was a different
+study-panel example. The exact UCSC hg19 plus-strand response for
+chr17:7,578,173–7,578,260 matches both published TP_4 primer footprints.
+The inferred library uses this reference interval. The actual sample
+allele, sample index assignment, acquisition mode and index cycles stay open.
+The 12-base Read 1 molecular identifier supports consensus among copies of
+the target. The separate six-base index identifies the library.
+[Defining Results and Table S1](https://doi.org/10.1093/nar/gkw224) ·
+[Exact hg19 interval](https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7578172;end=7578260)
+
 ## Selected sources
 
 PublishedPMC4914102 Methods65–75,Results79–93/Fig1; publishedTableS1File008workbook universalprimers/selectedTP2row; File006SIcaptionsS1–S3. Mandatory bundle oligo scraper run; selected source strings/modifications checked at original locations.

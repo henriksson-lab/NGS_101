@@ -31,6 +31,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSIcaptionsS1–S3,barcodingprincipleandcomparison/controlscope"
+    },
+    {
+      "id": "plasma_tp4_hg19",
+      "role": "linked_material",
+      "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr17;start=7578172;end=7578260",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "source2"
+      ],
+      "inspection_scope": "Exact 88-base UCSC hg19 plus-strand record keyed by Table S1; both terminal primer footprints verified. Scope is genomic reference interval."
     }
   ],
   "bounded_checks": [
@@ -93,6 +104,21 @@
       ],
       "verification": "Nineteen native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes and pairing lint reports zero. Two authoritative source items remain open.",
       "oligo_scraper": "Seventy-six candidates in the source bundle. Verified the selected target arms, universal PCR components and printed read/index primers at Table S1."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint-16640-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "PMC4914102 Methods, Sequencing and Sequence analysis lines 69–75, Results lines 109–113; File008 Table S1 Plasma 5-plex TP_4 row and universal orders; UCSC hg19 7578172–7578260 JSON.",
+      "findings": "Replaced prior TP_2 representative with the 88-base TP_4 amplicon explicitly assigned to the plasma panel. Exact reference footprints support both PCR contact views. Separated the 12-base molecular identifier from the six-base sample index and the inferred read layout.",
+      "deferred": [
+        "Actual genotype, sample-index identity and cycle mask, exact run mode, other multiplex products and matched raw run remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16640-simsen-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "20 native checks, private build, structured readout ahead of 3 visible reactions, visible sequence present, 2 source graph holds and zero pairing findings. Scoped oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {

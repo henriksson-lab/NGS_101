@@ -72,6 +72,15 @@
         "finding": "The catalog and manufacturer match the study kit. Pretreatment differs by input type, and neither the handbook nor study identifies the applied procedure on the stopped human nuclei."
       },
       "pass_2": null
+    },
+    {
+      "id": "ont_amx_1d_patent",
+      "role": "vendor",
+      "locator": "https://patents.google.com/patent/US11085078B2/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Oxford Nanopore Technologies US11085078B2, native genomic 1D library examples.",
+      "inspection_scope": "Native dA-tailed genomic DNA AMX 1D example and specific same-kit terminal dT property. Only these native library points are used."
     }
   ],
   "linked_information": {
@@ -191,6 +200,20 @@
       ],
       "verification": "10 native checks, structured four-reaction private view and zero pairing findings. An illustrative single native adenine leaves the sequence gate unmet. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint_16640_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary endogenous GM12878 chromatin study, native analytical library.",
+      "locations": "Defining PMC7968351 native human and Nanopore Methods lines 160–168; same-kit SQK-LSK108 Lambda control CDE_9001_v108_revV, pp. 3–4; Oxford Nanopore US11085078B2 native genomic dA-tailed DNA example and same-kit AMX 1D dT end property.",
+      "findings": "Uses a checked conditional regional dT/dA contact for the named kit while preserving the original modified native DNA and unknown occupied seal. Keeps genomic sequence and observed modification signal in the structured readout, with the two computational interpretations alongside.",
+      "deferred": [
+        "Exact genomic SQK-LSK108 revision, complete AMX strands, occupied end and native seal, and stopped-nuclei MagAttract pretreatment remain open. No qualifying triplet or new reads."
+      ],
+      "verification": "Eleven native checks and the private build pass. Structured readout precedes four visible reactions. Pairing has zero findings. One graph source hold and the visible-sequence gate remain.",
+      "oligo_scraper": "No candidates in the defining cached bundle. The candidate terminal dT follows the original manufacturer description."
     }
   ],
   "independent_implementation_review": {

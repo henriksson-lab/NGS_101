@@ -37,3 +37,19 @@ extraction settings, recovery and nanopore adapter geometry open.
 ## Spheroplast archive layout
 
 The submission alias for SRX28217673 identifies the aligned yeast spheroplast library. Its run SRR32943364 is recorded as single-read MinION and is distinct from the aligned nuclei replicates. This record supports sample identity and layout. Its archive files were not sampled. [ENA experiment](https://www.ebi.ac.uk/ena/browser/view/SRX28217673)
+
+## Sequenced molecules and the signal measurement
+
+The source reports T3060L HMW extraction. The NEB yeast comparator
+supports the lysis, glass-bead capture and elution order. The exact
+native revision and study settings remain open. The SQK-LSK110 readout
+draws the paired DNA interior and an inferred adapter-bearing end, with
+its physical junction unresolved. Neither unknown region supplies a
+known sequence interval for publication.
+
+The nucleotide read aligns to yeast. Nanopore current supplies the
+signal from which the assay infers modification and accessibility.
+Original SRX28217673 describes the aligned BAM for SRR32943364. Its
+single populated stored field has variable length with mean 11,177.65
+bases. The archive description refers to recovery from two wells. The
+published spheroplast preparation uses three. [Exact run](https://www.ncbi.nlm.nih.gov/sra/SRR32943364)

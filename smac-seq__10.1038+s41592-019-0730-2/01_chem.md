@@ -2,6 +2,8 @@
 
 Shipony et al. (2020), **Long-range single-molecule mapping of chromatin accessibility in eukaryotes**, Nature Methods. [Defining paper](https://doi.org/10.1038/s41592-019-0730-2).
 
+The named SQK-LSK108 kit has a documented AMX 1D dT overhang. Its manufacturer describes the same adapter stock on dA-tailed genomic DNA. This supports a conditional local contact in the selected GM12878 view. The study-selected genomic guide revision, ordered adapter strands, occupied end and seal remain open. [Oxford Nanopore AMX 1D reference](https://patents.google.com/patent/US11085078B2/en)
+
 Sources read: associated manuscript PMC7968351 Results58–68 and Methods134–168; published supplementary PDF MOESM1 cover and Table1. The associated manuscript is explicitly qualified; the final article has not been inspected in this pass. Published SI identifies actual nanopore datasets, controls and GM12878 m6A-SMAC; its remaining figures are not exhaustively reviewed. No preprint or later2022 detailed protocol was merged. Mandatory scraper:0 sequences in0 sequence-positive files. This does not establish oligo absence.
 
 🟢 The yeast method adds both m6A and5mC accessibility marks before native long-DNA readout: M.CviPI plus EcoGII exposure, reagent replenishment, then M.SssI. This combined chemical-mark preparation, not just the ONT platform choice, distinguishes the entry. Results explicitly identify NOMe-seq/dSMF as conceptual predecessors; inheritance is limited to accessibility methylation strategy, never the whole library recipe.

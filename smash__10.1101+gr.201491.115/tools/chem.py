@@ -247,11 +247,29 @@ PAGE_FILE = 'smash.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    materials = graph.materials
+    route = Workflow(MolecularState('Sheared SSC-family human genomic DNA',
+                                   tuple(materials['shear_product'].state.rows())), track_graph=False)
+    for key, title_text, note in (
+        ('restriction_product', 'Cut the sheared genomic fragments with restriction enzymes',
+         'The representative NlaIII end illustrates one product of the mixed digest.'),
+        ('short_select_supernatant', 'Keep the short fragments in the supernatant',
+         'The material bound to beads at this earlier selection is excluded.'),
+        ('concatenate_product', 'Join unrelated polished fragments into chimeric DNA',
+         'A single read can cross a junction and report pieces from several genomic locations.'),
+        ('a_tail_product', 'Add 3′ dA at the ends of the polished concatemer', ''),
+        ('adapter_ligate_product', 'Attach barcoded library adapters to the concatemer',
+         'The occupied junctions and study-specific barcode sequence remain open.'),
+        ('target_elution_kept', 'Recover the selected concatemer library from the second bead fraction',
+         'Figure 1 gives 250–700 bp. Results and Methods give 300–700 bp.'),
+        ('pcr_product', 'Amplify the retained adapter-bearing DNA', ''),
+    ):
+        route.react(title_text, materials[key].state.rows(), note=note)
     title = 'SMASH human SSC-family library'
     reads = (
         read_spec('Read 1', 101, 'Joined genomic fragments used for mapping', 'include'),
@@ -264,35 +282,14 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Both mates can span multiple genomic fragments. SMASH maps their '
         'segment signatures and counts matches across the genome to estimate '
-        'copy number. The SSC Methods report two 101-base reads. The fixed '
-        'mate lengths of the archived reads and index acquisition remain open.</p>',
+        'copy number. The SSC Methods report two 101-base reads.</p>',
+        read_spec_table(reads, graph.sequencing['library'].limitation),
         panel(graph.materials['library'].state.rows(), cls='long',
               caption='INFERRED — representative native genomic concatemer in the '
                       'amplified library. Ordered adapters, primer contacts and '
                       'exact read starts remain open.'),
         '<h2>From fragmented genomic DNA to the sequencing library</h2>',
-        '<p>The preparation shears and cuts genomic DNA, retains short fragments '
-        'and polishes their ends. Joining produces chimeric DNA. End repair and '
-        'dA tailing make this DNA the input to barcoded adapter ligation. '
-        'Only the retained size-selected fraction goes into library PCR.</p>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'restriction_product')),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'short_select_supernatant', stop_steps={'concentrate'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'concatenate_product', stop_steps={'short_qc'},
-            omit_unchanged={'polish1_clean'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'adapter_ligate_product', stop_steps={'concatenate'},
-            omit_unchanged={'concat_clean', 'tail_clean'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'target_capture_kept', stop_steps={'adapter_clean'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'pcr_product', stop_steps={'pcr_select'})),
-        '<p>Figure 1 gives a nominal 250–700 bp selection and the Results and Methods '
-        'give 300–700 bp. The workflow preserves the observed bead fraction order.</p>',
-        '<details><summary>Read acquisition and archive comparison</summary>',
-        read_spec_table(reads, graph.sequencing['library'].limitation),
-        '</details>',
+        workflow_panel(route),
         '<details><summary>Specimen preparation, fraction recovery and library pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details></main>',

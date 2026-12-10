@@ -9926,3 +9926,21 @@ identifier is assigned to the analytical output.
 Start the fallback review with SISSOR, SLIC-CAGE and SMASH. Each has
 four explicit unavailable-geometry or unspecified reaction calls in
 its model.
+
+### Checkpoint 16640 cleanup and molecular identity
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16640.tsv)
+records the ten repairs. The nucleosome model now carries the same
+tethered DNA through primer-site exposure with separate cleavage
+products. SLIC-CAGE shows both carrier-depletion stages and separates
+the 50-cycle acquisition from the 48-base archive. SMASH now follows
+one connected concatemer route. SiMSen-Seq now shows a member of the
+published plasma panel in its selected example.
+
+### Next batch resolve molecular identity across analytical branches
+
+Review SMiLE-seq, SMM-seq, SMRF-seq, snAP-seq, SNS-seq, SPACECAT,
+SPOTS, Stapleton synthetic long reads, Spatial-ATAC-Hi-C and
+Spatial Hi-C-RNA. Resolve the material selected for sequencing,
+the read that identifies it, and any distinct physical or
+computational role assigned to a companion fraction.

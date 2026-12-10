@@ -327,6 +327,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "21 self-tests, private page build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "16640",
+      "reviewer": "round16640_spatial",
+      "date": "2026-12-10",
+      "scope": "regional library and primer-discrepancy readout",
+      "locations": "Published PMC8713755 v2 Methods line 133 and SI Table S2 p. 37, original local SRR14068615 archive, prior recorded author analysis and bounded published read evidence.",
+      "findings": "Display the reported mates and index assignments and retained v2 interval together. Make the full main-Methods local match and at-most-four-base terminal Table S2 contact visible while keeping the observed UMI boundary separate from sequencer primer identity. Type the existing co-present PCR nucleotides.",
+      "documents": 3,
+      "deferred": [
+        "Actual loaded custom R1, complete post-index physical ends and index payload stay open. No new reads sampled."
+      ],
+      "verification": "21 native checks passed, readout before 3 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "integration_verification": {

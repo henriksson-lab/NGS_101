@@ -9,7 +9,7 @@ import illumina as il
 from chemdraw import (Construct, MolecularState, Segment, Scene, Workflow, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
-    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
+    StepKind as S,SequencingPlan,DepositedReadLayout,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -474,8 +474,15 @@ def graph_for_cleanup(short_fragments=None):
     g.mark_terminal(Terminal(remaining_carrier_estimate.id, Disposition.QC,
                              'Analytical carrier estimate; only the whole-library Ct sets production PCR cycles.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
-    enz=g.input('kapa','Source KAPA HiFi HS ReadyMix',K.CATALYST)
     pcr_source = 'Published SLIC-CAGE Methods lines 189–195 and Supplemental Tables S6–S9'
+    mix_source = pcr_source + '; KAPA HiFi HotStart ReadyMix KR0370 v5.13 common reagent roles'
+    ready = g.input('kapa', 'Source KAPA HiFi HotStart ReadyMix', K.MOLECULAR, source=mix_source)
+    enz = g.product('kapa_polymerase', 'Polymerase supplied in the same ReadyMix', K.CATALYST)
+    nts = g.product('kapa_nucleotides', 'Nucleotides supplied in the same ReadyMix', K.MOLECULAR)
+    buffer = g.product('kapa_buffer', 'Buffer supplied in the same ReadyMix', K.CONDITION)
+    g.react('kapa_components', 'Identify the co-present ReadyMix components', S.GENERIC,
+            ((ready, R.TEMPLATE),), (enz, nts, buffer), changes_molecule=False, source=mix_source)
+    g.declare_reviewed_scope((ready.id, 'kapa_components'), mix_source)
     amplified = deepcopy(prod.state)
     amplified.strand('PCR product class', [role('Amplified target and residual carrier DNA')],
                      label='Native end geometry and product distribution remain open')
@@ -483,6 +490,7 @@ def graph_for_cleanup(short_fragments=None):
                   K.MOLECULAR, state=amplified)
     g.react('pcr','Amplify the 18 µL preparative aliquot using cycles from the whole-library Ct',
             S.PCR, ((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST),
+                    (nts,R.NUCLEOTIDES),(buffer,R.CONDITION),
                     (production_cycles,R.CONDITION)), (x,), source=pcr_source,
             geometry=StrandPCRGeometry(
                 prod.state, (PCRStrandContact('second strand', r.id, r.state, len(REV)),),
@@ -592,12 +600,16 @@ def graph_for_cleanup(short_fragments=None):
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 50},
+        deposited_reads=tuple(DepositedReadLayout(
+            run, (('Read 1', 48),), 'https://www.ebi.ac.uk/ena/browser/view/' + run,
+        ) for run in ('ERR2321827', 'ERR2321829')),
         read_uses={'Read 1': 'Locate the cap-proximal genomic start after accounting for extra 5′ G.'},
         limitation=(
             'The selected yeast pool uses MiSeq single-end 50 bp in the published Methods. '
             'E-MTAB-6519 matches ERX2372893 and ERX2372895 to 10 ng yeast SLIC-CAGE samples '
             'and MiSeq acquisition. The corresponding runs are ERR2321827 and ERR2321829. '
-            'The archive construction notes also report single-end 50 bp. Exact stored read lengths and the selected '
+            'The archive construction notes report single-end 50 bp. The exact run XMLs each '
+            'store one populated, fixed 48-base field. The reason for the difference and the selected '
             'pool membership remain open. Mouse libraries use a separate HiSeq 2500 route. '
             'The linker, index and read-primer geometry and batch QC results remain open. '
             'Carrier qPCR uses a separate physical aliquot. CAGEr handles extra 5′ G bases and '
@@ -670,10 +682,17 @@ def render_page():
                 name='INFERRED — linker-bearing library precursor',
                 note='Both linkers are added before the second-strand oligo copies the inherited '
                      'linker interval and the first-strand RT anchor.')
-    route.react('Deplete the carrier around preparative PCR and recover the sequencing pool',
-                states['loaded_pool'].state.rows(), name='Selected contribution to the sequencing pool',
-                note='The first carrier digest precedes PCR. A second digest removes further carrier '
-                     'after PCR. Independently prepared libraries are pooled after QC.')
+    for key, action, note in (
+        ('clean1_kept', 'Digest carrier-derived DNA and recover the library',
+         'Bead cleanup separates some cut material. The preparation can still contain carrier-derived DNA.'),
+        ('pcr_product', 'Amplify the retained production aliquot',
+         'The separate whole-library qPCR informs cycle selection. The conditional inherited '
+         'reverse-primer contact remains on the representative target library.'),
+        ('clean2_kept', 'Digest carrier-derived DNA again after PCR',
+         'The second digest and cleanup further select the target library before final QC and pooling.'),
+    ):
+        output = states[key]
+        route.react(action, output.state.rows(), name=output.label, note=note)
     return assemble_page(graph, (
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_slic_cage.html">Research notes</a></p>',
@@ -682,8 +701,8 @@ def render_page():
         read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
                                    'Cap-proximal cDNA for transcription start site mapping', 'include'),),
                         plan.limitation),
-        panel(states['loaded_pool'].state.rows(), caption='Regional library material submitted from '
-              'the selected yeast preparation. Exact run-primer geometry remains open.'),
+        panel(states['clean2_kept'].state.rows(), caption='Regional yeast library interval after the second '
+              'carrier depletion. Exact sequencing-primer geometry remains open.'),
         '<h2>Retained molecular route</h2>',
         workflow_panel(route),
         '<details><summary>Full cap trapping, library preparation and carrier depletion</summary>',

@@ -91,3 +91,18 @@ first-round contact geometry, nested binding registers, full
 primer panel and final sequencing primer sites remain open.
 
 The published Online Methods combine equal volumes from the final TCR and phenotype PCRs before the 350–380 bp gel selection. The graph now draws separate contributions from the two post-PCR stocks. The source does not assign individual transfer volumes or the disposition of any untransferred material.
+
+## Paired reads and submitted sequences
+
+The published analysis combines overlapping mates, assigns each assembled
+amplicon to a well by its plate, row and column tags, and then builds TCR
+consensus sequences or scores phenotype transcript matches. These are
+separate products linked by the well identity. The official GenBank
+summary for KM004027 identifies a partial human TCR beta mRNA from one
+clone. This submitted sequence record leaves acquisition layout open.
+The earlier article cited as reference 13 was reachable as a bibliographic
+JATS with abstract. The final PDF request returned HTTP 403, leaving its
+relevant library Methods pending.
+[Defining article](https://doi.org/10.1038/nbt.2938) ·
+[GenBank record](https://www.ncbi.nlm.nih.gov/nuccore/KM004027) ·
+[Cited reference 13](https://doi.org/10.1073/pnas.1311861110)

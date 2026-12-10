@@ -3,11 +3,13 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
+
+AMX_COMPARATOR = 'Oxford Nanopore Technologies US11085078B2, native genomic 1D example and AMX 1D end description'
+AMX_REFERENCE_URL = 'https://patents.google.com/patent/US11085078B2/en'
 
 @dataclass(frozen=True)
 class SelectedModifiedStrand:
@@ -107,11 +109,16 @@ def protocol_graph_for(variant='yeast_combined'):
     g.discard(end_prep_removed, "Separated fractions in the Lambda control workup.")
     g.declare_reviewed_scope(("kit_end_prep_beads", "kit_end_prep_cleanup"), guide)
     x = recovered_ends
-    stock = Scene()
-    stock.strand("AMX 1D", (role("Adapter strand order and ligation-facing end unresolved"),),
-                 label="Historical kit reference AMX 1D stock")
+    amx = reported_adapter_end(
+        'Same-kit AMX 1D reference', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', inferred=True,
+        statement='The named kit has a documented AMX dT end that can pair with this dA-tailed duplex.',
+    )
+    stock, = amx.scenes
+    donor, = stock.overhangs
+    recipient = next(end for end in x.state.overhangs if end.strand == 'top')
     adapter = g.input("kit_adapter", "Reference ONT Adapter Mix 1D", K.ADAPTER,
-                      state=stock, source=guide, inferred=True)
+                      state=stock, source=AMX_COMPARATOR, inferred=True)
     ligase = g.input("kit_ligase", "Reference Blunt/TA Ligation Master Mix", K.CATALYST,
                      source=guide, inferred=True)
     adapted_state = Scene.duplex(genomic, label="INFERRED — retained duplex in the adapter-bearing class")
@@ -122,10 +129,11 @@ def protocol_graph_for(variant='yeast_combined'):
                         K.MOLECULAR, state=adapted_state, inferred=True, source=guide)
     g.react("kit", "INFERRED — attach the SQK-LSK108 adapter", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                "The Lambda control guide identifies AMX 1D and a separate ligation mix. "
-                "The study's genomic guide revision and occupied junction remain unresolved.",
-                x.state, adapter.state), source=guide)
+            (adapted,), geometry=AdapterLigationGeometry.known(
+                'cohesive', x.state, stock, contact_pairs=((donor, recipient),),
+                statement='INFERRED — same-kit AMX dT is compatible with either represented DNA dA '
+                          'end. This local reference does not assign an occupied native junction.'),
+            source=guide + '; ' + AMX_COMPARATOR)
     x = adapted
     beads = g.input('kit_recovery_beads', 'Reference AMPure XP beads', K.SELECTION,
                     inferred=True, source=guide)
@@ -218,7 +226,7 @@ PAGE_FILE = 'smac-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from seqprimers import ReadContent, read_spec_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     states = graph.materials
@@ -234,15 +242,16 @@ def render_page():
                    states['kit_end_prep_product'].state.rows(), name='INFERRED — dA-tailed native DNA')
     workflow.react('Attach the SQK-LSK108 adapter and select the loading library',
                    states['minion_library'].state.rows(), name='INFERRED — retained native DNA window',
-                   note='Adapter architecture is informed by the historical kit control. '
-                        'The genomic guide revision and exact occupied end remain open.')
+                   note='A same-kit AMX reference supplies a compatible dT contact for the '
+                        'represented dA-tailed DNA. The exact occupied native end remains open.')
     return "\n".join((
         head('SMAC-seq native human DNA library'), '<main class="wrap"><h1>SMAC-seq native human DNA library</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        read_spec_table((ReadContent('Native DNA nanopore read', 'Variable', 'Genomic sequence '
-                                     'and native modification signal from one strand',
-                                     plan.read_uses['Read 1']),), plan.limitation),
+        read_spec_table((read_spec('Sequencing output', 'Variable', 'Genomic sequence '
+                                   'and native modification signal from one strand', 'include'),),
+                        plan.limitation),
+        info(plan.read_uses['Read 1']),
         panel(states['minion_library'].state.rows(),
               caption='Illustrative retained region. The extra m6A reports accessibility and '
                       'endogenous CpG methylation is called separately from the same signal.'),
@@ -250,6 +259,7 @@ def render_page():
         workflow_panel(workflow),
         '<details><summary>Full GM12878 preparation and historical kit comparison</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'minion_library')),
+        info(f'<a href="{AMX_REFERENCE_URL}">Same-kit AMX terminal contact source</a>.'),
         '</details>',
         '<details><summary>GM12878 archive</summary>',
         '<p>The <a href="https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html">'
@@ -270,5 +280,7 @@ def selftest():
     c('Human route carries the native interval from labeling to basecalling input',
       b.materials['minion_library'].state.strands['top'].segs[1],
       b.materials['a_only_product'].state.strands['top'].segs[1])
+    c('Same-kit candidate AMX end matches the DNA overhang',
+      b.steps['kit'].geometry.cohesive_end_compatibility(), True)
     c.report()
 if __name__=='__main__':selftest()

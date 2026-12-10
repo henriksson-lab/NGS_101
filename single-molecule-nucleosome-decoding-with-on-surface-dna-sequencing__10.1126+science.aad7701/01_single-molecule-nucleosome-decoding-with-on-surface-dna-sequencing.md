@@ -58,3 +58,15 @@ USER treatment to primer binding and imaging. Nucleosome isolation,
 surface capture and antibody imaging appear in their own disclosure. The
 original supplement is still required to establish full surface adapter,
 priming and acquisition geometry. [Associated manuscript, Figures 1A and 4A](https://pmc.ncbi.nlm.nih.gov/articles/PMC4904710/)
+
+## Tethered strand before and after primer-site exposure
+
+Figure 4A shows DNA remaining on the slide after histone eviction.
+The complementary, uracil-bearing adapter span covers the priming
+interval before cleavage. The retained strand is drawn with the
+same inferred Figure 4 adapter sequence on both sides of that
+reaction. The model records the cleaved material separately and
+keeps its recovery and fragment boundaries open. The sequencing
+primer binds to the newly exposed interval.
+[Associated article, Fig. 4A](https://pmc.ncbi.nlm.nih.gov/articles/PMC4904710/)
+[Issued US11479805B2, Fig. 4 and SEQ IDs 4–6](https://patents.google.com/patent/US11479805B2/en)

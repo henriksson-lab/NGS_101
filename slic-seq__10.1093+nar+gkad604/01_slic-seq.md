@@ -98,3 +98,21 @@ The authors’ published code snapshot at Zenodo 8084456 describes removing intr
 The open workflow follows the selected RNA from the inosine-adjacent cleavage through the Table S1-qualified adapter, retained ligated RNA, cDNA and copied library. The main Methods and supplementary oligo table still disagree about adapter blockers and the fixed RNA3 arm.
 
 [Published Slic-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10484733/) · [Archived analysis code](https://zenodo.org/records/8084456)
+
+## Predecessor adapter scope and processed readout
+
+Zhou et al. Extended Protocols steps 38–40 give the same fixed RNA3 arm
+and C3 blocker as Slic-seq Table S1, the same RT primer, and the same
+N10 DNA5 adapter with a C3 blocker. The predecessor RNA3 adapter lacks the
+Slic-seq N6 addition. The defining Slic-seq source names SuperScript III.
+This supports the elements of the Table S1 representation while the
+conflicting ddC orders in the defining Methods and matching GEO record
+remain open. The upstream m¹A-MAP dependency still needs its own review.
+
+The 150-base stored mates support paired mapping. The mismatch discussed
+in the main Results belongs to a processed, strand-oriented read.
+The author trims document processing, with alternative trims in the
+sample record. Exact raw cycle, occupied read-primer sites and index
+acquisition remain open.
+[Defining Slic-seq article](https://doi.org/10.1093/nar/gkad604) ·
+[Zhou Extended Protocols](https://www.ebi.ac.uk/biostudies/files/S-EPMC6884687/NIHMS1536713-supplement-2.docx)

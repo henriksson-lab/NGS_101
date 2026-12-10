@@ -92,3 +92,16 @@ outside the depicted production branch.
 ## Random-anchor primer in the selected native yeast library
 
 The delegated nAnT-iCAGE chapter prints the RT primer as `5′-Phos-TCTNNNNNN-3′` in §2.3 and uses it in §3.1. Figure 1 follows the primer in the first-strand cDNA through cap trapping and linker ligation. The native yeast preview preserves the 5′ anchor and random priming interval through cDNA release. It shows the distal linker on the anchor end and derives `AGA` in the copied strand. The drawing leaves the selected hexamer, exact RT landing and distal ligation contact unassigned. The chapter's written order and the child Methods' explicit delegation support the primer assignment. The child study also names TCTN6 in the separate mouse paired-end analysis. The modeled yeast 50-base single-end route uses the cap-proximal read to locate transcription starts. The retained regional DNA view survives the optional size-selection stage while its sample-specific QC decision and fraction recovery remain open. [Murata et al. 2014, Fig. 1 and §§2.3, 3.1](https://doi.org/10.1007/978-1-4939-0805-9_7) [Published SLIC-CAGE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6280763/)
+
+## Carrier-depletion handoffs and observed read length
+
+The open workflow shows the first restriction digest and bead cleanup,
+preparative PCR, and the second digest and recovery as successive
+molecular stages. The ReadyMix contributes polymerase, nucleotides and
+buffer to that one reaction. The two diagnostic assays remain separate.
+
+The original archive records for the selected 10 ng yeast preparations
+ERR2321827 and ERR2321829 each store one populated fixed 48-base field.
+The paper and repository construction descriptors report single-end 50
+on MiSeq. The archive fields leave the reason for the difference and any
+index read unassigned. [ERR2321827](https://www.ebi.ac.uk/ena/browser/view/ERR2321827) · [ERR2321829](https://www.ebi.ac.uk/ena/browser/view/ERR2321829)

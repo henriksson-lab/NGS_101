@@ -115,6 +115,32 @@
         "finding": "ENA identifies Illumina MiSeq. This is a separate 10 ng source preparation, with no explicit pooled membership or fixed deposited length."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0370_v513_ready_mix",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=421f16c09f70092f03a5e1689d39c93f84d84c26&prid=original&vid=421f16c09f70092f03a5e1689d39c93f84d84c26",
+      "inspection_scope": "Exact KR0370 v5.13 p. 1, common co-present polymerase, dNTP and buffer roles. Comparator only, native lot and formulation remain open."
+    },
+    {
+      "id": "err2321827",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "slic_arrayexpress_sample_table",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR2321827&rettype=full&retmode=xml",
+      "inspection_scope": "ERX2372893, yeast 10 ng on MiSeq. One populated fixed 48-base field and a zero-count field in ERR2321827. Published acquisition nominal 50 bases. No reads sampled."
+    },
+    {
+      "id": "err2321829",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "slic_arrayexpress_sample_table",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR2321829&rettype=full&retmode=xml",
+      "inspection_scope": "ERX2372895, yeast 10 ng on MiSeq. One populated fixed 48-base field and a zero-count field in ERR2321829. Published acquisition nominal 50 bases. No reads sampled."
     }
   ],
   "linked_information": {
@@ -348,6 +374,20 @@
       ],
       "oligo_scraper": "Ran the defining supplemental text scraper. No new oligo was assigned from this pass.",
       "verification": "15 private tests, normal private build, visible sequence gate, pairing lint and source structural validator passed."
+    },
+    {
+      "round": "16640",
+      "reviewer": "round16640_spatial",
+      "date": "2026-12-10",
+      "scope": "carrier depletion and acquisition",
+      "locations": "Published PMC6280763 Methods lines 189–199 and Supplemental Tables S6–S9; original Roche KAPA HiFi HotStart ReadyMix KR0370 v5.13 p. 1 comparator; exact ERR2321827/29 fixed stored fields.",
+      "findings": "Open the first carrier digestion and cleanup, preparative PCR and second digest as different retained states. Track co-present ReadyMix catalyst, nucleotides and buffer. Distinguish the reported 50-base MiSeq acquisition and fixed 48-base fields in both matched 10 ng yeast deposits.",
+      "documents": 3,
+      "deferred": [
+        "Full inherited cap/linker and occupied primer/read geometry, exact pool membership, and reason for stored-versus-reported read length remain open. No reads sampled."
+      ],
+      "verification": "18 native checks passed, readout before 5 open steps, private build, audit with one graph finding and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "independent_implementation_recheck": {

@@ -2,12 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from seqprimers import read_spec, read_spec_table
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -54,10 +55,23 @@ def protocol_graph():
             b.op('dark'+str(j)+'_'+str(i),'Sourcealternating5mindarkincubationonice/water',S.THERMAL_TREATMENT,(b.cond('dark_conditions'+str(j)+'_'+str(i),'Sourcedark/icewater5min'),))
         b.op('well_recovery'+str(j),'SourcesamewellrecoverywithicecoldTMSorbitol100ulwashdescriptor; perwellallocationunassembled',S.GENERIC,(b.cond('recovery_buffer'+str(j),'Sourcewashrecoverybuffer; exactdistributedvolumeunassembled'),));recovered.append(b.x)
     pooled=g.product('irradiated_pool','Actualpooled3wellcontents+sourcewashrecovery',K.MOLECULAR);g.react('pool_wells','Sourcepoolallirradiatedwellsinto1.5mllowadhesiontube',S.POOL,tuple((x,R.TEMPLATE)for x in recovered),(pooled,));b.x=pooled
-    b.op('hmw_lysate','Release genomic DNA before Monarch T3060L capture',
+    hmw_reference = 'NEB Monarch T3060 manual revision 3.0, March 2024, yeast parts 2–3 pp. 24–25'
+    b.op('hmw_lysate','INFERRED — release genomic DNA before Monarch T3060L capture',
          S.EXTRACTION,
-         (b.cond('hmw_extraction_conditions', 'Study-specific T3060L lysis and clarification settings unassigned'),),
-         product='Extracted preparation for capture; study-specific lysis and clarification unassigned')
+         (b.cond('hmw_extraction_conditions', 'Yeast comparator lysis buffer and clarification'),
+          b.stock('hmw_proteinase_k', 'Reference lysis Proteinase K'),
+          b.stock('hmw_rnase', 'Reference RNase A in the post-lysis treatment')),
+         product='Extracted preparation with DNA and RNA digestion products')
+    separation = g.input('hmw_protein_separation', 'Reference Protein Separation Solution',
+                         K.CONDITION, source=hmw_reference)
+    dna_phase = g.product('hmw_dna_phase', 'Reference DNA-containing upper phase',
+                          K.MOLECULAR, inferred=True, source=hmw_reference)
+    lower_phase = g.product('hmw_protein_phase', 'Separated lower protein-rich phase', K.WASTE)
+    g.react('hmw_separate_protein', 'INFERRED — recover the DNA-containing phase',
+            S.CLEANUP, ((b.x, R.TEMPLATE), (separation, R.CONDITION)),
+            (dna_phase, lower_phase), source=hmw_reference)
+    g.discard(lower_phase, 'Excluded from the retained reference DNA isolation route.')
+    b.x = dna_phase
     capture = g.product('hmw_captured', 'Washed bead-associated genomic DNA fraction',
                         K.MOLECULAR)
     flowthrough = g.product('hmw_flowthrough', 'Nonretained capture and wash fractions', K.WASTE)
@@ -123,7 +137,10 @@ def protocol_graph():
     adapter = b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL,
                       state=adapter_stock)
     ligation_buffer = b.cond('ont_ligation_buffer', 'ONT Ligation Buffer (LNB) in the SQK-LSK110 reference')
-    adapted = Scene.duplex(list(insert), label='INFERRED — motor-adapter-bearing native DNA')
+    unknown_end = role('Adapter-bearing end; physical junction open', inferred=True)
+    adapted = Scene.duplex([unknown_end, *insert], on=insert.segments[0].name,
+                           unpaired=(unknown_end.name + "'",),
+                           label='INFERRED — one adapter-bearing native DNA interval')
     adapted.note('top', 'Attached sequencing adapter and motor (inferred from the SQK-LSK110 route). '
                  'The diagram leaves the occupied end, adapter strand lengths and physical junction open.')
     b.op('ont_ligation','INFERRED — ligate Adapter Mix F to prepared genomic DNA',
@@ -158,14 +175,32 @@ def protocol_graph():
     g.react('load', 'Load the MinION R9.4.1 flow cell', S.GENERIC,
             ((b.x, R.TEMPLATE), (flowcell, R.CONDITION)), (library,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((flowcell.id, 'load'), run_source)
+    g.declare_reviewed_scope((flowcell.id, 'load', library.id, 'library_input', 'loading'), run_source)
+    g.declare_reviewed_scope(
+        ('hmw_extraction_conditions', 'hmw_proteinase_k', 'hmw_rnase', 'hmw_lysate',
+         separation.id, 'hmw_separate_protein', 'hmw_beads', 'hmw_capture_conditions',
+         'hmw_capture', 'hmw_elution', 'hmw_extract'),
+        'Published SMAdd-seq PMC12276009 line 94 delegates T3060L. The NEB Monarch '
+        'T3060 revision 3.0 yeast guide pp. 24–25 supports lysis, phase separation, '
+        'glass-bead capture and elution. Native lysis settings and study kit revision remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('ont_repair_mix', 'ont_end_prep_mix', 'ont_end_prep'),
+        'ONT SQK-LSK110 Ligation sequencing gDNA, DNA repair and end-prep; reference product classes.',
+    )
+    g.declare_reviewed_scope(
+        ('ont_adapter', 'ont_ligase', 'ont_ligation'),
+        'ONT SQK-LSK110 Ligation sequencing gDNA, Adapter ligation and clean-up. '
+        'The exact AMX-F adapter strand composition remains open.',
+    )
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Basecall with Dorado, align to sacCer3, and align the current '
                              'signal to k-mers with Uncalled4 before adduct inference.'},
         limitation='The Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run with MUX scans '
                    'every six hours. ENA experiment SRX28217673 identifies the aligned yeast '
-                   'spheroplast library, and SRR32943364 is a single-read MinION deposit. '
+                   'spheroplast library. The aligned MinION deposit SRR32943364 has one variable '
+                   'stored field with mean length 11,177.65 bases. '
                    'Historical adapter, motor and native read-start geometry remain open.',
     ))
     g.declare_reviewed_scope(
@@ -217,11 +252,21 @@ def render_page():
             read_spec('Read 1', 'Variable', 'One native yeast DNA strand per MinION read. '
                       'Align its sequence to sacCer3 and its nanopore signal to k-mers to infer accessibility.', 'include'),
         ), 'Selected spheroplast archive SRX28217673 / SRR32943364. '
-           'The retained adapter-bearing DNA is inferred from the historical kit route.'),
+           'The aligned MinION BAM has one variable stored field with mean length '
+           '11,177.65 bases. The retained adapter-bearing DNA is inferred from the historical kit route.'),
+        '<p>The nucleotide read gives the genomic alignment. The nanopore current supplies '
+        'the signal used to infer modification and accessibility.</p>',
+        panel(graph.materials[terminal].state.rows(), cls='long',
+              caption='INFERRED — retained native DNA interior and unassigned adapter-end geometry'),
         '<h2>From marked yeast DNA to the native nanopore library</h2>',
         info('The published nominal angelicin concentration and the concentration implied by the '
-             'printed preparation volumes differ. The exact exposure for this library remains open.'),
+             'printed preparation volumes differ. The archive description refers to recovery from two '
+             'wells, while the published spheroplast preparation uses three. Exact preparation and '
+             'exposure for the aligned deposit remain open.'),
         workflow_panel(retained),
+        '<details><summary>Genomic DNA recovery before library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'hmw_extract_kept', stop_steps={'pool_wells'})),
+        '</details>',
         '<details><summary>Historical kit preparation, cleanup and loading fractions</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'library_input'})),
         '</details></main>',

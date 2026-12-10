@@ -209,6 +209,8 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'load_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'One end of a TCR or phenotyping cDNA amplicon.',
+                   'Read 2': 'The opposite end of the same amplicon.'},
         limitation='The published analysis assembles mates using a consensus overlap of at least '
                    '100 bases. The overlap criterion does not specify instrument cycles. '
                    'Exact run settings and final primer contacts remain open.'))
@@ -250,6 +252,7 @@ def render_page():
 
     graph = protocol_graph()
     endpoint = 'library_at_acquisition'
+    plan = graph.sequencing[endpoint]
     first = graph.materials['phenotype_aliquot'].state
     phenotype = Workflow(MolecularState('First-PCR aliquot selected for phenotyping',
                                        tuple(first.rows())), track_graph=False)
@@ -262,16 +265,17 @@ def render_page():
                     graph.materials[endpoint].state.rows)
     return '\n'.join((head(TITLE), '<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_han_tcr.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(
-            (ReadContent(role, 'Run length unassigned', 'TCR or phenotype cDNA',
+            (ReadContent(role, 'Run length unassigned', plan.read_uses[role],
                          'Assemble overlapping mates and assign the amplicon to its well.')
-             for role in graph.sequencing[endpoint].acquired_roles),
-            graph.sequencing[endpoint].limitation,
+             for role in plan.acquired_roles),
+            plan.limitation,
         ),
-        info('The shared forward amplicon arm provides the plate and row tags. '
-             'The opposite arm provides the column.'),
-        info(LIMIT),
+        info('The same plate, row and column tags link the separate TCR and phenotyping '
+             'amplicons by well. The forward amplicon arm carries the plate and row tags. '
+             'The opposite arm carries the column tag. The analysis builds a TCR consensus '
+             'and scores phenotyping transcript matches separately.'),
         panel(graph.materials[endpoint].state.rows,
               caption='INFERRED — separate TCRα and phenotyping duplexes in the sequenced pool'),
         info(f'The Methods describe a 23-base common 5′ handle. Its printed sequence and Supplementary '
@@ -288,6 +292,11 @@ def render_page():
         '<details><summary>Full phenotype preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'phenotype_barcoding_product')),
         '</details>',
+        '<details><summary>Archive scope and remaining source limits</summary>',
+        info('The article cites GenBank accessions KM004027–KM004996. The checked accession '
+             'KM004027 describes a partial human TCR beta mRNA from one clone. MiSeq read '
+             'layout remains open.'),
+        info(LIMIT), '</details>',
         '<details><summary>Published first-reaction primer concentration correction</summary>',
         info(f'The <a href="{CORRIGENDUM}">published correction</a> gives 0.06 µM '
              'per V-region primer in the first reaction. The nested TCR reaction reports 0.6 µM.'),

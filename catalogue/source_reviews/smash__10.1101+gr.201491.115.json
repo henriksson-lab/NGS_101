@@ -52,6 +52,15 @@
         "finding": "The specifically cited original is available through the authors’ institution. It describes barcode pools for the exome-capture route and a separate barcoded validation library. Those distinct arms constrain what may be inherited. Exact ordered native SMASH adapters and the gated SMASH DC1 still leave the physical PCR and acquisition unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_direct_supplement_pdf",
+      "role": "supplement",
+      "locator": "https://genome.cshlp.org/content/suppl/2016/05/11/gr.201491.115.DC1/Supp_Material.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Wang et al. Supplemental Information, exact publisher PDF, five pages.",
+      "inspection_scope": "Tables S1/S2 pp. 1–2 distinguish WGS clipping and SMASH support. The SMASH2 Protocol p. 5 changes the upstream fragmentation and order before purification. It does not redefine the selected original SSC branch or establish native adapter contacts."
     }
   ],
   "bounded_checks": [
@@ -123,6 +132,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source-oligo guard.",
       "oligo_scraper": "Cached bundle scraper run. Source fact confirmed at located original."
+    },
+    {
+      "round": "16640",
+      "reviewer": "checkpoint_16640_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Initial human SSC-family sonication/restriction analytical library.",
+      "locations": "Published PMC4889966 Figure 1 and human DNA SMASH/Sequencing Methods, lines 120 onward; exact publisher Supp_Material.pdf, Supplemental Tables S1/S2 and SMASH2 Protocol pp. 1–2 and 5. Existing official SRP069815 eight-run aggregate evidence remains distinct.",
+      "findings": "Puts the two 101-base reported mate assignments and archive-length limit before a single connected graph-derived route. Follows the short-fragment supernatant through concatemer formation, tailing, adapter attachment, second bead retention, and PCR. Keeps the 250–700 versus 300–700 nominal selection discrepancy at the affected step.",
+      "deferred": [
+        "Historical Iossifov-derived adapter ordering and occupied contacts, and run-level read and index geometry remain unresolved. The alternate SMASH2 supplement does not supply the original library contacts. No reads were sampled."
+      ],
+      "verification": "Eighteen native checks and the private build pass. Open readout precedes seven visible reactions. Qualifying sequence passes and pairing has no findings. One graph source hold remains.",
+      "oligo_scraper": "Ten candidates in a defining source representation. No exact native adapter order asserted."
     }
   ],
   "linked_information": {
