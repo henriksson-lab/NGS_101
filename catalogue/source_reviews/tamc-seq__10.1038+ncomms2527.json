@@ -33,6 +33,17 @@
         "finding": "Positive scoped originalidentity/chemicalsteps; no complete source review or missing-information acceptance."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_legacy_genomic_document_v22",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "original_1"
+      ],
+      "inspection_scope": "Both full adapter strands and PCR primer orders in document 1000000002694 v22, scoped against protocol 11257047 Rev. A."
     }
   ],
   "linked_information": {
@@ -158,6 +169,21 @@
       "round": "checkpoint-9100",
       "reviewer": "checkpoint-9100-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint-16680-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Published PMC3679896 Methods 152 and 156; Illumina 11257047 Rev. A adapter/PCR sections; obsolete Genomic DNA oligo document 1000000002694 v22.",
+      "findings": "Added the complete historical comparator adapter and verified Primer 2.1 on the conditional ligated strand and Primer 1.1 on its daughter. Copied DNA carries ordinary C while the source template retains its tag remnant. The readout explains regional enrichment and the 51-base tag.",
+      "deferred": [
+        "Native C1 revision, exact study lot and native occupied contacts remain open. Comparator MeDIP/WGBS accessions leave the native TAmC archive unassigned.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16680-tamc-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "17 native checks, private build, structured readout ahead of 7 visible reactions, visible sequence present, one source graph hold and zero pairing findings. Source oligo guard and research-note rendering passed."
     }
   ]
 }

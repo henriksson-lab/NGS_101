@@ -86,6 +86,20 @@
         "Later2018chapter andfullcorrection/linkedsourceaudit"
       ],
       "oligo_scraper": "Mandatorywholebundlescraper4representations/2wholeprimerorders; verifiedmainExperimentalSection."
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint_16680_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human HCT116 SSB-Seq analytical preparation.",
+      "locations": "Published PMC4139786 Fig. 1 and §§3.4–3.7, including hg19 analysis and GSE7161 scope. Earlier checked 2012 Illumina genomic DNA guide and 2018 SSB chapter retained as historical comparators.",
+      "findings": "Carries a regionally paired genomic duplex through affinity release into the distinct end-repair step. Starting geometry leaves label register and termini open. Readout describes the native 36-base analysis and reports enrichment of mapped coverage.",
+      "deferred": [
+        "Exact native library adapter and primer contacts, selected SSB deposit, actual acquired layout and index configuration remain open. GSE7161 is an RNA-expression microarray, unrelated to the selected library. No raw reads were sampled."
+      ],
+      "verification": "Thirteen native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence passes and pairing has no findings. Two graph source holds remain.",
+      "oligo_scraper": "204 candidate rows in three cache text files. Exact historical orders remain unassigned to the selected native route."
     }
   ],
   "linked_information": {

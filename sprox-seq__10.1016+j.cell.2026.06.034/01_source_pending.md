@@ -42,3 +42,5 @@ route and uses a NextSeq 2000 P3 kit. The reported RNA run has 28 cycles
 for Read 1, 10 for i7, 10 for i5, and 90 for Read 2. The separate proximity
 run uses a NextSeq 550 and custom sequencing primers. The exact Visium
 guide revision and separate oligo tables still need review. [Cell publisher proof](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Spatial%20proximity%20sequencing%20maps%20developmental%20dynamics%20in%20the%20germinal%20center.pdf)
+
+The official tonsil D1 RNA run stores fixed 28- and 90-base mates on NextSeq 2000. The published run plan specifies both ten-cycle indexes, which do not have stored fields in this record. The graph links the reported 0.6× separation and the Rev F reference finish to their distinct sources. [Matched SRA run SRR34894003](https://www.ncbi.nlm.nih.gov/sra/SRR34894003) [Publisher proof DOI](https://doi.org/10.1016/j.cell.2026.06.034)

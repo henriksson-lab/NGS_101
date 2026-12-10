@@ -51,12 +51,17 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'include'),),
+        read_spec_table((read_spec('Read 1', '50 deposited', plan.read_uses['Read 1'], 'include'),),
                         'Where the mapped genomic fragments accumulate supports inference of '
                         'exposed regions. The Raji replicate 2 library is made after biotin-tail '
-                        'removal. Read orientation at the tagged end, cycles and index acquisition remain open.'),
+                        'removal. The published mapping procedure describes approximately 36-base reads. '
+                        'The mapping length for this 50-base deposit, read orientation at the tagged end, '
+                        'instrument cycles and index acquisition remain open.'),
         '<p>HiSeq 2000 run SRR823514 stores one fixed 50-base read per spot. '
-        '<a href="' + RAJI_DEPOSIT.source_url + '">Matched archive</a></p>',
+        'The experiment, run and organism fields identify human Raji replicate 2. '
+        'The linked sample title names mouse, a discrepancy in the archive metadata. '
+        '<a href="' + RAJI_DEPOSIT.source_url + '">Matched archive</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN01998280">BioSample record</a></p>',
         '<h2>From the blocked original ends to the library input</h2>',
         workflow_panel(route),
         '<details><summary>Full human Raji preparation and source discrepancies</summary>',
@@ -95,7 +100,8 @@ def op(g,ident,label,kind,current,new_state,reagent_label,reagent_kind=K.CONDITI
 PAGE_FILE='ssdna-seq.html'
 TITLE='ssDNA-Seq (permanganate)'
 NOTES='01_ssdna-seq.html'
-SOURCE = 'Associated accepted manuscript PMC3684982, Results 104–110, Figure 3 and Methods 146–148'
+SOURCE = ('Published Cell 153, 988–999, Figure 3 and Experimental Procedures, '
+          'with Extended Experimental Procedures pp. S1–S2')
 RAJI_SOURCE = 'Author-deposited SRX263007, DESIGN_DESCRIPTION and run SRR823514 Statistics'
 RAJI_DEPOSIT = DepositedReadLayout('SRR823514', (('Read 1', 50),),
                                    'https://www.ncbi.nlm.nih.gov/sra/SRR823514')
@@ -149,7 +155,7 @@ class EndHistory:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    sample_source = 'Associated PMC3684982 Experimental Procedures, Raji cell synchronization'
+    sample_source = 'Published Cell 153, p. 997, Experimental Procedures, Raji synchronization'
     cells = g.input('cells', 'Raji cells for the selected human ssDNA-seq experiment',
                     K.MOLECULAR, state=EndHistory('native'), primary=True, source=sample_source)
     arrest = g.input('raji_arrest_condition', '1.5% DMSO for 96 hours for G1 synchronization',
@@ -206,17 +212,18 @@ def protocol_graph():
                     tagged, tagged.state)
     current=op(g,'sonicate','Shear the labelled DNA into the reported 150–450 bp fraction',
                S.FRAGMENTATION,current,EndHistory('sheared'),'Source sonication in the selected Raji archive')
-    beads=g.input('streptavidin','source streptavidin selection of biotinylated DNA',K.SELECTION)
+    beads=g.input('streptavidin','Streptavidin-coated Dynabeads kilobaseBINDER',K.SELECTION,
+                  source=SOURCE)
     selected=g.product('captured','source biotin-selected DNA class; capture/recovery and background unquantified',K.MOLECULAR,state=EndHistory('captured'))
     other=g.product('nonselected','source nonselected companion fractions; exact physical fate/workup unassembled',K.MOLECULAR,state=population('unlabelled/other genomic fragments and preparation material'))
     g.react('capture','Source physical streptavidin selection after sonication',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(beads,R.SELECTION)),(selected,other))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Do not assign uninspected original wash/disposal recipe.'))
-    selected = cleanup(g, 'recover_captured', 'Release the bead-bound DNA and purify the eluate',
+    selected = cleanup(g, 'recover_captured', 'Disrupt the biotin–streptavidin interaction and purify the free DNA',
                        selected, selected.state)
     trimmed = op(g, 'tails_removed', 'Remove biotinylated tails from the captured DNA',
                  S.DIGESTION, selected, EndHistory('detagged'), 'S1 nuclease for tail removal',
                  K.CATALYST, R.CATALYST)
-    purified = cleanup(g, 'recover_detagged', 'Recover the genomic fragments after tail removal',
+    purified = cleanup(g, 'recover_detagged', 'Purify genomic fragments on a QIAquick PCR column after tail removal',
                        trimmed, EndHistory('library_input'))
     prep=g.input('illumina_prep','Illumina library preparation cited through Kuchen et al. 2010',
                  K.MOLECULAR, source=RAJI_SOURCE)
@@ -243,7 +250,7 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
         deposited_reads=(RAJI_DEPOSIT,),
-        read_uses={'Read 1': 'Map the sequenced genomic fragment to the selected Raji DNA reference.'},
+        read_uses={'Read 1': 'Map the sequenced genomic fragment to the human reference.'},
         limitation='Raji replicates SRX263006 and SRX263007 use single-end Illumina sequencing. '
                    'Replicate 1 has Genome Analyzer II deposits with mean lengths of 26 or 36 bases. '
                    'Replicate 2 SRR823514 has one fixed 50-base stored read per spot on HiSeq 2000. ENA sample titles '
@@ -258,5 +265,12 @@ def protocol_graph():
          'recover_tagged_step', 'recover_captured_condition', 'recover_captured_step',
          'tails_removed_reagent', 'tails_removed', 'recover_detagged_condition',
          'recover_detagged_step'), RAJI_SOURCE)
-    g.add_source_item(SourceItem('gated_original_si','Original2013ExtendedExperimentalProcedures/figures and tables','https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf ; actual preparing-download gate. Companion02.xls also gated.'))
+    g.add_source_item(SourceItem(
+        'historical_illumina_workflow', 'Historical Illumina genomic DNA library instructions',
+        'The matched Raji record refers to Kuchen et al. 2010 Epigenetic Analysis, which refers to '
+        'Illumina instructions without assigning the library kit or instruction revision.'))
+    g.add_source_item(SourceItem(
+        'capture_protocol_originals', 'Delegated affinity capture and bead-release originals',
+        'Published Capture of Nuclease-Digested DNA Ends names the Dynal kilobaseBINDER Kit '
+        'instructions and Jenne and Famulok 1999. Exact procedural originals remain unread.'))
     return g

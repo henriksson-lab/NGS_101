@@ -42,6 +42,16 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Read 1 and Read 2 primer orders. Defining Cao 2019 Figure 1 and Methods line 223 supplies both retained ends and analysis G10/T12 prefixes. Exact standard primer compatibility is local. The Novogene stock and native full duplex remain unassigned."
+    },
+    {
+      "id": "author_ilm_filter",
+      "role": "linked_material",
+      "locator": "https://github.com/huifencao/DB-Nature_Communications-2019",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Author repository master branch inspected 2026-12-10",
+      "inspection_scope": "Filtering_extract_SSB.sh and 1_filter_paired.flags.pl. Flags are input arguments to the filter; when supplied as published, they are matched and then clipped before alignment. The example wrapper omits them. Submitted-file transformation is unassigned."
     }
   ],
   "linked_information": {
@@ -152,6 +162,20 @@
         "Reuse of prior recorded archive evidence. Reads were not sampled during this pass."
       ],
       "verification": "15 native checks, private build, visible source sequence and zero pairing findings. Two graph source holds remain."
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint-16680-anchors-and-clipping",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected endogenous K562 Illumina library. Compare printed anchored primers and released analytical pipeline.",
+      "locations": "Published Fig. 1 and Library construction Methods line 223; source-author repository Filtering_extract_SSB.sh and 1_filter_paired.flags.pl.",
+      "findings": "Checked compatible HN/ND and VN/NB pairing windows around the two assumed tail boundaries. Published flags supplied as arguments would be clipped before alignment, with a different base required immediately after each. Example wrapper omits flag arguments; archive processing remains open.",
+      "deferred": [
+        "Actual native HN/VN registers, full mixed-sugar copying and library geometry, as-run sequencing configuration and submitted-file transformation. No new raw reads sampled."
+      ],
+      "oligo_scraper": "Defining cache scanned. Printed P5G10 and P7T12 tested in the native suite.",
+      "verification": "16 native checks; private build; structured readout before six open reactions; visible sequence and zero pairing findings. Two authoritative source holds remain."
     }
   ],
   "unlinked_page_adjudication": {

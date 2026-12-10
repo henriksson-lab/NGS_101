@@ -18,18 +18,20 @@
     {
       "id": "supplement_01",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867413005096-mmc2.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual standard retrieval returned PMC preparing/download gate; original contents uninspected."
+      "source_version": "Publisher Cell article and Supplemental Information, including the 2013 Extended Experimental Procedures.",
+      "inspection_scope": "PDF p. 13 confirmed visually, alongside main Experimental Procedures and Fig. 3. Published mapping describes approximately 36 bases. The historical PMC attempt was gated and the BioStudies copy was truncated."
     },
     {
       "id": "supplement_02",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-02.xls",
-      "availability": "unavailable",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC3684982/NIHMS472536-supplement-02.xls",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual standard retrieval returned PMC preparing/download gate; original contents uninspected."
+      "source_version": "Exact PMC-associated XLS via BioStudies, titled Table S1. Publisher PDF counterpart is mmc1.",
+      "inspection_scope": "Parts A and B distinguish replicate entries and combine sequence counts across two replicates respectively. No run-specific mapping length can be assigned from the combined table."
     },
     {
       "id": "raji_srx263007",
@@ -58,6 +60,39 @@
         "locations": "Published Experimental Procedures, Epigenetic Analysis, PDF page 10; associated text lines 159–161",
         "finding": "The DNA-library section delegates to Illumina’s instructions and gives no kit revision or adapter order. The small-RNA library subsection is a separate workflow."
       }
+    },
+    {
+      "id": "raji_biosample_samn01998280",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/biosample/SAMN01998280",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI BioSample XML SAMN01998280, SRS409877.",
+      "inspection_scope": "Alias human_Raji_ssDNA_rep2 and Organism taxid 9606 identify human despite stale mouse title."
+    },
+    {
+      "id": "jenne_famulok_bead_release",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.2144/99262bm15",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Exact cited original identified. Full read deferred by round cap."
+    },
+    {
+      "id": "dynal_kilobasebinder_guide",
+      "role": "vendor",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867413005096-mmc2.pdf#page=10 (printed Dynabeads kilobaseBINDER Kit, Dynal citation)",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Original kit instructions and exact revision remain to locate."
+    },
+    {
+      "id": "historical_illumina_dna_library_instructions",
+      "role": "vendor",
+      "locator": "Kuchen et al. 2010 Epigenetic Analysis, DOI 10.1016/j.immuni.2010.05.009, vendor instruction delegate",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Historical Illumina library kit and guide revision remain unassigned."
     }
   ],
   "linked_information": {
@@ -127,6 +162,20 @@
       ],
       "oligo_scraper": "Mandatory full cache scan /tmp/ssdna-seq-permanganate__10.1016+j.cell.2013.04.033-15920-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
       "verification": "8 native checks; private build; structured readout ahead of 4 retained reactions; 1 graph finding; visible sequence missing; 0 pairing findings."
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint_16680_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human Raji replicate 2 genomic permanganate capture and readout.",
+      "locations": "Publisher mmc2 PDF Fig. 3A, p. 997 Capture of Nuclease-Digested DNA Ends and Library Construction, and PDF page 13 ssDNA-Seq and ChIP-Seq Data Processing. Table S1 workbook A/B and BioSample SAMN01998280 Attributes/Organism; carried exact SRR823514 archive Statistics.",
+      "findings": "Replaces the supplemental access hold with scoped historical kit and delegated capture holds. Models the specified bead class, disrupted affinity interaction and post-S1 QIAquick cleanup. Separates approximate 36-base published mapping reads from the fixed 50-base selected deposit and qualifies the stale mouse sample title with exact human organism metadata.",
+      "deferred": [
+        "Dynal kilobaseBINDER instructions, the directly cited Jenne and Famulok release original, historical Illumina DNA-library instructions, oligo and contact orders, native exact termini and run-specific processing/index remain open. Existing visible reaction sequence remains below the catalogue threshold. No raw reads were sampled."
+      ],
+      "verification": "Eight native checks and private build pass. Structured readout precedes four connected reactions. Zero pairing findings, visible sequence remains insufficient, and two explicit graph holds remain.",
+      "oligo_scraper": "Associated cache scan yielded no candidates, then publisher mmc2 scan yielded eight from the unrelated qPCR section. The Table S1 workbook reports sample statistics."
     }
   ]
 }

@@ -143,6 +143,20 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "11 native checks, direct private build with four visible reactions, source schema, source guard, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16680",
+      "reviewer": "round16680_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary mouse feature-library reporter interpretation and the exact matched donor library archive.",
+      "locations": "Published PMC7895430 XML Results 84–90 and Methods 160–162 for separate GEX/TCR versus combined HTO/ADT; official SRX10045989 XML, exact SRR13649035 Read Statistics; official BioStudies S-EPMC7895430 record (no supplement attachment paths).",
+      "oligo_scraper": "Cached source-bundle scraper ran, including the selected feature-library references.",
+      "findings": "The default readout shows the two fixed 30-base archive blocks without naming their physical roles. The open roles describe antibodies and glycan reporter versus sample hashtags independently of block assignment.",
+      "deferred": [
+        "The DC1 chemistry access hold remains. BioStudies returned no attachment paths and the PMC retrieved ZIP only contains article figures. The source 5′/combined workflow and deposit 3′/separate processing descriptions differ, leaving historical kit, primer and block role assignments open. No raw reads sampled."
+      ],
+      "verification": "12 native checks, direct private build and notes render, structured readout before 4 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "linked_information": {

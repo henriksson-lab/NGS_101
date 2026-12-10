@@ -33,9 +33,9 @@ if have(c, source, label='Matched NCBI H1 read statistics'):
   c(run.get('accession') + ' stores both mates at a fixed 50 bases',
     [(read.get('average'), read.get('stdev')) for read in run.findall('.//Statistics/Read')],
     [('50', '0'), ('50', '0')])
-for stage, expected in (('protected', ('CG', 'CG', 'CG')),
-                        ('oxidized', ('CG', 'CG', 'CG')),
-                        ('converted', ('UG', 'UG', 'CG')), ('copied', ('TG', 'TG', 'CG'))):
+for stage, expected in (('protected', ('AAGCGAT', 'AAGCGAT', 'AAGCGAT')),
+                        ('oxidized', ('AAGCGAT', 'AAGCGAT', 'AAGCGAT')),
+                        ('converted', ('AAGUGAT', 'AAGUGAT', 'AAGCGAT')), ('copied', ('AAGTGAT', 'AAGTGAT', 'AAGCGAT'))):
  scene = M.sites(stage, include_controls=False)
  c(f'The {stage} CpG context preserves the flanking G',
    tuple(strand.segs[1].top for name, strand in scene.strands.items() if not name.endswith('opposite strand')),

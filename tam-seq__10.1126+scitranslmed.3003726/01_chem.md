@@ -42,3 +42,8 @@ published PE1/PE2 placement discrepancy. No reads were sampled.
 ```
 {{duplex: chem.indexed_reference("reverse")}}
 ```
+
+## Example EGFR plasma target
+
+Supplementary Table S1 gives both EGFR exon 19 primer footprints. The exact hg19 reference shows a 164-base primer-bounded product. From the two conditional CS priming sites, the 100-base reads cover a 36-base shared portion of the target. The study allele and exact implementation of the conflicting PE1/PE2 orders remain open.
+[egfr exon19 hg19 reference](https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr7;start=55242371;end=55242538)

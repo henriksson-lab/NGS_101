@@ -20,6 +20,8 @@
 
 ## Adaptase PCR substrate
 
+The visible route follows one illustrative exposed cytosine through the Methods’ non-denaturing conversion. After desulphonation the retained input carries uracil. The amplified DNA records the corresponding thymine and its adenine partner. The illustrated context represents the base change, with native flanking bases and site identity open.
+
 The Methods put bisulfite-treated single-stranded DNA into the xGen Methyl-Seq workflow. The private model follows the representative R2-adapted original and the complementary DNA copy with its R1 arm into indexing PCR. The vendor workflow supplies this regional orientation. Historical adapter and primer orders remain open. [IDT xGen Figure 1](https://ensemble.idtdna.com/pages/products/next-generation-sequencing/workflow/xgen-ngs-library-preparation/methyl-seq-dna-library-kit)
 
 ### Monarch column handoff to Adaptase

@@ -85,6 +85,9 @@ PE2=P7[:24]
 INDEX='GTATCGTCGT'
 EGFR_FORWARD = 'TCACAATTGCCAGTTAACGTCT'
 EGFR_REVERSE = 'CCACACAGCAAAGCAGAAAC'
+EGFR_HG19_INTERIOR = 'TCCTTCTCTCTCTGTCATAGGGACTCTGGATCCCAGAAGGTGAGAAAGTTAAAATTCCCGTCGCTATCAAGGAATTAAGAGAAGCAACATCTCCGAAAGCCAACAAGGAAATCCTCGATGTGA'
+EGFR_HG19_SOURCE = ('https://api.genome.ucsc.edu/getData/sequence?'
+                   'genome=hg19;chrom=chr7;start=55242371;end=55242538')
 SOURCE='Final2012paper+SI in original PTABexhibit;SIpp2–3/TableS2/FigS1 controls selected case, published discrepancies retained in note.'
 _BARCODE_COMPONENT_EVIDENCE = (
     'Published SI Table S2 prints PE1 and PE2 bodies, the separate FLD0001 value, and '
@@ -113,8 +116,8 @@ def tagged_amplicon():
  return Construct([
      Segment('CS1 tag',CS1),
      Segment('EGFR exon 19 forward primer interval', EGFR_FORWARD),
-     Segment('EGFR exon 19 genomic interior','XXXXXXXX',placeholder=True,
-             note='Paired schematic interval; internal bases remain unassigned.'),
+     Segment('EGFR exon 19 hg19 interior', EGFR_HG19_INTERIOR, inferred=True,
+             note='Reference genomic sequence; selected sample allele remains open.'),
      Segment('EGFR exon 19 opposite primer interval', revcomp(EGFR_REVERSE)),
      Segment('opposite CS2 tag',revcomp(CS2)),
  ],name='Selected CS1/CS2-tagged EGFR exon 19 duplex')
@@ -161,13 +164,15 @@ def indexed_reference_primers(orientation):
 def protocol_graph():
  g=ProtocolGraph('TAm-Seq — source SI bidirectional sample-indexed libraries',authority=SOURCE,representation='published_instance')
  target = tagged_amplicon()
- genomic = Construct([Segment('Selected EGFR exon 19 target interval', 'XXXXXXXX', placeholder=True)],
-                     name='Selected target within extracted fragmented human DNA')
+ genomic = Construct(target.segments[1:-1], name='INFERRED — EGFR exon 19 target on hg19')
  primers = (
      target_primer('CS1', CS1, EGFR_FORWARD), target_primer('CS2', CS2, EGFR_REVERSE),
  )
- x=g.input('input_dna','Source extracted fragmented plasmaDNA; amount/sample identity unassigned',K.MOLECULAR,primary=True,state=genomic)
- x=pcr(g,'preamplification',x,'Source10ul,50nM each targetprimer,FastStartHiFi;95C10min then15cycles95C15s/60C4min',('Source CS1-tagged forward pool; EGFR exon 19 member shown','Source CS2-tagged reverse pool; EGFR exon 19 member shown'),state=target,primer_states=primers)
+ x=g.input('input_dna','Extracted plasma DNA with an inferred hg19 target interval',
+           K.MOLECULAR, primary=True, state=genomic, inferred=True, source=EGFR_HG19_SOURCE)
+ target_contacts = (PCRPrimer('CS1–EGFR exon 19 forward', CS1 + EGFR_FORWARD, len(EGFR_FORWARD)),
+                    PCRPrimer('CS2–EGFR exon 19 reverse', CS2 + EGFR_REVERSE, len(EGFR_REVERSE)))
+ x=pcr(g,'preamplification',x,'Source10ul,50nM each targetprimer,FastStartHiFi;95C10min then15cycles95C15s/60C4min',('Source CS1-tagged forward pool; EGFR exon 19 member shown','Source CS2-tagged reverse pool; EGFR exon 19 member shown'),state=target,primers=target_contacts,primer_states=primers)
  exo_source = 'Forshew et al., Supplementary Methods, Preamplification for TAm-Seq, p. SI 2'
  x=op(g,'exo_sap',x,'Incubate the preamplification reaction with ExoSAP-IT at 37 °C',
       S.DIGESTION,'Source 4 µL ExoSAP-IT, Affymetrix')
@@ -184,9 +189,7 @@ def protocol_graph():
  used,rest=split(g,'access_input',x,('Source1ul diluted preparation plus4ul pre-sample mastermix','Unused preamplified preparation; exact amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unused source stock not silently consumed.'))
  st=g.input('ifc_conditions','Source IFCAXcontroller/individual targetprimerpairs; exact chamberoccupancy/unusedvolume unassigned',K.CONDITION)
  x=g.product('access_array_product','Partitioned source DNA; selected EGFR exon 19 chamber',K.MOLECULAR,state=used.state);rem=g.product('access_array_remainder','Unallocated IFCDNA/reagents; exact amount/fate unassigned',K.MOLECULAR);g.react('access_array','SourceAccessArrayIFC spatialpartitioning',S.PARTITION,((used,R.TEMPLATE),(st,R.CONDITION)),(x,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'WholeloadedIFCvolume notsilentlyassignedtoonechamber.'))
- contacts = (PCRPrimer('CS1–EGFR exon 19 forward', CS1 + EGFR_FORWARD),
-             PCRPrimer('CS2–EGFR exon 19 reverse', CS2 + EGFR_REVERSE))
- x=pcr(g,'singleplex',x,'Source35cycleBiomark programme;FastStartHiFi/CS-taggedtargetprimers',('Source single target CS1-forward primer per chamber','Source single target CS2-reverse primer per chamber'),state=x.state,primers=contacts,primer_states=primers)
+ x=pcr(g,'singleplex',x,'Source35cycleBiomark programme;FastStartHiFi/CS-taggedtargetprimers',('Source single target CS1-forward primer per chamber','Source single target CS2-reverse primer per chamber'),state=x.state,primers=target_contacts,primer_states=primers)
  x=op(g,'harvest',x,'Source0.05percentTween20 harvest withIFCAXcontroller; recovered source sample product',S.EXTRACTION,'Source harvesting solution')
  used,rest=split(g,'harvest_input',x,('Source1ul harvested product only; water added in following dilution','Remaining harvested stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No invented full-stock consumption.'))
  x=op(g,'dilute100',used,'Source100fold dilution',S.GENERIC,'99ulPCR-freewater')
@@ -235,6 +238,9 @@ def render_page():
     title = 'TAm-Seq plasma DNA'
     plan = graph.sequencing['library']
     start = graph.materials['input_dna']
+    target_length = len(start.state)
+    read_length = plan.read_lengths['Read 1']
+    shared_target = 2 * read_length - target_length
     workflow = Workflow(MolecularState(start.label, tuple(duplex_rows(start.state))), track_graph=False)
     for key, action, note in (
         ('preamplification_product', 'Copy selected targets and install CS1 and CS2',
@@ -263,8 +269,12 @@ def render_page():
         '<main class="wrap"><h1>TAm-Seq plasma DNA</h1>',
         '<p>CS handles preserve the selected target through amplification and allow either '
         'strand to be represented in a single-end sequencing pool.</p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         reads,
+        f'<p>The inferred EGFR exon 19 target spans {target_length} bases on hg19. '
+        f'From the two conditional CS priming sites, {read_length}-base reads enter the '
+        f'target from opposite ends and cover a {shared_target}-base shared interval. '
+        'The sample allele remains open.</p>',
         '<p>The displayed adapter arrangement uses the 5′ PE2 index tail from Table S2 and '
         'the Fig. S1 drawing. Supplementary Methods p. 3 places the index on PE1 and the '
         'Fig. S1 caption calls the tails 3′. The main text reports ten indexing PCR cycles '
@@ -291,8 +301,9 @@ def selftest():
   reference = indexed_reference(n)
   read, index = (sp.locate(reference, primer) for primer in indexed_reference_primers(n))
   c('Selected indexed library reads for '+n,
-    (read.strand, index.strand, index.reads[:len(INDEX)]),
-    (('bottom' if n == 'forward' else 'top'),) * 2 + (revcomp(INDEX),))
+    (read.strand, index.strand, index.reads[:len(INDEX)], read.reads),
+    (('bottom' if n == 'forward' else 'top'),) * 2 +
+    (revcomp(INDEX), (EGFR_FORWARD if n == 'forward' else EGFR_REVERSE)[:12]))
  src=Source(sources_root()/'tam-seq__10.1126+scitranslmed.3003726'/'source_pdf_1ef17b49d5c4fba54e01.pdf.txt','ExactPTABoriginal2012paper+SI;TableS1/S2originalp26rendered')
  if have(c,src,label='PublishedSI'):
   t=src.path.read_text();c('WholeliteralCSandPEbodiesverified',all(v in t for v in (CS1,CS2,PE1,PE2,INDEX)),True);c('PublishedSIidentityverified','10.1126/scitranslmed.3003726' in t and 'Published 30 May 2012' in t,True)

@@ -18,12 +18,14 @@ def tab_path(base):
 GLUCOSYLATION_MIN=60
 OXIDATION_2012_MIN=90
 H1_DEPOSIT = 'GSE36173 GSM882246, H1 human ES cells (paired-end), Extraction protocol'
-H1_LIBRARY_SOURCE = 'Source-author US9611510B2, H1 controls and Library Generation, endogenous human DNA'
+H1_LIBRARY_SOURCE = 'Yu et al., Cell 2012 Extended Experimental Procedures, Library Generation, p. S3'
+H1_CPG_WINDOW = 'AAGCGAT'
+H1_REFERENCE_SOURCE = 'UCSC hg18 chr6:31,244,091–31,244,097 within the published H1 Fig. 2A region'
 TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native adapter, index and primer geometry and cycle lengths remain unassigned. The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example specifies MethylCode conversion and an analytical qPCR aliquot to set cycle count before PfuTurbo Cx Hotstart production PCR; the original Cell supplement remains open.'
+CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native adapter, index and primer geometry and the H1 matched-run cycle setting remain unassigned. The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example specifies MethylCode conversion and an analytical qPCR aliquot to set cycle count before PfuTurbo Cx Hotstart production PCR; the published Cell Extended Experimental Procedures support the library preparation scope.'
 FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
@@ -35,8 +37,9 @@ H1_SRA_XML = ('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
 SEQUENCING_UNAVAILABLE=(
  'The two HiSeq 2000 runs in SRX131673 each deposit fixed 50-base forward and reverse reads. '
  'ENA places the application read starts at bases 1 and 51. NCBI SRA independently reports '
- '50 bases for both reads with zero length standard deviation. Instrument cycles, '
- 'index acquisition and native primer contacts remain open.'
+ '50 bases for both reads with zero length standard deviation. The published Extended '
+ 'Experimental Procedures describe 2 × 101 sequencing for the study. Its relation to the '
+ 'stored H1 reads, index acquisition and native primer contacts remain open.'
 )
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
@@ -47,7 +50,7 @@ READ_SPECS = (
 
 
 def sites(stage, context=False, include_controls=True, *, ends=None):
-    """Draw the informative physical base without assigning its genomic flanks."""
+    """Draw conditional physical CpG states on an H1 reference window."""
     reaction = ("initial", "protected", "oxidized", "converted", "copied").index(stage)
     scene = Scene()
     populations = ["genomic DNA"]
@@ -57,8 +60,11 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
         for origin in ("C", "5mC", "5hmC"):
             state = tab_path(origin).after(reaction)
             symbol = state if state in ("C", "U", "T") else "C"
-            base = Segment(f"CpG site originally {origin}", symbol + "G",
-                           note=f"First base in this representative CpG context: {state}")
+            genomic = population == 'genomic DNA'
+            context_seq = (H1_CPG_WINDOW[:3] + symbol + H1_CPG_WINDOW[4:]
+                           if genomic else symbol + "G")
+            base = Segment(f"CpG site originally {origin}", context_seq, inferred=genomic,
+                           note=f"Selected CpG base state: {state}")
             paired = stage in ("initial", "protected", "oxidized", "copied")
             if paired:
                 parts = [Segment("upstream flank", "X" * 8, placeholder=True),
@@ -145,19 +151,26 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  dna=g.input('dna','Human H1 genomic DNA',MaterialKind.BIOLOGICAL,state=sites('initial',include_controls=False),primary=True)
  shear=g.input('shear','Source sonication; native fragment-size distribution unassigned',MaterialKind.CONDITION)
- fragmented=g.product('fragmented','sonicated genomic DNA',MaterialKind.MOLECULAR,state=sites('initial',include_controls=False))
- g.react('sonicate','Sonicate genomic DNA before treatment',StepKind.FRAGMENTATION,((dna,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragmented,))
+ fragmented=g.product('fragmented','Sonicated genomic DNA and calibration material',MaterialKind.MOLECULAR,state=sites('initial'))
+ controls=g.input('controls','Source C/5mC/5hmC calibration DNA',MaterialKind.MOLECULAR)
+ combined=g.product('genomic_and_controls','H1 genomic DNA with the documented control contribution',
+                    MaterialKind.MOLECULAR,state=sites('initial'),source=H1_LIBRARY_SOURCE)
+ g.react('add_control','Add the calibration material before fragmenting the H1 sample',StepKind.POOL,
+         ((dna,InputRole.TEMPLATE),(controls,InputRole.TEMPLATE)),(combined,),changes_molecule=False,
+         source=H1_LIBRARY_SOURCE)
+ g.react('sonicate','Sonicate genomic DNA before treatment',StepKind.FRAGMENTATION,
+         ((combined,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragmented,))
+ g.declare_reviewed_scope(('add_control',), 'Yu et al., Extended Experimental Procedures, H1 controls, p. S2')
  g.declare_reviewed_scope(('dna', 'shear', 'sonicate'),
                          'Yu et al. (2012), Results, Generation of Base-Resolution Maps of 5hmC in Embryonic Stem Cells, and '
                          'Experimental Procedures, Glucosylation and Oxidation of Genomic DNA. '
                          'Selected human H1 genomic DNA is sonicated before the modification reactions.')
- controls=g.input('controls','source C/5mC/5hmC spike-in DNA; selected constructs unassigned',MaterialKind.MOLECULAR)
  bgt=g.input('beta_gt',f'wild-type βGT;2012 source1µM,37°C{GLUCOSYLATION_MIN}min',MaterialKind.CATALYST)
  udp=g.input('udp_glucose','UDP-glucose, source glucose donor',MaterialKind.MOLECULAR)
  glucosylation_buffer=g.input('glucosylation_buffer','Source HEPES/MgCl2 reaction buffer',MaterialKind.CONDITION)
  protected=g.product('protected','glucosylated genomic/control DNA',MaterialKind.MOLECULAR,state=sites('protected'))
  g.react('glucosylate','Protect original 5hmC as 5gmC',StepKind.CHEMICAL_CONVERSION,
-         ((fragmented,InputRole.TEMPLATE),(controls,InputRole.SPIKE_IN),(bgt,InputRole.CATALYST),
+         ((fragmented,InputRole.TEMPLATE),(bgt,InputRole.CATALYST),
           (udp,InputRole.STRUCTURAL),(glucosylation_buffer,InputRole.CONDITION)),(protected,))
  protected=clean(g,'glucose_cleanup',protected,'2012 QIAquick Nucleotide Removal Kit')
  tet=g.input('mtet1',f'recombinant mTet1;2012 source3µM,37°C{OXIDATION_2012_MIN}min',MaterialKind.CATALYST)
@@ -333,10 +346,9 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  g.add_source_item(SourceItem(
      'original_supplements_and_wgbs_oligos', 'Original spike-in and WGBS library orders',
-     'The original Cell supplements remain unavailable through the checked routes. '
-     'The later TAB-seq protocol and the Rev. B Illumina WGBS guide provide '
-     'comparisons. The genomic analysis identifies three cytosine-modification control domains. The exact study spike-in loci and orders, Rev. A adapter stocks, and occupied '
-     'library primer contacts remain unassigned.'))
+     'The original Extended Experimental Procedures establish the H1 library preparation '
+     'and control timing. The later TAB-seq protocol and the Rev. B guide provide scoped '
+     'comparisons. Exact study adapter and primer orders and occupied contacts remain open.'))
  return g
 
 REVIEWED=('controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')

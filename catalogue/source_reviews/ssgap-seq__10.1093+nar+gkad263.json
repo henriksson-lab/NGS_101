@@ -173,6 +173,20 @@
         "Exact study kit edition, adapter end chemistry, and PCR/indexing oligos."
       ],
       "verification": "Scoped self-test, private render and pairing."
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint_16680_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary nonpathogenic MG1655 selected log-phase analytical preparation.",
+      "locations": "Published PMC10287960 non-denaturing conversion and sequencing library Methods, lines 77–85, and published Supplementary Figure S1. Earlier checked published IDT regional workflow and selected MiniSeq SRR21953825 run Statistics carried forward.",
+      "findings": "Carries the same illustrative exposed cytosine and its unknown flanks through physical uracil after desulphonation and thymine in amplified DNA. The retained original and copied strand keep their regional R2/R1 relationships and the Adaptase tail remains immediately next to R2. The structured nominal readout distinguishes variable lengths in the exact stored run.",
+      "deferred": [
+        "Historical xGen kit revision, exact oligo orders and occupied contacts remain unresolved. The illustrated bases and unknown flanks do not assign a study locus. No raw reads were sampled in this pass."
+      ],
+      "verification": "Eighteen native checks and private build pass. Structured readout precedes six connected reactions. Visible sequence passes and pairing has zero findings. One graph source hold remains.",
+      "oligo_scraper": "Six candidates from two cached text representations, with original Methods and supplementary Figure S1 used for chemistry scope."
     }
   ],
   "independent_implementation_recheck": {

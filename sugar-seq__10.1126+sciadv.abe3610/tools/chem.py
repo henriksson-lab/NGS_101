@@ -235,6 +235,7 @@ def render_page():
         output = graph.materials[key]
         rows = output.state.rows() if hasattr(output.state, 'rows') else output.state
         retained.react(action, rows, name=output.label, note=note)
+    feature_plan = graph.sequencing['feature_post_index_kept']
     discrepancy = info(
         'The published Methods specify 5′ library preparation and one combined HTO/ADT library. '
         'The matched GSM5068564 record starts with 5′ capture, then describes 3′ v3 cDNA processing '
@@ -247,18 +248,18 @@ def render_page():
         '<p>The gene-expression library reports transcripts. The TCR library reports '
         'receptor sequences. In the published combined feature library, antibody tags '
         'identify proteins and the glycan reporter, and hashtags identify samples.</p>',
-        read_spec_table((
-            read_spec('Sequencing output', 'Native cycle allocation open',
-                      'Feature library: reporter tags identify glycans or proteins. Hashtags identify sample origin.', 'extract'),
-        ), 'The matched feature deposit SRR13649035 contains two fixed 30-base blocks. '
-           'Their physical primer assignments remain open.'),
+        read_spec_table((read_spec(
+            'Sequencing output', None,
+            'Antibody and sample tags in the published combined feature preparation',
+            'undetermined',
+        ),), 'The published preparation gives the library contents. Physical read and index assignments remain open.'),
+        deposited_read_layouts(feature_plan, 'matched feature sample'),
         discrepancy,
         '<p><a href="01_sugar.html">Research notes</a></p>',
         '<h2>From the stained cells to the feature library</h2>',
         workflow_panel(retained),
-        '<details><summary>Full feature-library preparation and archive evidence</summary>',
+        '<details><summary>Full feature-library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'feature_post_index_kept')),
-        deposited_read_layouts(graph.sequencing['feature_post_index_kept']),
         '</details>',
         '<details><summary>Independent gene-expression and TCR preparations</summary>',
         *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
@@ -267,7 +268,8 @@ def render_page():
         '</main>',
     ))
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    import xml.etree.ElementTree as ET
     from storage import sources_root
     c=Check();g=protocol_graph()
     c('Lectinbinding precedes physicalwash',g.steps['lectin_wash'].inputs[0].material,'lectin_stained')
@@ -282,6 +284,16 @@ def selftest():
       (GLYCAN_TAG in recovered, [part.feature.role for part in recovered if part.feature]),
       (True, ['feature_barcode', 'sample_index']))
     c('Partialprivategraph',g.publishable,False)
+    archive, = g.sequencing['feature_post_index_kept'].deposited_reads
+    archive_xml = Source(sources_root() / Path(__file__).resolve().parents[1].name
+                         / 'sra-SRX10045989-full.xml', archive.source_url)
+    if have(c, archive_xml):
+        run = ET.parse(archive_xml.path).find(f".//RUN[@accession='{archive.accession}']")
+        c('Matched archive has two fixed blocks with unassigned roles',
+          [(int(read.get('average')), float(read.get('stdev')))
+           for read in run.findall('./Statistics/Read')],
+          [(length, 0) for _, length in archive.reads])
+
     p=sources_root()/Path(__file__).resolve().parents[1].name/'sciadv.abe3610_PMC7895430.xml.txt'
     if p.exists():
         t=p.read_text();c('Original explicitcombinedHTO/ADTlibrary','5′ hashtag oligos (HTO)/ADT (one library)' in t,True);c('Original5primeVDJkitratherthan3primeCITEdefault','10× Single Cell V(D)J Kit with Feature Barcoding' in t,True)

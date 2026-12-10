@@ -11,7 +11,7 @@ from illumina import P5, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
 from page import head, info
 from protocol_graph import (
-    Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+    DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
     SourceItem, StepKind, Terminal,
 )
 
@@ -19,7 +19,11 @@ PAGE_FILE = "sprox-seq.html"
 TITLE = "Sprox-seq RNA library handoff"
 SOURCE = "Wang, Xia et al., Cell (2026), DOI 10.1016/j.cell.2026.06.034, STAR Methods"
 VISIUM_REFERENCE = "10x Visium CG000239 Rev F, Step 5 read structure and Appendix Reagent & Library Construction diagrams"
-RNA_SAMPLE = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156297"
+RNA_DEPOSIT = DepositedReadLayout(
+    "SRR34894003", (("Read 1", 28), ("Read 2", 90)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR34894003",
+)
+
 READ_CYCLES = {
     "Read 1": 28,
     "Index 1 (i7)": 10,
@@ -54,7 +58,7 @@ def protocol_graph():
         "amplified_material", "Amplified tissue-derived cDNA and proximity products",
         MaterialKind.MOLECULAR, primary=True, source=source)
     beads = graph.input(
-        "spriselect", "Published SPRIselect separation",
+        "spriselect", "Published 0.6× SPRIselect separation",
         MaterialKind.SELECTION, source=source)
     cdna_view = Scene.duplex(rna_reference_insert(), label="INFERRED — selected Visium-compatible cDNA interval")
     cdna = graph.product("rna_fraction", "Bead fraction containing mRNA-derived cDNA",
@@ -67,6 +71,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(
         proximity.id, Disposition.UNRESOLVED,
         "Transferred to the independent proximity-library preparation outside this view."))
+    graph.declare_reviewed_scope((amplified.id, beads.id, 'separate_libraries'), source)
     rna_library = finish_visium_rna_library(graph, cdna, source)
     sequencing = f"{SOURCE}, Next generation sequencing"
     instrument = graph.input("nextseq", "Illumina NextSeq 2000, P3 200-cycle reagent kit",
@@ -83,7 +88,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((instrument.id, phix.id, "load_rna", loaded.id), sequencing)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=tuple(READ_CYCLES), read_lengths=READ_CYCLES,
-        read_uses=READ_ROLES,
+        read_uses=READ_ROLES, deposited_reads=(RNA_DEPOSIT,),
         limitation="The publisher proof specifies the RNA cycle mask. The Visium guide gives "
                    "the corresponding read assignments. Exact study index members and occupied sites remain open."))
     graph.add_source_item(SourceItem(
@@ -192,6 +197,13 @@ def finish_visium_rna_library(graph, cdna, source):
     beads = stock("visium_index_cleanup", "Post-index SPRIselect cleanup stock", MaterialKind.SELECTION)
     transfer("select_indexed_library", "Recover the final size-selected RNA library",
              StepKind.CLEANUP, ((beads, InputRole.SELECTION),), final=True)
+    graph.declare_reviewed_scope(
+        ('visium_fragment_mix', 'fragment_cdna', 'visium_first_cut',
+         'select_fragment_supernatant', 'visium_fragment_cleanup', 'select_prepared_cdna',
+         'visium_adapter', 'visium_ligase', 'visium_ligation_buffer', 'ligate_visium_adapters',
+         'visium_ligation_cleanup', 'remove_unligated_adapters', 'visium_index_stock',
+         'visium_index_inventory', 'visium_amplification_mix', 'visium_mix_inventory',
+         'index_visium_cdna', 'visium_index_cleanup', 'select_indexed_library'), guide)
     return template
 
 
@@ -222,9 +234,9 @@ def render_page():
         read_spec_table((read_spec(read, plan.read_lengths[read], plan.read_uses[read], use)
                          for read, use in zip(READ_CYCLES, ("extract", "extract", "extract", "include"), strict=True)),
                         plan.limitation),
-        info(f'The author-deposited tonsil D1 RNA sample matches the NextSeq 2000 route. '
-             f'The independent proximity products use a separate preparation and run. '
-             f'<a href="{RNA_SAMPLE}">GSM9156297 / SRX30024278</a>'),
+        info(f'The matched tonsil D1 RNA archive stores fixed 28- and 90-base mates on NextSeq 2000. '
+             f'The two 10-cycle indexes come from the published run plan. '
+             f'<a href="{RNA_DEPOSIT.source_url}">{RNA_DEPOSIT.accession}</a>'),
         '<h2>From the recovered mRNA-derived cDNA to the Visium RNA library</h2>',
         workflow_panel(retained),
         '<details><summary>Full library preparation and separate proximity fraction</summary>',
@@ -235,7 +247,10 @@ def render_page():
 
 
 def selftest():
-    from checks import Check
+    import xml.etree.ElementTree as ET
+
+    from checks import Check, Source, have
+    from storage import sources_root
     from seqprimers import TRUSEQ, locate
 
     graph = protocol_graph()
@@ -254,6 +269,16 @@ def selftest():
     checks("Both candidate primers pair fully and face the expected retained intervals",
            [(contact.free5, contact.reads_from) for contact in contacts],
            [(0, "Spatial barcode"), (0, "Retained RNA-derived cDNA interval")])
+    archive = Source(sources_root() / Path(__file__).resolve().parents[1].name
+                     / "sra-SRX30024278-full.xml", RNA_DEPOSIT.source_url)
+    if have(checks, archive):
+        record = ET.parse(archive.path)
+        run = record.find(f".//RUN[@accession='{RNA_DEPOSIT.accession}']")
+        checks("Matched RNA archive retains fixed mates and the source platform",
+               (record.findtext(".//INSTRUMENT_MODEL"),
+                [(int(read.get("average")), float(read.get("stdev")))
+                 for read in run.findall("./Statistics/Read")]),
+               ("NextSeq 2000", [(bases, 0) for _, bases in RNA_DEPOSIT.reads]))
     checks("Open source item blocks publication",
            any("visium_revision" in problem for problem in graph.publication_problems()), True)
     checks.report()

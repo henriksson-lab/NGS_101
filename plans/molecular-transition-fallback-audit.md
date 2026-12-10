@@ -9964,3 +9964,30 @@ SSiNGLe (Illumina), Subassembly (Hiatt), SUGAR-seq, TAB-seq,
 TAm-Seq and TAmC-Seq. Follow the selected fragment from its source
 and verify any change to the ends, adapters and identifiers. Keep
 the assay's reported read signal and physical molecule distinct.
+
+### Checkpoint 16680 fragment ends and processing scope
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16680.tsv)
+records the ten repairs. SSiNGLe checks both degenerate anchor
+contacts and records exactly what the released prefix-filter
+scripts establish. The recovered TAB-seq Methods move the controls
+before sonication. The published permanganate Methods give the
+alignment input length separately from the native Raji archive's
+stored length. The recovered Subassembly records distinguish
+the environmental short-read and tag-pairing libraries.
+
+TAm-Seq assembles its primer orders from Table S1 target arms and
+separately printed handles and indexes. The existing source guard
+checks a contiguous order, so this batch verifies the individual
+printed components in the protocol suite. If other protocols need
+the same check, represent the ordered components with their own
+source locators and verify that they assemble to the displayed oligo.
+
+### Next batch trace readout through capture and modification
+
+Review TaDRIM-seq, TCC, TERA-Seq, Term-seq, TIF-seq, time-ChIP,
+TOP-seq, TRAC-seq, TRAPS-seq and TSA-seq. Trace the selected
+molecular fragment from capture or modification to the sequence
+used in analysis. Establish which identifier or modification
+belongs to the final library and which observations come from
+the archive or from subsequent computation.

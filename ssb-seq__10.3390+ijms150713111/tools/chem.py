@@ -144,10 +144,14 @@ def protocol_graph():
     op('anti_dig','Source10ugantiDIGovernight4Cgentlerotation',S.BINDING,(inp('anti_dig_ab','SourceRocheantiDigoxigenin antibody, physicalboundcomponent',K.SELECTION,R.SELECTION),))
     op('protein_g','Source60ulProteinGSepharose4h4C',S.BINDING,(inp('protein_g_beads','SourceRocheProteinGSepharose physicalcapturematerial',K.SELECTION,R.SELECTION),))
     clean('capture_wash','Sourcebeadretention:1xPBS/3xNP40buffer/2xTE;10minagitate+1500g4minperwash; resuspend200ulTE')
-    op('release','Source.5percentSDS/200ugmlProteinaseK65Covernight',S.DEPROTEINIZATION,(inp('release_pk','SourceProteinaseKactualaddition',K.CATALYST,R.CATALYST),inp('release_conditions','SourceSDS65Covernight')))
-    clean('capture_dna','SourceQIAquickPCRpurification/quantify; exactmanufacturerinternalstocks unassembled')
     body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
                               note='Schematic region; sequence and length unassigned')])
+    recovered = Scene.duplex(tuple(body), label='Representative DIG-enriched duplex interior')
+    recovered.note('top', 'Physical terminal geometry and the positions of DIG-labelled patches are unresolved.')
+    op('release','Source.5percentSDS/200ugmlProteinaseK65Covernight',S.DEPROTEINIZATION,
+       (inp('release_pk','SourceProteinaseKactualaddition',K.CATALYST,R.CATALYST),
+        inp('release_conditions','SourceSDS65Covernight')), state=recovered)
+    clean('capture_dna','SourceQIAquickPCRpurification/quantify; exactmanufacturerinternalstocks unassembled')
     blunt = Scene.duplex(tuple(body), label='Selected blunt end-repaired duplex', mod5='p', mod3='OH')
     blunt.strands['top'].mod5 = 'p'
     blunt.strands['top'].mod3 = 'OH'
@@ -260,10 +264,11 @@ def render_page():
 
     graph = protocol_graph()
     title = 'SSB-seq library preparation'
-    repaired = graph.materials['end_repair_product']
-    workflow = Workflow(MolecularState('Blunt, end-repaired HCT116 DNA from anti-DIG capture',
-                                       tuple(repaired.state.rows())), track_graph=False)
+    enriched = graph.materials['capture_dna_kept']
+    workflow = Workflow(MolecularState('HCT116 genomic DNA recovered after anti-DIG capture',
+                                       tuple(enriched.state.rows())), track_graph=False)
     for material, title in (
+        ('end_repair_product', 'Polish the recovered DNA to a blunt duplex'),
         ('a_tail_product', 'Add a 3′ dA to each end of the repaired fragment'),
         ('ligate_product', 'Ligate Illumina adapters to the dA-tailed fragment'),
         ('pre_pcr_gel_kept', 'Retain the 200–400 bp region for amplification'),
@@ -280,10 +285,11 @@ def render_page():
         '<h2>Sequencing readout</h2>',
         read_spec_table((
             read_spec('Sequencing output', None,
-                      'Align 36-base processed reads to hg19 and remove redundant reads.',
+                      'Align 36-base processed reads to hg19 to measure DIG-enriched fragment coverage.',
                       'include'),
         ), 'The source used an Illumina Genome Analyzer. The aligned length does not '
-           'establish programmed cycles, mate structure, or acquired indexes.'),
+           'establish programmed cycles, mate structure, or acquired indexes. '
+           'Coverage reports nick-associated enrichment. The nick coordinate remains unresolved.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Library preparation</h2>',
         workflow_panel(workflow),

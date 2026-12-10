@@ -164,3 +164,25 @@ registers and full native duplex remain unresolved. The readout shows the
 published 150-base plan alongside the two fixed deposited lengths, 140 and 138
 bases, recorded for the HiSeq X Ten run from the K562 imatinib replicate. The
 earlier bounded sample independently found those lengths. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/) · [Selected archive](https://www.ncbi.nlm.nih.gov/sra/SRR10298718)
+
+## Anchor-compatible boundaries and read clipping
+
+The P5G10 primer carries HN at its 3′ end. In the illustrated junction
+class, that anchor pairs to a complementary ND interval immediately
+before the C tract. The later P7T12 primer carries VN, which pairs to
+NB immediately before the copied dA tract in the same kind of
+boundary view. These IUPAC letters describe allowed bases. The
+selected template sequences, occupied registers and complete
+duplex remain open.
+[Published article, Fig. 1 and Library construction Methods](https://doi.org/10.1038/s41467-019-13602-7)
+
+The authors' released paired filter takes both flags as arguments.
+For the published 10-G and 12-T flags, the filter also requires a
+non-G and non-T base respectively immediately afterward. It removes
+the flags from retained reads before alignment. Clipping those lengths
+from 150-base input mates would yield 140 and 138 bases. The example
+wrapper omits the flag arguments, and the archive's submitted-file
+processing remains open. Previously observed prefix counts refer to
+individual sampled mates.
+[Paired-read filter](https://github.com/huifencao/DB-Nature_Communications-2019/blob/master/1_filter_paired.flags.pl)
+[Example wrapper](https://github.com/huifencao/DB-Nature_Communications-2019/blob/master/Filtering_extract_SSB.sh)

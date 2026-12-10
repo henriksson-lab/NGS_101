@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, oligo,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, iupac_complement, oligo,
                       panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
@@ -89,6 +89,11 @@ def render_page():
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '<details><summary>Read filtering and K562 archive evidence</summary>',
         deposited_read_layouts(plan), info(plan.limitation),
+        '<p>The released filter uses explicit prefix arguments. With the published '
+        '10-G and 12-T flags, it requires a different base immediately after each flag, '
+        'then clips the flags before alignment. The example wrapper leaves those arguments '
+        'unspecified. The processing history of the archived mates remains open. '
+        '<a href="https://github.com/huifencao/DB-Nature_Communications-2019/blob/master/1_filter_paired.flags.pl">Author filter</a></p>',
         info(f'<a href="{GEO_EXAMPLE}">K562 sample GSM4126144</a>'), '</details>',
         '<details><summary>Parallel no-MNase DNA quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'hmw_dna_clean'), reference=True), '</details>',
@@ -161,29 +166,36 @@ def read_primer_reference(library, strand, primer, expected_prefix):
     return view
 
 def p5g10_contact():
-    """Figure 1 local contact class; the HN anchor lies outside this resolved window."""
+    """Compatible junction class for the G tract and printed HN anchor."""
     scene = Scene()
     g_run = P5G10[-12:-2]
     primer = Segment('P5G10 G tract', g_run)
+    anchor = Segment('P5G10 HN anchor', P5G10[-2:], placeholder=True)
+    boundary = Segment('Compatible pre-tail bases', iupac_complement(anchor.top)[::-1],
+                       placeholder=True, inferred=True)
     tail = Segment('complementary window within variable polyC tail', revcomp(g_run), inferred=True)
-    scene.strand('polyC template', [tail], label='Selected local polyC window')
-    scene.anneal('P5G10 contact', [primer], to='polyC template',
-                 pair=(primer.name, tail.name), label='Paired G tract of P5G10')
-    scene.note('P5G10 contact', 'The complete primer also carries the 5′ adapter arm and '
-                                 '3′ HN anchor. Anchor pairing and the cap are outside this window.')
+    scene.strand('polyC template', [boundary, tail], label='Compatible copy-to-tail boundary')
+    scene.anneal('P5G10 contact', [primer, anchor], to='polyC template',
+                 pair=(primer.name, tail.name), label='P5G10 tract and 3′ anchor')
+    scene.note('P5G10 contact', 'At this boundary H pairs to a non-C base immediately '
+                                 'before the C tract. The occupied native register and tail extent remain open.')
     return scene
 
 
 
 def p7t12_contact(first_copy, primer):
-    """Show the local P7T12 contact on the selected first daughter."""
+    """Compatible junction class for the T tract and printed VN anchor."""
     copied_interval = first_copy[-1]
+    anchor = Segment('P7T12 VN anchor', P7T12[-2:], placeholder=True)
+    boundary = Segment('Compatible bases before copied dA', iupac_complement(anchor.top)[::-1],
+                       placeholder=True, inferred=True)
     scene = Scene()
-    scene.strand('first copy', first_copy, label='Selected P5G10-initiated daughter')
-    scene.anneal('P7T12 contact', [primer], to='first copy',
-                 pair=(primer.name, copied_interval.name), label='Paired dT tract of P7T12')
-    scene.note('first copy', 'The binding window appears only after traversal of the genomic '
-               'interval into the linear primer deoxy-T block.')
+    scene.strand('first copy', [*first_copy[:-1], boundary, copied_interval],
+                 label='Compatible boundary on the P5G10-initiated daughter')
+    scene.anneal('P7T12 contact', [primer, anchor], to='first copy',
+                 pair=(primer.name, copied_interval.name), label='P7T12 tract and 3′ anchor')
+    scene.note('first copy', 'This case requires copying into the original deoxy-T block. '
+               'V pairs to a non-A base immediately before the copied dA tract.')
     return scene
 
 def oligos():
@@ -474,12 +486,14 @@ def protocol_graph():
     g.declare_reviewed_scope(('pcr_initial_denaturation_reagent','pcr_initial_denaturation',
                               'first_copy_program','first_pcr_copy','second_copy_program',
                               'second_pcr_copy'), pcr_source)
-    g.annotate(DetailView(dna.id, 'INFERRED — local P5G10 contact on the recovered template',
-                          'Figure 1 places the guanines within the variable polyC tail. The full '
-                          'tail, 3′ cap and HN register are unresolved.', p5g10_contact()))
-    g.annotate(DetailView('second_pcr_copy', 'INFERRED — conditional P7T12 contact after the first copy',
-                          'The P7T12 dT tract pairs to dA copied from the preceding linear-amplification oligo’s deoxy-T block. '
-                          'The VN register and whole-library geometry remain open.',
+    g.annotate(DetailView(dna.id, 'INFERRED — compatible P5G10 anchor at the C-tail boundary',
+                          'Figure 1 places the guanines within the variable polyC tail. The '
+                          'depicted HN pairing gives one compatible boundary class. The exact '
+                          'occupied register, full tail and 3′ cap position remain open.', p5g10_contact()))
+    g.annotate(DetailView('second_pcr_copy', 'INFERRED — compatible P7T12 anchor on the first copy',
+                          'The dT tract pairs to dA copied from the linear primer’s deoxy-T block. '
+                          'The depicted VN pairing constrains a compatible boundary. Native '
+                          'occupancy and whole-library geometry remain open.',
                           p7t12_contact(first.state.strands['candidate first copy'].segs, p7_tail)))
     recovered_regions = Scene()
     for name in ('retained first daughter', 'candidate second copy'):
@@ -613,6 +627,12 @@ def selftest():
     c('Recovered complementary copy preserves the complete fixed P5G10 end',
       ''.join(part.top for part in end['candidate second copy'].segs[-2:]),
       revcomp(end['retained first daughter'].segs[0].top))
+    first_copy = g.materials['first_pcr_copy_mix'].state.strands['candidate first copy'].segs
+    p7_view = p7t12_contact(first_copy, Segment('P7T12 dT tract', P7T12[-14:-2]))
+    c('Each conditional junction places the complementary anchor before its homopolymer',
+      (p5g10_contact().strands['polyC template'].segs[0].top,
+       p7_view.strands['first copy'].segs[-2].top),
+      ('ND', 'NB'))
     archive = Source(source.path.parent / 'sra-SRX7011527-full.xml', 'Official SRA XML for SRX7011527')
     if have(c, archive, label='Matched K562 archive'):
         record = ET.parse(archive.path)

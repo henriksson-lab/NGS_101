@@ -160,6 +160,28 @@
       },
       "pass_2": null,
       "discovered_from": "h1_ena_experiment"
+    },
+    {
+      "id": "published_cell_extended_procedures",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S009286741200534X-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "original"
+      ],
+      "inspection_scope": "Original 27-page Cell PDF Fig. 2A and Extended Experimental Procedures pp. S2–S3."
+    },
+    {
+      "id": "pou5f1_h1_native_reference_window",
+      "role": "linked_material",
+      "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg18;chrom=chr6;start=31244000;end=31244100",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "published_cell_extended_procedures"
+      ],
+      "inspection_scope": "Illustrative CpG at chr6:31,244,091–31,244,097 within Fig. 2A. No observed modification assignment."
     }
   ],
   "linked_information": {
@@ -324,6 +346,21 @@
       ],
       "verification": "13 native checks, private build, structured readout and zero pairing findings. Visible native sequence gate correctly fails pending a supported three-base interval. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint-16680-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Cell original Fig. 2A and Extended Experimental Procedures pp. S2–S3; exact POU5F1 UCSC hg18 JSON; existing matched SRX131673 run statistics.",
+      "findings": "Placed H1 calibration material before fragmentation. Added the exact hg18 CpG reference window with conditional physical state progression. Paired reads are visible and the source 2×101 setting is distinct from archived H1 50/50.",
+      "deferred": [
+        "Exact H1 adapter and native PCR or sequencing contacts, historical guide assignment, matched-run cycle mask and actual modification at the illustrative locus remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16680-tab-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "13 native checks, private build, structured readout ahead of 5 visible reactions, visible sequence present, one source graph hold and zero pairing findings. Source oligo guard and research-note rendering passed."
     }
   ],
   "checkpoint_5580_scope": "Corrected a false linked-source requirement. Historical guide and defining Cell supplements remain unresolved."

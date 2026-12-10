@@ -1,11 +1,14 @@
 """Private ssGap-seq: retained crosslinked chromatin conversion before reversecrosslinking."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments
+from base_conversion import bisulfite_path
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceClaim,SourceCoverage,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
+EXPOSED_C_PATH = bisulfite_path(protected=False)
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -49,7 +52,7 @@ from pcr import PCRGeometry
 def adapted_precursor(stage, prior):
     """Regional library precursor from the IDT workflow, with unknown oligo orders."""
     parent = tuple(prior.strands['parent'].segs) if stage != 'r2' else (
-        prior.strands['converted DNA'].segs[0],
+        *prior.strands['converted DNA'].segs,
         Segment('Adaptase tail', 'X' * 8, placeholder=True, inferred=True,
                 note='Variable low-complexity tail; length unassigned'),
         Segment('R2 Stubby adapter', 'X' * 12, placeholder=True, inferred=True,
@@ -76,14 +79,18 @@ def adapted_precursor(stage, prior):
     return s
 
 def amplified_library(precursor):
-    converted_insert, tail, _ = precursor.strands['parent'].segs
+    *converted_insert, tail, _ = precursor.strands['parent'].segs
+    amplified_insert = [
+        replace(part, top=part.top.replace(EXPOSED_C_PATH.after(1), EXPOSED_C_PATH.after(2)),
+                note='Illustrative DNA copy of the converted U.' if 'U' in part.top else part.note)
+        for part in converted_insert
+    ]
     scene = Scene.duplex([
         Segment('P5', P5, inferred=True),
         Segment('i5 index', 'N' * 8, placeholder=True, inferred=True,
                 note='Schematic span. Historical index length and bases are unassigned.'),
         Segment('Read 1 side', TRUSEQ_READ1, inferred=True),
-        Segment('Amplified bisulfite-treated interval', converted_insert.top, placeholder=True,
-                note='PCR copies report C-to-T or G-to-A rather than chemical uracil.'),
+        *amplified_insert,
         tail,
         Segment('Read 2 side', CANONICAL_ARM_READ2, inferred=True),
         Segment('i7 index', 'N' * 8, placeholder=True, inferred=True,
@@ -130,15 +137,16 @@ def render_page():
         info('The published Methods specify paired 150-base reads. The deposited mates '
              'have variable lengths. Read-through in the selected run supports the '
              'kit’s expected insert-facing adapter intervals.'),
+        read_spec_table((
+            read_spec('Read 1', 150, 'Read into the converted library insert.', 'include'),
+            read_spec('Read 2', 150, 'Read from the Adaptase-tail side of the insert.', 'include'),
+        ), 'Nominal lengths reported by the Methods for the MiniSeq run.'),
         panel(graph.materials['library'].state.rows(),
               caption='INFERRED fixed xGen library intervals for the log-phase MG1655 RecA sample'),
         '<h2>From captured chromatin to the sequencing library</h2>',
         workflow_panel(workflow),
         '<details><summary>Mate assignments, trimming and archive evidence</summary>',
-        read_spec_table((
-            read_spec('Read 1', 150, 'Read into the converted library insert.', 'include'),
-            read_spec('Read 2', 150, 'Read into the opposite end. Trim the Adaptase tail if present.', 'include'),
-        ), graph.sequencing['library'].limitation),
+        info(graph.sequencing['library'].limitation),
         render_annotations(graph, AnnotationSlot.INTRO),
         '</details>',
         '<details><summary>Full IP, conversion and library preparation</summary>',
@@ -171,9 +179,14 @@ def protocol_graph():
             (washed_resin, resin_wash))
     g.discard(resin_wash, 'Resin prewash separated before capture')
     target = Scene()
-    target.strand('native DNA', [
-        Segment('RecA-associated unconverted interval', 'X' * 24, placeholder=True),
-    ], label='Selected single-stranded interval in crosslinked chromatin')
+    local_cytosine = Segment('Illustrative exposed cytosine', EXPOSED_C_PATH.after(0), inferred=True)
+    genomic_window = (
+        Segment('Unassigned genomic flank', 'X' * 12, placeholder=True),
+        local_cytosine,
+        Segment('Opposite unassigned genomic flank', 'X' * 11, placeholder=True),
+    )
+    target.strand('native DNA', genomic_window,
+                  label='Selected single-stranded interval in crosslinked chromatin')
     b.capture('ip', 'Incubate with the prewashed PrecipHen resin for 2 h at room temperature',
               ((washed_resin, R.SELECTION),), state=target)
     b.clean('ip_wash','Source2x1mleachlysis/highsalt500mMNaCl/LiCl250mM/TE; retainbeads')
@@ -190,10 +203,12 @@ def protocol_graph():
     b.op('bisulfite','Sourceadd460ul5Mbisulfite/20mMhydroquinone37C18hNONdenaturing',S.CHEMICAL_CONVERSION,(b.cond('bisulfite_solution','Fresh5Mstock/20mMhydroquinone addedsolution; finaldilutionnotcalled5M'),),product='Sourcecrosslinkedchromatin withC→UconversionenrichedinssDNA; dsDNAconversion/background/unconvertedclassespersist. ChemicalU, notreportedT.')
     b.clean('bisulfite_wash','SourceAmicon10kfourwaterwashesBEFOREdesulphonation')
     converted = Scene()
-    converted.strand('converted DNA', [
-        Segment('Bisulfite-treated original', 'X' * 24, placeholder=True,
-                note='Converted cytosine is chemical U. Exact sequence and conversion sites are unassigned.')
-    ], label='Selected converted strand in the retained preparation')
+    converted.strand('converted DNA', (
+        genomic_window[0],
+        replace(local_cytosine, name='Illustrative converted cytosine', top=EXPOSED_C_PATH.after(1),
+                note='Physical uracil after desulphonation. Actual conversion sites are unassigned.'),
+        genomic_window[2],
+    ), label='Selected converted strand in the retained preparation')
     b.op('desulphonate','Source.3MNaOH20minRTdesulphonation',S.CHEMICAL_CONVERSION,(b.cond('naoh','Source.3MNaOH'),),product='SourceconvertedDNAchromatin/unconvertedclasses; no3end/wholeproductinference', state=converted)
     bisulfite_source = 'Published PMC10287960 Non-denaturing bisulfite treatment, line 77'
     b.clean('post_naoh_filter', 'Remove NaOH with the Amicon filter and TE washes',
@@ -360,14 +375,16 @@ def selftest():
       g.steps['ip_buffer_exchange'].inputs[0].material, 'ip_filter_kept')
     c('Postdesulphonation buffer exchange takes the filter retentate',
       g.steps['post_naoh'].inputs[0].material, 'post_naoh_filter_kept')
+    converted = g.materials['library_input_selected'].state.strands['converted DNA'].segs
     c('Adaptase retains the converted original from the selected input',
-      g.materials['adaptase_product'].state.strands['parent'].segs[0],
-      g.materials['library_input_selected'].state.strands['converted DNA'].segs[0])
-    p5, i5, r1, insert, tail, r2, i7, p7 = g.materials['library'].state.strands['top'].segs
+      tuple(g.materials['adaptase_product'].state.strands['parent'].segs[:-2]), tuple(converted))
+    p5, i5, r1, *insert, tail, r2, i7, p7 = g.materials['library'].state.strands['top'].segs
     c('Completed kit reference carries the fixed ordered read and flow-cell intervals',
       (p5.top, r1.top, r2.top, p7.top), (P5, TRUSEQ_READ1, CANONICAL_ARM_READ2, P7_RC))
     c('The Adaptase tail remains immediately on the Read 2 side of the insert',
-      (insert.name, tail.name, i5.placeholder, i7.placeholder),
-      ('Amplified bisulfite-treated interval', 'Adaptase tail', True, True))
+      (insert[-1].name, tail.name, i5.placeholder, i7.placeholder),
+      (converted[-1].name, 'Adaptase tail', True, True))
+    c('The illustrated exposed cytosine is physical U before amplification and T in the library',
+      (converted[1].top, insert[1].top), ('U', 'T'))
     c.report()
 if __name__=='__main__':selftest()

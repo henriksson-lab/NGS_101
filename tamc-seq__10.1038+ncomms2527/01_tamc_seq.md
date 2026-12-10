@@ -85,3 +85,8 @@ is copied into new DNA, while the remnant stays on the original template.
 The Read 1 arm shown in the copied library comes from a conditional
 legacy Illumina adapter assignment. The native stock and occupied PCR
 sites remain open. [Associated manuscript and genomic library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3679896/)
+
+## Conditional legacy PCR contacts and regional readout
+
+The period guide identifies PCR Primer 1.1 and Primer 2.1, and the obsolete Genomic DNA oligo listing supplies their complete reference orders. Primer 2.1 pairs across the right adapter and adjacent genomic dA. Its daughter provides a contact to Primer 1.1. The copied library carries ordinary C at the selected site. The study stock and native occupancies remain unassigned. The 51-base tags are mapped and computationally extended for regional counts against the independent input. The named MeDIP and bisulfite comparison accessions leave the TAmC library archive unassigned.
+[illumina legacy genomic document v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)

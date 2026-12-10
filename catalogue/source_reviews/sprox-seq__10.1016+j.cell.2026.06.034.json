@@ -88,6 +88,14 @@
       "relevance": "relevant",
       "source_version": "10x CG000239 Rev F; exact study revision unresolved",
       "inspection_scope": "Cover, reagent inventory, §4 and oligonucleotide appendix. The cover and inventory identify PN-1000187 and PN-1000196, which also appear in the Sprox-seq Key Resources Table. §4 separates fragmentation and end preparation, adaptor ligation, sample-index PCR and QC. Applies as a named kit-family reference for RNA finishing; the study does not select a revision, index well or exact occupied library geometry."
+    },
+    {
+      "id": "srx30024278_d1_rna",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX30024278",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official full SRA XML for matched GEO GSM9156297, exact platform and SRR34894003 fixed stored read statistics. Index acquisition from the separate publisher proof."
     }
   ],
   "bounded_checks": [
@@ -159,6 +167,20 @@
         "Study Visium guide revision, exact oligo stocks, sample indexes, native occupied bonds and independent proximity-library chemistry remain open. No reads sampled."
       ],
       "verification": "5 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 23 source and reference-inventory findings."
+    },
+    {
+      "round": "16680",
+      "reviewer": "round16680_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary tonsil D1 RNA library after separation from the independent proximity-product library.",
+      "locations": "Author-hosted Cell publisher proof STAR Methods pp. e3–e4, Visium workflow and acquisition; 10x CG000239 Rev F §§4.1–4.6 and 5, separately scoped as comparator; exact SRA SRX30024278, NextSeq 2000 and SRR34894003 Read Statistics.",
+      "oligo_scraper": "Cached source-bundle scraper ran. No inference about absence from scraper results.",
+      "findings": "The graph assigns the reported 0.6× RNA versus proximity separation and comparator Visium finishing to their distinct sources, reducing graph findings from 23 to 1. The structured RNA cycle mask is separate from the matched 28- and 90-base stored mate lengths.",
+      "deferred": [
+        "Exact study guide revision and native oligo contacts, selected indexes and the independent proximity library. No raw reads sampled."
+      ],
+      "verification": "6 native checks, direct private build and notes render, structured readout before 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "linked_information": {

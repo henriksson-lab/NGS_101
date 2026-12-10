@@ -5,15 +5,23 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 from chemdraw import Scene,Construct,Segment,MolecularState,Workflow,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head,info
 import seqprimers as sp
 PAGE_FILE='chem.html'
 TITLE='Subassembly — published metagenomic preparation'
 SOURCE='Published NatureMethods DOI10.1038/nmeth.1416 SI MOESM439,Table4 printedp11 and Protocols1–3;final published Online Methods checked for the generic library and sequencing overview'
 SI='nmeth.1416_41592_2010_BFnmeth1416_MOESM439_ESM.pdf.txt'
+META_SUBASSEMBLY = DepositedReadLayout(
+    'SRR032417', (('Read 1', 20), ('Read 2', 76)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR032417')
+META_PAIRING = DepositedReadLayout(
+    'SRR032416', (('Read 1', 36), ('Read 2', 36)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR032416')
+
 LIMIT='Private incomplete model. Native fragment-end tags are not synthetic random UMIs. Complete heterogeneous source-DNA,concatemer,breakpoint and final run-primer geometry remain unassembled. The published supplement specifies the selected preparation and its distinct tag-pairing branch. The timing of pooling within each Step 14 branch is inferred.'
 AD1='TCGCAATACAGAGTTTACCGCATT'
 AD2='CTCTTCCGCATCTCACAACCTACT'
@@ -209,6 +217,7 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 36, 'Read 2': 36},
         read_uses={'Read 1': 'Identify one native fragment-end tag',
                    'Read 2': 'Identify the tag at the opposite end of the same fragment'},
+        deposited_reads=(META_PAIRING,),
         limitation='Published Step 8d tag-pairing run, with Ad1_seq and Ad2_seq. Gel QC is reported; actual cleanup and primer landing remain unresolved.'))
     # The lake-sediment library forms an intermolecular blunt joint within its PCR pool.
     concatemer_buffer = reagent('concatemer_ligation_buffer', 'NEB Quick Ligation Buffer', K.CONDITION)
@@ -228,15 +237,17 @@ def protocol_graph():
               state=joined)
     g.declare_reviewed_scope((concatemer_buffer.id,), 'Published Supplementary Protocol 2, Step 9, lake-sediment reaction')
     main=op('reshear',main,'Step10 Bioruptor fragmentation of concatemers',S.FRAGMENTATION,((shear,R.CONDITION),));main=clean('reshear_cleanup',main,'QIAquick purification')
-    main=op('repair2',main,'Step11 End-It end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('repair2_cleanup',main,'QIAquick purification')
-    breakpoint_tailed = Scene()
-    breakpoint_tailed.strand(
-        'retained breakpoint strand',
-        (Segment('Resheared concatemer interior', '[insert]', placeholder=True),
-         Segment('Selected 3′ dA', 'A', inferred=True)),
-        label='INFERRED — selected end class after breakpoint dA tailing')
+    breakpoint_body = Construct((Segment('Resheared concatemer interior', 'X' * 24,
+                                         placeholder=True),))
+    main = op('repair2', main, 'Step11 End-It end repair', S.END_REPAIR,
+              ((repair,R.CATALYST),), state=blunt_duplex_scene(breakpoint_body))
+    main = clean('repair2_cleanup', main, 'QIAquick purification')
+    breakpoint_tailed = dA_tailed_scene(
+        EndPreparedDuplex(breakpoint_body, five_prime_phosphates=(None, None),
+                         overhang_inferred=True),
+        label='INFERRED — two 3′ dA ends on the repaired breakpoint duplex')
     main = op('atail2', main, 'Step12 Taq 3′ dA tailing', S.TAILING,
-              ((taq, R.CATALYST), (datp, R.STRUCTURAL)), state=breakpoint_tailed)
+              ((taq, R.CATALYST), (datp, R.NUCLEOTIDES)), state=breakpoint_tailed)
     main = clean('atail2_cleanup', main, 'QIAquick purification')
     quant_source = 'Published Supplementary Protocol 2, Step 13, printed pp. 26–27'
     assay, retained = split('breakpoint_quant_allocation', main, (
@@ -260,7 +271,7 @@ def protocol_graph():
     bp=reagent('breakpoint_adapter','Illum_rev/Illum_rev_rc;source terminalPS bond andbottom5primeP',K.ADAPTER,state=AdapterMixture((SourceOligo('Illum_rev',BP,ps_after=(len(BP)-2,)),SourceOligo('Illum_rev_rc',revcomp(BP[:-1]),True)),(adapter_scene(BP,'breakpoint',True),)))
     breakpoint_strand = Scene()
     adaptor_complement, = bp.state.strands['Illum_rev_bottom'].segs
-    insert, insert_tail = main.state.strands['retained breakpoint strand'].segs
+    insert, insert_tail = main.state.strands['top'].segs
     breakpoint_strand.strand(
         'retained breakpoint strand', (insert, insert_tail, adaptor_complement),
         label='INFERRED — one ligated breakpoint-side strand')
@@ -346,7 +357,7 @@ REVIEWED_TARGETS += tuple(
 
 
 def render_page():
-    from protocol_views import sequencing_limitation
+    from protocol_views import deposited_read_layouts, sequencing_limitation
 
     graph = protocol_graph()
     ad1 = 'ad1_paired_acquisition'
@@ -360,8 +371,10 @@ def render_page():
     for key, title, caption in (
         ('concatemerize_product', 'Tagged duplexes join end to end',
          'Blunt ligation puts amplified fragments into concatemers. Only the local join is drawn.'),
-        ('atail2_product', 'Reshearing creates new breakpoints with a 3′ dA',
-         'The new ends are end-repaired and A-tailed. The selected breakpoint is shown.'),
+        ('repair2_product', 'The resheared concatemer is repaired to a blunt duplex',
+         'The bases at the new breakpoint remain open.'),
+        ('atail2_product', 'Taq adds a 3′ dA to each end of the duplex',
+         'The opposed overhangs prepare the selected duplex for the breakpoint adapter.'),
         ('breakpoint_ligation_product', 'The breakpoint adapter joins the new end',
          'The ligated strand supplies the local contact for the common reverse PCR primer.'),
         ('ad1_readout_pcr_pooled', 'The endpoint-specific PCR copies the breakpoint region',
@@ -374,7 +387,7 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_subassembly.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                          'Ad1_seq reads the native fragment-end identifier used to group reads.', 'extract'),
@@ -382,8 +395,12 @@ def render_page():
                          'Illum_seq_r reads from the new breakpoint for assembly within each group.', 'include'),
         ), 'Published Supplementary Protocol 2, Step 16, Ad1 branch for the lake-sediment preparation. '
            'Both read roles come from the published schedule.'),
+        info(f'The lake-sediment subassembly archive stores 20- and 76-base mates on an '
+             f'Illumina Genome Analyzer II. Its record leaves allocation to the Ad1 and Ad2 '
+             f'libraries open. <a href="{META_SUBASSEMBLY.source_url}">{META_SUBASSEMBLY.accession}</a>'),
         info('A separate tag-pairing library reads a native end sequence on each mate so the two '
-             'ends of the original long molecule can be associated.'),
+             'ends of the original long molecule can be associated. '
+             'The supplement assigns 36 bases to each of those mates.'),
         info(LIMIT),
         '<h2>From the tagged stock to the Ad1 subassembly library</h2>',
         workflow_panel(route),
@@ -393,13 +410,15 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, ad2)), '</details>',
         '<details><summary>Independent tag-pairing library</summary>',
         sequencing_limitation(pairing, 'tag pairing'),
+        deposited_read_layouts(pairing),
         workflow_panel(workflow_from_protocol_graph(graph, 'merging_library')), '</details>',
         '<details><summary>Native tag placement</summary>',
         panel(native_tag_scene().rows(), caption='Native fragment-end identifier'), '</details></main>',
     ))
 
 def selftest():
-    from checks import Check
+    import xml.etree.ElementTree as ET
+    from checks import Check, Source, have
     from storage import sources_root
     c=Check();g=protocol_graph();c('Private incomplete source model',g.publishable,False);c('No false completion marker','data-protocol-complete=' in render_page(),False)
     c('Merging branch derives from preconcatemer aliquot',g.steps['merging_pcr'].inputs[0].material,'readout_split_1')
@@ -410,10 +429,34 @@ def selftest():
       [len({g.producer_of(p.material).id for p in g.steps[key + '_readout_pcr_pool'].inputs})
        for key in ('ad1', 'ad2')], [4, 4])
     c('Native tag not marked random synthesis',native_tag_scene().strands['tag'].segs[0].feature.encoding,'unknown')
+    repaired = g.materials['repair2_product'].state
+    tailed = g.materials['atail2_product'].state
+    c('Breakpoint repair precedes opposed 3′ dA tailing on the same duplex',
+      (tuple(repaired.strands), tuple(tailed.strands),
+       tuple(strand.segs[-1].top for strand in tailed.strands.values()),
+       any(port.role is R.NUCLEOTIDES for port in g.steps['atail2'].inputs)),
+      (('top', 'bottom'), ('top', 'bottom'), ('A', 'A'), True))
+
     p=sources_root()/Path(__file__).resolve().parents[1].name/SI
     if p.exists():
         source=''.join(p.read_text().split()).upper()
         for o in OLIGOS.values():c('PublishedTable4 '+o.name,o.ordering().upper() in source,True)
         c('Source breakpoint phosphorothioate',BP[:-1]+'*'+BP[-1] in source,True)
     else:c.skip('PublishedTable4 transcriptions','External original unavailable')
+    archive = Source(sources_root() / Path(__file__).resolve().parents[1].name
+                     / 'sra-SRA010316-packages.xml', 'https://www.ncbi.nlm.nih.gov/sra/SRA010316')
+    if have(c, archive):
+        packages = ET.parse(archive.path).findall('.//EXPERIMENT_PACKAGE')
+        for layout, experiment, alias in (
+            (META_SUBASSEMBLY, 'SRX015071', 'metaGSA'),
+            (META_PAIRING, 'SRX015076', 'metaGSApairing'),
+        ):
+            package = next(package for package in packages
+                           if package.find('./EXPERIMENT').get('accession') == experiment)
+            run = package.find(f".//RUN[@accession='{layout.accession}']")
+            c(f'{alias} archive matches the named preparation and stored mates',
+              (package.findtext('.//LIBRARY_NAME'), package.findtext('.//INSTRUMENT_MODEL'),
+               [(int(read.get('average')), float(read.get('stdev')))
+                for read in run.findall('./Statistics/Read')]),
+              (alias, 'Illumina Genome Analyzer II', [(length, 0) for _, length in layout.reads]))
     c.report()

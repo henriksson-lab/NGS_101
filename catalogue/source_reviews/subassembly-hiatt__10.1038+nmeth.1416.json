@@ -41,6 +41,14 @@
       "relevance": "relevant",
       "inspection_scope": "Actualstandardfetchmanual row:PMCPreparing-to-downloadgate. PublisherSI available;exactdocument equivalence not established;not automatically an additional chemistry download requirement.",
       "reason": "PMC links the NIHMS attachment and reports its size, but direct access still failed. Publisher SI is already reviewed for the selected route. Document equivalence remains unverified."
+    },
+    {
+      "id": "sra010316_selected_meta",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRA010316",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Selected exact lake-sediment archive metadata SRX015071 and SRX015076. Library aliases, instrument, fixed run Read Statistics and explicit Application Read Forward/Reverse fields. Archive allocation to Ad1 or Ad2 remains open."
     }
   ],
   "bounded_checks": [
@@ -119,6 +127,20 @@
       ],
       "verification": "Fourteen native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. One authoritative source item remains open.",
       "oligo_scraper": "Six candidates from the selected published chemistry supplement. Table 4 verified the endpoint-specific and common reverse oligos and the breakpoint phosphorothioate."
+    },
+    {
+      "round": "16680",
+      "reviewer": "round16680_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Generic symbolic end-preparation geometry for the source lake-sediment Ad1 analytical route and physically independent tag pairing.",
+      "locations": "Published MOESM439 Supplementary Protocol 2, Step 8d 36-base paired-end schedule, Steps 10–13 repaired and tailed breakpoint DNA, Step 16 20/76 Ad1 and Ad2 role assignments; linked Protocol 3 in the same original. Official SRA010316 selected packages SRX015071 and SRX015076, library names, instruments, Read Statistics and application read directions.",
+      "oligo_scraper": "Defining published bundle searched. Native checks verify originally reviewed Table 4 orders.",
+      "findings": "End repair and dA addition preserve an unknown-sequence duplex and depict the opposed 3′ dA ends. The selected downstream adapter panel follows one supported local bond. The independent tag-pairing assay states its own 36/36 schedule before the default Ad1 route. Exact study archives corroborate fixed 20/76 and 36/36 mate lengths on Illumina Genome Analyzer II.",
+      "deferred": [
+        "Native fragment sequences, occupied run-primer sites, opposing adapter seal and allocation of Ad1 versus Ad2 within the selected archive remain open. Historical delegated source scope remains open. No raw reads sampled."
+      ],
+      "verification": "17 native checks, direct private build and notes render, structured readout before 6 open reactions, visible sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "linked_information": {

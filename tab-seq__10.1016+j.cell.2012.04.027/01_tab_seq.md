@@ -155,3 +155,8 @@ for the reverse mate. The reverse mate’s uniform length, acquired cycle
 mask and occupied primer remain open. This metadata pass did not sample
 the sequence files.
 [ENA run file report for SRX131673](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX131673&result=read_run&fields=run_accession,library_layout,read_count,base_count,fastq_ftp&format=tsv)
+
+## H1 reference window and archived read lengths
+
+The recovered Cell Extended Experimental Procedures place the H1 control contribution before fragmentation and specify methylated adapters, MethylCode conversion and separate qPCR assessment. The study method reports 2 × 101 sequencing. Both exact H1 archive runs store 50 bases per mate. The reference cartoon uses hg18 chr6:31,244,091–31,244,097 in the Fig. 2A POU5F1 range and shows possible CpG states. No observed modification is assigned.
+[published cell extended procedures](https://ars.els-cdn.com/content/image/1-s2.0-S009286741200534X-mmc1.pdf) · [pou5f1 h1 native reference window](https://api.genome.ucsc.edu/getData/sequence?genome=hg18;chrom=chr6;start=31244000;end=31244100)

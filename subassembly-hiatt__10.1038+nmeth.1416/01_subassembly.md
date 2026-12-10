@@ -100,3 +100,7 @@ Untransferred stock remains open.
 
 
 The two metagenomic sequencing branches show their distinct Table 4 tag-read oligos and the shared breakpoint-read oligo as separate inputs. Supplementary Protocol 2 step 16 assigns them to the reported paired-end run. The graph leaves occupied primer contacts on the native library unresolved. [Published article and supplement](https://doi.org/10.1038/nmeth.1416)
+
+The breakpoint view preserves a duplex with unknown sequence through blunt end repair and 3′ dA tailing at opposite ends. The selected downstream adapter panel shows the supported local bond and leaves the opposing seal open. Readout for the physically separate tag-pairing assay is 36 bases on each mate. [Published Supplementary Protocol 2, Steps 8d and 11–13](https://doi.org/10.1038/nmeth.1416)
+
+The official SRA010316 package identifies the lake-sediment subassembly run as SRR032417 and the independent pairing run as SRR032416. Stored mates are fixed at 20/76 and 36/36 bases respectively, both on Illumina Genome Analyzer II. The subassembly run record leaves Ad1 and Ad2 allocations open. [Subassembly run](https://www.ncbi.nlm.nih.gov/sra/SRR032417) [Tag-pairing run](https://www.ncbi.nlm.nih.gov/sra/SRR032416)

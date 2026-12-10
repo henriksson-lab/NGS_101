@@ -3,11 +3,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -59,6 +59,11 @@ LEGACY_ADAPTER_SOURCE = (
 )
 
 
+LEGACY_ADAPTER_PARTNER = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
+LEGACY_PCR_FORWARD = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
+LEGACY_PCR_REVERSE = 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'
+
+
 def legacy_adapter_contact():
     # The vendor's legacy listing shares this strand with the canonical Read 1 arm.
     stem = TRUSEQ_READ1[-13:-1]
@@ -69,31 +74,52 @@ def legacy_adapter_contact():
         Segment("3′ dT", TRUSEQ_READ1[-1], inferred=True),
     ], label="INFERRED legacy Genomic DNA adapter strand")
     adapter.anneal("reference stem partner", [
-        Segment("stem partner", revcomp(stem), inferred=True),
+        Segment("stem partner", LEGACY_ADAPTER_PARTNER[:len(stem)], inferred=True),
+        Segment("partner flap", LEGACY_ADAPTER_PARTNER[len(stem):], inferred=True),
     ], to="reference oligo", pair=("stem partner", "paired stem"),
-        label="Local 5′ interval of the phosphorylated partner", mod5="p")
+        label="Phosphorylated partner in the legacy reference",
+        unpaired=("partner flap",), mod5="p")
     adapter.ligation_end("reference oligo", "3′ dT", kind="cohesive",
                          polarity="3-prime", owner="adapter", text="3′ dT")
     return adapter
 
 
-def unknown_pcr(g,key,x,label,reagent):
-    guide = 'Illumina ChIP-Seq Sample Prep Kit 11257047 Rev. A, PCR section'
-    f = g.input(key + '_f', 'Guide PCR Primer 1.1 role; native order unassigned',
-                K.OLIGO, inferred=True, source=guide)
-    r = g.input(key + '_r', 'Guide PCR Primer 2.1 role; native order unassigned',
-                K.OLIGO, inferred=True, source=guide)
-    cat = g.input(key + '_enzyme', reagent, K.CATALYST)
-    fixed_arm, *genomic = x.state.strands['selected ligation strand'].segs
-    copied = [replace(part, name='Copied genomic cytosine') if part.top == 'C' else part
-              for part in genomic]
-    product = Scene.duplex([fixed_arm, *copied],
-                           label='INFERRED — adapter-bearing copy of the selected genomic interval')
-    product.note('top', 'The original DNA retains its thiol-linked mark. Newly synthesized '
-                 'DNA copies the genomic interval.')
-    y = g.product(key + '_product', 'Amplified DNA and unresolved reaction companions',
-                  K.MOLECULAR, state=product, inferred=True)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The 200–350 bp gel-selected ligation fraction supplies PCR. The reviewed guide identifies Primer 1.1 and Primer 2.1 roles. The study names the historical ChIP-Seq workflow and uses 18 cycles. The native stock order, index identity and founding contacts remain unresolved.'));return y
+def legacy_pcr(graph, template):
+    forward, reverse = (
+        graph.input(key, name, K.OLIGO,
+                    state=Construct([Segment(name, sequence, inferred=True)], name=name),
+                    inferred=True, source=LEGACY_ADAPTER_SOURCE)
+        for key, name, sequence in (
+            ('pcr_f', 'Legacy PCR Primer 1.1 reference', LEGACY_PCR_FORWARD),
+            ('pcr_r', 'Legacy PCR Primer 2.1 reference', LEGACY_PCR_REVERSE),
+        )
+    )
+    polymerase = graph.input('pcr_enzyme', 'Source historical Illumina library PCR polymerase',
+                             K.CATALYST)
+    geometry = StrandPCRGeometry(
+        template.state, (PCRStrandContact('selected ligation strand', reverse.id,
+                                          reverse.state, len(reverse.state)),),
+        'In the conditional legacy library, the full Primer 2.1 sequence pairs to '
+        'the right adapter and the adjacent dA. The actual study stock remains open.',
+    )
+    binding, = geometry.bindings()
+    second = PrimerExtension(binding.product('Conditional Primer 2.1 daughter'),
+                             forward.state, len(TRUSEQ_READ1),
+                             'A complete 3′ contact for Primer 1.1 appears on the daughter.')
+    copied = [replace(part, name='Copied genomic cytosine', inferred=True)
+              if 'thiol-linker' in part.name else replace(part, inferred=True)
+              for part in second.product().segments]
+    product = Scene.duplex(copied, label='INFERRED — legacy adapter-bearing PCR product')
+    product.note('top', 'The copied DNA carries ordinary C at the selected genomic position.')
+    output = graph.product('pcr_product', 'Amplified DNA and unresolved reaction companions',
+                           K.MOLECULAR, state=product, inferred=True)
+    graph.react('pcr', 'Amplify the gel-selected library', S.PCR,
+                ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (polymerase, R.CATALYST)), (output,), geometry=geometry)
+    graph.annotate(DetailView('pcr', 'INFERRED — Primer 1.1 contact on the Primer 2.1 daughter',
+                              second.statement, state=second.rows()))
+    return output
+
 
 SOURCE='AssociatedPMC3679896 Methods136–156/Fig1 andpublishedSI MOESM327S14lines481–493; DOI10.1038/ncomms2527. SourcegenomicTAmCcaptureandHiScanSE51route.'
 @dataclass(frozen=True)
@@ -215,9 +241,11 @@ def protocol_graph():
         part.top for part in adapter_state.strands['reference oligo'].segs), inferred=True)
     ligated_view = Scene()
     ligated_view.strand('selected ligation strand', [fixed_arm, *genomic_parts(
-        '5mC-derived cytosine with thiol-linker remnant')],
+        '5mC-derived cytosine with thiol-linker remnant'), Segment('Genomic right 3′ dA', 'A', inferred=True),
+        Segment('Legacy opposite adapter', LEGACY_ADAPTER_PARTNER, inferred=True)],
         label='INFERRED — one adapter-bearing strand of the captured fragment')
-    ligated_view.note('selected ligation strand', 'The reciprocal strand and exact junctions remain open.')
+    ligated_view.note('selected ligation strand', 'The legacy reference supplies both arms. '
+                     'The exact native junctions and reciprocal strand remain open.')
     ligated = g.product('ligated','Adapter-ligated enriched DNA with remaining ligation components',
                        K.MOLECULAR,state=ligated_view,inferred=True)
     g.react('ligate','INFERRED — ligate the legacy genomic adapter to the adenylated DNA',S.LIGATION,
@@ -230,7 +258,7 @@ def protocol_graph():
     g.react('recover_selected_dna', 'Recover gel-selected DNA for PCR', S.GENERIC,
             ((x, R.TEMPLATE),), (recovered,), changes_molecule=False, source=gel_source)
     x = recovered
-    x=unknown_pcr(g,'pcr',x,'Source18PCRcycles','SourcehistoricalIlluminagenomicChIP-libraryPCRenzymesunreviewed')
+    x=legacy_pcr(g, x)
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzerDNA1000quality/quantificationaliquot')
     load=g.product('load_selected','Selected production library contribution for actual loading; volume unassigned',K.MOLECULAR,state=x.state)
     rest=g.product('load_remainder','Untransferred production stock; volume unassigned',K.MOLECULAR)
@@ -286,7 +314,8 @@ def protocol_graph():
                               'pcr_enzyme', 'pcr_f', 'pcr_r'),
                              'Illumina ChIP Sample Preparation Guide 11257047, end repair, '
                              'adenylation, adapter ligation and PCR sections. These are '
-                             'reference reagent roles for the study-named workflow.')
+                             'reference reagent roles for the study-named workflow. '
+                             'The obsolete Genomic DNA oligo listing supplies the conditional primer orders.')
     g.declare_reviewed_scope(('adapter',),
                              'Source names Illumina Genomic DNA adapter mix. Illumina '
                              'Genomic DNA oligo listing supplies the conditional strand reference.')
@@ -346,12 +375,15 @@ def render_page():
                                    'Genomic tag from the selected 5mC-enriched fraction', 'include'),),
                         'HiScan records one 51-base genomic read. Analysis extends mapped tags to '
                         '200 bases for counting in genomic bins. Native sequencing-primer contacts remain open.'),
+        '<p>The mapped tags describe enrichment relative to the independent input library. '
+        'The affinity label remains on the original template; the reads report ordinary '
+        'bases copied from captured fragments.</p>',
         '<h2>From the selected methylated fragment to the library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full labeling, enrichment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hiscan_library')),
         '</details>',
-        '<details><summary>Synthetic validation duplex and source discrepancy</summary>',
+        '<details><summary>Legacy PCR contacts and separate validation duplex</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details></main>',
     ))
@@ -393,8 +425,9 @@ def selftest():
         state = g.materials['adapter'].state
         c('Legacy reference strand matches the listed adapter',
           ''.join(part.top for part in state.strands['reference oligo'].segs), adapter_strand)
-        stem_partner = state.strands['reference stem partner'].segs[0].top
-        c('Reference partner matches the published phosphorylated 5′ end',
-          stem_partner, phosphorylated[:len(stem_partner)])
+        partner = ''.join(part.top for part in state.strands['reference stem partner'].segs)
+        c('Full reference partner matches the vendor phosphorylated order', partner, phosphorylated)
+        c('Both conditional PCR primer orders occur in the legacy genomic DNA listing',
+          all(order in listed for order in (LEGACY_PCR_FORWARD, LEGACY_PCR_REVERSE)), True)
     c.report()
 if __name__=='__main__':selftest()

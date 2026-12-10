@@ -8,7 +8,7 @@
       "locator": "https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-01434%2F1010#final-article",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed finaltitle/DOI/date; main extracted421\u2013439 preparation paragraphs"
+      "inspection_scope": "Printed finaltitle/DOI/date; main extracted421–439 preparation paragraphs"
     },
     {
       "id": "source2",
@@ -16,7 +16,18 @@
       "locator": "https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-01434%2F1010#supplement",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "SIpp2\u20133;FigS1PDFp20 andTableS2PDFp26 original renders;TableS1handle definitions;firstFLD0001row"
+      "inspection_scope": "SIpp2–3;FigS1PDFp20 andTableS2PDFp26 original renders;TableS1handle definitions;firstFLD0001row"
+    },
+    {
+      "id": "egfr_exon19_hg19_reference",
+      "role": "linked_material",
+      "locator": "https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr7;start=55242371;end=55242538",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": [
+        "source2"
+      ],
+      "inspection_scope": "Exact hg19 interval bracketed by both Table S1 primer footprints, 164 bases."
     }
   ],
   "bounded_checks": [
@@ -26,7 +37,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Capped selected-original chemistry pass; ordinary unread scope remains; not absence audit",
-      "locations": "Printed finaltitle/DOI/date; main extracted421\u2013439 preparation paragraphs; SIpp2\u20133;FigS1PDFp20 andTableS2PDFp26 original renders;TableS1handle definitions;firstFLD0001row",
+      "locations": "Printed finaltitle/DOI/date; main extracted421–439 preparation paragraphs; SIpp2–3;FigS1PDFp20 andTableS2PDFp26 original renders;TableS1handle definitions;firstFLD0001row",
       "findings": "Actual source-qualified wet preparation positive; private incomplete local graph retains physical fractions, analytical aliquots, source alternatives and unassembled geometry.",
       "deferred": [
         "Full final-version molecular/end/read geometry and remaining source scopes",
@@ -41,8 +52,8 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Capped local repair of generic human plasma-DNA barcoding geometry. No public sequencing reads sampled.",
-      "locations": "Final article, original PTAB exhibit, main library strategy extraction lines 421\u2013439. Published SI Primer Design, Barcoding for sequencing, Fig. S1 and Table S2 including FLD0001 row, extraction lines 2587\u20132607, 2649\u20132661, 2718\u20132728, 3120\u20133135.",
-      "findings": "Published SI places CS1/CS2 on the target primers and defines opposite PE1/PE2-indexed primer orderings. Both actual barcoding inputs inherit the same representative harvested CS1/CS2 duplex; exact model validates each full primer\u2019s two inward CS-arm footprints, and sample-specific genomic interval remains variable. Existing source discrepancies retained with Table S2 chosen for placement and SI for cycle count.",
+      "locations": "Final article, original PTAB exhibit, main library strategy extraction lines 421–439. Published SI Primer Design, Barcoding for sequencing, Fig. S1 and Table S2 including FLD0001 row, extraction lines 2587–2607, 2649–2661, 2718–2728, 3120–3135.",
+      "findings": "Published SI places CS1/CS2 on the target primers and defines opposite PE1/PE2-indexed primer orderings. Both actual barcoding inputs inherit the same representative harvested CS1/CS2 duplex; exact model validates each full primer’s two inward CS-arm footprints, and sample-specific genomic interval remains variable. Existing source discrepancies retained with Table S2 chosen for placement and SI for cycle count.",
       "deferred": [
         "Exact per-target precursor and product sequences for preamplification, singleplex and final library",
         "Separate vendor and run originals remain open outside the scoped Table S2 binding sites"
@@ -88,6 +99,21 @@
       ],
       "verification": "Fifteen native checks and the private build pass. Structured readout precedes four open reactions, the fixed-sequence gate passes and pairing lint reports zero. One authoritative source item remains open.",
       "oligo_scraper": "18 candidates in one cached article-plus-supplement PDF representation; EGFR_Exon19 row verified in the table layout and each tag assembly checked against the original component statements."
+    },
+    {
+      "round": "16680",
+      "reviewer": "checkpoint-16680-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical library and readout.",
+      "locations": "Exact 2012 main/SI in PTAB exhibit, Supplementary Methods pp. 2–3, Table S1 EGFR_Exon19 row and Table S2; exact UCSC hg19 chr7 55242371–55242538 JSON.",
+      "findings": "Verified both EGFR exon 19 primer footprints on the 164-base hg19 reference and added exact PCR contacts. The two conditional orientations give a 36-base shared interval from separate 100-base reads. Kept published index placement and cycle discrepancies visible.",
+      "deferred": [
+        "Actual sample allele, experimental native implementation, exact instrument settings and matched sequence archive remain open.",
+        "No raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory source-cache scraper rerun at /tmp/round16680-tam-seq-oligos.txt. Relevant hits checked in originals where applicable. No absence claim.",
+      "verification": "15 native checks, private build, structured readout ahead of 4 visible reactions, visible sequence present, one source graph hold and zero pairing findings. Source oligo guard and research-note rendering passed."
     }
   ],
   "linked_information": {
@@ -104,6 +130,6 @@
     "reviewer": "coordinator_round21",
     "date": "2026-10-30",
     "scope": "Independent selected original Methods and private model critical review only; not complete source review or two-reader absence audit",
-    "finding": "MAESTRO AM163\u2013205 selectedcapture/versionboundaries;TAm main420\u2013439/SI2590\u20132663 andoriginal renderedTableS2/FigS1,sourcePE/index/cycleconflicts preserved;CAPPAM125\u2013150 andassociatedSI A3/A4sourcebranch/optimization consistent. TAmharvest1ulthen99ulwater once corrected. MAESTROconditionalextraPCRKAPAprimersnotimplicitlyassignedtopostcapturePCR. Fullgeometryunassembled."
+    "finding": "MAESTRO AM163–205 selectedcapture/versionboundaries;TAm main420–439/SI2590–2663 andoriginal renderedTableS2/FigS1,sourcePE/index/cycleconflicts preserved;CAPPAM125–150 andassociatedSI A3/A4sourcebranch/optimization consistent. TAmharvest1ulthen99ulwater once corrected. MAESTROconditionalextraPCRKAPAprimersnotimplicitlyassignedtopostcapturePCR. Fullgeometryunassembled."
   }
 }
