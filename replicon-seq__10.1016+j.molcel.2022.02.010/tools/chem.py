@@ -3,18 +3,26 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
 
 TITLE='Replicon-seq selected Mcm4-MNase/BrdU route'
-AUTHORITY='Associated author manuscript PMC8995386 Methods 128–144 and limitations; historical LSK109 Rev AJ pp. 6–10 as a kit reference. Published final version and SI remain open.'
+AUTHORITY='Published Method S1 steps 57–84 for the selected library route; associated PMC8995386 Methods and Figure 1 for interpretation.'
 INITIAL='SourceW303-derivedyeastwithMcm4-MNasefusion; selectedreplicationDNAroute, not4thiouracilnascentRNAcontrol'
-READOUT='Source SQK-LSK109 or LSK110; 750 ng–1 µg loaded on MinION FLO-MIN106 R9 for more than 48 h. The selected LSK109 reference leaves run-to-kit and junction assignments open. DNAscent BrdU-score filtering is computational, and unlabelled parental DNA co-sequences.'
-DEFERRED='Published final version and SI1 document, exact applied LSK109/110 revisions, LSK110 branch and native ligation geometry. Saleh 2021 ChEC cleavage scope remains open.'
-LSK109 = 'Oxford Nanopore SQK-LSK109 guide, GDE_9063_v109_revAJ_14Aug2019, pp. 6–10'
+READOUT='Method S1 names SQK-LSK109 or LSK110 and MinION FLO-MIN106 R9. The individual run-to-kit assignment and physical AMX contact remain open. DNAscent BrdU-score filtering is computational.'
+DEFERRED='Final article, per-run kit and revision assignment, exact AMX strand junction and named flow-cell preparation and wash guides. Saleh 2021 ChEC dependency remains open.'
+METHOD_S1 = 'Claussin et al., published Method S1, Cell S1097276522001150, steps 57–84'
+STRAND_USE = ('Map a single long DNA strand. For an intact nascent replicon, the authors assign '
+              'the 5′ end to lagging-strand synthesis and the 3′ end to leading-strand synthesis '
+              'at the sister fork.')
+
+WT_RUN = 'SRR17666139'
+WT_RUN_XML = ('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
+              '?db=sra&id=SRX13834079&rettype=full&retmode=xml')
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -60,85 +68,108 @@ def protocol_graph():
         g.discard(excluded, 'Excluded at aqueous phase transfer; exact carryover open.')
         x = aqueous
     clean('precipitate_dna', 'Recover DNA by ethanol precipitation and resuspend overnight in 40 µL water')
-    kit_input = g.product('kit_input','Source 1.2–1.8 µg recovered genomic DNA',K.MOLECULAR)
+    insert = Construct([Segment('representative yeast DNA duplex', 'XXXX', placeholder=True,
+                                note='Local unknown sequence and length; fork-relative ends unassigned')])
+    extracted = Scene.duplex(insert.segments, label='Representative recovered yeast DNA interior')
+    extracted.note('top', 'Physical termini are omitted. The preparation includes nascent BrdU-bearing '
+                   'and unlabelled DNA. BrdU positions are unresolved.')
+    kit_input = g.product('kit_input','Source 1.2–1.8 µg recovered genomic DNA',K.MOLECULAR,state=extracted)
     input_remainder = g.product('kit_input_remainder','Any remaining extracted DNA',K.MOLECULAR)
     g.react('allocate_kit_dna','Allocate extracted DNA to library preparation',S.SPLIT,
             ((x,R.TEMPLATE),),(kit_input,input_remainder))
     g.mark_terminal(Terminal(input_remainder.id,Disposition.UNRESOLVED,'Untransferred extracted DNA remains outside this route.'))
     x=kit_input
-    insert = Construct([Segment('representative yeast DNA duplex', 'XXXX', placeholder=True,
-                                note='Local unknown sequence and length; fork-relative ends unassigned')])
     repaired = blunt_duplex_scene(insert, label='Representative repaired DNA duplex with unassigned 5′ groups')
-    op('repair', 'Repair and end-prepare extracted DNA at 20 °C for 10 minutes', S.END_REPAIR,
-       'Historical LSK109/110 repair and end-prep supplies; exact stock unassigned',
-       'End-prepared DNA preparation', state=repaired)
+    op('repair', 'INFERRED — blunt duplex ends during the shared repair and end-prep reaction',
+       S.END_REPAIR, 'Source NEBNext FFPE DNA repair and Ultra II end-prep supplies',
+       'Representative repaired duplex during combined end preparation', state=repaired)
     repaired_insert = Construct(x.state.strands['top'].segs)
     tailed = dA_tailed_scene(EndPreparedDuplex(repaired_insert, five_prime_phosphate=None,
                                                   five_prime_phosphates=(None, None)),
                              label='Representative dA-tailed duplex; 5′ chemistry unassigned')
-    op('tail', 'Add dA to the repaired DNA at room temperature for 30 minutes', S.TAILING,
-       'Historical LSK109/110 A-tailing supplies; exact stock unassigned',
-       'A-tailed DNA preparation', state=tailed)
-    clean('endprep_cleanup', 'Recover the bead-bound A-tailed DNA by elution at 37 °C for 30 minutes')
+    tailed_product = g.product('tail_product', 'Representative A-tailed DNA after combined end preparation',
+                               K.MOLECULAR, state=tailed, inferred=True)
+    end_prep_supplies = g.materials['repair_stock']
+    g.react('tail', 'INFERRED — add 3′ dA during the same combined end-prep reaction', S.TAILING,
+            ((x, R.TEMPLATE), (end_prep_supplies, R.CATALYST)), (tailed_product,), source=METHOD_S1)
+    x = tailed_product
+    clean('endprep_cleanup', 'Recover the A-tailed DNA from beads into water for ligation')
     g.declare_reviewed_scope(
-        ('repair', 'tail', 'endprep_cleanup'),
-        'PMC8995386, Replicon-seq library preparation, line 144; the LSK109 reference '
-        'locates bead cleanup between A-tailing and AMX ligation.',
+        ('allocate_kit_dna', 'repair', 'repair_stock', 'tail',
+         'endprep_cleanup', 'endprep_cleanup_condition'),
+        METHOD_S1,
+    )
+    g.declare_reviewed_scope(
+        ('extract_condition', 'extract', 'extract_again_condition', 'extract_again',
+         'precipitate_dna_condition', 'precipitate_dna'),
+        'Associated PMC8995386, MNase cleavage and library preparation Methods; selected '
+        'DNA recovery through aqueous extraction and ethanol precipitation.',
     )
     donor_view = molecule('AMX stock', [role('Adapter Mix strands and ends unassigned')])
-    adapter = g.input('adapter','LSK109 Adapter Mix (AMX)',K.ADAPTER,state=donor_view,source=LSK109)
-    ligase = g.input('ligase', 'LSK109 reference NEBNext Quick T4 DNA Ligase', K.CATALYST, source=LSK109)
-    ligation_buffer = g.input('ligation_buffer', 'LSK109 reference Ligation Buffer (LNB)',
-                              K.CONDITION, source=LSK109)
+    adapter = g.input('adapter','Nanopore Adapter Mix (AMX)',K.ADAPTER,state=donor_view,source=METHOD_S1)
+    ligase = g.input('ligase', 'NEBNext Quick T4 DNA Ligase', K.CATALYST, source=METHOD_S1)
+    ligation_buffer = g.input('ligation_buffer', 'Ligation Buffer (LNB)',
+                              K.CONDITION, source=METHOD_S1)
     regional_product = Scene.duplex(repaired_insert.segments, label='Selected adapter-associated genomic DNA interval')
     regional_product.note('top','AMX is associated after ligation; the occupied end and junction remain unassigned.')
-    ligated = g.product('ligated','Selected LSK109 ligation product region',K.MOLECULAR,
-                        state=regional_product,inferred=True,source=LSK109)
-    g.react('kit','Ligate AMX in the selected LSK109 reference path',S.LIGATION,
+    ligated = g.product('ligated','Selected native ligation product region',K.MOLECULAR,
+                        state=regional_product,inferred=True,source=METHOD_S1)
+    g.react('kit','Ligate AMX to DNA from the first bead eluate',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
              (ligation_buffer,R.CONDITION)),(ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The selected guide reference receives the bead-recovered DNA after the study’s A-tailing step. '
+                'Method S1 assigns the water eluate from the first bead cleanup as the input. '
                 'AMX strands and ligating ends and the sealed junction remain open.', x.state, donor_view),
-            source=LSK109)
-    wash_buffer = g.input('post_ligation_wash_stock', 'Kit LFB or SFB; study choice unassigned',
-                          K.MOLECULAR, source=LSK109, inferred=True)
+            source=METHOD_S1)
+    wash_buffer = g.input('post_ligation_wash_stock', 'Long Fragment Buffer (LFB)',
+                          K.MOLECULAR, source=METHOD_S1)
     beads = g.input('post_ligation_beads', 'AMPure XP beads', K.SELECTION,
-                    source=LSK109, inferred=True)
+                    source=METHOD_S1)
     bound = g.product('post_ligation_washed', 'Washed bead-retained ligated DNA',
-                      K.MOLECULAR, state=ligated.state, inferred=True)
+                      K.MOLECULAR, state=ligated.state)
     wash = g.product('post_ligation_waste', 'Separated supernatant and washes',
-                     K.WASTE, inferred=True)
-    g.react('post_ligation_wash', 'INFERRED LSK109 reference — retain and wash bead-bound DNA',
+                     K.WASTE)
+    g.react('post_ligation_wash', 'Retain the ligated DNA on beads through the LFB wash',
             S.CLEANUP, ((ligated, R.TEMPLATE), (beads, R.SELECTION), (wash_buffer, R.STRUCTURAL)),
-            (bound, wash), source=LSK109)
-    g.discard(wash, 'The guide excludes these fractions from the final eluate.')
+            (bound, wash), source=METHOD_S1)
+    g.discard(wash, 'Separated before recovering the final eluate.')
     elution_buffer = g.input('post_ligation_elution_buffer', 'Kit Elution Buffer',
-                             K.MOLECULAR, source=LSK109, inferred=True)
+                             K.MOLECULAR, source=METHOD_S1)
     x = g.product('post_ligation_cleanup_kept', 'Recovered ligated DNA eluate',
-                  K.MOLECULAR, state=bound.state, inferred=True)
+                  K.MOLECULAR, state=bound.state)
     pellet = g.product('post_ligation_cleanup_waste', 'Excluded bead pellet',
-                       K.WASTE, inferred=True)
-    g.react('post_ligation_cleanup', 'INFERRED LSK109 reference — recover ligated DNA from beads',
+                       K.WASTE)
+    g.react('post_ligation_cleanup', 'Recover ligated DNA from the second bead cleanup',
             S.CLEANUP, ((bound, R.TEMPLATE), (elution_buffer, R.STRUCTURAL)),
-            (x, pellet), source=LSK109)
-    g.discard(pellet, 'The guide excludes the pellet after final eluate transfer.')
+            (x, pellet), source=METHOD_S1)
+    g.discard(pellet, 'Separated at final eluate transfer.')
+    g.declare_reviewed_scope(
+        ('adapter', 'ligase', 'ligation_buffer', 'kit', 'post_ligation_wash_stock',
+         'post_ligation_beads', 'post_ligation_wash', 'post_ligation_elution_buffer',
+         'post_ligation_cleanup'), METHOD_S1,
+    )
+    qc_aliquot = g.product('library_qc', 'Independent Qubit concentration aliquot', K.QC)
+    library_stock = g.product('library_stock', 'Recovered ligated DNA available for sequencing',
+                              K.MOLECULAR, state=x.state)
+    g.react('qubit_split', 'Separate the Qubit measurement from the retained ligated DNA',
+            S.SPLIT, ((x, R.TEMPLATE),), (qc_aliquot, library_stock), source=METHOD_S1)
+    g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC, 'Separate analytical aliquot.'))
+    g.declare_reviewed_scope(('qubit_split',), METHOD_S1)
     aliquot = g.product('loading_aliquot', 'Selected ligated DNA for MinION acquisition',
-                        K.MOLECULAR, state=x.state)
+                              K.MOLECULAR, state=library_stock.state)
     remainder = g.product('untransferred_library', 'Any library material outside the loading allocation',
-                          K.MOLECULAR, state=x.state)
+                          K.MOLECULAR, state=library_stock.state)
     g.react('loading', 'Allocate the reported 750 ng–1 µg for MinION loading', S.SPLIT,
-            ((x, R.TEMPLATE),), (aliquot, remainder))
+            ((library_stock, R.TEMPLATE),), (aliquot, remainder), source=METHOD_S1)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Untransferred mass and fate are unassigned.'))
-    loading_source = 'Oxford Nanopore SQK-LSK109 GDE_9063_v109_revAJ_14Aug2019, pp. 12–14'
-    sqb = g.input('sequencing_buffer', 'LSK109 reference Sequencing Buffer (SQB)',
-                  K.CONDITION, source=loading_source, inferred=True)
-    lb = g.input('loading_beads', 'LSK109 reference Loading Beads (LB), separate from cleanup beads',
-                 K.CONDITION, source=loading_source, inferred=True)
-    loading_mix = g.product('prepared_loading_mix', 'Retained library in the LSK109 reference loading mix',
-                            K.MOLECULAR, state=aliquot.state, inferred=True)
-    g.react('prepare_loading_mix', 'INFERRED — combine the selected library with reference loading stocks',
+    loading_source = METHOD_S1
+    sqb = g.input('sequencing_buffer', 'Sequencing Buffer (SQB)', K.CONDITION, source=loading_source)
+    lb = g.input('loading_beads', 'Loading Beads (LB), separate from cleanup beads',
+                 K.CONDITION, source=loading_source)
+    loading_mix = g.product('prepared_loading_mix', 'Retained library in the MinION loading mix',
+                            K.MOLECULAR, state=aliquot.state)
+    g.react('prepare_loading_mix', 'Combine the selected ligated DNA with loading stocks',
             S.GENERIC, ((aliquot, R.TEMPLATE), (sqb, R.CONDITION), (lb, R.CONDITION)),
             (loading_mix,), changes_molecule=False, source=loading_source)
     flowcell = g.input('minion_flowcell', 'MinION FLO-MIN106 R9 flow cell', K.CONDITION)
@@ -152,8 +183,7 @@ def protocol_graph():
                              'Associated manuscript PMC8995386, Replicon-seq library preparation, line 144')
     g.sequence(library, SequencingPlan(
         acquired_roles=('Nanopore strand',),
-        read_uses={'Nanopore strand': 'Basecall current traces with Guppy, map reads to the custom '
-                                      'yeast reference with Minimap2 and call BrdU using DNAscent v2.'},
+        read_uses={'Nanopore strand': STRAND_USE},
         limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
@@ -167,6 +197,12 @@ def selftest():
     c('Physicalextractionafterproteolysis',g.steps['extract'].inputs[0].material,'protein_product')
     c('End repair uses the allocated recovered DNA',g.steps['repair'].inputs[0].material,'kit_input')
     c('Selected ligation receives recovered A-tailed DNA',g.steps['kit'].inputs[0].material,'endprep_cleanup_kept')
+    c('Combined end preparation uses the same repair stock',
+      g.steps['tail'].inputs[1].material, g.steps['repair'].inputs[1].material)
+    c('Method S1 names Long Fragment Buffer for the post-ligation wash',
+      g.materials['post_ligation_wash_stock'].label, 'Long Fragment Buffer (LFB)')
+    c('The loading allocation uses the stock retained after Qubit sampling',
+      g.steps['loading'].inputs[0].material, 'library_stock')
     c('Selected Nanopore production route is PCR-free',any(step.kind is S.PCR for step in g.steps.values()),False)
     c('Wallhydrolysis is not DNA/RNA nuclease digestion',g.steps['wall'].kind,S.PERMEABILIZATION)
     c('Zymolyase catalyst role explicit',g.steps['wall'].inputs[1].role,R.CATALYST)
@@ -179,12 +215,40 @@ PAGE_FILE = 'replicon-seq.html'
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    materials = graph.materials
+    plan = graph.sequencing['library']
+    route = Workflow(MolecularState('Recovered yeast genomic DNA',
+                                   tuple(materials['kit_input'].state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('repair_product', 'INFERRED — make blunt DNA ends', 'The original DNA enters library preparation.'),
+        ('tail_product', 'INFERRED — add dA to both 3′ ends', 'End repair and tailing occur in the same source reaction.'),
+        ('post_ligation_cleanup_kept', 'Attach AMX and recover the ligated DNA',
+         'Method S1 identifies the recovered pre-ligation DNA and the post-ligation cleanup. The native seal remains unresolved.'),
+    ):
+        route.react(title, materials[key].state.rows(), note=caption)
     return '\n'.join((
         head('Replicon-seq'), '<main class="wrap"><h1>Replicon-seq</h1>',
         '<p><a href="01_replicon-seq.html">Research notes</a></p>',
-        info('Private library preparation schematic. INFERRED — the shown wash and elution follow the '
-             'historical LSK109 guide. The study also reports LSK110 and does not assign individual runs to kits.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', 'variable', plan.read_uses['Nanopore strand'], 'include'),),
+                        'One native DNA strand is read through the pore.'),
+        f'<p>The WT-rep1 deposit GSM5825646 / {WT_RUN} records a single variable-length read '
+        'per spot on MinION. Both unlabelled and BrdU-bearing molecules enter the library. DNAscent selection '
+        'of nascent molecules uses the signal after sequencing. The study names LSK109 and LSK110 '
+        'without assigning the selected run to a kit.</p>',
+        '<h2>From recovered genomic DNA to the native sequencing library</h2>',
+        workflow_panel(route),
+        info('Published Method S1 describes combined repair and end preparation. The associated manuscript '
+             'describes a separate tailing incubation. The route follows Method S1.'),
+        '<details><summary>Published Method S1 workup and loading</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            protocol_graph(), 'library', stop_steps=frozenset({'allocate_kit_dna'}))),
+            graph, 'library', stop_steps=frozenset({'allocate_kit_dna'}))),
+        info(plan.limitation), '</details>',
+        f'<details><summary>WT-rep1 archive statistics</summary><p>The '
+        f'<a href="{WT_RUN_XML}">archived run</a> stores one variable application read per '
+        'spot, with a mean length of 7,910.28 bases.</p></details>',
         '</main>',
     ))

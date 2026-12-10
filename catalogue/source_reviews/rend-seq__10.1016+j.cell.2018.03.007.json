@@ -396,6 +396,20 @@
         "Instrument cycle count, sequencing-primer placement, actual index read, unresolved cited preparation and native first copying. No public raw reads sampled."
       ],
       "verification": "18 native checks; private build; structured readout ahead of 3 retained reactions; 7 graph findings; visible sequence present; 0 pairing findings. Three direct source oligo checks passed; terminal /3ddc shorthand is covered by the local whole-order and physical nucleotide checks."
+    },
+    {
+      "round": "16580",
+      "reviewer": "checkpoint-16580-retained-RNA",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Baseline E. coli K-12 MG1655 retained RNA and cDNA.",
+      "locations": "Cell version of record STAR Methods Rend-seq library generation pp. e10–e11; published Table S4 Library preparation rows; MICROBExpress AM1905 Rev C Fig. 1 and §§II.B–D.",
+      "findings": "The named vendor comparator specifies capture hybridization, bead-associated rRNA and recovery of soluble material. The paper names isopropanol precipitation after depletion. Gel-separated linker-bearing RNA enters RT. The two already verified 50-base archive observations are now stored on the baseline sequencing plan only.",
+      "deferred": [
+        "Exact historical depletion kit revision, remaining inherited source specifics, first PCR initiation, spacer traversal, native junctions and sequencing-primer occupancy remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Current defining bundle checked, including the original Table S4 workbook.",
+      "verification": "19 native checks; private build; four visible reactions; 1 remaining graph finding, previously 7; visible sequence and zero pairing findings."
     }
   ],
   "implementation_review": {

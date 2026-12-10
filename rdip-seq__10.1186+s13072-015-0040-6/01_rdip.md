@@ -79,6 +79,8 @@ and actual ligation-ready ends remain unresolved.
 
 Additional file 1, “Directional RDIP-seq library preparation,” lists RNase H, E. coli DNA polymerase and DNA ligase in the same copying reaction, with separately supplied dUTP and BSA. The graph now shows those inputs explicitly and carries the same mixture into the subsequent T4 DNA polymerase treatment. Physical cleanup precedes the distinct Fix Ends reaction, which gets fresh T4 DNA polymerase, PNK and dNTPs. Its ATP is supplied in the named ligase buffer. Native priming and end geometry remain unresolved. The separate Add A Overhangs step still has the printed ATP discrepancy. [Published supplemental protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4647656/)
 
+The open route shows the inferred fully repaired product of Fix Ends. T4 DNA polymerase supports blunt ends and PNK supports 5′ phosphates. The fraction repaired, native terminal sequences and the geometry after the unresolved Add A Overhangs step remain open. [T4 DNA polymerase](https://www.neb.com/en-us/products/m0203-t4-dna-polymerase) · [T4 polynucleotide kinase](https://www.neb.com/en/products/dna-modifying-enzymes-and-cloning-technologies/kinases)
+
 ### IMR-90 contribution into multiplexed acquisition
 
 The published Methods specify pooled, multiplexed HiSeq 2500

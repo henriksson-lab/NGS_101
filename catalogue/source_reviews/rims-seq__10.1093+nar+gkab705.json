@@ -123,6 +123,20 @@
       ],
       "verification": "10 native checks, structured four-step private view, visible Dcm sequence, and zero pairing findings. One source obligation remains.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16580",
+      "reviewer": "round16580-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC8565308 Data Analysis lines 134–142, Figure 1 and native K-12 interpretation; original full SRR13921556 and SRR13921549 NCBI XMLs",
+      "findings": "Show both foreground and background substitutions in the correct paired-read orientations. Expose observed fixed 100-base mate scope separately from cycles. Limit analysis to ordinary MG1655 libraries.",
+      "deferred": [
+        "Historical kit/source revision, physical template-to-read landing and native index acquisition remain open. No additions for other specimens, optimization, or raw read sampling."
+      ],
+      "verification": "10 native checks, private build, structured readout ahead of 4 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan performed. Exact original evidence was used."
     }
   ],
   "linked_information": {

@@ -160,6 +160,20 @@
       "deferred": [
         "Exact applicable historical NEBNext stock and Nextera XT primer registers remain open. Keep disabled."
       ]
+    },
+    {
+      "round": "16580",
+      "reviewer": "round16580_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular continuity and first reading",
+      "locations": "Published typeset Weidmann Methods, cytoplasmic library preparation and sequencing lines 2569–2588; original Illumina Nextera XT 15031942 v03 pp. 1 and 7; exact SRX8549579 archive fields.",
+      "findings": "Carry the common inferred transferred mosaic interval into an explicit local complementary copy at initial extension and retain it through PCR and recovery. Keep paired read assignments open above a four-step route and report variable stored mate means 244.07/245.39 separately from 300/300 acquisition.",
+      "documents": 3,
+      "deferred": [
+        "Historical NEBNext reagent identity, complete transposed ends, exact Nextera primers, occupied indexed PCR junctions and physical index roles remain open. No reads sampled."
+      ],
+      "verification": "5 native checks passed, readout before 4 open steps, private build, audit with 2 graph finding(s) and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ]
 }

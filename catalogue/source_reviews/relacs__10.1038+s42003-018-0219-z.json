@@ -249,6 +249,20 @@
       "reviewer": "checkpoint_13700_source_reader",
       "date": "2026-12-08",
       "oligo_scraper": "Mandatory defining-bundle scraper run and original locations reviewed at the recorded scope."
+    },
+    {
+      "round": "16580",
+      "reviewer": "checkpoint_16580_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "HepG2 H3K27ac library with published Bar1 as a representative population adapter.",
+      "locations": "Published PMC6281648 Methods lines 161–201 and Supplementary Figure 1C and Table 2. Existing companion and exact SRR6761485 depositor scope retained.",
+      "findings": "Shows graph-derived dA/hairpin contact, H3K27ac-selected material, USER opening and the indexed copy in a single open route, carrying the two end barcodes. Puts both mate roles and the candidate i7 library role immediately in the open readout.",
+      "deferred": [
+        "Original loading guide for the matched sample, index acquisition and native primer occupancy remain open. Reported HiSeq 3000 and archived HiSeq 2000 remain distinguished. No reads sampled."
+      ],
+      "verification": "Sixty native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing reports zero. One exact source hold remains.",
+      "oligo_scraper": "Sixteen candidates across three cached originals or text representations. Bar1 preserves the published modified adapter and is an illustrative order, not assigned to the archive sample."
     }
   ],
   "linked_information": {

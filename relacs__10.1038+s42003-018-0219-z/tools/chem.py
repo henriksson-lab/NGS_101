@@ -136,23 +136,38 @@ PAGE_FILE = 'relacs.html'
 
 
 def render_page():
+    from chemdraw import MolecularState, Workflow
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import deposited_read_layouts, render_annotations
     import seqprimers as sp
 
     graph = protocol_graph()
+    materials = graph.materials
     title = 'RELACS — multiplexed nuclear chromatin libraries'
     plan = graph.sequencing['library']
-    library = Construct(graph.materials['pcr_product'].state.strands['top'].segs)
+    library = Construct(materials['pcr_product'].state.strands['top'].segs)
     reads = (
-        sp.read_spec('Read 1', None, 'Eight-base nuclear barcode, then chromatin sequence from one end',
+        sp.read_spec('Read 1', '75 deposited', 'Eight-base nuclear barcode, then chromatin sequence from one end',
                   plan.read_uses['Read 1']),
         sp.read_spec('Index 1 (i7)', None, 'ChIP or input library identity in the published design',
                   'undetermined'),
-        sp.read_spec('Read 2', None, 'Eight-base nuclear barcode, then chromatin sequence from the other end',
+        sp.read_spec('Read 2', '75 deposited', 'Eight-base nuclear barcode, then chromatin sequence from the other end',
                   plan.read_uses['Read 2']),
     )
+    route = Workflow(MolecularState('INFERRED — end-prepared chromatin DNA inside the nuclei',
+                                   tuple(materials['endprep_product'].state.rows())), track_graph=False)
+    for key, title_text, caption in (
+        ('barcode_ligate_product', 'Attach a nuclear barcode hairpin at each end',
+         'Bar1 is a published reference order. Each illustrated dT end meets one DNA dA overhang.'),
+        ('chip_dna_kept', 'Recover barcoded DNA from the H3K27ac-enriched chromatin',
+         'Pooling and ChIP selection preserve the illustrated hairpin-bearing DNA class.'),
+        ('user_open_product', 'Open the retained hairpins at the dU sites',
+         'The same prepared reaction components proceed to amplification.'),
+        ('ampure_second_kept', 'Copy the opened DNA into an indexed library',
+         'The inferred product retains the nuclear barcode at both ends. The exact i7 sequence is unresolved.'),
+    ):
+        route.react(title_text, materials[key].state.rows(), note=caption)
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_relacs.html">Research notes</a></p>',
@@ -162,6 +177,7 @@ def render_page():
         'identifies the ChIP or input library. The HepG2 deposit has two '
         '75-base reads on HiSeq 2000. The paper names HiSeq 3000. The acquired '
         'index setting remains open for the matched run.</p>',
+        sp.read_spec_table(reads),
         sp.diagram(library, (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']),
                    caption='INFERRED — paired genomic read directions and candidate i7 '
                            'direction on the Bar1 reference library'),
@@ -174,17 +190,10 @@ def render_page():
              'The inferred PCR arms follow the published single-index format and its common '
              'vendor primer sequences. The exact i7 interval, occupied sites and applicable '
              'Illumina loading instructions remain open.'),
-        '<h2>From the recovered chromatin DNA to the indexed library</h2>',
-        '<p>USER opens the two attached barcode hairpins. PCR adds sequencing '
-        'arms and the ChIP library index while keeping the nuclear barcode '
-        'on each end. The matched archive names NEBNext Ultra II for library '
-        'PCR and lists HiSeq 2000. It leaves the loading instructions unassigned. '
-        'Pooling with other finished libraries and PhiX precedes denaturation.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'ampure_second_kept', stop_steps=frozenset({'pcr_input'}),
-            omit_unchanged={'ampure_first'})),
-        '<details><summary>Reported read content and deposited mate lengths</summary>',
-        sp.read_spec_table(reads, plan.limitation),
+        '<h2>From barcoded nuclei to the indexed chromatin library</h2>',
+        workflow_panel(route),
+        '<details><summary>Deposited mate lengths and original sequencing settings</summary>',
+        info(plan.limitation),
         deposited_read_layouts(plan),
         '</details>',
         '<details><summary>Full nuclei barcoding, ChIP and library preparation</summary>',

@@ -128,7 +128,10 @@ def finish(g,x,limitation):
          changes_molecule=False, source=source)
  g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                                read_uses={
+                                    'Read 1': 'C-to-T variants contribute to the foreground. G-to-A variants supply the reverse-orientation background.',
+                                    'Read 2': 'G-to-A variants contribute to the foreground. C-to-T variants supply the reverse-orientation background.',
+                                },
                                 deposited_reads=tuple(DepositedReadLayout(
                                     run, (('Read 1', 100), ('Read 2', 100)),
                                     f'https://www.ncbi.nlm.nih.gov/sra/{run}'
@@ -226,8 +229,9 @@ def protocol_graph():
      'reference supports the named functional classes. Native ordered oligos remain open.')
  return finish(g, x, 'Native K-12 runs SRR13921556 and SRR13921549 each deposit two '
                'fixed 100-base reads on NovaSeq 6000. The instrument cycle mask and index '
-               'reads remain open. The analysis compares C-to-T calls in Read 1 against Read 2; '
-               'the reverse complement of a Read 1 C-to-T event is G-to-A.')
+               'reads remain open. The foreground combines R1 C-to-T and R2 G-to-A calls. '
+               'The background uses the opposite substitutions in each read. The comparison '
+               'aggregates aligned sequence contexts across the selected K-12 library.')
 
 PAGE_FILE = 'rims-seq.html'
 
@@ -259,18 +263,17 @@ def render_page():
         '<p><a href="01_rims-seq.html">Research notes</a></p>',
         info('Private preview of the selected nonpathogenic E. coli K-12 MG1655 library.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('An excess of C-to-T calls in Read 1 identifies a methylated sequence context. '
-             'The corresponding reverse-complement change is G-to-A in Read 2. '
-             'The matched K-12 deposits store two fixed 100-base reads.'),
+        sp.read_spec_table(tuple(
+            sp.read_spec(read, '100 stored', plan.read_uses[read], 'include')
+            for read in plan.acquired_roles
+        ), 'The matched K-12 deposits each store fixed paired 100-base genomic reads.'),
+        info('The two reads provide opposite orientations for comparing substitution '
+             'contexts across the library. C-to-T in Read 1 and G-to-A in Read 2 '
+             'represent the same kind of change in opposite orientations.'),
         '<h2>From the Dcm context to the amplified library</h2>',
         workflow_panel(retained),
-        '<details><summary>Read assignments and matched K-12 archive records</summary>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', '100 deposited', 'Genomic sequence with the foreground C-to-T signal',
-                          plan.read_uses['Read 1']),
-             sp.read_spec('Read 2', '100 deposited', 'Opposite genomic end used for the C-to-T background',
-                          plan.read_uses['Read 2'])), plan.limitation),
-        deposited_read_layouts(plan), '</details>',
+        '<details><summary>Matched K-12 archive records</summary>',
+        info(plan.limitation), deposited_read_layouts(plan), '</details>',
         '<details><summary>Full selected preparation and separate TapeStation assay</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '<details><summary>Historical adapter component and primer reference</summary>',

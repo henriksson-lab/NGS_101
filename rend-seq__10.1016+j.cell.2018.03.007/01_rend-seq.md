@@ -77,3 +77,21 @@ a verified full first-cycle contact for either PCR primer on the known
 circle blocks. The selected index, primer occupancy, spacer traversal and
 complete sequencing geometry remain open.
 [Published Cell oligo workbook](https://ars.els-cdn.com/content/image/1-s2.0-S0092867418302873-mmc4.xlsx)
+
+## Retained RNA before reverse transcription
+
+The baseline K-12 MG1655 library uses the named MICROBExpress kit before
+fragmentation. The Rev C reference shows that the capture oligos bind
+rRNA and the beads recover the hybrids. The soluble RNA and the bead
+wash form the recovered fraction. The paper specifies isopropanol
+precipitation after depletion. The historical kit revision stays open.
+The separate Terminator control skips this depletion.
+[MICROBExpress AM1905 Rev C, Fig. 1 and §§II.B–D](https://assets.fishersci.com/TFS-Assets/LSG/manuals/fm_1905.pdf)
+
+After the linker attaches, gel selection gives the reverse-transcription
+reaction its linker-bearing RNA input. The open diagram follows that
+selected molecule. The detailed reaction view also shows the unligated
+material in the ligation mixture. Table S4 supplies the linker and RT
+primer orders. First PCR initiation and full sequencing-primer placement
+remain open.
+[Published Rend-seq Methods and Table S4](https://doi.org/10.1016/j.cell.2018.03.007)

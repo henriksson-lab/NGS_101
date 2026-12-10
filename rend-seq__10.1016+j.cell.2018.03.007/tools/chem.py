@@ -5,11 +5,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, revcomp, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
 import illumina as il
 
 TABLE_S4 = 'Lalanne et al. 2018 Cell, Supplemental Table S4, Library preparation rows'
@@ -24,9 +24,10 @@ OCJ485_PARTS = (
 O231 = il.P7[:21]
 INDEX_ARM = 'CGACAGGTTCAGAGTTC'
 PAGE_FILE = 'rend-seq.html'
-BASELINE_ARCHIVE = (
-    'GEO sample GSM2500131 matches the untreated K-12 MG1655 baseline. '
-    'HiSeq 2000 runs SRR5278501 and SRR5278502 each store a single fixed 50-base read per spot.'
+BASELINE_ARCHIVE = tuple(
+    DepositedReadLayout(accession, (('Stored read', 50),),
+                        f'https://www.ncbi.nlm.nih.gov/sra/{accession}')
+    for accession in ('SRR5278501', 'SRR5278502')
 )
 SOURCE_OLIGO_EXCEPTIONS = {
     'linker1': 'Table S4 prints the additional terminal nucleotide as /3ddc. The text '
@@ -56,9 +57,10 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, recovered_state=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=x.state)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified',
+                     K.MOLECULAR, state=x.state if recovered_state is None else recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -84,11 +86,10 @@ def finish(g, x, *, exonuclease):
     g.declare_reviewed_scope((instrument.id, 'interface', lib.id), source)
     limitation = ('Published Rend-seq lists HiSeq 2000 or NextSeq 500. '
                   'Instrument cycle counts and the exact sequencing-primer placement remain open.')
-    if not exonuclease:
-        limitation += ' ' + BASELINE_ARCHIVE
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Map the cDNA fragment after linker trimming and count its 5′ and 3′ genomic ends separately.'},
+        deposited_reads=() if exonuclease else BASELINE_ARCHIVE,
         limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Native PCR, endpoint geometry and remaining procedural sources',
@@ -125,8 +126,10 @@ def protocol_graph_for(exonuclease=False):
                 (depleted, retained), source=guide)
         g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
                                  'Bead-associated fraction excluded from the selected library.'))
-        x = depleted
-        x=clean(g,'rrna_clean',x,'Isopropanol precipitation;40ul10mMTrispH7')
+        g.declare_reviewed_scope(('rrna_probes', 'rrna_anneal', 'rrna_beads', 'rrna'), guide)
+        x = clean(g, 'rrna_clean', depleted, 'Recover the depleted RNA by isopropanol precipitation')
+        g.declare_reviewed_scope(('rrna_clean', 'rrna_clean_condition'),
+                                 'Published STAR Methods, Rend-seq library generation')
     x=op(g,'preheat',x,'RNA95C2min thenice>=1min',S.THERMAL_TREATMENT,reagent='Source heating/cooling',product='Preheated/cooled physical RNA mixture; no cleavage assigned beforefragmentationbuffer')
     x = op(g, 'fragment', x, 'Fragment RNA with the source zinc reagent at 95 °C for 25 s',
            S.FRAGMENTATION, reagent='Source RNA fragmentation buffer',
@@ -173,8 +176,11 @@ def protocol_graph_for(exonuclease=False):
                 'single-strand',x.state,ends,
                 statement='The selected Methods specify a dephosphorylated RNA 3′ end and '
                           'a 5′-adenylated, 3′-blocked single-stranded DNA linker.'))
-    x=ligated
-    x=clean(g,'lig_clean',x,'10percentTBE-ureaPAGEsizeexcision')
+    selected = Scene()
+    selected.strand('joined RNA–DNA', [rna, linker, blocked_c], mod3='ddC')
+    selected.junction('joined RNA–DNA', rna.name, linker.name, 'RNA 3′ to linker1 5′ bond')
+    x = clean(g, 'lig_clean', ligated, 'Recover the linker-bearing RNA by denaturing PAGE',
+              recovered_state=selected)
     primer_stock = Scene()
     primer_stock.strand('ocj485', OCJ485_PARTS, mod5='P')
     primer = g.input('ocj485', 'Table S4 ocj485 RT primer', K.OLIGO,
@@ -276,10 +282,12 @@ def render_page():
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    start = graph.materials['lig_clean_kept']
-    route = Workflow(MolecularState('Gel-selected RNA fragment carrying its 3′ linker',
+    start = graph.materials['pnk_product']
+    route = Workflow(MolecularState('RNA fragment with a free 3′ hydroxyl',
                                     tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
+        ('lig_clean_kept', 'Attach the 3′ linker and recover the ligated RNA',
+         'The linker marks the fragment’s 3′ boundary and adds a site for the RT primer.'),
         ('rt_product', 'Copy the linker-bearing RNA into cDNA',
          'The printed RT primer pairs to the linker body. Its spacer and DNA cassettes '
          'remain part of the representative first-strand cDNA.'),
@@ -301,12 +309,13 @@ def render_page():
            'insert after trimming. The printed '
            'PCR primer carries a six-base sample index; its acquired cycles and the exact '
            'run-primer placement remain open.'),
-        '<p>' + BASELINE_ARCHIVE + ' Instrument cycle counts remain open. '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2500131">GEO GSM2500131</a> · '
-        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRX2582347">SRA SRX2582347</a></p>',
-        '<h2>From the linker-ligated RNA to the retained library</h2>',
+        '<p>Both archived HiSeq 2000 runs store one 50-base read per spot. '
+        'The instrument cycle count remains open. '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2500131">GEO GSM2500131</a></p>',
+        '<h2>From the selected RNA fragment to the retained library</h2>',
         workflow_panel(route),
         '<details><summary>Full baseline RNA preparation and library recovery</summary>',
+        deposited_read_layouts(graph.sequencing['library']),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>RT primer and conditional o231 contact</summary>',
@@ -342,12 +351,14 @@ def selftest():
     c('Exonuclease route omits rRNAremoval','rrna'in b.steps,False)
     c('Exo route actually cleaned',b.steps['preheat'].inputs[0].material,'exo_clean_kept')
     c('Exact archived read lengths are assigned only to the baseline sample',
-      (BASELINE_ARCHIVE in a.sequencing['library'].limitation,
-       BASELINE_ARCHIVE in b.sequencing['library'].limitation,
+      (a.sequencing['library'].deposited_reads,
+       b.sequencing['library'].deposited_reads,
        a.sequencing['library'].read_lengths),
-      (True, False, {}))
+      (BASELINE_ARCHIVE, (), {}))
     c('15–45ntphysical selection precedesPNK',a.steps['pnk'].inputs[0].material,'short_kept')
     c('Ligated RNA physicallypurifiedbeforeRT',a.steps['rt'].inputs[0].material,'lig_clean_kept')
+    c('RT input shows the gel-selected ligation product', tuple(a.materials['lig_clean_kept'].state.strands),
+      ('joined RNA–DNA',))
     c('cDNAcircle followsRT-PAGE',a.steps['circle_first_hour'].inputs[0].material,'rt_clean_kept')
     c('PCR follows inherited precipitation',a.steps['pcr'].inputs[0].material,'circle_clean_kept')
     copying_view = next(detail.state for detail in a.annotations

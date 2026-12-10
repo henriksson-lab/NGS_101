@@ -147,3 +147,14 @@ read direction. The exact study-era oligo sequences and physical
 adapter boundary remain open. No reads were sampled.
 [NCBI RunInfo for SRX20001809](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX20001809) ·
 [Diagenode D-Plex v2, Figure 3](https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf#page=30)
+
+## Selected library at the readout
+
+The default view shows the retained K562 library interval before pooling
+with independent libraries. Its 12-base UMI, the four positions removed
+after the UMI, and the footprint follow the study’s computational
+processing. The later D-Plex guide supports the inferred arrangement of
+the upstream read intervals. GSM7182544 assigns the dual-index module and
+183–217 bp collection interval to the selected replicate. Its fixed
+101- and 60-base stored runs leave physical index acquisition and
+run-cycle settings open. [Selected GEO library](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7182544)

@@ -60,11 +60,13 @@ class UracilFates:
     heated: bool=False
     original_dna: bool=True
     rna_remnants: bool=True
+    repaired_ends: bool=False
     adapter_ligated: bool=False
     index_interval: tuple[Segment, ...]=()
 
     def scene(self):
         sc=Scene()
+        repaired = self.repaired_ends and not self.adapter_ligated and not self.processed
         if self.original_dna:
             if self.adapter_ligated:
                 sc.strand("original", [
@@ -74,14 +76,18 @@ class UracilFates:
                 ], label="Inferred adapter-bearing original DNA strand")
             else:
                 sc.strand('original', [Segment('Original genomic DNA', 'XXXXXXXX', placeholder=True)],
-                          label='Selected original DNA interval')
+                          label='Selected original DNA interval', mod5='P' if repaired else '')
 
         if self.original_dna and not self.processed:
             daughter = Segment('New DNA copied using dUTP', 'XXXXXXXX', placeholder=True)
             sc.anneal('copy', [daughter], to='original',
-                      pair=(daughter.name, 'Original genomic DNA'), label='Newly copied DNA')
+                      pair=(daughter.name, 'Original genomic DNA'), label='Newly copied DNA',
+                      mod5='P' if repaired else '')
             sc.note('copy', 'RNase H makes RNA fragments that can prime DNA synthesis. '
                     'The positions of RNA–DNA joins and incorporated deoxyuridines remain open.')
+            if repaired:
+                sc.note('original', 'INFERRED — the fully end-repaired duplex has blunt, '
+                        '5′-phosphorylated ends. Extent of processing is unresolved.')
         else:
             label = 'Copied DNA with processed AP sites and possible residual uracil'
             if self.heated:
@@ -173,7 +179,7 @@ def protocol_graph():
     repair_buffer = inp('repair_buffer', 'Source T4 DNA ligase buffer with ATP', K.CONDITION)
     x = op('end_repair', x, 'Repair and phosphorylate the recovered DNA ends', S.END_REPAIR,
            ((repair_pol, R.CATALYST), (repair_pnk, R.CATALYST), (repair_nts, R.NUCLEOTIDES),
-            (repair_buffer, R.CONDITION)), state=x.state,
+            (repair_buffer, R.CONDITION)), state=replace(x.state, repaired_ends=True),
            reason='The buffer is named for DNA ligase. The source lists T4 DNA polymerase and '
                   'PNK as the enzymes in this reaction. Exact treated DNA ends remain open.')
     x=clean('repair_cleanup',x,'Zymo cleanup after end repair')
@@ -182,7 +188,7 @@ def protocol_graph():
     tail_nucleotide = inp('tail_nucleotide', 'Source stock printed as 1 mM ATP', K.MOLECULAR)
     x = op('a_step', x, 'Source Add A operation at 37 °C. Terminal DNA state unresolved.',
            S.MAGIC, ((tail, R.CATALYST), (tail_buffer, R.CONDITION),
-                     (tail_nucleotide, R.STRUCTURAL)), state=x.state,
+                     (tail_nucleotide, R.STRUCTURAL)), state=replace(x.state, repaired_ends=False),
            reason='The printed ATP stock leaves the proposed DNA dA product unresolved.')
     g.declare_reviewed_scope((tail_buffer.id, tail_nucleotide.id),
                              'Published SI1, Directional RDIP-seq library preparation, step 3')
@@ -350,7 +356,9 @@ def render_page():
                                    tuple(states['ip_release_kept'].state.rows())), track_graph=False)
     route.react('Copy DNA after RNase H nicks the hybrid RNA', states['second_strand_out'].state.rows(),
                 name='Selected DNA duplex with a deoxyuridine-marked copied strand')
-    route.react('Repair the copied duplex ends and ligate the indexed adapters',
+    route.react('INFERRED — blunt and phosphorylate the copied duplex ends',
+                states['end_repair_out'].state.rows(), name='Representative fully end-repaired duplex')
+    route.react('Ligate the indexed adapters after the reported adenylation step',
                 states['adapter_ligation_out'].state.rows(), name='Selected adapter-ligated DNA',
                 note='The supplement’s printed adenylation reagent leaves the exact DNA tails and '
                      'ligation register open.')
@@ -363,8 +371,10 @@ def render_page():
         '<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', '150 reported', 'Genomic mate for locating the immunoprecipitated fragment', 'include'),
-            read_spec('Read 2', '150 reported', 'Mapped orientation identifies the original hybrid RNA strand', 'include'),
+            read_spec('Read 1', '150 reported / 101 deposited',
+                      'Genomic mate for locating the immunoprecipitated fragment', 'include'),
+            read_spec('Read 2', '150 reported / 101 deposited',
+                      'Mapped orientation identifies the original hybrid RNA strand', 'include'),
         ), acquisition.limitation),
         deposited_read_layouts(acquisition),
         panel(states['library'].state.rows(), caption='Recovered directional library. The reported '

@@ -143,6 +143,20 @@
       "deferred": [
         "Historical native adapter/primer sequence and end geometry remain open, including the ATP reagent discrepancy."
       ]
+    },
+    {
+      "round": "16580",
+      "reviewer": "checkpoint_16580_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human IMR-90 selected directional hybrid library.",
+      "locations": "Published Additional file 1, Directional RDIP-seq preparation steps 2–4 pp. 22–23; NEB T4 DNA polymerase M0203 and kinase family technical descriptions. Previously reviewed exact SRR2028291 and the defining strandedness analysis are retained.",
+      "findings": "Adds an explicit inferred blunt duplex with two 5′ phosphates after Fix Ends, before the unresolved printed ATP Add A step. The two open mate rows retain the distinct experimental and deposited lengths and Read 2 orientation assignment.",
+      "deferred": [
+        "Exact historical native adapter and primer identities, post-Add A ends and native UNG geometry, occupied sites and instrument index cycles remain open. No reads were sampled."
+      ],
+      "verification": "Sixteen native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing reports zero. The native source geometry hold remains.",
+      "oligo_scraper": "Twenty-four candidates in two cached source-bundle text files. No whole study adapter or exact new oligo is assigned."
     }
   ],
   "superseded_sources": [

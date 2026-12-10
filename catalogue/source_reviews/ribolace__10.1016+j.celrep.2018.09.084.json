@@ -113,6 +113,23 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Identified original RiboLace HEK-293 rep 1 in GSE112353, extraction and instrument fields. RPF size selection, ligation, RT, circularization, indexed PCR and HiSeq 2500 for this sample. Actual Table S2 orders and occupied indexed contacts remain open. No reads sampled."
+    },
+    {
+      "id": "publisher_table_s2",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S2211124718315444-mmc1.pdf",
+      "inspection_scope": "Original published Supplemental Table 2, related to STAR Methods. Actual modified linker and RT orders, fixed forward PCR and two indexed RiboLace options verified. Two separate Poly options excluded from the selected route. Printed RT terminal contact is only two bases."
+    },
+    {
+      "id": "srx3849510",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "gsm3068264_hek_ribolace",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3849510&rettype=full&retmode=xml",
+      "inspection_scope": "Exact GSM3068264 HEK-293 RiboLace experiment on HiSeq 2500. SRR6900519 records one populated fixed 50-base field and a zero-count field. No reads sampled."
     }
   ],
   "linked_information": {
@@ -139,7 +156,7 @@
   "open_questions": [
     "Exact footprint library and read geometry, including the adopted scope of the delegated method and local PCR oligos."
   ],
-  "conclusion": "The publisher version now supports a private mammalian footprint recovery graph. Publication and library obligations remain open.",
+  "conclusion": "The recovered publisher original resolves the study linker and PCR primer candidates. The printed RT oligo does not establish a native linker-complementary initiation contact. The complete historical route and occupied read geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-16",
@@ -264,6 +281,20 @@
         "The exact published Table S2 remains inaccessible. The source does not assign the native linker order, kit revision or occupied sequencing contacts. A mean deposited length of 50 bases establishes no exact programmed cycle count. No reads sampled."
       ],
       "verification": "6 native checks, direct build, 5 visible linked reactions after the structured readout and zero pairing findings. Audit retains 2 graph findings and the visible-sequence gate remains unsatisfied."
+    },
+    {
+      "round": "16580",
+      "reviewer": "round16580_spatial",
+      "date": "2026-12-10",
+      "scope": "source recovery and native linker attachment",
+      "locations": "Publisher VOR STAR Methods e4 and exact recovered 1-s2.0-S2211124718315444-mmc1.pdf Supplemental Table 2; matched official SRX3849510 XML with GSM3068264 / SRR6900519 identity and read statistics.",
+      "findings": "Use the actual activated and blocked study linker in the visible ligation. Preserve the terminal ddC, exact reported RT and PCR oligos and the distinction between the two RiboLace reverse orders. Explicitly record the two-base-only RT-linker terminal complement and fixed 50-base stored field.",
+      "documents": 3,
+      "deferred": [
+        "Native extended RT contact, exact library precursor and occupied circular PCR sites, actual reverse index member and full acquisition remain open. No reads sampled."
+      ],
+      "verification": "8 native checks passed, readout before 5 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ]
 }

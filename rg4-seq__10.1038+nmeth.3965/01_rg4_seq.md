@@ -139,3 +139,11 @@ stored lengths. Their means range from 69.53 to 69.88 bases. GEO reports
 a 150-base sequencing setting, and the sample description documents
 trimming before alignment. The conversion from acquisition to archived
 files remains open. [Selected SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX1549460)
+
+The Oxford manuscript specifies one PCR mixture containing both primers
+and ReadyMix. The representative first-copy stage now carries both primer
+stocks and the enzyme into subsequent amplification. The same source
+describes comparison of alignment coverage drops in the stabilizing and
+Li⁺ conditions. The modeled index and occupied sequencing contacts remain
+open.
+[Oxford accepted manuscript, pp. 13–14](https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c)

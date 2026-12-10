@@ -187,3 +187,13 @@ forward. The actual barcoded primer, enzyme insert revision and occupied
 primer geometry remain open.
 [Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) ·
 [Invitrogen insert](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptII_pps.pdf)
+
+Illumina's September 2010 v1.5 guide identifies the 3′ adapter reagent
+as part 15000263. The original component table prints its 5′ preadenylation
+and terminal dideoxycytidine. The study supplement names v1.5 in the
+preparative step and gives a distinct, TruSeq RA3-compatible trimming
+prefix. The native occupied junction remains open. The cached original
+SRR5058078 XML establishes fixed 101-base mates on HiSeq 2500, while
+the preparative supplement names HiSeq 2000.
+[Illumina legacy guide](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf)
+[Illumina original oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

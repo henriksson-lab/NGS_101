@@ -17,7 +17,7 @@ SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Method
 
 PAGE_FILE = 'rbs-seq.html'
 TITLE = 'RBS-seq — RNA bisulfite sequencing'
-LEGACY_OLIGOS = 'https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm'
+LEGACY_GUIDE = 'Illumina Small RNA v1.5 Sample Prep Guide 15002615 Rev. E, September 2010'
 FIVE_PRIME_ADAPTER = Segment('Candidate Illumina 5′ RNA adapter',
                              TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
 
@@ -66,22 +66,22 @@ def render_page():
              'sequence and the reverse complement of the source’s second trimming string. '
              'The full study oligo order remains unresolved.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both mates supply RNA-derived sequence for comparison with the standard and bisulfite '
-        'references. The analysis uses RNA-oriented base changes or copied deletions as '
-        'evidence about modifications.</p>',
+        '<p>Both mates supply RNA-derived sequence. After bisulfite treatment, retained C '
+        'supports candidate m⁵C, and a copied deletion supports candidate pseudouridine. '
+        'The m¹A analysis compares mismatches in treated and untreated libraries.</p>',
         read_spec_table(
             (ReadContent(role, str(plan.read_lengths[role]), 'Poly(A)-RNA-derived cDNA',
                          plan.read_uses[role]) for role in plan.acquired_roles),
             'The SI describes paired 101-cycle sequencing. Primer contacts and index '
             'acquisition remain unresolved.'),
-        deposited_read_layouts(plan, 'Bisulfite-treated poly(A) RNA'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        f'<p>The SI names the v1.5 3′ adapter. The <a href="{LEGACY_OLIGOS}">'
-        'Illumina v1.5 table</a> gives ATCTCGTATGCCGTCTTCTGCTTG; the study’s '
-        'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
-        'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
+        '<p>The preparative SI names the v1.5 3′ adapter. The first trimming string '
+        'matches the distinct TruSeq RA3 prefix. The selected RNA 3′ junction is shown '
+        'with its native adapter sequence open.</p>',
         '<h2>Library preparation from end-repaired RNA</h2>',
         workflow_panel(retained),
+        '<details><summary>Matched bisulfite-treated poly(A) RNA archive</summary>',
+        deposited_read_layouts(plan), '</details>',
         '<details><summary>Full poly(A) RNA preparation and separate lane loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -368,8 +368,9 @@ def graph_for_sample(fraction='polyA',bs=True):
                           kind='single-strand', polarity='5-prime', owner='adapter')
     g.annotate(DetailView(
         'ligate3', 'Illumina v1.5 reference 3′ adapter',
-        'The vendor table shows a preadenylated adapter with a blocked 3′ end. '
-        'The study names this kit version and reports a different trimming motif. '
+        LEGACY_GUIDE + ' identifies the named reagent as part 15000263. The vendor '
+        'oligo table prints its 5′ preadenylation and terminal dideoxycytidine. '
+        'The study SI names that reagent, with a different trimming motif. '
         'The native ligated strand remains unresolved.', state=legacy_3))
     candidate_rna = a3_mix.state.strands['recipient RNA'].segs[0]
     candidate_adapter = Segment('Copied vendor v1.5 adapter body',
@@ -643,8 +644,9 @@ def graph_for_sample(fraction='polyA',bs=True):
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',
         'The legacy Illumina table and SI processing strings support selected candidate '
         'contacts but leave the complete native ligation product, occupied sequencing '
-        'primers and index acquisition open. The primary SRR5058078 run pages at NCBI '
-        'and ENA were inaccessible in this pass. The mirrored platform discrepancy remains.'))
+        'primers and index acquisition open. The cached original SRR5058078 full XML '
+        'reports HiSeq 2500 and fixed 101-base mates. The SI reports HiSeq 2000, '
+        'so the device discrepancy remains visible.'))
     return g
 
 # Independent curator inventory: actual two desulfonation and six precipitation source tubes.

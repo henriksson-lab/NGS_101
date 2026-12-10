@@ -481,7 +481,7 @@ PAGE_FILE = 'ribo-itp.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import deposited_read_layouts, sequencing_limitation
     from seqprimers import read_spec, read_spec_table
@@ -498,23 +498,28 @@ def render_page():
         ('cdna_mix', 'Copy the footprint and template-switch',
          'The inferred dT contact is anchored in the added poly(A) tail.'),
         ('pcr_product', 'Amplify the selected cDNA aliquot',
-         'The footprint and the tail-derived interval remain together. Figure 3 of the later kit '
-         'guide places the UMI and RT-derived bases upstream of the footprint in Read 1.'),
+         'The footprint and tail-derived interval remain together. The study trims four bases '
+         'after the UMI. The later kit guide supports the illustrated regional orientation.'),
         ('sequencing_submission', 'Recover the size-selected library',
-         'The submitted replicate used the unique dual-index module and the 183–217 bp size window.'),
+         'The selected K562 replicate is assigned to the unique dual-index module and the 183–217 bp size window in its GEO preparation record.'),
     ):
         state = graph.materials[product].state
         workflow.react(label, state.rows() if isinstance(state, Scene) else state, note=note)
     return "\n".join((
         head('Ribo-ITP'), '<main class="wrap"><h1>Ribo-ITP</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', None,
                                    'Extract the 12-base UMI, drop the next 4 bases, and retain '
                                    'the footprint after 3′ trimming.', 'extract_then_include'),),
                         'The selected K562 replicate has two HiSeq 2500 archive runs with fixed '
                         '101- and 60-base reads. The study reports NovaSeq 6000 at study scope. '
                         'The sequencing primer sites and index acquisition remain open.'),
+        info('Read 1 carries a 12-base molecular identifier and the retained footprint. '
+             'A dual-index primer module contributes separate sample identifiers. The '
+             'acquisition of index reads remains open.'),
+        panel(graph.materials['production_library'].state.rows(), cls='long',
+              caption='INFERRED — size-selected footprint library and its local Read 1 intervals'),
         '<h2>Convert the recovered footprints into a DNA library</h2>',
         workflow_panel(workflow),
         '<details><summary>Read processing, the two runs and source boundaries</summary>',

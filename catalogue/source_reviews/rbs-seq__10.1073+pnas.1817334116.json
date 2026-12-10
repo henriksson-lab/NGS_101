@@ -298,7 +298,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Illumina Small RNA v1.5 Sample Preparation Guide, 15002615 Rev. E, September 2010",
-      "inspection_scope": "Published RBS-seq SI pp. 5–6; Illumina Small RNA v1.5 Rev. E pp. 3, 13–19 and guide-linked vendor oligo table document 1000000002694 v22. Identify the relevant historical guide and independently confirm the vendor-listed v1.5 3′ adapter order. The guide uses the standard SRA RT primer, GX1/GX2 and single-read acquisition. RBS-seq describes barcoded RT, separate PCR and HiSeq PE101, so the reference primer models remain conditional.",
+      "inspection_scope": "Published RBS-seq SI pp. 5–6; Illumina Small RNA v1.5 Rev. E pp. 3, 13–19 and guide-linked vendor oligo table document 1000000002694 v22. Identify the relevant historical guide and independently confirm the vendor-listed v1.5 3′ adapter order. The guide uses the standard SRA RT primer, GX1/GX2 and single-read acquisition. RBS-seq describes barcoded RT, separate PCR and HiSeq PE101, so the reference primer models remain conditional. Checkpoint 16580 validated and read the cached manufacturer original illumina_15002615_RevE.pdf, including box inventory part 15000263.",
       "pass_1": null,
       "pass_2": null
     },
@@ -315,6 +315,21 @@
         "finding": "Manufacturer manual identifies RA3/RA5 as specific kit stocks and sequential ligation. It cannot settle the version or usage conflict between the main/appendix study descriptions."
       },
       "availability": "read"
+    },
+    {
+      "id": "illumina_oligo_sequences_v1_v15",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina vendor Oligonucleotide Sequences for the Small RNA v1 and v1.5 Kits",
+      "pass_1": {
+        "reviewer": "round16580-library-reader",
+        "date": "2026-12-10",
+        "locations": "Original v1.5 3′ adapter row, cached text line 168",
+        "finding": "The exact vendor sequence carries a 5′ preadenylation and 3′ dideoxycytidine. The preparation names that reagent family but the reported trim string describes a different sequence region."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -495,6 +510,20 @@
         "Native 3′ adapter identity, RT/PCR primer order and occupancy, exact instrument assignment and index acquisition remain open. No raw reads sampled."
       ],
       "verification": "15 native checks, direct build, five visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains one source hold."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16580",
+      "reviewer": "round16580-library-reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Published PMC6452723 SI Appendix pp. 5–6 and first trimming string; original Illumina v1.5 Rev. E guide and original Illumina v1/v1.5 oligo table. Existing native SRR5058078 XML verified for platform/layout.",
+      "findings": "Tie the explicitly named historical adapter reference to supplier part 15000263, preadenylation and terminal dideoxycytidine. Explain distinct retained-C, mismatch and deletion readouts. Keep the recovered exact PE101 platform discrepancy visible.",
+      "deferred": [
+        "TruSeq-compatible trimming prefix does not resolve the actual study adapter and occupied junction. Exact historical RT/PCR and sequencing primer/index geometry remain open. No raw read sampling."
+      ],
+      "verification": "15 native checks, private build, structured readout ahead of 5 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory source-bundle scan rerun for the recovered Illumina manual and oligo table. The guide identifies the component by part number; the separate original table supplies the exact modified order."
     }
   ],
   "unlinked_page_adjudication": {

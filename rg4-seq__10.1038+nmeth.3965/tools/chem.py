@@ -300,6 +300,10 @@ def graph_for_condition(condition='K+'):
                       state=pcr_primer_scene("forward"), chemical_state=forward_parts)
     forward_remaining = g.product("forward_remaining", "Forward primer carried in the same PCR",
                                   K.OLIGO, state=forward.state, chemical_state=forward_parts)
+    reverse_remaining = g.product("reverse_remaining", "Reverse primer carried in the same PCR",
+                                  K.OLIGO, state=reverse.state)
+    polymerase_remaining = g.product("polymerase_remaining", "ReadyMix polymerase carried in the same PCR",
+                                     K.CATALYST)
     copied = first.product("Representative completed forward-primer copy")
     duplex = g.product(
         "first_copy_duplex", "Original C3-blocked strand and its forward-primer copy",
@@ -307,7 +311,7 @@ def graph_for_condition(condition='K+'):
     g.react("first_pcr_copy", "INFERRED — make the first copy from adapter-ligated cDNA",
             S.EXTENSION, ((ready,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                           (polymerase,R.CATALYST)),
-            (duplex, forward_remaining), geometry=first)
+            (duplex, forward_remaining, reverse_remaining, polymerase_remaining), geometry=first)
     paired_region = Construct(copied.segments[1:], name="Paired region of the first-copy duplex")
     geometry = PCRGeometry.exact(
         paired_region, FORWARD, REVERSE,
@@ -315,8 +319,9 @@ def graph_for_condition(condition='K+'):
                   "contacts the first copy. This view is restricted to their shared paired "
                   "interval. The distal adapter and forward-primer 5′ tail remain outside it.")
     g.react("pcr","INFERRED — amplify the representative two-site DNA within the same PCR",
-            S.PCR, ((duplex,R.TEMPLATE),(forward_remaining,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                    (polymerase,R.CATALYST)),(library,), geometry=geometry)
+            S.PCR, ((duplex, R.TEMPLATE), (forward_remaining, R.STRUCTURAL),
+                    (reverse_remaining, R.STRUCTURAL), (polymerase_remaining, R.CATALYST)),
+            (library,), geometry=geometry)
     agarose = g.input("library_agarose", "1.8% agarose library size selection", K.SELECTION)
     selected_band = g.product("library_band", "Excised 150–500 bp library gel fraction",
                               K.MOLECULAR, state=library.state)
@@ -436,8 +441,8 @@ def graph_for_condition(condition='K+'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((sequencer.id, "submit_pool"), run_source)
     g.sequence(submitted,SequencingPlan(library=submitted.state,acquired_roles=("Read 1",),read_lengths={"Read 1":150},
-               read_uses={"Read 1": "Trim sequencing adapters and low-quality tails with Trim Galore, "
-                                    "then map inserts and compare RT stops between folding conditions."},
+               read_uses={"Read 1": "Trim adapters and low-quality ends and map the RNA-derived insert. "
+                                    "Compare aligned coverage drops against the Li⁺ control."},
                limitation="The study reports single-end 150-base sequencing on NextSeq 500. "
                           "The four archived runs for the K⁺ replicate GSM2047247 store variable "
                           "read lengths. The difference between the acquisition setting and archived "
@@ -510,9 +515,11 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'RNA-sense cDNA insert for comparing RT stops between folding conditions',
-                          'include'),),
+                          plan.read_uses['Read 1'], 'include'),),
             plan.limitation),
+        '<p>A folded structure can stop copying before the reverse transcriptase reaches '
+        'the RNA fragment’s 5′ end. The analysis looks for a reproducible drop in '
+        'alignment coverage in the stabilizing condition relative to the matched Li⁺ control.</p>',
         '<h2>From the RNA fragment to the recovered library</h2>', retained_route(graph),
         '<details><summary>K⁺ replicate sequencing archive</summary>',
         f'<p><a href="{K_REPLICATE_URL}">SRA experiment SRX1549460</a> records four runs '
@@ -573,6 +580,9 @@ def selftest():
     if have(c,src,label='modified adapter source transcription'):
         t=src.path.read_text();c('Both PCR primer families transcribe actual source whole bodies',il.NEBNEXT_UNIVERSAL_PRIMER in t and all(il.P7+x+il.TRUSEQ_READ2 in t for x in PCR_INDEXES.values()),True);c('source adapters preserve5rApp/5phosphate and both3C3 blocks',all(v in t for v in ('/5rApp/'+A3+'/3SpC3/','/5Phos/'+A5+'NNNNNN/3SpC3/')),True)
     graph = protocol_graph()
+    c('Library amplification receives only the carried primer and polymerase stocks',
+      tuple(item.material for item in graph.steps['pcr'].inputs[1:]),
+      ('forward_remaining', 'reverse_remaining', 'polymerase_remaining'))
     geometry = graph.steps['quantify_library'].geometry
     c('Quantification checks the selected analytical aliquot',
       geometry.template is graph.materials['qpcr_aliquot'].state, True)

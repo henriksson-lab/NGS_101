@@ -725,6 +725,20 @@
         "Historical D-Plex core revision, occupied contacts, exact index members, study acquisition mask and underlying template-switch oligo. The later guide supplies a conditional read orientation. No reads were sampled."
       ],
       "verification": "23 native checks, direct private build, one authoritative graph finding, visible fixed sequence and zero pairing findings."
+    },
+    {
+      "round": "16580",
+      "reviewer": "round16580_spatial",
+      "date": "2026-12-10",
+      "scope": "molecular readout and first reading",
+      "locations": "Published PMC10307641 ribosome-footprint library Methods and Computational processing; exact GSM7182544 preparation and SRX20001809 archive already recorded; later Diagenode D-Plex Fig. 3 as scoped comparator.",
+      "findings": "Show the retained production library before independently pooled members at the readout. Distinguish the study’s computational UMI and four-base pre-footprint discards from the inferred physical orientation and the GEO-reported sample index module.",
+      "documents": 3,
+      "deferred": [
+        "Historical kit oligos, native method-specific primer/TSO contacts and index/read cycles remain open. No reads sampled."
+      ],
+      "verification": "23 native checks passed, readout before 4 open steps, private build, audit with 1 graph finding(s) and sequence present, no pairing findings, notes render.",
+      "oligo_scraper": "Mandatory cache-bundle check ran and source positions were checked in originals."
     }
   ],
   "unlinked_page_adjudication": {

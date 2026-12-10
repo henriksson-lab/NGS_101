@@ -5,7 +5,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, panel,
+                      workflow_from_protocol_graph, workflow_panel)
 from nextera import ME
 from page import head, info
 from pcr import PCRGeometry
@@ -132,8 +133,16 @@ def protocol_graph():
     rev = graph.input("reverse_index", "Selected reverse indexing primer", MaterialKind.OLIGO)
     index_reagents = ((master, InputRole.CATALYST), (fwd, InputRole.STRUCTURAL),
                       (rev, InputRole.STRUCTURAL))
+    _, retained_mosaic_end, intervening_cdna = neutralized.state.strands["transferred"].segs
+    end_copy = Scene.duplex(
+        [retained_mosaic_end, intervening_cdna],
+        unpaired=(intervening_cdna.name + "'",),
+        label="INFERRED — common mosaic end after local copying",
+    )
+    end_copy.note("top", "The transferred sequence is now shown with a complementary copy. "
+                  "The adjacent cDNA, other end and exact extent of extension remain open.")
     extended = graph.product("initial_extension_dna", "The same mixture after the initial extension",
-                             MaterialKind.MOLECULAR, state=neutralized.state, inferred=True)
+                             MaterialKind.MOLECULAR, state=end_copy, inferred=True)
     carried_reagents = tuple(
         (graph.product(reagent.id + "_carried", reagent.label + " carried in the same PCR mixture",
                        reagent.kind, state=reagent.state), role)
@@ -146,19 +155,11 @@ def protocol_graph():
         "95 °C for 30 s; 12 cycles of 95 °C for 10 s, 55 °C for 30 s and 72 °C for 30 s; 72 °C for 5 min",
         MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((initial_hold.id, indexing_program.id), SOURCE)
-    graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture; extent of fill-in outside this view",
+    graph.react("initial_extension", "INFERRED — copy the transferred mosaic interval during the initial extension",
                 StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents, (initial_hold, InputRole.CONDITION)),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=SOURCE)
-    _, retained_mosaic_end, intervening_cdna = extended.state.strands["transferred"].segs
-    indexed_duplex = Scene.duplex(
-        [retained_mosaic_end, intervening_cdna],
-        unpaired=(intervening_cdna.name + "'",),
-        label="INFERRED — the retained transferred end after local copying",
-    )
-    indexed_duplex.note("top", "The retained mosaic end stays on the modeled cDNA class. "
-                        "Adjacent cDNA, the opposing end and the index assignment remain open.")
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
-                              MaterialKind.MOLECULAR, state=indexed_duplex, inferred=True)
+                              MaterialKind.MOLECULAR, state=extended.state, inferred=True)
     graph.react("pcr", "INFERRED — regional duplex from PCR in the same reaction mixture",
                 StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents, (indexing_program, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.unavailable(
@@ -205,7 +206,7 @@ def protocol_graph():
         limitation="The Methods report paired 300-base MiSeq acquisition and combine multiple "
                    "runs. The paired MiSeq deposit SRR12016856 for GSM4616432 is a "
                    "randomly primed HEK293 cytoplasmic RNA library. The archive reports "
-                   "variable lengths for both mates. Exact sequencing-primer landing "
+                   "variable stored lengths, mean 244.07 and 245.39 bases. Exact sequencing-primer landing "
                    "and acquired index roles remain open."))
     graph.declare_reviewed_scope(
         ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", second_strand_hold.id, "spri", elution.id, "recover_duplex",
@@ -235,27 +236,41 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing["submitted_library"]
+    start = graph.materials['diluted_cdna']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('recovered_duplex', 'Make and recover double-stranded cDNA',
+         'The selected duplex retains the mutations encoded during reverse transcription.'),
+        ('tagged_dna', 'Tag a cDNA fragment with a transposase-derived end',
+         'The named Nextera XT chemistry supports the inferred shared mosaic interval.'),
+        ('initial_extension_dna', 'Copy the transferred end before indexed PCR',
+         'The representative local complement illustrates fill-in. Complete ends remain open.'),
+        ('submitted_library', 'Amplify and recover the sequencing library',
+         'The local copied end persists through PCR and recovery. The actual index members remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
     return "\n".join([
         head("RNP-MaP"), '<main class="wrap"><h1>RNP-MaP</h1>',
         '<p><a href="01_identity.html">Research notes</a></p>',
         info('This worked route follows randomly primed cDNA from human total cytoplasmic '
              'RNA into the retained Nextera XT sequencing library.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>Both mates cover the MaP cDNA. Reference alignment identifies mutations that '
-        'report sites of RNA modification in the assay. The Methods report paired 300-base '
-        'MiSeq acquisition. The matching human cytoplasmic RNA archive example has two '
-        'variable-length mates. Exact index assignments remain open. '
-        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR12016856">SRR12016856</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, plan.read_lengths[role], plan.read_uses[role], "include")
+             for role in plan.acquired_roles), plan.limitation,
+        ),
+        '<p>The mapped base changes report modifications through reverse transcription. '
+        'The matched sequencing example is '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR12016856">SRR12016856</a>.</p>',
         panel(graph.materials["submitted_library"].state.rows(),
               caption="INFERRED — local retained mosaic end on the submitted cDNA"),
         '<h2>From the MaP cDNA to the sequencing library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full cDNA preparation and library recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
-        '<details><summary>Read acquisition and mosaic-end evidence</summary>',
-        read_spec_table(
-            (read_spec(role, plan.read_lengths[role], plan.read_uses[role], "include")
-             for role in plan.acquired_roles),
-            plan.limitation,
-        ),
+        '</details>',
+        '<details><summary>Mosaic-end evidence</summary>',
         info('The shared Nextera XT mosaic end is inferred from the named stock and the '
              'Illumina adapter sequence table. '
              '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
@@ -278,4 +293,6 @@ def selftest():
     check("Recovered library proceeds to acquisition",
           graph.terminals["submitted_library"].disposition, Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    check("The indexed product retains the copied mosaic end",
+          graph.materials['indexed_dna'].state is graph.materials['initial_extension_dna'].state, True)
     check.report()

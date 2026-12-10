@@ -95,3 +95,11 @@ deamination into PCR. No reads were sampled.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)
 [Official SRX10301008 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10301008)
 [Official SRX10301015 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10301015)
+
+The selected K-12 readout groups substitution contexts across each library.
+The published motif analysis assigns R1 C-to-T and R2 G-to-A to the
+foreground, with R1 G-to-A and R2 C-to-T as the background. The matching
+NovaSeq records store fixed 100-base mates. The read orientation explains
+the complementary substitution labels without assigning the physical
+sequencing primer contacts.
+[Published RIMS-seq Data Analysis and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)

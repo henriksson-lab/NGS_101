@@ -334,7 +334,7 @@
       "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Oxford author manuscript, Online Methods pp. 12–13, gel extraction and RNA Clean & Concentrator. Library workup order checked; exact kit revision not assigned."
+      "inspection_scope": "Oxford author manuscript, Online Methods pp. 12–13, gel extraction and RNA Clean & Concentrator. Library workup order checked; exact kit revision not assigned. Checkpoint 16580 reviewed recovered exact PDF Oxford_rG4_manuscript_mfa064c5.pdf at p. 13, lines 396–410, one mixture with both primers and ReadyMix, and pp. 13–14 normalized coverage-drop analysis."
     },
     {
       "id": "genejet_rev_b",
@@ -709,6 +709,20 @@
         "No raw reads sampled."
       ],
       "verification": "14 native checks, direct private build, qualifying visible sequence, one graph finding and zero pairing findings."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16580",
+      "reviewer": "round16580-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded ordinary analytical selected library and readout. No raw reads sampled.",
+      "locations": "Oxford accepted manuscript rG4-seq library preparation p. 13, Data normalization and scoring pipeline pp. 13–14; original SRX1549460 full XML; previously validated published Table 1 orders retained",
+      "findings": "Carry both primers and ReadyMix enzyme from the modeled first copy into continued amplification of the same PCR. Explain the coverage-drop comparison of the K⁺ and Li⁺ libraries.",
+      "deferred": [
+        "Remaining delegated vendor originals, selected index member, loaded read/index contacts and acquisition-to-variable stored length relation remain open. No raw read sampling."
+      ],
+      "verification": "15 native checks, private build, structured readout ahead of 6 open reactions, 1 graph finding, visible sequence, zero pairing.",
+      "oligo_scraper": "Mandatory cached-bundle scan rerun on recovered Oxford manuscript and original checks against the published source table retained."
     }
   ],
   "unlinked_page_adjudication": {

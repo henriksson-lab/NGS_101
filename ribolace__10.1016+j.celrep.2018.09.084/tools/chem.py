@@ -7,12 +7,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import MolecularState, Scene, Segment, Workflow, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceItem, StepKind, Terminal)
+                            DepositedReadLayout, SourceCoverage, SourceItem, StepKind, Terminal)
 from protocol_model import closed_circle, molecule, role
 from protocol_views import sequencing_limitation
 from seqprimers import read_spec, read_spec_table
@@ -20,18 +20,30 @@ from seqprimers import read_spec, read_spec_table
 PAGE_FILE = "ribolace.html"
 SOURCE = "Clamer et al. (2018), doi:10.1016/j.celrep.2018.09.084, STAR Methods: Purification of active polysomes and ribosomes with RiboLace"
 
+TABLE_S2 = ('Published Clamer et al. Supplemental Table 2, primers for ribosome profiling; '
+            'https://ars.els-cdn.com/content/image/1-s2.0-S2211124718315444-mmc1.pdf')
+LINKER = 'CTGTAGGCACCATCAAT'
+RT_PRIMER = 'AGATCGGAAGAGCGTCGT'
+FORWARD = 'AATGATACGGCGACCACCGAGATCTACA'
+REVERSE_PREFIX = 'CAAGCAGAAGACGGCATACGAGAT'
+REVERSE_TAIL = 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
+REVERSE_INDEXES = ('ATTGGC', 'CTGATC')
+
+
+def indexed_primer_candidates():
+    scene = Scene()
+    for number, index in enumerate(REVERSE_INDEXES, 1):
+        scene.strand(f'RiboLace Ribo-Seq {number}', [
+            Segment('P7 arm', REVERSE_PREFIX),
+            Segment('source index', index,
+                    feature=feature(f'ribolace_index_{number}', 'sample_index', 'fixed')),
+            Segment('common reverse arm', REVERSE_TAIL),
+        ], label=f'Source RiboLace Ribo-Seq {number} candidate')
+    return scene
+
+
 LIBRARY_REFERENCE = ("Corrected Ingolia 2012, Fig. 1 and steps 18–64; "
                      "Epicentre ARTseq EPILIT360 Rev. C, Fig. 1 and parts 4–9")
-
-
-def ingolia_linker_reference():
-    footprint = role("Selected footprint RNA", inferred=True)
-    linker = Segment("Ingolia Linker 1 body", "CTGTAGGCACCATCAAT", inferred=True)
-    reference = Scene()
-    reference.strand("ligated reference", [footprint, linker], mod3="ddC")
-    reference.junction("ligated reference", footprint.name, linker.name,
-                       "INFERRED — footprint 3′ end joined to the activated linker")
-    return reference
 
 
 def prepare_library(graph, footprints):
@@ -65,18 +77,21 @@ def prepare_library(graph, footprints):
                 ((purified, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
                 (repaired,), source=LIBRARY_REFERENCE)
 
-    linker = role("Linker sequence unresolved", inferred=True)
+    linker = Segment("Published footprint linker DNA body", LINKER)
     ready.ligation_end("rna", rna.name, kind="single-strand", polarity="3-prime", owner="substrate")
+    terminal = Segment("Physical terminal ddC", "C", note="Dideoxycytidine, no 3′ hydroxyl")
     donor = Scene()
-    donor.strand("linker", [linker], label="Activated single-stranded linker", mod5="App")
+    donor.strand("linker", [linker, terminal], label="Activated single-stranded linker", mod5="rApp", mod3="ddC")
     donor.ligation_end("linker", linker.name, kind="single-strand", polarity="5-prime",
                        owner="adapter")
     adapter = graph.input("footprint_linker", "Preadenylated footprint linker class",
-                          MaterialKind.ADAPTER, state=donor, inferred=True, source=LIBRARY_REFERENCE)
+                          MaterialKind.ADAPTER, state=donor, source=TABLE_S2)
     ligase = graph.input("footprint_ligase", "RNA ligase activity for linker attachment",
                          MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
-    joined = molecule("Selected linker-ligated RNA", (rna, linker),
-                      junctions=((rna.name, linker.name, ""),))
+    joined = Scene()
+    joined.strand("linked footprint", (rna, linker, terminal), mod3="ddC",
+                  label="Selected footprint with the published linker")
+    joined.junction("linked footprint", rna.name, linker.name, "5′ activation group consumed")
     linked = graph.product("linked_footprints", "Linker-bearing RNA and other ligation material",
                            MaterialKind.MOLECULAR, state=joined, inferred=True)
     graph.react("attach_linker", "INFERRED — ligate the activated linker to the footprint 3′ end",
@@ -85,12 +100,14 @@ def prepare_library(graph, footprints):
                  (ligase, InputRole.CATALYST)), (linked,),
                 geometry=AdapterLigationGeometry.known(
                     "single-strand", repaired.state, adapter.state,
-                    statement="The referenced routes share this single-strand ligation class. "
-                              "The exact local linker order and distal block remain open."),
+                    statement="Supplemental Table 2 identifies the activated and blocked source linker. "
+                              "The representative retained footprint provides a 3′ hydroxyl."),
                 source=LIBRARY_REFERENCE)
 
-    rt_primer = graph.input("footprint_rt_primer", "Linker-complementary reverse-transcription primer",
-                            MaterialKind.OLIGO, inferred=True, source=LIBRARY_REFERENCE)
+    rt_state_order = Scene()
+    rt_state_order.strand("printed RT primer", [Segment("Table 2 RT sequence", RT_PRIMER)], mod5="P")
+    rt_primer = graph.input("footprint_rt_primer", "Published reverse-transcription primer order",
+                            MaterialKind.OLIGO, state=rt_state_order, source=TABLE_S2)
     rt_enzyme = graph.input("footprint_rt_enzyme", "Footprint reverse transcriptase",
                             MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
     parts = (role("RT-primer-derived region", inferred=True), Segment("Copied protected RNA footprint", "X" * 14, placeholder=True, inferred=True))
@@ -103,10 +120,12 @@ def prepare_library(graph, footprints):
                     label="Independent linker-bearing RNA retained after RT")
     copied = graph.product("footprint_rt_mixture", "First-strand cDNA, RNA and reaction material",
                            MaterialKind.MOLECULAR, state=rt_state, inferred=True)
-    graph.react("copy_footprints", "INFERRED — copy the RNA from a linker-complementary primer",
+    graph.react("copy_footprints", "INFERRED — copy the retained footprint",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((linked, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-                 (rt_enzyme, InputRole.CATALYST)), (copied,), source=LIBRARY_REFERENCE)
+                 (rt_enzyme, InputRole.CATALYST)), (copied,), source=LIBRARY_REFERENCE,
+                reason="The printed RT primer lacks an extended 3′ complement to the printed linker. "
+                       "The exact initiation geometry and full copied sequence remain open.")
     template_removal = graph.input("rna_removal_conditions", "Treatment of the original RNA",
                                    MaterialKind.CONDITION, inferred=True, source=LIBRARY_REFERENCE)
     removed_template = graph.product("treated_rt_mixture", "cDNA and products of RNA breakdown",
@@ -136,14 +155,11 @@ def prepare_library(graph, footprints):
                 source=LIBRARY_REFERENCE)
 
     forward = graph.input("library_forward_primer", "Study forward library PCR primer",
-                          MaterialKind.OLIGO, source=SOURCE)
-    index = feature("ribolace_index", "sample_index", "unknown")
-    reverse = graph.input("library_indexed_primer", "Study indexed reverse library PCR primer",
-                          MaterialKind.OLIGO, source=SOURCE,
-                          state=molecule("Indexed reverse primer", (
-                              role("Primer order, index position and length unassigned",
-                                   molecular_feature=index),
-                          )))
+                          MaterialKind.OLIGO, state=molecule("Printed forward PCR primer", (
+                              Segment("Table 2 forward PCR order", FORWARD),
+                          )), source=TABLE_S2)
+    reverse = graph.input("library_indexed_primer", "One of the published RiboLace indexed primers",
+                          MaterialKind.OLIGO, state=indexed_primer_candidates(), source=TABLE_S2)
     polymerase = graph.input("library_polymerase", "Library PCR polymerase",
                              MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
     amplified_state = Scene.duplex(
@@ -165,12 +181,12 @@ def prepare_library(graph, footprints):
                 ((circles, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    circles.state, reason="Table S2 orders, native circle contacts and "
-                                          "any intervening affinity depletion remain unresolved."),
+                    circles.state, reason="Table 2 prints the primer orders. The full circular precursor, "
+                                          "occupied contacts and selected reverse member remain unresolved."),
                 source=SOURCE)
     graph.declare_reviewed_scope((
         "library_forward_primer", "library_indexed_primer", "library_amplification",
-    ), SOURCE + "; footprint PCR roles established, exact Table S2 orders open")
+    ), SOURCE + "; footprint PCR roles and available primer orders established by Supplemental Table 2")
     graph.declare_reviewed_scope((
         'select_footprints', 'select_footprints_condition', 'end_prepare', phosphatase.id,
         adapter.id, ligase.id, 'attach_linker',
@@ -303,10 +319,12 @@ def protocol_graph():
         acquired_roles=("Read 1",),
         read_uses={"Read 1": "Trim adapters and the first nucleotide, discard reads shorter "
                    "than 20 bases, and filter rRNA and tRNA alignments before transcript mapping."},
-        limitation="ENA SRR6900519 and its matched HEK-293 sample GSM3068264 record "
-        "single-end HiSeq 2500 and a mean deposited length of 50 bases. This deposit does "
-        "not establish the programmed cycle count, index acquisition or occupied primer sites. "
-        "The adjacent published HiSeq 2000 account describes whole-transcriptome libraries.",
+        deposited_reads=(DepositedReadLayout("SRR6900519", (("Read 1", 50),),
+                                             "https://www.ncbi.nlm.nih.gov/sra/SRR6900519"),),
+        limitation="SRX3849510 for HEK-293 GSM3068264 has a fixed 50-base populated field on "
+        "HiSeq 2500. The remaining zero-count field has no deposited sequence. The programmed "
+        "cycle count and separate index acquisition remain open. The HiSeq 2000 account "
+        "describes whole-transcriptome libraries.",
     ))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",
@@ -314,13 +332,14 @@ def protocol_graph():
          "proteinase_k", "deproteinize", "extraction", "extract"),
         SOURCE,
     )
-    graph.add_source_item(SourceItem("ingolia", "Adapted footprint library preparation and readout",
-                                     "Ingolia et al. 2012, doi:10.1038/nprot.2012.086"))
-    graph.add_source_item(SourceItem("table_s2", "Study-specific forward and indexed reverse PCR primers",
-                                     "Clamer et al., STAR Methods, RNA extraction and library preparation for "
-                                     "ribosome profiling, points to Table S2 for the forward and "
-                                     "indexed reverse primers. The separate whole-transcriptome "
-                                     "TruSeq workflow does not assign these footprint primers."))
+    graph.add_source_item(SourceItem(
+        "ingolia", "Exact adaptations, printed RT primer discrepancy and native read geometry",
+        "The cited corrected Ingolia workflow establishes the operation classes. The printed "
+        "Table 2 RT primer has no extended terminal match to the printed linker. The "
+        "study-specific native initiating primer geometry, RPI member and reads remain open."))
+    graph.add_source_item(SourceItem("table_s2", "Study-specific footprint linker and primer orders", TABLE_S2))
+    graph.cover_source_item(SourceCoverage("table_s2", "modelled", "attach_linker",
+                                           "Actual linker used; reported RT and PCR candidates declared separately."))
     return graph
 
 
@@ -341,15 +360,17 @@ def render_page():
     return "\n".join([
         head("RiboLace"), '<main class="wrap"><h1>RiboLace</h1>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec("Read 1", None, "RNA fragment protected by a ribosome",
+        read_spec_table((read_spec("Read 1", "50 stored", "RNA fragment protected by a ribosome",
                                    "include"),),
-                        "HEK-293 footprint run SRR6900519 is single-end, with a mean deposited "
-                        "length of 50 bases. The programmed cycle count remains open."),
-        info("The reverse PCR primer carries a sample index. Exact primer orders, molecular "
-             "index placement and separate index acquisition remain open."),
+                        "HEK-293 footprint run SRR6900519 has one populated, fixed 50-base "
+                        "field on HiSeq 2500. The programmed cycle count remains open."),
+        info("Supplemental Table 2 prints two indexed RiboLace reverse primers. The selected "
+             "member, placement in the native readout and separate index acquisition remain open."),
+        info("The printed RT primer does not supply an extended 3′ match to the reported linker. "
+             "The RNA-to-cDNA contact remains unresolved."),
         '<h2>From a protected RNA footprint to the library</h2>',
         info("The inferred route follows the shared operations in the cited Ingolia and ARTseq "
-             "methods. The study-selected linker, primer contacts and kit revision remain open."),
+             "methods and the study’s own linker order. Primer contacts and exact adaptations remain open."),
         workflow_panel(route),
         '<details><summary>Ribosome recovery and full footprint library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "footprint_sequencing_input")),
@@ -358,11 +379,13 @@ def render_page():
         info(plan.read_uses["Read 1"]),
         sequencing_limitation(plan),
         '</details>',
-        "<details><summary>Conditional linker reference</summary>",
-        panel(ingolia_linker_reference().rows(), caption="INFERRED — product using the cited "
-              "Ingolia Linker 1 option. Ligation consumes the 5′ activation group and retains "
-              "the distal ddC. The local RiboLace linker has not been assigned."),
-        '<p><a href="https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf#page=6">Cited Ingolia protocol, Reagents</a></p>',
+        '<details><summary>Published linker and primer orders</summary>',
+        panel(graph.materials['footprint_linker'].state.rows(), caption='Published activated linker with terminal ddC'),
+        panel(graph.materials['footprint_rt_primer'].state.rows(), caption='Printed reverse-transcription primer'),
+        panel(graph.materials['library_forward_primer'].state.rows(), caption='Published forward PCR primer'),
+        panel(graph.materials['library_indexed_primer'].state.rows(), caption='Alternative RiboLace reverse PCR primers'),
+        '<p><a href="https://ars.els-cdn.com/content/image/1-s2.0-S2211124718315444-mmc1.pdf">'
+        'Supplemental Table 2</a></p>',
         '</details>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         "</main>",
@@ -386,4 +409,9 @@ def selftest():
     check("Recovered PAGE duplex survives the separate QC allocation",
           graph.materials["footprint_sequencing_input"].state is band, True)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    linker = graph.materials['footprint_linker'].state.strands['linker']
+    check('The physical terminal ddC is part of the linker order', linker.segs[-1].top, 'C')
+    check('Published RT terminal match is limited to two bases on the linker',
+          max(length for length in range(1, len(RT_PRIMER) + 1)
+              if revcomp(RT_PRIMER[-length:]) in LINKER + linker.segs[-1].top), 2)
     check.report()

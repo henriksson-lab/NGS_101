@@ -75,3 +75,20 @@ physical index read and occupied footprints remain open. No reads were
 sampled.
 [Matched GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3068264)
 [Selected ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR6900519)
+
+## Recovered Supplemental Table 2
+
+The original Cell Reports supplement gives the activated linker and
+terminal ddC, a short 5′-phosphorylated reverse-transcription primer, one
+forward PCR primer and two RiboLace indexed reverse orders. The two Poly
+Ribo-Seq alternatives belong to the separate comparator. The modeled
+linker ligation consumes the 5′ activation group and physically retains
+the terminal ddC. The printed RT oligo has only a two-base terminal
+complementary window on the printed linker. The graph leaves the native
+RT contact, full cDNA precursor and occupied circular PCR sites open.
+[Publisher Supplemental Table 2](https://ars.els-cdn.com/content/image/1-s2.0-S2211124718315444-mmc1.pdf)
+
+The original SRX3849510 archive for HEK-293 sample GSM3068264 confirms
+that SRR6900519 has one populated, fixed 50-base field on HiSeq 2500.
+The empty field and fixed stored length do not establish any index read
+or complete acquisition mask. [Matched sequencing archive](https://www.ncbi.nlm.nih.gov/sra/SRR6900519)

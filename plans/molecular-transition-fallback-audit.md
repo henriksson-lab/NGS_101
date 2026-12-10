@@ -9862,3 +9862,23 @@ source and the selected sample. Verify what survives each conversion,
 fraction selection or cleanup, then establish which library ends
 and read orientations the original chemistry supports. Keep
 instrument cycles and archived read blocks distinct.
+
+### Checkpoint 16580 library ends and retained fractions
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16580.tsv)
+records the selected sources and remaining holds. The original RiboLace
+Table S2 supplies its ordered linker, RT primer and indexed PCR primer
+candidates. The listed RT primer's annealing site remains open.
+Replicon-seq Methods S1 establishes distinct DNA recoveries before and
+after ligation for the selected yeast library. Rend-seq shows the
+linker-bearing RNA isolated by PAGE as the input to reverse transcription.
+The rG4-seq graph carries both primers and the polymerase from the single
+reported PCR mix through the modeled stages.
+
+### Next batch connect analytical selection to sequenced molecules
+
+Review RNA Bind-n-Seq, RNA-BS-seq (Squires2012), RNA Tagging, RoCK and ROI,
+RRBS (Illumina), S1-seq, SAMOSA, sc-rDSeq, scComplete-seq and scEdU-seq.
+Start from the selected sample, trace the material retained during
+selection and recovery, then assign the read or index that reports the
+feature. Keep experimental comparisons scoped to their own libraries.

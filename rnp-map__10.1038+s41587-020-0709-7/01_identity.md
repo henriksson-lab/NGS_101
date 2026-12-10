@@ -46,3 +46,14 @@ The cytoplasmic library preview derives its local indexed duplex from
 the same transferred mosaic-end segment retained through neutralization
 and the opening extension hold. The complete strand and index-primer
 contacts remain open.
+
+## Local mosaic-end copy and sequencing
+
+The selected total cytoplasmic library goes from double-stranded cDNA to
+one inferred transferred Nextera XT mosaic end. The initial extension
+shows a complementary copy of that local interval before indexed PCR.
+The same interval is retained in the final display. The complete gap-fill
+geometry, other molecular ends and selected primer orders remain open.
+The selected HEK293 deposit SRR12016856 has mean stored mate lengths of
+244.07 and 245.39 bases. The published paired 300-base MiSeq run setting
+has a separate scope. [Matched sequencing archive](https://www.ncbi.nlm.nih.gov/sra/SRR12016856)
