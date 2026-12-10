@@ -9680,3 +9680,21 @@ and linked chemistry supplement for each selected route. Prioritize a
 historical adapter, primer, or read assignment with an identified
 original. Check separate preparation and analysis branches against the
 matched sample metadata before changing a native claim.
+
+### Checkpoint 16400 published supplements and readout assignments
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16400.tsv)
+records ten restoration candidates. The original fCAB attachments are
+available through BioStudies. The methods supplement supplies the
+endogenous library’s readout and primer orders. Read descriptions across
+the batch now distinguish reported settings, stored fields, and
+inferred or calculated analytical roles. Native stock, contact, and
+source requirements remain open. All ten entries stay disabled.
+
+### Next batch resolve historical fragment preparation
+
+Review G4access, G4RP-seq, G4-seq, GBS, Gel-seq, Hi-C (original), hiCLIP,
+HiDEF-seq, HELP-tagging and hmC-Seal. Check the original order tables
+and source figures for the native fragment or capture boundaries.
+Make the read roles visible before the open reaction sequence and
+keep evidence from independent controls tied to the protocol it describes.

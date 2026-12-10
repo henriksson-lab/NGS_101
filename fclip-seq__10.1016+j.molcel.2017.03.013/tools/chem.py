@@ -373,13 +373,12 @@ def render_page():
              'contains a junction-proximal four-base variable stretch. Its identifier use '
              'is unassigned.'),
         read_spec_table(
-            (read_spec(role, None, plan.read_uses[role], "include")
-             for role in plan.acquired_roles),
-            "The HEK293T replicate was sequenced on HiSeq 2500. Exact acquired cycles and "
-            "primer placement remain open.",
+            (read_spec(role, f"{length} stored", plan.read_uses[role], "include")
+             for role, length in archive.reads),
+            "Stored lengths for HEK293T replicate 1, HiSeq 2500. The sample reports trimming "
+            "and merging the mates. Exact programmed cycles and native primer placement remain open.",
         ),
-        f'<p>The archive run <a href="{archive.source_url}">{archive.accession}</a> reports '
-        f'{archive.reads[0][1]} and {archive.reads[1][1]} deposited bases for Read 1 and Read 2.</p>',
+        f'<p><a href="{archive.source_url}">Matched archive run {archive.accession}</a></p>',
         panel(states['library_submitted'].state.rows(),
               caption='INFERRED — selected indexed duplex with the retained RNA interval'),
         '<h2>From the selected RNA to the paired-end library</h2>',

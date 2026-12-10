@@ -333,6 +333,20 @@
         "Exact cited PacBio PN 101-070-200 Version 05 original, study SMARTer kit revision and full native primer and switch geometry remain open. No raw reads sampled."
       ],
       "verification": "6 native checks, private build, 6 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 2 source obligations."
+    },
+    {
+      "round": "16400",
+      "reviewer": "round16400_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Retained RNA boundary marker and measured tail interval",
+      "locations": "Jia author-lab typeset Methods lines 1257\u20131285 and Nanopore analysis lines 1358\u20131386; historical SQK-LSK109 Lambda checklist lines 106\u2013172 and 216\u2013272; official SRX7222211 archived sample and SRR10538401 statistics.",
+      "findings": "The readout shows the graph's retained MinION duplex and representative inferred AMX end before the route. It identifies the linker-derived boundary and explains which raw signal interval supplies a poly(A) or poly(T) estimate.",
+      "deferred": [
+        "Keep disabled. Cited PacBio PN 101-070-200 Version 05 manufacturer location returned 404. Native SMARTer primer and switch geometry and exact study motor-contact geometry stay open. No raw reads sampled."
+      ],
+      "verification": "6 native checks passed, private build and audit with two graph findings, visible sequence and zero pairing findings. Structured readout precedes six open reactions and research note renders.",
+      "oligo_scraper": "Mandatory scraper ran. No study-specific oligo was newly attributed from the historical checklist."
     }
   ],
   "integration_verification": {

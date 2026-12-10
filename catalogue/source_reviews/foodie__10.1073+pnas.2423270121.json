@@ -21,6 +21,25 @@
       "inspection_scope": "PublishedSITableS2actualPDFp6/printed38, originalrenderedlocalTn5rows; othermatrix/readprimerassignmentsnotassembled.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "study_download_index",
+      "role": "other",
+      "locator": "https://foodie.sunneyxielab.org/downloads",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Raw-data table for fresh K562 mates, separate fresh/fixed GM12878, and cooperativity comparisons. No FASTQ content inspected."
+    },
+    {
+      "id": "published_comment",
+      "role": "other",
+      "locator": "https://doi.org/10.1073/pnas.2425203122",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11804588.1/PMC11804588.1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "PNAS commentary, p. 3 limitations and Figure 1. Discusses ambiguity among similar DNA-binding motifs and independent evidence for protein identity. Does not delegate or revise library preparation."
     }
   ],
   "bounded_checks": [
@@ -67,20 +86,27 @@
         "Exact analytical recipe, occupied primer sites and actual selected production cycle count remain unassigned; disabled gate retained."
       ],
       "verification": "Private suite and preview; direct graph check"
+    },
+    {
+      "round": "16400",
+      "reviewer": "checkpoint_16400_root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary fresh human K562 bulk readout and archive identity.",
+      "locations": "Published PMC11670102 bulk acquisition, preprocessing and Data Availability; author download index K562_fresh R1/R2 and separately listed comparisons; original linked commentary PMC11804588 p. 3.",
+      "findings": "The visible read table states both genomic roles and the reported PE150 setting before one continuous retained library route. The scoped archive identifies the fresh K562 pair, and the interpretation separates footprint evidence from a protein assignment.",
+      "deferred": [
+        "Exact bulk kit, occupied primer sites, sample indexes, acquisition cycles for the deposited pair and historical procedural sources remain open. No reads sampled. Keep disabled."
+      ],
+      "verification": "12 native checks, direct private build, structured readout ahead of four open reactions, 23 graph findings, no qualifying visible reaction sequence and zero pairing.",
+      "oligo_scraper": "Ran the defining source bundle scan. Selected bulk assignment does not use single-cell adapter orders."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "HistoricalTn5/Q5U/Bst/vendororiginalsandpredecessorsordinaryunread; proteinproductionoutsidegraph. Supersededpreprintnotopened; linkedcommentnotadoptedasprotocol/correction. Noabsenceclaim.",
-    "deferred_originals": [
-      {
-        "locator": "https://doi.org/10.1073/pnas.2425203122",
-        "kind": "PublishedCommentIn identifiedduringdiscovery",
-        "disposition": "Ordinaryunreviewed directlylinkedoriginal; access/relevance/contentnotdetermined. Notanotherprotocol or assumedcorrection; noabsenceconclusion."
-      }
-    ]
+    "notes": "Linked commentary reviewed for interpretation. Historical library-method and stock sources remain to be checked."
   },
   "missing_claims": [],
   "conclusion": "Source-positive privatepartialbulkpreparation pluslocalcustomadapterpairing, notfullreaction/sourceabsencevalidation.",

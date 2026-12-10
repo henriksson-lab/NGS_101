@@ -35,14 +35,14 @@ The Extended Experimental Procedures download still presents a browser challenge
 ## Selected bisulfite amplicon duplex
 
 Figure 6B–C gives Epcam and Ace examples of the endogenous amplicon
-comparison. The schematic marks the physical 5fC position before protection,
-the retained oxime after protection, and the uracil produced by ordinary
-bisulfite at an unprotected 5fC site. The archived NIHMS463944 supplements and
-the publisher supplemental route remain inaccessible. The selected thermal
-program and exact sequence geometry for the published assay remain open.
-The separate inventor disclosure below supports a scoped reconstruction.
-[Associated manuscript, Figure 6 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3657391/)
-[Publisher supplemental page](https://www.cell.com/cell/supplemental/S0092-8674(13)00400-5)
+comparison. The schematic marks a representative physical 5fC before protection,
+the retained oxime after protection and the uracil produced by ordinary
+bisulfite treatment of an unprotected 5fC site.
+
+The published Extended Experimental Procedures establish the endogenous
+library recipe and primer orders. The companion Figure S6E–G gives
+additional endogenous amplicon results. Figure S6I–J covers the separate
+ChIP comparison. [Published Extended Experimental Procedures, pp. S8–S10 and Table S6](https://www.ebi.ac.uk/biostudies/files/S-EPMC3657391/NIHMS463944-supplement-01.pdf) [Published Supplemental Figures](https://ftp.ebi.ac.uk/pub/databases/biostudies/S-EPMC/391/S-EPMC3657391/Files/NIHMS463944-supplement-02.pdf)
 
 ## Accession scope for the targeted bisulfite comparison
 
@@ -56,37 +56,29 @@ kit after hydroxylamine treatment. The [July 2002 QIAquick handbook,
 Nucleotide Removal protocol pp. 21–22](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf#page=21)
 supports a conditional flow through Buffer PN binding, Buffer PE washing
 and eluate collection. The protected DNA is kept separate from column
-losses and from the untreated control. Exact study kit edition and
-targeted amplicon preparation remain dependent on the original
-extended procedures.
+losses and from the untreated control. The study kit edition remains open. The original extended procedures
+now establish the downstream amplicon preparation.
 
-## Inferred endogenous-amplicon library preparation
+## Published endogenous-amplicon library preparation
 
-The as-filed Song and He disclosure describes the same protected and ordinary
-bisulfite comparison in genomic DNA. Table 1 on PDF page 49 gives the locus
-primers. The model uses the chr17:88039496–88040025 pair as a representative
-locus from this disclosure, without assigning it to a particular Figure 6
-panel. Its physical forward primer (SEQ ID NO. 15) is
-`TTTATAGTAAGTTTGGGAGGAGGATAA` and reverse primer (SEQ ID NO. 16) is
-`AAAAACTCACTCACTAAATCCTCAC`. The two strands and primer-derived amplicon
-arms follow from these oligo orders. Both full footprints map exactly to
+Supplementary Table S6 on printed page S24 lists the chr17:88039496–88040025
+forward primer `TTTATAGTAAGTTTGGGAGGAGGATAA` and reverse primer
+`AAAAACTCACTCACTAAATCCTCAC`. Both full footprints map exactly to
 one C-to-T-converted plus-strand candidate in mm9 at chr17:88039663–88039882
-(zero-based, end-exclusive). The model shows physical uracil in the
-converted footprints and ordinary T in copied DNA. It shows a selected
-internal CpG as an illustrative 5fC position. Actual sample calls,
-interior states and primer occupancy remain open.
-[UCSC mm9 reference sequence](https://api.genome.ucsc.edu/getData/sequence?genome=mm9;chrom=chr17;start=88039350;end=88040150)
+(zero-based, end-exclusive). The diagram shows physical uracil in the
+converted footprints and ordinary T in copied DNA. The site marked 5fC is an
+illustrative internal CpG. Actual sample calls, interior states and primer
+occupancy remain open. [Published supplement, Table S6](https://www.ebi.ac.uk/biostudies/files/S-EPMC3657391/NIHMS463944-supplement-01.pdf#page=24) [UCSC mm9 reference sequence](https://api.genome.ucsc.edu/getData/sequence?genome=mm9;chrom=chr17;start=88039350;end=88040150)
 
-Section [00215] on PDF page 50 describes pooling amplicons independently by
-genotype and treatment, end repair, adenylation, NEBNext Multiplex adapter
-ligation, library PCR, MinElute cleanup and KAPA library quantification.
-It reports paired 101-base MiSeq reads and an index read. Exact ordered
-library oligos, the index sequence and cycle count, and applicability of
-every step to the published preparation remain open under the unresolved
-original Extended Experimental Procedures. The distinct 76-mer model in
-[00213] and its 50-cycle readout do not supply reagents or sequencing
-parameters for the endogenous library. No reads were sampled.
-[As-filed inventor disclosure WO2014165770A1, Table 1 and §§212, 215](https://patentimages.storage.googleapis.com/9e/e8/d5/3a164bb533975a/WO2014165770A1.pdf#page=49)
+On printed pages S9–S10, the published procedure pools the amplicons by
+genotype and treatment. It describes end repair, adenylation, attachment of
+NEBNext Multiplex adapters, library PCR, MinElute cleanup and KAPA
+quantification. The same section reports paired 101-cycle MiSeq reads and one
+index read. Its analysis keeps the higher-quality interval where mapped mates
+overlap. The exact historical NEBNext revision, ordered library oligos,
+physical index sequence and index cycle count remain open. The preceding
+76-mer calibration has a separate library and readout.
+[Published supplement, pp. S9–S10](https://www.ebi.ac.uk/biostudies/files/S-EPMC3657391/NIHMS463944-supplement-01.pdf#page=9)
 
 The GSE41545 family records annotate the paired fCAB and bisulfite samples
 as H3K4me1 ChIP preparations. A matched deposit for the selected endogenous

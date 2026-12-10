@@ -135,6 +135,20 @@
         "Resolve the native study kit versus referenced XF2 v1 alternatives, printed formulation discrepancies and remaining cited NGS methods before raw-read analysis."
       ],
       "verification": "32 native checks, direct private build, structured readout ahead of three open reactions, visible known sequence, 2 graph findings and 0 pairing findings."
+    },
+    {
+      "round": "16400",
+      "reviewer": "round16400_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Trace RNA-tag copying, phosphate exposure and retained DNA tags",
+      "locations": "Published PMC7026646 Figure 1D and Methods lines 104–126, Bioinformatics line 150 and Results lines 170–174; original Supplementary Table S1 s-oligos; official SRX4519265 and SRR7657635 per-read stats.",
+      "findings": "The inferred local RNA-tag hybrid now precedes RNase H, with an explicit cDNA 5′ phosphate after RNA removal and continuity of copied tags into the conditional circle and indexed duplex. The readout separates removal of possible first-mate readthrough from assignment of tag cycles.",
+      "deferred": [
+        "Keep disabled. Production primer/index identity, complete native landing sites, fixed instrument tag coordinates and printed programme discrepancies remain open. No raw reads sampled."
+      ],
+      "verification": "33 native checks passed, private build and audit with two graph findings, visible sequence and zero pairing findings. Structured readout precedes four open reactions and research note renders.",
+      "oligo_scraper": "Mandatory scraper ran. Original modified s-oligo orderings checked by native suite. The modeled example's experimental allocation remains unassigned."
     }
   ],
   "linked_information": {

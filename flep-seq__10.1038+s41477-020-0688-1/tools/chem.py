@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -292,9 +292,10 @@ def protocol_graph():
     duplex_input = Scene.duplex(
         [Segment("Copied replacement RT primer's linker-binding interval",
                  rt_binding_region.top, inferred=True),
-         Segment("Amplified plant cDNA through its native RNA 3′ boundary", "N" * 24,
+         Segment("Amplified plant cDNA toward the RNA 5′ end", "N" * 24,
                  placeholder=True,
-                 note="Includes the native poly(A) copy in tailed molecules.")],
+                 note="The linker-derived interval lies next to the RNA 3′ boundary. "
+                      "For a tailed molecule, the poly(A)/poly(T) interval lies between that marker and the mapped body.")],
         label="INFERRED — cDNA duplex with the copied RT primer-derived internal region",
     )
     duplex_input.note("top", "The represented family preserves the published linker-binding interval. "
@@ -524,9 +525,13 @@ def render_page():
                                      "and orients reads from either direction.",
                                      "Map splicing and use raw current to estimate the poly(A) or poly(T) interval."),),
                         "A motor feeds one strand into the pore."),
+        panel(graph.materials["minion_loaded"].state.rows(),
+              caption="INFERRED — final MinION cDNA with the linker-derived RNA end marker and one compatible AMX end"),
         info(plan.limitation + f' <a href="{MINION_DEPOSIT}">MinION archive run SRR10538401</a>'),
-        info("The mapped RNA 3′ boundary helps locate RNA polymerase II on elongating transcripts. "
-             "The linked 3′ end and native poly(A) signal distinguish those reads from polyadenylated transcripts."),
+        info("The study uses the 3′ adapter to orient a read. PolyAcaller then estimates tail length "
+             "from raw signal between that marker and the mapped transcript, looking for A or T "
+             "according to orientation. For elongating transcripts the mapped native RNA 3′ end "
+             "helps locate RNA polymerase II."),
         info("Private preview of the MinION route. INFERRED — the representative adapter end derives from the named checklist. The displayed switch handle "
              "is from the historical SMARTer kit manual. The study kit revision remains unassigned. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),

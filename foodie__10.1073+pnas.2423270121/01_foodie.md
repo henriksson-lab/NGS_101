@@ -95,3 +95,24 @@ describes column retention, washing and elution. The conditional kit
 view carries the selected bulk library through those operations and
 then allocates the eluate for sequencing. Exact recovery, kit revision
 and source primer contacts remain open.
+
+## Bulk readout, archived sample and interpretation
+
+The study download index lists K562_fresh_R1.fastq.gz and
+K562_fresh_R2.fastq.gz as a fresh K562 bulk pair. It lists the GM12878
+fresh, fixed and cooperativity experiments separately. The defining
+Methods report paired 150-base acquisition for the ordinary bulk route.
+The study index identifies the archived pair and leaves run cycles and
+index acquisition unassigned.
+
+The analysis aligns trimmed genomic mates and removes duplicates
+before summarizing cytosine conversion. It uses a separate naked-DNA
+control to normalize sequence-context effects. A footprint supports
+local protection from conversion. Chang and Ren discuss the ambiguity
+when different proteins recognize similar DNA motifs. Their commentary
+provides interpretation context for this readout.
+[Study download index](https://foodie.sunneyxielab.org/downloads) ·
+[Published commentary](https://doi.org/10.1073/pnas.2425203122)
+
+Native stock and adapter geometry and the applicable historical
+library-method sources remain open. No FASTQ reads were sampled.

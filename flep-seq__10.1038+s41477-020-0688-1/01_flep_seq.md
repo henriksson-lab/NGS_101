@@ -169,3 +169,16 @@ branch. Its ends remain unresolved. The source identifies the shared
 cycle-optimization guide as PacBio PN 101-070-200 Version 05. Searches
 located citations to that edition but yielded no reviewable original.
 [Defining typeset Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf)
+
+## The MinION cDNA boundary in the private preview
+
+Jia et al., Methods, “Adapter ligation and cDNA synthesis,” names the RNA
+3′ linker and prints the replacement RT primer. The Nanopore data analysis
+locates the 3′ adapter, uses its position to orient the read, and estimates
+the length of the poly(A) or poly(T) interval from measured pore signal
+between the adapter region and the mapped transcript. The final library
+drawing marks the linker-derived duplex interval and where the tail would
+fall for a tailed transcript. The motor-adapter depiction still comes
+from the historical LSK109 comparison and remains inferred for
+SRR10538401. The cited PacBio pilot PCR procedure is PN 101-070-200
+Version 05. The manufacturer URL did not provide that original.

@@ -211,6 +211,20 @@
       ],
       "verification": "Native private smoke suite and private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The unreviewed_original source hold remains open.",
       "oligo_scraper": "One hit in the associated manuscript; the numbered study stocks were reviewed at line 101. Existing vendor oligo geometry retained as an explicit inference."
+    },
+    {
+      "round": "16400",
+      "reviewer": "checkpoint_16400_dna",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Ordinary human cultured-cell FAIRE, aqueous DNA library and representative GAII sequencing.",
+      "locations": "Associated PMC2710428 Methods lines 44–46 and 99–105; Figure 1D and Figure 2.",
+      "findings": "Makes the measured 36-base genomic end and the 200-base software extension explicit in the readout before the connected workflow. Keeps historical oligo fit as inference and folds detailed source and kit scope.",
+      "deferred": [
+        "The one-page cultured-cell attachment is named but the cached original contains no attachment ID or URL. The exact study kit lots, occupied acquisition primer, programmed cycles, mate role and raw deposit remain open. No reads were sampled."
+      ],
+      "verification": "Native suite and private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The uncatalogued supplemental original remains a source hold.",
+      "oligo_scraper": "One candidate in the defining bundle; no new oligo assignment."
     }
   ],
   "publication_review_2026_10_30": {

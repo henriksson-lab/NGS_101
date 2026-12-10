@@ -89,6 +89,20 @@
       ],
       "verification": "28 native tests, private build, structured readout before 1 open step, visible sequence present, 51 graph findings, 0 pairing findings.",
       "oligo_scraper": "10 hits/3 files"
+    },
+    {
+      "round": "2026-12-10-publication-followup-16400",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical preparation and native restoration gates.",
+      "locations": "Published PMC10902396 JATS Illumina preparation line 206 and original Supplementary Table 3 p.15, readout primers. Mandatory cache scraper ran.",
+      "findings": "The native downstream graph now assigns source scope to the four named Nextera-indexed bin preparation contributions. The graph and preview preserve the separately reported clone tag and pooled Illumina readout.",
+      "deferred": [
+        "Exact sample-index component identities, acquired index roles/cycles, occupied sequencing primer, complete indexed ends, upstream provenance and graph scope remain open. No raw reads."
+      ],
+      "verification": "28 native checks, private build, 1 open step after structured readout, visible sequence present, 47 graph findings (previously 51) and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "pass_1": null,

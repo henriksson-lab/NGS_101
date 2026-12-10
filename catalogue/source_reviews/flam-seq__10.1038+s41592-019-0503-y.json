@@ -429,6 +429,20 @@
       "deferred": [
         "Readable exact Protocol Exchange v1 and the study-specific Sample Setup output."
       ]
+    },
+    {
+      "round": "16400",
+      "reviewer": "round16400_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Separate the nucleotide extension supply and explain the terminal library",
+      "locations": "Published MOESM3 Supplementary Protocol cDNA synthesis steps 1–9, cDNA amplification step 1 and SMRTbell preparation steps 1–22; MOESM1 lines 83–90 terminal G/I discussion; official SRX5370175 HeLa archive.",
+      "findings": "The named RT master-mix dNTPs are represented as structural nucleotide supply separately from SMARTScribe, with the schedule and premix retained. The structured polymerase-read panel is open. Six connected molecular states show how the G/I boundary and N10 tag reach the retained library.",
+      "deferred": [
+        "Keep disabled. The original body of pex-398/v1 (10.21203/rs.2.10045/v1) remains inaccessible. Exact historical primer assignments and native SMRTbell hairpin and sequencing primer contacts remain open. No raw reads sampled."
+      ],
+      "verification": "16 native checks passed, private build and audit with one graph finding, visible sequence and zero pairing findings. Structured readout precedes six open reactions and research note renders.",
+      "oligo_scraper": "Mandatory scraper ran. Existing noncanonical isoTSO text-match exemption remains scoped to its exact IUPAC-inexpressible prefix."
     }
   ],
   "implementation_review": {

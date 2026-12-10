@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, iupac_complement, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, iupac_complement, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from circular import CircularizationGeometry, circularize_ssdna
 from protocol_model import role
@@ -117,16 +117,30 @@ def protocol_graph():
     b.op('pk','SelectedXF2source100ulPKmix/10ul20mgmlPK37Cdurationunassigned',S.DEPROTEINIZATION,(b.cat('proteinase_k','Actual10ul20mgmlPKin100ulmix'),b.cond('pk_conditions','SourceTris/NaCl/Tween/EDTA/SDS37C')),product='SourceRNAreleasedfromprotein; wholecovalentRNA/s-oligoandresidualclassesunassembled')
     b.clean('rna_column','SourceZymoOligo200ulbinding/400ulEtOH/elute9.5ul')
     b.aliquot('rt_input','Actual9of9.5ulRNAeluate','Actual9ulRNAforRT','Actual.5uluntransferredRNAeluate')
-    rt=g.product('rt_product','Sourceintramoleculars-oligoselfprimedcDNA/RNAhybridclasses',K.MOLECULAR,chemical_state={'primer_provenance':'Covalentlyretaineds-oligoDNA3OHaftersecondPNK; nofreshRTprimer','copied_tags':'Source13ntRNAadaptersegmentcopiedintoDNA; fullwholecDNAsequenceunassembled','self_priming_geometry':'Sourcepositivehairpincontext; completeoccupiedstructureunassembled'})
+    parts = circle_precursor_parts()
+    hybrid = Scene()
+    hybrid.strand('cDNA', parts, mod3='OH', label='Representative cDNA after self-primed copying')
+    source_tags = adapter_parts()[:5]
+    hybrid.anneal('RNA tag tract', source_tags, to='cDNA',
+                  pair=('pulldown_condition', 'Copied pulldown_condition'),
+                  label='Local original s-oligo RNA paired to its DNA copy')
+    hybrid.note('RNA tag tract', 'Only this paired tract is shown. The original RNA continues into '
+                'the target RNA at its 5′ side and the same s-oligo DNA at its 3′ side.')
+    hybrid.note('cDNA', 'The 5′ phosphate becomes a terminal feature of this DNA after RNA removal.')
+    rt = g.product('rt_product', 'Selected s-oligo-tagged RNA–cDNA hybrid', K.MOLECULAR,
+                   state=hybrid, inferred=True, chemical_state={
+                       'primer_provenance': 'Retained s-oligo DNA 3′ end after dephosphorylation',
+                       'copied_tags': 'Original 13-nt s-oligo RNA tag tract copied into DNA',
+                   })
     g.react('rt', 'Reverse-transcribe from the retained s-oligo 3′ end', S.REVERSE_TRANSCRIPTION,
             ((b.x, R.TEMPLATE), (b.x, R.SELF_PRIMER),
-             b.cat('ssiii', '1 µL SuperScript III'),
-             b.stock('rt_dntp', '1 µL 10 mM dNTPs'),
-             b.cond('rt_conditions', '42, 50 and 55 °C for 10 min each; 2 µL 10× buffer, 4 µL 25 mM MgCl₂, 2 µL 0.1 M DTT and 1 µL RNaseOUT')),
+             b.cat('ssiii', 'SuperScript III'),
+             b.stock('rt_dntp', 'dNTPs', role=R.NUCLEOTIDES),
+             b.cond('rt_conditions', 'Source reverse transcription mix and programme')),
             (rt,), reason='The covalently retained s-oligo supplies the primer after removal of its '
-                          '3′ phosphate. The complete occupied RNA–cDNA geometry remains unresolved.')
+                          '3′ phosphate. The known tag contact is shown. Full occupancy remains open.',
+            source='Published PMC7026646 Methods line 104, Results lines 170–174 and Fig. 1D')
     b.x = rt
-    parts = circle_precursor_parts()
     precursor = Scene()
     precursor.strand('cDNA', parts, mod5='phosphate', mod3='OH',
                      label='Representative 5′-phosphorylated first strand after RNase H')
@@ -197,7 +211,7 @@ def protocol_graph():
     g.declare_reviewed_scope((water.id,), pcr_source)
     b.op('production_pcr', 'Amplify the retained 9 µL circularized cDNA with the production primers',
          S.PCR, ((p5, R.STRUCTURAL), (p3, R.STRUCTURAL), (enz, R.CATALYST),
-                 (nt, R.STRUCTURAL), (buffer, R.CONDITION), (water, R.CONDITION),
+                 (nt, R.NUCLEOTIDES), (buffer, R.CONDITION), (water, R.CONDITION),
                  (cycles, R.CONDITION)),
          geometry=PCRGeometry.unavailable(
              prod.state, reason='The production primer orders, native landing sites and exact duplex remain open.'),
@@ -217,7 +231,7 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         deposited_reads=(ARCHIVE,),
         read_uses={'Read 1': 'Clip 13 bases from the 3′ end before paired alignment.',
-                   'Read 2': 'Supply the second mate for paired alignment.'},
+                   'Read 2': 'Supply the second mate for paired alignment after read processing.'},
         limitation='GSM3323934 / SRR7657635 records two 75-base archived mates on a NextSeq 500 '
                    'for QKI-A XF2 replicate A. The published processing Methods describe clipping 13 bases '
                    'from the 3′ end of the first mate. The physical cycle mask and native primer contacts remain open.',
@@ -276,10 +290,11 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    start = graph.materials['rnase_h_product']
-    retained = Workflow(MolecularState('Recovered-tag cDNA after RNA removal', tuple(start.state.rows())),
-                        track_graph=False)
+    start = graph.materials['rt_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
+        ('rnase_h_product', 'Remove the RNA from the hybrid',
+         'The copied tags stay on the DNA. Cleavage exposes the 5′ phosphate at the first DNA base.'),
         ('circle_product', 'Close the recovered first-strand cDNA',
          'The compatible 5′ phosphate and 3′ hydroxyl permit circularization. The source-derived tags are already DNA.'),
         ('production_pcr_product', 'Copy the retained cDNA circle for sequencing',
@@ -300,9 +315,14 @@ def render_page():
             plan.limitation,
         ),
         '<p>The processing uses five random positions for deduplication, six bases for the pull-down '
-        'condition and two semi-random positions for replicate identity. The physical cycle positions '
-        'of these tags and the production primer contacts remain open.</p>',
-        '<h2>From the recovered cDNA to the sequenced library</h2>',
+        'condition and two semi-random positions for replicate identity. Clipping 13 bases from the '
+        'first mate removes possible readthrough. The physical cycle positions of the tags and '
+        'the production primer contacts remain open.</p>',
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — conditional tag-bearing duplex with a separate PCR sample-index region'),
+        '<h2>From the RNA–cDNA hybrid to the sequenced library</h2>',
+        '<p>The diagram uses the /iSp18/ connector printed in the order table. '
+        'The Methods describe a spacer of a different length.</p>',
         workflow_panel(retained),
         '<details><summary>Full retained preparation and independent qPCR</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
@@ -338,6 +358,10 @@ def selftest():
     c('TaggedpoolbeforefreshPNK',g.steps['adapter_deprotect'].inputs[0].material,'tagged_pool')
     c('RTnineulcomesfromeluate',g.steps['rt'].inputs[0].material,'rt_input_selected')
     c('NoaddedRTprimer',all(x.material not in('production_p5','production_p3','s_oligo')for x in g.steps['rt'].inputs),True)
+    c('RNase H exposes the terminal phosphate while retaining the copied tags',
+      (list(g.materials['rt_product'].state.strands), g.materials['rt_product'].state.strands['cDNA'].mod5,
+       list(g.materials['rnase_h_product'].state.strands), g.materials['rnase_h_product'].state.strands['cDNA'].mod5),
+      (['cDNA', 'RNA tag tract'], '', ['cDNA'], 'phosphate'))
     c('RNaseHnotNaOHselectedXF2',g.steps['rnase_h'].kind,S.DIGESTION)
     c('Circle6ulstockremainder',g.materials['circle_input_remainder'].id,'circle_input_remainder')
     c('qPCRandproductiondistinctactualaliquots',g.steps['production_pcr'].inputs[0].material,'production_aliquot')

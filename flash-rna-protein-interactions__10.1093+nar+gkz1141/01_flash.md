@@ -56,3 +56,19 @@ tracts. The schematic follows the order code and records the article's
 eight-atom description as a discrepancy.
 [IDT internal Spacer 18 catalogue](https://www.idtdna.com/site/Catalog/Modifications/Product/1393)
 This records one exact experiment within the selected XF2 branch. No reads were sampled.
+
+## RNA removal and tag retention in the private XF2 preview
+
+In the published FLASH article, Results and Figure 1D distinguish the
+original RNA portion of the s-oligo from the complementary cDNA made
+during self-priming. The selected hybrid shows the locally paired RNA
+tag tract using the published Table S1 example. The ends and occupancy
+outside that local contact remain unresolved. RNase H removes the
+original RNA. The cDNA keeps its copied tag positions and now has an
+exposed 5′ phosphate for closure. The selected production duplex carries
+the same DNA tags and a separate, unassigned PCR index interval.
+
+The published processing clips 13 bases from the 3′ end of the first
+mate to remove possible readthrough. The exact instrument cycles that
+first report each tag role remain unassigned for the paired 75-base
+SRR7657635 deposit.

@@ -49,21 +49,19 @@ def render_page():
         '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
         info('Private preview of wild-type-designated mESC replicate 1.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The enriched output is single-end. Read 1 supplies genomic C-to-T '
-        'calls after a terminal 3′ poly(C) tract is trimmed. The AI adduct remains '
-        'on the original DNA. A copied base produces the T call. The AI-treated '
-        'input provides the enrichment control and the pre-AI input is a separate baseline.</p>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', '151 mean deposited bases',
+                         'Enriched genomic output with 5fC-derived C-to-T calls.', 'include'),
+        ), plan.limitation),
+        '<p>The AI adduct remains on the original DNA. Strand copying produces '
+        'the sequence interpreted as T. The AI-treated input serves as the '
+        'peak-calling control and the pre-AI input is a separate baseline.</p>',
         panel(states['library_output'].state.rows(),
               caption='INFERRED — library interval carrying the 3′ read-through tail footprint'),
         info('The enriched output archive SRR1812042 lists one deposited read file. '
              'The associated Methods print 400 mM DBCO and the final Methods unit remains open.'),
         '<h2>Prepare the enriched strand for sequencing</h2>',
         workflow_panel(route),
-        '<details><summary>Read assignments, 3′ trimming and archive settings</summary>',
-        sp.read_spec_table((sp.read_spec('Read 1', None,
-                                        'Genomic sequence with 5fC-derived C-to-T calls', 'include'),),
-                           plan.limitation),
-        '</details>',
         '<details><summary>Full genome-wide capture library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_output')), '</details>',
         '<details><summary>Separate pre-AI input library</summary>',
@@ -307,7 +305,8 @@ def protocol_graph():
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
             limitation=f'Wild-type-designated mESC replicate 1 links {sample} to {run}, '
                        'single-end on HiSeq 2500 with 151 mean deposited bases per spot. '
-            'The published data processing trims 3′ poly(C) before alignment. '
+                       'The published analysis trims 3′ poly(C) and filters short reads '
+                       'before aligning the genomic sequence to mm9. '
                        'Instrument cycle allocation and occupied primer geometry remain open.'))
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',

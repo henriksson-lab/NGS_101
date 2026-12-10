@@ -61,3 +61,15 @@ compatible Read 1 contact. The actual kit revision, installed adapter
 and index, native ligation junctions, Read 2 primer and reported index
 acquisition remain open. No public reads were sampled.
 [2017 Vazyme catalogue](https://www.interchim.fr/ft/S/SHVAZa.pdf) · [Vazyme adapter sheet](https://www.cellagentech.com/content/product_files/Vazyme/N805_N806_N807_N808_VAHTS_DNA_Adapters_Set3-Set6.pdf)
+
+
+## Matched unenriched input archive
+
+The authors designate GSM4059846 as MEF_input_1, with neither enrichment
+nor Fpg treatment. Its original SRX6800996 experiment package links
+SRR10067369. The run lists the HiSeq X Ten platform and stores two
+150-base mates with zero length standard deviation. This is the
+independent input library for the MEF_enrich_1 comparison. Instrument
+cycle and index acquisition settings remain open.
+[Author’s input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059846) ·
+[Input run](https://www.ncbi.nlm.nih.gov/sra/SRR10067369)

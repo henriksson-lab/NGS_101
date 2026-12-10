@@ -105,11 +105,16 @@ def render_page():
         head(graph.name), '<main class="wrap"><h1>FOODIE</h1>',
         '<p><a href="01_foodie.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both 150-base mates report genomic sequence from the selected bulk '
-        'chromatin library. Deaminated cytosines become uracils in the original '
-        'DNA and are read as thymine in amplified DNA. Lower conversion relative '
-        'to flanking sequence supports a footprint. The footprint alone leaves '
-        'the bound protein identity open.</p>',
+        '<p>The two genomic mates show where the original DNA was accessible to '
+        'deamination. Lower conversion relative to flanking sequence supports a '
+        'footprint. Protein identity requires additional evidence, especially when '
+        'different proteins recognize similar motifs.</p>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'Genomic sequence used to call cytosine conversion after alignment',
+                          'include') for role in plan.acquired_roles),
+            plan.limitation,
+        ),
         panel(graph.materials['library'].state.rows(), cls='long',
               caption='Bulk regional library model. The adapter bodies, index '
                       'and occupied primer sites remain open.'),
@@ -118,14 +123,17 @@ def render_page():
         'remaining production material. The retained library is the '
         'size-selected fraction above 200 bp.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'complete_pcr_product', stop_steps={'remaining_components'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'size_select_kept', stop_steps={'complete_pcr'})),
-        '<details><summary>Read table and bulk acquisition limits</summary>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'Genomic sequence and mapped cytosine conversion calls', 'include')
-             for role in plan.acquired_roles), plan.limitation),
+            graph, 'size_select_kept', stop_steps={'remaining_components'})),
+        '<details><summary>Fresh-cell archive and footprint interpretation</summary>',
+        '<p>The study archive lists K562_fresh R1 and R2 as a bulk pair. '
+        'It lists GM12878 fresh, fixed and cooperativity experiments separately. '
+        'The filename pair identifies the archived K562 sample. The 150-base '
+        'acquisition specification comes from the article.</p>',
+        '<p>The analysis trims the raw mates, maps the reads and removes duplicates '
+        'before calling conversion. It uses a separate naked-DNA control to normalize '
+        'sequence-context effects.</p>',
+        '<p><a href="https://foodie.sunneyxielab.org/downloads">Study archive</a> · '
+        '<a href="https://doi.org/10.1073/pnas.2425203122">Footprint interpretation commentary</a></p>',
         '</details>',
         '<details><summary>Full bulk preparation and separate component references</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "bulk_transposome")),
@@ -272,7 +280,7 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='The published ordinary bulk route reports paired-end acquisition. '
+        limitation='The ordinary bulk route reports paired 150-base reads. '
                    'Bulk primer sites, sample indexes and separate index acquisition remain unassigned.',
     ))
     g.add_source_item(SourceItem('branches','CustomTableS2singlecellTn5oligosareknownlocalcomponents butnotidentitiesofbulkS111stock.','High-throughputbranch96tagwells/pool/deaminate/10nucleipersecondwell/indexPCRwithcustomprimers remainsoutside selectedbulkgraph. Mainliteral10mMprimer/dosesnottransferredtobulk.'));return g

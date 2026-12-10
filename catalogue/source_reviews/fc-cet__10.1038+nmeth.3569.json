@@ -170,6 +170,20 @@
       ],
       "oligo_scraper": "Mandatory defining-bundle scraper returned 114 hits in two text files. Original TELP local tail evidence was checked separately.",
       "verification": "14 native checks, direct build, visible sequence and pairing pass. Only the original adapted TELP assembly source hold remains."
+    },
+    {
+      "round": "16400",
+      "reviewer": "checkpoint_16400_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary wild-type-designated mESC replicate 1 genomic fC-CET, enriched arm with two separate input comparisons.",
+      "locations": "Associated PMC4626315 Library preparation and Data processing and analysis lines 127–139; published Nature Methods supplement MOESM167, Supplementary Figure 4d–g, with previously matched official WT1 archive record SRR1812042.",
+      "findings": "Shows the deposited 151-base single-end mean and reference alignment after poly(C) trimming before the retained molecular route. Identifies AI input as the enrichment control and pre-AI input as a separate baseline. Distinguishes the native adduct from the copied T signal.",
+      "deferred": [
+        "The study-specific MightyAmp/ligation order, native primer ends and contacts, historical index orders, run cycles and DBCO unit discrepancy remain open. No reads were sampled."
+      ],
+      "verification": "Fourteen native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes and pairing lint reports zero. The TELP finishing source hold remains.",
+      "oligo_scraper": "114 candidates in two cached source texts. No new oligo assignment."
     }
   ]
 }

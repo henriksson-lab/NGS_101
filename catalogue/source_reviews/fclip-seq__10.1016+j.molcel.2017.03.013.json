@@ -303,6 +303,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
       "verification": "8 native checks, direct build, early readout and visible sequence, zero pairing findings. One existing graph hold remains."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16400",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical preparation and native restoration gates.",
+      "locations": "Original author GEO GSE93651 family SOFT, selected GSM2459873 extraction/processing lines 60–71 and published original Table S5. Matched SRR5179103 archived lengths already verified. Mandatory cache scraper ran.",
+      "findings": "Placed the exact stored 151-base mate lengths at the read assignments, with reported trimming and merging stated separately and the selected run linked. The display preserves the distinction between adapter variable positions and assigned read uses.",
+      "deferred": [
+        "Original 2017 STAR Methods and applicability of the author-listed later Methods publication remain open. Actual programmed cycles, exact native primer sites and index acquisition are unassigned. No raw reads."
+      ],
+      "verification": "9 native checks, private build, 5 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "linked_information": {

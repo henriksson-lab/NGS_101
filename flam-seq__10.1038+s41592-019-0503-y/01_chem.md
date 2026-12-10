@@ -129,3 +129,15 @@ contacts are still open. No reads were sampled.
 [Authors' QuantifyTail.py, lines 153–168](https://github.com/rajewsky-lab/FLAMAnalysis/blob/7616b4acc793df44485886b764876a29f40817c5/Source/QuantifyTail.py#L153-L168) ·
 [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE126465) ·
 [Protocol Exchange pex-398/v1](https://doi.org/10.21203/rs.2.10045/v1)
+
+## Retained library and nucleotide supply
+
+The published Supplementary Protocol (MOESM3), “cDNA synthesis,” step 1,
+lists dNTP mix, SMARTScribe, first-strand buffer, DTT, RNase inhibitor,
+water and the isoTSO in the RT master mix. The private model tracks the
+dNTPs as a structural nucleotide supply while preserving that single
+physical mix and its timing. The default route follows the G/I tail
+boundary, the RT-primer N10 region, the selected cDNA and the local
+SMRTbell junction. Each displayed molecular state comes from the full
+preparation graph. The selected archive contains variable-length reads,
+and the exact SMRTbell sequencing primer contact remains open.

@@ -78,6 +78,22 @@
         "locations": "SRX6800997 experiment title, platform, run SRR10067370 Read Statistics.",
         "finding": "The matched GSM4059847 MEF_enrich_1 archive lists HiSeq X Ten and two 150-base stored reads with zero length standard deviation for the run."
       }
+    },
+    {
+      "id": "geo_mef_input_1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059846",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Author sample label MEF_input_1, no enrichment and no Fpg, NP604 protocol and linked experiment SRX6800996."
+    },
+    {
+      "id": "sra_mef_input_1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX6800996",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original SRX6800996 linked to GSM4059846 and SRR10067369. HiSeq X Ten instrument and two stored 150-base read fields, each with zero standard deviation."
     }
   ],
   "bounded_checks": [
@@ -149,6 +165,20 @@
       "deferred": [
         "Instrument cycles and acquired index roles remain unassigned. No read sampling."
       ]
+    },
+    {
+      "round": "2026-12-10-publication-followup-16400",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical preparation and native restoration gates.",
+      "locations": "Published Supporting Information pp. S2–S3, official GEO GSM4059846, and matched original SRA SRX6800996 XML Run/Statistics. Mandatory cache scraper ran.",
+      "findings": "The independent MEF_input_1 archive is unenriched and no-Fpg and is wired to the input terminal only. Fixed paired 150-base stored spans are shown distinctly from the enriched archive. The documented NP604 library-stage scope accounts for two inventory findings.",
+      "deferred": [
+        "Defining article access, historical NP604/ND604 kit identity and exact adapter orders, occupied primer contacts and programmed cycles remain open. No raw reads."
+      ],
+      "verification": "8 native checks, private build and updated note render, 4 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "linked_information": {

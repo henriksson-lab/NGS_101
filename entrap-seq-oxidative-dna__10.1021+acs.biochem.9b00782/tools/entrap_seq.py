@@ -20,6 +20,10 @@ ENRICHED_ARCHIVE = DepositedReadLayout(
     "SRR10067370", (("Read 1", 150), ("Read 2", 150)),
     "https://www.ncbi.nlm.nih.gov/sra/SRR10067370",
 )
+INPUT_ARCHIVE = DepositedReadLayout(
+    "SRR10067369", (("Read 1", 150), ("Read 2", 150)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR10067369",
+)
 
 
 def selected_spike_window():
@@ -178,18 +182,15 @@ def protocol_graph():
         graph.declare_reviewed_scope((platform.id, key + "_submit", submitted.id), run_source)
         graph.declare_reviewed_scope((
             kit.id, first.id, key + "_size_first", second.id, key + "_size_selection",
-            key + "_library_qc",
+            key + "_library_qc", key + "_library_prep",
         ), run_source)
+        archive = ENRICHED_ARCHIVE if key == "enriched" else INPUT_ARCHIVE
         sequence = SequencingPlan(
-            limitation="The Supporting Information names HiSeq X Ten. Exact oligos, "
-                       "read lengths and index acquisition remain open.")
-        if key == "enriched":
-            sequence = SequencingPlan(
-                acquired_roles=("Read 1", "Read 2"), deposited_reads=(ENRICHED_ARCHIVE,),
-                read_uses={"Read 1": "Map one end of the selected mouse genomic fragment",
-                           "Read 2": "Map the opposite end of the fragment"},
-                limitation="The matched archive stores 150 bases per mate. Instrument cycles, "
-                           "occupied primer sites and index acquisition remain open.")
+            acquired_roles=("Read 1", "Read 2"), deposited_reads=(archive,),
+            read_uses={"Read 1": "Map one end of the selected mouse genomic fragment",
+                       "Read 2": "Map the opposite end of the fragment"},
+            limitation="The matched archive stores 150 bases per mate. Instrument cycles, "
+                       "occupied primer sites and index acquisition remain open.")
         graph.sequence(submitted, sequence)
     graph.declare_reviewed_scope((
         "gdna", "fragmentase", "fragment", "fragment_cleanup_reagent", "fragment_cleanup",
@@ -236,10 +237,10 @@ def render_page():
         '<p><a href="01_entrap-seq.html">Research notes</a></p>',
         '<p>Affinity enrichment marks genomic fragments for recovery. Sequencing maps the '
         'copied mouse DNA, and coverage relative to the controls locates enriched regions.</p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
-            sp.read_spec("Read 1", None, "One end of the copied genomic fragment", "include"),
-            sp.read_spec("Read 2", None, "Opposite end of the copied fragment", "include"),
+            sp.read_spec("Read 1", "150 stored", "One end of the copied genomic fragment", "include"),
+            sp.read_spec("Read 2", "150 stored", "Opposite end of the copied fragment", "include"),
         ), "Matched MEF_enrich_1, SRR10067370, stores 150 bases per mate on HiSeq X Ten. "
            "Instrument cycles and acquired index roles remain open."),
         sp.diagram(adapter_reference(), (reference_primer,),
@@ -252,6 +253,9 @@ def render_page():
         '<details><summary>Full enriched library preparation and size QC</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "enriched_submitted")), '</details>',
         '<details><summary>Independent matched input library</summary>',
+        f'<p>The unenriched, no-Fpg control MEF_input_1 has its own HiSeq X Ten run, '
+        f'<a href="{INPUT_ARCHIVE.source_url}">{INPUT_ARCHIVE.accession}</a>, which stores '
+        '150 bases per mate. It provides the baseline for the enriched-fragment comparison.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, "input_submitted")), '</details>', "</main>",
     ))
 
@@ -272,6 +276,8 @@ def selftest():
           graph.materials["enriched_submitted"].state is graph.materials["enriched_amplified"].state, True)
     check("Matched sequencing archive belongs to the enriched library",
           graph.sequencing["enriched_submitted"].deposited_reads, (ENRICHED_ARCHIVE,))
+    check("The untreated unenriched archive belongs to the independent input library",
+          graph.sequencing["input_submitted"].deposited_reads, (INPUT_ARCHIVE,))
     sheet = sources_root() / Path(__file__).resolve().parents[1].name / (VENDOR_ADAPTER_PDF + ".txt")
     if sheet.is_file():
         original = sheet.read_text()

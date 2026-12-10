@@ -213,19 +213,27 @@ def protocol_graph():
     g.react('rna_primer_preheat', 'Heat the RNA and RT primer, then cool for annealing',
             S.HYBRIDIZATION, ((x, R.TEMPLATE), (heat, R.CONDITION), (rt, R.STRUCTURAL)),
             (primed,), source='MOESM3, cDNA synthesis steps 2–4; MOESM1, terminal poly(A) discussion')
-    rt_mix = g.input('rt_reagent', 'SMARTScribe, dNTPs, DTT and RNase inhibitor', K.CATALYST)
+    rt_source = 'Published Supplementary Protocol MOESM3, cDNA synthesis steps 1–5'
+    rt_enzyme = g.input('rt_reagent', 'SMARTScribe reverse transcriptase', K.CATALYST, source=rt_source)
+    rt_dntps = g.input('rt_dntps', 'dNTP mix in the RT master mix', K.MOLECULAR, source=rt_source)
+    rt_buffer = g.input('rt_buffer', 'First-strand buffer, DTT and water in the RT master mix',
+                        K.CONDITION, source=rt_source)
+    rt_protectant = g.input('rt_rnase_inhibitor', 'RNase inhibitor in the RT master mix',
+                            K.MOLECULAR, source=rt_source)
     x = g.product('rt_product',
                   'Selected first-strand cDNA, with original RNA and free oligos in the preparation',
                   K.MOLECULAR, state=first_strand_reference())
     g.react('rt', 'Add the reverse transcription mixture and isoTSO at 42 °C',
             S.REVERSE_TRANSCRIPTION,
-            ((primed, R.TEMPLATE), (rt_mix, R.CATALYST), (tso, R.STRUCTURAL)),
-            (x,), source='MOESM3, cDNA synthesis steps 1–5')
+            ((primed, R.TEMPLATE), (rt_enzyme, R.CATALYST), (rt_dntps, R.NUCLEOTIDES),
+             (rt_buffer, R.CONDITION), (rt_protectant, R.STRUCTURAL), (tso, R.STRUCTURAL)),
+            (x,), source=rt_source)
     x=clean(g,'rt_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
     x=qc(g,'cdna_qc',x,'Source optional1ul Bioanalyzer aliquot')
     g.declare_reviewed_scope((
         'rt1', 'iso_tso', 'rna_primer_preheat_reagent', 'rna_primer_preheat',
-        'rt_reagent', 'rt', 'rt_clean_condition', 'rt_clean', 'cdna_qc',
+        rt_enzyme.id, rt_dntps.id, rt_buffer.id, rt_protectant.id,
+        'rt', 'rt_clean_condition', 'rt_clean', 'cdna_qc',
     ), 'Published Supplementary Protocol MOESM3, cDNA synthesis steps 1–9 and oligo list')
     p = g.input('pcr_rv', 'Source Univ. RV Primer; identity relative to PCR primer 1 unresolved',
                 K.OLIGO, state=scene('pcr_rv', '[named source PCR primer]'))
@@ -284,7 +292,7 @@ def protocol_graph():
     )
     g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
             ((pcr_template, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
-             (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
+             (polymerase, R.CATALYST), (dntps, R.NUCLEOTIDES),
              (water, R.CONDITION)), (amplified,),
             geometry=first_geometry,
             source=pcr_source)
@@ -587,6 +595,8 @@ def selftest():
     primed = g.materials['rna_primer_preheat_product'].state.strands
     c('RT anchoring retains the recovered G/I-tailed template',
       (primed['rna'].segs, primed['rt1'].partner), (recovered_rna.segs, 'rna'))
+    c('Released RT master mix distinguishes the nucleotide supply from SMARTScribe',
+      {port.material: port.role for port in g.steps['rt'].inputs}['rt_dntps'], R.NUCLEOTIDES)
     c('PCR retains source RNA remnant scope', 'original RNA' in g.materials['pcr_product'].label,True)
     c('Exonuclease digestion precedes actual separation',g.steps['smrt_clean1'].inputs[0].material,'exo_product')
     c('TwoSMRTbellcleanupsarephysical',g.steps['smrt_clean2'].inputs[0].material,'smrt_clean1_kept')
@@ -613,12 +623,32 @@ def render_page():
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
-    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import (
+        MolecularState, Workflow, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel,
+    )
     from page import head, info
     from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    start = graph.materials['rna_qc_kept']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, caption in (
+        ('gi_tail_product', 'Mark the end of the poly(A) RNA',
+         'The added G/I tract marks the end of the native A tract.'),
+        ('rt_product', 'Copy the RNA from its tail boundary',
+         'The anchored primer carries the ten-base identifier next to the G/I-derived interval.'),
+        ('pcr_product', 'Amplify the selected cDNA',
+         'The amplicon carries the tail and identifier together. The complete native primer contacts remain open.'),
+        ('end_repair_product', 'Prepare flush cDNA ends',
+         'End repair creates the local blunt face used for SMRTbell ligation.'),
+        ('smrtbell_ligation_product', 'Attach the blunt SMRTbell adapter',
+         'The drawing shows one representative junction. The intact hairpin and primer contact remain open.'),
+        ('smrt_clean2_kept', 'Recover the adapter-bearing library',
+         'Exonuclease treatment and successive purifications select the retained SMRTbell preparation.'),
+    ):
+        output = graph.materials[endpoint]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return "\n".join((
         head('FLAM-seq'), '<main class="wrap"><h1>FLAM-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -629,18 +659,16 @@ def render_page():
         'the G/I-derived interval. Exact SMRTbell primer contacts remain open.</p>',
         panel(graph.materials['smrt_qc_kept'].state.rows(),
               caption='INFERRED — retained cDNA interval and a local SMRTbell junction'),
-        '<h2>From the recovered poly(A) RNA to the retained library</h2>',
-        protocol_graph_panels(graph, private_preview=True, first_view=(
-            ('gi_tail_product', 'rna_qc_kept'),
-            ('rt_product', 'gi_clean_kept'),
-            ('pcr_product', 'pcr_template'),
-            ('end_repair_product', 'library_qc_kept'),
-            ('smrtbell_ligation_product', 'repair_size_qc_kept'),
-            ('smrt_clean2_kept', 'smrt_heat_treated'),
-        )),
-        '<details><summary>Sequel acquisition and deposited HeLa CCS records</summary>',
         read_spec_table((ReadContent('Polymerase read', 'variable', 'Repeated passes of the same insert',
-                                    plan.read_uses['Polymerase read']),), plan.limitation),
+                                    plan.read_uses['Polymerase read']),),
+                        'This local view leaves the SMRTbell sequencing primer contact open.'),
+        '<h2>From the recovered poly(A) RNA to the retained library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full preparation and material outcomes</summary>',
+        protocol_graph_panels(graph, private_preview=True, annotations=False),
+        '</details>',
+        '<details><summary>Sequel acquisition and deposited HeLa CCS records</summary>',
+        info(plan.limitation),
         '<p>GEO identifies GSM3602165 and GSM3602166 as HeLa S3 and describes CCS before '
         'reorientation, tail extraction and transcript alignment. Their SRA records '
         'SRR8568871 and SRR8568872 contain variable-length stored reads from Sequel.</p>',

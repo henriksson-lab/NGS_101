@@ -62,12 +62,14 @@ def render_page():
         route.react(title, state.rows(), name=title, note=caption)
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
-             info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT),
+             info(SUMMARY),
              '<h2>Sequencing readout</h2>',
              sp.diagram(plan.library, SEQ_PRIMERS, caption=FINAL_CAPTION),
              sp.read_spec_table(READ_SPECS, plan.limitation),
              '<h2>From the aqueous chromatin fraction to the GAII library</h2>',
              workflow_panel(route),
+             '<details><summary>Study preparation and historical kit scope</summary>',
+             info(SOURCE), info(CAVEAT), '</details>',
              '<details><summary>Full extraction and library preparation</summary>',
              workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
              '<details><summary>Original PCR strands and reference primer placement</summary>']
@@ -517,9 +519,11 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'ga2_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
         library=loaded.state,
-        limitation='The GAII methods describe sequencing 36 bases at the genomic end and '
-                   'extending that mapped interval to 200 bases in software for F-seq. '
-                   'The actual programmed cycles, loaded primer and mate acquisition remain open.',
+        limitation='The GAII methods describe sequencing 36 bases from either end of each '
+                   'selected fragment. Each alignment represents one measured end. The analysis '
+                   'extends the mapped interval to 200 bases and uses those intervals to estimate '
+                   'FAIRE enrichment. The programmed cycles, loaded primer and mate acquisition '
+                   'remain open.',
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},
     ))

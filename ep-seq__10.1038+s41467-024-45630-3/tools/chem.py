@@ -168,9 +168,9 @@ def protocol_graph():
         g.declare_reviewed_scope(
             tuple(prefix + suffix for suffix in (
                 '_agarose', '_gel_select', '_gel', '_gel_condition', '_quant',
-                '_index', '_pool_input')),
+                '_index_preparation', '_index', '_pool_input')),
             'Published PMC10902396 Methods line 206, gel recovery, concentration assessment, '
-            'second purification and indexing before pooling; precise indexing stock remains open.')
+            'second purification and unique Nextera indexing before pooling; precise indexing stock remains open.')
     g.declare_reviewed_scope((lib.id,), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
