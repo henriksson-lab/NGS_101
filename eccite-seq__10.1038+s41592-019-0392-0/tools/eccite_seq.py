@@ -25,9 +25,6 @@ SUMMARY = (
     "39 or 91 cycles for Read 2, depending on the instrument."
 )
 CAVEAT = (
-    "The gene-expression drawing follows the historical 10x kit guide. "
-    "The study does not identify the kit revision. "
-    "The antibody-tag and hashtag examples use the actual barcodes in Supplementary Tables 3–5. "
     "Receptor enrichment is a separate branch of the 10x workflow."
 )
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-5prime")
@@ -53,13 +50,12 @@ I7_TAG=feature("sample_index_i7","sample_index","unknown")
 assert il.TRUSEQ_P5_FULL.startswith(SI_PCR)
 assert RPI1_HANDLE.endswith(PROTEIN_TAG_HANDLE)          # RPI1 primes on the protein-tag handle
 assert HASHTAG_HANDLE.startswith(D701S_HANDLE)           # D701_s primes on the hashtag handle
-# Small-RNA RPI1 handle read primers: derived from the source RPI1 primer, not printed as
-# sequencing primers by ECCITE sources (the run's primer mix is not stated).
-SMALL_RNA_INDEX1=revcomp(RPI1_HANDLE)
-SMALL_RNA_READ2=RPI1_HANDLE
+# Sequencing-primer candidates are derived from the antibody-tag PCR handle.
+ADT_INDEX1=revcomp(RPI1_HANDLE)
+ADT_READ2=RPI1_HANDLE
 _DERIVED="derived from RPI1 primer, Mimitou et al. 2019 MOESM3 line 419; sequencing primer not stated"
-ADT_PRIMERS=(sp.TRUSEQ["R1"],sp.custom("Index 1 (i7)","Antibody-tag index primer (inferred)",SMALL_RNA_INDEX1,_DERIVED),
-             sp.custom("Read 2","Antibody-tag Read 2 primer (inferred)",SMALL_RNA_READ2,_DERIVED))
+ADT_PRIMERS=(sp.TRUSEQ["R1"],sp.custom("Index 1 (i7)","Antibody-tag index primer (inferred)",ADT_INDEX1,_DERIVED),
+             sp.custom("Read 2","Antibody-tag Read 2 primer (inferred)",ADT_READ2,_DERIVED))
 HTO_PRIMERS=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
 GDO_PRIMERS=(sp.TRUSEQ["R1"],sp.NEXTERA["I1"],sp.NEXTERA["R2"])
 READ_LENGTHS={"Read 1":26,"Index 1 (i7)":8,"Read 2":39} # selected published HiSeq route; NovaSeq alternative R2=91
@@ -105,9 +101,9 @@ GDO=Construct([*cell_side(),seg("sgRNA protospacer","G"*20,"cbc",placeholder=Tru
 GDO_P=GDO_PRIMERS
 if sp.verify(GDO,GDO_P,required_roles=tuple(p.role for p in GDO_P)): raise ValueError("guide library primers do not land")
 FINAL_LIBRARIES=(
-    ("Gene-expression library",GEX,GEX_P,"Inferred from 10x CG000086 Rev K. Read 1 identifies the cell and molecule. Read 2 reads into the transcript fragment.","The historical guide prints the primer sites and final layout in its Step 6.5 appendix. The ECCITE sample index and exact 10x kit revision remain open."),
-    ("Antibody-tag library",ADT,ADT_P,"Read 2 identifies the antibody. The representative 15-base tag is copied from Supplementary Table 3.","The published protocol uses TruSeq Small RNA RPIx as a PCR primer on the DNA antibody tag. RPIx adds the i7 index. The displayed sequencing-primer sites are inferred from the RPIx handle."),
-    ("Sample-hashtag library",HTO,HTO_P,"Read 2 identifies the sample hashtag. The example is mouse Hashtag_A from Supplementary Table 4.","D7xx_s supplies the i7 index and the TruSeq-side adapter."),
+    ("Gene-expression library",GEX,GEX_P,"Library geometry inferred from the 10x guide CG000086 Rev K.","Final layout and primer sites follow the guide’s Step 6.5 appendix."),
+    ("Antibody-tag library",ADT,ADT_P,"Representative 15-base tag from Supplementary Table 3. Index 1 and Read 2 sites are inferred from the antibody-tag PCR handle.","The protocol repurposes Illumina’s TruSeq Small RNA RPIx primer to add the i7 index to the DNA antibody-tag library."),
+    ("Sample-hashtag library",HTO,HTO_P,"Mouse Hashtag_A from Supplementary Table 4.","D7xx_s supplies the i7 index and the TruSeq-side adapter."),
     ("Guide library",GDO,GDO_P,"Read 2 passes through the scaffold into the guide identifier.","Next_nst_x supplies the i7 index and the Nextera-side adapter."),)
 
 GEX_LIMIT = "Primer sites follow the historical 10x guide. The study's exact kit revision and i7 sequence remain open."

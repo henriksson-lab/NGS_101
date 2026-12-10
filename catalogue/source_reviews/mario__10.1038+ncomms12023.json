@@ -228,6 +228,20 @@
         "Native Read 2 primer and acquisition lengths remain open. No raw reads sampled."
       ],
       "verification": "18 native checks, direct compiled page, notes render, structured readout before 14 open reactions, paired standalone DOM spans 17–185 on both strands, visible sequence and 0 pairing findings under the updated shared verifier. Browser screenshot launch was blocked by the local OS sandbox."
+    },
+    {
+      "round": "2026-12-10-manual-review-followup",
+      "reviewer": "page_details",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Follow-up to manual review of the production readout for mouse ES-1.",
+      "locations": "Published PMC4931010 JATS library construction and oligo list, lines 185–209 and 241–261; Illumina 1000000002694 v22, legacy PE DNA oligo table, https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+      "findings": "The printed final PE 2.0 PCR primer matches the complete vendor sequence. The vendor Read 2 primer matches the full PE 2.0-derived arm, including the RT-adapter copy, and enters the RNA2 fragment. Placed both mates on one paired duplex with checked independent complementary primer contacts and directions. The open diagram labels the inferred Read 2 placement; the closed primer table gives provenance.",
+      "deferred": [
+        "Actual HiSeq loading and acquisition cycles remain open. No raw reads were sampled while the cited method review remains open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper before checking the source oligo list.",
+      "verification": "Native self-test, schematic rebuild, duplex lint."
     }
   ]
 }

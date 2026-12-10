@@ -471,6 +471,20 @@
       ],
       "oligo_scraper": "Bundle oligo scraper run. The workbook row supplies the individual probe order and its chrM interval.",
       "verification": "Native suite, protocol build, closed first-reading render, publication gate and pairing lint."
+    },
+    {
+      "round": "2026-12-10-redeem-human-probe-tables",
+      "reviewer": "bounded probe inventory review",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Human endogenous mtDNA capture probe identifiers and base sequences.",
+      "locations": "Published Supplementary Data 1 MOESM5 workbook, MitoProbe_v1(human), MitoProbe_v2(Human), MitoProbe_v3(Human) and MitoProbe_v4(Human), extracted lines 12–571.",
+      "findings": "Transcribed the probe name and sequence columns in worksheet order for all 552 human probe rows across the four pools (138, 136, 142 and 136 rows). The public disclosure also shows one inferred complementary contact with the first pool's first probe. Uses the workbook's base strings, including for Hs_mtDNA_r1.2_4 whose listed length is 119 but sequence contains 120 bases.",
+      "deferred": [
+        "Probe attachment sites and native fragment occupancy remain open. The nonselected mouse pools remain in the workbook."
+      ],
+      "oligo_scraper": "Ran the bundle scraper and checked sequences directly against the workbook extraction.",
+      "verification": "Row-by-row Supplementary Data 1 transcription check, native suite, public page build and pairing lint pass."
     }
   ]
 }

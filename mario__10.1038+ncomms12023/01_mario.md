@@ -10,7 +10,7 @@ Defining source: Nguyen *et al.*, [10.1038/ncomms12023](https://doi.org/10.1038/
 - 🟢 The defining paper's Methods section publishes every custom library oligo, rather than merely naming them: the internally biotinylated RNA linker, phosphorothioate-protected linker-complement oligo, activated RT adapter, three RT-primer variants, Cut_oligo, DP5/DP3 and full Illumina PE1/PE2 PCR primers.
 - 🟢 The RNA linker is printed as `rCrUrArG/iBiodT/rArGrCrCrCrArUrGrCrArArUrGrCrGrArGrGrA`; the DNA oligo used to remove terminal linker is `T*C*G*C*ATTGCATGGGCTACTAGCAT`.
 - 🟢 The pre-adenylated RT adapter is `/5rApp/AGATCGGAAGAGCGGTTCAG/3ddC/`. The three 5′-phosphorylated RT primers contain random bases, the source's four-base sample barcode, a BamHI-bearing body, and the adapter-binding end.
-- 🟢 The final amplification uses the fully printed Illumina PE PCR Forward Primer 1.0 and Reverse Primer 2.0, followed by paired-end HiSeq sequencing (read length not stated). PE 2.0 carries no i7 index; samples are separated by the inline four-base barcode. The exact PE Read2 sequencing-primer assignment remains unresolved in this bounded model; its acquired biological read is preserved as unplaced, while the compatible TruSeqRead1 site is computed from PE1.0.
+- 🟢 The final amplification uses the fully printed Illumina PE PCR Forward Primer 1.0 and Reverse Primer 2.0, followed by paired-end HiSeq sequencing (read length not stated). PE 2.0 carries no i7 index; samples are separated by the inline four-base barcode. The legacy Illumina PE primers provide the inferred Read 1 and Read 2 placements described below.
 
 ## Protocol boundary
 
@@ -93,6 +93,20 @@ the printed ES-1 primer and labels the intended phosphate-removal outcome inferr
 This pass does not accept any missing-information claim. Deferred targets include
 linked predecessor/vendor/software sources, other sample branches, actual
 3′phosphatase identity, read lengths and native PCR/restriction/recovery proof.
+
+## ES-1 paired-end placement
+
+The full PE 2.0 PCR oligo printed in Methods is identical to the legacy
+PE PCR Primer 2.0 in Illumina's PE DNA oligo table. The table gives its
+37-base 3′ suffix as the PE Read 2 Sequencing Primer. That complete
+suffix pairs to the published PE 2.0-derived arm in the library, including the
+RT-adapter copy, and points into the RNA2-derived interval. Read 1 enters
+from the PE 1.0 side through the inline ES-1 identifier toward RNA1.
+The sequencing-primer placement is a chemistry inference. The actual
+HiSeq loading recipe and cycle counts remain open. No reads were sampled
+while the cited method review remained open.
+[Nguyen et al., Methods](https://doi.org/10.1038/ncomms12023) ·
+[Illumina, legacy PE DNA oligo table, 1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
 
 ## Checked RNA ends and first PCR copies
 

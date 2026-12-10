@@ -66,10 +66,10 @@ for collapsed in (False, True):
       (0, 0, []) if collapsed else (1, 1, ['Molecular details']))
 
 
-def rendered_reaction_rows(rows, *, reference=False):
+def rendered_reaction_rows(rows, *, reference=False, note=''):
     state = MolecularState('Template', tuple(rows))
     workflow = Workflow(state, track_graph=False)
-    workflow.reactions.append(Reaction('Carry the displayed strand', state, state))
+    workflow.reactions.append(Reaction('Carry the displayed strand', state, state, note=note))
     return workflow_panel(workflow, reference=reference)
 
 pair = Scene.duplex([Segment('checked contact', 'ACGTAC')])
@@ -79,6 +79,13 @@ c('Independent material has an empty separator below the duplex',
   [row.plain() == '' for row in rows], [False, False, True, False])
 c('Workflow pairing lint accepts Scene contacts and ignores independent material',
   lint_text(rendered_reaction_rows(rows)), [])
+noted_step = rendered_reaction_rows(rows, note='ACGT at pH < 8')
+c('Condition tooltip stays on its reaction label',
+  '<g class="chem-reaction-condition"><title>ACGT at pH &lt; 8</title>'
+  in noted_step.replace('\n', ''), True)
+c('Conditions no longer add an intervening figure caption', '<figcaption' in noted_step, False)
+c('Conditions leave reaction and pairing counts intact',
+  (measure(noted_step)['visible_steps'], lint_text(noted_step)), (1, []))
 damaged = list(rows)
 strands = list(rows[1].chunks)
 strands[1] = ('AAAAAA', strands[1][1], strands[1][2])

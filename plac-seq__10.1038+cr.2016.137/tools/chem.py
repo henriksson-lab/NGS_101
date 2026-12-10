@@ -43,11 +43,15 @@ CONTACT = Construct([
     Segment("right fill suffix", FILLED.junction[JUNCTION_BOTTOM_BIOTIN + 1:]),
     Segment("locus B", "XXX...XXX", placeholder=True),
 ], name="representative biotinylated MboI contact")
+ADAPTER_DT = Segment("Adapter-derived dT", "T", inferred=True)
+INSERT_DA = Segment("Insert-derived dA", "A", inferred=True)
 FINAL_LIBRARY = Construct([
-    role("left library adapter; exact sequence and index assignment unresolved"),
+    role("outer adapter arm"),
+    ADAPTER_DT,
     *(replace(part, name="copied junction " + part.name.split(" biotin")[0], tag=None)
       if "biotin" in part.name else part for part in CONTACT),
-    role("right library adapter; exact sequence and index assignment unresolved"),
+    INSERT_DA,
+    role("opposite outer adapter arm"),
 ], name="PLAC-seq contact library (role-level endpoint)")
 SPEC = SimpleNamespace(
     TITLE=DEFINITION.title, NOTES="01_plac_seq.html",
@@ -104,10 +108,8 @@ def contact_scene(*, repaired=False, adapted=False):
                                    five_prime_phosphates=(True, True))
     elif adapted:
         left = role("Unresolved adapter arm", inferred=True)
-        donor_end = Segment("Conditional donor dT", "T", inferred=True)
-        insert_end = Segment("Insert-derived dA", "A", inferred=True)
         right = role("Opposite unresolved adapter arm", inferred=True)
-        scene = Scene.duplex([left, donor_end, *CONTACT, insert_end, right],
+        scene = Scene.duplex([left, ADAPTER_DT, *CONTACT, INSERT_DA, right],
                             unpaired=(left.name + "'", right.name + "'"),
                             label="INFERRED — adapter-bearing contact duplex")
         scene.note("top", "Candidate dA/dT interface. Exact stock strands and sealed bonds remain unresolved.")
@@ -301,12 +303,12 @@ def _local_graph(d, final, primers):
     reverse = graph.input("library_reverse", "delegated in situ Hi-C reverse PCR primer (identity unresolved)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "library PCR polymerase (identity unresolved in inspected Data S1)", MaterialKind.CATALYST)
     original_contact = washed_contacts.state.strands["top"].segs
-    left, *_, right = final
-    contact_names = {part.name for part in CONTACT}
+    left, left_end, *_, right_end, right = final
+    copied_names = {part.name for part in CONTACT} | {left_end.name, right_end.name}
     copied_parts = [
         replace(part, name="copied junction " + part.name.split(" biotin")[0], tag=None)
         if "biotin" in part.name else part
-        for part in original_contact if part.name in contact_names
+        for part in original_contact if part.name in copied_names
     ]
     copied_contact = Scene.duplex(
         [left, *copied_parts, right], on="left fill prefix",

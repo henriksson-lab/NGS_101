@@ -144,3 +144,28 @@ separate physical fates.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC5143423/)
 
 The delegated library workup now shows the initial AMPure capture, then the ethanol wash and Tris resuspension before a second treatment with fresh beads to remove traces of short products. The final Tris eluate goes to sequencing. Native primer contacts remain unresolved. [Fang et al., Data S1](https://doi.org/10.1038/cr.2016.137) · [Rao et al., Extended Experimental Procedures I.a.1, steps 61–70](https://doi.org/10.1016/j.cell.2014.11.021)
+
+## Adapter interfaces and matching sample
+
+The H3K27ac sample's extraction protocol independently reports end repair,
+dA addition and Illumina adapter ligation. Rao I.a.1 step 54 names an
+indexed Illumina adapter, so the dA/dT ligation inference also applies to the
+bases copied into the sequencing library. The series identifies the HiSeq
+4000 and links the H3K27ac sample to SRA experiment SRX2059713. The sample
+record does not select an adapter, give its stock sequences, or map the index
+into the final construct.
+[GEO sample GSM2295898](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2295898) ·
+[GEO series GSE86150](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE86150)
+
+Illumina's Oligo Only support page lists kits FC-102-1003 and FC-102-1004.
+The contents page lists Genomic Adapter Oligo Mix 1000521 and PCR Primers
+1.1 and 2.1, but provides no copy of 1003492 Rev. A. The 2007 manufacturer
+manual mirrored by UMass Chan and SEQanswers prints part 11251892 Rev. A.
+A similarly titled 2007 manual in USPTO records prints part 1003806 Rev. A
+on its cover. Rao's bibliography specifies part 1003492 Rev. A without a
+download link. This retrieval pass did not establish the stock used in Rao's
+indexed-adapter ligation or obtain the cited PCR procedure. No archive sequences
+were sampled while that procedural source remains open.
+[Illumina Oligo Only contents](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html) ·
+[SEQanswers manual mirror](https://www.seqanswers.com/filedata/fetch?id=307372) ·
+[USPTO exhibit](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM)

@@ -283,4 +283,13 @@ the VRA5-derived interval, while the actual RT and PCR primer orders and
 landing sites remain open. The matched ENA archives identify one forward
 application read in a 76-base spot. The mapped 5′ end of that read identifies
 the nascent RNA 3′ end.
+
+The compatible TruSeq reference in the supporting diagrams now carries
+the full RP1 and RPI-n orders. The Kwak et al. supplement pp. 2–3 describes
+the RP1 RT/PCR and RPI option, and Mahat et al. Table 1 gives the RPI-n
+order. The complete reference duplex is calculated by copying the
+VRA5-bearing RT product with RPI-n, then copying that product with
+carried RP1. Its six-base i7 window follows the predecessor order.
+The Jurkat reads support the VRA5-derived interval, while the actual
+outer primer sequences and index acquisition remain open.
 [Published Methods](https://doi.org/10.1038/s41588-018-0244-3) · [Cited PRO-seq Table 1](https://doi.org/10.1038/nprot.2016.086)

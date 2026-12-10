@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+from html import escape
+from itertools import groupby
 from pathlib import Path
 import sys
 
@@ -8,7 +10,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from batch_page import oligo_rows
 from chemdraw import duplex_rows, panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
-from page import head, info
+from page import head, info, table
 from protocol_graph import AnnotationSlot
 from protocol_views import render_annotations
 import seqprimers as sp
@@ -46,11 +48,26 @@ def render_page():
              "between supplements. The model uses Supplementary Data 1 for the sequences."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "mt_library", stop_steps={"split_atac_library"}), cls="long"),
-        '<details><summary>Example mitoV1 probe contact on a captured strand</summary>',
+        '<details><summary>Human mtDNA capture probes and example contact</summary>',
+        f'<p>The four human probe pools are listed in worksheet order from '
+        f'<a href="{chem.PROBE_WORKBOOK}">Supplementary Data 1 (XLSX)</a>. '
+        'The Supplementary Methods describe the probes as biotinylated. '
+        'The workbook records the base sequences.</p>',
+        *(
+            '\n'.join((
+                f'<details><summary>{escape(sheet)}</summary>',
+                table(("Probe", "Sequence (5′→3′)"),
+                      ((escape(row["probe"]), f'<code>{escape(row["sequence"])}</code>')
+                       for row in probes)),
+                '</details>',
+            ))
+            for sheet, probes in groupby(chem.HUMAN_CAPTURE_PROBES, key=lambda row: row["sheet"])
+        ),
+        '<h3>Example contact in pool 1</h3>',
         panel(chem.v1_probe_contact().rows(), cls="long",
               caption="Inferred contact with a strand containing the full complementary interval. "
-                      "Supplementary Data 1 gives the probe sequence. The library fragment ends, "
-                      "probe attachment site and recovery of this particular fragment remain open."),
+                      "The library fragment ends, probe attachment site and recovery of this "
+                      "particular fragment remain open."),
         '</details>',
         '<details><summary>ATAC indexing before mitochondrial capture</summary>',
         workflow_panel(workflow_from_protocol_graph(

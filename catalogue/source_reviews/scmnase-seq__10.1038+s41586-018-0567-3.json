@@ -276,6 +276,17 @@
       ],
       "oligo_scraper": "Ran the required source-bundle oligo scraper and reread the cited originals. Previous raw-read evidence remains in its bounded record.",
       "verification": "10 native tests, direct build, 5 open reactions after structured readout, visible sequence, zero pairing or scoped chemistry contradictions. Assembled standard publication HTML and toggled each disclosure in a DOM check. A local Chrome launch was blocked by the sandbox."
+    },
+    {
+      "round": "2026-12-10-manual-review-followup",
+      "reviewer": "page_details",
+      "date": "2026-12-10",
+      "documents": 0,
+      "scope": "Remove repeated Conditional adapter junction labels in the inferred adapter-bearing duplex.",
+      "locations": "Rendered ligation product and existing kit 1005709 inference.",
+      "findings": "The four junction positions retain their marks, with one explanation in the reaction caption. The open route preserves the inferred dT/dA interface and the orderable adapter strands remain below it. No chemistry source or inference changed.",
+      "verification": "Native self-test, schematic rebuild, duplex lint.",
+      "deferred": []
     }
   ]
 }

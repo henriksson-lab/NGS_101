@@ -4,11 +4,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, duplex_rows,
-                      feature, revcomp)
-from pcr import PCRGeometry, PCRPrimer
-from adapter_ligation import reported_adapter_end
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      duplex_rows, feature, revcomp)
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -37,6 +37,10 @@ CAVEAT = ("<details><summary>Guide capture and first-PCR evidence</summary><p>"
 
 CAPTURE = "AAAAAAAAGAAAAAAAGAAAAAAAGAAAAA"
 BEAD_HANDLE = "CTACACGACGCTCTTCCGATCT"  # 10x CG000184 Rev A, oligo appendix.
+EXPRESSION_TSO_COPY = "CCCATGTACTCTGCGTTGATACCACTGCTT"
+EXPRESSION_ADAPTER_ARM = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
+EXPRESSION_ADAPTER_STEM = "GATCGGAAGAGC"
+EXPRESSION_P5_PRIMER = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC"
 HUMAN_TRNA_GLN = "GGTTCCATGGTGTAATGGTTAGCACTCTGGACTCTGAATCCAGCGATCCGAGTTCAAATCTCGGTGGAACCT"
 TRNA_BIND = "CTCTGGACTCTGAATCCAGCGAT"
 if HUMAN_TRNA_GLN.find(TRNA_BIND) != 24:
@@ -214,13 +218,14 @@ def _indexed_library(payload, name):
     problems = sp.verify(library, SEQ_PRIMERS, required_roles=tuple(p.role for p in SEQ_PRIMERS))
     if problems:
         raise ValueError("Direct-seq endpoint: " + "; ".join(problems))
-    require_guide_primer_sites(library)
-    require_retained_bead_handle(library)
     return library
 
 
-RNA_LIB = Construct([role("10x v3 transcript library; exact adapter/index geometry unassigned", inferred=True)],
-                    name="Direct-seq manufacturer-prepared expression library (bounded)")
+HOST_PAYLOAD = (
+    Segment("Poly(dT)-derived tract", "T" * 30),
+    Segment("Jurkat transcript cDNA", "XXX...XXX", placeholder=True),
+)
+RNA_LIB = _indexed_library(HOST_PAYLOAD, "Representative Jurkat gene-expression library")
 
 GUIDE_LIB = _indexed_library([
     Segment("poly(dT)-derived tract", "T" * 30),
@@ -229,13 +234,14 @@ GUIDE_LIB = _indexed_library([
     Segment("post-primer tRNA cDNA", revcomp(TRNA_DOWNSTREAM)),
     Segment("tRNA primer-site cDNA", revcomp(TRNA_BIND)),
 ], "Direct-seq enriched guide library")
+require_guide_primer_sites(GUIDE_LIB)
+require_retained_bead_handle(GUIDE_LIB)
 
 FINAL_LIBRARIES = (
-    ("Gene-expression library", RNA_LIB, (),
-     "Standard 10x 3′ v3 transcript library.",
-     "The compatible host expression readout places the cell barcode and UMI in Read 1 "
-     "and endogenous transcript sequence in Read 2. Run cycles, index acquisition and "
-     "native primer contacts remain unassigned."),
+    ("Gene-expression library", RNA_LIB, SEQ_PRIMERS,
+     "INFERRED — Jurkat poly(A) transcript library, using the CG000184 Rev A expression construct.",
+     "Read 1 starts with the 16-base cell barcode and 12-base UMI. Read 2 starts "
+     "in the transcript-derived insert. The 8-base i7 identifies the sample in the kit design."),
     ("Enriched guide library", GUIDE_LIB, SEQ_PRIMERS,
      "The exact programmed-guide cDNA is retained between the common 10x identifier end and the tRNA-directed Read-2 end.",
      "Read 1 records the same cell barcode and UMI. Read 2 traverses the tRNA primer site and remaining tRNA sequence before identifying the guide spacer."),
@@ -246,13 +252,8 @@ READ_LENGTHS = {}
 READ_USES = {"Gene-expression library": {"Read 1": "extract", "Read 2": "include"},
              "Enriched guide library": {"Read 1": "extract", "Read 2": "include"}}
 
-READ_SPECS={"Gene-expression library":(
-    sp.read_spec("Read 1", None, "Compatible 10x v3 cell barcode and UMI read; native acquisition unassigned",
-                 "undetermined"),
-    sp.read_spec("Read 2", None, "Compatible transcript-cDNA read; native acquisition unassigned",
-                 "undetermined"),
-)}
-SEQUENCING_UNAVAILABLE={"Gene-expression library":"CG000184 preparation order is shown for the expression branch. Native primer/index geometry and acquired cycles remain unassigned."}
+EXPRESSION_READ_LIMIT = ("The kit guide establishes the compatible read sites. "
+                         "The study's sample-index sequence and run cycles remain unassigned.")
 
 
 def independent_populations(label, *groups):
@@ -264,8 +265,10 @@ def independent_populations(label, *groups):
 
 def preamplified_mixture(host_parts):
     sc=Scene.duplex(tuple(PREAMPLIFIED_GUIDE),unpaired=tuple(s.name+"'" for s in PREAMPLIFIED_GUIDE if s.is_role_token()))
-    sc.strand("other preamplified cDNA population",host_parts,
-              label="same tube: endogenous transcript cDNA population")
+    host_complement = complement_segments(host_parts)
+    sc.strand("host cDNA", host_parts, label="Same tube: endogenous transcript duplex")
+    sc.anneal("host opposite strand", host_complement, to="host cDNA",
+              pair=(host_complement[-1].name, host_parts[0].name))
     return sc
 
 
@@ -328,7 +331,8 @@ def protocol_graph():
                                    "10x 3′ v3 gel-bead primer"),
                    source="10x CG000184 Rev A, oligonucleotide appendix")
     rt = g.input("rt", "reverse transcriptase", MaterialKind.CATALYST)
-    host_parts = [*bead.state.segments[:3], role("endogenous cDNA with unassigned distal end")]
+    host_parts = [*bead.state.segments[:3], *HOST_PAYLOAD,
+                  Segment("Template-switch-derived end", EXPRESSION_TSO_COPY, inferred=True)]
     shared = g.product("shared_cdna", "cell-barcoded mRNA and guide cDNA",
                        MaterialKind.MOLECULAR,
                        state=independent_populations("first-strand cDNA mixture",
@@ -349,13 +353,14 @@ def protocol_graph():
                          MaterialKind.CATALYST)
     preamp = g.product("preamp_cdna", "pre-amplified cDNA (1st PCR)",
                        MaterialKind.MOLECULAR, state=preamplified_mixture(host_parts))
-    g.react("preamplify", "INFERRED outer end boundaries — pre-amplify cDNA following CG000184 (the 1st PCR)", StepKind.PCR,
+    g.react("preamplify", "Pre-amplify cDNA following CG000184 (the 1st PCR)", StepKind.PCR,
             ((shared, InputRole.TEMPLATE), (tenx_primers, InputRole.STRUCTURAL),
              (tenx_primers_2, InputRole.STRUCTURAL), (preamp_pol, InputRole.CATALYST)), (preamp,),
             source=METHODS,
             geometry=PCRGeometry.unavailable(
                 shared.state,
-                reason="Methods follow CG000184 up to cDNA pre-amplification; its primers are not declared here."))
+                reason="The guide species is captured by oligo(dT), unlike the vendor guide feature-barcode "
+                       "example. Priming on that species remains unassigned in the mixed preparation."))
     aliquot_a = g.product("aliquot_a", "40 µl cDNA aliquot for size selection",
                           MaterialKind.MOLECULAR, state=preamp.state)
     aliquot_b = g.product("aliquot_b", "40 µl cDNA aliquot for gRNA library II",
@@ -366,11 +371,7 @@ def protocol_graph():
 
     spri_a = g.input("spri_0_6_1_2", "0.6× left-sided then 0.6–1.2× double-sided bead size selection",
                      MaterialKind.SELECTION, source=METHODS)
-    host_fraction = Scene()
-    host_fraction.strand("selected endogenous cDNA", host_parts,
-                         label="Selected host transcript class for the mRNA library")
-    host_fraction.note("selected endogenous cDNA",
-                       "The source directs this size fraction to the mRNA workflow. Other carried classes and splice variants remain open.")
+    host_fraction = Scene.duplex(host_parts, label="INFERRED — amplified Jurkat poly(A) transcript")
     rna_branch = g.product("rna_branch", "0.6× left-sided fraction for the mRNA library",
                            MaterialKind.MOLECULAR, state=host_fraction)
     guide_branch = g.product("guide_branch", "0.6–1.2× fraction for index gRNA library I",
@@ -398,11 +399,9 @@ def protocol_graph():
                 "reverse_transcribe", "tenx_cdna_primers", "tenx_cdna_primers_2", "preamp_polymerase",
                 "preamplify", "split", "spri_0_6_1_2", "size_select", "ampure_1_2", "purify_b"]
     expression_source = METHODS + "; manufacturer CG000184 Rev A §§3.1–3.6 and Appendix"
-    expression_core = Segment("Host cDNA fragment with barcode and UMI lineage", "X" * 24,
-                              placeholder=True)
     expression_end = dA_tailed_scene(
-        EndPreparedDuplex(Construct((expression_core,)), five_prime_phosphates=(None, None)),
-        label="Guide dA-tailed host cDNA fragments",
+        EndPreparedDuplex(Construct(host_parts[:-1]), five_prime_phosphates=(None, None)),
+        label="INFERRED — barcode-bearing Jurkat cDNA fragment with two 3′ dA ends",
     )
     fragment_mix = g.input("rna_fragment_mix", "Chromium v3 Fragmentation Mix",
                            MaterialKind.CATALYST, source=expression_source)
@@ -425,35 +424,49 @@ def protocol_graph():
         return kept
 
     size_selected = retain_expression("rna_fragment_select", "Select the guide fragment-size window", prepared)
-    adapter_geometry = reported_adapter_end(
-        "Chromium v3 PN-2000094 adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-        substrate_scenes=(size_selected.state,),
-        statement="The source-matched Appendix prints the v3 adapter and single dT ligating end. "
-                  "Both exact occupied termini and the full fragment sequence remain open.",
+    stem = Segment("Adapter stem", EXPRESSION_ADAPTER_STEM)
+    arm = Segment("Overhanging Read 2 arm", EXPRESSION_ADAPTER_ARM[len(stem):])
+    opposite_stem = Segment("Complementary adapter stem", revcomp(stem.top))
+    d_t = Segment("Adapter 3′ dT", "T")
+    adapter_view = Scene()
+    adapter_view.strand("Read 2 arm", [stem, arm], label="CG000184 Rev A PN-2000094")
+    adapter_view.anneal("short strand", [opposite_stem, d_t], to="Read 2 arm",
+                        pair=(opposite_stem.name, stem.name), unpaired=(d_t.name,))
+    adapter_view.overhang("short strand", d_t.name, polarity="3-prime", owner="adapter")
+    adapter_geometry = AdapterLigationGeometry.known(
+        "cohesive", size_selected.state, adapter_view,
+        statement="CG000184 Rev A §3.3 shows the dT end that accepts the prepared fragment's dA. "
+                  "This reference shows the junction on the insert side.",
     )
     adapter = g.input("rna_library_adapter", "Chromium adapter PN-2000094", MaterialKind.ADAPTER,
-                      state=adapter_geometry.scenes[0], source=expression_source)
+                      state=adapter_view, source=expression_source)
     ligase = g.input("rna_library_ligase", "Chromium DNA Ligase", MaterialKind.CATALYST,
                      source=expression_source)
     tail = Segment("Retained cDNA dA", "A")
-    joined = Construct((
-        Segment("Adapter window", "X" * 8, placeholder=True),
-        expression_core, tail,
-        Segment("Opposing adapter window", "X" * 8, placeholder=True),
-    ))
-    ligation_view = ligation_product_scene(
-        joined, expression_core.name, tail.name, label="Guide Appendix local expression-library junction",
-    )
+    ligation_view = Scene()
+    ligation_view.strand("joined fragment", [*host_parts[:-1], tail, stem, arm],
+                         label="INFERRED — barcode-retaining library precursor")
+    opposite_body = complement_segments(host_parts[:-1])
+    ligation_view.anneal("opposite strand", [opposite_stem, d_t, *opposite_body],
+                         to="joined fragment", pair=(opposite_stem.name, stem.name))
+    ligation_view.junction("joined fragment", tail.name, stem.name)
+    ligation_view.junction("opposite strand", d_t.name, opposite_body[0].name)
     ligated = g.product("rna_adapter_products", "Host fragments after adapter ligation",
                         MaterialKind.MOLECULAR, state=ligation_view)
     g.react("rna_adapter_ligate", "Ligate PN-2000094 to the selected host fragments", StepKind.LIGATION,
             ((size_selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,), source=expression_source, geometry=adapter_geometry)
     indexed_input = retain_expression("rna_post_ligation_cleanup", "Recover adapter-bearing fragments", ligated)
+    forward_primer = Construct((Segment("P5/Read 1 primer", EXPRESSION_P5_PRIMER),))
+    reverse_primer = Construct((
+        Segment("P7", il.P7),
+        Segment("i7 sample index", "N" * 8, placeholder=True, feature=INDEX_FEATURE),
+        Segment("Partial Read 2", il.TRUSEQ_READ2[:20]),
+    ))
     forward = g.input("rna_index_forward", "Chromium Sample Index PCR Primer PN-2000095",
-                      MaterialKind.OLIGO, source=expression_source)
+                      MaterialKind.OLIGO, state=forward_primer, source=expression_source)
     reverse = g.input("rna_index_reverse", "Chromium i7 Sample Index stock; study member unassigned",
-                      MaterialKind.OLIGO, source=expression_source)
+                      MaterialKind.OLIGO, state=reverse_primer, source=expression_source)
     polymerase = g.input("rna_index_polymerase", "Chromium Sample Index PCR Mix",
                          MaterialKind.CATALYST, source=expression_source)
     indexed = g.product("rna_indexed_products", "Host expression library after index PCR",
@@ -461,11 +474,18 @@ def protocol_graph():
     g.react("rna_index_pcr", "Amplify and index the recovered host expression library", StepKind.PCR,
             ((indexed_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,),
-            source=expression_source, geometry=PCRGeometry.unavailable(
-                indexed_input.state, reason="The native adapter-binding contacts and selected i7 member remain open."))
+            source=expression_source, geometry=StrandPCRGeometry(
+                indexed_input.state, (
+                    PCRStrandContact("opposite strand", forward.id, forward_primer, 13),
+                    PCRStrandContact("joined fragment", reverse.id, reverse_primer, 19),
+            ), "The Rev A orders bind the retained bead handle and 19 bases of the printed "
+                   "ligated adapter arm. The study sample-index member remains open."))
     rna_library = retain_expression("rna_final_size_select", "Recover the final indexed host library",
                                     indexed, product_id="rna_library", kind=MaterialKind.LIBRARY)
-    g.sequence(rna_library, SequencingPlan(library=RNA_LIB,limitation=SEQUENCING_UNAVAILABLE["Gene-expression library"]))
+    g.sequence(rna_library, SequencingPlan(
+        library=RNA_LIB, primers=SEQ_PRIMERS, acquisition="unspecified",
+        read_uses=READ_USES["Gene-expression library"], limitation=EXPRESSION_READ_LIMIT,
+    ))
     reviewed.extend((fragment_mix.id, "rna_fragment_end_prepare", beads.id, adapter.id, ligase.id,
                      "rna_adapter_ligate", forward.id, reverse.id, polymerase.id, "rna_index_pcr", rna_library.id))
 

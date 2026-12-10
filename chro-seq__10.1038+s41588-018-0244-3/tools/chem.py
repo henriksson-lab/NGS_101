@@ -4,7 +4,7 @@ from dataclasses import replace
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment
-from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -27,6 +27,7 @@ CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the com
 VRA3 = "GAUCGUCGGACUGUAGAACUCUGAAC"
 VRA5_DNA = revcomp(TRUSEQ_SMALL_RNA_RA3)
 VRA5 = VRA5_DNA.replace("T", "U")
+RPI_INDEX_ARM = "GTGACTGGAGTT"
 VRA5_SOURCE = ("Kwak et al. 2013, Supporting Online Material pp. 2–3, TruSeq option; "
                "full VRA5 complement observed in both Jurkat deposits SRR7616133 and SRR7616134.")
 VRA3_SOURCE = ("GEO GSM3309956 and GSM3309957 delegate library preparation to Kwak et al. 2013, "
@@ -278,6 +279,8 @@ def protocol_graph():
         product.segments,
         label="INFERRED — representative blunt Q5 duplex",
     )
+    blunt_dna.mark("top", cdna_run_on.name, "Read 1 starts at the nascent RNA 3′ end →",
+                   through=cdna_core.name)
     blunt_dna.note("top", "The depicted daughter retains the nascent cDNA and both adapter-derived "
                    "intervals from the first strand. Their placement and the PCR boundaries remain "
                    "conditional on the study primer positions. Other "
@@ -319,16 +322,19 @@ def protocol_graph():
         "The candidate RP1 binds the VRA3 region on the depicted VRA5-bearing template. "
         "The Jurkat reads support the VRA5-derived interval. The complete historical RT "
         "primer order is unassigned.", state=rt_reference.rows()))
-    rpi_contact = Construct((
+    rpi_primer = Construct((
+        Segment("P7", P7, inferred=True),
+        Segment("Six-base i7 sample-index window", "N" * 6, placeholder=True),
+        Segment("RPI index-primer arm", RPI_INDEX_ARM, inferred=True),
         Segment("RPI family 3′ annealing region", VRA5_DNA, inferred=True),
-    ), name="TruSeq RPI family 3′ contact")
+    ), name="TruSeq RPI-n reference")
     pcr_reference = PrimerExtension(
         rt_reference.product("Candidate TruSeq-derived single-stranded cDNA"),
-        rpi_contact, len(VRA5_DNA),
+        rpi_primer, len(VRA5_DNA),
         "BioStudies E-MTAB-6154 P-MTAB-72199 describes a Kwak-derived preparation with a "
-        "TruSeq RP1/RPI option and an alternative GX2/GX1 option. This view checks the "
-        "shared RPI 3′ landing on the VRA5-supported reference. The Jurkat reads "
-        "establish a VRA5-derived interval and leave the actual RPI order open.")
+        "TruSeq RP1/RPI option and an alternative GX2/GX1 option. The RPI-n order "
+        "comes from Mahat et al., Table 1, and its 3′ end pairs to the VRA5-derived region. "
+        "The Jurkat reads leave the actual index and RPI order open.")
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the TruSeq reference option",
         pcr_reference.statement, state=pcr_reference.rows()))
@@ -375,6 +381,19 @@ def protocol_graph():
             "library_pcr", f"INFERRED — reciprocal contact in the {option} reference option",
             reciprocal.statement, state=reciprocal,
         ))
+        if option == "TruSeq":
+            candidate = reciprocal.product()
+            candidate_duplex = Scene.duplex(
+                candidate.segments, label="Compatible TruSeq library",
+                unpaired=tuple(segment.name + "'" for segment in candidate if segment.is_role_token()),
+            )
+            graph.annotate(DetailView(
+                "library_pcr", "INFERRED — full VRA5/RP1/RPI-n reference duplex",
+                "The cited PRO-seq TruSeq option gives this compatible P5/P7 library. "
+                "The matched Jurkat reads support VRA5; the primer orders and example "
+                "six-base sample-index window are reference assignments.",
+                state=candidate_duplex,
+            ))
     graph.annotate(Highlight(
         "library", "Library quantification in the cited PRO-seq procedure",
         "Mahat et al. steps 144–146 describe quantifying an aliquot by Qubit or "

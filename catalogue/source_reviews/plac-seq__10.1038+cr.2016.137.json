@@ -273,6 +273,32 @@
         "Original Illumina Oligo Only Guide 1003492 Rev. A and stock oligo assignments. GSE86150 acquisition and index assignment unresolved. No public sequence reads sampled before the relevant procedural source gap is resolved."
       ],
       "verification": "2 native overhang checks, graph publication check, build and zero pairing violations. Closed-disclosure inspection finds sequencing before all seven open molecular reactions and no open ancillary sections."
+    },
+    {
+      "round": "2026-12-10-manual-review-followup",
+      "reviewer": "page_details",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Follow-up to manual review of the unresolved adapters for the H3K27ac library.",
+      "locations": "Rao 2014 Extended Experimental Procedures I.a.1 steps 53–60; GEO GSM2295898 extraction protocol and sample relations; GSE86150 platform and sample list.",
+      "findings": "The H3K27ac sample confirms end repair, dA addition and Illumina adapter ligation. The series identifies HiSeq 4000, and the sample links SRX2059713. The final library now retains the inferred dA/dT adapter interfaces supported by the delegated indexed adapter ligation. The records do not distinguish adapter arm candidates or a sample index sequence.",
+      "deferred": [
+        "No raw reads sampled while the cited Illumina 1003492 Rev. A PCR procedure remains unread. Exact adapter stock, index placement and cycle counts remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence hits belong to Table S1's 4C control and cannot assign PLAC-seq adapters.",
+      "verification": "Native self-test, schematic rebuild, duplex lint."
+    },
+    {
+      "round": "2026-12-10-manual-review-guide-retrieval",
+      "reviewer": "page_details",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Locate the exact 1003492 Rev. A guide cited for library PCR.",
+      "locations": "Illumina Oligo Only Support and Contents & Storage, https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html; SEQanswers PDF 307372, printed p. 4, https://www.seqanswers.com/filedata/fetch?id=307372; USPTO Progenity Exhibit 1013 cover, https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM",
+      "findings": "Illumina lists the genomics Oligo Only kit contents but provides no guide. The SEQanswers manual prints 11251892 Rev. A, the same part as the UMass Chan mirror. USPTO Exhibit 1013 prints 1003806 Rev. A; it is another similarly titled 2007 manual. Searches for the full documented title and 1003492 Rev. A returned citations in Rao and other publications rather than the cited manual.",
+      "deferred": [
+        "Locate and inspect the cited 1003492 Rev. A manual. Its identity remains unresolved at the document level; no PCR primer placement or raw-read sampling added."
+      ]
     }
   ],
   "checkpoint_5400_scope": "Native mouse contact-library scope. Captured the PCR condition while keeping measurement allocation and study-specific primer placement open."

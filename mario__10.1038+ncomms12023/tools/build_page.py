@@ -28,7 +28,8 @@ def render() -> str:
         sp.read_spec_table(chem.READ_SPECS, chem.READ_SPECS_NOTE),
         panel(chem.sequencing_duplex(library, annotate=True).rows(),
               caption='Representative ES-1 duplex with paired placeholders for the two '
-                      'RNA-derived intervals. Their drawn widths do not report insert lengths.'),
+                      'RNA-derived intervals. Read 2 placement is inferred from the PE 2.0 '
+                      'PCR primer and the matching Illumina sequencing primer.'),
         AnnotationSlot.SEQUENCING,
         AnnotationSlot.INTRO,
         '<h2>From the RNA–linker junction to the selected ES-1 library</h2>',
@@ -46,11 +47,11 @@ def render() -> str:
             ("dsn_digest_mixture", "dsn_preamp_eluate"),
             ("selected_library", "production_pcr_template"),
         )),
-        '<details><summary>Read 1 primer placement</summary>',
+        '<details><summary>Sequencing primer sources and acquisition limits</summary>',
         sequencing_limitation(plan),
         sp.section(library, plan.primers, required_roles=plan.acquired_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,
-                   unplaced_reads=plan.unplaced_reads, show_read_content=False),
+                   show_read_content=False, show_diagram=False),
         '</details>',
         '<details><summary>DP5 and DP3 primer contacts</summary>',
         AnnotationSlot.AFTER_WORKFLOW,

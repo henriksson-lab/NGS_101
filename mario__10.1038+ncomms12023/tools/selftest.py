@@ -10,6 +10,7 @@ import mario_chem as m
 import chem
 from checks import Check, Source, have
 from chemdraw import bases_pair
+from seqprimers import locate
 from storage import sources_root
 
 c = Check()
@@ -40,6 +41,10 @@ preamp = g.materials["preamp"].state
 c("preamp carries the embedded cDNA linker copy",
   "".join(part.top for part in preamp if part.inferred and not part.placeholder), linker_copy)
 plan, = g.sequencing.values()
+read2 = locate(plan.library, next(primer for primer in plan.primers if primer.role == "Read 2"))
+c("Legacy Read 2 pairs over both PE 2.0-derived segments and enters RNA2",
+  (read2.strand, read2.free5, read2.covers, read2.reads_from),
+  ("top", 0, ("RT adapter copy", "PE 2.0 read-2 arm"), "RNA2 fragment"))
 duplex = g.materials['selected_library'].state
 top, bottom = duplex.strands['top'], duplex.strands['bottom']
 c('Default ES-1 library has two paired unknown insert windows',

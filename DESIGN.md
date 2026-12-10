@@ -1413,6 +1413,14 @@ assignments, place optional run settings and primer-site tables after the
 open molecular route as well. This keeps the readout adjacent to the
 molecular explanation that supports it.
 
+Attach conditions to their reaction labels for hover and gather them in one
+closed section after the graphical workflow. Keep different conditions for
+the same action and collapse duplicate action-and-condition entries.
+The open route follows the molecule. Keep bench instructions in a supporting
+disclosure or the research notes. Leave a condition beside the affected
+diagram when the reader needs it to interpret the molecular change or a
+source discrepancy.
+
 Use one primary diagram per distinct library readout. When the evidence
 supports read directions on the final construct, draw them together.
 Place calculated landings and primer orders in a disclosure without

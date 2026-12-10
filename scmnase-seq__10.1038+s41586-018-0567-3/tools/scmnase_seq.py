@@ -84,13 +84,13 @@ def ligated_fragment_scene(tailed, donor):
     bottom_body, bottom_a = tailed.strands["bottom"].segs
     scene = Scene()
     scene.strand("top", [*long_arm, top_body, top_a, *short_arm],
-                 label="INFERRED — conditional two-ended ligation product")
+                 label="INFERRED — adapter-ligated duplex")
     scene.anneal("bottom", [*long_arm, bottom_body, bottom_a, *short_arm],
                  to="top", pair=(bottom_body.name, top_body.name),
                  unpaired=(long_arm[0].name, short_arm[-1].name))
     for strand, body, tail in (("top", top_body, top_a), ("bottom", bottom_body, bottom_a)):
-        scene.junction(strand, long_arm[-1].name, body.name, "Conditional adapter junction")
-        scene.junction(strand, tail.name, short_arm[0].name, "Conditional adapter junction")
+        scene.junction(strand, long_arm[-1].name, body.name, "")
+        scene.junction(strand, tail.name, short_arm[0].name, "")
     return scene
 
 

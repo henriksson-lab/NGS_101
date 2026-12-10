@@ -2,7 +2,8 @@
 from copy import deepcopy
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import molecule,role
 from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,PrimerExtension,StrandPCRGeometry
 from protocol_graph import DepositedReadLayout,DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight,SourceClaim,SourceDiscrepancy
@@ -35,7 +36,10 @@ def identities(*,v3=False):
     return [role("droplet cell barcode; historical native width unassigned",molecular_feature=DROPLET),role("molecular UMI; historical native width unassigned",molecular_feature=UMI)]
 
 def endpoint(label,*,v3=False):
-    return Construct([Segment("P5",il.P5),Segment("aliquot i5",I5_VALUE,feature=ALIQUOT),Segment("source primer R1 arm",R1_ARM),*identities(v3=v3),role("cDNA/library interval; full historical adapter assembly unassigned",inferred=True),Segment("source i7 primer binding complement",revcomp(RNA_LIBRARY_I7[len(il.P7)+10:])),Segment("sample i7 complement",revcomp(I7_VALUE),feature=LIBRARY_I7),Segment("P7 complement",il.P7_RC)],name=label)
+    insert = [role("cDNA and unresolved adapter interval", inferred=True)]
+    if v3:
+        insert.insert(0, Segment("Poly(dT)-derived tract", "T" * 30, inferred=True))
+    return Construct([Segment("P5",il.P5),Segment("aliquot i5",I5_VALUE,feature=ALIQUOT),Segment("source primer R1 arm",R1_ARM),*identities(v3=v3),*insert,Segment("source i7 primer binding complement",revcomp(RNA_LIBRARY_I7[len(il.P7)+10:])),Segment("sample i7 complement",revcomp(I7_VALUE),feature=LIBRARY_I7),Segment("P7 complement",il.P7_RC)],name=label)
 RNA=endpoint("OAK RNA-only source-primer-derived reference",v3=True)
 MULTI_RNA=endpoint("OAK MultiomeRNA source-primer-derived reference")
 ATAC=Construct([role("droplet barcode; native ATAC strand layout unassigned",molecular_feature=DROPLET,inferred=True),role("ATAC fragment and native commercial adapter assembly",inferred=True),role("aliquot sample-indexN; physical width/member unassigned",molecular_feature=ALIQUOT,inferred=True)],name="OAK MultiomeATAC bounded endpoint")
@@ -156,12 +160,13 @@ def rna_reference_adapter_views(body, a_tail):
     adapter.overhang("opposite adapter arm", d_t.name, polarity="3-prime", owner="adapter")
 
     product = Scene()
-    product.strand("joined fragment", [body, a_tail, paired, overhanging],
+    product.strand("joined fragment", [*body, a_tail, paired, overhanging],
                    label="INFERRED — representative adapter–cDNA junction")
-    product.anneal("joined opposite strand", [opposite, d_t, body], to="joined fragment",
-                   pair=(body.name, body.name))
+    opposite_body = complement_segments(body)
+    product.anneal("joined opposite strand", [opposite, d_t, *opposite_body],
+                   to="joined fragment", pair=(opposite.name, paired.name))
     product.junction("joined fragment", a_tail.name, paired.name)
-    product.junction("joined opposite strand", d_t.name, body.name)
+    product.junction("joined opposite strand", d_t.name, opposite_body[0].name)
     return adapter, product
 
 
@@ -202,14 +207,19 @@ def rna_finish(g,key,template,final):
         g.declare_reviewed_scope((peer.id, "rna_pool_cdna"), pooling_source)
     end_mix = g.input(key + "_fragmentation_mix", "Reference v3 fragmentation and end-conditioning mix",
                       MaterialKind.CATALYST, source=guide)
-    body = Segment("symbolic RNA-derived cDNA duplex interval", "N" * 24, placeholder=True)
+    transcript = Segment("Transcript cDNA fragment", "XXX...XXX", placeholder=True)
+    if key == "rna":
+        indexed_parts = amplified.state.strands["cDNA"].segs
+        body = (*indexed_parts[:5], Segment("Poly(dT)-derived tract", "T" * 30, inferred=True),
+                transcript)
+    else:
+        body = (transcript,)
     a_tail = Segment("3′ dA", "A", inferred=True)
-    view = Scene()
-    view.strand("fragment", [body, a_tail], label="INFERRED v3 ligation-ready GEX fragment")
-    view.anneal("opposite strand", [body, a_tail], to="fragment",
-                pair=(body.name, body.name))
-    view.overhang("fragment", a_tail.name, polarity="3-prime", owner="substrate")
-    view.overhang("opposite strand", a_tail.name, polarity="3-prime", owner="substrate")
+    view = dA_tailed_scene(
+        EndPreparedDuplex(Construct(body), five_prime_phosphates=(None, None),
+                          three_prime_overhang="A", overhang_inferred=True),
+        label="INFERRED — dA-tailed GEX fragment",
+    )
     precursor = g.product(key + "_prepared_ends", "Representative dA-tailed GEX cDNA fragment",
                           MaterialKind.MOLECULAR, state=view, inferred=True)
     g.react(key + "_fragment_and_prepare", "INFERRED — fragment, repair and dA-tail GEX cDNA",

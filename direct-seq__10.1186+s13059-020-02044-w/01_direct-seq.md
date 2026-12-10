@@ -82,16 +82,29 @@ Independent implementation review corrected the first guide-amplicon assembly: P
 The selected expression fraction follows the cited CG000184 Rev. A
 Chapter 3. Fragmentation, end repair and A-tailing are a combined kit
 reaction. Double-sided selection precedes PN-2000094 adapter ligation,
-ligation cleanup, indexing and final recovery. The Appendix constrains the
-local ligation geometry. The sample-index member and occupied PCR contacts
-remain unassigned.
+ligation cleanup, indexing and final recovery.
+
+The representative input is a polyadenylated transcript from the Jurkat
+preparation described in Song et al. Methods (JATS lines 128–136). The
+exact transcript, cell barcode, and UMI vary. The CG000184 Rev A
+Appendix pp. 68–69 prints the host preamplified cDNA, PN-2000094, the
+ligated product, indexing primers, and final duplex. These support the
+inferred expression example with a bead handle, 16-base cell barcode,
+12-base UMI, poly(dT), transcript-derived cDNA, and copied TSO before
+fragmentation. The shown fragment retains the bead-derived end. The
+reconstruction uses the printed dA/dT adapter junction and compatible
+index-PCR contacts, then derives the read sites from the Appendix duplex.
+The eight-base i7 is a library feature, with its sample-specific sequence
+and instrument acquisition still open. Study-specific guide amplification
+remains separate from these expression-library assignments.
 
 ## Reading the two libraries
 
 The host-expression library measures transcript abundance. The enriched
 guide library assigns detected guides to cells. Their shared cell-barcode
-scheme links the measurements. The compatible host Read 1 and Read 2
-assignments and the computed guide read structure are shown separately
+scheme links the measurements. The host Read 1 and Read 2 assignments
+computed on the manufacturer-reference expression duplex and the guide
+read structure are shown separately
 before the open host-cDNA workflow. Study-specific acquisition lengths
 and index reads remain open. The complete preparation and supporting
 oligo evidence are available in the closed sections.

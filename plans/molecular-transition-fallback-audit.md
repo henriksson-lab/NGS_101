@@ -22,6 +22,35 @@ publication pass does not increment the distinct-protocol audit count.
 
 ### Publication-gate follow-up
 
+The [dated user checkoffs](../catalogue/manual_protocol_reviews.md) record the
+manual review standard and outstanding comments. For the next presentation
+pass, start with repeated disclosure labels and captions in scRepli-seq,
+snu-seq and PIP-seq. Check whether each repetition represents
+the same view or a distinct preparation before removing it. Recheck
+scMNase-seq and ECCITE-seq after their label cleanup. Trael-seq now shows
+the primer contact shared by its test and production aliquots once.
+
+Prioritize these adapter questions on the published pages. These are review
+targets. Check the original and the applicability of the named reference
+before assigning a study-specific oligo.
+
+| Protocol | Adapter question or next source |
+|---|---|
+| scMNase-seq | Universal adapter stock. Compare the cited methods and Illumina 1005709. |
+| OAK and ReDeeM | PN2000094 stock and contact. Review the cited Chromium guide revision for each preparation. |
+| CAGEscan | Adapter-replacement primer placement. Start with corrected Supplementary Table 8. |
+| ChIA-Drop | Study stock and junction. Check part numbers against CG00043 Rev A. |
+| ChIPmentation | Loaded transposase strands. Separate the stock evidence from the recovered primer orders. |
+| ECCITE-seq | Historical transcript Read 2 arm. Compare the supplement and CG000086 Rev K. |
+| scDNase-seq | Adapter and index stock. Compare the cited Hu method and Illumina 1000000002694. |
+| In situ Hi-C | Study-specific indexed adapter. Check the Rao supplement and cited version. |
+| TAPS | Post-PCR arms and index. Check the published kit assignment and its index orders. |
+| Nano3P-seq | AMX body beyond the documented attachment interval. Check the historical SQK-DCS109 guide. |
+| cfMeDIP-seq | Exact stock and first-copy junction. Compare the E7337AA overview and Set 1 primer table. |
+| scNMT-seq | RNA-library Nextera XT stock and junction. Verify the study version and primary kit guide. |
+| snHi-C | Historical mouse-library adapter. Locate the study-era sequencing facility procedure. |
+| R2C2 | Human RAD004 and historical SIRV 1D attachments. Keep the two preparations separate. |
+
 The [publication repair ledger](../catalogue/curation_rounds/2026-12-03-molecular-transition-publication-repairs.tsv)
 records twenty first audit passes for protocols outside the earlier ledgers.
 

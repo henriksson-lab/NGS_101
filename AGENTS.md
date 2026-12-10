@@ -195,6 +195,11 @@ in the protocol notes, and mark the affected diagram as inferred. If multiple
 models fit, show their shared interval or clearly labelled candidate views.
 A compatible kit, similar method, or positive local pairing alone cannot
 assign a study-specific oligo, product, or junction.
+Before leaving an adapter unresolved, check the defining source, its
+supplements, the cited method version and any identified vendor oligo
+documentation. Show supported arms and contacts, including scoped inferences.
+Record which part of the adapter is still open and what source or read evidence
+would resolve it.
 
 Prefer matching raw reads when they could distinguish the candidates. Follow
 the cited-method review and bounded sampling rule above. Keep the observed
@@ -339,6 +344,9 @@ distinction does not waive source checks or establish that information is absent
 
 Apply these rules whenever reviewing an existing protocol, writing a new one
 or changing a shared renderer. Apply them to disabled previews during repair.
+Record a user's manual checkoff and any qualification with its date in
+`catalogue/manual_protocol_reviews.md`. Append later judgments so the log
+preserves the standard applied at the time.
 
 - **A finished schematic needs sequence in a visible reaction step.** The site
   verifier requires at least three consecutive known bases on one displayed
@@ -407,6 +415,13 @@ or changing a shared renderer. Apply them to disabled previews during repair.
   or a change affects the assembled default view. Before signing off, open
   the supporting disclosures one at a time to verify that alternate outcomes,
   written procedures and independent molecular views are still findable.
+- **Keep reaction conditions with their steps and out of the graphical flow.**
+  Put conditions on their corresponding reaction labels for hover and collect
+  them in one closed section after the diagrams. Keep each distinct condition
+  and show an identical action and condition once in the section. Keep written
+  bench instructions out of the open route. Show a condition beside the
+  diagram when it is needed to interpret the molecular change or a source
+  discrepancy.
 - **Show each distinct library readout once.** Use one primary diagram for each
   distinct library and readout. Put the sequenced construct and read directions
   on that diagram when the model supports them. Keep one visible label per

@@ -31,22 +31,23 @@ SOURCE = '<a href="https://doi.org/10.1038/ncomms12023">Nguyen et al., Nature Co
 SUMMARY = "Protein-bound RNAs receive an internally biotinylated RNA linker before dilute proximity ligation. Linker-bearing RNA/cDNA hybrids are captured after RT; cDNA circularization, BamHI reopening and PCR yield the library."
 SEQUENCING_INTRO = "Published paired-end HiSeq sequencing; biological read lengths remain unassigned. The explicitly printed ES-1 RT primer supplies five random bases plus a four-base sample index, conflicting with the generic six-random-base description. The inline identifier is reverse-complemented in Read1."
 SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = "Only the compatible Read1 primer is placed. The source-positive Read2 is unplaced; its exact primer and both read lengths remain unassigned."
+SEQUENCING_UNAVAILABLE = "Read 2 placement is inferred from the published PE 2.0 PCR primer and its matching Illumina sequencing primer. Actual run primer loading and cycle counts remain open."
+PE_READ2_SOURCE = ('Illumina Adapter Sequences #1000000002694 v22, '
+                   'Oligonucleotide Sequences for Paired End (PE) DNA')
 READ_LENGTHS = {}
 ACQUIRED_ROLES = ("Read 1", "Read 2")
 READ_USES = {"Read 1": "extract_then_include", "Read 2": "include"}
 SHOW_READ_CONTENT = False
 READ_SPECS = (
     sp.read_spec("Read 1", "unassigned", "ES-1 copied inline identifier (3 random + ACCT + 2 random), then chimera-derived sequence", "extract_then_include"),
-    sp.read_spec("Read 2", "unassigned", "Opposite chimera-derived end; source-positive paired read, primer geometry unassigned", "include"),
+    sp.read_spec("Read 2", "unassigned", "RNA2-derived end toward the linker (primer placement inferred)", "include"),
 )
 READ_SPECS_NOTE = "The paper declares paired biological reads; no external index acquisition recipe is inferred from the inline sample barcode."
 FINAL_CAPTION = "Source-primer-derived ES-1 target amplicon; variable RNA-fragment lengths and actual DSN/PCR yield remain unassigned."
 
 CAVEAT = (
     "<b>Drawn sample:</b> ES-1 (RT primer <code>/5Phos/NNAGGTNNN…</code>). Exact sequences come "
-    "from the paper's oligo list; RNA fragments are role tokens. The exact Read2 sequencing primer "
-    "is unassigned in this bounded model, so only the compatible Read1 site is placed. The "
+    "from the paper's oligo list; RNA fragments are role tokens. The "
     "linker-to-read transfer of the internal biotin-dT as T is derived. rRNA depletion "
     "(DSN selected here for ES-1; GeneRead applies to ES-2/MEF), the dual-cross-linked ES-indirect "
     "branch are separate source variants. The selected ES-1 pathway includes DSN rRNA-cDNA depletion. "
@@ -61,8 +62,8 @@ if RT_ARM3[4:] != revcomp(mc.RT_ADAPTER):
     raise AssertionError("RT primer 3′ end must anneal to the printed RT adapter")
 if mc.PE1 != il.P5[:-4] + il.TRUSEQ_READ1 or not mc.PE1.endswith(mc.DP5):
     raise AssertionError("PE PCR Primer 1.0 must contain P5, TruSeq Read 1 and DP5")
-if not mc.PE2.endswith(mc.DP3) or not mc.PE2.startswith(il.P7):
-    raise AssertionError("PE PCR Primer 2.0 must contain P7 and DP3")
+if mc.PE2 != il.PE_PCR_PRIMER_2 or not mc.PE2.endswith(mc.DP3):
+    raise AssertionError("PE PCR Primer 2.0 must contain P7, legacy Read 2 and DP3")
 
 _UMI = feature("es1_random_barcode", "umi", "random", group="es1_random_barcode",
                note="Methods call the NN…NNNN random part a 6-nt duplicate-removal barcode")
@@ -104,8 +105,12 @@ def _final() -> tuple[Construct, tuple]:
         Segment("PE 2.0 read-2 arm", right[len(mc.RT_ADAPTER):-len(il.P7)], "s7"),
         Segment("P7 reverse complement", il.P7_RC, "p7"),
     ], name=TITLE + " final library (ES-1)")
-    primers = (sp.TRUSEQ["R1"],)
-    problems = sp.verify(lib, primers, required_roles=("Read 1",))
+    primers = (
+        sp.TRUSEQ["R1"],
+        sp.custom("Read 2", "Illumina PE Read 2 (inferred)", il.PE_READ2_PRIMER,
+                  PE_READ2_SOURCE, min_anneal=len(il.PE_READ2_PRIMER)),
+    )
+    problems = sp.verify(lib, primers, required_roles=ACQUIRED_ROLES)
     if problems:
         raise ValueError("; ".join(problems))
     return lib, primers
@@ -117,9 +122,17 @@ def sequencing_duplex(library: Construct, *, annotate=False) -> Scene:
     parts = [replace(part, top='X' * 8) if part.is_role_token() else part for part in library]
     scene = Scene.duplex(parts, label='ES-1 library')
     if annotate:
+        read1, read2 = SEQ_PRIMERS
+        scene.anneal("read 1", [Segment("R1 site", read1.seq, "r1")], to="bottom",
+                     pair=("R1 site", "TruSeq Read 1 arm (PE 1.0)'"), label="Read 1")
+        scene.anneal("read 2", [Segment("R2 site", read2.seq, "r2", inferred=True)],
+                     to="top", pair=("R2 site", "RT adapter copy"), label="Read 2")
+        scene.arrow("read 1", "toward RNA1")
+        scene.arrow("read 2", "toward RNA2 · inferred")
         scene.mark('top', 'random barcode part 2', 'Inline ES-1 identifier',
                    through='random barcode part 1')
         scene.mark('top', 'MARIO linker copy', 'Copied MARIO linker')
+        scene.stack("read 1", "top", "bottom", "read 2")
     return scene
 
 
@@ -606,8 +619,8 @@ def protocol_graph():
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(("allocate_final_qc",platform.id,"load_library",loaded.id),acquisition_source)
     g.sequence(loaded, SequencingPlan(
-        library=final, primers=tuple(primers), acquired_roles=("Read 1",),
-        read_uses={"Read 1": READ_USES["Read 1"]}, unplaced_reads=(READ_SPECS[1],),
+        library=final, primers=tuple(primers), acquired_roles=ACQUIRED_ROLES,
+        read_uses=READ_USES,
         limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy(
         "rt_primer", "RT-primer random-base count differs",

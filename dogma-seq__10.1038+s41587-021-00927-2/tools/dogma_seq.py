@@ -39,6 +39,7 @@ RNA_UMI = feature("dogma_rna_umi", "umi", "random")
 ADT_UMI = feature("dogma_adt_umi", "umi", "random")
 ANTIBODY = feature("dogma_antibody", "feature_barcode", "whitelist",
                    whitelist="TotalSeq-A antibody barcodes (MOESM3 Supplementary Table 1)")
+CD3_BARCODE = "CTCATTGTAACTCCT"  # Published Supplementary Table 1, TSA TBNK, UCHT1.
 RNA_I5 = feature("dogma_rna_i5", "sample_index", "unknown")
 RNA_I7 = feature("dogma_rna_i7", "sample_index", "unknown")
 ATAC_I7 = feature("dogma_atac_i7", "sample_index", "unknown")
@@ -136,7 +137,7 @@ def _adt_core():
     return [Segment("partial TruSeq Read 1", PARTIAL_R1, "r1"), _cell(),
             Segment("UMI", "N" * 12, "umi", placeholder=True, feature=ADT_UMI),
             Segment("poly(dT)", "T" * 30), Segment("VN anchor", "VN", placeholder=True, length_bp=2),
-            Segment("antibody barcode reverse complement", "N" * 15, "cbc", placeholder=True,
+            Segment("CD3 antibody barcode reverse complement", revcomp(CD3_BARCODE), "cbc",
                     feature=ANTIBODY, inferred=True)]
 
 
@@ -188,7 +189,8 @@ FINAL_LIBRARIES = (
     ("ATAC library", ATAC, ATAC_P, "CG000338 Rev A ATAC library: cell barcode and 8-nt spacer lie between P5 and Read 1N.",
      "Read 1N/Read 2N read the insert; the i5 read covers the spacer and cell barcode."),
     ("Antibody-tag library", ADT, ADT_P,
-     "INFERRED — TotalSeq-A tag library from SI-PCR and RPI-x; barcode adjacency to the bead poly(dT)VN is inferred.",
+     "INFERRED — TotalSeq-A anti-CD3 (UCHT1) example. The printed antibody barcode is shown; "
+     "its placement beside the bead poly(dT)VN is inferred.",
      "Compatible TruSeq Read 1 covers the cell barcode and UMI."),
 )
 

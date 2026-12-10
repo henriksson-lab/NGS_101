@@ -19,4 +19,11 @@ if __name__ == "__main__":
           (a_bottom.segs[0].top, a_bottom.end() - locus_a.end()), ("GATC", 4))
     check("Locus B GATC overhang precedes its own bottom strand",
           (locus_b.segs[0].top, b_bottom.col - locus_b.col), ("GATC", 4))
+    plan, = graph.sequencing.values()
+    copied = graph.materials["library_library"].state.strands["top"].segs
+    check("Copied library retains the inferred dA/dT interfaces",
+          tuple((part.top, part.inferred) for part in (copied[1], copied[-2])),
+          (("T", True), ("A", True)))
+    check("Sequencing plan and library drawing share the copied interfaces",
+          (plan.library.segments[1], plan.library.segments[-2]), (copied[1], copied[-2]))
     check.report()

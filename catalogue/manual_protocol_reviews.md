@@ -1,0 +1,39 @@
+# Manual protocol review log
+
+Each entry records a user's judgment of the page on the date shown. A checkoff
+records the standard applied on that date. Keep the entry when standards change
+and append the result of a new manual review. Implementation and automated test
+results belong in the audit ledger. Only a user review adds a manual checkoff.
+
+## Checkoffs
+
+| Date | Protocol | User judgment |
+|---|---|---|
+| 2026-12-10 | [Chem-seq](https://henriksson-lab.github.io/NGS_101/chem-seq__10.1038+nbt.2776/chem_seq.html) | OK |
+| 2026-12-10 | [DMS-seq](https://henriksson-lab.github.io/NGS_101/dms-seq__10.1038+nature12894/dms-seq.html) | OK |
+| 2026-12-10 | [CAGEscan](https://henriksson-lab.github.io/NGS_101/cagescan__10.1038+nmeth.1470/cagescan.html) | OK |
+| 2026-12-10 | [Nano3P-seq](https://henriksson-lab.github.io/NGS_101/nano3p-seq__10.1038+s41592-022-01714-w/nano3p-seq.html) | OK |
+| 2026-12-10 | [TAPS](https://henriksson-lab.github.io/NGS_101/taps__10.1038+s41587-019-0041-2/taps.html) | OK |
+| 2026-12-10 | [CAGE](https://henriksson-lab.github.io/NGS_101/cage__10.1038+nprot.2012.005/cage.html) | OK |
+| 2026-12-10 | [ChIP-nexus](https://henriksson-lab.github.io/NGS_101/chip-nexus__10.1038+nbt.3121/chip-nexus.html) | OK except for reaction text interrupting the diagrams |
+| 2026-12-10 | [HiChIP](https://henriksson-lab.github.io/NGS_101/hichip__10.1038+nmeth.3999/hichip.html) | OK except for reaction text interrupting the diagrams |
+| 2026-12-10 | [RAMPAGE](https://henriksson-lab.github.io/NGS_101/rampage__10.1101+gr.139618.112/rampage.html) | OK except for reaction text interrupting the diagrams |
+| 2026-12-10 | [ChIPmentation](https://henriksson-lab.github.io/NGS_101/chipmentation__10.1038+nmeth.3542/chipmentation.html) | OK except for reaction text interrupting the diagrams |
+
+## Dated feedback requiring follow-up
+
+| Date | Protocol | User feedback |
+|---|---|---|
+| 2026-12-10 | ChRO-seq | Show more information that can be derived from the sources. |
+| 2026-12-10 | MARIO | Move reaction conditions out of the graphical flow and investigate what else can be inferred. |
+| 2026-12-10 | ECCITE-seq | Remove repeated labels and scan other pages for similar repetitions. |
+| 2026-12-10 | Direct-seq | Show a more informative input library, using a relevant example if needed. |
+| 2026-12-10 | DOGMA-seq | Recover and display more molecular detail. |
+| 2026-12-10 | OAK | Recover and display more molecular detail. |
+| 2026-12-10 | ReDeeM | List the biotinylated mtDNA capture probes and show an example contact. |
+| 2026-12-10 | scNOMe-seq | Move scattered reaction conditions into a section after the diagrams while keeping them tied to their step. |
+| 2026-12-10 | PLAC-seq | Try to resolve the adapter and look for unresolved adapters on other pages. |
+
+scMNase-seq was on the review list. Its item received no judgment. The
+quoted “Conditional adapter junction” label was found on scMNase-seq
+and is part of the repetition follow-up.

@@ -168,7 +168,8 @@ align i { color:var(--ink-muted); display:block; font-style:italic; line-height:
 .chem-reaction-arrowhead { fill:var(--accent); }
 .chem-reaction-box { fill:var(--surface-2); stroke:var(--accent); stroke-width:1; }
 .chem-reaction-label { fill:var(--ink); font-family:var(--sans); font-weight:600; }
-.reaction-panel > figcaption { margin-top:.45em; }
+.chem-reaction-condition { cursor:help; }
+.workflow-conditions { margin:1.5em 0; }
 .reaction-notes { margin:.2em 0 0; padding-left:1.5em; }
 .reaction-notes li { margin:.22em 0; }
 .chem-p5{fill:var(--c-p5)} .chem-p7{fill:var(--c-p7)}
@@ -273,6 +274,34 @@ INTERACTION = """<script>
     if (!queued) { queued = true; requestAnimationFrame(updateBadge); }
   });
   document.addEventListener("scroll", hideBadge, true);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const steps = document.querySelectorAll(".chem-reaction-condition");
+    if (!steps.length) return;
+
+    const conditions = document.createElement("details");
+    conditions.className = "workflow-conditions";
+    const summary = document.createElement("summary");
+    summary.textContent = "Reaction conditions";
+    const list = document.createElement("ol");
+    list.className = "reaction-notes";
+    const seen = new Set();
+    for (const step of steps) {
+      const action = step.querySelector(".chem-reaction-label").textContent;
+      const note = step.querySelector("title").textContent;
+      const key = JSON.stringify([action, note]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const item = document.createElement("li");
+      const label = document.createElement("strong");
+      label.textContent = action;
+      item.append(label, " — ", note);
+      list.append(item);
+    }
+    conditions.append(summary, list);
+    const container = steps[0].closest(".wrap") || document.body;
+    container.append(conditions);
+  });
 })();
 </script>"""
 

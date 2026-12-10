@@ -50,8 +50,9 @@ def render() -> str:
         panel(graph.materials[terminal].state.rows(), cls="long", caption=M.FINAL_CAPTION),
         f'<p>The two Jurkat NextSeq 500 deposits describe one genomic read in a '
         f'{M.JURKAT_SPOT_LENGTH}-base spot. The observed read-through supports the '
-        'VRA5-derived interval. VRA3 follows the cited PRO-seq preparation. The outer '
-        'arms, acquisition cycles and exact sequencing-primer contact remain open.</p>',
+        'VRA5-derived interval. VRA3 follows the cited PRO-seq preparation. The '
+        '<a href="#predecessor-oligos">TruSeq reference</a> shows the compatible P5/P7 '
+        'arms and RT/PCR contacts. The Jurkat primer orders, index and run cycles remain open.</p>',
         '<h2>From the recovered RNA 3′ end to a sequencing duplex</h2>',
         '<p>The recovered fragment carries biotin incorporated near the nascent RNA 3′ end. '
         'Streptavidin recovery keeps this labelled region in the selected material.</p>',
@@ -62,7 +63,7 @@ def render() -> str:
         sp.read_spec_table(M.READ_SPECS),
         f'<p>Jurkat runs {deposits}.</p>',
         info(graph.sequencing[terminal].limitation), AnnotationSlot.SEQUENCING, '</details>',
-        '<details><summary>Predecessor oligos and alternate primer contacts</summary>',
+        '<details id="predecessor-oligos"><summary>Predecessor oligos and alternate primer contacts</summary>',
         info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW,
         '<seq>', *oligo_rows(M.oligos()), '</seq>',
         '</details></div>',

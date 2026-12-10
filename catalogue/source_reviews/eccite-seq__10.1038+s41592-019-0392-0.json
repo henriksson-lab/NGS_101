@@ -381,6 +381,18 @@
       ],
       "oligo_scraper": "Reran the source-bundle scraper and verified the published orders and the guide-printed final product directly.",
       "verification": "Native chemistry and printed-product/read-site tests pass. Default page has four final diagrams, one per library, and no pairing findings."
+    },
+    {
+      "round": "2026-12-10-manual-review-followup",
+      "reviewer": "page_details",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Remove repeated default readout captions, and name the antibody-tag PCR reagent by its role.",
+      "locations": "Original-author Protocol Exchange PDF 10.1038/protex.2019.025, oligos and tag PCR primer roles.",
+      "findings": "Removed repeated read assignments and example provenance from the introduction and per-library captions. Distinguished the borrowed RPIx PCR primer that builds the sample-index region from the inferred antibody-tag sequencing primers that use it. Kept the one DNA 15-base antibody-tag readout.",
+      "oligo_scraper": "Ran the source bundle scraper as part of the role check against the author's procedure.",
+      "verification": "Native self-test includes one duplex with read directions per library. Schematic rebuild and duplex lint passed.",
+      "deferred": []
     }
   ]
 }

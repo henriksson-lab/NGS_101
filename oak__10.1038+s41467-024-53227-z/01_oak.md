@@ -97,3 +97,13 @@ cleanup. The representative local junction leaves the complete historical
 Multiome precursor and the adapter’s distal geometry unresolved.
 
 The visible RNA-only aliquot PCR starts with the actual recovered input. Both calculated primer contacts remain together in the conditional detail view on a duplex derived by two modeled first copies.
+
+The RNA-only fragment follows a barcode-retaining example from the
+indexed cDNA through end preparation and the adapter junction. The
+published RNA-only Methods (JATS lines 190–191) give the P5, aliquot i5 and
+Read 1 arm. The named v3 reference (CG000183 Rev A Appendix p. 54)
+constrains the 16-base droplet barcode, 12-base UMI and poly(dT)-derived
+tract on that molecule. The final reference library retains the
+poly(dT)-derived tract. The Multiome fragment keeps a bounded insert
+because the cited RNA-only bead documentation does not establish its
+historical bead design.

@@ -59,7 +59,8 @@ def render() -> str:
         ("a_tailed_fragments", "Each strand gains a 3′ dA",
          "The two protruding bases are at opposite ends of the duplex."),
         ("ligated_fragments", "A compatible adapter joins each end",
-         "The inferred kit 1005709 adapter has a protruding 3′ dT."),
+         "The inferred kit 1005709 adapter pairs its 3′ dT with the fragment’s dA. "
+         "The marks show where ligation joins the adapter and fragment."),
         ("indexed_amplicons", "PCR adds a cell index to library copies",
          "The study reports indexed primers. Exact primer orders and occupied contacts remain open."),
         ("library", "Size selection retains the sequenced fragment class",

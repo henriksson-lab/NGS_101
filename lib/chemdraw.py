@@ -1103,8 +1103,7 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
             body = (f"<h4>{label} — {fate}</h4>"
                     + (f"<p>{reason}</p>" if reason else ""))
             if material.state is not None:
-                body += panel(_graph_material_state(material).rows, cls=cls,
-                              caption=f"{material.label} — {terminal.disposition.value}")
+                body += panel(_graph_material_state(material).rows, cls=cls)
             else:
                 body += "<p>Molecular structure is not represented in this graph.</p>"
             panels.append(
@@ -1658,30 +1657,28 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
                         f'{bottom - 10:.2f} Z"/>')
         label_width = max(70.0, len(reaction.action) * cell + 16.0)
         label_y = top + (arrow_h - label_h) / 2
+        if reaction.note:
+            elements.append('<g class="chem-reaction-condition">'
+                            f'<title>{html.escape(reaction.note)}</title>')
         elements.append(f'<rect class="chem-reaction-box" x="{x_arrow + 14:g}" '
                         f'y="{label_y:.2f}" width="{label_width:.2f}" height="{label_h:g}" '
                         f'rx="6"/>')
         elements.append(f'<text class="chem-reaction-label" x="{x_arrow + 22:g}" '
                         f'y="{label_y + font + 3:.2f}">{html.escape(reaction.action)}</text>')
+        if reaction.note:
+            elements.append('</g>')
         y = bottom + 5.0
         block, y = _svg_rows(reaction.after.rows, x=pad_x, y=y, font=font, line=line)
         elements.extend(block)
 
     height = max(42.0, y + pad_y)
     label = html.escape(caption, quote=True)
-    notes = [r for r in workflow.reactions if r.note]
-    note_html = ""
-    if notes:
-        items = "".join(f'<li><b>{html.escape(r.action)}.</b> {html.escape(r.note)}</li>'
-                        for r in notes)
-        note_html = ("<figcaption><details><summary>Reaction conditions</summary>"
-                     f'<ol class="reaction-notes">{items}</ol></details></figcaption>')
     reference_attr = ' data-chem-reference="true"' if reference else ""
     svg = (f'<svg{reference_attr} class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
            f'height="{height:.0f}" viewBox="0 0 {width:.2f} {height:.2f}" role="img" '
            f'aria-label="{label}">\n' + "\n".join(elements) + "\n</svg>")
     return (f'<figure class="chem-panel reaction-panel"><div class="diagram-scroll">'
-            f'{svg}</div>{note_html}</figure>')
+            f'{svg}</div></figure>')
 
 
 def panel(rows: Iterable[Row], cls: str = "long", caption: str | None = None,

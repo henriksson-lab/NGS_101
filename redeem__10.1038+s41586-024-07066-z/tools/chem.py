@@ -5,12 +5,16 @@ Source scope (bounded pass 2026-10-17-breadth-first-16):
   "ReDeeM Method" (extracted lines 414-478): fixation, GDN tagmentation, CG000338 Rev A
   Steps 2-4/6-7, in-house N70X/SI-PCR-primer-B ATAC PCR, four-pool xGen capture,
   P5/P7 post-capture PCR, NovaSeq read lengths.
-- Supplementary Data 1 (MOESM5) "Primers" sheet: Nextera_N701-N706, P5, P7.
+- Supplementary Data 1 (MOESM5) "Primers" sheet: Nextera_N701-N706, P5, P7;
+  "MitoProbe_v1(human)" through "MitoProbe_v4(Human)": human capture probes.
 - Supplementary ReDeeM protocol 2023-11-20 (MOESM3), compared for the same steps.
 - 10x CG000338 Rev A Appendix "Sequences" (cited by Supplementary Methods): ATAC bead
   oligo and final ATAC / gene-expression library layouts.
 """
 from __future__ import annotations
+
+import csv
+from pathlib import Path
 
 import illumina as il
 import nextera as nx
@@ -47,12 +51,17 @@ N70X_INDEXES = {"N701": "TCGCCTTA", "N702": "CTAGTACG", "N703": "TTCTGCCT",
                 "N704": "GCTCAGGA", "N705": "AGGAGTCC", "N706": "CATGCCTA"}
 REDEEM_P5 = "AATGATACGGCGACCACCGAGA"
 REDEEM_P7 = il.P7
+
+# Copy the Name and sequence columns in source worksheet and row order.
+PROBE_WORKBOOK = ("https://media.springernature.com/original/springer-static/"
+                  "esm/art%3A10.1038%2Fs41586-024-07066-z/MediaObjects/"
+                  "41586_2024_7066_MOESM5_ESM.xlsx")
+with Path(__file__).with_name("human_capture_probes.tsv").open(encoding="utf-8", newline="") as source:
+    HUMAN_CAPTURE_PROBES = tuple(csv.DictReader(source, delimiter="\t"))
+
 # Supplementary Data 1, MitoProbe_v1(human), chrM interval 0–120.
 V1_PROBE_NAME = "Hs_mtDNA_r1.1_1"
-V1_PROBE = (
-    "GATCACAGGTCTATCACCCTATTAACCACTCACGGGAGCTCTCCATGCATTTGGTATTTTCGTCT"
-    "GGGGGGTGTGCACGCGATAGCATTGCGAGACGCTGGAGCCGGAGCACCCTATGTC"
-)
+V1_PROBE = next(row["sequence"] for row in HUMAN_CAPTURE_PROBES if row["probe"] == V1_PROBE_NAME)
 
 
 def n70x_primer(index: str) -> str:

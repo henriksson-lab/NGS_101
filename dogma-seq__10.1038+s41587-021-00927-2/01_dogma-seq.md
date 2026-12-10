@@ -113,3 +113,10 @@ at its compatible contact on the copied TotalSeq-A handle. The cDNA
 amplification tracks two priming roles from the single named primer
 mix. The ADT index-PCR check verifies retention of the precursor's
 identifiers and the sample-index feature carried by the RPI-x primer.
+
+The TotalSeq-A example uses anti-human CD3 clone UCHT1, catalogue
+A0034. The published Supplementary Table 1, sheet `Supplementary_1_TBNK`,
+gives its 15-base code as `CTCATTGTAACTCCT`. The tag cDNA and indexed
+library show its reverse complement. The placement relative to the
+poly(dT)VN and PCR handle remains an inference, with the original
+conjugate's poly(A) extent and any linker still open.

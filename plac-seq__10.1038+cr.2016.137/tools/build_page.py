@@ -34,7 +34,7 @@ def retained_route(graph):
         ("adapter_ready", "Ligate sequencing adapters", "Adapter-bearing contact DNA",
          "The inherited procedure supports adapter ligation. The compatible dT interface is inferred."),
         ("library_library", "Copy and recover the contact library", "Eluted contact sequencing library",
-         "Amplification copies the genomic junction into the sequencing library. The recovered copies carry the outer adapter regions."),
+         "Amplification copies the genomic junction and preserves the inferred dA/dT adapter interfaces."),
     ):
         workflow.react(title, states[endpoint].state.rows(), name=label, note=note)
     return workflow_panel(workflow, cls="long")
@@ -61,14 +61,18 @@ def render() -> str:
         'the two genomic loci represented by the fragment.</p>',
         reads,
         panel(duplex_rows(library, label="library", unpaired=unpaired),
-              cls="long", caption="Representative indexed-library order with "
-                                  "unassigned ends around the copied MboI GATCGATC junction."),
+              cls="long", caption="Inferred dA/dT interfaces flank the genomic contact. "
+                                  "Outer adapter sequences and index placement remain open."),
         '<h2>From proximity ligation to a protein-anchored library</h2>',
         retained_route(graph),
         '<details><summary>Full contact preparation, controls and material outcomes</summary>',
         WorkflowSection("Complete molecular preparation"),
         '</details>',
         '<details><summary>Source scope and contact-pair filtering</summary>',
+        '<p>The H3K27ac sample record confirms end repair, dA addition and Illumina adapter '
+        'ligation. The series identifies HiSeq 4000. '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2295898">Sample GSM2295898</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE86150">Series GSE86150</a></p>',
         info(spec.FINAL_CAPTION), info(spec.CAVEAT), HandoffSection(),
         '</details></main>',
     ), collapse_detail_views=True)
