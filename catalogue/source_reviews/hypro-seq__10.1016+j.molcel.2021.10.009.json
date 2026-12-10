@@ -21,6 +21,21 @@
       "inspection_scope": "Published TableS1 original probe set identities/PNCTRtargetrows, notwholeNGSoligos",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7760_e7765_april_2021_manual",
+      "role": "vendor",
+      "locator": "https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf",
+      "source_version": "NEB E7760/E7765 revision 4.0 (April 2021), revision history p. 49",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "round16440-library-reader",
+        "date": "2026-12-10",
+        "locations": "Overview, §4 depleted-RNA workflow and §§4.6–4.9, including §4.8.1A/B; revision history p. 49",
+        "finding": "A prepublication manufacturer comparator supports the reagent classes, depleted-RNA workflow and alternative separately sold oligo formats. The study-selected revision, oligo product and sequencing primer configurations remain open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -64,6 +79,20 @@
       "deferred": [
         "Historical E6350/E7765 versions, adapter/primer families, native full ligation and PCR product, and exact read docking. No raw read analysis in this pass."
       ]
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16440",
+      "reviewer": "round16440-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded selected ordinary analytical readout and one readiness gap. No public raw reads sampled.",
+      "locations": "PMC8791277 STAR Methods RNA sequencing line 632; NEB E7760/E7765 manual revision 4.0 (April 2021), §§4.1–4.9 and revision history p. 49, UT Health mirror; selected HeLa PNCTR archive records ERX5445999 and ERX5446000 previously verified",
+      "findings": "Replace April 2025 comparison guide with verified April 2021 manufacturer original. Show 75 stored bases for matched Read 1 and retain the acquisition-clock distinction.",
+      "deferred": [
+        "Native E6350/E7765 lots/revisions, separately supplied study oligo set, adapters and occupied index/read contacts remain open."
+      ],
+      "oligo_scraper": "Mandatory source-bundle scan performed; only exact verified original sections used.",
+      "verification": "12 native checks; private build; readout before 4 open reactions; 1 graph finding; visible sequence present; 0 pairing; note computed facts build."
     }
   ],
   "linked_information": {

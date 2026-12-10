@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
@@ -30,12 +30,31 @@ def _adapter_stock(label):
 
 
 SOLID_REFERENCE = "Applied Biosystems SOLiD 4 System Library Preparation Guide PN 4445673B, Chapter 2 (period kit reference)"
+SOLID_GUIDE = 'https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf'
+P1_ARM = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
+P2_COMPLEMENTARY_ARM = 'AGAGAATGAGGAACCCGGGGCAG'
+FRAGMENT_PCR_PRIMERS = (
+    'CCACTACGCCTCCGCTTTCCTCTCTATG',
+    'CTGCCCCGGGTTCCTCATTCT',
+)
 MAPPED_INSERT = Segment("Mapped genomic insert", "X" * 18, placeholder=True)
 SHORTENED_INSERT = Segment("Mapped-end genomic interval after MmeI", "X" * 18, placeholder=True)
 SHORTEST_BAND_DEPOSIT = DepositedReadLayout(
     "SRR438677", (("Forward", 35), ("Reverse", 25)),
     "https://www.ncbi.nlm.nih.gov/sra/SRR438677",
 )
+
+
+def fragment_pcr_contacts(precursor):
+    """Test the standard fragment PCR contacts on the guide-derived duplex."""
+    return tuple(
+        PrimerExtension(Construct(precursor.strands[strand].segs),
+                        Construct([Segment(f'Library PCR Primer {number}', sequence)]),
+                        len(sequence),
+                        f'Guide PCR primer {number} points into the representative fragment.')
+        for number, (strand, sequence) in enumerate(
+            zip(('bottom', 'top'), FRAGMENT_PCR_PRIMERS, strict=True), start=1)
+    )
 
 
 def _blunt_adapter_end(label):
@@ -222,7 +241,8 @@ def protocol_graph_for(high_mw=False):
             ('solid_adapter', 'ligase', 'adapter'),
             'Published Supplementary Information §3, ABI SOLiD adapter ligation; ' + SOLID_REFERENCE)
         x = tagged
-    finish_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, Fig. 4 (p. 15) and p. 33'
+    finish_reference = ('Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, '
+                        'Fig. 4 (p. 15), standard nick translation (p. 27) and Appendix D (p. 206)')
     primer1 = g.input('solid_pcr_primer1', 'Library PCR Primer 1', K.OLIGO,
                       source=finish_reference, inferred=True)
     primer2 = g.input('solid_pcr_primer2', 'Library PCR Primer 2', K.OLIGO,
@@ -230,14 +250,18 @@ def protocol_graph_for(high_mw=False):
     mix = g.input('solid_pcr_mix', 'Platinum PCR Amplification Mix', K.CATALYST,
                   source=finish_reference, inferred=True)
     library_insert = SHORTENED_INSERT if high_mw else MAPPED_INSERT
-    precursor = Scene.duplex([
-        Segment('P1 region', 'XXXX', placeholder=True),
-        library_insert,
-        Segment('P2 region', 'XXXX', placeholder=True),
-    ], label='INFERRED — nick-translated P1/P2 fragment in the SOLiD 4 guide')
-    precursor.note('top', 'Figure 4 shows PCR Primer 1 and PCR Primer 2 facing inward '
-                          'from the P1 and P2 arms of the reference duplex. Widths here '
-                          'are symbolic, and the historical study reagent revision is unassigned.')
+    if high_mw:
+        arms = (Segment('P1 region', 'XXXX', placeholder=True),
+                Segment('P2 region', 'XXXX', placeholder=True))
+    else:
+        arms = (Segment('Guide P1 paired region', P1_ARM, inferred=True),
+                Segment('Guide P2 paired region', P2_COMPLEMENTARY_ARM, inferred=True))
+    precursor = Scene.duplex((arms[0], library_insert, arms[1]),
+                             label='INFERRED — nick-translated SOLiD fragment')
+    precursor.note('top', 'Chapter 2 and Appendix D support these paired arms in the '
+                          'standard fragment reference. The study stock and native '
+                          'sequence contacts remain unassigned.' if not high_mw else
+                   'The shortening adapters remain unresolved in this branch.')
     translated = g.product('nick_translation_product', 'Nick-translated library mixture',
                            K.MOLECULAR, state=precursor, inferred=True)
     carried_primer1 = g.product('translated_primer1', 'Co-present Library PCR Primer 1 from the same reaction',
@@ -254,8 +278,9 @@ def protocol_graph_for(high_mw=False):
         list(translated.state.strands['top'].segs),
         label='INFERRED — copied P1/genomic DNA/P2 interval in the SOLiD reference',
     )
-    copied.note('top', 'The copied region represents the reference topology. Historical arm orders '
-                'and occupancy in the study remain unassigned.')
+    copied.note('top', 'The paired arm intervals follow the standard fragment guide. '
+                'Actual study oligo orders and occupancy remain unassigned.' if not high_mw else
+                'The copied region represents the shortening-library topology.')
     copied.strand('other species', [Segment('PCR companions',
                   '[original template, unused primers and reaction companions]', placeholder=True)])
     amplified = g.product('pcr_product', 'Amplified library and reaction companions',
@@ -305,7 +330,8 @@ def protocol_graph_for(high_mw=False):
     g.add_source_item(SourceItem(
         'pending', 'Historical ABI revision, native SOLiD primer contacts and complete shortening oligos',
         'Published supplement and matched shortest-band paired-end archive reviewed. The ABI kit revision, '
-        'actual adapter seals and primer occupancy, and the higher-molecular-weight run mapping remain open.'))
+        'actual adapter seals and primer occupancy, and the higher-molecular-weight run mapping remain open. '
+        'The contemporaneous standard fragment guide supports the conditional paired P1 and P2 sequence intervals.'))
     return g
 
 def protocol_graph():return protocol_graph_for()
@@ -387,6 +413,13 @@ def render_page():
              'The preparation shown uses the published supplement value.'),
         '<details><summary>Full shortest-band preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Standard SOLiD fragment PCR contacts</summary>',
+        *(panel(contact.rows(), caption=contact.statement)
+          for contact in fragment_pcr_contacts(states['nick_translation_product'].state)),
+        f'<p>The guide supplies the paired sequence intervals and primer orders. '
+        f'Actual study stocks and occupied sites remain open. '
+        f'<a href="{SOLID_GUIDE}#page=206">SOLiD 4 guide, Appendix D</a></p>',
         '</details>',
         '<details><summary>Shortened high-molecular-weight DNA and its single-end read</summary>',
         sp.read_spec_table((sp.read_spec(higher_plan.acquired_roles[0], None,

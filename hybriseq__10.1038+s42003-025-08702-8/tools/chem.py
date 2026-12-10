@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_graph import (DepositedReadLayout, DetailView, Disposition, InputRole as R,
@@ -12,7 +12,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head
 TITLE='HybriSeq: selected standard96well DNA-probe reporter preparation'
-AUTHORITY='PublishedPMC12365068main125–190 and MOESM3 Data1/2/6–9 selected originalwholeoligos. Twooriginals; sourceSI1/predecessors/fullproductionPCRorderings unreviewed.'
+AUTHORITY='Published PMC12365068 lines 125–190, published MOESM3 Data 1/2/6–9 selected oligos and MOESM1 Supplementary Figure 4 validation. Native production PCR orders remain open.'
 ARCHIVE = DepositedReadLayout('SRR32763745', (('Read 1', 81), ('Read 2', 69)),
                               'https://www.ncbi.nlm.nih.gov/sra/SRR32763745')
 LEFT=TRUSEQ_READ2[14:]
@@ -149,9 +149,13 @@ def protocol_graph(*, gel_purification=True):
     round3_view.note('top', 'The modeled reverse-primer copy carries the third barcode and copies '
                              'the two ligated barcodes, probe-derived sequence and UMI. The source '
                              'orders supply the A1 example. Full forward primer and sample assignments remain open.')
+    round3_source = 'Published PMC12365068 Cell barcoding Methods, line 168'
+    round3_program = inp('round3_program', 'Source 20-cycle well-barcoding PCR program',
+                         K.CONDITION, R.CONDITION, source=round3_source)
     op('round3','INFERRED — round 3 PCR contact in the selected well preparation',S.PCR,
-       ((round3_forward, R.STRUCTURAL), (round3_readymix, R.CATALYST), round3_reverse),
-       landing, state=round3_view)
+       ((round3_forward, R.STRUCTURAL), (round3_readymix, R.CATALYST), round3_reverse,
+        round3_program), landing, state=round3_view)
+    g.declare_reviewed_scope((round3_program[0].id,), round3_source)
     supern=g.product('round3_supernatant','SourcecollectedPCRreactionDNA solutionsfromallround3wells; fullpoolallocationunassembled',K.MOLECULAR,state=x.state);pellet=g.product('round3_cells','Source500g1mincellpelletfraction; laterfateunassigned',K.MOLECULAR);g.react('round3_collect','SourcePCRsolutioncollectionaftercellpelleting',S.SPLIT,((x,R.TEMPLATE),),(supern,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Separatedcellsnotsequencingreads.'));x=supern
     one_well = g.product('round3_one_solution', 'PCR solution collected from one well',
                          K.MOLECULAR,state=x.state)
@@ -253,7 +257,12 @@ def protocol_graph(*, gel_purification=True):
         read_uses={'Read 1': 'cell barcode', 'Read 2': 'probe and UMI'},
         deposited_reads=(ARCHIVE,),
         limitation='MiSeq v3 paired-end DNA reporter reads. The complete production amplicon and sequencing primer sites remain unassigned.'))
-    g.add_source_item(SourceItem('pending','Whole96wellfractions/sealedreporters/allpanelstrands/productionP5P7 andreadlandingunassembled.Supplementary Fig. 4 documents barcode extraction and sequencing validation; exact production primer contacts remain open.','Noabsenceorcompletechemistryclaim.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Native plate pooling, reporter and sequencing-adapter contacts',
+        'The published Methods cover the retained barcode sequence and representative reporter. '
+        'Supplementary Figure 4 demonstrates barcode extraction and sequencing validation. '
+        'Native P5/P7 primer orders, full occupied contacts and actual plate allocation remain open.'))
+    return g
 
 PAGE_FILE = 'hybriseq.html'
 PREVIEW_TITLE = 'HybriSeq'
@@ -296,6 +305,8 @@ def render_page():
         ), 'The published Methods specify 75 bases per mate on MiSeq. Exact run-primer contacts remain open.'),
         '<p>The matched HEK293/Do-11-10 replicate archive stores 81 bases in Read 1 and 69 in Read 2. '
         'The reason for the difference from the paper remains open.</p>',
+        panel(graph.materials[terminal].state.rows(),
+              caption='INFERRED — representative A1 reporter interval with three well barcodes and the probe UMI'),
         '<h2>From the target RNA to the retained DNA reporter</h2>',
         workflow_panel(retained),
         '<details><summary>Full library preparation and conditional gel recovery</summary>',
@@ -315,6 +326,9 @@ def selftest():
     c=Check();g=protocol_graph();c('ReporterbranchdoesnotinventRT',all(s.kind!=S.REVERSE_TRANSCRIPTION for s in g.steps.values()),True)
     c('Ligaseusesretainedprobes',any(p.material=='retained_probes'for p in g.steps['probe_ligate'].inputs),True)
     c('RNApairingcandidateisinferred',all(x.inferred for x in probe_scene().strands['rna'].segs),True)
+    c('The round 3 well-barcoding program stays distinct from the final adapter PCR program',
+      tuple(g.steps[key].inputs[-1].material for key in ('round3','adapter_pcr')),
+      ('round3_program','adapter_pcr_program'))
     c('AdapterPCRretainsstock',g.terminals['pcr_stock_remainder'].disposition,Disposition.UNRESOLVED)
     c('Cellpelletnotsequencingreadfilter',g.terminals['round3_cells'].disposition,Disposition.UNRESOLVED)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s42003-025-08702-8_supp_42003_2025_8702_MOESM3_ESM.xlsx.txt'

@@ -155,6 +155,20 @@
         "Remaining cited-method dependencies before raw-read analysis. The mixed sample is a branch match only; no KIF23 or A1 assignment is made to it."
       ],
       "verification": "21 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
+    },
+    {
+      "round": "16440",
+      "reviewer": "round16440_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Separate the well-barcoding and final adapter PCR and show the retained reporter",
+      "locations": "Published PMC12365068 Cell barcoding and Library preparation for sequencing, lines 168–176 and acquisition line 190; rendered original Supplementary Information p. 7 Figure 4a; exact SRX28048512 XML SRR32763745 fixed stored mate lengths.",
+      "findings": "The graph now records the published distinct round 3 well-barcoding program separately from the adapter PCR. The final A1 reporter reference makes the three well barcode regions and probe UMI visible at the readout. The report-versus-archive mate lengths remain distinguished.",
+      "deferred": [
+        "Keep disabled. Exact native production P5/P7 primer order, full occupied sites, upstream reporter and pooling details, and the 75/75 versus 81/69 difference remain open. No reads sampled."
+      ],
+      "verification": "22 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes five open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory cache scraper ran. Rechecked original Figure 4a visually. It validates extraction and leaves study primer orders open."
     }
   ],
   "linked_information": {

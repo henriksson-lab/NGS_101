@@ -40,6 +40,30 @@
         "locations": "Fig. 5, p. 6; p. 11 Production of TCO-PEG12-dsDNA and conjugation chemistry",
         "finding": "Pfu blunt production PCR and Klenow exo− azido-dA at DNA 3′ ends with two physical purifications. Applies to ID-seq producer by explicit delegation; 2018 Data 3 supplies sequence basis and 2018 Methods precedence for conjugation differences."
       }
+    },
+    {
+      "id": "pkis_antibody_index",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM2671nnn/GSM2671839/suppl/GSM2671839_JvBV104_antibody_barcode_index.txt.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "PKIS barcode 1 assigns the FLD0001 barcode to Actin."
+    },
+    {
+      "id": "pkis_well_index",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM2671nnn/GSM2671839/suppl/GSM2671839_JvBV104_well_barcode_index.txt.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "PKIS barcode 2 assigns the FLD0151 barcode to well 151 across named sample folders."
+    },
+    {
+      "id": "original_idseq_parser",
+      "role": "other",
+      "locator": "https://raw.githubusercontent.com/jessievb/IDseq/b43d439137a183011c6b182d59253f8a138cae26/R/split_reads_from_FASTQ.R",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publication-era author code for the anchor, UMI and barcode positions before and after the anchor."
     }
   ],
   "bounded_checks": [
@@ -114,11 +138,25 @@
       ],
       "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
       "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
+    },
+    {
+      "round": "16440",
+      "reviewer": "checkpoint_16440_root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected PKIS read roles and the representative released reporter model.",
+      "locations": "Official GSM2671839 antibody and well assignment tables and publication-era IDseq split_reads_from_FASTQ.R. Compared to previously reviewed Supplementary Data 3 and the exact SRX2929085 archive metadata.",
+      "findings": "The selected inline barcodes are Actin and well 151. Computed both local PCR1 contacts in the conditional workbook duplex, carried the assigned well code forward, and displayed the unassigned plate-index window separately above the retained route. The analysis uses the shared anchor to locate read fields.",
+      "deferred": [
+        "The plate-specific index sequence, exact native primer occupancy, released terminal linker chemistry, native index cycles and the separate 14-base record remain open. No raw reads sampled. Keep disabled."
+      ],
+      "verification": "16 native checks, direct private build and structured readout ahead of three visible reactions. Visible sequence and pairing pass. Two native source obligations remain.",
+      "oligo_scraper": "Ran the 422-hit cached bundle scan. Source orders remain tied to Supplementary Data 3, not sequencing data."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "scID-seq TransparentMethods explicitly cites ID-seq2018 for downstream barcode sequences;component-scope documented ancestry. ID-seq cites2016conjugationoriginal,unreviewed. No predecessor constructor imported."
+    "notes": "The cited 2016 conjugation original was checked for the producer preparation. The 2018 workbook and native PKIS tables support the two inline identifiers. The precise plate index and modified released chemistry remain open."
   },
   "missing_claims": [],
   "pending_sources": [

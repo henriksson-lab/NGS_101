@@ -134,3 +134,21 @@ while leaving the physical cycle count and index mask open. No reads
 were downloaded or sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE100135) ·
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2929085)
+
+## Assigned PKIS antibody and well barcodes
+
+The submitted assay tables for GSM2671839 pair the FLD0001 reporter
+barcode with Actin and the FLD0151 inline barcode with well 151.
+The well ID is reused in different demultiplexed sample folders. This
+supports the chosen reporter and well members in the preview. The
+diagram shows inferred contacts on the matching workbook duplex
+interior. The selected plate-index sequence and the released terminal
+linker chemistry remain unassigned.
+
+The publication-era parser searches for the common anchor. It extracts
+the UMI and antibody barcode immediately before it, and the well code
+immediately after it. The displayed Read 1 cycles apply to the
+workbook's one-base spacer. Other spacers shift those windows. The
+separate 14-base field in the archive remains unassigned.
+[PKIS sample and barcode tables](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2671839) ·
+[Published analysis code](https://github.com/jessievb/IDseq/blob/b43d439137a183011c6b182d59253f8a138cae26/R/split_reads_from_FASTQ.R)

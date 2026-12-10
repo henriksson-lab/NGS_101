@@ -301,7 +301,31 @@ def protocol_graph():
                    'establish whether an untrimmed capture-library deposit is available. '
                    'Exact occupied amplicons, sequencing primers and separate index acquisition remain open.'))
     g.declare_reviewed_scope(
-        ('target_gdna', 'target_split'),
+        ('fresh_donor', 'donor_input', 'msei', 'sbfi', 'donor_buffer', 'donor_digest',
+         'donor_clean_conditions', 'donor_clean', 'rad_p1_a', 'rad_p1_b',
+         'rad_p1_conditions', 'rad_p1_anneal', 'rad_p1_split',
+         'rad_p2_a', 'rad_p2_b', 'rad_p2_conditions', 'rad_p2_anneal', 'rad_p2_split',
+         'rad_ligase', 'rad_lig_buffer', 'rad_ligate', 'rad_clean_conditions',
+         'rad_clean', 'rad_size_conditions', 'rad_size'),
+        'Published hyRAD Methods, PMC4801390 lines 149–153 and Table 3. Donor digest, '
+        'exact adapter orders, documented local workup and size selection. This assigns '
+        'the selected study’s local operations; the precedent RAD methods remain to be checked.')
+    g.declare_reviewed_scope(
+        ('rad_template_split', 'rad_pcr_supplies', 'rad_pcr_supplies_components',
+         'rad_pcr', 'rad_qubit', 'rad_fragment_qc', 'rad_other_pcr_supplies',
+         'rad_other_pcr_supplies_components', 'rad_other_pcr', 'rad_other_qubit',
+         'rad_other_fragment_qc', 'rad_pool', 'rad_pool_clean_conditions', 'rad_pool_clean',
+         'rad_branches', 'rad_reference_load', 'rad_reference_library'),
+        'Published hyRAD Methods, PMC4801390 lines 221–223 and 248. Separately amplified '
+        'RAD products are checked and pooled before allocating distinct material to sequencing and probe production.')
+    g.declare_reviewed_scope(
+        ('probe_redigest_input', 'strip_msei', 'strip_sbfi', 'strip_conditions',
+         'adapter_strip', 'strip_heat_conditions', 'strip_heat', 'strip_clean_conditions',
+         'strip_clean', 'probe_clean_conditions', 'probe_clean', 'probe_capture_allocation'),
+        'Published hyRAD Methods, PMC4801390 lines 223 and 244. The remaining RAD '
+        'library is redigested for the probe route, recovered and allocated to capture.')
+    g.declare_reviewed_scope(
+        ('target_gdna', 'target_split', 'covaris', 'other_sonication'),
         'Published hyRAD Methods, PMC4801390 lines 228–230, selected intact butterfly target.')
     g.declare_reviewed_scope(
         ('target_input', 'target_denaturation_conditions', 'target_denature', 'pnk', 'pnk_conditions',
@@ -314,10 +338,12 @@ def protocol_graph():
         'tailing, second-strand reaction and blunt-end workup. Tin et al. 2014, Genomic shotgun '
         'library preparation and Second strand synthesis, support inferred riboguanosine.')
     g.declare_reviewed_scope(
-        ('target_p1_a', 'target_p1_b', 'target_ligase', 'target_lig_buffer', 'target_ligate',
+        ('target_p1_a', 'target_p1_b', 'target_p1_conditions', 'target_p1_anneal', 'target_p1_split',
+         'target_ligase', 'target_lig_buffer', 'target_ligate',
          'target_lig_clean_conditions', 'target_lig_clean', 'bst', 'bst_nts', 'bst_conditions', 'bst_fill'),
         'Published hyRAD Methods, PMC4801390 line 238 and Table 3, target P1 ligation and Bst fill-in. '
-        'The source does not assign exact target-stock annealing conditions.')
+        'The source directs target P1 adapter annealing to its local RAD-probe protocol; '
+        'complete duplex geometry and occupied contacts stay open.')
     g.declare_reviewed_scope(
         ('target_pcr_input', 'target_pcr_mix', 'target_pcr_mix_components', 'target_pcr',
          'target_gel_qc', 'target_pcr_clean_conditions', 'target_pcr_clean', 'target_pool_allocation',
@@ -339,8 +365,9 @@ def protocol_graph():
         'Published hyRAD Methods, PMC4801390 line 246, post-capture Q5 amplification and pooling.')
     g.add_source_item(SourceItem('source_literals', 'P2 concentration, tail distribution and native primer landing',
                                  'The 2016 Methods print GTP and 15 mM P2. The directly cited Tin shotgun '
-                                 'method supports a riboguanosine tail. The actual hyRAD tail distribution, '
-                                 'P2 concentration interpretation and full primer landing remain open.'))
+                                 'method supports a riboguanosine tail and prints 15 µM P2 at its own '
+                                 'shotgun handoff. The actual hyRAD tail distribution, P2 concentration '
+                                 'interpretation and full primer landing remain open.'))
     g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick reagent classes are documented. Other RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g
 
@@ -372,6 +399,8 @@ def render_page():
         '<p>The target-library copy receives its barcode and copied P2 arm. '
         'The RAD-probe capture keeps complementary molecules. Target DNA '
         'is released from the probes, amplified, cleaned and pooled for sequencing.</p>',
+        info('The hyRAD paper prints 15 mM for the P2 stock. The cited Tin shotgun '
+             'method prints 15 µM for its own stock. The concentration used in hyRAD remains open.'),
         workflow_panel(workflow_from_protocol_graph(
             graph, 'target_ligate_product', stop_steps={'blunt_clean'})),
         workflow_panel(workflow_from_protocol_graph(

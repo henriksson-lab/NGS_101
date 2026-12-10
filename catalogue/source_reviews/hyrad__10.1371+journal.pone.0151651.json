@@ -20,6 +20,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Page 1 component table and page 2 labelling procedure; named kit uses DNase I and DNA Polymerase I plus biotin-14-dATP. Study lot and native label positions are unassigned."
+    },
+    {
+      "id": "tin_shotgun_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4020769/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Tin et al. 2014, PLoS ONE published article.",
+      "inspection_scope": "Figure 1, Addition of guanosine 5′-triphosphates, and Genomic shotgun library preparation/Second strand synthesis. Establishes riboguanosine chemistry and 15 µM P2 in the predecessor’s own route."
     }
   ],
   "bounded_checks": [
@@ -39,6 +48,20 @@
       "oligo_scraper": "Mandatorywholebundlescraper /tmp/ngs39-hyrad-scraper.log; selectedmainTable3whole24orderingscheckedagainstXMLandactualPDFp7; GTP/P2-15mMverifiedactualPDFp8. No ZIP/XLSX original inspected; no scraperabsence claim.",
       "verification": "51focusedchecksPASS including24wholeTable3orders/sourceGTPand15mMliterals/adapterSceneorderingandphysicalallocationfates. Sourceguard4exactchecked/0failed/4narrowliteralx6formattingexceptions/2inosineblockersunrepresented; producedPCRcomponentsoutsideexternalinputguard. Chemistry66steps/2established/4conditional/70unresolved/0contradictory; note/refrenderpass. Same1closedpublishedoriginal; independenttargetedpeerpending.",
       "implementation_owner": "round39_RNA_handoff_owner"
+    },
+    {
+      "round": "16440",
+      "reviewer": "checkpoint_16440_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary selected intact butterfly target library, its independent parallel sonication, and the donor RAD sequencing/probe split.",
+      "locations": "Published PMC4801390 RAD probe preparation lines 149–153 and 221–223, Table 3, shotgun and hybridization Methods and sequencing lines 228–248; cited Tin et al. 2014 PMC4020769 Figure 1 and Genomic shotgun library preparation/Second strand synthesis.",
+      "findings": "Accounts for 59 previously unscoped donor/probe and target graph items with checked local primary evidence. Makes the published hyRAD 15 mM and the cited predecessor’s 15 µM P2 stock values visible and preserves source scope. Keeps the RAD reference acquisition separate from the captured target library.",
+      "deferred": [
+        "RAD procedural predecessors and complete capture source scope, exact target/P2 tail distribution and occupied primer and index geometry remain open. No suitable exact butterfly raw-read deposit was established; no reads were sampled."
+      ],
+      "verification": "Fifty-one native checks and private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. Scope audit drops from 61 findings to two source holds. Source guard passes with existing literal barcode exemptions.",
+      "oligo_scraper": "29 candidates in three cached source texts; the existing exact Table 3 orders and inosine notation remain source-locked."
     }
   ],
   "linked_information": {

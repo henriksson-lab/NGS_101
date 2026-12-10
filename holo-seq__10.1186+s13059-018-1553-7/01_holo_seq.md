@@ -154,3 +154,14 @@ processing length is scoped separately. Instrument cycles, sample
 index acquisition and exact occupied primer contacts remain open.
 No reads were sampled.
 [Official SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7895276&rettype=full&retmode=xml)
+
+## The retained mRNA library in the private preview
+
+Additional file 4 orders the mRNA preparation as adapter ligation,
+USER, carrier digestion and indexed amplification. The compact view
+starts at the end-prepared cDNA and follows a single conditional
+adapter geometry through that route. DNA containing a susceptible
+NotI site can be cut regardless of its origin. The exact SRR7895276
+deposit stores a fixed 50-base mRNA read per spot. The archive's stored
+length does not establish a native sequencing recipe, occupied primer
+or index acquisition.

@@ -412,6 +412,20 @@
         "Exact depletion implementation, original vendor kit and adapter revision, occupied primer sites, study indexes and run configuration. Only the local dA/dT junction is sequence-supported. No reads were sampled."
       ],
       "verification": "16 native checks, direct private build, six graph findings and zero pairing findings. The fixed-sequence gate still fails."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16440",
+      "reviewer": "round16440-library-reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded selected ordinary analytical readout and one readiness gap. No public raw reads sampled.",
+      "locations": "PMC8887463 Methods lines 95–115 and Results Quantification; DOI 10.1002/cpz1.424 Basic Protocol 4 step 8 and 6 step 16; existing matched H2B archive identification retained",
+      "findings": "Declare explicitly reviewed source scope for both reported rRNA-depleted libraries and the inferred post-click input split. Name H2B pulldown and pre-enrichment input in the readout.",
+      "deferred": [
+        "Exact depletion reagent and implementation, historical study kit and adapter/index stock, Direct-zol revision, occupied read contacts and qualifying visible sequence remain open."
+      ],
+      "oligo_scraper": "Mandatory source-bundle scan performed; only exact verified original sections used.",
+      "verification": "16 native checks; private build; readout before 4 open reactions; graph findings reduced from 6 to 1; visible sequence missing; 0 pairing."
     }
   ],
   "unlinked_page_adjudication": {

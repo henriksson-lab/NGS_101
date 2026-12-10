@@ -93,6 +93,7 @@ def protocol_graph():
     g.react('input_split', 'INFERRED — allocate pre-enrichment input before streptavidin capture',
             S.SPLIT, ((current, R.TEMPLATE),), (input_rna, capture_rna),
             source=split_source, changes_molecule=False)
+    g.declare_reviewed_scope(('input_split',), split_source)
     current = capture_rna
     beads = g.input('beads', 'Pierce streptavidin magnetic beads PI88816', K.MOLECULAR)
     prep_buffers = g.input('bead_prep_buffers', 'B&W buffer, solution A, solution B and NaCl', K.CONDITION)
@@ -197,7 +198,7 @@ def add_library(g, current, *, prefix, stock_description):
     g.declare_reviewed_scope((prefix + 'library_input_allocation',),
                              'Published PMC8887463 Methods lines 107–109, RNAseq library input.')
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
-    depletion_source = ('The defining RNAseq Methods report rRNA depletion. KR1351 is '
+    depletion_source = ('Published PMC8887463 Methods lines 107–109 report rRNA depletion. KR1351 is '
                         'a comparison for possible placement before fragmentation.')
     depletion = g.input(prefix + 'rrna_depletion', 'Study rRNA depletion contribution; chemistry unassigned',
                         K.CONDITION, source=depletion_source)
@@ -208,6 +209,7 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'deplete_rrna', 'INFERRED — place depletion before fragmentation in the reference',
             S.CLEANUP, ((library_input, R.TEMPLATE), (depletion, R.CONDITION)),
             (depleted, residue), source=depletion_source)
+    g.declare_reviewed_scope((depletion.id, prefix + 'deplete_rrna'), depletion_source)
     g.discard(residue, 'The chemical form and yield of excluded material are unassigned.')
     current = depleted
     fragmentation = g.input(prefix + 'kapa_fragmentation',
@@ -425,9 +427,9 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_halo_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(tuple(read_spec(role, 150,
-                                       'Transcript mate used to compare pulldown and input abundances.',
+                                       'Transcript-derived mate used to compare H2B pulldown and pre-enrichment input abundances.',
                                        'include') for role in graph.sequencing['loaded_library'].acquired_roles),
                         'The Methods report 150 bases per mate. The matching H2B input and '
                         'pulldown archives each store 151 bases per mate. Study-specific '

@@ -62,3 +62,17 @@ same mix with Library PCR Primers 1 and 2. The model uses that common
 inventory, with historical chemistry marked inferred. The exact
 study revision, cycle counts, primer orders and contacts remain open.
 [Applied Biosystems SOLiD 4 guide](https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=33)
+
+## Shortest-band SOLiD fragment guide comparison
+
+The published supplement delegates nick translation and amplification to
+the ABI Fragment Preparation protocol. Chapter 2 of the contemporary
+SOLiD 4 guide PN 4445673B describes these operations for standard fragment
+libraries. Appendix D lists the P1 and P2 strand orders and both PCR primers.
+The shortest-band diagram uses the paired arm intervals from the guide and
+checks the inward PCR contacts on that conditional duplex. The study-selected
+ABI revision, adapter seals and sequencing registers remain open. The
+higher-molecular-weight shortening route retains its source-specific
+adapter placeholders.
+[Published supplement, §3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature11142/MediaObjects/41586_2012_BFnature11142_MOESM262_ESM.pdf)
+[SOLiD 4 System Library Preparation Guide, Chapter 2 and Appendix D](https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf)

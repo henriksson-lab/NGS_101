@@ -63,7 +63,7 @@ def finish(g, x, group):
                        'read per spot (mean 29.21 and 30.33 bases).')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Count mapped reads starting one nucleotide downstream of candidate cleavage sites'},
+        read_uses={'Read 1': 'Compare mapped read starts with coverage one nucleotide downstream of candidate cleavage sites'},
         limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Native small-RNA kit components and library selection',
@@ -513,9 +513,12 @@ def render_page():
         head('HAC-seq'), '<main class="wrap"><h1>HAC-seq</h1>',
         '<p><a href="01_hac_seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 maps the recovered MCF7 RNA fragment. A mapped start at position i+1 '
-        'supports cleavage at the preceding position i. The study compares that signal '
-        'in the separately prepared HAC, DM-HAC and control libraries.</p>',
+        read_spec_table((ReadContent('Read 1', 'unassigned', 'Recovered MCF7 RNA fragment',
+                                     plan.read_uses['Read 1']),), plan.limitation),
+        '<p>For a candidate at position i, the analysis compares reads starting at i+1 '
+        'with all reads covering i+1. The control establishes background read starts. '
+        'The separately prepared DM-HAC arm tests whether prior demethylation reduces '
+        'the cleavage signal.</p>',
         panel(end.state.rows(), caption='INFERRED — size-selected duplex for the historical E7300 '
                                        'kit reference. The study’s exact index and read contacts are open.'),
         info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. '
@@ -525,12 +528,14 @@ def render_page():
         '<h2>From cleaved MCF7 RNA to the retained HAC library</h2>',
         workflow_panel(workflow),
         '<details><summary>Deposited MCF7 HAC reads and processing</summary>',
-        read_spec_table((ReadContent('Read 1', 'unassigned', 'Recovered RNA fragment',
-                                     plan.read_uses['Read 1']),), plan.limitation),
         '<p>GEO records GSM4773229 and GSM4773230 link to SRR12611936 and SRR12611937. '
         'GEO describes adapter and quality trimming before mature tRNA alignment. '
         'The deposit statistics give stored lengths and do not identify the '
-        'instrument cycle mask or what trimming preceded submission.</p></details>',
+        'instrument cycle mask or what trimming preceded submission.</p>',
+        '<p>The defining Methods adapt TRAC-seq’s read processing and cleavage analysis. '
+        'HAC-seq defines its own comparison across three sample groups. '
+        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/">TRAC-seq analysis, steps 62–71</a>.</p>',
+        '</details>',
         '<details><summary>Complete HAC preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',

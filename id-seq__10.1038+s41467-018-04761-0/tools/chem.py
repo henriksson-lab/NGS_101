@@ -14,7 +14,7 @@ PAGE_FILE='chem.html'
 TITLE='ID-seq — source producer and two-stage reporter barcoding (partial)'
 SOURCE='Published DOI10.1038/s41467-018-04761-0, PMC6008431 Methods sample barcoding; published SI Note1/Fig1 and SupplementaryData3'
 PRODUCER_SOURCE = 'Cited van Buggenum et al. (2016), 10.1038/srep22675, Fig. 5 and Methods Production of TCO-PEG12-dsDNA'
-LIMIT='Private partial model. The inferred producer duplex and azide tails use the cited 2016 chemistry and the 2018 workbook FLD0001 component example. The two downstream PCR diagrams combine workbook examples to check strand assembly. The study well and plate assignment, modified released ends, and complete native sequencing geometry remain open.'
+LIMIT='Private partial model. The inferred producer duplex and azide tails use the cited 2016 chemistry and the 2018 workbook FLD0001 component example. The two downstream PCR diagrams combine workbook examples to check strand assembly. The PKIS tables assign the illustrated antibody and well barcodes. Plate assignment, modified released ends, and complete native sequencing geometry remain open.'
 WORKBOOK='s41467-018-04761-0_supp_41467_2018_4761_MOESM6_ESM.xlsx.txt'
 FORWARD=il.P5[:19]
 ANCHOR='ATCAGTCAACAGATAAGCG'
@@ -218,7 +218,14 @@ def protocol_graph():
     well_contact, well_example, plate_contact, plate_example = reference_barcoding()
     for key in ('a','b'):
         x=releases[key]
-        rv=g.input(key+'_well_primer','Distinct well-specific reverse primer; FLD0151 inventory is an example, not assigned to this symbolic well',K.OLIGO)
+        well_stock = well_primer() if key == 'a' else None
+        well_source = SOURCE + '; GEO GSM2671839 PKIS well-barcode index (well 151)'
+        rv = g.input(
+            key+'_well_primer',
+            'PKIS well 151 reference primer (FLD0151)' if well_stock else
+            'Well-specific reverse primer with member unassigned',
+            K.OLIGO, state=well_stock, source=well_source if well_stock else pcr_source,
+        )
         spike=g.input(key+'_spike','Source spike-in DNA barcodes; identities not assigned',K.MOLECULAR)
         y=g.product(key+'_barcoded','Well-barcoded reporters and source spike-ins in '+key,
                     K.MOLECULAR,state=reference_duplex(well_example) if key=='a' else None)
@@ -227,10 +234,12 @@ def protocol_graph():
             label = 'INFERRED — conditional workbook example of well PCR1'
         geometry = (
             StrandPCRGeometry(
-                x.state, (PCRStrandContact('bottom', fw.id, fw.state, len(fw.state)),),
-                "The source common forward primer matches the carried FLD0001 reference duplex "
-                "interior in the selected DTT-release aliquot. The specific in-well reporter "
-                "and released ends, reverse primer member and full occupancy remain open.",
+                x.state,
+                (PCRStrandContact('bottom', fw.id, fw.state, len(fw.state)),
+                 PCRStrandContact('top', rv.id, well_stock, len(PRODUCTION_REVERSE))),
+                "Both primers contact the conditional FLD0001 duplex interior. The PKIS "
+                "barcode tables assign Actin and well 151 to the two identifiers shown. "
+                "Native occupancy and residual linker ends remain open.",
             ) if key == 'a' else PCRGeometry.unavailable(
                 x.state, reason='The other released reporters and their primer members remain unassigned.')
         )
@@ -262,8 +271,14 @@ def protocol_graph():
     buf2=g.product('pcr2_buffer','Copresent actual PCR2 PFU buffer condition components',K.CONDITION)
     bsa2=g.product('pcr2_bsa','Copresent molecular BSA component of same actual PCR2 buffer, no extra dose',K.MOLECULAR)
     g.react('pcr2_buffer_inventory','Components of the same actual PCR2 buffer allocation; no physical separation',S.GENERIC,((buffer2_stock,R.TEMPLATE),),(buf2,bsa2),changes_molecule=False)
-    indexed=g.product('indexed','Plate-index PCR reaction with a conditional workbook example',
-                      K.MOLECULAR, state=reference_duplex(plate_example))
+    pkis_plate_example = Construct([
+        replace(part, top='N' * len(part.top), placeholder=True,
+                note='Selected PKIS plate-index sequence unassigned')
+        if part.feature and part.feature.id == 'idseq.plate' else part
+        for part in plate_example
+    ], 'Conditional PKIS library with unassigned plate index')
+    indexed=g.product('indexed','Plate-index PCR reaction with a conditional PKIS example',
+                      K.MOLECULAR, state=reference_duplex(pkis_plate_example))
     g.react('plate_pcr','INFERRED — PCR2 adds plate index and second adapter',S.PCR,((allocated,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol2,R.CATALYST),(nt2,R.STRUCTURAL),(buf2,R.CONDITION),(bsa2,R.STRUCTURAL),(program,R.CONDITION)),(indexed,),
         source=pcr_source,
         geometry=StrandPCRGeometry(
@@ -363,9 +378,9 @@ def render_page():
     retained = Workflow(MolecularState('Selected released reporter DNA', tuple(start.rows())), track_graph=False)
     for key, action, note in (
         ('a_barcoded', 'Add the inline well barcode before pooling',
-         'One compatible workbook well primer adds its barcode downstream of the shared reporter anchor.'),
+         'The FLD0151-compatible well primer adds the well 151 barcode downstream of the reporter anchor.'),
         ('indexed', 'Add the plate index to the pooled products',
-         'The conditional plate-primer product retains the reporter, UMI and well barcode.'),
+         'The conditional plate-primer product retains the reporter, UMI and well barcode. The selected plate index remains unassigned.'),
         ('loaded_pkis_library', 'Recover the indexed library for sequencing',
          'The PKIS branch size-selects the library and allocates a separate analytical fraction.'),
     ):
@@ -376,18 +391,24 @@ def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>','<p><a href="01_id_seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
-            sp.read_spec('Read 1', 'Run settings open',
+            sp.read_spec('Read 1', '64 bases in the archive',
                          'The common anchor locates the reporter UMI, antibody barcode and inline well barcode.',
                          'extract'),
         ), 'The PKIS archive stores a 64-base forward application read and another '
            '14-base record of unassigned role. bcl2fastq demultiplexes by the separate plate index.'),
+        info('The PKIS barcode tables assign the illustrated reporter to Actin and the '
+             'illustrated inline barcode to well 151. The well code is reused across plates. '
+             'The selected archive record does not assign a physical plate index.'),
+        sp.diagram(Construct(g.materials['loaded_pkis_library'].state.strands['top'].segs),
+                   (sp.TRUSEQ['R1'],), caption='INFERRED — PKIS reporter library with inline identifiers'),
         '<h2>From released reporters to the selected library</h2>',
         workflow_panel(retained),
         '<details><summary>Reported read handling and conditional cycle placements</summary>',
         info(plan.limitation), deposited_read_layouts(plan),
-        info('On the combined workbook example with a one-base spacer, a compatible TruSeq '
-             'Read 1 contact puts the UMI at cycles 2–16, the antibody barcode at 17–26 and the '
-             'well barcode at 47–56 of the 64-base window. Study assignments remain open.'),
+        info('The published parser finds the shared anchor, then extracts the 15-base UMI '
+             'and 10-base antibody barcode before it and the 10-base well code after it. '
+             'With this example’s single-base spacer, the inferred Read 1 cycles are '
+             '2–16, 17–26 and 47–56. Other spacer lengths shift those positions.'),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details>',
         '<details><summary>Full preparation and source component examples</summary>',
@@ -418,6 +439,13 @@ def selftest():
         "authoritative source item 'native_released_reporter' is not accounted for",
         "authoritative source item 'native_well_plate_and_run' is not accounted for",
     ])
+    c('The PKIS example checks both primer contacts on the selected release aliquot',
+      [(contact.primer_id, contact.anneal_nt) for contact in g.steps['a_well_pcr'].geometry.contacts],
+      [('forward', len(FORWARD)), ('a_well_primer', len(PRODUCTION_REVERSE))])
+    c('The displayed PKIS library carries an unassigned plate index',
+      [part.top for part in g.materials['loaded_pkis_library'].state.strands['top'].segs
+       if part.feature and part.feature.id == 'idseq.plate'],
+      ['N' * len(PLATE_PRIMER_INDEX)])
     c('Actualplateindex remains unassigned',g.materials['plate_reverse'].state,None)
     c('ReleaseDNA is physically produced',g.producer_of('a_released').id,'a_release')
     c('Collected DNA and residual cells stay distinct',g.terminals['a_cell_residual'].disposition,Disposition.UNRESOLVED)

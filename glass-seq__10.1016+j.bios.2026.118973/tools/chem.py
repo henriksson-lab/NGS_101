@@ -121,8 +121,9 @@ def render_page():
         '<p>GLASS-seq profiles chosen transcripts in a dissected mouse-brain region via a ligated probe reporter.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec('Sequencing output', None,
-                                   'Ligated probe identity and X/Y region barcodes', 'undetermined'),),
-                        'The abstract leaves physical read assignments, exact sequence positions '
+                                   'Ligated probe identity for transcript counts and X/Y barcodes for the dissected region', 'undetermined'),),
+                        'Optical imaging locates the dissected region. The abstract leaves physical '
+                        'read assignments, exact sequence positions '
                         'and acquisition lengths open.'),
         '<h2>From the RNA-bound probes to the region-indexed reporter</h2>',
         workflow_panel(retained),

@@ -249,6 +249,20 @@
       "deferred": [
         "Exact historical adapter/index stock and native occupied primer and sequencing sites remain unassigned."
       ]
+    },
+    {
+      "round": "16440",
+      "reviewer": "round16440_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Final retained mRNA interval and connected carrier removal route",
+      "locations": "Published PMC6193298 Methods mRNA library preparation; published Additional file 4 mRNA recipe, lines 23–89; official SRR7895276 experiment, uploaded sample identity and per-read statistics.",
+      "findings": "The compact route follows the same graph-derived dA-tailed cDNA through conditional hairpin ligation, USER, NotI selection and recovered PCR product. The readout shows the exact 50-base stored mRNA read before the route. RT and PCR reagent roles preserve inhibitor and nucleotide distinctions.",
+      "deferred": [
+        "Keep disabled. Historical E7490/E7530 stocks, native occupied PCR geometry and study acquisition/index configuration remain open. No reads sampled."
+      ],
+      "verification": "13 native checks passed, private build and audit with three graph findings and sequence gate met. Structured readout precedes four open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory cache scraper ran. No exact native adapter or primer was introduced."
     }
   ],
   "checkpoint_3500": {

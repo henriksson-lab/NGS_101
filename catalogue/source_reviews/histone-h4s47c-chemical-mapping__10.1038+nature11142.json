@@ -86,6 +86,15 @@
       "inspection_scope": "Matched sample relation, paired library layout, Read descriptions and fixed lengths of the two deposited reads.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "abi_solid4_4445673b",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Applied Biosystems SOLiD 4 System Library Preparation Guide, PN 4445673B.",
+      "inspection_scope": "Chapter 2 Figure 4 p. 15, standard library nick translation p. 27, Appendix D p. 206. Paired P1/P2 reference intervals and library PCR primer orders. Defining source cites ABI fragment finishing without assigning the exact revision."
     }
   ],
   "linked_information": {
@@ -124,6 +133,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. The large mapped genomic-position data file exceeded the default size limit. Empty hits do not establish sequence absence.",
       "verification": "Twelve native checks and private build passed. Readout precedes six open reactions with no fallback and zero pairing findings. One authoritative graph hold remains, and the visible-sequence gate remains blocked."
+    },
+    {
+      "round": "16440",
+      "reviewer": "checkpoint_16440_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Analytical shortest-band yeast library after chromatin cleavage, with independent high-molecular-weight comparison.",
+      "locations": "Defining published MOESM262 Supplementary Information §§3–5; manufacturer SOLiD 4 System Library Preparation Guide PN 4445673B, Chapter 2 Figure 4 at p. 15, standard nick translation at p. 27 and Appendix D oligonucleotide orders at p. 206.",
+      "findings": "Replaces symbolic P1/P2 paired regions in the conditional nick-translated shortest-band graph state with exact guide intervals and checks both opposing PCR contacts. The same intervals persist into the displayed PCR output. The independent shortening route retains unresolved ends.",
+      "deferred": [
+        "Study-specific ABI revision, exact adapter seals and occupied PCR/sequencing registers, and high-molecular-weight run mapping remain open. No reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence now passes and pairing lint reports zero. One historical native primer and shortening hold precludes restoration.",
+      "oligo_scraper": "Cached bundle found no candidates after skipping the large mapped-position table. The recovered official guide yielded 12 candidates; exact source orders were verified in Appendix D."
     }
   ],
   "independent_implementation_review": {

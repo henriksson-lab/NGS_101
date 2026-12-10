@@ -22,10 +22,17 @@
     {
       "id": "unavailable_si1",
       "role": "supplement",
-      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.2010738117/suppl_file/pnas.2010738117.sapp.pdf",
-      "availability": "unavailable",
+      "locator": "https://ftp.ebi.ac.uk/pub/databases/biostudies/S-EPMC/864/S-EPMC7776864/Files/pnas.2010738117.sapp.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual directly linked original failed primarybrowser cache retrieval; no document read, no absence conclusion. Standard ePMC/PMC/officialCloud routes supplied no usable cached article/SI."
+      "alternate_locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.2010738117/suppl_file/pnas.2010738117.sapp.pdf",
+      "pass_1": {
+        "reviewer": "round16440_spatial",
+        "date": "2026-12-10",
+        "locations": "Rendered source Appendix p. 14, Figure S2 stages 5–6 and caption",
+        "finding": "The NextSeq 500 schematic labels Custom R1 as 35 bases (10-base UMI plus 25-base probe), Custom I1 as 12-base bead barcode, Custom I2 as eight-base experiment index, and Custom R2 optional. The printed Methods list the index lengths in the opposite order."
+      },
+      "retrieval_history": "Actual directly linked original failed primarybrowser cache retrieval; no document read, no absence conclusion. Standard ePMC/PMC/officialCloud routes supplied no usable cached article/SI."
     },
     {
       "id": "broad_published_droplet_methods",
@@ -46,14 +53,20 @@
     {
       "id": "dataset_s3_indexing_workbook",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7776864/bin/pnas.2010738117.sd03.xlsx",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC7776864/pnas.2010738117.sd03.xlsx",
       "source_version": "HyPR-seq published Dataset S3 pnas.2010738117.sd03.xlsx",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "source2",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "round16440_spatial",
+        "date": "2026-12-10",
+        "locations": "Table S3 - Indexing primers, Ad1.1 and Ad1/Ad2 family rows",
+        "finding": "The Ad1.1 3′ 20-base interval matches the reported reporter primer-binding site. The eight-base Ad1.1 index and its complete ordered sequence support one conditional representative product. The study-selected member remains unassigned."
+      },
       "pass_2": null,
-      "reason": "The exact PMC attachment endpoint did not return a readable workbook in the checked route."
+      "alternate_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7776864/bin/pnas.2010738117.sd03.xlsx",
+      "retrieval_history": "The exact PMC attachment endpoint did not return a readable workbook in the checked route."
     },
     {
       "id": "srr12646008",
@@ -192,6 +205,20 @@
       ],
       "verification": "10 native checks passed, 1 cached original check skipped, direct private build, structured readout ahead of 3 open reactions, visible sequence, 2 graph findings and 0 pairing findings. Verified note helper with the graph-derived state.",
       "oligo_scraper": "Defining cache queried. Checked printed whole B1H1, readout and bead oligo in the publisher web Methods. Local guard exceptions document the independently verified but uncached original text."
+    },
+    {
+      "round": "16440",
+      "reviewer": "round16440_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Recovered Dataset S3 and computed soluble indexing geometry",
+      "locations": "Original PNAS reprint p. 33410 Generation of emulsions and Sequencing; exact published Dataset S3 Table S3 Ad1.1 and family rows; exact SI Appendix p. 14 Figure S2 visually checked, stages 5–6 and read labels. Earlier SRR12646008 archive record retained as context.",
+      "findings": "The verified Ad1.1 example pairs to the reported primer-binding site. Its copied eight-base well index and the bead-derived twelve-base identifier remain separate from the event UMI in the conditional duplex. The graph follows transfer of the intact emulsion after bead-primer release. Figure S2 supports the illustrated NextSeq 500 reference (35-base Read 1, 12-base Index 1, eight-base Index 2), with the Methods length reversal and unassigned actual NextSeq 550 fields visible.",
+      "deferred": [
+        "Keep disabled. Cited protocols.io v1 body, the selected index member, whole native occupied emulsion products and the actual instrument index-cycle assignment remain open. The figure's optional Read 2 is unassigned for the selected run. No reads sampled."
+      ],
+      "verification": "12 native checks passed, one pre-existing local article-cache check skipped, private build and audit with one graph finding reduced from two. Structured readout precedes three open reactions, visible sequence and zero pairing findings. Note helper renders.",
+      "oligo_scraper": "Mandatory scraper reran on the recovered workbook and SI. Exact Ad1.1 oligo transcription and the three Figure S2 local sequencing contacts are checked."
     }
   ],
   "linked_information": {
@@ -200,7 +227,6 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "https://www.pnas.org/doi/suppl/10.1073/pnas.2010738117/suppl_file/pnas.2010738117.sapp.pdf",
     "Whole linkedhistoricalkit/component/source-geometry review; ordinary unreviewed scope is not confirmed absence."
   ],
   "independent_implementation_recheck": {

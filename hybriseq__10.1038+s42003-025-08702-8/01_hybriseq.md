@@ -53,3 +53,14 @@ reads are 75 nt. Read 1 covers the cell barcode and Read 2 covers the
 probe and UMI. These assignments describe acquired DNA reporter reads.
 
 The D1000 TapeStation measurement uses a separate aliquot of the cleaned round 3 pool. In the conditional gel route, the measured size and relative band signal inform band excision from the retained production stock. The assay material does not enter the gel or the adapter PCR.
+
+## The retained A1 example and the two PCRs
+
+The original cell-barcoding Methods give a 20-cycle well-barcoding
+PCR. The separate single-cell library preparation adds the final
+sequencing adapters in a ten-cycle PCR. The graph records these as
+distinct programs. The readout shows the retained A1 reporter example
+with its three well barcode regions and the probe UMI before the
+molecular route. Supplementary Information p. 7, Figure 4a validates
+barcode extraction methods. The exact production P5/P7 primer
+sequences and their occupied contacts remain unresolved.

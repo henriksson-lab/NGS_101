@@ -113,12 +113,12 @@
     {
       "id": "trac_natprotoc_analysis_2019",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1038/s41596-019-0226-7",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/",
       "source_version": "Lin et al. Nature Protocols 2019, defining HAC Methods reference 32",
       "discovered_from": "main",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "The publisher abstract identifies the read-end cleavage-score workflow and links its analysis software. The procedure section remains unread. Defining HAC Methods line 85 cites this for data analysis.",
+      "inspection_scope": "Associated manuscript PMC8959837, TRAC-Seq analysis Steps 62–71. Mapping, depth, and comparison of treated and control cleavage scores. The HAC Methods cite this for analysis; the TRAC chemistry, example data and site criteria do not define the HAC library.",
       "pass_1": null,
       "pass_2": null
     },
@@ -318,6 +318,20 @@
       ],
       "verification": "Seventeen native checks, direct build, visible sequence and pairing passed. One graph source hold.",
       "oligo_scraper": "Mandatory defining-bundle scraper ran; assay probes were kept out of the library."
+    },
+    {
+      "round": "16440",
+      "reviewer": "checkpoint_16440_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary selected human MCF7 RNA library and computational interpretation of the three assay arms.",
+      "locations": "Defining PMC7969016 HAC-seq Methods line 85 and Figure 2; associated manuscript PMC8959837, Lin et al. 2019 TRAC-Seq Steps 62–71, especially tRNA alignment and m7G site identification.",
+      "findings": "Puts the structured single-read table above the workflow and defines the read-start count relative to depth at i+1. Explains background and the prior-demethylation control. The original TRAC-Seq predecessor supports the computational read-processing and score lineage; HAC specifies its own comparison and bench chemistry.",
+      "deferred": [
+        "Historical NEBNext SKU and revision, exact index, native primer contacts, post-PCR recovery and instrument cycles remain open. No reads were sampled."
+      ],
+      "verification": "Seventeen native checks and the private build pass. Structured readout precedes ten visible reactions, visible sequence passes and pairing lint reports zero. The native kit and selection hold remains.",
+      "oligo_scraper": "29 candidates in three defining-bundle text files. TRAC analysis scope establishes no new HAC stock or oligo assignment."
     }
   ],
   "linked_information": {

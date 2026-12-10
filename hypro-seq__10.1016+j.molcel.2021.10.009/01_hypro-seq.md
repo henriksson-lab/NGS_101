@@ -19,15 +19,15 @@
 🟢 PurifiedbiotinylatedRNAdepletedmaturerRNAbyNEBNextE6350, NEBNextUltraIIDirectionalRNAE7765withbarcodedprimers, qPCRPB71.15-01quantification thenactualindexedlibrarypool/NextSeq50075cycleSE. Core adapter oligos, ligation product and index PCR details remain unassembled. Actual otherindexedlibrarycontributions,selectedpoolaliquots and stockremainders explicit; no forcedequimolaritystatement.
 
 
-🟡 The [E7765 manual, Version 7.0_4/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+🟡 The [E7765 manual, revision 4.0 (April 2021)](https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf)
 provides a conditional reference for the named kit on rRNA-depleted RNA. Its
 overview and §§4.1–4.5 establish random-primed first-strand synthesis,
 dUTP in the opposite DNA strand, bead recovery of the cDNA, and end repair
 with dA-tailing. The modeled end-prepped duplex therefore has a 3′ dA
 overhang at each end. The insert sequence and dU sites remain symbolic,
-and its exact native 5′ modifications are not assigned. The manual
-postdates the experiment. These states illustrate the dated kit workflow
-without assigning a historical reagent revision, adapter family, or index.
+and its exact native 5′ modifications are not assigned. This April 2021 manual predates publication. Its revision identifies the
+reference workflow. The study reagent revision, adapter family, and index
+remain open.
 
 
 🟡 MS/proteinpurification (main626–628) andFISH imaging use separateprotocolbranches/physicalreadouts, not NGSlibraries or additionalcounts. Separateinfusioncontrolprovenance recorded, fullcontrolNGSlibraryworkupoutsidepartialgraph. Deferred: wholeHyProenzymefactory andhistorical E6350/E7765 revisions and adapter sources, fullsourcecapture/labelchemistry/endproducts/readlandings. No acceptedabsenceaudit.
@@ -36,7 +36,7 @@ The generic source-text guard does not expand the printed `(GA)10` notation. Its
 
 ## Conditional adapter ligation and PCR handoff
 
-The [NEB E7760/E7765 manual, Version 7.0_4/25, §§4.6–4.9](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+The [NEB E7760/E7765 manual, revision 4.0 (April 2021), §§4.6–4.9](https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf)
 continues the same depleted-RNA workflow through adapter ligation, separate USER treatment, bead cleanup, PCR enrichment and a second cleanup. The graph shows the USER-treated ligation product as the material entering PCR after its first cleanup. Section 4.8 lists both separate and combined primer stock formats. The graph identifies the two primer contributions without assigning a stock format or index combination.
 
 The STAR Methods identify E7765 and barcoded primers for the study. The dated kit reference establishes the order of its own operations. It leaves the experiment’s historical oligo set, adapter and junction bases, and primer contacts open. The rRNA depletion and actual index-read configuration still require historical source verification before any public read analysis.
@@ -56,7 +56,7 @@ study's historical oligo kit, indexes and occupied junctions remain open.
 ## Conditional PCR contact after USER treatment
 
 The study names E7765 and barcoded primers in Key Resources and its
-HyPro-seq Methods. The available E7765 manual, revision 7.0_4/25,
+HyPro-seq Methods. The available E7765 manual, revision 4.0 (April 2021),
 §§4.6–4.9, gives the workflow used in the kit reference. The separately
 sold E7335 oligo manual, revision 8.0_6/24, prints the uracil-loop
 adapter and i7 primer family. The conditional PCR substrate now shows

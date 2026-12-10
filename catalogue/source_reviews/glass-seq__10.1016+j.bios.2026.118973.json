@@ -100,6 +100,20 @@
       ],
       "verification": "4 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence absent, 2 graph findings and 0 pairing findings. Research note markup expanded.",
       "oligo_scraper": "Mandatory scraper ran on an empty validated source bundle. No sequence inferred from zero hits."
+    },
+    {
+      "round": "2026-12-10-publication-follow-up-16440",
+      "reviewer": "round16440-library-reader",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Bounded selected ordinary analytical readout and one readiness gap. No public raw reads sampled.",
+      "locations": "PMID 42379044 published abstract; ScienceDirect S0956566326006056 full-text access probe and author-host access listing",
+      "findings": "Distinguish ligated reporter identity for transcript counts, X/Y identifiers for the dissected region, and the optical image used to locate that region.",
+      "deferred": [
+        "Full native recovery and indexing Methods, chemistry originals and exact physical read geometry remain inaccessible or unassigned."
+      ],
+      "oligo_scraper": "Mandatory source-bundle scan performed; only exact verified original sections used.",
+      "verification": "4 native checks; private build; readout before 3 open reactions; 2 graph findings; visible sequence missing; 0 pairing."
     }
   ],
   "pass_1": null,

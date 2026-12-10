@@ -285,10 +285,10 @@ def full_mrna_graph():
                              'Beads and untransferred material remain outside the selected RT input.'))
     g.declare_reviewed_scope(('rna_recovery_magnet',), recovery_source)
     rt=inp('protoscript','0.5ul ProtoScript II RT',K.CATALYST)
-    rri=inp('rri','0.25ul murine RNase inhibitor',K.CATALYST)
+    rri=inp('rri','0.25ul murine RNase inhibitor',K.MOLECULAR)
     rtwater=inp('rt_water','1.75ul water; source10ul first-strand reaction',K.CONDITION)
     # dNTP availability in historical buffer is not assigned to a new physical stock.
-    cdna=op('first_strand','First-strand synthesis at 25 °C for 10 minutes and 42 °C for 60 minutes',first,((first,R.STRUCTURAL),(rt,R.CATALYST),(rri,R.CATALYST),(rtwater,R.CONDITION)),S.REVERSE_TRANSCRIPTION,
+    cdna=op('first_strand','First-strand synthesis at 25 °C for 10 minutes and 42 °C for 60 minutes',first,((first,R.STRUCTURAL),(rt,R.CATALYST),(rri,R.STRUCTURAL),(rtwater,R.CONDITION)),S.REVERSE_TRANSCRIPTION,
             state=regions('first-strand cDNA synthesis','RNA with first-strand cDNA','remaining carrier-derived material'))
     rt_source = 'Published Additional file 4, mRNA library construction, First Strand cDNA Synthesis'
     stop_heat = g.input('first_strand_heat', '70 °C for 15 minutes, then hold at 4 °C',
@@ -410,7 +410,7 @@ def full_mrna_graph():
                       '65 °C for 5 min',
                       K.CONDITION, source=pcr_source)
     ds=op('index_pcr', 'INFERRED — amplify the recovered mRNA cDNA with the reported indexed PCR',
-          ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),
+          ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.NUCLEOTIDES),
               (buf,R.CONDITION),(program,R.CONDITION)),S.PCR,geometry=pg,state=amplification_mix)
     g.declare_reviewed_scope((program.id,), pcr_source)
     finishing_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
@@ -477,30 +477,47 @@ PAGE_FILE = 'holo-seq.html'
 def render_page():
     from protocol_graph import AnnotationSlot
     from page import head,info
-    from chemdraw import panel, protocol_graph_panels
+    from chemdraw import MolecularState, Workflow, panel, protocol_graph_panels, workflow_panel
     from protocol_views import assemble_page, render_annotations
     from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
     plan = graph.sequencing['mrna_library_loaded']
-    return assemble_page(graph,(head('Holo-seq'),'<div class="wrap"><h1>Holo-seq</h1>',
+    start = graph.materials['end_prep_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, caption in (
+        ('adapter_ligation_product', 'INFERRED — attach reference hairpin adapters to the cDNA',
+         'The compatible dA-tailed duplex accepts the hairpin ends. The exact study adapter remains open.'),
+        ('user_before_noti_product', 'INFERRED — open the attached adapters with USER',
+         'The mRNA recipe treats the ligated adapters before carrier depletion.'),
+        ('digest_cleanup_kept', 'Digest susceptible DNA and recover the retained cDNA',
+         'NotI also cuts susceptible cellular cDNA. The uncut representative keeps its adapter ends.'),
+        ('library_handoff_product', 'Amplify and recover the indexed mRNA DNA library',
+         'The local copied adapter junction represents one compatible product. The complete native primer '
+         'contacts and indexed ends remain unresolved.'),
+    ):
+        output = graph.materials[endpoint]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
+    return assemble_page(graph, (head('Holo-seq'), '<div class="wrap"><h1>Holo-seq</h1>',
       '<p class="research-notes"><a href="01_holo_seq.html">Research notes</a></p>',
       '<p>The selected human HCC library measures mRNA abundance after depletion of carrier-derived DNA.</p>',
-      '<h2>Sequencing readout</h2>',
-      read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
-                      plan.limitation),
+      '<h2 id="sequencing-readout">Sequencing readout</h2>',
+      read_spec_table((read_spec('Read 1', HCC_MRNA_DEPOSIT.reads[0][1],
+                                 plan.read_uses['Read 1'], 'include'),),
+                      'SRR7895276 stores one fixed 50-base mRNA read per spot on HiSeq 2500. '
+                      'Acquired index reads, the study primer contact and instrument settings remain open.'),
       panel(graph.materials['mrna_library_loaded'].state.rows(),
-            caption='INFERRED — selected indexed mRNA library. The recovered insert includes '
-                    'a local copy of the modeled opened adaptor junction.'),
-      '<h2>mRNA library preparation</h2>',
-      info('Private preview of the selected mRNA / NotI route. The inferred E7337A reference shows compatible hairpin joints before USER opening. The actual study adaptor stock, index orders and read placements remain unresolved. NotI can also cut susceptible cellular cDNA.'),
-      protocol_graph_panels(graph, private_preview=True, first_view=(
-          ('user_before_noti_product', 'adapter_ligation_product'),
-          ('digest_cleanup_kept', 'digest_template_selected'),
-          ('library_handoff_product', 'pcr_template_selected'),
-      )),
-      AnnotationSlot.AFTER_WORKFLOW,
-      '<details><summary>Separate small-RNA source comparison</summary>',
+            caption='INFERRED — retained mRNA library interval with a local copy of the modeled opened adapter junction'),
+      '<h2>From the end-prepared cDNA to the sequencing library</h2>',
+      workflow_panel(retained),
+      '<details><summary>Full mRNA preparation and NotI products</summary>',
+      protocol_graph_panels(graph, private_preview=True, annotations=False),
+      '</details>',
+      '<details><summary>Selected mRNA deposit and separate small-RNA context</summary>',
+      info(plan.limitation),
       render_annotations(graph_for_branch('small'), AnnotationSlot.INTRO),
-      '</details></div>'), collapse_detail_views=True)
+      '</details>',
+      AnnotationSlot.AFTER_WORKFLOW,
+      '</div>'), collapse_detail_views=True)
 
 if __name__=='__main__':selftest()

@@ -70,7 +70,7 @@ def local_repeat_pair():
     s=Scene();s.strand('probe',[Segment('sourceGA10probe',PROBE)],mod3='DIG')
     s.anneal('rna',[Segment('conditionalRNArepeatwindow','UC'*10,inferred=True,note='Conditional20ntwindowclasswithinlargerPNCTRUCnrepeat; fullRNAregister/occupancyunassembled')],to='probe',pair=('conditionalRNArepeatwindow','sourceGA10probe'));return s
 
-KIT_REFERENCE = "NEBNext Ultra II Directional RNA E7760/E7765 manual, Version 7.0_4/25, overview and §§4.1–4.9"
+KIT_REFERENCE = "NEBNext Ultra II Directional RNA E7760/E7765 manual, revision 4.0 (April 2021), overview and §§4.1–4.9"
 OLIGO_REFERENCE = "NEBNext Multiplex Oligos E7335 manual, Version 8.0_6/24, p. 5"
 
 
@@ -195,7 +195,7 @@ def extend_kit_reference(b, tailed):
     b.g.declare_reviewed_scope(
         ("kit_pcr_forward", "kit_pcr_reverse", "kit_q5_stock", "kit_q5_components", "library_construct",
          "kit_pcr_cleanup_condition", "kit_pcr_cleanup"),
-        f"{KIT_REFERENCE}; {OLIGO_REFERENCE}; current-kit conditional reference only")
+        f"{KIT_REFERENCE}; {OLIGO_REFERENCE}; conditional kit reference only")
 
 
 def protocol_graph():
@@ -323,7 +323,7 @@ def protocol_graph():
        + ' supplies a conditional kit comparison for the selected stages.')
     g.add_source_item(SourceItem(
         'native_hypro_library_contacts', 'Historical depletion and directional library reagents',
-        'Published Methods name E6350 and E7765. The current-kit manual supports '
+        'Published Methods name E6350 and E7765. The April 2021 manual supports '
         'the conditional duplex and primer relations. Exact study revisions, index stocks and '
         'native sequencing contacts remain open.'))
     return g
@@ -356,8 +356,8 @@ def render_page():
         head("HyPro-seq RNA library preparation"),
         '<main class="wrap"><h1>HyPro-seq RNA library preparation</h1>',
         '<p><a href="01_hypro-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', '75 stored', plan.read_uses['Read 1'], 'include'),),
                         plan.limitation),
         panel(graph.materials['kit_pcr_cleanup_kept'].state.rows(),
               caption='INFERRED — representative indexed cDNA duplex before pooling. '

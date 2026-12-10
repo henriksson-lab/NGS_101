@@ -9718,3 +9718,22 @@ original figure and oligo evidence for the molecular boundary
 limiting each current preview. Check archived data descriptions
 against the source preparation and preserve independent control or
 reagent views separately from the retained pathway.
+
+### Checkpoint 16440 archived identifier assignments and instrument guides
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16440.tsv)
+records ten restoration candidates. The original HyPR-seq worksheet and Figure S2 distinguish the
+representative amplification and readout assignments from the printed
+Methods and archived fields. The SOLiD 4 guide and ID-seq PKIS barcode
+tables support specific primer and sample assignments. The hyRAD audit ties the
+capture and library operations to their original methods and keeps
+independent reference and captured library branches visible.
+The remaining requirements stay open and all ten entries stay disabled.
+
+### Next batch resolve historical amplification sources
+
+Review ICE-seq, ini-seq, inCITE-seq, iSeq, LABS, LACE-seq, LAF-Seq,
+LASER-Seq, LISH-seq and LoopSeq. Check the original ordered oligos
+and library-end figures before inferring an exact contact. For
+independent control or reference libraries, tie each read description
+to its own sample and state any disagreement with the study acquisition.
