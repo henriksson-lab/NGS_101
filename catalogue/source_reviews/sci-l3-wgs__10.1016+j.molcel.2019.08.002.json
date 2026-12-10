@@ -114,6 +114,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Graph/self-test and product-state verification"
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native cultured-cell WGS barcode continuity and read processing",
+      "locations": "Associated PMC6874760 STAR Methods lines 282–298 and 340, Fig. 1B and Fig. 2C–F; exact SRA SRR8369762 and SRR8369763 XML read statistics, matched by the PRJNA511715 metadata.",
+      "findings": "Show the two locally joined cell barcodes on the selected regional RNA and complementary cDNA before the SSS primer contributes barcode 3 and the RNA-copy UMI. Keep the four tag regions and regional adapter arms through the amplified product. Describe processed read roles after mate reordering. The selected NextSeq 550 archives have different fixed field lengths, with instrument-side biological roles open.",
+      "deferred": [
+        "Native barcode orders in Table S5, alternate precursor/RT occupancy, historical WGS adapter stock and exact occupied sequencing contacts remain open. No reads sampled."
+      ],
+      "verification": "21 native checks, structured five-reaction private view, visible sequence and zero pairing findings. Graph audit has 67 remaining findings.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "independent_implementation_review": {

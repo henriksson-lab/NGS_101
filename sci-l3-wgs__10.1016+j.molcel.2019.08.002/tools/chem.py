@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,DepositedReadLayout,SequencingPlan,Terminal,Disposition
 from chemdraw import (Construct, MolecularState, Scene, Segment, complement_segments, feature,
                       panel, workflow_from_protocol_graph, workflow_panel, Workflow)
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -235,7 +235,25 @@ def protocol_graph():
        'Gap-extension preparation with representative promoter duplex and other retained species',
        state=gap_extension_view(hairpin))
     g.declare_reviewed_scope(('gap', 'gap_stock'), gap_source)
-    op('ivt','Source20ulHiScribeT7QuickHighYield37C10–16h',S.TRANSCRIPTION,'2ulwater/2ulT7Polmix/10ulrNMPmix','SourceRNAampliconsandtemplateDNA/reagents;noexactlinearcopyyieldguarantee')
+    local_join = g.materials['bc2_ligate_product'].state.strands['locally ligated strand'].segs
+    sp2 = hairpin.strands['hairpin'].segs[-2]
+    transcript_interval = [
+        sp2, *local_join[:3], Segment('Mosaic end', ME),
+        Segment('Selected mouse genomic interval', 'X' * 16, placeholder=True),
+    ]
+    rna = Scene()
+    rna.strand('T7 RNA copy', [
+        Segment(part.name, part.top.replace('T', 'U'), placeholder=part.placeholder,
+                inferred=True, feature=part.feature)
+        for part in transcript_interval
+    ], label='INFERRED — tagged RNA copy, shown with physical U')
+    rna.note('T7 RNA copy', 'Regional view downstream of T7. Transcript boundaries and distal '
+                            'end occupancy remain open.')
+    rna.strand('original DNA templates', [role('Promoter-bearing DNA remains in the IVT mixture')])
+    rna.blank(before='original DNA templates')
+    op('ivt', 'Transcribe RNA from the copied T7 promoter', S.TRANSCRIPTION,
+       'Source HiScribe T7 transcription kit', 'Tagged RNA and original DNA templates',
+       state=rna)
     op('stop_ivt','Add2.2ul0.5MEDTA',S.QUENCHING,'EDTA','StoppedRNA/DNAreactionmixture')
     clean('rna_clean','SourceRCC5/elute18ul0.1xTE')
     rp=g.input('rna_rt_primer','SourceexternalRNA RTprimer ME-as-RNA',K.OLIGO,state=inventory_state('SourceexternalRNA RTprimer ME-as-RNA'),chemical_state=inventory_chemistry('SourceexternalRNA RTprimer ME-as-RNA'))
@@ -248,15 +266,20 @@ def protocol_graph():
     rt=g.product('rt_product','Source cDNA/RNA hybrids and earlier substrates; external-primer and possible foldback substrate classes remain unassembled',K.MOLECULAR)
     g.react('rt','Source SSIV55C15min60C10min65C12min70C8min75C5min80C10min; consumes co-retained external RNA primer, not a new stock addition or asserted intramolecular primer',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(retained,R.STRUCTURAL),(e,R.CATALYST)),(rt,))
     x=rt
-    op('rna_digest','Source0.5ulRNaseH/0.3ulRNaseA37C30min',S.DIGESTION,'RNaseH/RNaseA','SourcecDNAandRNAtranscript/primerfragments; noinstantaneousphysicalRNAremoval')
-    window = Segment('Mouse-derived tagged cDNA window', 'X' * 24, placeholder=True)
+    cDNA = Scene()
+    opposing = complement_segments(transcript_interval)
+    cDNA.strand('cDNA template', opposing,
+                label='INFERRED — complementary cDNA window after RNase treatment')
+    cDNA.note('cDNA template', 'Both early barcodes remain on the cDNA. Native primer remnants '
+                                'and complete molecular ends remain open.')
+    op('rna_digest', 'Degrade the RNA in the reverse-transcribed mixture', S.DIGESTION,
+       'Source RNase H and RNase A', 'Selected cDNA window and RNA fragments', state=cDNA)
     sss_order = inventory_state('SourceSSSprimer N4UMI N6bc3 sp2').strands['SSS'].segs
-    tracked_window = [*sss_order, window]
+    tracked_window = [*sss_order, *transcript_interval[1:]]
     double_stranded = Scene()
     double_stranded.strand('top', tracked_window, label='INFERRED — successful SSS daughter')
-    opposing, = complement_segments([window])
-    double_stranded.anneal('companion', [opposing], to='top', pair=(opposing.name, window.name),
-                           label='Paired genomic interval; opposite end outside this view')
+    double_stranded.anneal('companion', opposing, to='top', pair=(opposing[-1].name, sp2.name),
+                           label='Paired cDNA window. The BC3 and UMI tail is unpaired here.')
     double_stranded.note('top', 'The published SSS primer contributes barcode 3 and the IVT transcript UMI '
                          'to the selected successful copy. Its occupied native start site remains open.')
     op('sss','SourceQ5secondstrandsynthesis; programmeunassignedinselectedmain',S.EXTENSION,'27ulwater/20ul5xQ5buffer/20ulGCenhancer/1ulQ5/1ulSSSprimer','Sourcebc3/UMI-taggeddsDNAclassesandRNA/reagentremnants',('SourceSSSprimer N4UMI N6bc3 sp2',),state=double_stranded)
@@ -297,9 +320,8 @@ def protocol_graph():
                 'The Methods give NEBNext Ultra II as an example. The exact study stock and '
                 'sealed junctions remain open.', x.state, adapter.state), source=wgs_source)
     x = precursor
-    copied_window = ligated.strands['selected library strand'].segs[1:-1]
-    pcr_duplex = Scene.duplex(copied_window, label='Selected WGS amplicon duplex interval')
-    pcr_duplex.note('top', 'The copied interval retains the barcode 3 and IVT UMI inherited from the SSS primer. '
+    pcr_duplex = deepcopy(ligated)
+    pcr_duplex.note('selected library strand', 'The copied interval retains all three barcodes and the IVT UMI. '
                            'The exact PCR arm sequences and ends remain open.')
     op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'),state=pcr_duplex)
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
@@ -309,6 +331,12 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': read_use, 'Read 2': read_use},
+        deposited_reads=(
+            DepositedReadLayout('SRR8369762', (('Field 1', 9), ('Field 2', 150), ('Field 3', 150)),
+                                'https://www.ncbi.nlm.nih.gov/sra/SRR8369762'),
+            DepositedReadLayout('SRR8369763', (('Field 1', 6), ('Field 2', 150), ('Field 3', 162)),
+                                'https://www.ncbi.nlm.nih.gov/sra/SRR8369763'),
+        ),
         limitation=READOUT + ' The published pipeline reorders the paired reads before extracting '
                    'the three cell-barcode tracts. Processed R1 therefore does not identify a fixed '
                    'instrument-side barcode landing.',
@@ -322,7 +350,7 @@ PAGE_FILE = 'sci-l3-wgs.html'
 
 def render_page():
     from page import head, info
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
     terminal = "library"
@@ -335,10 +363,12 @@ def render_page():
                 states['gap_product'].state.rows(), name='INFERRED — local T7 promoter duplex',
                 note='Both one-end and two-end products can contribute. '
                      'The exact full duplex and the occupancy of those classes remain open.')
-    route.react('Make RNA copies and add the third barcode during second-strand synthesis',
-                states['sss_product'].state.rows(), name='Selected third-barcode and UMI-bearing DNA window',
-                note='IVT supplies RNA copies, followed by reverse transcription. The third barcode '
-                     'identifies a cell with the first two tags. Its UMI labels an individual RNA copy.')
+    route.react('Transcribe the tagged genomic fragments',
+                states['ivt_product'].state.rows(), name='Selected RNA copy window')
+    route.react('Copy RNA into cDNA and degrade RNA',
+                states['rna_digest_product'].state.rows(), name='Selected cDNA template window')
+    route.react('Add the third barcode and transcript UMI during second-strand synthesis',
+                states['sss_product'].state.rows(), name='Selected three-barcode DNA window')
     route.react('Attach sequencing adapters and recover the amplified WGS library',
                 states[terminal].state.rows(), name='Selected regional WGS amplicon',
                 note='A-tailing and adapter ligation can place P5 or P7 at either end. '
@@ -347,11 +377,15 @@ def render_page():
         head('sci-L3-WGS'), '<main class="wrap"><h1>sci-L3-WGS</h1>',
         '<p>Private preview of the cultured-cell whole-genome sequencing route.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        unresolved_read_content_table(
-            None, plan.limitation, read_lengths=plan.read_lengths,
-            acquired_roles=plan.acquired_roles, declared_only=True,
-            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
-        ),
+        read_spec_table((
+            ReadContent('Processed Read 1', 'Run-dependent',
+                        'Three cell barcodes, a transcript UMI and genomic sequence',
+                        'Extract identifiers, trim technical sequence and align genomic bases'),
+            ReadContent('Processed Read 2', 'Run-dependent',
+                        'Genomic sequence from the opposite end',
+                        'Trim and align with Read 1'),
+        ), 'The published pipeline reorders the mates before assigning these read names. '
+           'Physical primer landings and instrument-side barcode assignments remain open.'),
         panel(states[terminal].state.rows(), cls='long',
               caption='Regional WGS amplicon. The tag and UMI window is established by its primer order.'),
         info('The three barcodes identify the cell and the UMI traces an individual IVT copy. '
@@ -359,6 +393,11 @@ def render_page():
              'processed Read 1 name does not indicate the instrument-side mate.'),
         '<h2>Retained molecular route</h2>',
         workflow_panel(route, cls='long'),
+        '<details><summary>Archived sequencing run examples</summary>',
+        *(info(f'<a href="{run.source_url}">{run.accession}</a>: fixed archived field lengths '
+               f'{", ".join(str(length) for _, length in run.reads)} bases on NextSeq 550. '
+               'The archive record does not assign physical sequencing roles to these fields.')
+          for run in plan.deposited_reads), '</details>',
         '<details><summary>Full tagmentation, split-pool tagging and WGS library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
         '<p><a href="01_sci-l3-wgs.html">Research notes</a></p>',
@@ -379,6 +418,10 @@ def selftest():
       (stock.strands['hairpin'].segs[3].top,
        complement_segments(stock.strands['hairpin'].segs[3:4])[0].top))
     c('RNAcleavageafterRT',g.steps['rna_digest'].inputs[0].material,'rt_product')
+    daughter = g.materials['sss_product'].state.strands['top'].segs
+    c('WGS daughter retains the transcript UMI and three barcode regions',
+      [part.name for part in daughter if part.feature],
+      ['IVTtranscriptUMI', 'bc3', 'hairpin bc2 terminus', 'transposon bc1'])
     c('ThirdbarcodeaddedafterRNAcleavage',g.steps['sss'].inputs[0].material,'rna_digest_product')
     c('WGSkitsnotreplacedbytargetedPCR',g.steps['pcr'].inputs[0].material,'library_kit_product')
     c('RNAprimer remains RNA notDNA',inventory_chemistry('SourceexternalRNA RTprimer ME-as-RNA')['polymer'],'RNA')

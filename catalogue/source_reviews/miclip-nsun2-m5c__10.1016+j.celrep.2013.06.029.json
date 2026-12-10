@@ -146,6 +146,20 @@
       ],
       "verification": "all 14 checks passed; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Native HEK293 RNA library after isolated RNA recovery and the selected fixed-length archive read.",
+      "locations": "Published mmc9 Supplementary Experimental Procedures lines 604–611 and 672–677. Original GEO GSM1084150 title, library construction, instrument and accession relation. NCBI SRX242690 full XML, SRR747665 Run/Statistics/Read.",
+      "findings": "Use a typed reverse-transcription step and preserve the same five-base molecule-identifier interval from first-strand cDNA through conditional circle opening and into the amplified strand. Identify the fixed single 50-base Read 1 at SRR747665 and expose barcode handling and mapped tRNA stops before the workflow.",
+      "deferred": [
+        "2013 native primer orders, exact barcode placement, cDNA binding and instrument mask remain open. The older fixed-handle representation is explicitly conditional. No reads sampled."
+      ],
+      "verification": "14 native checks, direct build, 4 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 34 source and inventory findings."
     }
   ],
   "linked_information": {

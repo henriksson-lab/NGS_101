@@ -158,6 +158,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Ten native tests, direct build, scoped notes and source review pass. Four source-only holds and no qualifying visible sequence remain, with zero pairing errors."
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Budding yeast nascent strand marking and paired readout",
+      "locations": "Associated PMC4362665 Results line 68, Fig. 1A, Methods lines 152 and 156, and accession line 172; linked PCNA repeat archive metadata GSM1272631/SRR1035340.",
+      "findings": "Keep an illustrative physical BrdU position on the original ssDNA through anti-BrdU selection, original 3′ marking and the copied duplex. The A pairing is computed. Expose both genomic mate roles and record the selected HiSeq 2000 deposit as fixed 51 + 51 bases.",
+      "deferred": [
+        "The eSPAN supplement and correction 10.1016/j.molcel.2014.11.007 are gated. The cited Viggiani BrdU-IP protocol remains gated. The previously examined Meyer Fig. S2 and Table S2 remain a conditional predecessor view. Native adaptor sequences and exact acquisition cycles remain open. No reads sampled."
+      ],
+      "verification": "12 native checks, structured four-reaction private view and zero pairing findings. The native one-base illustration leaves the visible sequence gate unmet. Four source obligations remain.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "checkpoint_5580_scope": "Exact linked supplement and eSPAN sequencing statement checked. The exact eSPAN supplementary procedure and erratum full text still block study-specific closure."

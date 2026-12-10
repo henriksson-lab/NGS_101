@@ -120,13 +120,16 @@ lot, oligo and cleanup remain open.
 The original Illumina sequencing Methods specify paired 50-cycle
 sequencing for experiment 1 and 72-cycle sequencing for experiment 2
 on HiSeq 2000. ENA identifies the wild-type experiment 1 and 2 samples
-as SRR1553170 and SRR1553213. Both entries report 100 bases per paired
-spot on average, also confirmed for experiment 2 in NCBI RunInfo.
-The experimental cycle declaration and the deposited aggregate are
-different measures. For experiment 2, the aggregate is smaller than
-the total stated cycles. How that difference arose and the original
-index and per-mate deposit masks remain unresolved. No reads were
-sampled.
+as SRR1553170 and SRR1553213. The exact SRA records show two fixed
+50-base reads for each run. The reason why experiment 2 reports
+72 cycles and deposits 50 bases per mate remains open, along with
+the original index layout. No reads were sampled.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381527/)
 [Experiment 1 archive](https://www.ncbi.nlm.nih.gov/sra/SRR1553170)
 [Experiment 2 archive](https://www.ncbi.nlm.nih.gov/sra/SRR1553213)
+
+The same selected genomic interval is shown in the captured RNA–DNA
+chain, after RNase I release, and through SeqPlex copying and primer
+removal. The retained RNA tag stays separate from the liberated DNA.
+Each library route carries its own selected interval forward. Full
+native end sequence and historical kit contacts remain open.

@@ -9183,3 +9183,35 @@ and keeps its analytical PCR aliquot separate. TaDRIM-seq retains the
 reverse bridge through selection and PCR. SPACE-seq now follows the bead
 cDNA into the cited library route. The remaining source, geometry and
 visible sequence gates stay attached to their individual preparations.
+
+### Checkpoint 15400 preserve the selected interval through release and amplification
+
+Review ten held entries without first-reading records. Follow retention,
+ligation, copying and branch-specific sequencing. Keep tagged
+companions visibly separate where a release changes the selected
+material. Carry the retained insert through amplification even when its
+sequence or terminal primer orders remain open. Check the original
+archive read fields before treating a total spot length as fixed mate
+lengths.
+
+Review NSCR, CLASH, miCLIP-NSUN2, STAMP, sci-L3-WGS, eSPAN,
+Duplex-Pro-seq, ID-seq, RAID and ProtSeq barcode-cycle sequencing.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15400.tsv)
+records ten private repairs. NSCR preserves the selected nascent-DNA
+interval through its two library paths. Both matched deposits store
+50 bases per mate, and the experiment 2 Methods specify 72 cycles.
+CLASH keeps the paired RNA-derived arms in the selected sequencing
+copy. miCLIP follows the RT barcode region across circularization and
+reopening. ProtSeq's versioned file inventory and the Duplex-Pro
+study inventory are now cached under distinct JSON identities. NSCR
+and eSPAN still lack a qualifying native sequence in a visible step.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15400.tsv)
+records ten private repairs. NSCR now carries one selected DNA interval
+through RNase release, primer removal and its separate library routes.
+Both matched archives have fixed 50-base mates, and the experiment 2
+Methods specify 72 cycles. ProtSeq checks the two local bridge contacts
+and identifies the exact six-cycle file inventory. RAID distinguishes
+its run aggregate from the reported read and index layout. NSCR and
+eSPAN retain their native visible sequence holds.

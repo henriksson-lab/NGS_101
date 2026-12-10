@@ -4,14 +4,15 @@ from pathlib import Path
 import sys
 from copy import deepcopy
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
-from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceCoverage, SourceItem, SequencingPlan
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
-def clean(g,key,x,label,*,kind=K.MOLECULAR):
+def clean(g,key,x,label,*,kind=K.MOLECULAR,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',kind)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',kind,state=state)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -88,23 +89,22 @@ def bulk_rna_allocation(g, rna):
 
 PACBIO_METHODS = ('Published Brannan et al. Direct cDNA PacBio sequencing, '
                   'https://yeolab.github.io/papers/2021/brannan_2021.pdf#page=15')
+PACBIO_DEPOSIT = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5070701'
 
 
 def smrtbell_ligation(graph, amplified):
     guide_scope = PACBIO_METHODS + '; PN 101-763-800 v02, End Repair/A-Tailing and Ligation'
-    state = Scene()
-    interior = Segment('cDNA duplex extent unassigned', 'N' * 24, placeholder=True)
-    tail = Segment('Local terminal dA', 'A', inferred=True)
-    state.strand('parent strand', [interior, tail], label='INFERRED dA-tailed cDNA reference')
-    state.anneal('partner strand', [interior, tail], to='parent strand',
-                 pair=(interior.name, interior.name), unpaired=(tail.name,))
-    for strand in ('parent strand', 'partner strand'):
-        state.ligation_end(strand, tail.name, kind='cohesive', polarity='3-prime',
-                           owner='substrate', text='INFERRED — cDNA 3′ dA overhang')
+    insert = Construct(amplified.state.strands['top'].segs, name='Selected amplified cDNA')
+    duplex = Scene.duplex(insert.segments, label='Selected amplified cDNA duplex',
+                          unpaired=tuple(part.name + "'" for part in insert if part.is_role_token()))
+    state = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None),
+                                            overhang_inferred=True),
+                            label='INFERRED dA-tailed selected cDNA reference')
+    tail = state.strands['top'].segs[-1]
     damage_repair = graph.input('smrtbell_damage_repair_mix', 'Guide DNA Damage Repair Mix v2',
                                 K.CATALYST)
     repaired = graph.product('smrtbell_damage_repaired', 'Damage-repair-treated cDNA preparation',
-                             K.MOLECULAR)
+                             K.MOLECULAR,state=duplex)
     graph.react('smrtbell_damage_repair', 'INFERRED — prepare cDNA with the guide damage-repair mix',
                 S.END_REPAIR, ((amplified, R.TEMPLATE), (damage_repair, R.CATALYST)), (repaired,),
                 source=guide_scope)
@@ -121,8 +121,12 @@ def smrtbell_ligation(graph, amplified):
     adapter = graph.input('smrtbell_adapter', 'Separate PacBio Barcoded Overhang Adapter Kit member',
                           K.ADAPTER, state=adapter_state)
     ligase = graph.input('smrtbell_ligase', 'SMRTbell Template Prep 2.0 Ligation Mix', K.CATALYST)
+    retained_view = Scene.duplex(insert.segments, label='INFERRED — retained cDNA interior of the SMRTbell library',
+                                 unpaired=tuple(part.name + "'" for part in insert if part.is_role_token()))
+    retained_view.note('top', 'The selected cDNA interior is unchanged. The two hairpin adapter '
+                       'junctions and assigned barcode member remain outside this view.')
     result = graph.product('smrtbell_product', 'Barcoded SMRTbell preparation and companion material',
-                           K.MOLECULAR)
+                           K.MOLECULAR,state=retained_view,inferred=True)
     graph.react('smrtbell', 'Ligate a sample-specific barcoded overhang adapter',
                 S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (result,), source=guide_scope,
@@ -132,7 +136,7 @@ def smrtbell_ligation(graph, amplified):
                     state, adapter_state))
     conditional = deepcopy(prepared.state)
     donor_tip = Segment('Overhang Adapter v3 terminal dT', 'T', inferred=True)
-    conditional.anneal('reference donor tip', [donor_tip], to='parent strand',
+    conditional.anneal('reference donor tip', [donor_tip], to='top',
                        pair=(donor_tip.name, tail.name),
                        label='INFERRED — generic Overhang Adapter v3 contact')
     conditional.ligation_end('reference donor tip', donor_tip.name, kind='cohesive',
@@ -143,8 +147,11 @@ def smrtbell_ligation(graph, amplified):
         'Overhang Adapter v3. This conditional contact leaves the study barcoded adapter '
         'member and its occupied junction unassigned.',
         state=conditional))
-    return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup',
-                 kind=K.LIBRARY)
+    recovered = clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup',
+                      kind=K.LIBRARY,state=result.state)
+    graph.declare_reviewed_scope(('smrtbell_adapter', 'smrtbell'),
+                                 PACBIO_METHODS + '; historical adapter member and occupied ends open.')
+    return recovered
 
 
 def sequence_smrtbell_pool(graph, selected):
@@ -152,13 +159,16 @@ def sequence_smrtbell_pool(graph, selected):
                         K.LIBRARY, source=PACBIO_METHODS)
     initial, retained = [], []
     for stock in (selected, other):
-        trial = graph.product(stock.id + '_initial', 'Contribution to the initial equimolar pool', K.LIBRARY)
-        remaining = graph.product(stock.id + '_retained', 'Stock available for rebalanced pooling', K.LIBRARY)
+        trial = graph.product(stock.id + '_initial', 'Contribution to the initial equimolar pool',
+                              K.LIBRARY,state=stock.state)
+        remaining = graph.product(stock.id + '_retained', 'Stock available for rebalanced pooling',
+                                  K.LIBRARY,state=stock.state)
         graph.react(stock.id + '_pool_allocate', 'Allocate a contribution to the initial pool',
                     S.SPLIT, ((stock, R.TEMPLATE),), (trial, remaining), source=PACBIO_METHODS)
         initial.append((trial, R.TEMPLATE))
         retained.append((remaining, R.TEMPLATE))
-    pooled = graph.product('pool_product', 'Initial equimolar SMRTbell pool', K.LIBRARY)
+    pooled = graph.product('pool_product', 'Initial equimolar SMRTbell pool', K.LIBRARY,
+                           state=selected.state)
     graph.react('pool', 'Pool the initially allocated barcoded libraries', S.POOL,
                 tuple(initial), (pooled,), changes_molecule=False, source=PACBIO_METHODS)
     assayed = graph.product('initial_pool_assayed', 'SMRTbell material used for initial sequencing', K.QC)
@@ -181,13 +191,21 @@ def sequence_smrtbell_pool(graph, selected):
                                      'Untransferred quantity and fate remain open.'))
         graph.declare_reviewed_scope((stock.id + '_allocate',), PACBIO_METHODS)
         contributions.append((portion, R.TEMPLATE))
-    rebalanced = graph.product('rebalanced_pool', 'Rebalanced pool for further sequencing', K.LIBRARY)
+    rebalanced = graph.product('rebalanced_pool', 'Rebalanced pool for further sequencing',
+                               K.LIBRARY,state=selected.state)
     graph.react('rebalance_pool', 'Pool the selected barcoded contributions',
                 S.POOL, tuple(contributions), (rebalanced,),
                 changes_molecule=False, source=PACBIO_METHODS)
-    acquire(graph, rebalanced, 'Published Methods: PacBio Sequel II, SMRT Cell 8M, 2.0 chemistry '
-            'and 2.1 polymerase. The initial and further sequencing used five cells in total. '
-            'Circular consensus reads describe cDNA.')
+    graph.declare_reviewed_scope((other.id, selected.id + '_pool_allocate', other.id + '_pool_allocate',
+                                  'pool', 'measure_barcodes', 'rebalance_pool', rebalanced.id),
+                                 PACBIO_METHODS)
+    graph.sequence(rebalanced, SequencingPlan(
+        acquired_roles=('Circular consensus read',),
+        read_uses={'Circular consensus read': 'Assign the barcoded sample, identify the full-length '
+                  'cDNA isoform and report RNA-oriented editing at aligned transcript positions.'},
+        limitation='The published Sequel II protocol uses an initial barcoded pool and a later '
+                   'rebalanced pool. The matched GSM5070701/SRX10055416 archive contains '
+                   'variable-length reads. Adapter member and native occupied junctions remain open.'))
 
 
 def graph_for_branch(branch='bulk_kapa'):
@@ -306,12 +324,16 @@ def graph_for_branch(branch='bulk_kapa'):
             f=g.input('forward','Source IsoSeq forward primer',K.OLIGO,state=oligo_scene('forward',ISOSEQ_FORWARD),
                       source=PACBIO_METHODS)
             r=g.input('reverse','Source IsoSeq reverse primer',K.OLIGO,state=oligo_scene('reverse',ISOSEQ_REVERSE),
-                      source=PACBIO_METHODS)
+                      chemical_state=first_copy.primer,source=PACBIO_METHODS)
             cat=g.input('pcr_enzyme','Source IsoSeqExpress amplification reagent, edition-specific internal details unreviewed',K.CATALYST)
-            geometry = isoseq_pcr_geometry(first_copy)
+            later_geometry = isoseq_pcr_geometry(first_copy)
+            founder_geometry = StrandPCRGeometry(
+                x.state, (PCRStrandContact('first cDNA strand', r.id, first_copy.primer, len(ISOSEQ_REVERSE)),),
+                'INFERRED — the printed reverse oligo pairs on the selected first cDNA strand. '
+                'The later two-ended contacts apply only after the founding copy.')
             cycle_program = g.input('isoseq_pcr_program', 'Published 13–15-cycle amplification',
                                     K.CONDITION, source=PACBIO_METHODS)
-            insert_copy = geometry.template
+            insert_copy = later_geometry.template
             product_view = Scene.duplex(
                 insert_copy.segments, label='INFERRED — representative first-copy duplex',
                 unpaired=tuple(part.name + "'" for part in insert_copy if part.is_role_token()),
@@ -320,22 +342,30 @@ def graph_for_branch(branch='bulk_kapa'):
                                 label='Possible original first strand retained in the PCR mixture')
             amp=g.product('amplified','Source 13–15-cycle amplified dsDNA plus original cDNA and remnants',
                           K.MOLECULAR,state=product_view, inferred=True)
-            g.declare_reviewed_scope((cycle_program.id,), PACBIO_METHODS)
             g.react('pcr','Source IsoSeq13–15cycle PCR',S.PCR,
                     ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),
-                     (cycle_program,R.CONDITION)), (amp,),geometry=geometry, source=PACBIO_METHODS)
+                     (cycle_program,R.CONDITION)), (amp,),geometry=founder_geometry, source=PACBIO_METHODS)
+            g.declare_reviewed_scope(('isoseq_reagent', 'isoseq', f.id, r.id, cat.id,
+                                      cycle_program.id, 'pcr'), PACBIO_METHODS)
+            g.annotate(DetailView('pcr', 'INFERRED — two contacts on the duplex after the first copy',
+                                  later_geometry.statement, state=later_geometry))
             g.add_source_item(SourceItem(
                 'isoseq_guide', f'PacBio PN 101-763-800 v02, pp. 2, 4–5 and appendix 2: {ISOSEQ_GUIDE}',
                 'The published Methods specify the 21-base study reverse primer. Appendix 2 gives '
                 'a 22-base constant region ending in T in its barcoded reverse examples. The model '
                 'uses the study oligo and leaves adjacent template context unresolved.',
             ))
+            g.cover_source_item(SourceCoverage(
+                'isoseq_guide', 'modelled', 'pcr',
+                'The published study oligo supplies the founding contact. The named guide provides '
+                'a separately scoped compatibility reference for the template-switch handle.'))
             x=smrtbell_ligation(g,amp)
             sequence_smrtbell_pool(g, x)
     g.add_source_item(SourceItem('pending','Historical library kit workflows and occupied sequencing geometry','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))
     return g
 
-def protocol_graph():return graph_for_branch()
+def protocol_graph():
+    return graph_for_branch('pacbio_cdna')
 PAGE_FILE = 'stamp.html'
 
 
@@ -344,15 +374,41 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
+    from seqprimers import ReadContent, read_spec_table
 
-    graph = graph_for_branch('pacbio_cdna')
+    graph = protocol_graph()
     terminal = next(iter(graph.sequencing))
+    plan = graph.sequencing[terminal]
+    start = graph.materials['isoseq_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('amplified', 'Amplify the recovered transcript cDNA',
+         'The reverse oligo first contacts the selected first strand. The later PCR duplex carries both study primer regions.'),
+        ('smrtbell_end_prepared', 'INFERRED — prepare the amplified cDNA ends',
+         'The reference end treatment preserves the same cDNA interval and adds opposing 3′ dA overhangs.'),
+        (terminal, 'Attach SMRTbell adapters and recover the pool contribution',
+         'The selected interior persists through pooling. The sample-specific hairpin member and native junctions remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head('STAMP'), '<main class="wrap"><h1>STAMP PacBio cDNA library</h1>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((ReadContent('Circular consensus read', 'Variable', 'One cDNA isoform and '
+                                    'RNA-oriented changes across its aligned sequence',
+                                    plan.read_uses['Circular consensus read']),),
+                        plan.limitation),
+        info(f'The matched PacBio archive spans 15 deposited run records for the selected sample. '
+             f'<a href="{PACBIO_DEPOSIT}">GSM5070701 / SRX10055416</a>'),
         info('Private library-only preview. The selected Iso-Seq contacts are conditional, '
              'and the study-specific barcoded SMRTbell adapter member remains unassigned.'),
+        '<h2>From recovered transcript cDNA to the PacBio library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full cDNA preparation, barcode measurement and SMRTbell pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'isoseq'})),
+        '</details><details><summary>Conditional PCR and adapter contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 
@@ -376,10 +432,16 @@ def selftest():
     g=graph_for_branch('single_cell');c('feature-library path consumes saved cleanup supernatant',g.steps['feature_amplify'].inputs[0].material,'saved_feature_supernatant')
     long_read=graph_for_branch('pacbio_cdna')
     pcr=long_read.steps['pcr']
-    c('Reported study primer names are preserved on the copied-strand orientation',
-      ((pcr.geometry.forward.name,pcr.geometry.forward_hit.strand),
-       (pcr.geometry.reverse.name,pcr.geometry.reverse_hit.strand)),
+    c('Founding PCR contact uses the actual first-strand input',
+      (pcr.geometry.template is long_read.materials['isoseq_product'].state,
+       pcr.geometry.contacts[0].primer_id), (True, 'reverse'))
+    later = isoseq_pcr_geometry(isoseq_first_copy())
+    c('Both reported study oligos pair on the conditional later duplex',
+      ((later.forward.name,later.forward_hit.strand),(later.reverse.name,later.reverse_hit.strand)),
       (('Study reverse primer','bottom'),('Study forward primer','top')))
+    c('Rebalanced production pool retains the same amplified cDNA interior',
+      long_read.materials['rebalanced_pool'].state.strands['top'].segs,
+      long_read.materials['amplified'].state.strands['top'].segs)
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/'stamp__10.1038+s41592-021-01128-0'/'s41592-021-01128-0_PMC8148648.xml.txt',"python3 tools/get_sources.py --slugs stamp__10.1038+s41592-021-01128-0; inspected original selected chemistry sections")

@@ -64,6 +64,20 @@
       "scope": "Bounded molecular and rendering review of the demonstrated DNA barcode chain adapter handoff.",
       "verification": "17 focused checks, 6 guarded oligos, private build and pairing passed",
       "oligo_scraper": "Bundle scrape returned 15 sequence hits. The full source adapter and bridge orders were verified against the defining Methods."
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Two local 9/5 bridge contacts and exact six-cycle archive identity.",
+      "locations": "Published PMC8717419 Methods lines 591–609, 671–673 and 705–711; Supplementary Table S4 Binder 10 order and Table S6 six-cycle results; cited Mendeley version 1 file metadata.",
+      "findings": "EcoRI leaves a selected Binder 10 terminal window TAACG that pairs with the five-base chip arm of the printed 9/5 bridge. The other nine bases pair with the source adapter. The conditional joined molecule preserves the adapter and unknown upstream chain. The readout describes ordered binder barcode counting after truncating at P7. The file inventory identifies the original six-cycle DNA–DNA base call FASTQ separately from the other experiments.",
+      "deferred": [
+        "Actual six-cycle occupied binder members, full chip junction and acquisition settings remain open. Check the linked preparation and read-processing originals before sampling the identified FASTQ. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "19 native checks, direct private build with two visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

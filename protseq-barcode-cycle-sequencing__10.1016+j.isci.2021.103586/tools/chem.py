@@ -1,10 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 from adapter_ligation import AdapterLigationGeometry
+from restriction import ECORI
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 
@@ -23,25 +25,48 @@ def join(g,key,inputs,label):
 
 def render_page():
     graph = protocol_graph()
+    retained = graph.materials['cycle6_release_wash_kept'].state
+    ligation = Workflow(MolecularState('Selected chip-retained DNA chain', tuple(retained.rows())),
+                        track_graph=False)
+    ligation.react('Pair the library adapter and chip end through the bridge',
+                   terminal_adapter_contact().rows(), name='Conditional 9/5 bridge contact',
+                   note='The printed 9/5 bridge pairs to the adapter and the EcoRI-retained '
+                        'Binder 10 terminal window in this example.')
+    ligation.react('Join and retain the adapter-bearing DNA chain',
+                   graph.materials[ENDPOINT].state.rows(), name='Representative washed chip product',
+                   note='The on-chip molecule retains its chain. The selected run’s actual '
+                        'binder member and complete occupied junction remain open.')
     return (
-        head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
+        head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>'
         + '<p><a href="01_chem.html">Research notes</a></p>'
-        + '<h2>Sequencing readout</h2>'
-        + info(graph.sequencing[ENDPOINT].limitation)
+        + '<h2 id="sequencing-readout">Sequencing readout</h2>'
+        + read_spec_table((read_spec(
+            'Sequencing output', 'Exact demonstration cycles open',
+            'On-chip foundation and successive DNA binder barcodes encode the observed binding events.',
+            'extract',
+        ),), 'The analysis stops each read at the first P7 tract and assigns the '
+              'observed barcode positions to binding cycles.')
         + info('The Results describe a 16-base bridge with 9 bases on the adapter side and 7 '
                'on the binder side. The sequencing Methods list a 14-base 9/5 bridge. '
                'This local comparison uses the printed 14-base order. The bridge used for '
                'the selected six-cycle run remains unverified.')
         + '<h2>Adapter addition to the retained chip barcodes</h2>'
-        + workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT, stop_steps={'cycle6_release_wash'}))
+        + workflow_panel(ligation)
         + '<details><summary>Full chip preparation, barcode cycles and restriction contact</summary>'
         + workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT))
         + panel(restriction_site_reference().rows(),
-                caption='Restriction bridge contact on the Table S2 Binder 10 example')
+                caption='Restriction bridge contact on the Table S4 Binder 10 example')
+        + info(LIMIT) + info(graph.sequencing[ENDPOINT].limitation)
+        + '</details>'
+        + '<details><summary>Matched six-cycle source archive</summary>'
+        + info('The <a href="https://data.mendeley.com/datasets/f9hdn5xc3v/1">version 1 file inventory</a> '
+               'lists the six-cycle DNA–DNA barcode-chain base calls separately from the one-cycle '
+               'and peptide–nanobody records. Exact acquired cycles and chip-bound primer occupancy remain open.')
         + '</details></main>'
     )
 
 from illumina import P5_RC
+from chemdraw import revcomp
 TITLE='ProtSeq — demonstrated chip barcode-cycle sequencing'
 SOURCE='Published PMC8717419 Results262–278,STARMethods588–609/643–657/669–673;publishedSI TableS2/S4 andFigS3'
 LIMIT='Private incomplete model of demonstrated DNA-DNA barcode-cycle NGS. This is not complete amino-acid/protein sequencing. Peptide–nanobody capture and TargetSwitchSELEX are separate demonstrations. Source-selected populations,not perfect cognate binding or six successful ligations per molecule. Complete foundation/cololinker/binder junction geometry remains unassembled.'
@@ -52,16 +77,45 @@ NGS_ADAPTER=NGS_PREFIX+P5_RC
 NGS_BRIDGE='TTCCGATCTCGTTA'
 NGS_BRIDGE_ADAPTER_CONTACT=9
 RESTRICTION_BRIDGE = 'CTGCGCCTATACGAATTCGTTATC'
+BINDER_10_RESTRICTION = 'GATAACGAATTCGTATAGGCGCAG'
 
 
 def restriction_site_reference():
     scene = Scene()
-    site = Segment('Binder 10 restriction spacer', 'GATAACGAATTCGTATAGGCGCAG')
+    site = Segment('Binder 10 restriction spacer', BINDER_10_RESTRICTION)
     bridge = Segment('Restriction bridge', RESTRICTION_BRIDGE)
     scene.strand('binder', [site], label='Local interval of Binder 10')
     scene.anneal('bridge', [bridge], to='binder', pair=(bridge.name, site.name),
                  label='Restriction bridge used for digestion')
     return scene
+
+
+def retained_terminal():
+    cut = BINDER_10_RESTRICTION.index(ECORI.site) + ECORI.top_cut
+    retained = BINDER_10_RESTRICTION[:cut]
+    bridge_contact = NGS_BRIDGE[NGS_BRIDGE_ADAPTER_CONTACT:]
+    if not retained.endswith(revcomp(bridge_contact)):
+        raise ValueError('The 9/5 bridge must complement the retained Binder 10 terminal tract')
+    return retained[-len(bridge_contact):]
+
+
+def terminal_adapter_contact():
+    """Conditional local joining view for the common retained window."""
+    split = NGS_BRIDGE_ADAPTER_CONTACT
+    sc = Scene()
+    sc.strand('bridge', [Segment('adapter-side bridge arm', NGS_BRIDGE[:split]),
+                         Segment('chip-side bridge arm', NGS_BRIDGE[split:])],
+              label='Source NGS Adapter Bridge 9/5', rev=True)
+    sc.anneal('retained chain', [
+        Segment('Upstream chip barcode chain', '[upstream barcode chain]', placeholder=True),
+        Segment('EcoRI-retained 3′ terminal window', retained_terminal(), inferred=True),
+    ], to='bridge', pair=('EcoRI-retained 3′ terminal window', 'chip-side bridge arm'),
+              label='Conditional chip chain', mod3='OH', above=True)
+    sc.anneal('adapter', [Segment('Adapter contact', NGS_ADAPTER[:split]),
+                         Segment('Adapter remainder', NGS_ADAPTER[split:])],
+              to='bridge', pair=('Adapter contact', 'adapter-side bridge arm'),
+              label='Universal NGS Adapter', mod5='P', above=True)
+    return sc
 
 BRIDGE_PREFIX='CTGCGCCTATAGGAATTCGTTATC';BRIDGE_SUFFIX='GGACACGGCCGTTATC'
 @dataclass(frozen=True)
@@ -125,9 +179,9 @@ def protocol_graph():
     bridge_parts=aliquots('bridge_allocation',bridge,['Actualsource bridgeportion forround'+str(i) for i in range(1,7)],'Untransferredsamebridge stock; amountsunassigned')
     chip_chain = Scene()
     chip_chain.strand('Retained chip barcode chain', [
-        Segment('Barcode-chain interval', '[selected chain member and terminal contact unassigned]',
-                placeholder=True),
-    ], label='On-chip DNA retained after cleavage and wash')
+        Segment('Barcode-chain interval', '[selected chain member]', placeholder=True),
+        Segment('EcoRI-retained terminal window', retained_terminal(), inferred=True),
+    ], label='INFERRED — representative on-chip DNA retained after cleavage and wash')
     cycle_source = 'Published PMC8717419 Methods, Barcoding cycles and barcode sequencing, lines 605–607.'
     for cycle,portion in enumerate(bridge_parts,1):
         name='cycle'+str(cycle)
@@ -169,9 +223,11 @@ def protocol_graph():
     g.react('ngs_parts','Loadedmixturefunctions, noextraenzyme/adapterdoses',S.GENERIC,((loads[0],R.TEMPLATE),(loads[1],R.STRUCTURAL)),(loadedDNA,cat,buf),changes_molecule=False)
     tagged_view = Scene()
     tagged_view.strand('Adapter-bearing barcode chain', [
-        Segment('Selected product interval', '[barcode chain plus attached sequencing adapter]',
-                placeholder=True, inferred=True),
-    ], label='Representative on-chip product; exact sealed junction open')
+        *x.state.strands['Retained chip barcode chain'].segs,
+        Segment('Attached adapter region', NGS_ADAPTER, inferred=True),
+    ], label='INFERRED — representative adapter-bearing on-chip DNA')
+    tagged_view.junction('Adapter-bearing barcode chain', 'EcoRI-retained terminal window',
+                         'Attached adapter region', 'Conditional join')
     tagged_view.strand('Other material', [
         Segment('Ligation companions', '[unligated chip DNA, free adapter or bridge]',
                 placeholder=True),
@@ -187,6 +243,8 @@ def protocol_graph():
     retained_tagged = Scene()
     retained_tagged.strand('Adapter-bearing barcode chain', tagged_view.strands['Adapter-bearing barcode chain'].segs,
                            label='Representative product retained on chip')
+    retained_tagged.junction('Adapter-bearing barcode chain', 'EcoRI-retained terminal window',
+                             'Attached adapter region', 'Conditional join')
     x = clean('adapter_wash_first', tagged, 'Wash the ligated chip with 500 µL nuclease-free water',
               state=retained_tagged)
     x = clean('adapter_wash', x, 'Repeat the 500 µL water wash after 90 seconds', state=x.state)
@@ -243,6 +301,10 @@ def selftest():
        tuple(port.material for port in g.steps['cycle1_ligate'].inputs[:2])),
       (S.LIGATION, ('cycle1_wash_kept', 'cycle1_wash_kept')))
     c('Restrictionbridge isactualDNAcontributor',g.steps['cycle1_digest'].inputs[2].material,'cycle1_restriction_bridge')
+    contact = terminal_adapter_contact()
+    c('Both printed 9/5 bridge arms have checked contacts on the conditional junction',
+      (contact.strands['retained chain'].partner, contact.strands['adapter'].partner, retained_terminal()),
+      ('bridge', 'bridge', 'TAACG'))
     c('PhiXcartridgecontrol separatefrombarcodechain',g.terminals['cartridge_phix'].disposition,Disposition.QC)
     c('Foundation retains5phosphate',foundation().strands['foundation'].mod5,'phosphate')
     c('Foundation identity is not UMI',foundation().strands['foundation'].segs[1].feature.role,'feature_barcode')
@@ -256,4 +318,9 @@ def selftest():
         t=p.read_text();c('Wholemodifieduniversalbridge source transcription',UniversalBridge().notation() in t,True);c('WholeproducedNGSadapter verbatim',''.join(s.top for s in g.materials['ngs_adapter'].state.strands['adapter'].segs) in t,True)
         c('WholeproducedNGSbridge verbatim',''.join(s.top for s in g.materials['ngs_bridge'].state.segments) in t,True)
     else:c.skip('Published originaltranscription','Externaloriginalabsent')
+    table = p.with_name('j.isci.2021.103586_supp_mmc1.pdf.txt')
+    if table.exists():
+        binder, _, _ = table.read_text().split('DNA Binder 10', 1)[1].partition('DNA Binder 11')
+        c('The retained EcoRI example uses the printed Table S4 Binder 10 interval',
+          BINDER_10_RESTRICTION in binder, True)
     c.report()

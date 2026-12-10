@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import MolecularState, Scene, Segment, Workflow, panel, revcomp
+from chemdraw import MolecularState, Scene, Segment, Workflow, complement_segments, panel, revcomp
 from pcr import PCRGeometry
 
 TITLE='Duplex Proximity Sequencing — targeted droplet route'
@@ -35,20 +35,27 @@ def inventory_state(label):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
-def linked_product_view():
+def linked_product_view(*, paired=False):
     view = Scene()
     reverse_tail = UNIVERSAL_REVERSE[len(P7):]
     for arm, order in enumerate(linked_arms_5to3(), 1):
         strand = f'linked copy {arm}'
         index_side = Segment(f'Linking interval {arm}', order[len(P5):])
         read2_side = Segment(f'Reverse-primer interval {arm}', revcomp(reverse_tail), inferred=True)
-        view.strand(strand, [
+        parts = [
             Segment(f'P5 from linked primer {arm}', order[:len(P5)]),
             index_side,
-            Segment(f'copied target {arm}', '[target extent and strand identity unassigned]', placeholder=True),
+            Segment(f'copied target {arm}', 'X' * 16, placeholder=True),
             read2_side,
             Segment(f'Copied P7 complement {arm}', revcomp(P7), inferred=True),
-        ], mod5='shared PEG Sp9', label='INFERRED — productive arm of the same linked complex')
+        ]
+        view.strand(strand, parts, mod5='shared PEG Sp9',
+                    label=f'INFERRED — arm {arm} of the linked complex')
+        if paired:
+            partner = complement_segments(parts)
+            view.anneal(f'companion {arm}', partner, to=strand,
+                        pair=(partner[-1].name, parts[0].name),
+                        label=f'INFERRED — complementary strand on arm {arm}')
         view.mark(strand, index_side.name, f'S2 Fig. custom Index {arm} region')
         if arm == 1:
             view.mark(strand, read2_side.name, 'S2 Fig. custom Read 2 region')
@@ -173,7 +180,8 @@ def protocol_graph():
             (x, carried_polymerase, carried_dntps, *carried_primers),
             changes_molecule=False, source=recipe_source)
     cycled = g.product('pcr_product', 'PEG-linked complexes, unlinked strands and co-present material',
-                       K.MOLECULAR, state=linked_product_view(), inferred=True, source=S2_SOURCE)
+                       K.MOLECULAR, state=linked_product_view(paired=True),
+                       inferred=True, source=S2_SOURCE)
     cycling = g.input('droplet_cycling', '98 °C for 30 s; 38 cycles of 98 °C for 10 s, '
                       '60 °C for 30 s and 72 °C for 30 s; 4 °C hold',
                       K.CONDITION, source=recipe_source)
@@ -207,6 +215,7 @@ def protocol_graph():
     digested_view.strand('other DNA', [
         Segment('Exonuclease products and possible residual unlinked DNA', '[DNA products]', placeholder=True),
     ], label='Co-present material before bead cleanup')
+    digested_view.blank(before='other DNA')
     digest = g.product('unlinked_digest_product', 'Linked-enriched preparation with digestion products',
                        K.MOLECULAR, state=digested_view)
     g.react('unlinked_digest', 'Treat unlinked DNA with T7 exonuclease and RecJf in one reaction',
@@ -239,6 +248,8 @@ def protocol_graph():
     pool_view = deepcopy(linked_strands.state)
     pool_view.strand('other DNA', [Segment('Unassigned DNA companions', '[DNA]', placeholder=True)])
     pool_view.strand('PhiX', [Segment('Independent PhiX fragments', '[PhiX]', placeholder=True)])
+    pool_view.blank(before='other DNA')
+    pool_view.blank(before='PhiX')
     pool = g.product('phix_pool', 'Physical loading pool containing library strands and PhiX',
                      K.MOLECULAR, state=pool_view)
     g.react('phix_add', 'Add denatured PhiX to the library preparation',
@@ -284,7 +295,7 @@ PAGE_FILE = 'duplex-pro-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import ReadContent, read_spec_table
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
@@ -303,17 +314,19 @@ def render_page():
                 states['digest_clean_kept'].state.rows(), name='Retained PEG-linked material',
                 note='The cleanup removes physically separated material. Residual DNA recovery is unassigned.')
     route.react('Denature the library and prepare the loading pool',
-                states[terminal].state.rows(), name='Loaded linked complex with separate co-present DNA',
-                note='The 5′ PEG link stays covalent when the DNA strands separate.')
+                states['denature_product'].state.rows(), name='Denatured PEG-linked complex',
+                note='The 5′ PEG link stays covalent when the complementary strands separate.')
     return "\n".join((
         head('Duplex Proximity Sequencing'), '<main class="wrap"><h1>Duplex Proximity Sequencing</h1>',
         '<p>Private preview of the targeted native plasma cfDNA library.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        unresolved_read_content_table(
-            None, plan.limitation, read_lengths=plan.read_lengths,
-            acquired_roles=plan.acquired_roles, declared_only=True,
-            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
-        ),
+        read_spec_table(ReadContent(role, 'Not reported', content, plan.read_uses[role])
+                        for role, content in (
+                            ('Read 1', 'Target amplicon sequence'),
+                            ('Index 1', 'First linking-sequence signal'),
+                            ('Index 2', 'Second linking-sequence signal'),
+                            ('Read 2', 'Overlapping target amplicon sequence'),
+                        )),
         panel(states['denature_product'].state.rows(), cls='long',
               caption='INFERRED — regional PEG-linked end structure supported by the published S2 Figure.'),
         '<p>Read 1 and Read 2 overlap the target. The analysis uses the two expected '
@@ -351,6 +364,11 @@ def selftest():
     c('Printed second arm source transcription',linked_arms_5to3()[1],'AATGATACGGCGACCACCGAGATCTACACTCCCTCCTATCATGGACAC')
     c('Universal reverse source transcription',UNIVERSAL_REVERSE,'CAAGCAGAAGACGGCATACGAGATGCGACGGTTAGACGAACGGTACG')
     joined = g.materials['denature_product'].state
+    paired = g.materials['pcr_product'].state
+    c('Each retained PEG arm loses its separate complement at denaturation',
+      (tuple(paired.strands), tuple(joined.strands)),
+      (('linked copy 1', 'companion 1', 'linked copy 2', 'companion 2'),
+       ('linked copy 1', 'linked copy 2')))
     c('Each retained linked copy has the copied universal reverse interval',
       tuple(''.join(part.top for part in strand.segs[-2:]) for strand in joined.strands.values()),
       (revcomp(UNIVERSAL_REVERSE), revcomp(UNIVERSAL_REVERSE)))

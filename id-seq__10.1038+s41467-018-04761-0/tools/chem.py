@@ -4,11 +4,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,MolecularState,Scene,Segment,Workflow,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from page import head,info
+import seqprimers as sp
 PAGE_FILE='chem.html'
 TITLE='ID-seq — source producer and two-stage reporter barcoding (partial)'
 SOURCE='Published DOI10.1038/s41467-018-04761-0, PMC6008431 Methods sample barcoding; published SI Note1/Fig1 and SupplementaryData3'
@@ -36,11 +37,6 @@ def well_primer():
 def plate_primer():
     return Construct([Segment('P7',il.P7),Segment('source plate25 index in primer orientation',PLATE_PRIMER_INDEX,'idx',feature=feature('idseq.plate','sample_index','fixed')),
         Segment('source truncated Read2 region',il.TRUSEQ_READ2[:-1])],'Source plate reverse primer25')
-
-def unknown_scene():
-    sc=Scene();sc.strand('unknown',[Segment('released dsDNA ends and complete product','[unassembled molecular geometry]',placeholder=True)])
-    sc.note('unknown','Source-scope assembly boundary; not a claim of missing disclosure.')
-    return sc
 
 def cleanup(g,key,x,label):
     sel=g.input(key+'_selection',label,K.SELECTION)
@@ -127,8 +123,12 @@ def produce_reporter(g, templates):
         statement='Sites shown on the derived FLD0001 exponential-cycle duplex. The reverse primer’s first T is unpaired on the ordered template.')
     g.react('producer_pcr', 'INFERRED — Pfu production PCR, reference FLD0001 duplex', S.PCR,
             ((templates, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (pfu, R.CATALYST)), (blunt,), geometry=PCRGeometry.unavailable(
-                unknown_scene(), reason='The selected ordered template and its initial PCR contacts remain open.'))
+             (pfu, R.CATALYST)), (blunt,), geometry=StrandPCRGeometry(
+                templates.state,
+                (PCRStrandContact('FLD0001 ordered template example', reverse.id,
+                                  reverse.state, len(PRODUCTION_REVERSE) - 1),),
+                'The printed reverse primer binds over its 19-base terminal tract to the '
+                'ordered FLD0001 example. The forward contact requires its complementary copy.'))
     g.annotate(DetailView(blunt.id, 'INFERRED — contacts on the derived FLD0001 duplex',
                           contacts.statement, state=contacts.rows()))
     recovered = cleanup(g, 'producer_pcr_clean', blunt, 'Cited production PCR column purification')
@@ -144,7 +144,12 @@ def produce_reporter(g, templates):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     # Actual source physical producer interfaces; full modified-dsDNA/read assembly remains a required source item below.
-    templates=g.input('production_templates','Actual source production-oligo family; source reference components shown separately, no study member assigned',K.OLIGO,primary=True,chemical_state={'identity':'Source UMI15 and antibodyBarcode10; selected family members unassigned'})
+    template_view = Scene()
+    template_view.strand('FLD0001 ordered template example', production_template().segments,
+                         label='Published FLD0001 production template example')
+    templates=g.input('production_templates','Actual source production-oligo family; study member unassigned',
+                      K.OLIGO,primary=True,state=template_view,
+                      chemical_state={'identity':'Source UMI15 and antibodyBarcode10; selected family members unassigned'})
     manufactured = produce_reporter(g, templates)
     def reaction(key,x,label,kind,extras=()):
         y=g.product(key+'_product','Actual '+label+' preparation; complete chemical structures/side products unassembled',K.MOLECULAR)
@@ -354,14 +359,39 @@ def render_page():
     g=protocol_graph()
     from protocol_views import deposited_read_layouts
     plan = g.sequencing['loaded_pkis_library']
+    start = g.materials['a_released'].state
+    retained = Workflow(MolecularState('Selected released reporter DNA', tuple(start.rows())), track_graph=False)
+    for key, action, note in (
+        ('a_barcoded', 'Add the inline well barcode before pooling',
+         'One compatible workbook well primer adds its barcode downstream of the shared reporter anchor.'),
+        ('indexed', 'Add the plate index to the pooled products',
+         'The conditional plate-primer product retains the reporter, UMI and well barcode.'),
+        ('loaded_pkis_library', 'Recover the indexed library for sequencing',
+         'The PKIS branch size-selects the library and allocates a separate analytical fraction.'),
+    ):
+        output = g.materials[key]
+        retained.react(action, output.state.rows(), name=output.label, note=note)
     def inventory(x):
         sc=Scene();sc.strand('oligo',x.segments,label=x.name);return sc.rows()
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_id_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>', info(plan.limitation), deposited_read_layouts(plan),
+    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>','<p><a href="01_id_seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 'Run settings open',
+                         'The common anchor locates the reporter UMI, antibody barcode and inline well barcode.',
+                         'extract'),
+        ), 'The PKIS archive stores a 64-base forward application read and another '
+           '14-base record of unassigned role. bcl2fastq demultiplexes by the separate plate index.'),
         '<h2>From released reporters to the selected library</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, 'loaded_pkis_library', stop_steps={'a_release'})),
+        workflow_panel(retained),
+        '<details><summary>Reported read handling and conditional cycle placements</summary>',
+        info(plan.limitation), deposited_read_layouts(plan),
+        info('On the combined workbook example with a one-base spacer, a compatible TruSeq '
+             'Read 1 contact puts the UMI at cycles 2–16, the antibody barcode at 17–26 and the '
+             'well barcode at 47–56 of the 64-base window. Study assignments remain open.'),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '<details><summary>Full preparation and source component examples</summary>',
+        info(LIMIT),
         workflow_panel(workflow_from_protocol_graph(g, 'loaded_pkis_library')),
         panel(production_binding_reference().rows(), caption='Published production-template reference contact'),
         panel(inventory(production_template()), caption='Published FLD0001 production-template component'),
@@ -391,4 +421,9 @@ def selftest():
     c('Actualplateindex remains unassigned',g.materials['plate_reverse'].state,None)
     c('ReleaseDNA is physically produced',g.producer_of('a_released').id,'a_release')
     c('Collected DNA and residual cells stay distinct',g.terminals['a_cell_residual'].disposition,Disposition.UNRESOLVED)
+    candidate = reference_barcoding()[-1]
+    c('Conditional read traverses the UMI, antibody and well fields with a one-base spacer',
+      [(span.feature.id, span.cycle_start, span.cycle_end)
+       for span in sp.feature_spans(candidate, (sp.TRUSEQ['R1'],), {'Read 1':64})],
+      [('idseq.umi', 2, 16), ('idseq.antibody', 17, 26), ('idseq.well', 47, 56)])
     c.report(exit_on_fail=True)

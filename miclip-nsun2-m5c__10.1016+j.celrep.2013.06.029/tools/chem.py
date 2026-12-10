@@ -4,13 +4,15 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import closed_circle, role
 from circular import CircularizationGeometry
 from restriction import RestrictionEnzyme
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_views import deposited_read_layouts
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE = 'miclip-nsun2-m5c.html'
 TITLE = 'NSUN2 m5C miCLIP — cDNA circle opening'
 BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
@@ -20,6 +22,7 @@ ICLIP_REFERENCE = ('https://media.springernature.com/original/springer-static/es
 ICLIP_RT_BODY = 'AGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC'
 ICLIP_CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 DEPOSITED_SAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150'
+DEPOSITED_RUN = 'https://www.ncbi.nlm.nih.gov/sra/SRR747665'
 UMI_LENGTH=5
 AUTHORITY='Published PMC3730056 main 86–90, 134, 158 and mmc9 Extended Methods 595–611/Fig. S1; cited König 2010 Supplementary Methods, pp. 2–4 (conditional RT and cut-oligo reference).'
 @dataclass(frozen=True)
@@ -66,15 +69,14 @@ def bamhi_duplex():
     return scene
 
 
-def opened_circle():
+def opened_circle(linear_parts):
     scene = Scene()
-    cut = ICLIP_RT_BODY.index(BAMHI.site) + BAMHI.top_cut
-    copied = role('copied cDNA; stop position unassigned')
-    upstream = role('unassigned 5′ primer flank')
+    upstream, umi, fixed_handle, copied = linear_parts
+    cut = fixed_handle.top.index(BAMHI.site) + BAMHI.top_cut
     scene.strand('cDNA', (
-        Segment('RT handle at new 5′ end', ICLIP_RT_BODY[cut:], inferred=True),
-        copied, upstream, umi_region(),
-        Segment('RT handle at new 3′ end', ICLIP_RT_BODY[:cut], inferred=True),
+        Segment('RT handle at new 5′ end', fixed_handle.top[cut:], inferred=True),
+        copied, upstream, umi,
+        Segment('RT handle at new 3′ end', fixed_handle.top[:cut], inferred=True),
     ), label='INFERRED — cDNA reopened with the cited fixed handle')
     scene.junction('cDNA', copied.name, upstream.name, 'Former circularization junction')
     return scene
@@ -84,8 +86,31 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    start = graph.materials['proteinase_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('rt_product', 'Copy the recovered RNA using the N5-bearing primer',
+         'The primer-derived molecular identifier stays on the cDNA. The copied RNA boundary reports RT stopping.'),
+        ('circle_product', 'Circularize the selected cDNA',
+         'Closure connects the cDNA stopping end to the primer-derived 5′ end. The fixed handle is conditional on the cited iCLIP reference.'),
+        ('bamhi_cut_product', 'INFERRED — reopen the circle at BamHI',
+         'The local reference derives new terminal positions while retaining the former closure and N5.'),
+        ('library', 'Amplify and recover the retained miCLIP library',
+         'The represented library copies retain the N5-bearing cDNA interval. The study PCR and sequencing contacts remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The five random bases identify original cDNAs. After barcode and adapter trimming, '
+        'mapped read stops identify candidate NSUN2 sites.</p>',
+        read_spec_table((read_spec('Read 1', 'Run cycles open', plan.read_uses['Read 1'],
+                                   'extract_then_include'),),
+                        'The matched HEK293 replicate archive contains one fixed 50-base read. '
+                        'Its exact barcode positions, instrument mask and sequencing-primer landing remain open.'),
+        deposited_read_layouts(plan, 'HEK293 miCLIP replicate 1'),
         info('Private partial preview. The selected bases follow from the reported '
              'BamHI operation and a conditional alignment from the cited iCLIP method. '
              'The studied fixed handles and whole sequencing library remain unresolved.'),
@@ -93,8 +118,11 @@ def render_page():
              '7 M and also lists TruSeq mRNA library preparation alongside the '
              'miCLIP-specific route. The model follows the article for RNA recovery '
              'and uses its custom cDNA preparation. The deposited wording remains unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library',
-                                                   stop_steps={'circle'})),
+        '<h2>From the recovered RNA to the miCLIP library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full cDNA circle opening, library PCR and quality-control handoff</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'proteinase'})),
+        '</details>',
         f'<p><a href="{BAMHI_REFERENCE}">BamHI recognition and cut site</a> · '
         f'<a href="{ICLIP_REFERENCE}">Cited iCLIP supplement</a> · '
         f'<a href="{DEPOSITED_SAMPLE}">Deposited sample</a> · '
@@ -189,13 +217,21 @@ def protocol_graph():
     supplies=g.input('rt_supplies','ActualRTreagentinventory; enzyme/NTidentities/doses/packagingunassembled',K.MOLECULAR)
     enzyme=g.product('rt_enzyme','PositiveRTenzymeclassfromactualinventory',K.CATALYST);nts=g.product('rt_nts','PositiveRTnucleotideclassfromactualinventory',K.MOLECULAR)
     g.react('rt_inventory','Componentinventoryonly; notclaimedpremixedstockornewadditions',S.GENERIC,((supplies,R.TEMPLATE),),(enzyme,nts),changes_molecule=False)
-    op('rt','SourceRTstopsatpeptideRNAadduct; actualRTprimerusedonce',((rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),product='SourcecDNA/recoverymixture; adduct-truncated classes andoffproducts, wholeRTjunctions/read-startrelationunassembled')
-    clean('cdna_size','SourceTBEUreacDNAsizepurification; FigS1H/M/Lselectedidentityunassigned, not invented fixed sizecut')
+    selected_parts = (role('unassigned 5′ primer flank'), umi_region(),
+                      Segment('Cited iCLIP handle and cleavage site', ICLIP_RT_BODY, inferred=True),
+                      Segment('Copied cDNA; stop position unassigned', 'X' * 24,
+                              placeholder=True, inferred=True))
+    selected_first = Scene()
+    selected_first.strand('primer-bearing cDNA', selected_parts,
+                          label='INFERRED — selected cDNA with N5 and a conditional iCLIP handle')
+    op('rt','Copy the recovered RNA with the source N5 primer',((rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),
+       kind=S.REVERSE_TRANSCRIPTION, state=selected_first,
+       product='Selected cDNA and co-present RT preparation; exact native stop position unresolved')
+    clean('cdna_size','SourceTBEUreacDNAsizepurification; FigS1H/M/Lselectedidentityunassigned, not invented fixed sizecut',
+          state=selected_first)
     reference_circle = closed_circle(
         'Representative closed cDNA with conditional iCLIP-derived handle',
-        (role('unassigned 5′ primer flank'), umi_region(),
-         Segment('Cited iCLIP handle and cleavage site', ICLIP_RT_BODY, inferred=True),
-         role('copied cDNA; stop position unassigned')),
+        selected_parts,
         closure_label='INFERRED — join the cDNA 3′ end to the primer-derived 5′ end')
     op('circle', 'Circularize the selected cDNA with CircLigase II', (
         inp('circligase', 'Source CircLigase II', K.CATALYST, R.CATALYST),
@@ -215,16 +251,17 @@ def protocol_graph():
         inp('bamhi','Actual BamHI nuclease',K.CATALYST,R.CATALYST),
         inp('bamhi_conditions','Actual reaction conditions and dose unresolved')),
         kind=S.DIGESTION, product='Opened cDNA circle, selected cut-site geometry',
-        state=opened_circle())
+        state=opened_circle(selected_parts))
     pcrsup=g.input('pcr_inventory','ActualPCRreagents; packaging andidentities/dosesunassembled',K.MOLECULAR)
     f=g.product('pcr_f','Sourceadapter-complementaryforwardprimerclass',K.OLIGO);r=g.product('pcr_r','Sourceadapter-complementaryreverseprimerclass',K.OLIGO);pol=g.product('pcr_pol','ActualDNApolymeraseclass',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclass',K.MOLECULAR)
     g.react('pcr_components','ActualPCRinventorycomponents; no inventedkit/premix/freeprimerextraaddition',S.GENERIC,((pcrsup,R.TEMPLATE),),(f,r,pol,nt),changes_molecule=False)
     pcr_scope = 'Published miCLIP Supplementary Experimental Procedures (mmc9), miCLIP pp. 1–2'
     programme = g.input('pcr_programme', 'Published 25-cycle miCLIP branch',
                         K.CONDITION, source=pcr_scope)
-    core = Segment('Variable cDNA in the miCLIP amplicon', 'X' * 24,
-                   placeholder=True, inferred=True)
-    amplified = Scene.duplex((core,), label='Paired amplified cDNA interval')
+    core, umi = selected_parts[-1], selected_parts[1]
+    flank = role('Unassigned intervening primer-derived interval')
+    amplified = Scene.duplex((core, flank, umi), on=core.name, unpaired=(flank.name + "'",),
+                             label='INFERRED — paired amplified cDNA and retained N5')
     amplified.strand('possible original opened cDNA', x.state.strands['cDNA'].segs,
                      label='Independent original cDNA with conditional iCLIP-derived ends')
     amplified.note('top', 'The copied interior is paired. Occupied native primer sites and complete end geometry remain open.')
@@ -233,6 +270,7 @@ def protocol_graph():
        kind=S.PCR, product='Amplified miCLIP library population', state=amplified,
        geometry=PCRGeometry.unavailable(x.state,reason='The opened reference uses the cited iCLIP handle. Actual miCLIP primer orders, occupied contacts and full products remain open.'))
     g.declare_reviewed_scope((
+        'rt_primer', 'rt_supplies', 'rt_inventory', 'rt', 'cdna_size_conditions', 'cdna_size',
         'circligase', 'circle_conditions', 'circle', 'bamhi_oligo', 'bamhi_anneal', 'bamhi',
         'bamhi_conditions', 'bamhi_cut', pcrsup.id, 'pcr_components', programme.id, 'pcr',
     ), pcr_scope)
@@ -245,7 +283,13 @@ def protocol_graph():
             ((x, R.TEMPLATE), (device, R.CONDITION)), (lib,), changes_molecule=False,
             source=run_source)
     g.declare_reviewed_scope((device.id, 'load', lib.id), run_source)
-    g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='The 2013 workflow reports five random UMI bases and the GA2 platform. Barcode-based duplicate handling and mapping tRNA stop positions are downstream computations. Complete primer landings, cycle counts and the original RT order remain unresolved.'))
+    g.sequence(lib,SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Extract the N5 molecular barcode, align the RNA-derived sequence and identify tRNA stops.'},
+        deposited_reads=(DepositedReadLayout('SRR747665', (('Read 1', 50),), DEPOSITED_RUN),),
+        limitation='The 2013 workflow reports five random UMI bases and the GA2 platform. '
+                   'The matched archive has a single fixed 50-base read. Native primer landings, '
+                   'instrument cycles and the full original RT order remain unresolved.'))
     g.add_source_item(SourceItem('version_boundary','2013Methods158/mmc9five-random cDNA tracing; cited2010publishedSI2098–2121three-random+two-experiment.', 'Differentmethodversions, no publication-errorclaim or silentthree-for-five replacement; wholepredecessorprimer/catalystrecipesnotinherited.'))
     g.add_source_item(SourceItem('chemical_scope','Main86/Fig1: Cys321attacksRNAcytosinering; C271Aimpairsrelease; noUV.', 'Qualitative protein/peptide–RNAclassonly; Ala271isnotdeclarednucleophile, peptideisnotnucleotide, preciseatoms/methylationoccupancyunassembled.'))
     return g
@@ -268,7 +312,10 @@ def selftest():
     c('BamHIafterannealing',g.steps['bamhi_cut'].inputs[0].material,'bamhi_anneal_product')
     c('KnownPCRprimersfromactualinventory',g.producer_of('pcr_f').id,'pcr_components')
     c('QCalicannotsequence',g.terminals['gel_qc_used'].disposition,Disposition.QC)
-    c('Library renders only the regional duplex core',
-      g.materials['library'].state.strands['top'].segs[0].placeholder,True)
+    c('The same N5 feature survives the conditional circle opening and library amplification',
+      tuple(next(part.feature.id for part in g.materials[material].state.strands[name].segs if part.feature)
+            for material, name in (('rt_product', 'primer-bearing cDNA'), ('bamhi_cut_product', 'cDNA'),
+                                   ('library', 'top'))),
+      ('nsun2_miclip.umi',) * 3)
     c('Incompleteprivategraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

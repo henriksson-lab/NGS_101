@@ -139,6 +139,20 @@
       ],
       "oligo_scraper": "/tmp/unlinked11-clash-scraper.log; no libraryadapter extracted from unrelatedNorthernprobe.",
       "verification": "Module unchanged; actual unreviewed_chemistry, unreviewedligationinput gaps and missingsequencingterminal remain. Review schema and normalgate checked by coordinator."
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 1,
+      "scope": "Native yeast CLASH data readout and continuation of the selected snR55–RDN18 chimera.",
+      "locations": "Published PMC3116431 Results lines 1142–1156 and Figure 2A, plus Materials and Methods lines 1218–1224 and data availability. Official 1017386108_pnas.201017386SI.pdf locator attempted.",
+      "findings": "Complement both of the printed RNA intervals through the selected first-strand view and retain their copied join in the cDNA duplex. Expose a structured 50-base Solexa measurement before three visible linked reactions. The paper describes Dataset S1 as processed sequence/folding data and makes raw reads available on request.",
+      "deferred": [
+        "The identified PMC supplemental PDF returns browser verification. Actual CLASH ligase, occupied termini, linker and primer orders and native acquisition layout remain open. No reads sampled."
+      ],
+      "verification": "7 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Audit retains 7 source and reagent-inventory findings."
     }
   ],
   "integration_verification": {

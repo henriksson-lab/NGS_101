@@ -64,6 +64,17 @@ def url_filename(url: str) -> str:
         return parts[1] + "-" + name
     if parsed.netloc.lower() in {"ebi.ac.uk", "www.ebi.ac.uk"} and path.startswith("/ena/browser/api/xml/"):
         return name if name.lower().endswith(".xml") else name + ".xml"
+    if parsed.netloc.lower() in {"ebi.ac.uk", "www.ebi.ac.uk"}:
+        study = re.fullmatch(r"/biostudies/api/v1/studies/(S-[A-Z]+[0-9]+)", path)
+        if study:
+            return f"biostudies-{study[1]}.json"
+    if parsed.netloc.lower() == "data.mendeley.com":
+        dataset = re.fullmatch(r"/public-api/datasets/([a-z0-9]+)/files", path)
+        query = dict(urllib.parse.parse_qsl(parsed.query))
+        version = query.get("version", "")
+        folder = query.get("folder_id", "")
+        if dataset and re.fullmatch(r"[0-9]+", version) and re.fullmatch(r"[a-z0-9-]+", folder):
+            return f"mendeley-{dataset[1]}-v{version}-{folder}.json"
     if "." not in name:
         requested = dict(urllib.parse.parse_qsl(parsed.query)).get("format", "").lower()
         suffix = requested if requested in {"csv", "docx", "pdf", "tsv", "xlsx", "xml", "zip"} else "html"

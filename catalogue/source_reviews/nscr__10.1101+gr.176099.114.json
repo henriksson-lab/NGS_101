@@ -178,6 +178,20 @@
       ],
       "scope": "Bounded native analytical route and visible sequence check.",
       "verification": "Empty-source focused suite and private render passed. No pairing problems."
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native wild-type MEF selected nascent-DNA interval, separate experiment library routes and exact read archive.",
+      "locations": "Defining published PMC4381527 JATS Results line 55 and Illumina sequencing Methods lines 153–157. Original SRR1553170 and SRR1553213 experiment, sample, platform and per-run read fields.",
+      "oligo_scraper": "Mandatory source scraper run. Supplemental assay and synthetic comparison oligos remain outside the selected native reaction.",
+      "findings": "Carry one selected interval through release, SeqPlex preparation, primer removal and its specific library handoff. Keep the 5′ biotin on the leader and bead-associated material, separate from the selected DNA. Both exact wild-type runs have fixed 50-base mates, and experiment 2 Methods report 72 cycles.",
+      "deferred": [
+        "Study-era SeqPlex, NEBNext and PrepX oligos, complete ends and occupied native sites. The reason for the experiment 2 archived length and reported cycle difference remains open. No raw reads were sampled."
+      ],
+      "verification": "Seventeen native checks, structured six-reaction first reading, exact archive checks and zero pairing findings. Native visible sequence remains below the publication gate."
     }
   ],
   "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."

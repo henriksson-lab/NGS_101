@@ -5,8 +5,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment
+from chemdraw import MolecularState, Scene, Segment, Workflow, revcomp
 from pcr import PCRGeometry
+from protocol_model import role
+from seqprimers import ReadContent, read_spec_table
 SOURCE = ('Kudla et al. 2011 doi:10.1073/pnas.1017386108, published PMC3116431 '
           'Figure 1, Results 1129–1151 and Methods 1218–1220. Cited CRAC main article checked.')
 
@@ -139,15 +141,18 @@ def protocol_graph():
                         K.OLIGO, inferred=True)
     rt_enzyme = g.input('rt_enzyme', 'Reverse transcriptase; source stock unresolved',
                         K.CATALYST, inferred=True)
+    copied_arms = [
+        role('Copy of ' + part.name, inferred=True) if part.placeholder else
+        Segment('Copy of ' + part.name, revcomp(part.top.replace('U', 'T')), inferred=True)
+        for part in reversed((*first, *second))
+    ]
+    cdna_parts = [role('Primed 3′ linker side'), *copied_arms, role('Copy of 5′ linker side')]
+    second_flank, first_flank = copied_arms[len(second) - 1:len(second) + 1]
     cdna_view = Scene()
-    cdna_view.strand("first-strand cDNA", [
-        Segment("Primed 3′-linker side", "[primed linker side]", placeholder=True, inferred=True),
-        Segment("Copy of second RNA arm", "[second-arm copy]", placeholder=True, inferred=True),
-        Segment("Copy of first RNA arm", "[first-arm copy]", placeholder=True, inferred=True),
-        Segment("Copy of 5′ linker side", "[copied linker side]", placeholder=True, inferred=True),
-    ], label="Representative first strand if RT spans the linked RNA")
-    cdna_view.junction("first-strand cDNA", "Copy of second RNA arm",
-                       "Copy of first RNA arm", "Copy of the direct RNA junction")
+    cdna_view.strand("first-strand cDNA", cdna_parts,
+                     label="INFERRED — first strand if RT spans both linked RNA arms")
+    cdna_view.junction("first-strand cDNA", second_flank.name, first_flank.name,
+                       "Copy of the direct RNA junction")
     cdna_view.note("first-strand cDNA", "Release conditions, residual crosslink material and the exact RT "
                    "primer placement remain unresolved.")
     cdna = g.product('first_cdna', 'RT mixture containing a representative first-strand cDNA contribution',
@@ -165,8 +170,14 @@ def protocol_graph():
                       K.OLIGO, inferred=True)
     pcr_enzyme = g.input('pcr_enzyme', 'PCR polymerase; source stock unresolved',
                          K.CATALYST, inferred=True)
+    duplex = Scene.duplex(cdna_parts, on=copied_arms[1].name,
+                          unpaired=tuple(part.name + "'" for part in cdna_parts if part.is_role_token()),
+                          label='INFERRED — selected cDNA duplex spanning both RNA arms')
+    duplex.junction('top', second_flank.name, first_flank.name, 'Copied RNA–RNA junction')
+    duplex.note('top', 'Both recorded RNA intervals are complemented in the selected first-strand view. '
+                'The actual primer- and linker-derived termini remain open.')
     library = g.product('library', 'Reported Illumina–Solexa cDNA library',
-                        K.LIBRARY)
+                        K.LIBRARY, state=duplex, inferred=True)
     g.react('amplify_library', 'Amplify hybrid-derived cDNA',
             S.PCR, ((cdna, R.TEMPLATE), (pcr_fwd, R.STRUCTURAL), (pcr_rev, R.STRUCTURAL),
                     (pcr_enzyme, R.CATALYST)), (library,),
@@ -176,7 +187,8 @@ def protocol_graph():
                                   'primer orders and occupied contacts remain unresolved.'))
     run_source = 'Published PMC3116431 Results, Chimeric Reads in CLASH Data'
     instrument = g.input('solexa', 'Illumina–Solexa sequencing', K.CONDITION, source=run_source)
-    acquired = g.product('sequenced_library', 'Recovered CLASH library at Solexa acquisition', K.LIBRARY)
+    acquired = g.product('sequenced_library', 'Recovered CLASH library at Solexa acquisition',
+                         K.LIBRARY, state=library.state, inferred=True)
     g.react('submit_library', 'Submit the hybrid-derived cDNA library for sequencing',
             S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)),
             (acquired,), changes_molecule=False, source=run_source)
@@ -200,16 +212,32 @@ def render_page():
 
     graph = protocol_graph()
     terminal = next(iter(graph.sequencing))
+    start = graph.materials['nickel_complex']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('hybrid', 'Recover a selected molecule with joined RNA arms',
+         'Figure 2A provides both known RNA intervals. The exact flanks and native joined ends remain open.'),
+        ('first_cdna', 'INFERRED — copy the RNA chimera into cDNA',
+         'The represented first strand copies the two arms and their direct junction.'),
+        ('sequenced_library', 'Amplify and recover the hybrid-derived cDNA',
+         'The selected duplex retains the same two intervals. The Solexa primer landings remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
         head('CLASH'), '<main class="wrap"><h1>CLASH</h1>',
-        '<h2>Sequencing readout</h2>',
+        '<p><a href="01_clash.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         info('The reported 50-nt Illumina–Solexa reads can span the cDNA copy of a directly '
              'joined yeast RNA junction. The analysis searches for two separately mappable '
              'intervals in one read. The run layout, native linker stock and sequencing '
              'contacts remain open.'),
+        read_spec_table((ReadContent('Reported Solexa read', '50 bases (reported)',
+                                    'cDNA spanning two separately mappable RNA intervals',
+                                    'Map both intervals within the same read to infer the RNA pairing.'),),
+                        graph.sequencing[terminal].limitation),
         '<h2>From the recovered RNA complex to the sequenced cDNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, terminal, stop_steps={'capture_nickel'})),
+        workflow_panel(retained),
         '<details><summary>Full yeast complex recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         '</details>',
@@ -236,6 +264,10 @@ def selftest():
     graph = protocol_graph()
     c('Library cDNA production consumes the linker-bearing hybrid class',
       graph.steps['cdna_library'].inputs[0].material, 'released_hybrid')
+    c('All known RNA-arm sequences are copied in the order of the selected first strand',
+      [seg.top for seg in graph.materials['sequenced_library'].state.strands['top'].segs if not seg.placeholder],
+      [revcomp(seg.top.replace('U', 'T')) for seg in
+       reversed(graph.materials['hybrid'].state.strands['hybrid RNA'].segs) if not seg.placeholder])
     c('Unreviewed chemistry remains a publication blocker',
       any('unreviewed_chemistry' in issue for issue in graph.publication_problems()), True)
     c.report()

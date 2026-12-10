@@ -2,12 +2,13 @@
 from dataclasses import dataclass
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Construct, Workflow, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_views import render_annotations
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_views import deposited_read_layouts, render_annotations
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
@@ -27,20 +28,50 @@ def cleanup(g, ident, source, template, state):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
+def retained_route(graph):
+    start = graph.materials['maleimide_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('bound', 'Capture the tagged RNA–DNA chain',
+         'The selected chain binds through the RNA-side biotin. Tagged broken DNA can also bind.'),
+        ('rnase_product', 'Cleave the RNA leader',
+         'The selected DNA and tagged RNA remnants are now separate molecules in the same reaction.'),
+        ('released', 'Collect the released nascent DNA',
+         'Fraction R carries the selected DNA onward. The tagged RNA and bead-bound background have separate fates.'),
+        ('wga_amplified', 'Copy and amplify a selected DNA interval',
+         'The recurring interval has universal primer regions in the representative amplified duplex.'),
+        ('wga_trim_clean', 'Remove universal primer regions',
+         'Follow the paired genomic interval. Its exact end geometry remains open.'),
+        ('library', 'Recover the NEBNext reference library',
+         'The same genomic interval remains visible. Historical terminal oligo orders and contacts remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
+    return workflow_panel(retained)
+
+
 def render_page():
     import html
+    from seqprimers import read_spec, read_spec_table
+
+    first, second = experiment_graph(1), experiment_graph(2)
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
              '<p>Both mates map the copied nascent-strand DNA. Coverage describes the distribution '
              'of the selected material around replication origins.</p>',
              info(READOUT),
-             info('Private incomplete model. ' + CAVEAT)]
-    first = experiment_graph(1)
-    parts.extend(['<h2>From released nascent DNA to the experiment 1 library</h2>',
-                  workflow_panel(workflow_from_protocol_graph(
-                      first, 'library', stop_steps=frozenset({'collect_r'})))])
-    for experiment, graph in ((1, first), (2, experiment_graph(2))):
+             read_spec_table(tuple(read_spec(read, '50 or 72 reported',
+                                             'Mapped mouse nascent-DNA library interval', 'include')
+                                   for read in ('Read 1', 'Read 2')),
+                             'The two experiments use separate library kits and both report paired acquisition.')]
+    parts.extend(['<h2>From the tagged RNA–DNA chain to the experiment 1 library</h2>',
+                  retained_route(first)])
+    parts.extend(('<details><summary>Matched wild-type archive layouts and source limits</summary>',
+                  deposited_read_layouts(first.sequencing['library'], 'Experiment 1'),
+                  deposited_read_layouts(second.sequencing['library'], 'Experiment 2'),
+                  info(CAVEAT), '</details>'))
+    for experiment, graph in ((1, first), (2, second)):
         parts.extend([f'<details><summary>Full experiment {experiment} preparation and references</summary>',
                       workflow_panel(workflow_from_protocol_graph(graph, 'library')),
                       render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>'])
@@ -49,6 +80,7 @@ def render_page():
 
 def selftest():
     from checks import Check
+    from storage import sources_root
     c = Check(); g = protocol_graph()
     c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
     c('T4PNK is an actual catalyst port',next(p.role for p in g.steps['thiophosphate'].inputs if p.material=='thiophosphate_stock'),R.CATALYST)
@@ -66,6 +98,22 @@ def selftest():
     c('Original yield-onlyKlenow is not an NGSlibrary reaction',all('Klenow' not in s.id for s in g.steps.values()),True)
     c('Original unamplified control split precedesWGA',g.steps['wga'].inputs[0].material,'wga_input')
     c('Fraction C collection follows neutralization',g.steps['collect_c'].inputs[0].material,'neutralize_alkali_product')
+    for experiment, graph in ((1, g), (2, second)):
+        selected, = graph.materials['released'].state.strands['nascent DNA'].segs
+        route = ('wga_amplified', 'wga_trim_clean', 'library')
+        c(f'Experiment {experiment} carries the selected interval through WGA and library handoff',
+          all(any(segment is selected for segment in graph.materials[key].state.strands['top'].segs)
+              for key in route), True)
+        layout, = graph.sequencing['library'].deposited_reads
+        archive = sources_root() / HERE.parent.name / f'sra-{layout.accession}-full.xml'
+        if not archive.is_file():
+            c.skip(f'Experiment {experiment} archive metadata', 'External source absent')
+            continue
+        record = ET.parse(archive)
+        c(f'{layout.accession} identifies wild-type experiment {experiment} and fixed mate lengths',
+          (record.findtext('.//SAMPLE/TITLE'),
+           [(int(read.get('average')), read.get('stdev')) for read in record.findall('.//Statistics/Read')]),
+          (f'wt exp{experiment} NSCR-SNS 129Sv MEF', [(size, '0') for _, size in layout.reads]))
     c.report()
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
@@ -85,8 +133,15 @@ def seqplex(g, template, experiment):
     primers = g.input('wga_stock', 'SeqPlex primers with a semi-degenerate 3′ end and universal 5′ end',
                       K.MOLECULAR)
     catalyst = g.input('wga_synthesis_enzyme', 'SeqPlex library preparation enzyme E0531', K.CATALYST)
+    core, = template.state.strands['nascent DNA'].segs
+    left = Segment('Left universal region', 'XXXX...XXXX', placeholder=True)
+    right = Segment('Right universal region', 'XXXX...XXXX', placeholder=True)
+    first_copy = mixture(
+        ('Selected daughter copy', (left, core, role('other end and full WGA arrangement open'))),
+        ('Possible original material', (role('Selected original and other overlapping copies'),)),
+    )
     primed = g.product('wga_primed', 'overlapping copies flanked by universal priming regions',
-                       K.MOLECULAR, state=pop('overlapping copies bearing universal ends'))
+                       K.MOLECULAR, state=first_copy)
     g.react('wga', f'{kit} primer extension and displacement', S.EXTENSION,
             ((template, R.TEMPLATE), (primers, R.STRUCTURAL), (catalyst, R.CATALYST)), (primed,))
 
@@ -101,7 +156,7 @@ def seqplex(g, template, experiment):
             source=source)
     polymerase = g.input('wga_pcr_enzyme', 'SeqPlex DNA polymerase SP300', K.CATALYST)
     amplified = g.product('wga_amplified', 'amplified SeqPlex DNA', K.MOLECULAR,
-                          state=pop('amplified DNA with universal ends'))
+                          state=Scene.duplex((left, core, right), label='Selected amplified SeqPlex duplex'))
     geometry = PCRGeometry.unavailable(
         primed.state, reason='The bulletin identifies a single primer species and universal landing regions. Exact bases and binding spans remain unresolved.',
         symmetric_species=True)
@@ -115,15 +170,15 @@ def seqplex(g, template, experiment):
     removal = g.input('wga_removal_enzyme', 'SeqPlex primer-removal enzyme ' +
                       ('SP401' if standard else 'SR402'), K.CATALYST)
     if standard:
-        state = pop('primer-removed DNA with unresolved end geometry and residual incompletely trimmed copies')
+        state = Scene.duplex((core,), label='Paired interior after SEQX primer removal')
+        state.note('top', 'Exact end positions and any incompletely trimmed copies remain open.')
     else:
         state = Scene()
-        core = Segment('unknown paired region', 'XXXX', placeholder=True)
         end = Segment('2-nt 3′ overhang', 'XX', placeholder=True, inferred=True, length_bp=2)
         state.strand('top', [core, end], label='primer-removed DNA', mod5='p')
         state.anneal('bottom', [core, end], to='top', pair=(core.name, core.name), label='', mod5='p')
-        state.strand('other', [role('release fragments, residual untrimmed DNA and reaction remnants')],
-                     label='other material')
+    state.strand('other', [role('Release fragments, residual untrimmed DNA and reaction remnants')],
+                 label='Independent reaction companions')
     trimmed = g.product('wga_trimmed', 'primer-removal reaction products', K.MOLECULAR, state=state)
     caption = f'{kit} enzymatic primer removal'
     if not standard:
@@ -143,7 +198,7 @@ def seqplex(g, template, experiment):
 
 def nebnext_reference(g, x):
     source = 'NEBNext ChIP-Seq Library Prep Reagent Set E6200, v6.0 June 2016, §§1.1–1.8'
-    core = Segment('Unknown paired SeqPlex DNA window', 'XXXX', placeholder=True)
+    core = next(part for part in x.state.strands['top'].segs if part.name == 'Selected nascent DNA interval')
     blunt = Scene.duplex((core,), label='Inferred selected blunt repair product')
     repaired = op(g, 'chip_end_repair', 'INFERRED — polish the selected WGA duplex',
                   S.END_REPAIR, x, blunt, 'T4 DNA polymerase, PNK and DNA polymerase I',
@@ -172,14 +227,25 @@ def nebnext_reference(g, x):
                       state=geometry.scenes[0], inferred=True, source=source)
     ligase = g.input('chip_ligase', 'Quick T4 DNA Ligase in the E6200 reference', K.CATALYST,
                      inferred=True, source=source)
+    reference_library = Scene.duplex((
+        Segment('Left adapter region unresolved', 'XXXX...XXXX', placeholder=True, inferred=True),
+        core,
+        Segment('Right adapter region unresolved', 'XXXX...XXXX', placeholder=True, inferred=True),
+    ), label='INFERRED — paired library interval in the NEBNext reference')
+    reference_library.note('top', 'The retained insert is shown between candidate terminal regions. '
+                           'Exact adapter structures and occupied bonds remain open.')
     ligated = g.product('chip_ligated', 'Adapter-bearing SeqPlex DNA in the candidate kit route',
-                        K.MOLECULAR, state=pop('End-ligated DNA; complete sealed junctions unresolved'),
+                        K.MOLECULAR, state=reference_library,
                         inferred=True)
     g.react('chip_ligate', 'INFERRED — ligate adapters to the prepared DNA', S.LIGATION,
             ((tail_clean, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry, source=source)
+    opened_view = Scene.duplex(tuple(reference_library.strands['top'].segs),
+                               label='INFERRED — library interval after reference adapter opening')
+    opened_view.note('top', 'USER opens the attached adapter in this reference route. The selected '
+                     'DNA interval persists and the opened adapter sequence remains unassigned.')
     opened = op(g, 'chip_user', 'INFERRED — open the attached NEBNext adapter with USER',
-                S.DIGESTION, ligated, pop('Opened adapter-bearing DNA with unknown primer sites'),
+                S.DIGESTION, ligated, opened_view,
                 'USER in the E6200 NEBNext-adapter option', K.CATALYST, R.CATALYST)
     ready = cleanup(g, 'chip_ligation_clean', 'INFERRED — clean the opened ligation product',
                     opened, opened.state)
@@ -225,13 +291,15 @@ SOURCE='Published Methods151–157/Fig1 and Supplemental Methods49–54; 10.1101
 CAVEAT='Original experiment1/2 library branches remain distinct; SeqPlex steps follow the catalog-matched bulletins. The study kit lots are unresolved, and the experiment 2 end geometry is inferred from SEQXE. Historical library adapters and primers remain unresolved. RNA-DNA chimeras and brokenDNA background can both enter affinity capture. No ideal RNA-specific recovery or tag transfer to releasedDNA is asserted.'
 READOUT = (
     'The published Methods specify paired 50-cycle reads for experiment 1 and 72-cycle '
-    'reads for experiment 2 on HiSeq 2000. The archive reports a mean of 100 bases per '
-    'paired spot for the deposited wild-type runs in both experiments '
-    '(<a href="https://www.ncbi.nlm.nih.gov/sra/SRR1553170">SRR1553170</a> and '
-    '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR1553213">SRR1553213</a>). '
-    'The experiment 2 deposit has fewer bases per spot than the Methods cycle total. '
-    'The archive does not resolve why or establish individual mate lengths.'
+    'reads for experiment 2 on HiSeq 2000. The matched wild-type deposits for both '
+    'experiments store two fixed 50-base reads. The reason for the experiment 2 '
+    'difference remains open.'
 )
+DEPOSITED_LAYOUTS = {
+    experiment: DepositedReadLayout(
+        run, (('Read 1', 50), ('Read 2', 50)), f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+    for experiment, run in ((1, 'SRR1553170'), (2, 'SRR1553213'))
+}
 def protocol_graph():
     return experiment_graph(1)
 
@@ -276,8 +344,10 @@ def experiment_graph(experiment):
     endtag = 'Vector Laboratories MB-9001 User Guide LBL02301, p. 1; catalog-matched reference'
     donor = g.input('thiophosphate_donor', 'ATPγS thiophosphate donor in the MB-9001 reference',
                     K.MOLECULAR, source=endtag)
+    nascent_window = Segment('Selected nascent DNA interval', 'XXXX...XXXX',
+                             placeholder=True, inferred=True)
     modified_ends = Scene()
-    modified_ends.strand('chimera', [role('RNA leader'), role('nascent DNA')],
+    modified_ends.strand('chimera', [role('RNA leader'), nascent_window],
                          mod5='thiophosphate', label='Labeled nascent RNA–DNA chain')
     modified_ends.strand('background', [role('genomic breakage product')],
                          mod5='thiophosphate', label='Labeled broken DNA')
@@ -292,7 +362,14 @@ def experiment_graph(experiment):
     x = phosphorylated
     maleimide=g.input('maleimide_stock','Actual source biotin-maleimide SP1501 molecular supply; dose and whole covalent adduct unassembled',K.MOLECULAR)
     coupling=g.input('maleimide_conditions','Source MB9001 coupling conditions remain under historical-kit review; no numerical defaults',K.CONDITION)
-    tagged=g.product('maleimide_product','Source5primebiotin-linked RNA-DNA/brokenDNA classes and possible uncoupled molecules',K.MOLECULAR,state=pop('source labelled chain population; exact phosphate/linker/junction chemistry unassembled'))
+    tagged_view = Scene()
+    tagged_view.strand('chimera', [role('RNA leader'), nascent_window],
+                       mod5='biotin-linked', label='Selected tagged RNA–DNA chain')
+    tagged_view.strand('background', [role('Directly tagged broken DNA')],
+                       mod5='biotin-linked', label='Separate candidate background')
+    tagged_view.strand('remaining', [role('Possible uncoupled chains and reaction companions')],
+                       label='Other physical material')
+    tagged=g.product('maleimide_product','Source5primebiotin-linked RNA-DNA/brokenDNA classes and possible uncoupled molecules',K.MOLECULAR,state=tagged_view)
     g.react('maleimide','Source biotin-maleimide coupling, not a buffer-only condition',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(maleimide,R.STRUCTURAL),(coupling,R.CONDITION)),(tagged,))
     x=tagged
     beads=g.input('beads','source NEBS1420S streptavidin beads',K.SELECTION)
@@ -306,7 +383,7 @@ def experiment_graph(experiment):
     g.react('mock','Source15minRT mock wash then physical supernatant collection',S.CLEANUP,((bound,R.TEMPLATE),(condition,R.CONDITION)),(b,w));g.mark_terminal(Terminal(w.id,Disposition.STORED,'Source W comparison fraction.'))
     release_source = 'Published NSCR Supplemental Methods, step VI, RNase I and collection of fractions R and C'
     release_mixture = Scene()
-    release_mixture.strand('nascent DNA', (role('Released nascent single-stranded DNA'),),
+    release_mixture.strand('nascent DNA', (nascent_window,),
                           label='Candidate DNA released by cleavage of its RNA leader')
     release_mixture.strand('tagged RNA', (role('Cleaved RNA leader, retaining the upstream tag'),),
                           mod5='biotin-linked', label='Independent bead-associated candidate')
@@ -353,9 +430,14 @@ def experiment_graph(experiment):
     if experiment == 1:
         x = nebnext_reference(g, x)
     else:
+        prep_x_window = Scene.duplex((nascent_window,), label='Paired insert region of the selected PrepX library')
+        prep_x_window.note('top', 'Native adapter, insert ends and primer contacts remain open.')
         x = op(g, 'library_prep', 'Source IntegenXPrepXDNAChIP experiment2 library preparation',
-               S.MAGIC, x, pop('Source library preparation; historical geometry and workup unreviewed'),
+               S.MAGIC, x, prep_x_window,
                'Aggregate historical PrepX reagent allocations', K.MOLECULAR, R.STRUCTURAL)
+        g.declare_reviewed_scope(('library_prep', 'library_prep_stock'),
+                                 'Published NSCR Results, experiment 2 names the PrepX DNA ChIP kit. '
+                                 'The declaration covers the kit role only.')
         prep_x_reference = dA_tailed_scene(EndPreparedDuplex(
             Construct((role('Comparator duplex insert; bases and length unassigned'),)),
             overhang_inferred=True,
@@ -380,11 +462,12 @@ def experiment_graph(experiment):
         read_lengths={read: cycles for read in reads},
         read_uses={read: 'Align to the mouse mm9 reference for coverage profiles and peak calling.'
                    for read in reads},
+        deposited_reads=(DEPOSITED_LAYOUTS[experiment],),
         limitation=f'The published Results identify {sequencing_mode} mode, and the Methods '
                    'specify paired-end cycles on HiSeq 2000. The defining article deposits '
                    'sequence data under PRJNA258088 and processed coverage tracks under '
-                   'GSE64933. The corresponding wild-type archived run reports a mean of 100 '
-                   'bases per paired spot. The relationship between the experiment 2 Methods '
+                   'GSE64933. The corresponding wild-type archived run stores two fixed 50-base '
+                   'reads. The relationship between the experiment 2 Methods '
                    'cycle counts and deposited bases remains open. The later detailed protocol '
                    'recommends paired 100-base reads '
                    'for subsequent experiments. Historical primer-binding sites and '

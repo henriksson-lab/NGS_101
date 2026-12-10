@@ -664,6 +664,20 @@
         "Independent relevance review, exact historical bulk kit and other source obligations."
       ],
       "verification": "All five cached original MD5 values matched the respective publisher manifest aliases."
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 3,
+      "scope": "Selected host transcriptome PacBio cDNA library downstream of recovered RNA.",
+      "locations": "Author-hosted published Brannan et al. PDF p. 15, Direct cDNA PacBio sequencing. GEO GSE155729 family, GSM5070701 construction and instrument. NCBI SRX10055416 full XML, Sequel II and 15 individual variable-length archive records.",
+      "findings": "Check the printed reverse oligo against the represented first-strand cDNA input. Scope the two-primer contacts to the resulting duplex. Carry the selected cDNA interval through end treatment, SMRTbell preparation and rebalanced pool. Distinguish the circular consensus measurement, sample identification and RNA-oriented isoform edit call. The native CLI audit now checks the same PacBio branch as the private page.",
+      "deferred": [
+        "Exact 2.0 guide applicability, barcoded adapter member, occupied SMRTbell junctions and upstream inventory remain open. No reads sampled."
+      ],
+      "verification": "14 native checks, direct build, 3 visible linked reactions after the readout, visible sequence and zero pairing findings. Selected PacBio audit retains 13 source and inventory findings."
     }
   ],
   "unlinked_page_adjudication": {

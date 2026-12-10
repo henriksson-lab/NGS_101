@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,MolecularState,Scene,Segment,Workflow,complement_segments,duplex_rows,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from protocol_views import render_annotations, sequencing_limitation
 from pcr import PCRGeometry,PCRPrimer
-from page import head,info,table
+from page import head,info
 import illumina as il
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -21,7 +22,7 @@ def cleanup(g,key,x,label,procedure,state=None):
     return kept
 
 def aliquot(g,key,x,label,*,store_remainder=False):
-    chosen=g.product(key+'_chosen',label,K.MOLECULAR)
+    chosen=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state)
     rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest))
     disposition = Disposition.STORED if store_remainder else Disposition.UNRESOLVED
@@ -33,25 +34,46 @@ def render_page():
     g=protocol_graph()
     endpoint, reporter = ENDPOINTS
     plan = g.sequencing[endpoint]
+    start = g.materials['library_rt_input_chosen'].state
+    retained = Workflow(MolecularState('Recovered amplified RNA', tuple(start.rows())),
+                        track_graph=False)
+    for key, action, note in (
+        ('library_first_strand', 'Copy the amplified RNA into library cDNA',
+         'Transcript and reporter templates generate separate cDNA populations.'),
+        ('preamp_products', 'Amplify the first-strand library products',
+         'The conditional duplex shows the known printed priming regions around an unresolved copied insert.'),
+        ('indexed_products', 'Add the six-base sample index and flow-cell arms',
+         'The selected sample index member and full primer occupancy remain open.'),
+    ):
+        output = g.materials[key]
+        rows = duplex_rows(output.state) if isinstance(output.state, Construct) else output.state.rows()
+        retained.react(action, rows, name=output.label, note=note)
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        table(('Acquired read', 'Bases', 'Reported use'),
-              ((role, str(plan.read_lengths[role]), plan.read_uses[role]) for role in plan.acquired_roles)),
-        sequencing_limitation(plan),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'Transcript or antibody RNA reporter sequence', 'extract_then_include'),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Cell barcode and molecular identifier', 'extract'),
+            read_spec('Index 1 (i7)', plan.read_lengths['Index 1'], 'Sample identifier', 'demultiplex'),
+        ), 'The Methods describe acquisition as 63/14 plus a six-base sample index. '
+           'The software swaps the mate names for CEL-Seq2 processing.'),
         info('The printed RT primer has an eight-base random window and an eight-base cell barcode. '
              'The reported 14-base Read 2 does not establish how many bases of either window were acquired.'),
-        info('Private incomplete source model. '+LIMIT),
-        info('The RAID supplement lists dNTPs as coming from the Herculase II kit. '
-             'Agilent 600675-12 Rev. J0 lists dNTPs as a separate PCR supply. The model '
-             'retains the reported dNTP addition. The study kit edition and packaging remain unresolved.'),
+        info('The untreated plate A deposit <a href="https://www.ebi.ac.uk/ena/browser/view/SRR7357194">'
+             'SRR7357194</a> has 79 bases per paired spot on aggregate. The exact '
+             'per-read lengths and technical index representation remain open.'),
         '<h2>Library preparation from amplified RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'library_rt_input'})),
+        workflow_panel(retained),
         '<details><summary>Full RNA and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
         '<details><summary>Antibody–RNA reporter preparation and reference states</summary>',
         workflow_panel(workflow_from_protocol_graph(g, reporter)), detail(), '</details>',
-        render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Library evidence, reagent provenance and inferred contacts</summary>',
+        sequencing_limitation(plan), info(LIMIT),
+        info('The RAID supplement lists dNTPs as part of the Herculase II kit. '
+             'Agilent 600675-12 Rev. J0 lists dNTPs separately. The study kit edition remains open.'),
+        render_annotations(g,AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '</main>'])
 
 def selftest():
@@ -245,9 +267,14 @@ def protocol_graph():
         ('transcript cDNA', 'endogenous RNA-derived DNA'),
         ('reporter cDNA', 'reporter RNA-derived DNA'),
     ):
-        first_strands.strand(product_name, [
-            *primers.state.segments, Segment(template_class, 'X' * 16, placeholder=True),
-        ], label='INFERRED — representative ' + product_name)
+        regions = [Segment(template_class, 'X' * 16, placeholder=True)]
+        if product_name == 'reporter cDNA':
+            template = Reporter().scene().strands['reporter'].segs
+            known_regions = tuple(part for part in template if part.feature or part.top == ARC_MARKER.replace('T','U'))
+            regions = [*regions, *complement_segments(known_regions),
+                       Segment('Unassigned copied reporter 5′ interval', 'XXX...XXX', placeholder=True)]
+        first_strands.strand(product_name, [*primers.state.segments, *regions],
+                             label='INFERRED — representative ' + product_name)
     first_strands.strand('parental RNA', [
         Segment('uncleaved templates', '[original transcript and reporter RNA classes]', placeholder=True),
     ])
@@ -255,23 +282,24 @@ def protocol_graph():
                    K.MOLECULAR,state=first_strands,inferred=True)
     g.react('first_rt','Source first-strand synthesis links source cell identity without fusing RNA species',S.REVERSE_TRANSCRIPTION,((released,R.TEMPLATE),(primers,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     comp=g.input('compensation','Printed barcode-compensation primer',K.OLIGO,state=Construct([Segment('compensation',COMPENSATION)]))
-    prepared=g.product('prepared','First-strand reaction with compensation primer added/annealed; exact substrate geometry unassembled',K.MOLECULAR)
+    prepared=g.product('prepared','First-strand reaction with compensation primer added/annealed; exact substrate geometry unassembled',K.MOLECULAR,state=cdna.state)
     g.react('compensation_step','Add compensation primer;85°C5min then steppedcooling',S.HYBRIDIZATION,((cdna,R.TEMPLATE),(comp,R.STRUCTURAL)),(prepared,))
     others=g.input('other_wells','Other source first-strand wells to pool; distinct well identities',K.MOLECULAR)
-    pooled=g.product('pooled','Pooled first-strand preparations with mineral oil and all reaction species',K.MOLECULAR)
+    pooled=g.product('pooled','Pooled first-strand preparations with mineral oil and all reaction species',K.MOLECULAR,state=prepared.state)
     g.react('pool','Pool source wells after first-strand identity introduction',S.POOL,((prepared,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,))
-    aqueous=cleanup(g,'oil_separation',pooled,'Recovered lower aqueous first-strand preparation','Remove upper mineral-oil phase;transfer lower aqueous phase')
+    aqueous=cleanup(g,'oil_separation',pooled,'Recovered lower aqueous first-strand preparation','Remove upper mineral-oil phase;transfer lower aqueous phase',state=pooled.state)
     exo=g.input('exoi','ExonucleaseI;37°C20min',K.CATALYST)
     digested=g.product('exoi_products','Source ExoI-treated first strands plus DNA-digestion products; no removal by digestion alone',K.MOLECULAR)
     g.react('digest_primers','Source exonuclease treatment; substrate-specific protection unassembled',S.DIGESTION,((aqueous,R.TEMPLATE),(exo,R.CATALYST)),(digested,))
-    first=cleanup(g,'firststrand_clean',digested,'Recovered first-strand preparation; residual RNA and reagents unquantified','AMPure/PEGNaCl bead cleanup and ethanol washes')
+    first=cleanup(g,'firststrand_clean',digested,'Recovered first-strand preparation; residual RNA and reagents unquantified','AMPure/PEGNaCl bead cleanup and ethanol washes',state=aqueous.state)
     pol=g.input('second_pol','DNA polymerase I',K.CATALYST)
     ligase=g.input('second_ligase','DNA ligase',K.CATALYST)
     rnase=g.input('second_rnaseh','RNase H',K.CATALYST)
     nts=g.input('second_dntp','dNTPs',K.MOLECULAR)
     buffer=g.input('second_buffer','Second Strand Buffer',K.CONDITION)
+    selected_reporter = first.state.strands['reporter cDNA'].segs
     duplex=g.product('second_duplex','Second-strand DNA products and reaction companions',K.MOLECULAR,
-                     state=Scene.duplex([Segment('Representative cDNA duplex','N'*20,placeholder=True,inferred=True)]))
+                     state=Scene.duplex(selected_reporter, label='INFERRED — representative reporter cDNA duplex'))
     g.react('second_strand','INFERRED — make second-strand cDNA in the reported enzyme mix',
             S.EXTENSION,((first,R.TEMPLATE),(pol,R.CATALYST),(ligase,R.CATALYST),
                          (rnase,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(duplex,))
@@ -281,16 +309,31 @@ def protocol_graph():
     t7=g.input('ivt_t7','Ambion MEGAscript T7 enzyme',K.CATALYST)
     mix=g.input('ivt_mix','MEGAscript nucleotide and buffer mixture; the source table prints TTP',K.MOLECULAR)
     inhibitor=g.input('ivt_inhibitor','RNAsin plus',K.CONDITION)
-    rna=g.product('amplified_rna','Amplified RNA with DNA template and reaction companions',K.MOLECULAR)
+    copied_regions = [part for part in selected_reporter if part.feature or part.top == revcomp(ARC_MARKER)]
+    rna_intervals = tuple(replace(part, top=part.top.replace('T', 'U')) for part in copied_regions)
+    amplified_view = Scene()
+    amplified_view.strand('copied reporter RNA', rna_intervals,
+                          label='Selected amplified reporter RNA interval', mod5='Start unresolved')
+    amplified_view.strand('transcript RNA',
+                          [Segment('Amplified endogenous RNA', '[transcript-derived RNA]', placeholder=True)])
+    amplified_view.strand('DNA template surviving IVT',
+                          [Segment('DNA template region', '[original DNA template]', placeholder=True)])
+    rna=g.product('amplified_rna','Amplified RNA with DNA template and reaction companions',
+                  K.MOLECULAR,state=amplified_view)
     g.react('ivt','Transcribe amplified RNA from the recovered cDNA',S.TRANSCRIPTION,
             ((used,R.TEMPLATE),(t7,R.CATALYST),(mix,R.STRUCTURAL),(inhibitor,R.CONDITION)),(rna,))
     exoi=g.input('ivt_exoi','Exonuclease I for the IVT workup',K.CATALYST)
     rsap=g.input('ivt_rsap','rSAP for the IVT workup',K.CATALYST)
-    treated=g.product('ivt_treated','Enzyme-treated RNA preparation before cleanup',K.MOLECULAR)
+    treated=g.product('ivt_treated','Enzyme-treated RNA preparation before cleanup',
+                      K.MOLECULAR,state=rna.state)
     g.react('ivt_treatment','Treat amplified RNA preparation with Exonuclease I and rSAP',
             S.DIGESTION,((rna,R.TEMPLATE),(exoi,R.CATALYST),(rsap,R.CATALYST)),(treated,))
+    recovered_rna = Scene()
+    recovered_rna.strand('recovered reporter RNA', rna_intervals,
+                         label='Selected reporter RNA interval in the recovered stock')
+    recovered_rna.strand('recovered transcript RNA', amplified_view.strands['transcript RNA'].segs)
     cleaned=cleanup(g,'ivt_cleanup',treated,'Recovered amplified RNA',
-                    'AMPure cleanup and resuspension in 12 µl water')
+                    'AMPure cleanup and resuspension in 12 µl water',state=recovered_rna)
     selected = aliquot(g, 'library_rt_input', cleaned, 'Collect amplified RNA for library RT',
                        store_remainder=True)
     primer_mix = g.input('library_rt_mix', 'Reported mixed library RT primer stock', K.MOLECULAR)
@@ -487,5 +530,10 @@ def source_checks(c,g):
     c("Reporter UMI and antibody barcode have different structured roles",tuple(s.feature.role for s in Reporter().scene().strands['reporter'].segs if s.feature),('umi','feature_barcode'))
     c('Transcribed reporter marker is RNA, not DNA/readout spelling',next(s.top for s in Reporter().scene().strands['reporter'].segs if s.name=='identification marker'),'AUCAGUCAACAG')
     c('ExoI products reach actual bead cleanup',g.steps['firststrand_clean'].inputs[0].material,'exoi_products')
+    amplified = g.materials['amplified_rna'].state
+    c('IVT retains the antisense marker with physical uracil and a separate DNA template',
+      (any(part.top == revcomp(ARC_MARKER).replace('T', 'U')
+           for part in amplified.strands['copied reporter RNA'].segs),
+       'DNA template surviving IVT' in amplified.strands), (True, True))
 
 REVIEWED=('reporter', 'pcp', 'label_atp', 'label_conditions', 'rna_ligase', 'azide', 'pcp_cleanup_selection', 'pcp_cleanup_kept', 'pcp_cleanup_waste', 'dbco_tco', 'tco_condition', 'rna_tco', 'tco_cleanup_selection', 'tco_cleanup_kept', 'tco_cleanup_waste', 'antibody_tz', 'conjugation_condition', 'arc_mixture', 'cells', 'fixatives', 'fixed', 'quench_buffer', 'quenched', 'permeabilization', 'permeabilized', 'stained', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'sorter', 'well', 'other_cells', 'dtt', 'released', 'rt_primers', 'rt', 'firststrand', 'compensation', 'prepared', 'other_wells', 'pooled', 'oil_separation_selection', 'oil_separation_kept', 'oil_separation_waste', 'exoi', 'exoi_products', 'firststrand_clean_selection', 'firststrand_clean_kept', 'firststrand_clean_waste', 'label_azide', 'pcp_cleanup', 'install_tco', 'tco_cleanup', 'arc_coupling', 'fix', 'quench', 'permeabilize', 'stain', 'cell_washes', 'sort', 'release', 'first_rt', 'compensation_step', 'pool', 'oil_separation', 'digest_primers', 'firststrand_clean')

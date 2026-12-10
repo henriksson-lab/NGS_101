@@ -100,6 +100,20 @@
       "deferred": [
         "Modified released ends, sample-specific tag membership and complete native read geometry remain open."
       ]
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordered producer primer contact, conditional identifier windows and PKIS read handling.",
+      "locations": "Published ID-seq Methods specimen and two-stage sample barcoding; published Supplementary Notes 1–2 and Fig. 1; Supplementary Data 3 FLD0001, FLD0151 and plate25 component orders.",
+      "findings": "The printed production reverse primer binds over its 19-base terminal tract to the ordered FLD0001 single strand. The forward site remains on the later copy. The compound reference places the UMI, antibody barcode and well barcode at Read 1 cycles 2–16, 17–26 and 47–56 with a one-base spacer. The native readout distinguishes the reported plate-index demultiplexing from the matched 64-base forward record and separate 14-base unassigned record.",
+      "deferred": [
+        "Actual modified and released reporter ends, physical study well and plate member assignment, occupied run primers and role of the 14-base record remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Cached defining-bundle scraper rerun. Checked source orders and analytical roles against the stated originals.",
+      "verification": "14 native checks, direct private build with three visible reactions, source schema and guarded oligos, visible sequence and zero pairing findings."
     }
   ],
   "linked_information": {

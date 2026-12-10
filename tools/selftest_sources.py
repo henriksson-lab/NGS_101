@@ -514,6 +514,15 @@ check("original experiment XML export keeps its type",
 check("ENA XML endpoint keeps its type without an export query",
       vendor.url_filename("https://www.ebi.ac.uk/ena/browser/api/xml/SRX2134246"),
       "SRX2134246.xml")
+check("BioStudies metadata keeps its study identifier and JSON validation",
+      vendor.url_filename("https://www.ebi.ac.uk/biostudies/api/v1/studies/S-BSST191"),
+      "biostudies-S-BSST191.json")
+check("Mendeley file metadata keeps its dataset, version and folder",
+      [vendor.url_filename(f"https://data.mendeley.com/public-api/datasets/f9hdn5xc3v/files?{query}")
+       for query in ("folder_id=root&version=1", "version=2&folder_id=root",
+                     "folder_id=3590fc8d-f47e-4199-982a-45871305178e&version=1")],
+      ["mendeley-f9hdn5xc3v-v1-root.json", "mendeley-f9hdn5xc3v-v2-root.json",
+       "mendeley-f9hdn5xc3v-v1-3590fc8d-f47e-4199-982a-45871305178e.json"])
 check("GEO records with one CGI path retain distinct accessions and scope",
       [vendor.url_filename("https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?" + query)
        for query in ("acc=GSE60456", "acc=GSE43087",

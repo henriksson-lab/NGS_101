@@ -5,9 +5,10 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DetailView, AnnotationSlot
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, DepositedReadLayout, SequencingPlan, DetailView, AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PrimerExtension
 from illumina import TRUSEQ_READ2
@@ -30,28 +31,40 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import ReadContent, read_spec_table
 
     g = protocol_graph()
     plan = g.sequencing['submitted_library']
+    states = g.materials
+    route = Workflow(MolecularState('Denatured protein-ChIP DNA with an illustrative BrdU position',
+                                    tuple(states['denature_nascent'].state.rows())),
+                     track_graph=False)
+    route.react('Select nascent ssDNA by BrdU capture', states['nascent'].state.rows(),
+                name='Recovered BrdU-bearing strand')
+    route.react('Attach a marker to the original 3′ end', states['marked_nascent'].state.rows(),
+                name='Marked native strand')
+    route.react('Copy the marked strand', states['copy_marked_product'].state.rows(),
+                name='INFERRED — regional duplex with the marked native strand')
+    route.react('Attach the sequencing adaptor to the duplex',
+                states['library'].state.rows(), name='Retained library window',
+                note='The exact sequencing-adaptor ends remain unresolved.')
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2>Sequencing readout</h2>',
              '<p>Both mates map the nascent DNA recovered after protein ChIP and BrdU enrichment. '
              'The ligation marker preserves the original 3′ end through copying. The analysis '
              'compares Watson and Crick strand coverage around replication origins.</p>',
-             unresolved_read_content_table(
-                 plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                 declared_only=True, read_uses=plan.read_uses,
-             ),
-             info('Archive example: the <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1272631">'
-                  'PCNA ChIP-eSPAN repeat</a> links to '
-                  '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR1035340">SRR1035340</a>. '
-                  'Its paired HiSeq 2000 deposit averages 102 bases per spot. Individual mate lengths remain open.'),
-             info('Private incomplete model. ' + CAVEAT),
+             read_spec_table(ReadContent(mate, "Not reported", "Strand-specific nascent yeast DNA interval",
+                                        plan.read_uses[mate]) for mate in plan.acquired_roles),
+             panel(g.materials["submitted_library"].state.rows(),
+                   caption="Retained nascent DNA and its copy. The local adapter sequences remain open."),
              '<h2>From BrdU-selected nascent DNA to the sequencing library</h2>',
-             workflow_panel(workflow_from_protocol_graph(
-                 g, 'submitted_library', stop_steps=frozenset({'brdu_ip'})))]
+             workflow_panel(route)]
+    for deposited in plan.deposited_reads:
+        parts.append(info(f'<a href="{deposited.source_url}">{deposited.accession}</a> records '
+                          '51 bases in each mate of the paired HiSeq 2000 PCNA ChIP-eSPAN repeat. '
+                          'The defining method also reports HiSeq 2500.'))
+    parts.append(info('Private incomplete model. ' + CAVEAT))
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(label) + '</summary>',
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
@@ -82,7 +95,7 @@ TITLE='eSPAN'
 NOTES='01_espan.html'
 SOURCE='Associated manuscript NIHMS667987, Results, Methods and Figure 1A. DOI 10.1016/j.molcel.2014.09.017. The supplement and identified erratum body remain unavailable through tested routes.'
 CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
-PREVIEWS = (('Protein ChIP and BrdU strand selection', 'nascent'),)
+PREVIEWS = (('Protein ChIP, BrdU selection and library preparation', 'submitted_library'),)
 def meyer_copy_reference():
     """Check the cited predecessor’s CL9 contact on a CL78-2-marked strand."""
     marker = Segment('CL78-2 DNA body', 'AGATCGGAAG', inferred=True)
@@ -143,9 +156,13 @@ def protocol_graph():
     x=op(g,'proteolyze','Source proteins digested AFTER proteinChIP; resulting peptides remain physically present until actual sourceworkup',S.DEPROTEINIZATION,x,pop('source protein-associatedDNA with physical proteolyticremnants; no nativeDNA removal or assumed crosslink reversal'),'source protein-digestionreagent/conditions unreviewed',K.CATALYST,R.CATALYST)
     denaturing = g.input('denature_stock', 'DNA denaturation conditions; exact procedure unresolved',
                         K.CONDITION)
-    nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
+    nascent_insert = (
+        Segment('Nascent DNA toward 5′', 'XXXX', placeholder=True),
+        Segment('Illustrative BrdU position', 'T', note='T denotes physical BrdU at this representative position.'),
+        Segment('Nascent DNA toward 3′', 'XXXX', placeholder=True),
+    )
     label_view = Scene()
-    label_view.strand('original', (nascent_insert,), label='Denatured BrdU-bearing DNA class')
+    label_view.strand('original', nascent_insert, label='Denatured BrdU-bearing DNA class')
     nascent = g.product('denature_nascent', 'Denatured BrdU-bearing DNA class', K.MOLECULAR,
                         state=label_view)
     companions = g.product('denature_companions', 'Other separated strands and reaction remnants',
@@ -158,7 +175,7 @@ def protocol_graph():
     selected_view = Scene()
     selected_view.strand('original', nascent.state.strands['original'].segs,
                          label='Selected BrdU-bearing ssDNA')
-    selected_view.ligation_end('original', nascent_insert.name, kind='single-strand',
+    selected_view.ligation_end('original', nascent_insert[-1].name, kind='single-strand',
                                polarity='3-prime', owner='substrate',
                                text='Reported receiving 3′ end; terminal chemistry unassigned')
     g.declare_reviewed_scope(('proteolyze', 'proteolyze_stock', 'denature', 'denature_stock'), chip_source)
@@ -175,12 +192,13 @@ def protocol_graph():
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Later fate of the nonselected material is unresolved.'))
     marker_region = role('3′ marker oligo')
     marked_view = Scene()
-    marked_view.strand('original', (nascent_insert, marker_region),
+    marked_view.strand('original', (*nascent_insert, marker_region),
                        label='Original BrdU-bearing strand with covalent 3′ marker')
     copied_view = Scene()
-    copied_view.strand('original', (nascent_insert, marker_region), label='Marked original strand')
-    copied_view.anneal('copy', (Segment('copied nascent DNA', 'xxxx', placeholder=True),),
-                       to='original', pair=('copied nascent DNA', nascent_insert.name))
+    copied_view.strand('original', (*nascent_insert, marker_region), label='Marked original strand')
+    copied_insert = complement_segments(nascent_insert)
+    copied_view.anneal('copy', copied_insert,
+                       to='original', pair=(copied_insert[1].name, nascent_insert[1].name))
     copied_view.note('copy', 'The paired insert is schematic. The copied boundaries and '
                     'marker/primer junction remain unassigned.')
     marker_stock = molecule('Strand marker stock', (marker_region,))
@@ -261,9 +279,13 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Map with its mate to yeast sacCer3',
                    'Read 2': 'Map with its mate to yeast sacCer3'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR1035340', (('Read 1', 51), ('Read 2', 51)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR1035340',
+        ),),
         limitation='Reported paired-end HiSeq 2000 or 2500. The analysis retains consistently '
                    'aligned pairs and calculates Watson and Crick strand coverage separately. '
-                   'Read lengths and full primer contacts remain unassigned.'))
+                   'Acquisition lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
     g.add_source_item(SourceItem(
         'brdu_original', 'Delegated BrdU immunoprecipitation',
@@ -287,6 +309,12 @@ def selftest():
     c('The original nascent strand enters 3′ marking',g.steps['mark_nascent_3p'].inputs[0].material,'nascent')
     c('Duplex formation consumes the marked original strand',g.steps['copy_marked'].inputs[0].material,'marked_nascent')
     c('The subsequent adaptor ligation takes the duplex',g.steps['library_prep'].inputs[0].material,'copy_marked_product')
+    copied = g.materials['copy_marked_product'].state
+    c('Copy retains the original BrdU position across the pairing',
+      (copied.strands['original'].segs[1].top, copied.strands['copy'].segs[1].top), ('T', 'A'))
+    c('Selected deposited mates both contain 51 bases',
+      g.sequencing['submitted_library'].deposited_reads[0].reads,
+      (('Read 1', 51), ('Read 2', 51)))
     c('Companion capturematerial remains molecular',g.materials['nonselected'].kind,K.MOLECULAR)
     c('Actualgatedoriginal/correction prevents finishedpublication',bool(g.publication_problems()))
     c('Private preview has no finishedmarker','data-protocol-complete=' not in render_page())

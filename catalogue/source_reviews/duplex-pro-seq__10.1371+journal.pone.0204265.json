@@ -122,6 +122,20 @@
         "Exact native primer/motor-independent cluster geometry, historical acquisition settings and existing source obligations remain open."
       ],
       "verification": "Private suite and direct graph checks, no renderer"
+    },
+    {
+      "round": "15400",
+      "reviewer": "checkpoint_15400_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Targeted human plasma cfDNA linked-copy selection and custom reads",
+      "locations": "Published PMC6168144 targeted emulsion preparation and sequencing Methods lines 204–226; original PLOS S2 Fig. .s005 TIFF, final and primer-binding intervals; official BioStudies S-BSST191 run archive manifest metadata.",
+      "findings": "Distinguish a compatible paired arm state before denaturation from the two retained linked strands after denaturation. Use separate labelled groups for the physical companions in the loading pool. Show target read overlap and the two independently named linking signals, with Index 2 before turnaround.",
+      "deferred": [
+        "Exact gene-specific and sequencing-primer orders, full native amplicons, acquired cycle counts and applicable predecessor/vendor originals remain open. BioStudies lists multigigabyte MiSeq archives. No reads sampled."
+      ],
+      "verification": "13 native checks, structured three-reaction private view, visible sequence and zero pairing findings. Graph audit has 10 remaining findings.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "independent_implementation_review": {
