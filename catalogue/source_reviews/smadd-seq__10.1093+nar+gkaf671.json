@@ -121,6 +121,20 @@
         "Native adapter, motor and read-start geometry remain open. No private renderer added."
       ],
       "verification": "Thirteen cached tests passed. Twelve empty-source tests passed with one expected source skip. Graph chemistry check found zero contradictions."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Endogenous yeast spheroplast native nanopore endpoint and single-read interpretation.",
+      "locations": "Published NAR gkaf671 PMC12276009 Methods lines 90–102 and Availability line 238; published Supplementary Figure S1B–C; official SQK-LSK110 Ligation sequencing gDNA sections 4–5 and loading discussion.",
+      "findings": "Carry the recovered native genomic duplex into the selected aliquot, show opposing dA tails in the conditional kit route, and explicitly track the ligated motor-adapter-bearing class through cleanup and loading with unknown occupied end. The structured MinION readout places signal inference after sequence alignment. The open page preserves the published nominal-versus-literal concentration discrepancy.",
+      "deferred": [
+        "Exact AMX-F strands, occupied end, motor/junction and study kit revision; T3060L preparation dependencies and optional end cleanup. Published BioProject PRJNA1084879 and raw signal Zenodo 15122707 remain metadata pointers. Existing experiment metadata SRX28217673 / SRR32943364; no reads sampled. The three-known-base gate intentionally remains unsatisfied by the unknown genome and unresolved adapter."
+      ],
+      "oligo_scraper": "Mandatory bundle scraper run. The retained native fragment and undisclosed adapter gained no invented fixed bases.",
+      "verification": "13 native checks, direct private build, source review schema and 0 pairing findings; 17 source-inventory findings plus the expected negative visible-sequence gate."
     }
   ],
   "independent_implementation_recheck": {

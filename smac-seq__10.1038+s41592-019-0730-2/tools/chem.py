@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
@@ -49,36 +49,47 @@ def protocol_graph_for(variant='yeast_combined'):
         clean('nuclei_wash', 'Resuspend nuclei in cold wash buffer, then pellet them again')
         reaction_buffer = g.input('human_reaction_buffer', 'CutSmart buffer with sucrose',
                                   K.CONDITION, source=source)
+        genomic = (
+            Segment('Genomic flank toward 5′', 'XXXX', placeholder=True),
+            Segment('Illustrative accessible adenine', 'A'),
+            Segment('Genomic flank toward 3′', 'XXXX', placeholder=True),
+        )
+        nucleus_view = Scene.duplex(genomic, label='Native GM12878 chromatin interval')
         ready = g.product('human_reaction_nuclei', 'Washed nuclei resuspended for EcoGII treatment',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=nucleus_view)
         g.react('resuspend_human_nuclei', 'Resuspend washed nuclei in reaction buffer',
                 S.GENERIC, ((x, R.TEMPLATE), (reaction_buffer, R.CONDITION)), (ready,),
                 changes_molecule=False, source=source)
         x = ready
     else:
         clean('nuclei_wash','Source nuclei pelleting/wash then resuspension in source reactionbuffer')
-    native_interval = Segment('Native genomic duplex interval', 'XXXX', placeholder=True,
-                              note=('Schematic width. EcoGII-added m6A and endogenous CpG marks have '
-                                    'unassigned positions.' if variant == 'human_eco' else
-                                    'Schematic width; modification positions unassigned'))
-    recovered_native = Scene.duplex([native_interval], label='Recovered native genomic DNA')
     if variant=='yeast_combined':
+        genomic = (Segment('Native genomic duplex interval', 'XXXX', placeholder=True),)
         op('gc_a','Source initial M.CviPI/EcoGII exposure30C7.5min',S.CHEMICAL_CONVERSION,'200U M.CviPI plus200U EcoGII/SAM0.6mM/sucrose300mM','Chromatin with possible source5mC/m6A addition; original DNA/native modifications and reagents retained; no complete marking asserted')
         op('replenish','Source replenishment30C7.5min',S.CHEMICAL_CONVERSION,'128pmolSAM and another100U of enzymes; division between enzymes unassigned','Further exposed chromatin plus original/replenished enzymes and reaction remnants')
         op('cpg','Source subsequent M.SssI30C7.5min',S.CHEMICAL_CONVERSION,'60U M.SssI/128pmolSAM/10mMMgCl2','Combinedm6A/5mC source preparation; existing marks retained, no base-coordinate assignment or replacement')
         op('stop','Source equal-volume stop-buffer addition',S.QUENCHING,'20mMTrisHClpH8.5/600mMNaCl/1percentSDS/10mMEDTA stock','Stopped source preparation; no physical fragment loss or conversion to reported base')
     else:
+        marked = (genomic[0], Segment(genomic[1].name, 'A', note='Physical N6-methyladenine'), genomic[2])
+        labelled = Scene.duplex(marked, label='Illustrative EcoGII-marked native interval')
+        labelled.mark('top', marked[1].name, 'm6A: EcoGII mark at an illustrative accessible A')
+        genomic = marked
         op('a_only', 'Label accessible adenines in native GM12878 chromatin', S.CHEMICAL_CONVERSION,
            'Source EcoGII and SAM in CutSmart and sucrose',
            'EcoGII-exposed chromatin with possible m6A additions and endogenous cytosine marks',
-           state=Scene.duplex([native_interval], label='Native DNA interval in labeled chromatin'))
+           state=labelled)
         op('stop', 'Stop the marking reaction with SDS', S.QUENCHING, 'Source 0.2% SDS',
            'Stopped preparation retaining DNA, modifications and reaction remnants', state=x.state)
+    recovered_native = Scene.duplex(genomic, label='Recovered native genomic DNA')
+    if variant == 'human_eco':
+        recovered_native.mark('top', genomic[1].name, 'Retained m6A')
     clean('hmw', 'Recover HMW DNA with MagAttract kit 67563',
           state=recovered_native)
     native = Construct(x.state.strands['top'].segs, name='SMAC-seq genomic DNA')
     prepared = dA_tailed_scene(repair_and_dA_tail(native, inferred=True),
                                label='INFERRED historical SQK-LSK108 end-prepared duplex')
+    if variant == 'human_eco':
+        prepared.mark('top', genomic[1].name, 'Retained m6A')
     op('kit_end_prep','INFERRED — end repair and 3′ dA tailing for historical SQK-LSK108',
        S.END_REPAIR,'historical ONT kit end-prep reference; exact genomic guide revision unassigned',
        'Representative ligation-ready native DNA; interior modification identities remain native',
@@ -103,8 +114,9 @@ def protocol_graph_for(variant='yeast_combined'):
                       state=stock, source=guide, inferred=True)
     ligase = g.input("kit_ligase", "Reference Blunt/TA Ligation Master Mix", K.CATALYST,
                      source=guide, inferred=True)
-    insert = x.state.strands["top"].segs[0]
-    adapted_state = Scene.duplex([insert], label="INFERRED — retained duplex from the adapter-bearing class")
+    adapted_state = Scene.duplex(genomic, label="INFERRED — retained duplex in the adapter-bearing class")
+    if variant == 'human_eco':
+        adapted_state.mark('top', genomic[1].name, 'Retained native m6A at sequencing')
     adapted_state.note("top", "AMX is associated after ligation. Occupied end, adapter strand and seal remain open.")
     adapted = g.product("kit_product", "Inferred adapter-bearing native genomic DNA",
                         K.MOLECULAR, state=adapted_state, inferred=True, source=guide)
@@ -206,31 +218,43 @@ PAGE_FILE = 'smac-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import PlanLimitationSection
+    from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(
-        graph, 'minion_library', stop_steps=frozenset(('hmw',)),
-    )
+    states = graph.materials
+    plan = graph.sequencing['minion_library']
+    workflow = Workflow(MolecularState('Native GM12878 chromatin interval before marking',
+                                       tuple(states['human_reaction_nuclei'].state.rows())),
+                        track_graph=False)
+    workflow.react('Mark accessible chromatin adenines with EcoGII',
+                   states['a_only_product'].state.rows(), name='Illustrative m6A-marked DNA')
+    workflow.react('Recover the marked native duplex',
+                   states['hmw_kept'].state.rows(), name='Isolated high-molecular-weight DNA')
+    workflow.react('Prepare the ends for adapter ligation',
+                   states['kit_end_prep_product'].state.rows(), name='INFERRED — dA-tailed native DNA')
+    workflow.react('Attach the SQK-LSK108 adapter and select the loading library',
+                   states['minion_library'].state.rows(), name='INFERRED — retained native DNA window',
+                   note='Adapter architecture is informed by the historical kit control. '
+                        'The genomic guide revision and exact occupied end remain open.')
     return "\n".join((
         head('SMAC-seq native human DNA library'), '<main class="wrap"><h1>SMAC-seq native human DNA library</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        info(graph.sequencing['minion_library'].read_uses['Read 1']),
-        PlanLimitationSection('minion_library').render(graph),
-        '<p>The <a href="https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html">'
-        'author archive</a> lists a separate GM12878 download. The linked SRA BioProject '
-        'records are labelled as yeast.</p>',
-        info(
-            'Private downstream preview begins with isolated GM12878 genomic DNA. INFERRED — the '
-            'historical ONT guide supports the illustrated kit end class. Exact study adapter strands '
-            'and occupied junctions remain open.'
-        ),
-        '<h2>From genomic DNA to the native sequencing library</h2>',
+        read_spec_table((ReadContent('Native DNA nanopore read', 'Variable', 'Genomic sequence '
+                                     'and native modification signal from one strand',
+                                     plan.read_uses['Read 1']),), plan.limitation),
+        panel(states['minion_library'].state.rows(),
+              caption='Illustrative retained region. The extra m6A reports accessibility and '
+                      'endogenous CpG methylation is called separately from the same signal.'),
+        '<h2>From chromatin marking to the native sequencing library</h2>',
         workflow_panel(workflow),
-        '<details><summary>GM12878 chromatin labeling and DNA recovery</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'hmw_kept',
-                                                    stop_steps={'resuspend_human_nuclei'})),
+        '<details><summary>Full GM12878 preparation and historical kit comparison</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'minion_library')),
+        '</details>',
+        '<details><summary>GM12878 archive</summary>',
+        '<p>The <a href="https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html">'
+        'author index</a> names the human archive 2019_05_18_GM12878.tar.gz. The linked SRA '
+        'BioProject records are labelled as yeast.</p>',
         '</details>', '</main>',
     ))
 
@@ -244,7 +268,7 @@ def selftest():
         c('Wrong substrate or duplicate coordinate rejected '+str(args),bad,True)
     a=protocol_graph_for('yeast_combined');b=protocol_graph();c('Source replenishment feeds subsequent methyltransferase',a.steps['cpg'].inputs[0].material,'replenish_product');c('Human route has no imposed CpG treatment','cpg' in b.steps,False);c('Nuclei not amplified for native readout',any(s.kind==S.PCR for s in b.steps.values()),False);c('Unassembled kit prevents promotion',bool(b.publication_problems()),True)
     c('Human route carries the native interval from labeling to basecalling input',
-      b.materials['minion_library'].state.strands['top'].segs[0],
-      b.materials['a_only_product'].state.strands['top'].segs[0])
+      b.materials['minion_library'].state.strands['top'].segs[1],
+      b.materials['a_only_product'].state.strands['top'].segs[1])
     c.report()
 if __name__=='__main__':selftest()

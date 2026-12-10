@@ -5,14 +5,15 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import (NEBNEXT_UNIVERSAL_PRIMER, P5_RC, P7, TRIM_SEEN_IN_READ1,
                       TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2)
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (
     AnnotationSlot, DetailView, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
-    SequencingPlan, SourceItem, StepKind as S, Terminal,
+    DepositedReadLayout, SequencingPlan, SourceItem, StepKind as S, Terminal,
 )
 from protocol_model import molecule, role
 
@@ -28,7 +29,9 @@ AD2_R = TRUSEQ_READ1 + "NNNNN"
 O3P = TRUSEQ_READ2[1:]
 SH = "NNGACTGGTTCCAATTGAAAGTGCTCTTCCG"
 INSERT = Segment("Genomic duplex interval", "N", placeholder=True)
-EXTENSION = role("Selected extension ending before the adduct", inferred=True)
+BLOCK_FLANK = Segment("Genomic window immediately 3′ of the original dU",
+                      "N" * 5, placeholder=True,
+                      note="Representative terminal window for the five-base Ad2-R splint")
 
 
 NEB_REFERENCE = ('https://www.neb.com/en/-/media/nebus/files/manuals/'
@@ -71,39 +74,34 @@ def ad1_duplex():
     return scene
 
 
-def extension_view():
+def extension_view(template):
     """The O3p terminal T is paired to the selected insert's added dA."""
     scene = Scene()
-    end = Segment("Insert-derived dA and attached Ad1-F", "A" + AD1_F, inferred=True)
-    genomic = Segment("Genomic interval immediately before the block", "N", placeholder=True)
-    adduct = role("UdgX-bound deoxyribose at the original dU site")
-    scene.strand("captured DNA", (adduct, genomic, end), mod3="C3 block",
+    captured = template.strands["molecule"]
+    scene.strand("captured DNA", captured.segs, mod3=captured.mod3,
                  label="Selected bead-associated template")
     primer = Segment("O3p", O3P)
-    copied = Segment("Copied genomic interval", "N", placeholder=True, inferred=True)
-    scene.anneal("extension", (primer, copied), to="captured DNA", pair=(primer.name, end.name),
+    copied, = complement_segments([BLOCK_FLANK])
+    scene.anneal("extension", (primer, copied), to="captured DNA", pair=(primer.name, "top 3-prime dA"),
                  label="INFERRED — O3p copy stops before the adduct", mod3="OH")
     return scene
 
 
-def ad2_view(*, joined=False, retained_copy=None):
+def ad2_view(retained_copy=None):
     """The Ad2-R five-base degeneracy splints the free end of the selected copy."""
     scene = Scene()
     adapter = Segment("Ad2-F", AD2_F)
     complement = Segment("Ad2-R paired core", AD2_R[:-5])
     splint = Segment("Ad2-R five-base splint", AD2_R[-5:], placeholder=True)
-    if joined:
-        copied_end = Segment("Selected copy terminal window", "N" * len(splint.top),
-                             placeholder=True, inferred=True)
-        copied_parts = (Segment("O3p", O3P), EXTENSION) if retained_copy is None else retained_copy
-        scene.strand("product", (*copied_parts, copied_end, adapter), mod3="C3 block",
+    if retained_copy is not None:
+        scene.strand("product", (*retained_copy, adapter), mod3="C3 block",
                      label="INFERRED — Ad2-F joined to the selected copy")
-        scene.junction("product", copied_end.name, adapter.name, "Extension 3′ end to Ad2-F 5′ end")
+        scene.junction("product", retained_copy[-1].name, adapter.name, "Extension 3′ end to Ad2-F 5′ end")
     else:
         scene.strand("product", (adapter,), mod5="P", mod3="C3 block", label="Ad2-F")
     scene.anneal("splint", (complement, splint), to="product", pair=(complement.name, adapter.name),
                  mod3="C3 block", label="Ad2-R")
-    if not joined:
+    if retained_copy is None:
         scene.ligation_end("product", adapter.name, kind="splinted", polarity="5-prime",
                             owner="adapter", text="Ad2-F 5′ phosphate supplies the seal")
         scene.overhang("splint", splint.name, polarity="3-prime", owner="adapter",
@@ -207,17 +205,23 @@ def protocol_graph():
     recovered = cleanup("ad1_cleanup", "Recover adaptor-ligated DNA with beads", joined,
                         state=joined.state)
     heat = graph.input("denaturation", "Heat denaturation", K.CONDITION)
+    selected_parts = (role("Genomic 5′ flank"),
+                      Segment("Original lesion", "U", note="Deoxyuridine in DNA"),
+                      BLOCK_FLANK, tail, *forward)
+    selected = Scene()
+    selected.strand("molecule", selected_parts, mod3="C3 block",
+                    label="Selected uracil-bearing original strand")
     single = convert("denature", "Denature the adaptor-ligated DNA", recovered, S.THERMAL_TREATMENT,
-                     ((heat, R.CONDITION),),
-                     state=molecule("Selected single strand", (role("Genomic 5′ flank"),
-                         Segment("Original lesion", "U", note="Deoxyuridine in DNA"),
-                         role("Genomic 3′ flank"), Segment("Ad1-F region", AD1_F))))
+                     ((heat, R.CONDITION),), state=selected)
     udgx = graph.input("udgx", "Biotinylated UdgX for DNA labeling", K.CATALYST)
+    captured = Scene()
+    captured.strand("molecule",
+                    (selected_parts[0], role("UdgX-bound deoxyribose at the original dU site"),
+                     *selected_parts[2:]),
+                    mod3="C3 block", label="Selected covalent DNA–UdgX complex")
     trapped = convert("capture_adduct", "Excise uracil and trap the deoxyribose with UdgX",
                       single, S.CHEMICAL_CONVERSION, ((udgx, R.CATALYST),),
-                      state=molecule("Selected covalent DNA–UdgX complex",
-                          (role("Genomic 5′ flank"), role("UdgX-bound deoxyribose"),
-                           role("Genomic 3′ flank"), Segment("Ad1-F region", AD1_F))))
+                      state=captured)
     stop_conditions = graph.input("stop_conditions", "Source reaction stop conditions", K.CONDITION)
     stopped = convert("stop", "Terminate the labeling reaction", trapped, S.QUENCHING,
                       ((stop_conditions, R.CONDITION),), state=trapped.state)
@@ -238,7 +242,7 @@ def protocol_graph():
                       state=Construct([Segment("O3p", O3P)]))
     kapal = graph.input("kapa", "KAPA HiFi extension catalyst in ReadyMix", K.CATALYST)
     extended = graph.product("extend_product", "Selected O3p copy ending before the original dU site",
-                             K.MOLECULAR, state=extension_view(), inferred=True)
+                             K.MOLECULAR, state=extension_view(bound.state), inferred=True)
     unused_o3p = graph.product("unused_o3p", "Unincorporated O3p in the extension mixture",
                                K.OLIGO, state=o3p.state)
     graph.react("extend", "INFERRED — selected O3p copy stops before the original dU site",
@@ -252,9 +256,10 @@ def protocol_graph():
     alkali = graph.input("alkali", "Alkaline elution followed by neutralization", K.CONDITION)
     residual = graph.product("residual_template", "Beads and remaining captured template", K.MOLECULAR)
     copies = Scene()
-    copies.strand("molecule", (Segment("O3p", O3P), EXTENSION),
+    extension = extended.state.strands["extension"].segs
+    copies.strand("molecule", extension,
                   label="Selected released extension", mod3="OH")
-    copies.ligation_end("molecule", EXTENSION.name, kind="splinted", polarity="3-prime",
+    copies.ligation_end("molecule", extension[-1].name, kind="splinted", polarity="3-prime",
                         owner="substrate", text="Copied strand provides the 3′ hydroxyl")
     eluate = graph.product("extension_eluate", "Released extension products", K.MOLECULAR, state=copies)
     graph.react("release", "Release extension DNA from its bead-associated template",
@@ -279,7 +284,7 @@ def protocol_graph():
                     state=after_sh.state)
     ad2 = graph.input("ad2", "Annealed Adaptor 2", K.ADAPTER, state=ad2_view())
     ligase = graph.input("ad2_ligase", "Instant Stick Ends Ligase Master Mix", K.CATALYST)
-    terminal_view = ad2_view(joined=True, retained_copy=ready.state.strands["molecule"].segs)
+    terminal_view = ad2_view(ready.state.strands["molecule"].segs)
     adapted = convert(
         "ad2_ligation", "INFERRED — add Adaptor 2 to the released extension product",
         ready, S.LIGATION, ((ad2, R.STRUCTURAL), (ligase, R.CATALYST)), state=terminal_view,
@@ -375,6 +380,10 @@ def protocol_graph():
     graph.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},
+        deposited_reads=(DepositedReadLayout(
+            "SRR14477842", (("Read 1", 150), ("Read 2", 150)),
+            "https://www.ncbi.nlm.nih.gov/sra/SRR14477842",
+        ),),
         read_uses={
             "Read 1": "Its strand-specific alignment boundary places the dU call.",
             "Read 2": "Its alignment supports the properly paired, uniquely mapped read requirement.",
@@ -403,32 +412,54 @@ def protocol_graph():
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing["submitted_library"]
+    states = graph.materials
+    route = Workflow(MolecularState("Selected adaptor-ligated genomic strand with an original dU",
+                                    tuple(states["denature_product"].state.rows())),
+                     track_graph=False)
+    route.react("Excise dU and trap the remaining deoxyribose",
+                states["capture_adduct_product"].state.rows(), name="DNA–UdgX adduct")
+    route.react("Retain the adduct on streptavidin and copy up to the block",
+                states["extend_product"].state.rows(), name="Selected extension before the original lesion")
+    route.react("Release the short copy and deplete full-length copies with SH",
+                states["extension_precip_kept"].state.rows(), name="Selected released extension DNA")
+    route.react("Ligate Adaptor 2 at the stopped end",
+                states["ad2_ligation_product"].state.rows(), name="Selected sequencing precursor")
+    library = states["submitted_library"].state
+    route.react("Amplify the adaptor-bearing precursor", Scene.duplex(library.segments).rows(),
+                name="INFERRED — conditional single-index library example",
+                note="The exact ordered index primer and its contact remain open.")
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private schematic based on the ACS article and Supporting Information. '
              'The selected molecular views represent host DNA and the named oligo orders.'),
         '<h2>Sequencing readout</h2>',
-        read_spec_table(
-            (read_spec(role, plan.read_lengths[role], plan.read_uses[role],
-                       "include" if role == "Read 1" else "not_used")
-             for role in plan.acquired_roles),
-            plan.limitation,
-        ),
+        read_spec_table((ReadContent("Read 1", "150", "Genomic interval adjacent to the stopped copy end",
+                                    plan.read_uses["Read 1"]),
+                         ReadContent("Read 2", "150", "Genomic sequence at the opposite end",
+                                     plan.read_uses["Read 2"])), plan.limitation),
+        panel(states["ad2_ligation_product"].state.rows(),
+              caption="The original dU position is read from the boundary of the retained copy. "
+                      "Adaptor 2 joins that boundary."),
         '<p>Both mates align to hg19 in the human analysis. The reported dU lies one '
         'base upstream of the Read 1 alignment start on the positive strand, or one '
         'base downstream of its alignment end on the negative strand.</p>',
-        '<h2>Library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(route),
+        '<details><summary>Full extraction, adaptor ligation, capture and sequencing preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")), '</details>',
+        '<details><summary>Archived HeLa sample</summary>',
+        info(f'<a href="{plan.deposited_reads[0].source_url}">SRR14477842</a> is the mock-treated '
+             'HeLa replicate 1 deposit. Its two fixed read fields are both 150 bases.'),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '
         f'<a href="{NEB_REFERENCE}">NEB primer reference</a> · '
         '<a href="01_ucaps-seq.html">Research notes</a></p></main>',
     ))
-
 
 def selftest():
     from checks import Check
@@ -437,6 +468,10 @@ def selftest():
     check = Check()
     check("O3p pairs to the A-tailed and adapter-linked region", O3P, revcomp("A" + AD1_F))
     check("SH fixed region matches the first adaptor", SH[2:] in AD1_R, True)
+    extended = graph.materials["extend_product"].state.strands["extension"].segs
+    ligated = graph.materials["ad2_ligation_product"].state.strands["product"].segs
+    check("Adaptor 2 joins the stopped extension without adding a copied interval",
+          tuple(ligated[:-1]), tuple(extended))
     check("Production PCR uses the output of the ligation allocation", graph.steps["pcr"].inputs[0].material, "pcr_input")
     check("Publication remains held for complete source assembly", graph.publication_problems(),
           ["authoritative source item 'complete_library' is not accounted for"])

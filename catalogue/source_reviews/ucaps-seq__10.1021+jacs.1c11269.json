@@ -117,6 +117,20 @@
         "Exact study multiplex stock, opposite occupied contact and index assignment."
       ],
       "verification": "Scoped self-test, preview and pairing."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native human uracil trapping, terminated extension and paired readout",
+      "locations": "Published ACS Supporting Information ja1c11269_si_001 pp. S9–S11, Table S1 and Ucaps-seq pre-analysis; author repository sample list; linked SRA SRR14477842 fixed Read statistics for Hela UNGKO Mock rep1.",
+      "findings": "Preserve the actual selected dA and Ad1-F from ligation through the captured DNA. Compute the O3p contact across both. Reuse the same selected extension through elution, SH supernatant recovery and Ad2-F ligation, including its illustrative terminal interval for the five-base splint. Distinguish the Read 1 footprint boundary from Read 2 pair validation. Fixed 150 + 150 bases in the matched NovaSeq deposit agree with the publication.",
+      "deferred": [
+        "Exact historical outer PCR primers, ordered sample index and occupied primer sites remain open. No reads sampled."
+      ],
+      "verification": "5 native checks, structured five-reaction private view, visible sequence and zero pairing findings. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "linked_information": {

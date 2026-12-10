@@ -2,14 +2,19 @@
 from dataclasses import dataclass
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,STEM,STEM_COMPLEMENT,TRIM_SEEN_IN_READ1,INDEX2_PRIMER_RC
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 PAGE_FILE = "pt-seq-platinum.html"
+A549_DEPOSIT = DepositedReadLayout(
+    "SRR32330872", (("Read 1", 150), ("Read 2", 150)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR32330872",
+)
 
 
 @dataclass(frozen=True)
@@ -100,19 +105,56 @@ def lesion_pcr_reference():
     return first, second
 
 
+def retained_route(graph):
+    start = graph.materials['denature_second_product']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('second_ligation_product', 'Attach the second adapter at the stopped copy end',
+         'Figure S1A supports the selected junction. Exact native occupancy remains open.'),
+        ('pcr1_product', 'Copy both primer regions',
+         'The first copy creates the indexed primer site. The second copy carries the sample index.'),
+        ('sbf1_product', 'Cut background DNA with the copied SbfI site',
+         'Successful cleavage splits the background duplex. The selected signal example persists if its genomic interval is also free of an occupied site.'),
+        ('pcr2_product', 'Amplify the retained duplex',
+         'Both printed PCR primers have checked local contacts on the selected input model.'),
+        ('sbf2_product', 'Digest the amplified mixture again',
+         'Cleaved and uncleaved products remain before the final bead recovery.'),
+        ('library', 'Recover the selected sequencing library',
+         'The selected copy retains its insert and sample index. Exact sequencing-primer placement remains open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
+    return workflow_panel(retained)
+
+
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing["library"]
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>Pt-seq</h1>',
-        info("Private schematic for platinum adduct mapping in human genomic DNA. "
-             "The reference follows a selected adapter-linked lesion-stalled copy."),
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The mapped genomic ends locate lesion-stalled copies. The matched wild-type A549 '
+        'cisplatin replicate lists MGISEQ-2000RS and stores two 150-base reads. The PCR primer '
+        'carries a six-base sample index. Its acquisition and the exact native read-primer sites '
+        'remain open.</p>',
+        read_spec_table(tuple(read_spec(role, plan.read_lengths[role],
+                                       'Genomic sequence used for alignment and stop-site analysis', 'include')
+                              for role in plan.acquired_roles),
+                        'The analysis filters reads with a terminal SbfI site before alignment.'),
+        '<h2>From the stalled copy to the Pt-seq library</h2>',
+        retained_route(graph),
+        '<details><summary>Full genomic preparation, enrichment and library recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        '</details>',
+        '<details><summary>First PCR copies and matched A549 archive</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<p><a href="01_chem.html">Research notes</a></p></main>',
+        deposited_read_layouts(plan), info(plan.limitation), '</details></main>',
     ))
 
 
@@ -155,9 +197,21 @@ def sbfi_background_ends():
     return sc
 
 
+def add_lesion_duplex(scene, selected, opposite):
+    scene.strand('lesion copy', selected.segments,
+                 label='INFERRED — selected lesion-derived amplicon')
+    scene.anneal('lesion complement', opposite.segments, to='lesion copy',
+                 pair=(opposite.segments[0].name, selected.segments[-1].name),
+                 label='Opposite selected strand')
+    scene.note('lesion copy', 'The selected adapter arms lack the copied first-adapter SbfI site. '
+                             'Survival also depends on the genomic interval, whose bases remain open.')
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('Pt-seq — platinum-DNA adduct mapping',authority='Published2025 PMC12571083 Results111–113/Methods193–205;publishedSI FigS1 originalp2;TableS1 originalxlsx rows5–11. DistinctfromphosphorothioatePT-seq.',representation='published_instance')
-    x=g.input('genomic','Source extracted500–1000ng genomic DNA from drug/control cells; selected drug/cell/run mapping unassigned',K.MOLECULAR,primary=True)
+    x=g.input('genomic','Selected wild-type A549 genomic DNA from the cisplatin Pt-seq preparation',
+              K.MOLECULAR,primary=True)
     def op(key,label,kind,reagent,product,structural=(),*,state=None,geometry=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.THERMAL_TREATMENT,S.PCR,S.LIGATION,S.DEPROTEINIZATION} and kind!=S.THERMAL_TREATMENT
@@ -180,19 +234,12 @@ def protocol_graph():
             kw['geometry'] = AdapterLigationGeometry.unavailable(
                 statement, *(views or [unknown_scene()]))
         if kind == S.PCR:
-            reason = (
-                "The incoming preparation contains adapted single strands. The reference views "
-                "verify sequential contacts for the selected lesion-derived copy, while whole "
-                "junction occupancy and reaction products remain open."
-                if key == "pcr1" else
-                "The retained preparation includes preamplified duplexes after SbfI and bead "
-                "cleanup. The complete duplex precursors and occupied sites remain open."
-            )
-            kw["geometry"] = geometry or PCRGeometry.unavailable(x.state, reason=reason)
+            kw["geometry"] = geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source retained physical preparation; recovery/carryover unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Actual physical source separated fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical cleanup; no perfect product classification.');x=y
+        retained = x.state if state is None else state
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source retained physical preparation; recovery/carryover unquantified',K.MOLECULAR,state=retained);w=g.product(key+'_removed','Actual physical source separated fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical cleanup; no perfect product classification.');x=y
     def reagent(name):
         a=ordering_oligo(name);return g.input('oligo_'+name,'PublishedTableS1 '+name+' DNA ordering inventory',K.OLIGO,state=a.scene(name),chemical_state=a)
     def assemble(name,a,b):
@@ -258,11 +305,14 @@ def protocol_graph():
        S.LIGATION, "Source T4 DNA ligase and PEG8000",
        "Second-adapter-ligated DNA plus other substrates and residual reaction material",
        (second,), state=adapted_strand)
-    preamplified = sbfi_background_site()
+    initial_opposite = first_reference.product("Selected first PCR copy")
+    copied = second_reference.product("Selected lesion-derived strand after two PCR extensions")
+    preamplified = add_lesion_duplex(sbfi_background_site(), copied, initial_opposite)
     universal_order = ordering_oligo('universal')
     f = g.input('oligo_universal', 'Published Table S1 universal primer', K.OLIGO,
                 state=universal_order.scene('universal'), chemical_state=first_reference.primer)
-    r = reagent('index')
+    r = g.input('oligo_index', 'Published Table S1 index primer', K.OLIGO,
+                state=ordering_oligo('index').scene('index'), chemical_state=second_reference.primer)
     founder_contact = StrandPCRGeometry(
         x.state,
         (PCRStrandContact('adapted copy', f.id, first_reference.primer,
@@ -285,7 +335,6 @@ def protocol_graph():
         "The original six-base sample index is carried on the indexed primer.",
         state=second_reference,
     ))
-    copied = second_reference.product("Selected lesion-derived strand after two PCR extensions")
     copied_scene = Scene()
     copied_scene.strand("copied", copied.segments, label=copied.name)
     g.annotate(DetailView(
@@ -295,29 +344,60 @@ def protocol_graph():
         state=copied_scene,
     ))
     clean('pcr1_cleanup','Source1.2xAMPureXPcleanup')
-    op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=sbfi_background_ends())
+    first_digest = add_lesion_duplex(sbfi_background_ends(), copied, initial_opposite)
+    op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=first_digest)
     clean('sbf1_cleanup','Source1.2xAMPureXPcleanup')
-    op('pcr2','SourceQ5 second6–8PCRcycles',S.PCR,'SourceQ5M0544','SourceamplifiedDNAplusoriginalsubstrates/unamplifiedDNA/primers/remnants',(f,r))
-    op('sbf2','Source SECONDSbfIdigest',S.DIGESTION,'SourceSbfI;secondincubationconditionsnotrepeatedinMethods','Sourcecut/uncutDNAanddigestfragments; no postdigestPCRinvented',state=sbfi_background_ends())
-    clean('final_cleanup','Sourcefinal1.2xAMPureXPcleanup')
+    repeated_contacts = StrandPCRGeometry(
+        x.state,
+        (PCRStrandContact('lesion copy', f.id, first_reference.primer, len(first_reference.primer)),
+         PCRStrandContact('lesion complement', r.id, second_reference.primer, second_reference.anneal_nt)),
+        'INFERRED — both source primers bind the selected lesion-derived material after first digestion and cleanup.',
+    )
+    mature_opposite = Construct(complement_segments(copied.segments), name='Selected mature copied strand')
+    amplified = add_lesion_duplex(sbfi_background_site(), copied, mature_opposite)
+    op('pcr2','SourceQ5 second6–8PCRcycles',S.PCR,'SourceQ5M0544','SourceamplifiedDNAplusoriginalsubstrates/unamplifiedDNA/primers/remnants',(f,r),state=amplified,geometry=repeated_contacts)
+    second_digest = add_lesion_duplex(sbfi_background_ends(), copied, mature_opposite)
+    op('sbf2','Source SECONDSbfIdigest',S.DIGESTION,'SourceSbfI;secondincubationconditionsnotrepeatedinMethods','Sourcecut/uncutDNAanddigestfragments; no postdigestPCRinvented',state=second_digest)
+    clean('final_cleanup','Sourcefinal1.2xAMPureXPcleanup',
+          state=add_lesion_duplex(Scene(), copied, mature_opposite))
     qc('qubit','SourceQubit4/EqualbitdsDNAHSquantitation;allocationunassigned');qc('tapestation','SourceAgilent4150TapeStationQC;allocationunassigned')
     run_source = 'Published PMC12571083, Pt-seq library preparation, line 205'
-    instrument = g.input('paired_end_platform',
-                         'Illumina NovaSeq 6000, MGISEQ-2000 or MGISEQ-T7',
-                         K.CONDITION, source=run_source)
+    archive_source = 'Original GEO GSM8792837 and SRA SRX27665814, selected wild-type A549 replicate 1'
+    instrument = g.input('paired_end_platform', 'MGISEQ-2000RS in the matched A549 archive',
+                         K.CONDITION, source=archive_source)
     lib = g.product('library', 'Pt-seq genomic library at sequencing submission',
                     K.LIBRARY, state=x.state)
     g.react('identity', 'Submit the recovered genomic library for paired-end acquisition',
             S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((instrument.id, 'identity', lib.id), run_source)
+    g.declare_reviewed_scope(('identity', lib.id), run_source)
+    g.declare_reviewed_scope(('genomic', instrument.id), archive_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='The published instrument alternatives are not assigned to a specimen here. '
-                   'Historical primer and index contacts remain open. During paired-read '
+        deposited_reads=(A549_DEPOSIT,),
+        limitation='The selected wild-type A549 cisplatin replicate lists MGISEQ-2000RS '
+                   'and stores two fixed 150-base reads. Exact '
+                   'sequencing-primer and index contacts remain open. During paired-read '
                    'processing, Trim Galore trims reads and the analysis excludes reads with '
                    'a 5′ SbfI site before alignment. The second adapter NN6 window has no '
                    'assigned identifier role in this genomic library.'))
+    g.declare_reviewed_scope((
+        'fragment', 'fragment_stock', 'model', 'model_spike', 'end_prep', 'end_prep_stock',
+        'first_anneal', 'first_conditions', 'first_ligation', 'first_ligation_stock',
+        'denature_first', 'denature_first_stock', 'input_split', 'anti_pt', 'ip_conditions',
+        'antibody', 'protein_g', 'beads', 'ip_wash_condition', 'ip_wash',
+        'pk_elute', 'pk_elute_stock', 'elution_purification_condition', 'elution_purification',
+        'exonucleases', 'exonucleases_stock', 'primer_extension', 'primer_extension_stock',
+        'primer_exo', 'primer_exo_stock', 'denature_second', 'denature_second_stock',
+        'second_anneal', 'second_conditions', 'second_ligation', 'second_ligation_stock',
+        'pcr1', 'pcr1_stock', 'pcr1_cleanup_condition', 'pcr1_cleanup', 'sbf1', 'sbf1_stock',
+        'sbf1_cleanup_condition', 'sbf1_cleanup', 'pcr2', 'pcr2_stock', 'sbf2', 'sbf2_stock',
+        'final_cleanup_condition', 'final_cleanup', 'qubit', 'tapestation',
+    ), run_source + ', named operations and stock roles')
+    g.declare_reviewed_scope((
+        'oligo_first_u', 'oligo_first_b', 'oligo_extension', 'oligo_second_u', 'oligo_second_b',
+        'oligo_universal', 'oligo_index',
+    ), 'Published Pt-seq Supplementary Table S1, genomic library oligo inventory')
     g.add_source_item(SourceItem('pending','HistoricalE7546/E7595modules/completeadapterligationandprimerlanding/readgeometry;sourcecitedIP/dedicationpredecessors','Main/SI/TableS1selectedscope read;no fullsource/absenceaudit/publicpromotion.'))
     return g
 
@@ -337,8 +417,29 @@ def selftest():
       (first_reference.anneal_nt, second_reference.anneal_nt), (20, 32))
     c("Indexed primer uses the full computed first extension",
       second_reference.template.top(), first_reference.product().top())
+    selected = g.materials['pcr1_product'].state.strands['lesion copy'].segs
+    c("Retained lesion copy persists through both digests and library selection",
+      all(g.materials[key].state.strands['lesion copy'].segs == selected
+          for key in ('sbf1_product', 'pcr2_product', 'sbf2_product', 'library')), True)
+    repeat_pcr = g.steps['pcr2'].geometry
+    c("Second PCR checks both contacts on the retained precursor",
+      (repeat_pcr.template is g.materials['sbf1_cleanup_kept'].state,
+       tuple(contact.strand for contact in repeat_pcr.contacts)),
+      (True, ('lesion copy', 'lesion complement')))
     source=Source(sources_root()/'pt-seq-platinum__10.1126+sciadv.adx6809'/'sciadv.adx6809_supp_sciadv.adx6809_tables_s1_to_s5_adx6809_tables_s1_to_s5.xlsx.txt','get_sources --slugs pt-seq-platinum__10.1126+sciadv.adx6809;TableS1rows5–11')
     if have(c,source,label='PublishedTableS1'):
         text=source.path.read_text();c('WholemodifiedfirstUsourceinventory',a.starred() in text,True);c('WholemodifiedfirstBsourceinventory',b.starred() in text,True);c('Allsevenorderedoligosreadfromsource',all(ordering_oligo(n).starred() in text for n in ('first_u','first_b','extension','second_u','second_b','universal','index')),True)
+    archive = Source(source.path.parent / 'sra-SRX27665814-full.xml',
+                     'Original SRA XML for SRX27665814')
+    if have(c, archive, label='Matched A549 SRA record'):
+        record = ET.parse(archive.path)
+        c("Archived A549 sample and instrument",
+          (record.findtext(".//SAMPLE/IDENTIFIERS/EXTERNAL_ID[@namespace='GEO']"),
+           record.findtext('.//PLATFORM/*/INSTRUMENT_MODEL')),
+          ('GSM8792837', 'MGISEQ-2000RS'))
+        read_stats = record.findall(f".//RUN[@accession='{A549_DEPOSIT.accession}']/Statistics/Read")
+        c("Matched archive stores fixed-length paired reads",
+          [(read.get('average'), read.get('stdev')) for read in read_stats],
+          [(str(length), '0') for _, length in A549_DEPOSIT.reads])
     c.report()
 if __name__=='__main__':selftest()

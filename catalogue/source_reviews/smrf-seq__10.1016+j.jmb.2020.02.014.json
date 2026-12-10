@@ -231,6 +231,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Seventeen native tests, direct build, scoped notes and source review pass; audit 50 findings to gated_si and pending_vendor, zero pairing and no qualifying visible sequence."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Endogenous R-loop conversion, footprint retention through PCR and SMRTbell readout",
+      "locations": "Associated PMC7669280 Results lines 52–69, Fig. 1, Methods lines 136–148 and Data availability line 216; exact combined NTERA-2 SMRTbell archive SRR9080436 XML read statistics.",
+      "findings": "Show a paired DNA–RNA contact separately from the exposed native DNA base in the same R-loop. Carry the illustrative C to dU through conversion and computed T into the reference-oriented PCR copy and conditional closed SMRTbell class. Distinguish variable-length polymerase passes from computed consensus. Pooled PacBio RS II archive stores one variable field averaging 2612.41 bases across targets.",
+      "deferred": [
+        "The published Table S2 primers and historical PacBio 001-143-835-08 remain open. The archived pool does not identify FUS alone. Exact kit, hairpin and sequencing primer occupancies remain unassigned. No reads sampled."
+      ],
+      "verification": "17 native checks, structured three-reaction private view and zero pairing findings. Single-base illustrative footprint leaves the visible sequence gate unmet. Two source obligations remain.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "unlinked_page_adjudication": {

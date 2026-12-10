@@ -75,6 +75,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
       "verification": "17 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 68 to one."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 2,
+      "scope": "Selected endogenous fission yeast Rho-seq library, with matched R− preparation retained separately.",
+      "locations": "Published Finet et al. STAR Methods, Rho-seq library and read processing, and published companion STAR Protocols 101369 Key Resources and steps 7–14. Existing selected R+/R− SRR11139084 and SRR11139085 comparisons retained as metadata evidence.",
+      "findings": "Compute the companion-supported first-strand DNA across the retained RNA adapter and propagate the copied regions through DNA-adapter ligation and into a paired library window. Keep the 3′ blocking base out of the selected amplified window. Show the paired 50-base schedule and Read 2 stop assignment before four retained-route reactions.",
+      "deferred": [
+        "Exact study-specific index, occupied preparation and sequencing contacts, and remaining cited preparation predecessors remain open. Companion contact assignment stays inferred. No reads sampled."
+      ],
+      "verification": "17 native checks, direct build, 4 visible linked reactions after the structured readout, visible sequence and zero pairing findings. Audit retains 1 source-accounting finding."
     }
   ],
   "linked_information": {

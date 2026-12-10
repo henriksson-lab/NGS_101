@@ -177,6 +177,20 @@
       ],
       "oligo_scraper": "Ran the required defining bundle scraper. Its empty output establishes no absence.",
       "verification": "10 native checks, direct private build and zero pairing findings. One source obligation and the visible-sequence gate remain open."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_dna_source_review",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native human accessibility marking, DNA retention and nanopore readout",
+      "locations": "Published Nature Methods GM12878 experiments and Nanopore sequencing, available as associated PMC7968351 Methods lines 160–168; published Supplementary Table 1; author nanopore archive index, 2019_05_18_GM12878.tar.gz.",
+      "findings": "Show one illustrative accessible A as physical m6A from EcoGII treatment to native MinION loading, alongside paired unknown genomic flanks. Keep the corresponding duplex through HMW DNA isolation, inferred dA tailing and the adapter-bearing class. Show the variable native sequence/signal read and distinguish the accessibility mark and endogenous CpG calls.",
+      "deferred": [
+        "Exact genomic SQK-LSK108 guide revision, AMX ordered strands, sealed junction and MagAttract stopped-nuclei pretreatment remain open. The GM12878 author index is metadata only. No reads sampled."
+      ],
+      "verification": "10 native checks, structured four-reaction private view and zero pairing findings. An illustrative single native adenine leaves the sequence gate unmet. One source obligation remains.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
     }
   ],
   "independent_implementation_review": {

@@ -1,9 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -47,14 +48,28 @@ def join(g,key,inputs,label,kind=S.GENERIC,condition=None):
 def render_page():
     graph = protocol_graph()
     contact = code1_priming_projection()
+    start = graph.materials['pcr_aliquot']
+    retained = Workflow(MolecularState('DNA reporter selected from the lectin fraction', tuple(Scene.duplex(start.state.segments, label='Published Code1 reference').rows())),
+                        track_graph=False)
+    for key, action in (
+        ('pcr1_product', 'Copy the glycan code and add sample identifiers'),
+        ('pcr2_product', 'Add sequencing adapters to the pooled products'),
+        (ENDPOINT, 'Recover the adapter-bearing library for sequencing'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label)
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info(LIMIT), '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The analysis matches DNA reporter codes and assigns counts by the corresponding '
-        'sample-index pair. The service submission gives no selected read roles or cycles.</p>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', 'Unassigned',
+                      'Match the glycan reporter code and assign the count by its sample-index pair.',
+                      'extract_and_demultiplex'),
+        ), 'The supplement describes computational code and index matching. It leaves service read and Index Read allocations open.'),
+        info(LIMIT),
         '<h2>Library preparation from the released lectin reporters</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT, stop_steps={'boil'})),
+        workflow_panel(retained),
         '<details><summary>Full lectin preparation and representative Code1 contacts</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)),
         panel(contact.rows(), caption="INFERRED — the two local priming regions on Code1"),
@@ -137,15 +152,20 @@ def branch_graph(branch='lectin'):
     if branch == "lectin":
         mix = g.input("pcr1_mix", "First-round PCR polymerase and reagent stock",
                       K.CATALYST)
-        amplicon = Scene.duplex([
-            Segment('Unassigned first sample-index arm', 'X' * 8, placeholder=True,
+        # Supporting Information p. S4 gives the 5′ adaptor-binding / index / 3′ code-facing order.
+        first_round_parts = [
+            Segment('First adaptor-binding region', 'XXXX', placeholder=True),
+            Segment('First sample-index region', 'XXXX', placeholder=True,
                     feature=feature('nggm.sample.left', 'sample_index', 'unknown')),
             *chosen.state.segments,
-            Segment('Unassigned second sample-index arm', 'X' * 8, placeholder=True,
+            Segment('Second sample-index region', 'XXXX', placeholder=True,
                     feature=feature('nggm.sample.right', 'sample_index', 'unknown')),
-        ], label='INFERRED — Code1-derived duplex with schematic sample-index arms')
-        amplicon.note('top', 'The code is copied from the selected template. Index sequences, '
-                      'occupied first-copy sites and lengths remain unassigned.')
+            Segment('Second adaptor-binding region', 'XXXX', placeholder=True),
+        ]
+        amplicon = Scene.duplex(first_round_parts,
+                               label='INFERRED — Code1 with inward priming regions and sample identifiers')
+        amplicon.note('top', 'Unknown regions have schematic widths. Original primer orders and '
+                      'occupied first-copy sites remain open.')
         amplified = g.product("pcr1_product",
                               "New sample-coded DNA amplicons and retained reaction companions",
                               K.MOLECULAR, state=amplicon, inferred=True)
@@ -177,7 +197,15 @@ def branch_graph(branch='lectin'):
         forward = g.input('pcr2_forward', 'Forward contribution to adapter PCR, order unassigned', K.OLIGO)
         reverse = g.input('pcr2_reverse', 'Reverse contribution to adapter PCR, order unassigned', K.OLIGO)
         mix = g.input('pcr2_reagent', 'Source adapter PCR mixture, formulation unassigned', K.CATALYST)
-        adapted = g.product('pcr2_product', 'Adapter-amplified DNA with unassigned library ends', K.MOLECULAR)
+        adapted_state = Scene.duplex([
+            Segment('First sequencing-adapter extension', 'XXXX', placeholder=True),
+            *x.state.strands['top'].segs,
+            Segment('Second sequencing-adapter extension', 'XXXX', placeholder=True),
+        ], label='INFERRED — adapter-bearing Code1 duplex')
+        adapted_state.note('top', 'Inferred outer extensions from the reported adapter PCR. '
+                           'Unknown regions have schematic widths. The overlaps and run-primer sites remain open.')
+        adapted = g.product('pcr2_product', 'Adapter-amplified DNA carrying the two sample identifiers',
+                            K.MOLECULAR, state=adapted_state, inferred=True)
         g.react('pcr2', 'Add sequencing adapters by the reported second PCR', S.PCR,
                 ((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(mix,R.CATALYST)),
                 (adapted,), geometry=PCRGeometry.unavailable(x.state, reason=

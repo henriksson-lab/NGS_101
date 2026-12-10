@@ -106,6 +106,20 @@
       ],
       "verification": "all 9 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 2,
+      "scope": "Human analytical adapter-bearing RNA to the jointly amplified uvCLAP library.",
+      "locations": "Published PMC5861125 Methods lines 171 and 185–201, plus supplementary MOESM1 original Figure S1 p. 2 and Table 7 p. 12. Existing GSE85155 and SRP080869 relationship; no study-specific run newly assigned.",
+      "findings": "Carry the inferred 3+5+2 condition/UMI window, host cDNA and opposite replicate tag from the selected first strand through gel selection, circularization, restriction opening and amplified duplex. Expose both mate uses and the separate PCR index feature in the open readout before four linked reactions.",
+      "deferred": [
+        "The native RT/linker orders, exact restriction opening, occupied PCR and sequencing contacts and acquired instrument cycles remain open. No reads sampled."
+      ],
+      "verification": "10 native checks, direct build, 4 visible linked reactions after the structured readout, visible sequence and zero pairing findings. Audit retains 34 source and inventory findings."
     }
   ],
   "independent_implementation_recheck": {

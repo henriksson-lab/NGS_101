@@ -4,9 +4,10 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import (Construct, Segment, Scene, feature, revcomp,
+from chemdraw import (Construct, MolecularState, Segment, Scene, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
@@ -117,16 +118,22 @@ def protocol_graph():
     x=separate(g,'adapter_wash',y,'Source wash removes excess adapters')
     x=op(g,'pk',x,'SourceProteinaseK release of3taggedRNA',reagent='SourceProteinaseK/proteolysisconditionsunassembled',kind=S.DEPROTEINIZATION)
     x=separate(g,'column',x,'SourceZymoDNA CleanandConcentratorcolumn recovery')
+    tags = TagLayout()
+    insert = Segment('Host transcript-derived cDNA', 'XXX...XXX', placeholder=True)
+    replicate = Segment(
+        'Complement of the 3′ replicate tag', 'N' * 5, placeholder=True,
+        inferred=True, feature=tags.replicate_meanings[0],
+        note='Read-strand family DRYYR. Within-family variation also contributes molecular identity.',
+    )
+    retained_region = (*tags.five_window().segments, insert, replicate)
+    circle_parts = (role('Unassigned RT-primer arm', inferred=True), *retained_region,
+                    role('Unassigned opposite arm', inferred=True))
     rt_mixture = Scene()
-    rt_mixture.strand('parental RNA', [role('Adapter-ligated RNA template')])
-    rt_mixture.strand('new cDNA', [role('Barcoded first-strand cDNA')])
+    rt_mixture.strand('parental RNA', (rna_part, linker_part))
+    rt_mixture.strand('new cDNA', circle_parts,
+                      label='INFERRED — representative first-strand cDNA tag regions')
     x=op(g,'rt',x,'SourceSuperScriptIII/barcodedRT, mixture retained beforepool',reagent='SourceSSIII/dNTPs;exactbuffer/timeunassembled',kind=S.REVERSE_TRANSCRIPTION,state=rt_mixture)
     other=g.input('other_cdnas','Independent biologicalreplicate/condition/mockcontrolcDNAs; individualpreparations unassembled',K.MOLECULAR,primary=True);pool=g.product('cdna_pool','Source pooledcDNAs beforegel andjointPCR; no independentnormalization asserted',K.MOLECULAR,state=x.state);g.react('joint_pool','MixrelevantRTproducts before gel fractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
-    circle_parts = (
-        role('RT-primer-derived region', inferred=True),
-        role('transcript-derived cDNA', inferred=True),
-        role('opposite cDNA end', inferred=True),
-    )
     linear = Scene()
     linear.strand('cDNA', circle_parts, label='INFERRED — circle-competent cDNA class',
                   mod5='P', mod3='OH')
@@ -161,10 +168,10 @@ def protocol_graph():
                              'Published Methods 171 and MOESM1 Fig. S1; CircLigase manual p. 2')
     x = circularized
     precursor=Scene()
-    precursor.strand('linearized copy',[role('native cDNA end at restriction opening'),
-                                       role('barcoded cDNA path through circle closure'),
-                                       role('opposite native cDNA end at restriction opening')],
-                     label='Representative restriction-linearized cDNA strand')
+    precursor.strand('retained cDNA interval', retained_region,
+                     label='INFERRED — retained interval after restriction opening')
+    precursor.note('retained cDNA interval', 'Regional view. The complete strand, restriction '
+                   'opening position and neighboring termini are unassigned.')
     x=op(g,'linearize',x,'Source restriction linearization of circularized cDNA',
          reagent='Source restriction enzyme; identity unassigned for this route',
          kind=S.DIGESTION,state=precursor)
@@ -175,20 +182,16 @@ def protocol_graph():
                                Segment('PCR sample index','N'*6,placeholder=True,feature=PCR_SAMPLE_INDEX),
                                Segment('source Read 2 handle',il.TRUSEQ_READ2)]))
     e=g.input('pcr_catalyst','Source PCR catalyst and cycles unassigned',K.CATALYST)
-    tags = TagLayout()
     endpoint=Construct([
         Segment('installed ScriptSeq forward primer',P5_PRIMER,inferred=True),
-        *tags.five_window().segments,
-        Segment('Host transcript-derived insert', 'XXX...XXX', placeholder=True),
-        Segment('Complement of the 3′ replicate tag', 'N' * 5, placeholder=True,
-                inferred=True, feature=tags.replicate_meanings[0],
-                note='Selected pattern DRYYR on the read strand; within-pattern variation also contributes molecular identity.'),
+        *retained_region,
         Segment('installed Read 2 handle complement',revcomp(il.TRUSEQ_READ2),inferred=True),
         Segment('PCR sample index complement','N'*6,placeholder=True,inferred=True,feature=PCR_SAMPLE_INDEX),
         Segment('installed P7 complement',revcomp(il.P7),inferred=True),
     ],name='Inferred primer-defined uvCLAP PCR product')
     lib=g.product('library','Source jointly amplified sequencing preparation with inferred primer-defined ends',
-                  K.LIBRARY,state=endpoint,inferred=True)
+                  K.LIBRARY, state=Scene.duplex(endpoint.segments, label=endpoint.name),
+                  inferred=True)
     g.react('joint_pcr','INFERRED — joint PCR from size-fractionated linearized cDNA',
             S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(lib,),
             geometry=PCRGeometry.unavailable(
@@ -214,12 +217,40 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    start = graph.materials['rna_adapter_mixture']
+    plan = graph.sequencing['library']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for action, product, title in (
+        ('Copy the linker-bearing RNA into first-strand cDNA', 'rt_product', 'Barcoded first-strand cDNA'),
+        ('Close the gel-selected cDNA into a circle', 'circle_product', 'Closed barcoded cDNA'),
+        ('Reopen the cDNA by restriction digestion', 'linearize_product', 'Retained linear cDNA interval'),
+        ('Add the ScriptSeq amplification arms', 'library', 'Amplified library duplex'),
+    ):
+        route.react(action, graph.materials[product].state.rows(), name=title)
     return '\n'.join((
         head('uvCLAP'), '<main class="wrap"><h1>uvCLAP</h1>',
-        '<p><a href="01_uvclap.html">Research notes</a></p>',
-        info('Private preview of the selected human uvCLAP route. The historical RT and '
-             'library oligos, occupied contacts and sequencing assignments remain open.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', None, 'Condition tag, split UMI and first fragment endpoint',
+                      'include'),
+            read_spec('Read 2', None, 'Replicate tag family, within-family variation and second endpoint',
+                      'include'),
+        ), 'Selected human uvCLAP library class. Exact run cycles and index acquisition remain open.'),
+        info('The first read has a 3 + 5 + 2 tag window. The five central bases identify the '
+             'condition. The second read has a five-base degenerate replicate tag. '
+             'Both mapped ends and UMIs inform deduplication. The illustrated tags are '
+             'inferred from the source patterns.'),
+        info('A six-base index position is printed in the PCR oligo. No separate index read is '
+             'assigned for the selected route.'),
+        '<h2>From linker-bearing RNA to the library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full uvCLAP preparation and library recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Read trimming and acquisition limits</summary>',
+        info(plan.read_uses['Read 1'] + ' ' + plan.read_uses['Read 2']),
+        info(plan.limitation), '</details>',
+        '<p><a href="01_uvclap.html">Research notes</a></p>',
         '</main>',
     ))
 
@@ -229,6 +260,11 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph();layout=TagLayout();parts=layout.five_window().segments
     c('SplitUMIparts sharelogicalgroup',parts[0].feature.group==parts[2].feature.group,True);c('SplitUMIparts retain distinctidentities',parts[0].feature.id!=parts[2].feature.id,True);c('Prototypewindowinferredbydefault',all(s.inferred for s in parts),True);c('Dualreplicatemeanings retained',set(f.role for f in layout.replicate_meanings),{'sample_index','umi'});c('AllRTclassespoolbeforefractionation',g.steps['urea_page'].inputs[0].material,'cdna_pool');c('No fullread/chemicalvalidationclaim',bool(g.publication_problems()),True)
+    copied = g.materials['rt_product'].state.strands['new cDNA'].segs[1:-1]
+    reopened = g.materials['linearize_product'].state.strands['retained cDNA interval'].segs
+    amplified = g.materials['library'].state.strands['top'].segs[1:1 + len(copied)]
+    c('RT, restriction opening and duplex retain the same source tag region',
+      tuple(copied) == tuple(reopened) == tuple(amplified), True)
     try:TagLayout(replicate_pattern='NNNNN');bad=False
     except ValueError:bad=True
     c('Unsupportedreplicatepatternrejected',bad,True)

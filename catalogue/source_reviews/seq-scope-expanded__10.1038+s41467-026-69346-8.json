@@ -124,6 +124,20 @@
       "deferred": [
         "Exact cited production PCR handoff, recovered array library geometry and sample-specific acquisition remain open."
       ]
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native mouse liver RNA transfer, copied feature order and sequencing read roles.",
+      "locations": "Published PMC13000175 Methods lines 305–313, 343 and 439; cited PMC11896753 Reagents and Parts 3 and 5, including indexing PCR and steps 159 and 170–174; ENA PRJNA1404279 metadata, filtered to SRX31843185 / GSM9460488.",
+      "findings": "Track the recovered secondary cDNA into one inferred informative strand carrying the transcript, spatial HDMI, Randomer UMI and delegated indexed outer region. The four-reaction open route follows RNA transfer, array RT, second-strand recovery and indexed library. The delegated guide maps Read 1 to 32 HDMI bases and the transcript/UMI to Read 2, with i7 for multiplexing. Matching paired NovaSeq X deposit metadata confirms GSM9460488, SRX31843185, SAMN54707722 and SRR36871373–SRR36871376.",
+      "deferred": [
+        "Precise study PCR landing geometry, array strand occupancy, T-Stopper assignment, native sample index and exact run cycles. Complete dependent preparation review before inspecting raw reads; none were sampled."
+      ],
+      "oligo_scraper": "Required bundle and delegated guide scrapers run. Ordered Randomer and WTA oligo pointers checked against the cited protocol text.",
+      "verification": "11 native checks, direct private build, source review schema, visible fixed sequence and 0 pairing findings; 36 source-inventory findings remain."
     }
   ],
   "linked_information": {

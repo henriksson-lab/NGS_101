@@ -250,6 +250,20 @@
       ],
       "oligo_scraper": "Ran the source-bundle locator. Oligo roles and applicability were checked against the originals.",
       "verification": "Scoped source-review schema check and existing protocol self-test."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_source_reader",
+      "date": "2026-12-10",
+      "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows the reviewed originals.",
+      "documents": 2,
+      "scope": "HEK-293 ribosome footprint library, selected from the purified endogenous RNA.",
+      "locations": "Published Clamer et al. Key Resources, STAR Methods p. e4 and Data Availability; existing GEO sample GSM3068264 construction and instrument. SRR6900519 metadata was already recorded. The defining methods cite Ingolia and ARTseq; contemporaneous comparator work remains in the source record.",
+      "findings": "Reuse the copied footprint sequence placeholder through circularization, PCR and PAGE instead of changing its representation at amplification. Show five linked native reactions after a structured single-end readout. Retain the source-scoped linker comparison in a closed disclosure.",
+      "deferred": [
+        "The exact published Table S2 remains inaccessible. The source does not assign the native linker order, kit revision or occupied sequencing contacts. A mean deposited length of 50 bases establishes no exact programmed cycle count. No reads sampled."
+      ],
+      "verification": "6 native checks, direct build, 5 visible linked reactions after the structured readout and zero pairing findings. Audit retains 2 graph findings and the visible-sequence gate remains unsatisfied."
     }
   ]
 }

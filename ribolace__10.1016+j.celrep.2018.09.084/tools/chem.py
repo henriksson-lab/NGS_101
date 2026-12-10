@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, feature, panel, workflow_from_protocol_graph, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -93,7 +93,7 @@ def prepare_library(graph, footprints):
                             MaterialKind.OLIGO, inferred=True, source=LIBRARY_REFERENCE)
     rt_enzyme = graph.input("footprint_rt_enzyme", "Footprint reverse transcriptase",
                             MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
-    parts = (role("RT-primer-derived region", inferred=True), role("Copied footprint", inferred=True))
+    parts = (role("RT-primer-derived region", inferred=True), Segment("Copied protected RNA footprint", "X" * 14, placeholder=True, inferred=True))
     copy = Scene()
     copy.strand("cdna", list(parts), label="Representative first-strand DNA", mod5="P", mod3="OH")
     from copy import deepcopy
@@ -148,7 +148,7 @@ def prepare_library(graph, footprints):
                              MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
     amplified_state = Scene.duplex(
         [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
-         replace(circle_parts[1], top="X" * 14),
+         circle_parts[1],
          Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
         label="INFERRED — selected PCR library duplex")
     amplified_state.note("top", "The representative PCR daughter preserves the footprint "
@@ -327,27 +327,44 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing["footprint_sequencing_input"]
+    start = graph.materials["end_prepared_rna"]
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for action, product in (
+        ("Attach the activated linker to the footprint 3′ end", "linked_footprints"),
+        ("Copy the selected RNA footprint into cDNA", "footprint_rt_mixture"),
+        ("Close the gel-recovered cDNA into a circle", "footprint_circles"),
+        ("Amplify with a forward primer and indexed reverse primer", "amplified_library"),
+        ("Select the approximately 175 nt DNA library band", "selected_library_band"),
+    ):
+        material = graph.materials[product]
+        route.react(action, material.state.rows(), name=material.label)
     return "\n".join([
         head("RiboLace"), '<main class="wrap"><h1>RiboLace</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        info(SOURCE),
-        info("Private preview of the mammalian footprint recovery path. Inferred library "
-             "stages reflect the shared Ingolia and ARTseq procedure. They do not assign "
-             "the study linker, exact reaction stocks, or any separate wet depletion."),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((read_spec("Read 1", None, "RNA fragment protected by a ribosome",
-                                   "include"),), "Selected HEK-293 HiSeq 2500 footprint run."),
+                                   "include"),),
+                        "HEK-293 footprint run SRR6900519 is single-end, with a mean deposited "
+                        "length of 50 bases. The programmed cycle count remains open."),
+        info("The reverse PCR primer carries a sample index. Exact primer orders, molecular "
+             "index placement and separate index acquisition remain open."),
+        '<h2>From a protected RNA footprint to the library</h2>',
+        info("The inferred route follows the shared operations in the cited Ingolia and ARTseq "
+             "methods. The study-selected linker, primer contacts and kit revision remain open."),
+        workflow_panel(route),
+        '<details><summary>Ribosome recovery and full footprint library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "footprint_sequencing_input")),
+        '</details>',
+        '<details><summary>Read filtering and acquisition evidence</summary>',
         info(plan.read_uses["Read 1"]),
         sequencing_limitation(plan),
-        workflow_panel(workflow_from_protocol_graph(graph, "footprint_sequencing_input")),
+        '</details>',
         "<details><summary>Conditional linker reference</summary>",
         panel(ingolia_linker_reference().rows(), caption="INFERRED — product using the cited "
               "Ingolia Linker 1 option. Ligation consumes the 5′ activation group and retains "
               "the distal ddC. The local RiboLace linker has not been assigned."),
         '<p><a href="https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf#page=6">Cited Ingolia protocol, Reagents</a></p>',
         '</details>',
-        info("The defining study reports selection of the amplified library at 175 nt. "
-             "The exact local adaptations to the delegated protocol and the study primer table remain open."),
+        '<p><a href="01_chem.html">Research notes</a></p>',
         "</main>",
     ])
 

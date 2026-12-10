@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, oligo, panel,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from dumbbell import Dumbbell
 from protocol_views import render_annotations
@@ -29,22 +30,40 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
-    from protocol_views import PlanLimitationSection
+    from seqprimers import ReadContent, read_spec_table
 
     g = protocol_graph()
+    states = g.materials
+    plan = g.sequencing['rsii_library']
+    workflow = Workflow(MolecularState('Illustrative native R-loop window in extracted NTERA-2 DNA',
+                                       tuple(states['spiked_genomic'].state.rloop().rows())),
+                        track_graph=False)
+    workflow.react('Convert exposed cytosine in the displaced DNA strand',
+                   states['bisulfite_product'].state.rloop().rows(),
+                   name='Exposed original DNA with physical dU')
+    workflow.react('Copy the treated DNA into a locus-specific PCR duplex',
+                   states['amplified'].state.daughter().rows(),
+                   name='Reference-oriented descendant carries T')
+    workflow.react('Polish the ends and close the selected amplicon with SMRTbell hairpins',
+                   states['rsii_library'].state.closed().rows(),
+                   name='INFERRED — closed SMRTbell class',
+                   note='The exact historical adapter sequences and occupied ligation junctions remain open.')
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<p><a href="' + NOTES + '">Research notes</a></p>',
              '<h2>Sequencing readout</h2>',
              '<p>Repeated PacBio passes produce a consensus for each sequenced amplicon. '
              'C-to-T changes in the reference-oriented copy mark exposed cytosines in the '
              'original displaced DNA. The analysis uses the pattern to assign the strand.</p>',
-             PlanLimitationSection('rsii_library').render(g),
-             info('Private incomplete model. ' + CAVEAT)]
-    parts.extend(('<h2>From the converted DNA to the sequenced amplicon</h2>',
-                  workflow_panel(workflow_from_protocol_graph(
-                      g, 'rsii_library', stop_steps={'bisulfite'})),
-                  '<details><summary>Genomic DNA extraction and selective conversion</summary>',
-                  workflow_panel(workflow_from_protocol_graph(g, 'bisulfite_product')),
+             read_spec_table((ReadContent('PacBio polymerase read', 'Variable',
+                                          'Repeated passes over both strands of a circularized PCR amplicon',
+                                          plan.read_uses['Polymerase read']),), plan.limitation),
+             panel(states['rsii_library'].state.closed().rows(),
+                   caption='INFERRED — representative closed template with a copied footprint.')]
+    parts.extend(('<h2>From the native R-loop to the sequenced amplicon</h2>',
+                  workflow_panel(workflow),
+                  '<details><summary>Full extraction, conversion and SMRTbell preparation</summary>',
+                  workflow_panel(workflow_from_protocol_graph(g, 'rsii_library')),
+                  info(SOURCE), info(CAVEAT),
                   '</details>', '<details><summary>FUS primer reference from the preprint</summary>',
                   *oligos(), '</details>',
                   '<details><summary>Conditional closed SMRTbell template</summary>',
@@ -125,10 +144,51 @@ class FootprintDNA:
     @property
     def reference_oriented_copy(self):return revcomp(self.first_copy)
 
+ILLUSTRATIVE_FOOTPRINT = FootprintDNA('C', frozenset({0}))
+
+
 @dataclass(frozen=True)
 class SMRFPopulation:
     stage:str
     control:bool=False
+
+    def rloop(self):
+        original = self.stage in {'native', 'restricted'}
+        sc = Scene()
+        sc.strand('template DNA', (Segment('Helical flank 1', 'XXXX', placeholder=True),
+                                    Segment('Template G', 'G'),
+                                    Segment('Helical flank 2', 'XXXX', placeholder=True)),
+                  label='RNA-paired genomic DNA strand')
+        exposed = Segment('Displaced DNA footprint position',
+                          ILLUSTRATIVE_FOOTPRINT.original_dna if original
+                          else ILLUSTRATIVE_FOOTPRINT.chemical_dna,
+                          note='Physical cytosine' if original else 'Physical deoxyuridine')
+        sc.anneal('displaced DNA',
+                  (Segment('Opposite flank 2', 'XXXX', placeholder=True), exposed,
+                   Segment('Opposite flank 1', 'XXXX', placeholder=True)),
+                  to='template DNA', pair=(exposed.name, 'Template G'),
+                  unpaired=(exposed.name,), above=True,
+                  label='Displaced native DNA strand at the footprint')
+        sc.mark('displaced DNA', exposed.name, 'Unpaired at the footprint position')
+        sc.anneal('hybrid RNA', (Segment('Illustrative paired RNA C', 'C'),),
+                  to='template DNA', pair=('Illustrative paired RNA C', 'Template G'),
+                  label='Illustrative original RNA:DNA contact')
+        return sc
+
+    def daughter(self):
+        return Scene.duplex((
+            Segment('Copied flank toward 5′', 'XXXX', placeholder=True),
+            Segment('Reference-oriented PCR product at the footprint',
+                    ILLUSTRATIVE_FOOTPRINT.reference_oriented_copy),
+            Segment('Copied flank toward 3′', 'XXXX', placeholder=True),
+        ), label='PCR product at an illustrative converted position')
+
+    def closed(self):
+        return Dumbbell(
+            Construct(self.daughter().strands['top'].segs), 'N' * 12, 'N' * 12,
+            name='Conditional closed SMRTbell template', insert_overhang='', adapter_overhang='',
+            junction_unavailable=True)
+
     def scene(self):
         if self.stage not in {'native','restricted','bisulfite','amplified','polished','library'}:raise ValueError('unsupported SMRF-seq population')
         sc=Scene()
@@ -136,12 +196,12 @@ class SMRFPopulation:
         sc.strand('paired_dna',[role('other original genomic DNA including hybrid-paired strand; no ideal protection or conversion rate asserted')],label='other original DNA')
         sc.strand('rna',[role('original hybrid-associated RNA and possible residual/degraded RNA; no physical RNA deletion by DNA bisulfite/PCR assumed')],label='RNA-associated material')
         if self.stage == 'polished':
-            forward = Segment('Selected PCR duplex interval', 'X' * 16, placeholder=True,
-                              note='Unknown sequence and length')
-            reverse = Segment('Complementary PCR interval', 'X' * 16, placeholder=True)
-            sc.strand('daughter', [forward], label='Selected blunt PCR amplicon; terminal groups unassigned')
-            sc.anneal('daughter_partner', [reverse], to='daughter',
-                      pair=(reverse.name, forward.name), label='Paired genomic-copy interval')
+            daughter = self.daughter()
+            parts = daughter.strands['top'].segs
+            partner = daughter.strands['bottom'].segs
+            sc.strand('daughter', parts, label='Selected blunt PCR amplicon; terminal groups unassigned')
+            sc.anneal('daughter_partner', partner, to='daughter',
+                      pair=(partner[-1].name, parts[0].name), label='Paired genomic-copy interval')
         elif self.stage in {'amplified','library'}:
             sc.strand('daughter',[role('selected PCR descendant duplexes; DNA-U copying yields reference-orientedT calls, no remaining uracil required in descendants')],label='daughter DNA, independent molecules')
         if self.control:sc.strand('plasmid_control',[role('source linearized/denatured plasmid spike and possible descendants; conversion, recovery and any copying unassembled')],label='source plasmid-control material')
@@ -276,12 +336,7 @@ def graph_for_branch(direct=False,enriched=False):
     g.declare_reviewed_scope((ligase_heat.id, 'pacbio_inactivate_ligase', exonuclease_iii.id,
                               exonuclease_vii.id, 'pacbio_digest_open'),
                              comparator + ', steps 12–15; native stocks unresolved.')
-    selected_insert = Construct(recovered.state.scene().strands['daughter'].segs,
-                                name='Selected end-repaired amplicon interval')
-    closed_reference = Dumbbell(
-        selected_insert, 'N' * 12, 'N' * 12,
-        name='Conditional closed SMRTbell template', insert_overhang='', adapter_overhang='',
-        junction_unavailable=True)
+    closed_reference = recovered.state.closed()
     g.annotate(DetailView(
         treated.id, 'INFERRED — closed SMRTbell class after nuclease treatment',
         'The two hairpins connect the paired insert in the selected closed class. '
@@ -335,7 +390,8 @@ def graph_for_branch(direct=False,enriched=False):
                                      'and conversion-based strand assignment.'},
         limitation='The published library construction Methods report six-hour PacBio RS II movies. '
                    'GSM3772631 identifies a combined NTERA-2 SMRTbell library, '
-                   'with RS II run SRR9080436. This pool does not assign individual reads to FUS. '
+                   'with RS II run SRR9080436. Its single variable-length archive field averages '
+                   '2,612.41 bases across the pooled targets. Individual loci remain unassigned. '
                    'The historical loading, '
                    'occupied primer and polymerase geometry remain open.',
     ))

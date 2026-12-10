@@ -2,8 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -66,7 +67,11 @@ def protocol_graph():
                         b.cond('hmw_capture_conditions', 'T3060 glass-bead capture and wash; study settings unassigned')),
             (capture, flowthrough), changes_molecule=False)
     g.discard(flowthrough, 'Removed from the library path; recovery and carryover unassigned')
-    eluate = g.product('hmw_extract_kept', 'Recovered HMW genomic DNA eluate', K.MOLECULAR)
+    insert = Construct([Segment('Unknown genomic duplex interval', 'N' * 20,
+                                placeholder=True, inferred=True)],
+                       name='Schematic genomic duplex')
+    eluate = g.product('hmw_extract_kept', 'Recovered HMW genomic DNA eluate', K.MOLECULAR,
+                       state=Scene.duplex(list(insert), label='Marked native genomic DNA; sequence and adduct positions open'))
     residual = g.product('hmw_extract_waste', 'Separated capture beads and residual material', K.WASTE)
     g.react('hmw_extract', 'INFERRED — elute HMW DNA and separate it from the capture beads',
             S.CLEANUP, ((capture, R.TEMPLATE),
@@ -100,9 +105,6 @@ def protocol_graph():
     g.declare_reviewed_scope(('dna_qc',), qc_source)
     b.x = production
     b.split('library_input','Source3–4ugHMWDNAselectedforONTkit; otherstockretained',[('selected','Source3–4ugselectedDNA',None),('remainder','UntransferredHMWDNAstock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
-    insert = Construct([Segment('Unknown genomic duplex interval', 'N' * 20,
-                                placeholder=True, inferred=True)],
-                       name='Schematic genomic duplex')
     ends = dA_tailed_scene(
         EndPreparedDuplex(insert, five_prime_phosphate=None,
                           five_prime_phosphates=(None, None), overhang_inferred=True),
@@ -121,8 +123,9 @@ def protocol_graph():
     adapter = b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL,
                       state=adapter_stock)
     ligation_buffer = b.cond('ont_ligation_buffer', 'ONT Ligation Buffer (LNB) in the SQK-LSK110 reference')
-    adapted = Scene.duplex(list(insert), label='Selected genomic duplex interval after reference ligation')
-    adapted.note('top', 'The native sequencing adapter and genomic junctions remain unassigned.')
+    adapted = Scene.duplex(list(insert), label='INFERRED — motor-adapter-bearing native DNA')
+    adapted.note('top', 'Attached sequencing adapter and motor (inferred from the SQK-LSK110 route). '
+                 'The diagram leaves the occupied end, adapter strand lengths and physical junction open.')
     b.op('ont_ligation','INFERRED — ligate Adapter Mix F to prepared genomic DNA',
          S.LIGATION,(adapter,ligation_buffer,
                      b.stock('ont_ligase','NEBNext Quick T4 DNA Ligase')),
@@ -196,19 +199,32 @@ PAGE_FILE = 'smadd-seq.html'
 def render_page():
     graph = protocol_graph()
     terminal = 'library'
+    start = graph.materials['library_input_selected']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())),
+                        track_graph=False)
+    for key, action in (
+        ('ont_end_prep_product', 'Infer repair and opposing 3′ dA tails from the cited kit'),
+        ('ont_ligation_product', 'Infer ligation of the motor-adapter mix to prepared DNA'),
+        (terminal, 'Recover and load the adapter-bearing library'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label)
     return '\n'.join((
         head('SMAdd-seq'), '<main class="wrap"><h1>SMAdd-seq</h1>',
         '<p><a href="01_smadd-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>A variable-length nanopore read reports the yeast genomic molecule. The analysis '
-        'aligns the current trace to the sequence and uses it to infer adducts and accessibility.</p>',
-        info(graph.sequencing[terminal].limitation),
-        '<h2>From the selected yeast DNA aliquot to the sequencing library</h2>',
-        info('The end preparation shown here follows the historical kit reference and remains conditional.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'Variable', 'One native yeast DNA strand per MinION read. '
+                      'Align its sequence to sacCer3 and its nanopore signal to k-mers to infer accessibility.', 'include'),
+        ), 'Selected spheroplast archive SRX28217673 / SRR32943364. '
+           'The retained adapter-bearing DNA is inferred from the historical kit route.'),
+        '<h2>From marked yeast DNA to the native nanopore library</h2>',
         info('The published nominal angelicin concentration and the concentration implied by the '
              'printed preparation volumes differ. The exact exposure for this library remains open.'),
+        workflow_panel(retained),
+        '<details><summary>Historical kit preparation, cleanup and loading fractions</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'library_input'})),
-        '</main>',
+        '</details></main>',
     ))
 
 

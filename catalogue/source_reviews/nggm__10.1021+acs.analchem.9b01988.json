@@ -81,6 +81,20 @@
       ],
       "scope": "Ordinary purified lectin and defined glycan DNA readout only; no bacterial workflow changes and no public read analysis or absence claim.",
       "verification": "Protocol private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+    },
+    {
+      "round": "15420",
+      "reviewer": "checkpoint_15420_analytical_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Lectin branch Code1 and two-stage sample indexing.",
+      "locations": "Associated author manuscript PMC13016201 Methods lines 103–130; published ACS Supporting Information 15583436 pp. S3–S4, Sample Preparation for NGS Sequencing and Table S2 Code1.",
+      "findings": "The first PCR schematic separates the adaptor-binding regions from the two sample-index positions flanking the defined Code1, with source-defined code and facing intervals intact. The second PCR carries that selected body into an inferred adapter-bearing duplex retained through purification and submission. A three-reaction open route starts at the selected lectin reporter and follows the structured readout; the local Code1 contact reference and full preparation are folded.",
+      "deferred": [
+        "Actual full PCR primer orders, post-boil target occupancy, index assignments, final adapter contacts and service read allocation. No matching lectin raw deposit was identified in the inspected source scope, and no reads were sampled."
+      ],
+      "oligo_scraper": "Required bundle scraper reviewed against the reported order and Table S2. Unknown nucleotide spans have schematic widths.",
+      "verification": "13 native checks, direct private build, source review schema, visible fixed sequence and 0 pairing findings; one pending inventory finding."
     }
   ],
   "linked_information": {

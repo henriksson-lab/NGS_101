@@ -2,8 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
@@ -244,10 +245,23 @@ def graph_for_assay(assay):
   g.declare_reviewed_scope((alkali.id, 'rna_ss_elute', released.id, chip_rest.id,
                              'rna_ss_neutralize_stock', 'rna_ss_neutralize'), elution_source)
   clean = cleanup(g,'rna_ss_clean',neutral,'Purify the recovered secondary strand with AMPure XP')
+  indexed = Scene()
+  indexed.strand('informative copy', [
+      role('WTA reverse-primer sequencing region', inferred=True),
+      role('sample index region', length_bp=8, inferred=True,
+           molecular_feature=feature('seqscopex_sample', 'sample_index', 'unknown')),
+      *clean.state.strands['second strand'].segs,
+      role('opposite sequencing region', inferred=True),
+  ], label='INFERRED — informative strand of the recovered spatial RNA library')
+  indexed.note('informative copy', 'The cited indexing PCR puts the sample index on the Randomer side. '
+               'Sample index membership and complete paired ends remain open.')
   x=op(g, 'cited_library', clean, 'Amplify and size-select the recovered secondary cDNA using the cited Seq-Scope protocol',
-       reagent='Kim et al. 2024, DOI 10.1038/s41596-024-01065-0, Part 3 steps 85–94; '
-               'exact primer stocks and product geometry remain open')
-  return finish(g,x,'SourceRNA spatialcDNA library;exact2024array/primer/run/indexgeometry remainsunassembled. The cited RNA route starts with reverse transcription on the recovered chip and omits the cited Proteinase K tissue digestion step. Earlier clearing belongs to the expansion gel. SpatialcoordinateHDMI andmoleculeidentifiers needactual2024sourceconstruct;noassumedbarcodelengths.')
+       reagent='Kim et al. 2024, DOI 10.1038/s41596-024-01065-0, Part 3 library amplification and indexing/gel selection; '
+               'pre-amplification and indexing stocks described in Part 3; native assignment open', state=indexed)
+  return finish(g,x,'The spatial RNA library carries a transcript interval, Randomer-derived UMI and array HDMI. '
+                'Native complete library ends and liver-run index positions remain open. The cited RNA route '
+                'starts with reverse transcription on the recovered chip and omits the cited Proteinase K '
+                'tissue digestion step. Earlier clearing belongs to the expansion gel.')
  x=op(g,'adt_copy',x,'SourceRTenzymeDNA-polymeraseactivity extendsADTDNAprimerfrompolyAtail usingCHIPDNAtemplate encodingoligodT/HDMI/TR1;notRNA reverse-transcriptionorordinarybeadprimerdirection',S.EXTENSION,'SourcealreadydeclaredSeqScopeRTenzyme/buffer;actualhistoricalidentity/geometryunassembled')
  x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease',
            state=unknown('Recovered primary antibody-tag DNA with native ends unresolved'))
@@ -274,15 +288,33 @@ PAGE_FILE = 'seq-scope-expanded.html'
 
 def render_page():
     graph = protocol_graph()
+    start = graph.materials['gel_chip']
+    retained = Workflow(MolecularState('Poly(A) RNA held by the expanded gel anchor', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, action in (
+        ('captured_chip', 'Transfer poly(A) RNA to the array and remove the gel'),
+        ('array_rna_cdna', 'Extend the array primer to copy the captured RNA'),
+        ('rna_secondary_eluate', 'Copy the barcode-bearing cDNA and recover the new strand'),
+        ('library', 'Amplify and size-select the spatial cDNA library'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=output.label)
     return "\n".join((
         head('Seq-Scope-X'), '<main class="wrap"><h1>Seq-Scope-X</h1>',
-        info(
-            'Private preview of the native mouse liver RNA branch. The expanded specimen transfers '
-            'RNA to the array before delegated reverse transcription. The completed library follows '
-            'the cited Seq-Scope route. Exact endpoint geometry and acquisition remain open.'
-        ),
+        '<p>Native mouse liver RNA. An array barcode links each captured molecule to its position.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', '32 used for HDMI', 'Match the array HDMI to its spatial coordinate.', 'extract'),
+            read_spec('Read 2', 'Native cycles open', 'Extract the Randomer-derived molecule identifier '
+                      'and align the transcript interval to the mouse genome.', 'extract_then_include'),
+            read_spec('Index 1 (i7)', '8 in cited guide, if multiplexed', 'Read the separate sample index.', 'demultiplex'),
+        ), 'Read roles follow the delegated Seq-Scope guide. The four paired NovaSeq X deposits for '
+           'GSM9460488 (SRR36871373–SRR36871376) confirm paired acquisition. Native run cycles '
+           'and the selected sample index remain open.'),
+        '<h2>From the expanded gel to the indexed cDNA</h2>', workflow_panel(retained),
+        '<details><summary>Expanded RNA preparation and separate material fractions</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        "</main>",
+        '</details></main>',
     ))
 
 

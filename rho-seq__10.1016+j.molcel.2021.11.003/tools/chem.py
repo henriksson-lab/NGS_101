@@ -2,8 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene,Segment,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_views import render_annotations
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -53,7 +54,7 @@ def before_rna_recovery():
 def ligated_window(name, *, substrate=None):
     scene = Scene()
     if substrate is None:
-        substrate = [Segment('source substrate', '[RNA fragment]', placeholder=True)]
+        substrate = [Segment('source substrate', 'X' * 24, placeholder=True)]
     adapter_parts = list(adapter(name).strands['adapter'].segs)
     scene.strand('adapted', [*substrate, *adapter_parts], label='Representative ligated strand',
                  mod3='ddC; no 3′ OH')
@@ -174,10 +175,11 @@ def protocol_graph():
         rt=g.input(key('ssiii'),'SuperScript III for the library RT',K.CATALYST)
         nts=g.input(key('rt_dntps'),'Source RT dNTPs; per-base versus total concentration unassigned',K.MOLECULAR)
         first_copy = Scene()
-        first_copy.strand('cDNA', [
-            primer, Segment('Copied RNA interval', '[first-strand cDNA]', placeholder=True),
-        ], label='INFERRED — first-strand cDNA with the companion primer region', mod3='OH')
-        first_copy.ligation_end('cDNA', 'Copied RNA interval', kind='single-strand',
+        copied = reference.product().segments
+        first_copy.strand('cDNA', copied,
+                          label='INFERRED — first-strand cDNA from the companion primer contact',
+                          mod3='OH')
+        first_copy.ligation_end('cDNA', copied[-1].name, kind='single-strand',
                                 polarity='3-prime', owner='substrate')
         rt_product = ligated_window('rna')
         rt_product.strand('cDNA', list(first_copy.strands['cDNA'].segs),
@@ -218,16 +220,18 @@ def protocol_graph():
         lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna', substrate=templ.state.strands['cDNA'].segs),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand', aret.state, templ.state, statement='Published library Methods give the cDNA 3′ ligation and 5′-phosphorylated, ddC-blocked donor. The selected companion primer region continues into the joined product.'));x=y;clean('silane7', 'Recover adapter-ligated cDNA by the companion SILANE procedure', state=y.state)
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)
         index = f.state.strands['barcoded_primer'].segs[1]
-        copied_interval = Segment('Source amplicon interval', 'X' * 24, placeholder=True)
-        opposite, = complement_segments([copied_interval])
+        adapted_segments = x.state.strands['adapted'].segs
+        # The terminal blocking nucleotide is beyond the reference indexed-primer footprint.
+        retained = adapted_segments[:-1]
+        opposite = complement_segments(retained)
         amplified = Scene()
-        amplified.strand('indexed daughter', (index, copied_interval),
-                         label='Selected copy with the library-specific primer index')
-        amplified.anneal('opposite interior', (opposite,), to='indexed daughter',
-                         pair=(opposite.name, copied_interval.name),
-                         label='Representative paired insert region')
-        amplified.note('indexed daughter', 'The primer-derived index remains with this preparation. '
-                       'Its bases, full adapter order and sequenced footprint remain open.')
+        amplified.strand('selected library strand', (*retained, index),
+                         label='INFERRED — retained cDNA with primer-derived index region')
+        amplified.anneal('opposite copied interval', opposite, to='selected library strand',
+                         pair=(opposite[-1].name, retained[0].name),
+                         label='Representative paired cDNA interval')
+        amplified.note('selected library strand', 'The index symbol identifies the primer-derived '
+                       'feature. Its exact physical placement and index read remain unassigned.')
         mixture = MolecularState(
             'Representative amplicon duplex and residual adapter-bearing inputs',
             tuple(amplified.rows()) + tuple(x.state.rows()),
@@ -319,25 +323,37 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    start = graph.materials['plus_rna_adapted']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for action, product, title in (
+        ('Copy the adapter-ligated RNA from the companion primer region', 'plus_cdna', 'RNA and cDNA'),
+        ('Remove the RNA template and recover the first-strand DNA', 'plus_silane6_kept', 'Recovered cDNA'),
+        ('Join the blocked DNA adapter to the cDNA 3′ end', 'plus_dna_adapted', 'Adapter-bearing cDNA'),
+        ('Amplify the adapted cDNA and add the sample identifier', 'plus_library', 'Selected library duplex'),
+    ):
+        route.react(action, graph.materials[product].state.rows(), name=title)
+    plan = graph.sequencing['plus_library']
     return "\n".join((
         head("Rho-seq"), '<main class="wrap"><h1>Rho-seq</h1>',
-        '<h2>Sequencing readout</h2>',
-        info('In the matched yeast libraries, the analysis counts mapped Read 2 starts as '
-             'reverse-transcription stops. The pair supplies the fragment span for coverage.'),
-        info(graph.sequencing['plus_library'].limitation),
-        info("Private yeast R+/R− preview. INFERRED — companion-protocol contacts are "
-             "shown on reference strands. The study index, final library and exact run "
-             "primer geometry remain open."),
-        '<h2>From processed R+ RNA to the library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'plus_library', stop_steps={'plus_end_process'})),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 50, 'Other end of the RNA-derived fragment',
+                      'include'),
+            read_spec('Read 2', 50, 'Reverse-transcription stop at the mapped 5′ end',
+                      'include'),
+        ), 'Published paired-end schedule for the selected yeast preparations.'),
+        info('The PCR primer carries a sample index. Index bases, acquisition and occupied '
+             'primer contacts remain open.'),
+        '<h2>From adapter-bearing R+ RNA to the library</h2>',
+        workflow_panel(route),
         '<details><summary>Full R+ preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'plus_library')),
         '</details>',
         '<details><summary>Independent R− control preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'minus_library')),
         '</details>',
-        '<details><summary>Conditional PCR contacts</summary>',
+        '<details><summary>Run evidence and conditional PCR contacts</summary>',
+        info(plan.limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
         '<p><a href="01_chem.html">Research notes</a></p></main>',

@@ -9215,3 +9215,19 @@ Methods specify 72 cycles. ProtSeq checks the two local bridge contacts
 and identifies the exact six-cycle file inventory. RAID distinguishes
 its run aggregate from the reported read and index layout. NSCR and
 eSPAN retain their native visible sequence holds.
+
+### Checkpoint 15420 retain selected DNA through staged depletion and recovery
+
+Check whether the starting molecule, retained product and reported readout
+remain traceable when enrichment, digestion or recovery is represented by
+several reactions. Reuse source-supported local geometry and keep exact end
+or read assignments open when the selected source scope cannot establish them.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15420.tsv)
+covers ten private repairs. Pt-seq follows one selected duplex through both
+depletion steps, verifies local contacts on the second PCR input and ties
+the read lengths to the matched A549 archive. NGGM carries Code1 through
+both indexing reactions. Seq-Scope Expanded links its visible read summary
+to the matched public inventory. RiboLace, SMAC-seq, SMRF-seq and SMADD-seq
+still lack qualifying sequence in a visible native reaction. All ten
+entries remain disabled with source or geometry holds recorded in the ledger.

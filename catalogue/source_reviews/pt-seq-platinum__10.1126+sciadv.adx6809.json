@@ -101,6 +101,21 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "17 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "15420",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected lesion-derived genomic library, first-reading route and matched A549 acquisition metadata.",
+      "locations": "Published PMC12571083 JATS, genomic library Methods and paired-read processing; original GEO GSM8792837 sample title and SRA link; original SRX27665814 XML, sample identity, platform and SRR32330872 Read statistics. Reused the earlier Supplementary Figure S1A and Table S1 review for the selected adapter and primers.",
+      "oligo_scraper": "Cached defining bundle searched. Seven Table S1 order strings checked by the native suite.",
+      "findings": "Shows the inferred selected duplex through both SbfI stages and checks both local PCR contacts on the material surviving the first cleanup. The matching archive records MGISEQ-2000RS and fixed 150-base mates. The open view puts readout before the six molecular reactions.",
+      "deferred": [
+        "Exact junction population, native sequencing primer and index geometry, and relevant cited predecessor and kit specifications.",
+        "The cited methods are still under review. Reads were not sampled."
+      ],
+      "verification": "21 native checks, private build, visible source sequence and zero pairing findings. One graph source hold remains."
     }
   ],
   "independent_implementation_review": {
