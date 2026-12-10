@@ -93,3 +93,11 @@ range and states the RNase A quantity as a concentration. The figure
 and Methods are shown with their original quantities because the
 incubation volume is unresolved.
 [Published article and Supplementary Figure S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10287960/)
+
+### Indexed library and read-through in the native sample
+
+The named xGen kit’s [vendor protocol](https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-methyl-seq-dna-library-prep-kit-protocol.pdf) (RUO21-0492_004, July 2023) gives fixed complete-library adapter regions in Appendix C, p. 21. The inferred final duplex retains those intervals and the variable Adaptase tail next to the Read 2 end. The [cited predecessor’s published library and read analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC8789085/) use the legacy Swift kit and a distinct amplification setup. Its matching CLC trim and length filter are downstream analysis.
+
+The archive’s native log-phase K-12 MG1655 RecA sample, [SRR21953825](https://www.ncbi.nlm.nih.gov/sra/SRR21953825), identifies paired MiniSeq acquisition. The 1,215,362 spots have mean mate lengths of 150.64 and 150.68 bases with nonzero variation. The published Methods report nominal 150-base mates.
+
+In the first 2,000 deposited spots, exact prefixes of the expected vendor read-through intervals were present at 20 or more bases in the second halves of 164 Read 1 records and 124 Read 2 records. Both motifs appeared at the same offset in 104 of those spots. The Read 1 prefix was `AGATCGGAAGAGCACACGTC` and the Read 2 prefix was `AGATCGGAAGAGCGTCGTGT`. This directly supports the proximal adapter intervals in the selected sample. Historical Stubby and primer orders, exact precursor contacts, and index sequences remain open.

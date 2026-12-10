@@ -173,6 +173,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals. The large TaDRIM source-data figure workbooks were outside the chemistry scope.",
       "verification": "23 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from 58 to two."
+    },
+    {
+      "round": "15200",
+      "reviewer": "audit_15200",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected treated HEK293T replicate 1 and its native transcriptome readout.",
+      "locations": "PMC10484733 Methods 131–135 and Results 159–179. GEO GSE169710 family SOFT at GSM6185838 sample protocol and processing. SRX15432266 experiment and SRR19373811 per-read statistics.",
+      "findings": "The matching run stores two fixed 150-base reads. The sample record repeats the main Methods adapters and documents alternative processing trims. The open view explains paired mapping and the truncation-associated mismatch. Detailed processing and deposit evidence follow the molecular path.",
+      "deferred": [
+        "The predecessor Extended Protocols and its m1A-MAP dependency remain open. No reads were sampled. The physical adapter variant, occupied PCR and sequencing contacts, sample-specific trim and index acquisition remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Matched GEO orderings against the published Methods and existing Table S1 review.",
+      "verification": "23 native checks, direct build, source-review validation and pairing lint passed. The preview has visible sequence and retains two graph holds."
     }
   ],
   "linked_information": {

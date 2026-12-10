@@ -40,6 +40,19 @@
   "conclusion": "Positive associated-source preparation supports private incomplete graph; relevant SI original is access-blocked. No confirmed absence, complete source review or final-version equivalence claim.",
   "bounded_checks": [
     {
+      "round": "15200",
+      "reviewer": "checkpoint_15200_breaks",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected native analytical library only.",
+      "locations": "Published Molecular Cell record https://www.sciencedirect.com/science/article/pii/S1097276522001150 and previously inspected associated manuscript strain/organism scope",
+      "findings": "The defining work is a yeast method. Its collected library series uses modified yeast and no native human preparation is identified in the article. The graph is unchanged. No raw read sampling.",
+      "deferred": [
+        "No native human preparation in the defining source. The yeast preparation remains outside the selected review scope."
+      ],
+      "oligo_scraper": "Whole local source bundle scraped before reading. Relevant supplement and vendor sequences were checked in original sources."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-24",
       "reviewer": "dna_round24",
       "date": "2026-10-30",

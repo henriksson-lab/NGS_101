@@ -49,3 +49,7 @@ the stated flow cell and records one native DNA strand readout.
 The remaining library stock stays outside that loading step.
 The exact run-to-kit and occupied adapter assignments remain open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8995386/)
+
+### Scope of the native review
+
+The [defining Molecular Cell paper](https://www.sciencedirect.com/science/article/pii/S1097276522001150) reports a yeast assay. Its human references provide replication context. No human preparation or dataset was identified in the defining source, so this audit did not assign a native human route or change the existing private model.

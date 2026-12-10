@@ -3,6 +3,36 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "pham_2022_native_gaps_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8789085.1/PMC8789085.1.xml",
+      "source_version": "Pham et al., published 2022 NAR, doi:10.1093/nar/gkab1269, cited as reference 19",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_breaks",
+        "date": "2026-12-10",
+        "locations": "Materials, Illumina library preparation and genome sequencing, and Sequencing data analysis",
+        "finding": "The earlier native gap assay names the predecessor Swift Accel-NGS Methyl-Seq kit, a distinct 9-cycle preparation, and the same CLC trim and length-filter approach. ssGap-seq explicitly uses the successor xGen kit and 16 cycles. The predecessor library recipe is outside the selected ssGap-seq finish."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "srr21953825_paired_stats",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR21953825&rettype=full&retmode=xml",
+      "source_version": "SRA SRR21953825, RecA bis-ChIPseq of E. coli MG1655 log phase #1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_breaks",
+        "date": "2026-12-10",
+        "locations": "Experiment title and MiniSeq platform, library design, and the two RUN Statistics/Read entries",
+        "finding": "The exact native log-phase K-12 MG1655 RecA sample has 1,215,362 paired spots. Mean lengths are 150.64 and 150.68 bases with standard deviations 0.68 and 0.63 respectively."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/ssgap-seq__10.1093+nar+gkad263/nar_gkad263_PMC10287960.xml",
@@ -35,8 +65,8 @@
       "locator": "https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-methyl-seq-dna-library-prep-kit-protocol.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "IDT xGen Methyl-Seq DNA Library Prep Kit protocol, vendor original",
-      "inspection_scope": "Published PMC10287960 Library preparation line 85; IDT protocol Figure 1, workflow and Adaptase/extension inventory. Check the original named kit context for the existing regional ssDNA library view. Vendor Adaptase attaches the R2 Stubby adapter, with extension and later ligation as separate steps. The guide’s general kit workflow establishes the component roles while study-specific index choices and occupied sites remain open.",
+      "source_version": "IDT xGen Methyl-Seq DNA Library Prep Kit RUO21-0492_004 (07/23), vendor original",
+      "inspection_scope": "Published PMC10287960 Library preparation line 85; IDT protocol Figure 1, workflow and Adaptase/extension inventory, and Appendix C pp. 21 for completed adapters. Check the original named kit context for the existing regional ssDNA library view. Vendor Adaptase attaches the R2 Stubby adapter, with extension and later ligation as separate steps. The guide’s general kit workflow establishes the component roles while study-specific index choices and occupied sites remain open.",
       "pass_1": null,
       "pass_2": null
     }
@@ -54,6 +84,19 @@
   "missing_claims": [],
   "conclusion": "Positivecappedpublishedpreparativereading; privatepartialmodelwherejustified. Noabsence/fullmolecular/sourceaudit/publicpromotion.",
   "bounded_checks": [
+    {
+      "round": "15200",
+      "reviewer": "checkpoint_15200_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native analytical library only.",
+      "locations": "Cited published PMC8789085 library preparation and read analysis, IDT RUO21-0492_004 (07/23) Figure 1 and Appendix C, exact SRA SRR21953825 experiment and run statistics",
+      "findings": "Predecessor review distinguishes Swift preparation from the selected study xGen procedure. The inferred indexed library now shows fixed vendor-documented arms and the retained Adaptase tail. First 2,000 paired accession spots via fastq-dump --split-spot: the second half contains a mate-specific exact prefix of at least 20 bases in 164 Read 1 and 124 Read 2 records. In 104 spots both motifs occur at the same offset. These observations support the proximal read-through sequences without assigning an exact adapter oligo or primer order.",
+      "deferred": [
+        "Exact historical xGen revision, native precursor and PCR contacts, actual index values and sequencing. The legacy Swift v2 PDF download was denied HTTP 403. The original paper gives separate xGen conditions and does not inherit the Swift library recipe."
+      ],
+      "oligo_scraper": "Whole local source bundle scraped before reading. Relevant supplement and vendor sequences were checked in original sources."
+    },
     {
       "round": "2026-10-30-ngs-expansion-32",
       "reviewer": "dna_round32",

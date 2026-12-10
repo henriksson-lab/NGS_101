@@ -55,6 +55,38 @@
         "finding": "The 17–200 nt branch retains first-column flow-through, then binds to a second column. Study line 224 supplies sodium acetate dilution and elution. The kit manual does not establish yields or native RNA identities."
       },
       "pass_2": null
+    },
+    {
+      "id": "ena_prjeb90828_project",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/PRJEB90828",
+      "discovered_from": "source_0",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA project PRJEB90828 (ERP173835), original project XML",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_source_reader",
+        "date": "2026-12-10",
+        "locations": "Study identifier, title and project scope.",
+        "finding": "The published data statement points to this study; native yeast and other experiments remain distinguishable through the run records."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "ena_prjeb90828_run_report",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB90828&result=read_run&fields=run_accession,experiment_accession,sample_accession,sample_title,scientific_name,experiment_title,library_layout,instrument_model,submitted_format&format=tsv&download=false",
+      "discovered_from": "ena_prjeb90828_project",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA Portal project PRJEB90828, run-level TSV.",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_source_reader",
+        "date": "2026-12-10",
+        "locations": "Untreated S288C replicate 1–3 records ERR15278681–83, ERX14684377–79, SAMEA118581276–78.",
+        "finding": "The runs use PromethION and SINGLE layout. The submitted archive type is OXFORDNANOPORE_NATIVE. The metadata cannot assign entry geometry."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -145,6 +177,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
       "verification": "22 native checks, direct build, early readout and visible sequence, zero pairing findings. Source inventory audit drops from 60 findings to one actual source hold."
+    },
+    {
+      "round": "15200",
+      "reviewer": "checkpoint_15200_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Untreated endogenous S288C yeast tRNA.",
+      "locations": "Published PMC12368100 Methods, Sequencing, Data availability and Fig. 1; ENA PRJEB90828 project XML and run report for ERR15278681–83; old Benchling original access and 2025 identity established previously from the authors’ repository.",
+      "findings": "The published matching archive lists three untreated biological yeast replicates with single-strand PromethION acquisitions deposited as native signal files. The readout separates adapter-class assignment of charging from signal-level measurements and identifies the endpoint drawing as the uncharged strand example.",
+      "deferred": [
+        "The cited January 2025 Benchling protocol is behind sign-in. Historical RNA004 RLA/motor junction and exact read entry register remain open. No POD5 signal or reads were sampled."
+      ],
+      "verification": "22 checks; 1 graph finding for the exact Benchling preparation; visible sequence; 0 pairing findings.",
+      "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
     }
   ],
   "linked_information": {

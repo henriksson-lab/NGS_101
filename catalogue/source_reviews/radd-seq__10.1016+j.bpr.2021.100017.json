@@ -3,6 +3,51 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "radd_gsm5086321_damage1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5086321&targ=self&view=full&form=text",
+      "source_version": "GSE166843, GSM5086321 immediate-damage U2OS hOGG1 sample",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_breaks",
+        "date": "2026-12-10",
+        "locations": "Sample title, treatment and BioSample/SRA links",
+        "finding": "GSM5086321 matches SRX9974616 and SAMN17670743. The sample is the immediately extracted U2OS damage preparation used by the selected native analytical route."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "radd_srr13576545_single",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR13576545&rettype=full&retmode=xml",
+      "source_version": "SRA SRR13576545 (SRX9974616, SAMN17670743)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_breaks",
+        "date": "2026-12-10",
+        "locations": "Experiment, instrument, SINGLE layout and RUN Statistics/Read",
+        "finding": "The HiSeq 2500 archive records 72,344,889 spots with one fixed 51-base biological read per spot. The other row has zero reads. The 50-base Methods report is preserved separately."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "truseq_adapter_seq_v22_shared_arms",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v22",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_breaks",
+        "date": "2026-12-10",
+        "locations": "TruSeq DNA and RNA CD Indexes and TruSeq Single Indexes, printed pp. 78–80; cross-reference the D501/D701 labels in TruSeq Nano guide 15041110 D p. 34",
+        "finding": "The Illumina-defined LT and HT options share the proximal insert-facing sequences, A-tailing and the read-through intervals. Different distal index formats and actual oligo occupancy remain open."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/radd-seq__10.1016+j.bpr.2021.100017/j.bpr.2021.100017_PMC8651515.xml.txt",
@@ -41,6 +86,19 @@
   "missing_claims": [],
   "conclusion": "Positive selected-source preparation/private incomplete graph; no complete linked-source/absence audit or public promotion.",
   "bounded_checks": [
+    {
+      "round": "15200",
+      "reviewer": "checkpoint_15200_breaks",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native analytical library only.",
+      "locations": "GEO GSM5086321, exact SRA SRR13576545, and Illumina OLIGO document v22 CD and Single Indexes pp. 78–80, with earlier Rev. D and study preparation scope retained",
+      "findings": "Represent the common insert-facing regions in both corresponding ligated and PCR-finished molecules. Exact archive 51-base layout remains separate from the paper’s 50 bases. First 2,000 accession spots via fastq-dump --split-spot each contain one 51-base read. No exact ≥20-base proximal TruSeq read-through prefix was observed, so the subset cannot identify study kit format or contacts.",
+      "deferred": [
+        "Actual TruSeq Nano kit format, index positions and orders, specific PCR contacts, and remaining source-qualified upstream transfer ambiguities."
+      ],
+      "oligo_scraper": "Whole local source bundle scraped before reading. Relevant supplement and vendor sequences were checked in original sources."
+    },
     {
       "round": "7880",
       "reviewer": "bounded-source-review-7880",

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from restriction import RestrictionEnzyme
@@ -96,8 +96,11 @@ def protocol_graph():
                        b.stock('nlaiii', 'NlaIII', source=NLAIII_SOURCE),
                        b.cond('restriction_buffer', 'Reported CutSmart digest at 37 °C for 1 h')),
          state=digested)
-    b.op('concentrate','SpeedVacreducesvolumetoabout30ul',S.GENERIC,product='ActualconcentrateddigestedDNAstock; volumerecoveryunassigned')
-    keep_supernatant(b,'short_select','Source2.5xAMPure removeslongfragments; RETAINsupernatant','Actual2.5xAMPureallocation')
+    b.op('concentrate','SpeedVacreducesvolumetoabout30ul',S.GENERIC,product='Concentrated digest retaining the representative restriction fragments',
+         state=digested)
+    keep_supernatant(b, 'short_select',
+                      'Long fragments bind to beads, leaving short fragments in the supernatant',
+                      'Reported AMPure allocation for short-fragment selection')
     clean(b,'short_column','QIAquicknucleotideremovalkit/elute30ulwater');qc(b,'short_qc','SourceBioanalyzerfragmentmeasurement; source40–50bpaverage, analyticalamountunassigned')
     polish(b,'polish1');clean(b,'polish1_clean','QIAquicknucleotideremovalkit/elute30ulwater')
     fragment_a = g.product('concat_fragment_a', 'One fragment in the end-polished mixture',
@@ -142,7 +145,9 @@ def protocol_graph():
          S.LIGATION,ligase_supply(b,'adapter_kit')+(adapter,),
          geometry=ligation_geometry(b.x.state,adapter[0].state),state=adapted)
     clean(b,'adapter_clean','1.6xAMPureXP/elute50ulwater')
-    keep_supernatant(b,'large_reject','Source30ulbeads(.6x)into50ulDNA; RETAINsupernatant','Actual30ulAMPureXP')
+    keep_supernatant(b, 'large_reject',
+                      'The first bead fraction removes longer adapter-bearing DNA',
+                      'Reported AMPure allocation for upper size selection')
     clean(b,'target_capture','Add 8 µL AMPure to the first supernatant and retain the bead fraction')
     clean(b,'target_bead_wash','Wash the retained beads twice with the reported 80% ethanol')
     clean(b,'target_elution','Elute the selected DNA from the washed beads in 30 µL water')
@@ -218,47 +223,80 @@ def protocol_graph():
                    'Native primer contacts, adapter orders '
                    'and index acquisition remain open.',
     ))
+    g.declare_reviewed_scope(
+        ('source', 'covaris', 'shear', 'cviki', 'nlaiii', 'restriction',
+         'restriction_buffer', 'concentrate', 'short_select', 'short_select_beads',
+         'short_select_condition', 'short_column', 'short_column_condition',
+         'short_column_selection', 'short_qc', 'concat_fragment_inventory',
+         'concat_kit', 'concat_parts', 'concat_time', 'concatenate', 'concat_clean',
+         'concat_clean_condition', 'concat_clean_selection', 'a_tail', 'tail_klenow',
+         'tail_supplies', 'tail_clean', 'tail_clean_condition', 'tail_clean_selection',
+         'adapter', 'adapter_kit_kit', 'adapter_kit_parts', 'adapter_ligate',
+         'large_reject_beads', 'large_reject_condition', 'sample_pool_select',
+         'other_samples', 'pool',
+         *(name + suffix for name in ('polish1', 'polish2')
+           for suffix in ('', '_t4pol', '_klenow', '_pnk', '_supplies')),
+         'polish1_clean', 'polish1_clean_condition', 'polish1_clean_selection'),
+        'Published SMASH Methods, Sequencing, PMC4889966 line 120 and Figure 1. '
+        'Coverage identifies the stated operations and stocks; exact chemistry at open junctions is unassigned.',
+    )
     g.add_source_item(SourceItem('size_scope','PublishedFig1caption250–700bp; Results/Methods300–700bp.','Actualbeadfractionoperationsrepresentedwithoutclaimingperfectcutoffs; no silent250/300repair.'))
+    g.cover_source_item(SourceCoverage('size_scope', 'modelled', 'target_capture'))
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Privatepartialsourcepositivepreparation; no predecessoradaptersequenceinheritance/fullchemistry/acceptedabsence.'));return g
 PAGE_FILE = 'smash.html'
 
 
 def render_page():
-    import html
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
-    from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from page import head
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'SMASH human SSC-family library'
-    parts = [
-        head(title),
-        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('The representative NlaIII reaction shows its documented four-base recognition site and cleavage geometry. The sample-specific genomic flanks, CviKI-1 product distribution and subsequent adapter sequences remain unresolved.'),
-        info('The Methods describe paired-end 101-base SSC acquisition. Figure 1 gives a nominal 250–700 bp selection while the Results and Methods give 300–700 bp, so the graphic shows retention without assigning an exact cutoff. Archive bases per spot and processed WGS comparator lengths remain separate from this acquisition.'),
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-    ]
-
-    for endpoint, plan in graph.sequencing.items():
-        parts.extend((
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ),
-        ))
-    parts.extend((
-        AnnotationSlot.AFTER_WORKFLOW,
-        AnnotationSlot.SEQUENCING,
-        '<p><a href="01_smash.html">Research notes and remaining sources</a></p></main>',
+    reads = (
+        read_spec('Read 1', 101, 'Joined genomic fragments used for mapping', 'include'),
+        read_spec('Read 2', 101, 'Joined genomic fragments used for mapping', 'include'),
+    )
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="#sequencing-readout">Sequencing readout</a> · '
+        '<a href="01_smash.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Both mates can span multiple genomic fragments. SMASH maps their '
+        'segment signatures and counts matches across the genome to estimate '
+        'copy number. The SSC Methods report two 101-base reads. The fixed '
+        'mate lengths of the archived reads and index acquisition remain open.</p>',
+        panel(graph.materials['library'].state.rows(), cls='long',
+              caption='INFERRED — representative native genomic concatemer in the '
+                      'amplified library. Ordered adapters, primer contacts and '
+                      'exact read starts remain open.'),
+        '<h2>From fragmented genomic DNA to the sequencing library</h2>',
+        '<p>The preparation shears and cuts genomic DNA, retains short fragments '
+        'and polishes their ends. Joining produces chimeric DNA. End repair and '
+        'dA tailing make this DNA the input to barcoded adapter ligation. '
+        'Only the retained size-selected fraction goes into library PCR.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'restriction_product')),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'short_select_supernatant', stop_steps={'concentrate'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'concatenate_product', stop_steps={'short_qc'},
+            omit_unchanged={'polish1_clean'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'adapter_ligate_product', stop_steps={'concatenate'},
+            omit_unchanged={'concat_clean', 'tail_clean'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'target_capture_kept', stop_steps={'adapter_clean'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'pcr_product', stop_steps={'pcr_select'})),
+        '<p>Figure 1 gives a nominal 250–700 bp selection and the Results and Methods '
+        'give 300–700 bp. The workflow preserves the observed bead fraction order.</p>',
+        '<details><summary>Read acquisition and archive comparison</summary>',
+        read_spec_table(reads, graph.sequencing['library'].limitation),
+        '</details>',
+        '<details><summary>Specimen preparation, fraction recovery and library pooling</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details></main>',
     ))
-    return assemble_page(graph, parts)
 
 
 def selftest():

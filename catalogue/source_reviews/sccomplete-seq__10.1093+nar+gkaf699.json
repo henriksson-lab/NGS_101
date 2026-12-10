@@ -78,6 +78,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15200",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first reading",
+      "locations": "Published PMC12276002 Library construction and data processing (lines 81 and 89), Supplementary Table S2 and Fig. S1B; matched GSE261371 sample record and SRA SRX23907415/16 spot statistics.",
+      "findings": "Add two fixed archive layouts without assigning the additional read as a physical index. Make the actual kit and occupied-end source hold machine visible. Put read assignments before the production route.",
+      "deferred": [
+        "Historical Chromium v3.1 adapter stock and exact occupied contacts for the large-RNA preparation, reporter boundaries, and linkage from the additional read to the physical index. No reads sampled."
+      ],
+      "verification": "22 native tests; private build, readout before workflow, visible sequence, zero pairing findings and one publication source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle. Verified the ProximID delegated oligo in Additional file 4."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-35",
       "reviewer": "targeted_owner_round35",
       "date": "2026-10-30",

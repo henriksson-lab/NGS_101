@@ -65,3 +65,16 @@ The original SRP069815 series distinguishes the eight human SSC HiSeq 2000 SMASH
 ### Checkpoint 4000 source follow-up
 
 The defining workup incubates the second bead mixture, removes the supernatant, and washes the retained beads twice before elution. The graph now carries that selected bead fraction through a separate wash and elution before library PCR. The precursor adapter orders and native junctions remain open. [Published SMASH Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4889966/)
+
+### Retained concatemer and first reading
+
+Both acquired mates can contain signatures of unrelated genomic fragments
+joined in the molecule. The copy-number analysis counts mapped segment
+signatures across genomic intervals. The private page now opens with this
+readout and follows the selected native DNA through digestion and end
+polishing, joining, another end preparation, barcoded adapter attachment
+and size-selected amplification. Concentration preserves the displayed
+digest fragments. The nominal size discrepancy, exact native junctions
+and matching archive length limitation remain visible. No reads were
+sampled.
+[Published SMASH Methods and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4889966/)

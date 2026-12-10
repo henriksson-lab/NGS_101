@@ -3,8 +3,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceClaim,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceClaim,SourceCoverage,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -75,22 +76,34 @@ def adapted_precursor(stage, prior):
     return s
 
 def amplified_library(precursor):
-    converted_insert = precursor.strands['parent'].segs[0]
-    return Scene.duplex([
-        Segment('First library end', 'X' * 8, placeholder=True),
-        converted_insert,
-        Segment('Opposite library end', 'X' * 8, placeholder=True),
-    ], label='INFERRED amplified copy of the retained bisulfite-treated interval')
+    converted_insert, tail, _ = precursor.strands['parent'].segs
+    scene = Scene.duplex([
+        Segment('P5', P5, inferred=True),
+        Segment('i5 index', 'N' * 8, placeholder=True, inferred=True,
+                note='Schematic span. Historical index length and bases are unassigned.'),
+        Segment('Read 1 side', TRUSEQ_READ1, inferred=True),
+        Segment('Amplified bisulfite-treated interval', converted_insert.top, placeholder=True,
+                note='PCR copies report C-to-T or G-to-A rather than chemical uracil.'),
+        tail,
+        Segment('Read 2 side', CANONICAL_ARM_READ2, inferred=True),
+        Segment('i7 index', 'N' * 8, placeholder=True, inferred=True,
+                note='Schematic span. Historical index length and bases are unassigned.'),
+        Segment('P7 complement', P7_RC, inferred=True),
+    ], label='INFERRED — xGen indexed library with variable Adaptase tail')
+    scene.note('top', 'IDT Appendix C gives the fixed completed adapter regions. '
+               'The historical index values, widths and primer orders remain open.')
+    return scene
 
 
 PAGE_FILE = 'ssgap-seq.html'
 
 
 def render_page():
-    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     retained = graph.materials['ip_buffer_exchange_kept']
@@ -110,13 +123,24 @@ def render_page():
         '<main class="wrap"><h1>ssGap-seq</h1>',
         '<p><a href="01_ssgap-seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        '<p>The paired reads cover opposite ends of the captured DNA. Runs of C-to-T '
-        'or G-to-A calls support strand-specific mapping of converted single-stranded '
-        'regions.</p>',
-        info(graph.sequencing['library'].limitation),
-        render_annotations(graph, AnnotationSlot.INTRO),
+        '<p>Read 1 reads into the captured DNA. Read 2 reads from the opposite end and '
+        'can start with the Adaptase tail. Runs of C-to-T or G-to-A calls support '
+        'strand-specific mapping of exposed DNA. The library carries index regions, '
+        'with no index stream assigned to this run.</p>',
+        info('The published Methods specify paired 150-base reads. The deposited mates '
+             'have variable lengths. Read-through in the selected run supports the '
+             'kit’s expected insert-facing adapter intervals.'),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED fixed xGen library intervals for the log-phase MG1655 RecA sample'),
         '<h2>From captured chromatin to the sequencing library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Mate assignments, trimming and archive evidence</summary>',
+        read_spec_table((
+            read_spec('Read 1', 150, 'Read into the converted library insert.', 'include'),
+            read_spec('Read 2', 150, 'Read into the opposite end. Trim the Adaptase tail if present.', 'include'),
+        ), graph.sequencing['library'].limitation),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '</details>',
         '<details><summary>Full IP, conversion and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -185,7 +209,8 @@ def protocol_graph():
     b.clean('dna_column_wash', 'INFERRED — wash bound IP DNA on the Monarch column')
     b.clean('dna_cleanup', 'Recover IP DNA in source 20 µl EB (10 mM Tris, pH 8.5)')
     b.split('library_input','Source10ulof20ulIPDNAselectedforlibrary',[('selected','Source10ullibraryinput',None),('rest','SourceuntransferredIPDNAstock',Disposition.UNRESOLVED)])
-    xgen_source = 'IDT xGen Methyl-Seq DNA Library Prep Kit v4, Figure 1 and pp. 14–16'
+    xgen_source = ('IDT xGen Methyl-Seq DNA Library Prep Kit RUO21-0492_004 (07/23), '
+                   'Figure 1, pp. 14–16 and Appendix C')
     r2 = b.stock('adaptase_preparation', 'R2 Stubby adapter contribution in the vendor Adaptase reaction',
                  K.ADAPTER, R.STRUCTURAL, inferred=True, source=xgen_source)
     b.op('adaptase', 'INFERRED kit reference — tail the original and attach the R2 adapter',
@@ -264,9 +289,13 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='The published MiniSeq run uses paired 150-base reads. ENA lists the native log-phase '
-                   'MG1655 RecA sample SRR21953825 as paired MiniSeq. Its archived counts give an average '
-                   'of approximately 301 bases per spot. The vendor xGen model places synthetic '
+        read_uses={
+            'Read 1': 'Read into the converted library insert from the R1 side.',
+            'Read 2': 'Read the opposite strand, beginning at the Adaptase-tail side.',
+        },
+        limitation='The published MiniSeq Methods give paired 150-base reads. SRA SRR21953825 matches '
+                   'the log-phase MG1655 RecA replicate and reports 1,215,362 spots. Its mate means '
+                   'are 150.64 and 150.68 bases, with nonzero length variation. The xGen guide places '
                    'Adaptase tail sequence at the start of raw Read 2. Historical indexes, exact '
                    'primer contacts and the molecular identity of discarded sequence remain open. The study '
                    'reports downstream CLC trimming of 25 nt from the 5′ end and 20 nt from the 3′ end '
@@ -296,7 +325,33 @@ def protocol_graph():
         ('bisulfite', 'bisulfite_solution', 'bisulfite_wash', 'bisulfite_wash_condition',
          'desulphonate', 'naoh', 'post_naoh_filter', 'post_naoh_filter_condition',
          'post_naoh', 'post_naoh_condition'), bisulfite_source)
-    g.add_source_item(SourceItem('source_differences','Main200–300bp vsSI300–500bp; main1ul10ugulRNaseA vsSI.2mgml.','Sourcevariantsretained; historicalkitgeometry/proteinbranchdetailsunassembled. Noabsenceaudit.'));return g
+    g.declare_reviewed_scope(
+        ('centrifuge', 'resuspend', 'crosslink', 'formaldehyde', 'quench', 'glycine',
+         'cell_wash', 'cell_wash_condition', 'lysis_conditions', 'sonicate', 'covaris',
+         'clarify', 'lysate_aliquot'),
+        'Published PMC10287960 Preparation for immunoprecipitation and Chromatin shearing, lines 57–73.')
+    g.declare_reviewed_scope(
+        ('rnase', 'rnase_enzyme', 'reverse_crosslink', 'reverse_conditions', 'pk',
+         'dna_column_bind', 'dna_cleanup_matrix', 'dna_binding_buffer', 'dna_column_wash',
+         'dna_column_wash_condition', 'dna_cleanup', 'dna_cleanup_condition'),
+        'Published PMC10287960 Reverse crosslinking and purification of IP DNA, line 81. '
+        'The Monarch recovery is shown as a regional kit reference.')
+    g.declare_reviewed_scope(
+        ('library_input', 'pcr_preparation', 'pcr_components', 'spri1', 'spri1_condition',
+         'spri2', 'spri2_condition', 'loading'),
+        'Published PMC10287960 Library preparation, line 85 and named xGen kit.')
+    g.add_source_item(SourceItem(
+        'source_differences', 'Methods and Supplementary Figure S1 shearing and RNase differences',
+        'Published PMC10287960 Methods lines 69 and 81 and Supplementary Figure S1.'))
+    g.cover_source_item(SourceCoverage(
+        'source_differences', 'modelled', 'sonicate',
+        'The distinct reported shearing ranges and RNase additions remain separate in the source discrepancies.'))
+    g.add_source_item(SourceItem(
+        'historical_native_contacts', 'Study-specific xGen precursor adapter and indexing primer orders',
+        'Published PMC10287960 line 85 and IDT RUO21-0492_004 Appendix C. '
+        'The completed fixed regions are supported as a reference. Historical revision and native '
+        'Stubby lengths, ligation end chemistry, occupied PCR sites and index values remain open.'))
+    return g
 
 def selftest():
     from checks import Check
@@ -308,5 +363,11 @@ def selftest():
     c('Adaptase retains the converted original from the selected input',
       g.materials['adaptase_product'].state.strands['parent'].segs[0],
       g.materials['library_input_selected'].state.strands['converted DNA'].segs[0])
+    p5, i5, r1, insert, tail, r2, i7, p7 = g.materials['library'].state.strands['top'].segs
+    c('Completed kit reference carries the fixed ordered read and flow-cell intervals',
+      (p5.top, r1.top, r2.top, p7.top), (P5, TRUSEQ_READ1, CANONICAL_ARM_READ2, P7_RC))
+    c('The Adaptase tail remains immediately on the Read 2 side of the insert',
+      (insert.name, tail.name, i5.placeholder, i7.placeholder),
+      ('Amplified bisulfite-treated interval', 'Adaptase tail', True, True))
     c.report()
 if __name__=='__main__':selftest()

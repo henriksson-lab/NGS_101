@@ -84,6 +84,15 @@ primer orders and native occupied contacts remain open.
 
 ## Archive evidence for the paired-read trims
 
+The deposited treated HEK293T replicate 1 is GSM6185838 / SRX15432266 /
+SRR19373811. Run statistics give two 150-base mates with zero length
+variation on HiSeq X Ten. The sample record prints the same adapter
+orderings as the main Methods, including the longer RNA3 arm and ddC
+blockers. This adds sample-level documentation for that version. The
+Table S1 version remains the reference for the illustrated local geometry,
+and the physical assignment is still open.
+[GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6185838) · [Deposited run](https://www.ncbi.nlm.nih.gov/sra/SRR19373811)
+
 The authors’ published code snapshot at Zenodo 8084456 describes removing introduced random bases after adapter trimming and FASTUniq. Its `00_mapping.pl` example trims ten bases from the 3′ end of Read 1 and ten from the 5′ end of Read 2. The README also gives an alternative with six bases removed at the 5′ end and ten at the 3′ end. These are processed-read settings. Neither one identifies a physical variant of the source’s RNA3 or DNA5 adapters.
 
 The open workflow follows the selected RNA from the inosine-adjacent cleavage through the Table S1-qualified adapter, retained ligated RNA, cDNA and copied library. The main Methods and supplementary oligo table still disagree about adapter blockers and the fixed RNA3 arm.

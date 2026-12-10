@@ -56,6 +56,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15200",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first reading",
+      "locations": "Published PMC4889966 Results and Methods line 120 and Figure 1; reviewed earlier official SRP069815 SSC archive disposition and the previously checked Iossifov main-text preparation limits.",
+      "findings": "Preserve the digest drawing through concentration and short-fragment selection. Open with the actual paired copy-number readout and connected genomic concatemer path. Account for 52 inventory or scoped size items.",
+      "deferred": [
+        "Iossifov inherited ordered adapters and native ligation/PCR contacts, exact acquired index and fixed mate lengths in deposit. No reads sampled."
+      ],
+      "verification": "18 native tests; private build, readout before workflow, visible sequence, zero pairing findings and one publication source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle. Verified the ProximID delegated oligo in Additional file 4."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-41",
       "reviewer": "dna_owner_round41",
       "date": "2026-10-30",

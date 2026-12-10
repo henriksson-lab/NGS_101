@@ -8936,3 +8936,27 @@ on the representative bead-derived library and verifying the matched
 43-base and 44-base deposited mates. The published supplement contains
 the production route and local oligo orders. The older associated
 manuscript attachment has no identified role in that route.
+
+### Checkpoint 15200 separate instrument settings, deposit and analysis
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15200.tsv)
+records the selected samples and the publication holds. Match the specimen,
+treatment and library branch before attaching run metadata. A fixed per-read
+span can go in the deposited layout. For variable spans, record the run’s
+summary separately from the reported instrument cycles. When an archive has
+technical reads, retain the archive role until source evidence establishes the
+index assignment. A trimming command describes the processed data.
+
+For Slic-seq, a treated HEK293T sample confirms the two deposited mates and
+repeats the main Methods adapter orderings. Preserve the supplementary
+alternative and state which one the drawing represents. A source
+discrepancy can remain visible while the common readout and molecular
+route are reviewed. Keep the publication hold when the unresolved
+variant affects the illustrated geometry or an applicable cited procedure
+remains unread.
+
+The scComplete-seq archive identifies an extra eight-base segment for
+the matched large-RNA and hashtag preparations. Keep it as an additional
+deposited read until its physical index assignment is established. Use the
+same distinction for other deposits, including RADD-seq, where the selected
+run stores one 51-base read and the instrument Methods give 50 cycles.

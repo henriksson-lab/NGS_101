@@ -60,3 +60,7 @@ The study names R1018 for small-RNA isolation. The manufacturer’s v2.0.7 small
 The open workflow follows native yeast RNA through the adapter branches and leaves the full extraction and cleanup in a disclosure. The selected RNA enters the pore from its 3′ side. The study’s exact Benchling procedure and the RLA contact at the motor end remain open.
 
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12368100/) · [Zymo R1018 manual v2.0.7, p. 5](https://d2gsy6rsbfrvyb.cloudfront.net/media/amasty/amfile/attach/_R1017_R1018_RNA_Clean_Concentrator_-25_ver.2.0.7.pdf#page=7)
+
+## Native yeast archive
+
+ENA project PRJEB90828 identifies the untreated S288C yeast tRNA replicates ERR15278681, ERR15278682 and ERR15278683 as single-strand PromethION acquisitions. The deposit contains native nanopore signal files. Adapter classes distinguish charged and uncharged tRNA in basecalled reads. The exact RLA–motor junction and first observed nucleotide remain open. The cited January 2025 Benchling method remains behind sign-in. No raw signal or reads were sampled. [Native yeast ENA archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB90828)

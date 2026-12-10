@@ -22,8 +22,8 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7286354/bin/NIHMS1587417-supplement-Supplementary_Figures.pdf",
       "availability": "unavailable",
-      "reason": "Standard fetch PMC host cooldown; no rejected page read.",
-      "relevance": "relevant",
+      "reason": "Associated author manuscript attachment remains inaccessible. The version-of-record Supporting Figures at DOI 10.1021/jacs.9b13406.s002 supersede it in this source review. No equivalence of individual manuscript figure numbering is claimed.",
+      "relevance": "not_relevant",
       "inspection_scope": "Not read. Actual main-linked supplementary file; no inferred whole oligo or missing-information claim.",
       "pass_1": null,
       "pass_2": null
@@ -99,6 +99,22 @@
           "finding": "The random-primer and SMART TSO mixtures are combined before the shared RT incubation. The local GGG/CCC contact and separate read-2 trimming remain supported, without an assignment of full historical oligo bodies."
         }
       ]
+    },
+    {
+      "id": "published_acs_figures",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1021/jacs.9b13406.s002",
+      "discovered_from": "published_main",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ACS Figshare 11941101 file 21922926, ja9b13406_si_002.pdf",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_source_reader",
+        "date": "2026-12-10",
+        "locations": "Figs. S8–S11 and captions, printed pp. S9–S14.",
+        "finding": "S8 documents native input, fragmented RNA and enriched output distributions. S9–S11 use targeted PCR and Sanger controls and cannot specify the NGS constructs. The published file ID and MD5 match https://api.figshare.com/v2/articles/11941101."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -174,6 +190,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "14 focused checks; graph only because no page module; publication blocked"
+    },
+    {
+      "round": "15200",
+      "reviewer": "checkpoint_15200_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native human brain mRNA affinity-enriched fraction.",
+      "locations": "Published ACS Supporting Figures 10.1021/jacs.9b13406.s002 pp. S9–S14, Figs. S8–S11; associated PMC7286354 native Methods and trimming; same-kit Takara Pico v2 guide 050619 Fig. 3 and Sequencing Guidelines.",
+      "findings": "Fig. S8 follows the source mRNA, fragmented material and recovered EndoVIPER fraction. S9–S11 distinguish targeted GRIA2 and KCNA1 RT-PCR/Sanger controls. Typed fragmentation and reversible modification preserve the retained molecular path. Open readout now assigns each reported 150-base mate from the kit reference; the SMART-derived Read 2 crop and both physical sample identifiers are stated independently.",
+      "deferred": [
+        "Full published ACS main remains inaccessible. The author manuscript gives approximately 4 ng in Results and 8 ng in Methods. Historical kit oligo orders, occupied contacts and physical index cycle mask remain open. No reads were sampled."
+      ],
+      "verification": "15 native checks; 2 graph findings for wording and published original; visible sequence; 0 pairing findings.",
+      "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
     }
   ],
   "linked_information": {

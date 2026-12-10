@@ -331,10 +331,21 @@ def amplify(operation, reagent, key, template, source, label, forward, reverse,
 
 def render_page():
     from page import head, info, table
+    from seqprimers import read_spec, read_spec_table
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     g = protocol_graph()
+    plan = g.sequencing['i_sequencing']
+    workflow = workflow_from_protocol_graph(g, 'released', stop_steps={'bind'})
+    for material, caption in (
+        ('repair_product', 'Expose ligatable ends on the released I-RNA'),
+        ('ra3_ligate_product', 'Ligate the 3′ adapter beside the released inosine end'),
+        ('ra5_ligate_product', 'Ligate the 5′ adapter'),
+        ('i_copy_product', 'Copy the adapted RNA, putting C opposite terminal inosine'),
+        ('i_pcr_product', 'INFERRED — amplify the cDNA using the indexed kit primer family'),
+    ):
+        workflow.react(caption, g.materials[material].state.rows())
     return '\n'.join((
         head(TITLE), '<div class="wrap"><h1>iSeq</h1>',
         '<p><a href="01_iseq.html">Research notes</a></p>',
@@ -343,18 +354,26 @@ def render_page():
             ('I-RNA', '2 × 65 bases', 'Find the released fragment’s 3′ nucleotide. A G call opposite genomic A is a candidate inosine.'),
             ('B-RNA', '2 × 65 bases', 'Use the independently retained fraction for coverage and background comparisons.'),
         )),
-        info('Each library used two Genome Analyzer IIx lanes. Loaded primer contacts and index cycles remain open.'),
-        info('Private preview. The detailed Supplemental Protocol remains unread. The commercial '
-             'library reactions follow the named kit documentation.'),
+        info('Each library used two Genome Analyzer IIx lanes. The paired alignment locates '
+             'the fragment’s 3′ end. Exact loaded primer contacts and index cycles remain open.'),
+        info('The two fractions come from the same mouse-brain RNA. Only I-RNA carries '
+             'the released cleavage end used for site calls. The detailed Supplemental '
+             'Protocol remains inaccessible. The library reactions follow the named kit references.'),
         render_annotations(g, AnnotationSlot.INTRO),
         '<h2>I-RNA — RNase T1 release</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing', stop_steps={'i_precipitate'})),
+        workflow_panel(workflow),
         '<details><summary>Full I-RNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing')),
         '</details>',
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         '<details><summary>B-RNA — bead-retained material</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'b_sequencing')),
+        '</details>',
+        '<details><summary>Paired read assignments</summary>',
+        read_spec_table(tuple(
+            read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
+            for read in plan.acquired_roles
+        ), 'The I-RNA and B-RNA libraries were acquired independently.'),
         '</details></div>',
     ))
 

@@ -6,11 +6,16 @@
       "id": "published_main",
       "role": "defining",
       "locator": "https://rnajournal.cshlp.org/content/19/2/257.full.html",
-      "availability": "unavailable",
-      "reason": "Exact declared publisher route actualHTTP403; no original read. EPMC XML500/PMC cooldown/declared Cloud no usable file; validated manifest file count0.",
+      "availability": "read",
+      "reason": "Publisher version-of-record HTML readable through web retrieval. The earlier HTTP 403 applies to the direct shell route.",
       "relevance": "relevant",
-      "inspection_scope": "Manifest/acquisition outcomes only; no main or supplement original read.",
-      "pass_1": null,
+      "inspection_scope": "Version-of-record Fig. 1, Materials and Methods sections for the two sample fractions, library preparation and alignment.",
+      "pass_1": {
+        "reviewer": "checkpoint_15200_source_reader",
+        "date": "2026-12-10",
+        "locations": "Fig. 1 caption and Methods, publisher HTML lines 255–285.",
+        "finding": "The matched I-RNA and B-RNA preparations have separate library workflows. The 3′ endpoint is inferred from I-RNA read pairs."
+      },
       "pass_2": null
     },
     {
@@ -35,7 +40,7 @@
       "original": "https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher supplemental routing did not return article supplement through available web route.",
+      "reason": "Exact issue-linked supplemental landing URL returned HTTP 403 through ordinary download on 2026-12-10. No underlying file or distinct attachment identity was established.",
       "pass_1": null,
       "pass_2": null
     },
@@ -239,6 +244,20 @@
       "deferred": [
         "Historical stock assignment and native RNA end chemistry remain bounded by existing evidence."
       ]
+    },
+    {
+      "round": "15200",
+      "reviewer": "checkpoint_15200_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Native mouse-brain I-RNA primary production and independently retained B-RNA.",
+      "locations": "Cattenoz et al. published Results and Fig. 1, Methods pp. 266–267 (fraction preparation, library preparation, mapping); exact supplemental record retrieval at rna.036202.112.DC1.",
+      "findings": "The named studies acquire separate I-RNA and B-RNA 65-base read pairs and use the I-RNA pair to determine the released fragment’s 3′ end via alignment. The schematic now provides native pair assignments without implying a single mate carries the end in all pairs.",
+      "deferred": [
+        "Exact publisher Supplemental Protocol route returned 403. Published Results and Methods conflict on whether I-RNA underwent size selection; its placement and recovered classes remain unassigned. No reads were sampled."
+      ],
+      "verification": "5 checks; 2 findings for cited supplement and size-selection conflict; visible sequence; 0 pairing findings.",
+      "oligo_scraper": "Reran source-bundle oligo locator; source statements verified separately."
     }
   ],
   "linked_information": {

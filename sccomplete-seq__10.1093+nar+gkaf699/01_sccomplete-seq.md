@@ -87,3 +87,17 @@ fragmented-library reverse primer but does not establish the kit adapter
 strand, covalent junction, or both occupied PCR contacts for the large
 fraction. That delegated assignment remains open before public promotion.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12276002/) · [CG000204 Rev D](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000204_ChromiumNextGEMSingleCell3_v3.1_Rev_D.pdf) · [CG000315 Rev E](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000315_ChromiumNextGEMSingleCell3-_GeneExpression_v3.1_DualIndex__RevE.pdf)
+
+### Selected PBMC deposit and the additional read
+
+GSE261371 links the selected long-RNA preparation GSM8141551 to
+SRX23907415/SRR28298574 and the HTO preparation GSM8141552 to
+SRX23907416/SRR28298573. In both SRA descriptors, the three read
+positions have lengths 8, 150 and 150 with zero reported standard
+deviation. The short-RNA entry SRX23907414 reports exactly 308 deposited
+bases per spot in aggregate. The two fixed layouts establish the
+additional 8-base read in long RNA and HTO. Table S2 describes an
+8-base i7 in the indexed reverse primer families, while the inspected
+archive descriptors leave the physical read assignment open. The
+large-RNA kit and occupied-end source hold remains. No reads were sampled.
+[GEO GSE261371](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE261371) · [Long RNA](https://www.ncbi.nlm.nih.gov/sra/SRX23907415) · [HTO](https://www.ncbi.nlm.nih.gov/sra/SRX23907416)

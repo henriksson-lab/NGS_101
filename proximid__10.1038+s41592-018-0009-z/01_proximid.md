@@ -21,14 +21,14 @@ Capped positive/component review only; ordinary unread references and unavailabl
 
 The [Hubrecht-hosted published article](https://www.hubrecht.eu/app/uploads/2017/11/NATURE_METHODS2018.pdf) contains the full Methods and data availability on PDF pages 8–9. The manually dissected bone marrow and fetal liver cells were collected with TRIzol and processed as dried pellets using the cited Grün method. The intestinal 384-well route instead delegates to Muraro et al. The plate can contain intact picked doublets or triplets, so the assigned barcode identifies a well and its sorted or picked content.
 
-The [Muraro article](https://doi.org/10.1016/j.cels.2016.09.002) STAR Methods page e2 provides a 24-base dT capture tail and 4-base random molecular and 8-base well barcode intervals, with T7 and TruSeq small RNA regions. It describes reverse transcription, second-strand synthesis, pooling with aqueous-phase separation, in vitro transcription, and sequencing library preparation. The private preview follows the intestinal plate route. The precise ProximID plate oligo orders, downstream library junctions, and run assignment remain open. The Muraro paper delegates further details to Hashimshony CEL-Seq2 and the named TruSeq small RNA system. The separate Grün route and these originals remain follow-up work. ProximID cites GEO GSE89379; no public reads were sampled.
+The [Muraro article](https://doi.org/10.1016/j.cels.2016.09.002) STAR Methods page e2 provides a 24-base dT capture tail and 4-base random molecular and 8-base well barcode intervals, with T7 and TruSeq small RNA regions. It describes reverse transcription, second-strand synthesis, pooling with aqueous-phase separation, in vitro transcription, and sequencing library preparation. The private preview follows the intestinal plate route. The precise ProximID plate oligo orders, and downstream library junctions remain open. The Muraro paper delegates further details to Hashimshony CEL-Seq2 and the named TruSeq small RNA system. The separate Grün route and these originals remain follow-up work. ProximID cites GEO GSE89379; no public reads were sampled.
 
 The plate preview now separates first-strand synthesis, duplex formation, pooling,
 oil separation, and T7 transcription. The representative cDNA retains the
 well barcode and UMI as structural features. The pooled duplex is shown entering
 T7 transcription, as described in Muraro's Results and STAR Methods. Full
 capture-primer orders, the downstream CEL-Seq2 and TruSeq small RNA dependencies,
-and the study-specific read layout still require review.
+and their applicability still require review.
 
 ## Delegated library preparation
 
@@ -39,6 +39,28 @@ adapter-tailed random-primed RT, indexed PCR using RP1 and RPIX, and
 post-PCR bead cleanup. The provisional ProximID graph follows those
 operations from its existing amplified RNA output. The guide supports
 the order and primer families. Exact historical kit orders, the plate's
-index assignment, occupied molecular contacts and the run layout remain
-open. No study reads were sampled.
+index assignment, and occupied molecular contacts remain open. No study reads were sampled.
 [Muraro et al., STAR Methods](https://www.hubrecht.eu/app/uploads/2017/11/CELLSYSTEMS2016-1.pdf#page=13) · [Hashimshony et al., Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/#MOESM4)
+
+### Selected intestinal libraries and read assignments
+
+The intestinal plates JC68, JC71 and JC72 are deposited as GSM2772977–79,
+linked to SRX3161822–24 and runs SRR6007366–68. GEO specifies nominal paired
+75-base sequencing on NextSeq 500. Its processing records identify the first
+eight bases of Read 1 as the well barcode and describe Read 2 as the mate
+used for gene alignment. The reported RNA-derived bases beyond the Read 1
+barcode and poly(T) are short. The SRA experiment records have variable
+mate lengths, with means between 75.32 and 75.56 bases. The native UMI
+sequencing cycles and separate index acquisition remain open.
+[GEO GSE89379](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE89379)
+
+The inferred diagram follows a barcode-bearing amplified RNA fragment into
+the retained library, with physical poly(U) in the RNA and its poly(A)
+complement in the library RT strand. It shows an unassigned transcribed
+leader in the RNA. This excludes the DNA promoter. The displayed
+randomhexRT primer family uses the 21-base tail
+`GCCTTGGCACCCGAGAATTCCA` followed by six variable bases, as printed in
+the CEL-Seq2 reagents. The PCR product carries the copied well barcode,
+UMI and transcript interval. Its newly contributed arms and occupied
+primer contacts remain open. No public reads were sampled.
+[CEL-Seq2 Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/#MOESM4)

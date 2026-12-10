@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,DepositedReadLayout,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -366,10 +366,19 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
+        deposited_reads=tuple(
+            DepositedReadLayout(
+                run, (('Additional read', 8), ('Read 1', 150), ('Read 2', 150)),
+                f'https://www.ncbi.nlm.nih.gov/sra/{experiment}',
+            )
+            for run, experiment in (('SRR28298574', 'SRX23907415'),
+                                    ('SRR28298573', 'SRX23907416'))
+        ),
         limitation='The published NovaSeq 6000 run acquired both 150 bp mates. Figure S1B labels '
                    'the cell barcode and UMI in Read 1 and transcript-derived sequence in Read 2 '
-                   'for the long and short RNA libraries. Exact contact, index acquisition '
-                   'and cycle-level identifier boundaries remain unresolved.',
+                   'for the long and short RNA libraries. The selected long-RNA and HTO '
+                   'deposits also have one fixed 8-base read. Its physical index assignment '
+                   'and exact identifier cycles remain open.',
     ))
     g.declare_reviewed_scope(
         ('source', 'cells_input'),
@@ -396,6 +405,11 @@ def protocol_graph():
         ('pool', *(name + '_pool_input' for name in ('small', 'large', 'adt', 'hto'))),
         'Published scComplete-seq Data processing, PMC12276002 JATS line 89, '
         'the four indexed library contributions pooled before paired-end acquisition.')
+    g.add_source_item(SourceItem(
+        'large_native_kit_assignment', 'Selected Chromium v3.1 large-RNA workflow and occupied ends',
+        'Published scComplete-seq Library construction and Supplementary Table S2. '
+        'The specific Chromium v3.1 procedure, adapter stock and exact occupied contacts remain open.',
+    ))
     return g
 
 def render_page():
@@ -413,16 +427,19 @@ def render_page():
     )
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>scComplete-seq</h1>',
-        '<p><a href="01_sccomplete-seq.html">Research notes</a></p>',
+        '<p><a href="#sequencing-readout">Sequencing readout</a> · '
+        '<a href="01_sccomplete-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The selected PBMC workflow yields two transcript libraries and two '
-        'reporter libraries. The antibody-derived tag (ADT) identifies a cell '
+        'reporter libraries. For both RNA libraries, Read 1 supplies the cell barcode '
+        'and molecular identifier, and Read 2 supplies transcript sequence. '
+        'The antibody-derived tag (ADT) identifies a cell '
         'surface marker. The hashtag oligo (HTO) identifies the labelled sample. '
         'Both reporter libraries enter the sequencing pool independently of the '
         'RNA libraries, and their exact mate and identifier boundaries remain open.</p>',
-        read_spec_table(reads, 'Published NovaSeq 6000 paired-end 150 bp. Supplementary '
-                        'Figure S1B assigns these read roles to both RNA libraries. '
-                        'Index acquisition and cycle boundaries remain unresolved.'),
+        '<p>The long-RNA and sample hashtag deposits also contain a fixed 8-base '
+        'read. The archive leaves its physical index assignment open. The specific '
+        'Chromium v3.1 preparation and occupied ends for long RNA remain open.</p>',
         panel(graph.materials['small_depleted_stock'].state.rows(), cls='long',
               caption='INFERRED — representative short-RNA library after '
                       'ribosomal cDNA depletion. The inner read boundaries '
@@ -441,6 +458,13 @@ def render_page():
             graph, 'small_pcr_product', stop_steps={'small_select'})),
         workflow_panel(workflow_from_protocol_graph(
             graph, 'small_deplete_round2_supernatant', stop_steps={'small_deplete_parallel'})),
+        '<details><summary>Run metadata and read assignments</summary>',
+        read_spec_table(reads, 'Published NovaSeq 6000 paired-end 150 bp. Supplementary '
+                        'Figure S1B assigns these read roles to both RNA libraries.'),
+        '<p>NCBI SRA reports fixed lengths of 8, 150 and 150 for each spot in the '
+        'long-RNA and HTO deposits. <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907415">'
+        'Long RNA</a> · <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907416">HTO</a></p>',
+        '</details>',
         '<details><summary>Full short-RNA preparation, including parallel depletion</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'small_pool_input_selected')),
         '</details>',

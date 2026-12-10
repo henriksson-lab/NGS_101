@@ -71,3 +71,7 @@ the same reaction. The individual oligo orders and their occupied sites
 on the selected library remain unresolved.
 
 [Illumina TruSeq RNA Sample Preparation Guide Rev. A, Enrich DNA Fragments](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq_rna_sampleprep_guide_15008136_a.pdf)
+
+## Locating the released end
+
+The two 65-base mates are aligned together. The I-RNA pair locates the released RNA’s 3′ end, where a G call opposite reference A is candidate evidence of inosine. The B-RNA library is made separately from the retained fraction and supplies coverage and background information. The cited detailed Supplemental Protocol remains inaccessible. [Published library preparation and sequence analysis](https://rnajournal.cshlp.org/content/19/2/257.full.html)

@@ -117,25 +117,29 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
     workflow = workflow_from_protocol_graph(graph, 'chemical_capture_product',
                                             stop_steps={'chemical_input'})
     for material, title in (
-        ('rnl2_capture_product', 'Attach the enzymatic adapters to the recovered tRNA'),
+        ('rnl2_capture_product', 'Follow the deacylated class as it acquires its 3′ adapter'),
         ('rta_ligate_product', 'INFERRED — attach RTA at the capture-adapter tail'),
         ('library', 'Recover the RLA-ligated RNA for direct sequencing'),
     ):
         workflow.react(title, graph.materials[material].state.rows())
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>aa-tRNA-seq</h1>',
-        info("Private schematic for endogenous yeast tRNA. The RTA attachment is a selected "
-             "reference drawn from the published capture-adapter order and ONT design guide."),
+        '<p><a href="01_aa-trna-seq.html">Research notes</a></p>',
+        info("Endogenous S288C yeast tRNA. The final drawing follows the uncharged capture class "
+             "using the published capture adapter and an inferred RNA004 RTA attachment."),
         '<h2>Sequencing readout</h2>',
         info(plan.read_uses['Nanopore strand']),
-        info('The 3′ adapter class distinguishes aminoacylated and deacylated tRNA. '
-             'The pore measures native RNA together with the retained aminoacyl bridge.'),
+        info('The native RNA read identifies the tRNA and the 3′ capture-adapter class. '
+             'That class distinguishes the charged chemical product from the deacylated '
+             'enzymatic product. Current and dwell-time measurements provide a separate '
+             'look at the retained aminoacyl bridge in the charged class.'),
         panel(graph.materials['library'].state.rows(),
               caption='INFERRED — selected tRNA library region and its RTA junction'),
         sequencing_limitation(plan),
@@ -145,7 +149,13 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<p><a href="01_aa-trna-seq.html">Research notes</a></p></main>',
+        '<details><summary>Native RNA read and archived samples</summary>',
+        read_spec_table((read_spec('Sequencing output', 'variable',
+                                   plan.read_uses['Nanopore strand'], 'include'),),
+                        'One native RNA strand is measured per read.'),
+        info('ENA PRJEB90828 lists the untreated S288C replicates ERR15278681–83 as '
+             'single-strand PromethION acquisitions deposited as native signal files.'),
+        '</details></main>',
     ))
 
 
@@ -213,13 +223,17 @@ def protocol_graph():
                               'r1018_second_column', 'r1018_elution'), r1018_source)
     aliquot('smallrna_qc','SourceNanodrop smallRNA analyticalaliquot',qc=True)
     aliquot('chemical_input','Source15–50pmolsmallRNA selected')
+    captured_classes = Scene()
+    captured_classes.strand('charged_captured', (
+        role('Aminoacyl-tRNA bearing the charged capture adapter'),),
+        label='Chemically captured charged class')
+    captured_classes.strand('deacylated', (
+        role('Deacylated tRNA; termini unassigned'),),
+        label='Co-retained deacylated class')
     op('chemical_capture', 'Preserve the aminoacyl group in an adapter bridge',
         S.CHEMICAL_CONVERSION,
         ((activated,R.STRUCTURAL),(split[0],R.STRUCTURAL),reagent('hei','SourceHEI catalyst',K.CATALYST,R.CATALYST),reagent('chemical_conditions','Source MES/Mg/HEIbuffer; actualRNAmixture')),
-        product='Selected aa-tRNA retains aminoacylester and gains amino-N–adapter-P phosphoramidate bridge; uncharged/native/freeadapter/otherclasses copresent',chemical_state=charged_product_descriptor(), state=molecule('RNA carried from chemical capture', (
-            role('Chemically captured aminoacyl-tRNA class'),
-            role('Co-retained deacylated tRNA and residual species; occupied ends unassigned'),
-        )))
+        product='Selected aa-tRNA retains aminoacylester and gains amino-N–adapter-P phosphoramidate bridge; uncharged/native/freeadapter/otherclasses copresent',chemical_state=charged_product_descriptor(), state=captured_classes)
     g.annotate(DetailView(
         'chemical_capture', 'Universal splint contact on the tRNA 3′ end',
         'Published Fig. 1A shows the terminal CCA paired with the universal splint RNA UGG. '

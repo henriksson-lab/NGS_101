@@ -85,6 +85,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "15200",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native analytical library and first reading",
+      "locations": "Boisset full published Methods pp. 8–9 and selected GEO extraction and processing; Muraro plate delegation and CEL-Seq2 Additional file 4 Reagents/library preparation checked against the existing source review. Matched SRX3161822–24 archive records.",
+      "findings": "Carry the well barcode through IVT, selected random-primed copy and inferred amplified duplex. Assign GEO Read 1 well barcode and Read 2 gene sequence to the selected NextSeq intestinal plates. Resolve 30 reviewed operation inventory entries.",
+      "deferred": [
+        "Historical vendor orders as used in ProximID, native primer occupancy, exact UMI and index cycles. The route to the exact applicable vendor library protocol remains open. No reads sampled."
+      ],
+      "verification": "2 native tests; private build, readout before workflow, visible sequence, zero pairing findings and one publication source hold.",
+      "oligo_scraper": "Ran the original protocol source bundle. Verified the ProximID delegated oligo in Additional file 4."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-33",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

@@ -12,7 +12,7 @@ from illumina import TRUSEQ_SMALL_RNA_RA3, INDEX2_PRIMER_RC, INDEX1_PRIMER
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,
-    Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage,DetailView)
+    Terminal,Disposition,SequencingPlan,DepositedReadLayout,SourceItem,SourceCoverage,DetailView)
 
 AUTHORITY='PublishedPMC10484733Methods119/Data127/Results+actualPDFp2–4; publishedSIoriginalp13TableS1. Closedtwo-originalpass.'
 SI_RNA_ARM=INDEX2_PRIMER_RC[:19]
@@ -284,12 +284,19 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={'Read 1': 'The author example trims 10 bases from the 3′ end after deduplication.',
-                   'Read 2': 'The author example trims 10 bases from the 5′ end after deduplication.'},
-        limitation='The published Methods identify HiSeq X Ten acquisition. The authors’ '
-                   'archived README also describes an alternate trim that removes six bases '
-                   'at the 5′ end and ten at the 3′ end. The selected sample’s exact trim '
-                   'choice, physical sequencing positions and index acquisition remain open.',
+        read_uses={
+            'Read 1': 'Contributes to paired RNA-fragment mapping. '
+                      'The author example trims 10 bases from its 3′ end.',
+            'Read 2': 'Contributes to paired RNA-fragment mapping. '
+                      'The author example trims 10 bases from its 5′ end.',
+        },
+        deposited_reads=(DepositedReadLayout(
+            'SRR19373811', (('Read 1', 150), ('Read 2', 150)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR19373811',
+        ),),
+        limitation='The archive confirms two fixed 150-base mates for treated HEK293T replicate 1. '
+                   'Its processed-data description gives alternate trims. The sample-specific trim, '
+                   'physical sequencing positions and index acquisition remain open.',
     ))
     g.declare_reviewed_scope((
         'cells', 'extract', 'trizol', 'rna_isolation', 'rna_isolation_conditions',
@@ -321,8 +328,8 @@ def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from protocol_views import assemble_page, deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
@@ -341,20 +348,26 @@ def render_page():
         info('Private preview. The main Methods report a 3′ adapter with a longer fixed arm '
              'and ddC blocks on both adapters. Supplementary Table S1 prints a 19-base '
              'fixed arm and C3 blocks. The inferred local geometry uses Table S1. '
-             'The study-used variant, exact amplification primers and sequencing contacts remain open.'),
+             'The GEO sample record repeats the main Methods orderings. The physical adapter '
+             'variant and exact amplification and sequencing contacts remain open.'),
         AnnotationSlot.INTRO,
         '<h2>Sequencing readout</h2>',
-        info('EndoV cleavage creates a new 3′ end next to inosine. The analysis combines '
-             'the position of that mapped read boundary with the local A-to-G mismatch signal.'),
-        unresolved_read_content_table(
-            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-            declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
-        ),
+        info('Treated HEK293T replicate 1 has two 150-base mates that are mapped as pairs. '
+             'EndoV cleavage creates a new RNA 3′ end next to inosine. The analysis combines '
+             'the mapped truncation with the mismatch at the second base of the processed read. '
+             'The physical primer positions and any index acquisition remain open.'),
         panel(graph.materials['library'].state.rows(),
               caption='INFERRED — selected Table S1 library regions'),
         '<h2>From the inosine-adjacent cleavage to the sequenced cDNA</h2>',
         AnnotationSlot.BEFORE_WORKFLOW,
         workflow_panel(workflow),
+        '<details><summary>Mate assignments, trimming and archive evidence</summary>',
+        read_spec_table([
+            read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+            for role in plan.acquired_roles
+        ], plan.limitation),
+        deposited_read_layouts(plan),
+        '</details>',
         '<details><summary>Full extraction, end processing and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',

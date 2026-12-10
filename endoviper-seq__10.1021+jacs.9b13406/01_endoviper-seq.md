@@ -46,3 +46,7 @@ the final published study Methods remain open.
 [Takara v2 Pico Input Mammalian guide, Fig. 1 and §V](https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf)
 
 The authors’ detailed protocol Basic Protocol 3 and Figure 7 identify the GGG/CCC template-switch junction for the named Pico v2 kit. The private regional model carries this motif from the selected first-strand synthesis into both amplification stages and the library handoff. The eight-base index members, full oligo orders and original input amount remain open. [Knutson and Heemstra 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7313397/).
+
+## Published supplement and paired readout
+
+The published supporting figures distinguish the native enrichment and its separate controls. Fig. S8 follows human brain RNA through fragmentation and pulldown. Figs. S9–S11 examine selected transcripts with targeted RT-PCR and Sanger sequencing. The paired NGS readout uses Pico v2 reference orientation. Read 1 is antisense to the input RNA, and Read 2 follows the input orientation after its three adapter-derived leading bases are trimmed. Both sample-index sequences and exact primer contacts remain open. [Published Supporting Figures](https://doi.org/10.1021/jacs.9b13406.s002) · [Pico v2 kit guide](https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf)
