@@ -54,3 +54,7 @@ ODN-S41 order separately. The staggered segments, reporter
 occupancy, reverse contact and full paired product remain open. The
 contact reference does not determine whether the alternate staggered
 primers went into one reaction or separate aliquots.
+
+## Archive identity
+
+Single-molecule BioProject PRJNA1423337 is a project-level lead. Abbreviated stage and undetermined archive titles do not identify the selected Fig. 5 reporter library. No raw reads. [Official archive](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1423337)

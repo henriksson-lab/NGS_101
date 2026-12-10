@@ -115,6 +115,20 @@
         "Exact native PCR contacts, mixed modification pattern, and historical sequencing service preparation."
       ],
       "verification": "Scoped standalone self-test, chemistry and source review schema; graph-only entry."
+    },
+    {
+      "round": "16020",
+      "reviewer": "checkpoint_16020_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Downstream analytical sequencing and interpretation of the published human targeted benchmark from previously treated DNA.",
+      "locations": "Published Nature Biotechnology final landing page and supplement mapping; original MOESM1 Supplementary Note printed pp. 14–15, physical PDF pp. 15–16, cell-input primer orders, clean amplicon handoff and read processing; UCSC hg38 chr3 179229700–179235050, zero-based half-open reference sequence.",
+      "findings": "Shows targeted readout and distinguishes physical U, copied T and computational Y/R recoding. A structured view follows extracted human genomic DNA into the primer-bounded read interval. The checked unconverted reference supports exact forward 179229957–179229981 positive-strand and R=G/G reverse allele 179234768–179234790 negative-strand matches, separately displayed as an inference. Original template occupancy under conversion remains open.",
+      "deferred": [
+        "Published full Methods, linked supplementary tables and historical Premium PCR service chemistry, exact run/instrument and sample layout remain open. PRJNA1203351 project scope includes different platforms and supplies no accession assigned to this numbered benchmark. No raw reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes two visible reactions. Visible sequence passes and pairing lint reports zero. The full graph reports 15 existing source-inventory and precursor-geometry findings. Research-note computed expressions expand successfully.",
+      "oligo_scraper": "Mandatory cache scraper returned 28 candidates. Directly checked the whole selected analytical primer orders and R semantics in the published SI."
     }
   ],
   "independent_implementation_recheck": {

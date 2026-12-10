@@ -42,6 +42,21 @@
       ],
       "verification": "33focusedchecks pass (CRISPRDS6/OS13/HiDEF14);7sourceinputschecked/0failed/0exempt/8unassembledinputsacross3graphs;chemistry2narrowestablished/61unresolved/0contradictory,notcompletechemicalvalidation",
       "oligo_scraper": "Mandatoryfinalscrapers:CRISPRDS155candidates/4files;OS32/3;HiDEF21/2. Sourcepointers andmodificationsverified;notabsenceevidence."
+    },
+    {
+      "round": "16020",
+      "reviewer": "checkpoint_16020_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Human PF4 peritoneal-fluid TP53 downstream duplex library, beginning with recovered blunt DNA. No guide or editing work.",
+      "locations": "Published Genome Research PMC6169890 Figure 1C and Methods DNA library preparation / PCR / Capture and post-capture PCR / Sequencing lines 158–172, Data processing line 188; exact NCBI SRX3224131 / SRR6109252 PF4 sample attributes, read specification and run statistics.",
+      "findings": "Shows the two opposing terminal molecular tags, PCR-derived MWS13 interval, capture retained material and separate source sample index. Displays compatible inferred A/T geometry beside the reported 5′ dA versus 3′ dT discrepancy. PF4 is an exact one-capture human peritoneal-fluid preparation without BluePippin; reads are forward/reverse MiSeq application reads of 300 stored bases each, with zero variation.",
+      "deferred": [
+        "Original prototype adapter orders and native junction polarity, complete primer contacts and MWS21 index/mask, directly cited Kennedy 2014, Schmitt 2012 and Krimmel 2016, and the historical capture/kit originals remain open. A browser page for Krimmel PMC4889384 presented a verification screen in this round.",
+        "No raw reads were sampled. Guide and genomic cut design are outside this review."
+      ],
+      "verification": "Six native checks and the private build pass. Structured readout precedes five visible downstream reactions. Visible sequence passes and pairing lint reports zero. The full graph retains 49 source-inventory and geometry findings. Research-note computed expressions expand successfully.",
+      "oligo_scraper": "Mandatory cache scraper returned 155 candidates across the full bundle. Only selected downstream source oligos were examined against the published Methods; no guide sequence used."
     }
   ],
   "linked_information": {

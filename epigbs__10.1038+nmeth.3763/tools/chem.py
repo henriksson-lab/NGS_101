@@ -268,6 +268,12 @@ def protocol_graph():
     ):
         g.annotate(DetailView(x.id, 'INFERRED — ' + title, extension.statement,
                               state=extension.rows()))
+    copied = second.product('Conditional amplified A/B strand')
+    amplified_state = Scene.duplex(
+        [replace(segment, inferred=True, top='XXX...XXX', bottom=None)
+         if segment.is_role_token() else replace(segment, inferred=True) for segment in copied],
+        label='INFERRED — one A/B daughter duplex',
+    )
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
@@ -300,20 +306,22 @@ def protocol_graph():
                 source=LAB_PROTOCOL + '; KAPA HiFi HotStart Uracil+ ReadyMix technical data sheet, p. 2',
                 changes_molecule=False)
         amplified = g.product('amplified' if number == 1 else f'amplified_{number}',
-                              f'PCR descendants and reaction companions in tube {number}', K.MOLECULAR)
+                              f'PCR descendants and reaction companions in tube {number}', K.MOLECULAR,
+                              state=amplified_state, inferred=True)
         g.react(key, f'Amplify converted DNA in species PCR tube {number}', S.PCR,
                 ((aliquot, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
                  (enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
                 (amplified,), geometry=geometry, source=LAB_PROTOCOL)
         products.append(amplified)
         g.declare_reviewed_scope((ready_mix.id, key + '_ready_mix', key), LAB_PROTOCOL + ', step 15')
-    amplified_pool = g.product('replicate_pcr_pool', 'Per-species pool of PCR products', K.MOLECULAR)
+    amplified_pool = g.product('replicate_pcr_pool', 'Per-species pool of PCR products', K.MOLECULAR,
+                               state=amplified_state, inferred=True)
     g.react('pool_replicate_pcr', 'Pool the four per-species PCR products', S.POOL,
             tuple((product, R.TEMPLATE) for product in products), (amplified_pool,), source=LAB_PROTOCOL)
     concentration = g.product('qubit_fraction', 'Post-PCR aliquot for Qubit dsDNA HS', K.MOLECULAR)
     size_sample = g.product('bioanalyzer_fraction', 'Post-PCR aliquot for Bioanalyzer', K.MOLECULAR)
     reserve = g.product('species_library', 'Retained species library for the sequencing pool',
-                         K.LIBRARY)
+                         K.LIBRARY, state=amplified_pool.state, inferred=True)
     g.react('allocate_library_qc', 'Take separate concentration and library size samples', S.SPLIT,
             ((amplified_pool, R.TEMPLATE),), (reserve, concentration, size_sample),
             changes_molecule=False, source=LAB_PROTOCOL)
@@ -330,7 +338,8 @@ def protocol_graph():
         outcomes.append((result, R.CONDITION))
     other_libraries = g.input('other_libraries', 'Other qualified species libraries', K.LIBRARY,
                               source=LAB_PROTOCOL)
-    sequencing_pool = g.product('sequencing_pool', 'Final pooled epiGBS libraries', K.LIBRARY)
+    sequencing_pool = g.product('sequencing_pool', 'Final pooled epiGBS libraries', K.LIBRARY,
+                               state=reserve.state, inferred=True)
     g.react('pool_sequencing_libraries', 'Combine qualified species pools for final sequencing',
             S.POOL, ((reserve, R.TEMPLATE), (other_libraries, R.TEMPLATE), *outcomes),
             (sequencing_pool,), source=LAB_PROTOCOL)
@@ -369,8 +378,9 @@ def protocol_graph():
                    'wording conflicts with the manufacturer’s mode assignments. Actual mode, chemistry, '
                    'read cycles and native sequencing primer occupancy remain open. '
                    'The combined PRJNA287755 deposit confirms HiSeq 2500. Its raw R1 and R2 '
-                   'records each report 126 mean bases per spot under a Daphnia sample label, '
-                   'so no plant-specific cycle count is assigned.'))
+                   'records each have a fixed 125-base primary field and a second one-base field. '
+                   'Both entries carry combined-lane names and a Daphnia sample label, '
+                   'so the record cannot assign plant-specific cycles or the extra field’s role.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and native molecular contacts',
                                  'The inspected Elshire 2011 Figure 1a and Methods establish the predecessor '
                                  'common-arm architecture. Child B barcode, PstI ends, methylation and nick repair '
@@ -381,7 +391,8 @@ PAGE_FILE = 'epigbs.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
+    import seqprimers as sp
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations, sequencing_limitation
@@ -390,20 +401,41 @@ def render_page():
     title = 'epiGBS — private source preview'
     parts = ['<!doctype html><html lang="en">', head(title),
              '<main class="wrap">', f'<h1>{title}</h1>', info('The published supplement identifies the PstI adapter and nick-translation junction. The defining full Methods and native read contacts remain open.')]
-    parts.extend(('<h2>Sequencing readout</h2>',
-                  '<p>Both mates start with inline barcodes. The pipeline uses both barcodes to assign '
-                  'the sample, then uses conversion at the two restriction sites to assign the original strand.</p>'))
+    parts.extend((
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', None, 'Inline sample barcode and the converted sequence from one fragment end.',
+                         'extract_then_include'),
+            sp.read_spec('Read 2', None, 'Inline sample barcode and the converted sequence from the opposite end.',
+                         'extract_then_include'),
+        ), 'The A barcode is 4–6 bases and the B barcode is four. The pair assigns the sample. '
+           'Conversion at the paired PstI sites helps assign the original strand. '
+           'The diagram uses inventory barcode examples.'),
+        panel(graph.materials['sequencing_submission'].state.rows(), caption='INFERRED — an amplified plant-library molecule'),
+    ))
     for plan in graph.sequencing.values():
         parts.append(sequencing_limitation(plan))
     for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
         parts.append(render_annotations(graph, slot))
+
+    state = graph.materials['digest_product'].state
+    route = Workflow(MolecularState('PstI-cut plant genomic DNA', tuple(state.rows())), track_graph=False)
+    for key, heading, caption in (
+        ('nicked', 'Adapters attach at the restriction ends',
+         'The two adapter classes carry inline sample barcodes and leave a nick at the illustrated junction.'),
+        ('repaired', 'Nick translation copies the selected junction',
+         'Repair replaces the illustrated adapter-side base with the methylated nucleotide shown.'),
+        ('pre_pcr_workup_product', 'Conversion distinguishes the original strands',
+         'One recovered A/B strand is shown. Its genomic insert and conversion pattern vary by molecule.'),
+        ('sequencing_submission', 'INFERRED — PCR copies both barcoded ends',
+         'A complete copy of the B-primed strand supplies the A-side priming site. '
+         'A representative paired descendant remains in the sequencing pool.'),
+    ):
+        route.react(heading, tuple(graph.materials[key].state.rows()), name=heading, note=caption)
     parts.extend((
-        '<h2>Attach and repair the inline barcode ends</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'repaired', stop_steps={'digest'})),
-        '<h2>Copy the converted library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'amplified', stop_steps={'allocate_replicate_pcr'})),
-        '<details><summary>Full PstI digestion, conversion and pool assembly</summary>',
+        '<h2>From PstI fragment to sequencing library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full PstI digestion, adapter repair, conversion and pool assembly</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_submission')),
         '</details>',
     ))

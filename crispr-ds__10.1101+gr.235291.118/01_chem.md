@@ -33,6 +33,28 @@ NEB E7546 manual specifies 5′ phosphorylation and 3′ dA tailing for
 its module. That reference and the study’s reported adapter 3′ dT
 overhang both support 3′ dA as the likely intended description.
 The study’s printed 5′ dA wording remains recorded, and the graph
-leaves the actual study tail geometry and prototype junction open.
+shows an inferred compatible 3′ dA pair. The native tail polarity and
+prototype junction remain open.
 [Published study](https://pmc.ncbi.nlm.nih.gov/articles/PMC6169890/)
 [NEB E7546 module](https://www.neb.com/products/e7546-nebnext-ultra-ii-end-repair-da-tailing-module)
+
+
+## PF4 downstream duplex library readout
+
+Figure 1C places a complementary random 10-base tag on each adapter.
+The retained product depicts the tags at the two ends of the paired
+TP53 insert and shows the MWS13-derived fixed interval once PCR has
+copied it. The inferred junction uses the complementary 3′ dA and
+3′ dT arrangement described above. The figure and PCR methods leave
+the intervening native arm sequences and the exact MWS21 index open.
+
+The PF4 human peritoneal-fluid archive identifies the one-capture
+preparation without BluePippin selection. SRX3224131 / SRR6109252
+reports MiSeq, forward and reverse application reads, and 300 stored
+bases for each mate with zero length variation. The two end reads
+supply the molecular tags and their adjoining target intervals
+for building strand families and duplex consensus. The native
+sequencing primer contacts and separate sample-index acquisition mask
+remain open. No reads were sampled.
+[Published study, Fig. 1C and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6169890/)
+[PF4 SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR6109252)

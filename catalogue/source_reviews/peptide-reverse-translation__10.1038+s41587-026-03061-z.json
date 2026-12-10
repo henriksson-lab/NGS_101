@@ -56,6 +56,20 @@
         "OtherTable2controls/organicproductMS/NMR outside selectedscope; notjudgedchemicallyirrelevant."
       ],
       "oligo_scraper": "Mandatorywholebundlescraper18hits/1file; followedselectedsourceorders toactualworkbookZIP/XML andSIoriginalTable7/Fig4. Noabsenceclaim."
+    },
+    {
+      "round": "2026-12-10-first-reading-16020",
+      "reviewer": "molecular-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected downstream analytical preparation and sequencing readout.",
+      "locations": "3 originals, Zheng Nature abstract and Data availability lines 623/903\u2013913, Supplementary Information Fig. 5 Table 7 p.37, original Table 2 XLSX ODN-S31/S33/S41/S46\u201354; mandatory scraper 18 hits/1 file",
+      "findings": "Readout explains peptide N30 identifier, phenylalanine and tryptophan code assignment in Fig. 5, and position by cycle. Two graph-derived steps after recovered first-cycle fraction explain the antibody reporter and cycle-specific reporter preparation. Conditional primer contact and full four-cycle handoff are folded.",
+      "deferred": [
+        "Full main Methods and finished reporter termini/acquisition, exact cycle-to-read mapping, physical pooling and the complete library route unresolved. Single-molecule BioProject PRJNA1423337 is a project-level lead. Abbreviated stage and undetermined archive titles do not identify the selected Fig. 5 reporter library. No raw reads."
+      ],
+      "verification": "31 native tests, private build, structured readout before 2 open steps, visible sequence missing, 86 graph findings, 0 pairing findings.",
+      "oligo_scraper": "18 hits/1 file"
     }
   ],
   "linked_information": {

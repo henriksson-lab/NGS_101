@@ -96,7 +96,7 @@ def protocol_graph():
     outputs=[]
     for i,start in enumerate(releases):
         k='read_'+str(i+1);b.x=start
-        b.op(k+'_capture','Capture released biotin-bearing DNA/aminoacid preparation on streptavidinbeads',S.MAGIC,(b.stock(k+'_sa','Actualstreptavidinbeads',K.SELECTION,R.SELECTION),),reason='SIFig16 demonstrates bead-immobilizedDNA-barcodedPTC substrates. Selectedsourcefractionwash/elution/occupancy details unassembled, not assumingperfectcapture.')
+        b.op(k+'_capture','Capture released biotin-bearing DNA/aminoacid preparation on streptavidinbeads',S.MAGIC,(b.stock(k+'_sa','Actualstreptavidinbeads',K.SELECTION,R.SELECTION),),product='Recovered first-stage DNA-barcoded amino-acid fraction', reason='SIFig16 demonstrates bead-immobilizedDNA-barcodedPTC substrates. Selectedsourcefractionwash/elution/occupancy details unassembled, not assumingperfectcapture.')
         antibody_stock=g.input(k+'_antibody_conjugates','Actual prepared anti-PTC-F/W DNA-conjugated antibody stock; no fresh free-oligo addition to PEA',K.MOLECULAR)
         antibody_products=[];antibody_parts=[]
         for suffix,name in (('tag_f','ODN-S33'),('tag_w','ODN-S31')):
@@ -105,8 +105,8 @@ def protocol_graph():
         proteins=g.product(k+'_antibodies','Protein components of same actual anti-PTC-F/W conjugate stock; not DNA',K.MOLECULAR);antibody_products.append(proteins);antibody_parts.append((proteins,R.STRUCTURAL))
         g.react(k+'_antibody_components','Expose copresent components of one actual prepared conjugate stock; no physical dissociation',S.GENERIC,((antibody_stock,R.TEMPLATE),),tuple(antibody_products),changes_molecule=False)
         antibody_parts=tuple(antibody_parts)
-        b.op(k+'_pea','Antibody-associatedproximityextension writes amino-acid identity',S.MAGIC,antibody_parts+(b.stock(k+'_extension','ActualPEApolymerase/NT/buffer aggregate supplies; formulation, packaging and stock counts unassigned',K.MOLECULAR,R.STRUCTURAL),),reason='SourceSIFig13andTable7 tagconjugation/identity scope; fullantibodyconjugateoccupancy and selectedPEAenzyme/wholejunction unassembled. Table2oligos are components, not freeoligos substituted for antibodies.')
-        b.op(k+'_pcr','Sourcecycle-specific PCR-amplifiableDNAreporter preparation',S.MAGIC,tuple(oligo_input(b,k+'_fp_'+str(j),'ODN-S'+str(46+2*i+j))for j in range(2))+(oligo_input(b,k+'_rp','ODN-S54'),b.stock(k+'_pcr_stock','ActualPCRcatalyst/NT/buffer aggregate supplies; formulation, packaging and stock counts unassigned',K.MOLECULAR,R.STRUCTURAL)),reason='SourceTable2 assigns two staggeredforwardorders percycle plusRP. Their exact physicalallocation (mixed/separatereactions), completeamplification and finalIllumina construction unassembled; Nstaggerwindows NOTUMIs.');outputs.append(b.x)
+        b.op(k+'_pea','Antibody-associated extension records the amino-acid identity',S.MAGIC,antibody_parts+(b.stock(k+'_extension','ActualPEApolymerase/NT/buffer aggregate supplies; formulation, packaging and stock counts unassigned',K.MOLECULAR,R.STRUCTURAL),),product='DNA reporter carrying peptide and amino-acid identifiers', reason='SourceSIFig13andTable7 tagconjugation/identity scope; fullantibodyconjugateoccupancy and selectedPEAenzyme/wholejunction unassembled. Table2oligos are components, not freeoligos substituted for antibodies.')
+        b.op(k+'_pcr','A cycle-specific DNA reporter is prepared for amplification',S.MAGIC,tuple(oligo_input(b,k+'_fp_'+str(j),'ODN-S'+str(46+2*i+j))for j in range(2))+(oligo_input(b,k+'_rp','ODN-S54'),b.stock(k+'_pcr_stock','ActualPCRcatalyst/NT/buffer aggregate supplies; formulation, packaging and stock counts unassigned',K.MOLECULAR,R.STRUCTURAL)),product='Cycle-specific DNA reporter preparation', reason='SourceTable2 assigns two staggeredforwardorders percycle plusRP. Their exact physicalallocation (mixed/separatereactions), completeamplification and finalIllumina construction unassembled; Nstaggerwindows NOTUMIs.');outputs.append(b.x)
     chosen=[]
     for i,x in enumerate(outputs):
         b.x=x;b.split('pool_'+str(i),'Source reporter preparation selectedfor sequencing; amount unassigned','Selectedreporter aliquot','Untransferredreporter stock');chosen.append(b.x)
@@ -128,17 +128,36 @@ PAGE_FILE = 'peptide-reverse-translation.html'
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'Peptide reverse translation'
     return '\n'.join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_peptide-reverse-translation.html">Research notes</a></p>',
-        info('Private schematic of the Fig. 5 analytical reporter preparation. The four '
-             'cycle-specific reporter branches remain distinct. Complete PCR and sequencing '
-             'library assembly remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library_load_product')),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', 'unassigned',
+                                   'A 30-base peptide molecule identifier and an antibody '
+                                   'identity code from each cycle-specific DNA reporter.',
+                                   'extract'),),
+                        'Fig. 5 single-molecule assay. The peptide identifier groups reports '
+                        'from the same peptide. The reported antibody codes are TAT for '
+                        'phenylalanine and ATA for tryptophan. Cycle identifies residue '
+                        'position. Read roles, cycle assignment in the acquired reads and '
+                        'the complete reporter termini remain open.'),
+        '<h2>From the recovered first-cycle fraction to an amino-acid reporter</h2>',
+        info('The first cycle illustrates one of four separately tracked reporter '
+             'preparations. Proximity extension writes the antibody identity to DNA '
+             'associated with the peptide identifier. The source supports the encoded '
+             'fields, with the full intermediate sequences and finishing chemistry open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'read_1_pcr_product',
+                                                    stop_steps={'read_1_capture'})),
+        '<details><summary>Conditional forward-primer contact on a DNA reporter</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Four cycle fractions and unresolved sequencing handoff</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_load_product')),
+        '</details>',
         '</main>',
     ))
 

@@ -48,3 +48,14 @@ The selected extracted genomic DNA now uses paired placeholders for its
 unknown sequence. The inferred amplicon carries the paired genomic
 interval and primer-derived regions through PCR cleanup. Its service
 library ends and exact starting-template contacts remain open.
+
+
+A reference comparison places the published forward primer at hg38 chr3
+179229957–179229981 on the positive strand and an R=G/G reverse-primer
+allele at 179234768–179234790 on the negative strand. These are zero-based,
+half-open intervals in the UCSC hg38 sequence. The comparison uses the
+printed primers and unconverted reference. The DNA entering PCR can have
+different U-marking and sequence states, so exact occupancy on the
+physical library precursor remains open. PRJNA1203351 includes different
+platform routes. The deposit for this numbered benchmark remains
+unassigned. [UCSC hg38 interval](https://api.genome.ucsc.edu/getData/sequence?genome=hg38;chrom=chr3;start=179229700;end=179235050)

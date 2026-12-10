@@ -8,7 +8,7 @@ The initial source pass preceded the partial graph. It treated the gel-anchoring
 
 ## Bounded mouse-brain library handoff — 2026-12-04
 
-The defining authors’ published abstract identifies the mouse-brain application and describes the reporter handoff. Split-probe ligation products are held through imaging and microdissection, and PCR appends spatial X/Y indexes to produce region-indexed libraries. The private preview starts with the ligated reporter preparation associated with the dissected region and follows it into the reported indexing PCR. It assigns X/Y spatial identity to the output while keeping molecular placement and sequence open. [Defining abstract](https://pubmed.ncbi.nlm.nih.gov/42379044/)
+The defining authors’ published abstract identifies the mouse-brain application and describes the reporter handoff. Split-probe ligation products are held through imaging and microdissection, and PCR appends spatial X/Y indexes to produce region-indexed libraries. The private preview starts with target-bound split probes, follows their joined reporter through reversible gel anchoring and regional selection, and ends with the reported indexing PCR. It assigns X/Y spatial identity to the output while keeping molecular placement and sequence open. [Defining abstract](https://pubmed.ncbi.nlm.nih.gov/42379044/)
 
 The full Methods is still needed for reporter recovery, actual probe and indexing oligos, PCR geometry and run configuration. Standard retrieval of the publisher full text returned HTTP 403. The browser-indexed abstract supplied the bounded evidence. The preview does not qualify as a finished or chemistry-collected entry.
 

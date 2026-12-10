@@ -26,7 +26,7 @@
 
 ## Bounded WT MG1655 E7370 library review
 
-The update covers the wild-type K‑12 MG1655 exponential M9/RDM/glucose preparations using NEBNext Ultra DNA. S5 Table gives 76×76 WT entries for IPOD, Input and ChIP with that kit; it also gives other read lengths and kit combinations elsewhere. The graph assigns 76 bases to each mate for one representative E7370 entry per fraction. S5 Table lines 3, 7 and 11 give the corresponding IPOD, input and ChIP examples. It leaves the actual cross-fraction pairing of individual replicates and the index acquisition unresolved.
+The update covers the wild-type K‑12 MG1655 exponential M9/RDM/glucose preparations using NEBNext Ultra DNA. S5 Table gives 76×76 WT entries for IPOD, Input and ChIP with that kit; it also gives other read lengths and kit combinations elsewhere. The graph assigns 76 bases to each mate for one representative E7370 entry per fraction. S5 Table lines 3, 7 and 11 give the corresponding IPOD, input and ChIP examples. The matched first replicates are identified below. Index acquisition remains unresolved.
 
 The original Methods explicitly delegates to NEB E7370 and specifies the local cleanup exceptions. The graph now shows the Zymo spin-column cleanup before index PCR and the AMPure or Axygen bead cleanup afterward. The final cleanup can repeat when adapter dimers are evident. These are physical separation steps with their own discarded fractions.
 
@@ -55,3 +55,21 @@ Ausubel's Current Protocols in Molecular Biology (ref. 57) remains
 unread in this pass. The model uses the defining article's stated
 sequence of operations and its local modifications.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8282354/)
+
+## Matched first-replicate sequencing examples
+
+The selected WT K‑12 MG1655 exponential M9/RDM/glucose IPOD, input
+and RNA polymerase ChIP libraries have separate NextSeq 500 run
+records. S5 Table lines 3, 7 and 11 report 76 bases per mate for
+these examples. The corresponding archives store two fixed 75-base
+reads per spot. The cause of the one-base difference and the sample
+index acquisitions are open. Only archive metadata was inspected.
+[IPOD SRR10734160](https://www.ncbi.nlm.nih.gov/sra/SRR10734160),
+[input SRR10734164](https://www.ncbi.nlm.nih.gov/sra/SRR10734164),
+[RNA polymerase ChIP SRR10734168](https://www.ncbi.nlm.nih.gov/sra/SRR10734168)
+
+The preview tracks a local paired genomic interval from the protein-
+associated interface through DNA recovery, library preparation and index
+PCR. The interval length is schematic. The study-era adapter and occupied
+primer contacts remain open. Input and RNA polymerase ChIP supply separate
+measurements for computational normalization and subtraction.

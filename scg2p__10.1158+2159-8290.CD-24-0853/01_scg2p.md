@@ -48,3 +48,24 @@ acquisition and leaves the physical primer and index geometry unresolved.
 The linked supplementary workbook remained inaccessible through the
 PMC routes checked here. No reads were sampled.
 [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC12874418/)
+
+
+## RNA-derived DNA captured in the cell-line mixture
+
+The recovered mixed PCR products carry defined RNA-primer handles. The
+private preview follows the primer-bounded interval of a representative
+RNA-derived duplex. The printed biotinylated probe matches the reverse
+primer handle, so the supported contact is with its copied complement on
+one strand of that duplex. This contact and the retained local interval
+are inferred from the associated manuscript’s “RNA panel design” and
+“scG2P RNA+DNA protocol” sections. The exact target interval, outer
+sequences, cell barcode placement and index-primer contacts remain open.
+The separate genomic DNA library comes from the capture supernatant.
+[Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC12874418/)
+
+The final published Methods and supplemental primer workbook remain
+unverified. The EGA study lists controlled sequencing datasets. Those
+records do not yield an open, matched estimate of the stored mate lengths
+for the illustrated cell-line mixture. The preview uses the associated
+manuscript’s reported 150 bases per mate on NovaSeq 6000.
+[EGA study](https://www.ega-archive.org/studies/EGAS50000001429)

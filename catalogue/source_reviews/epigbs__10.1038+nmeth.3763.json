@@ -253,6 +253,21 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "12 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "16020",
+      "reviewer": "checkpoint_16020_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected plant PstI A/B library with illustrative inventory barcodes. Publication landing page, actual supplement, and study-level archive metadata. No reads sampled.",
+      "locations": "Published Nature Methods defining landing page and Data availability PRJNA287755; original MOESM158 SI physical PDF p. 1 Supplementary Fig. S1a–d, Fig. S9 junction; NCBI PRJNA287755 experiment packages for combined raw R1 and R2 SRR2075387 and SRR2075388, EXPERIMENT alias, PLATFORM and RUN Statistics.",
+      "findings": "Shows both mates’ inline sample identifiers and PstI conversion signatures before one continuous path from cut duplex through adapter attachment, nick repair, conversion and PCR. Copies the checked conditional reciprocal-primer product into the representative pool state and labels it inferred. Fig. S1 supports the A 4–6-base and B four-base barcodes. The two combined archive entries each have a fixed 125-base primary field and a one-base secondary field, under Daphnia sample metadata; neither assigns plant-specific cycles or the extra field’s role.",
+      "deferred": [
+        "Defining full Methods, native substrate/adapter and sequencing-primer geometry, exact plant sample/barcode assignment, actual HiSeq mode and cycle mask remain open. The previous companion-protocol and vendor mode discrepancy remains visible.",
+        "No raw reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. The full graph reports 28 existing inventory and geometry findings. Research-note computed expressions expand successfully.",
+      "oligo_scraper": "No extracted candidates. Re-rendered the image-only original Fig. S1 p. 1, including barcode, ordered adapter and primer rows. Existing B-oligo image transcription exemption remains scoped to two strands."
     }
   ],
   "independent_implementation_recheck": {

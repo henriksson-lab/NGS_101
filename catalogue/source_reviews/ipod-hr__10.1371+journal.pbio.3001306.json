@@ -39,6 +39,33 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "NEB E7370L manual v9.1 Jan 2023, cover, Fig. 1, \u00a7\u00a71\u20135, and p. 12 revision history. Same named kit family after study; v9.0 Aug 2022 changed protocol. Historical reagent revision remains open."
+    },
+    {
+      "id": "srx7409997",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX7409997&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "WT exponential K-12 M9/RDM/glucose IPOD first replicate GSM4224622, SRR10734160, NextSeq 500, stored fixed 75/75."
+    },
+    {
+      "id": "srx7410001",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX7410001&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Batch lead matched original WT input first replicate GSM4224626, SRR10734164, NextSeq 500, stored fixed 75/75."
+    },
+    {
+      "id": "srx7410005",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX7410005&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Batch lead matched original WT RNA polymerase ChIP first replicate GSM4224630, SRR10734168, NextSeq 500, stored fixed 75/75."
     }
   ],
   "bounded_checks": [
@@ -83,6 +110,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "11 focused graph checks; no page wrapper; graph remains private"
+    },
+    {
+      "round": "16020",
+      "reviewer": "round16020_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and selected matched K-12 WT phase-interface DNA library",
+      "locations": "Published PMC8282354 Methods, line 298 DNA recovery, lines 302\u2013310 library preparation, lines 326\u2013328 input normalization and RNAP subtraction. S5 Table lines 3, 7 and 11. GSE142291 linked exact first-replicate SRA metadata; main SRX7409997 checked here and both matching records independently matched by batch lead.",
+      "findings": "Private preview displays a paired genomic interval through phase-interface DNA recovery, adapter attachment and index enrichment, with input and RNAP ChIP libraries separately folded. S5 reports 76/76; the three matched NextSeq 500 archives store fixed 75/75.",
+      "deferred": [
+        "Study-era E7370 revision, historical adapter and primer orders and occupied contacts, index cycles and one-base acquisition discrepancy. The paper\u2019s 1998 Current Protocols in Molecular Biology recovery delegate remains unread. No archive reads sampled."
+      ],
+      "verification": "14 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence absent, 112 graph findings and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran on available sources; no study-era oligo used. Current E7370 guide is a separately labelled earlier-reviewed comparison."
     }
   ],
   "linked_information": {

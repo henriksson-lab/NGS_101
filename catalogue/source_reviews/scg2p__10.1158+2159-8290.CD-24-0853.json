@@ -19,6 +19,25 @@
       "reason": "Standard acquisition: PMC download gate; workbook not in PMC Cloud TDM object set.",
       "relevance": "relevant",
       "inspection_scope": "Original workbook not opened; actual referenced supplementaryTable1/3 assignments cannot be verified from the generic label1."
+    },
+    {
+      "id": "final_aacr_preview",
+      "role": "linked_material",
+      "locator": "https://aacrjournals.org/cancerdiscovery/article-pdf/16/4/721/3749634/cd-24-0853.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Final publisher abstract and Data Availability were visible. Final Methods restricted to purchase; no manuscript-version equivalence inferred.",
+      "reason": "Publisher rendered the abstract and Data Availability; the full final Methods are marked Available to Purchase."
+    },
+    {
+      "id": "ega_study",
+      "role": "linked_material",
+      "locator": "https://www.ega-archive.org/studies/EGAS50000001429",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Official study EGAS50000001429, controlled sequencing datasets; no open matched cell-line mate statistics assigned."
     }
   ],
   "bounded_checks": [
@@ -38,6 +57,20 @@
       ],
       "verification": "88 focused checks pass (Constellation58/scG2P9/RoCK21); source guard58exact/0failed/0exceptions/2unassembledinputs; chemistry67unresolved/0contradictory, not full validation.",
       "oligo_scraper": "Mandatory bundle scrapers run; Constellation336candidates/5representations,scG2P3/1,RoCK66/4at selected read time; source originals independently verified, no negative inference from hits."
+    },
+    {
+      "round": "16020",
+      "reviewer": "round16020_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and RNA-derived DNA library of the cell-line mixture",
+      "locations": "Associated PMC12874418 Methods 189\u2013217, RNA Sequencing Reads Filtering and cell-line analysis, Data Availability line 365. Final AACR publisher preview restricted, EGA study metadata for EGAS50000001429.",
+      "findings": "RNA-derived duplex retains the printed forward and copied reverse handles. The inferred capture contact pairs the modified probe to the recovered amplicon strand. Separate genomics library uses the supernatant. Associated Methods report paired 150-base reads on NovaSeq 6000; either RNA mate may supply splice-junction evidence.",
+      "deferred": [
+        "Final Methods beyond publisher preview, linked Supplementary Table 3 workbook (PMC gate), study-era Mission Bio v2 procedures, cell-barcode and index register and occupied contacts. Controlled EGA data, no usable open matched cell-line archive mate statistics and no reads sampled."
+      ],
+      "verification": "11 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence present, 12 graph findings and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper pointed to the forward handle, reverse handle and modified probe in the associated manuscript, verified in Methods."
     }
   ],
   "linked_information": {

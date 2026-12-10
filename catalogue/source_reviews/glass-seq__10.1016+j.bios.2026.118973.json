@@ -86,6 +86,20 @@
       ],
       "verification": "all 4 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
       "oligo_scraper": "Ran the scraper against the defining bundle. It had no readable source documents, so no sequence was assigned from the extraction."
+    },
+    {
+      "round": "16020",
+      "reviewer": "round16020_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "First reading and mouse-brain reporter handoff",
+      "locations": "Defining PMID 42379044 published abstract, mechanism and mouse-brain demonstration. Publisher preview Data Availability, data on request; full source fetch HTTP 403.",
+      "findings": "Readout explains probe identity and X/Y region indexing without assigning an acquisition. Three open molecular views trace target-bound split probes, the selected gel-associated reporters, and indexed output.",
+      "deferred": [
+        "Full final Methods, applicable chemistry supplements and cited methods for probe designs, reporter recovery, occupied primer sites and read configuration. Full text HTTP 403; available-on-request reads were not sampled."
+      ],
+      "verification": "4 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence absent, 2 graph findings and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran on an empty validated source bundle. No sequence inferred from zero hits."
     }
   ],
   "pass_1": null,

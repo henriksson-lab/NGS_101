@@ -75,6 +75,20 @@
       ],
       "verification": "all 28 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "2026-12-10-first-reading-16020",
+      "reviewer": "molecular-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected downstream analytical preparation and sequencing readout.",
+      "locations": "3 originals, published PMC10902396 JATS Results line 82/Methods 204–214, SI1 Table 3 p.15, Zenodo v2 8388902 ill_ref.fa; mandatory scraper 10 hits/3 files",
+      "findings": "Source-reported SE100 and clone-tag lookup appear first. Final internal interval uses the graph’s deposited-reference inference. The open graph shows separately indexed activity-bin contributions joining at the multiplexed pool. Candidate pre-index primer contact and submission sit in named folds.",
+      "deferred": [
+        "Actual activity-bin Nextera index identities and acquired index roles/cycles, exact sequencing primer, and complete indexed termini remain open. Upstream variant engineering and workflow outside scoped review. No raw reads."
+      ],
+      "verification": "28 native tests, private build, structured readout before 1 open step, visible sequence present, 51 graph findings, 0 pairing findings.",
+      "oligo_scraper": "10 hits/3 files"
     }
   ],
   "pass_1": null,

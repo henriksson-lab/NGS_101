@@ -19,3 +19,24 @@ Sutormin et al., *Single-nucleotide-resolution mapping of DNA gyrase cleavage si
 ## Remaining scope
 
 🟡 Private partial graph only. Contemporary or related kit details are not substituted for historical AccelNGS1S. Workbook and directly cited library predecessor remain deferred within cap; no unavailable document is invented for unassigned kit specifics. No fullsource, absence or whole molecular validation claim.
+
+## Sequencing readout and kit scope
+
+The open diagram shows the strand class with a recoverable free 5′ end
+from Supplementary Figure S1C–E. The G tail and Adapter 1 C tract are
+shown symbolically because the figure gives no fixed lengths. The
+duplex receives Adapter 2 at the free blunt end. Figure S1E shows
+sequencing entry from that side. The Methods specify paired 150-base
+NextSeq reads. The analysis uses aligned 3′ ends and separate control
+libraries to identify the staggered cleavage signal. The exact
+sequencing-primer landings and index reads are unassigned.
+[Published article and Supplementary Figure S1](https://doi.org/10.1093/nar/gky1222)
+
+Swift’s 2015 Accel-NGS 1S Plus manual (15-0300, June 2015) describes
+Adaptase end processing, tailing and first adapter addition as a single
+stage. The authors’ schematic explains the first-end contact as separate
+tailing and annealing. This leaves the native first-end interface,
+exact kit revision and final indexed library unresolved. GSE117186 is
+the study-level archive lead. Exact library and control assignments and
+the cited single-strand preparation still need review before sampling.
+[Swift manual, Protocol Overview](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf) · [Study archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE117186)

@@ -2,9 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
-from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -21,13 +22,20 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
+PAGE_FILE = 'ipod-hr.html'
+AUTHORITY = ('Published PMC8282354 Methods, Sample Preparation and Data Analysis, '
+             'S5 Table and published correction PMC9045836.')
+SELECTED_RUNS = {'ipod': 'SRR10734160', 'input': 'SRR10734164', 'rnap': 'SRR10734168'}
 
-AUTHORITY='PublishedPMC8282354main258–310/326–328; published2022PMC9045836correction; actualS5TableXLSXheaders/rows1–13. Three originals.'
+
+def genomic_interval(label):
+    """Display a local paired genomic interval with unknown length, ends and bases."""
+    return Scene.duplex([Segment('genomic DNA interval', 'N' * 24, placeholder=True)], label=label)
+
+
 ORIGINAL_CLARIFICATION_G=169000
 CORRECTED_CLARIFICATION_G=15900
 PHASE_SEPARATION_G=21130
@@ -74,11 +82,12 @@ def protocol_graph():
     g.react('matched_allocations', 'Allocate the pooled remainder to IPOD-HR and RNA polymerase ChIP', S.SPLIT,((remaining,R.TEMPLATE),),(ipod,rnap,rem),reason='Exact branch volumes and any unused stock remain unresolved.');g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Otherpreparedstockfatesunassembled.'))
     b.x=inp;input_fraction=b.op('input_dilute','Source50ulinputdiluted1:9inelutionbuffer',S.GENERIC,(b.cond('input_elution_buffer','Source450ulelutionbuffer50mMTris8/10mMEDTA/1percentSDS'),))
     b.x=ipod;b.op('phase_mix','Source1vollysate+1vol100mMTrisbase+2vol25:24:1phenolchloroformisoamyl,vortex/RT10min',S.GENERIC,(b.cond('phase_reagents','ActualsourceTrisbase/PCIstockvolumesrelative toselectedIPODlysate'),))
-    disc=g.product('white_disc','Actualretainedwhiteaqueous-organicinterface proteinDNAenrichedfraction; molecularpurityunassigned',K.MOLECULAR);aq=g.product('aqueous_phase','Actualremovedaqueousphase',K.WASTE);org=g.product('organic_phase','Actualremovedorganicphase',K.WASTE)
+    disc=g.product('white_disc','Actualretainedwhiteaqueous-organicinterface proteinDNAenrichedfraction; molecularpurityunassigned',K.MOLECULAR,
+                   state=genomic_interval('Retained protein-associated DNA interval'));aq=g.product('aqueous_phase','Actualremovedaqueousphase',K.WASTE);org=g.product('organic_phase','Actualremovedorganicphase',K.WASTE)
     g.react('phase_separate','Source21130xg2minRTseparateswhiteinterfacefrombothliquidphases',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('phase_spin','Source21,130xg2minRT, distinctfromcorrectedclarificationforce')),(disc,aq,org));g.discard(aq,'Sourceaqueousphasephysicallyremoved, nottheIPODDNAproduct.');g.discard(org,'Sourceorganicphasephysicallyremoved; interface retained.');b.x=disc
     b.clean('interface_wash1','Source350ulTE+350ul100mMTrisbase+700ul24:1chloroformisoamyl,vortex/21130xg2min,keepinterface')
     b.clean('interface_wash2','Source700ulTE+700ul24:1chloroformisoamyl,vortex/21130xg2min,keepinterface/wickresidualliquid')
-    interface_fraction=b.op('interface_resuspend','Sourcewhiteinterfaceresuspend500ulelutionbuffer',S.GENERIC,(b.cond('interface_elution','Source50mMTris8/10mMEDTA/1percentSDS'),))
+    interface_fraction=b.op('interface_resuspend','Sourcewhiteinterfaceresuspend500ulelutionbuffer',S.GENERIC,(b.cond('interface_elution','Source50mMTris8/10mMEDTA/1percentSDS'),),state=b.x.state)
     b.x=rnap;b.op('rnap_ip_buffer','SourcemixdigestedRNAPlysate1:1with2xIPbuffer',S.GENERIC,(b.cond('ip_buffer','Source200mMTris8/600mMNaCl/4percentTriton/proteaseinhibitors2xstock'),))
     b.op('anti_rnap','Source10ulantiEcoliRNAPNeoCloneWP023overnight4C',S.BINDING,(b.stock('anti_rnap_stock','SourceactualRNAPantibodymolecularstock',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Overnightrocking4C')))
     bead=g.product('rnap_bound','SourceProteinG/RNAPantibodyretainedfraction; capture/yieldunassigned',K.MOLECULAR);flow=g.product('rnap_flowthrough','ActualRNAPChIPnonretainedfraction',K.MOLECULAR)
@@ -113,7 +122,8 @@ def protocol_graph():
         b.op(name+'_rnase','Source100ugRNaseA37C2h',S.DIGESTION,(b.stock(name+'_rnase_stock','Actual100ugRNaseA',K.CATALYST,R.CATALYST),b.cond(name+'_rnase_conditions','Source37C2h')))
         b.op(name+'_pk','Source200ugProteinaseK50C2h',S.DEPROTEINIZATION,(b.stock(name+'_pk_stock','Actual200ugProteinaseK',K.CATALYST,R.CATALYST),b.cond(name+'_pk_conditions','Source50C2h')))
         extraction = b.cond(name+'_extraction_reagents', 'Phenol–chloroform extraction reagents')
-        aqueous_dna = g.product(name+'_extracted_dna', 'DNA-containing aqueous extract', K.MOLECULAR)
+        aqueous_dna = g.product(name+'_extracted_dna', 'DNA-containing aqueous extract', K.MOLECULAR,
+                                state=genomic_interval('Recovered genomic DNA interval; ends open'))
         extraction_waste = g.product(name+'_extraction_waste', 'Excluded extraction fractions', K.WASTE)
         g.react(name+'_dna_extract', 'Recover the DNA-containing aqueous extract', S.EXTRACTION,
                 ((b.x, R.TEMPLATE), extraction), (aqueous_dna, extraction_waste),
@@ -124,12 +134,9 @@ def protocol_graph():
                 'Ethanol-precipitate DNA with NaCl and wash the pellet with ice-cold 95% ethanol',
                 extra=(b.stock(name+'_glycoblue', 'GlycoBlue coprecipitant',
                                K.MOLECULAR, R.STRUCTURAL),))
-        q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.QC);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR)
+        q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.QC);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR,state=b.x.state)
         g.react(name+'_quant','SourceanalyticalDNAquantitation; optional2percentgelallocationsunassembled',S.SPLIT,((b.x,R.TEMPLATE),),(q,keep));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalyticalaliquotnotreturnedtoproduction.'));b.x=keep
-        precursor_view = Scene()
-        precursor_view.strand('historical E7370 precursor', [
-            Segment('adapted DNA', '[native ends and study adapter unresolved]', placeholder=True),
-        ])
+        precursor_view = genomic_interval('Genomic interval in pre-PCR library; attached ends open')
         g.annotate(DetailView(
             keep.id, 'INFERRED — E7370 v9.1 end-preparation reference',
             'The later vendor Figure 1 describes repair, 5′ phosphorylation and A-tailing '
@@ -150,11 +157,12 @@ def protocol_graph():
         polymerase = b.stock(name+'_pcr_mix', 'Historical E7370 PCR mix; exact revision unresolved')
         b.op(name+'_index_pcr', 'PCR enrichment with the study NEB index primer set', S.PCR,
              (forward, reverse, polymerase), geometry=PCRGeometry.unavailable(
-                 b.x.state, reason='Study index-set identity and pre-PCR primer landing remain unassigned.'))
+                 b.x.state, reason='Study index-set identity and pre-PCR primer landing remain unassigned.'),
+             state=genomic_interval('Genomic interval in indexed DNA; index positions open'))
         b.clean(name+'_post_pcr_cleanup',
                 'Study final AMPure or Axygen bead cleanup; optional repeat for visible adapter dimers')
         b.split(name+'_load_aliquot','Sourcesequencingloadingallocation, amountunassigned','Actualloadingaliquot','UntransferredsourceindexedDNAstock, fateunassigned')
-        lib = g.product(name + '_library', 'Source ' + name + ' matched DNA library', K.LIBRARY)
+        lib = g.product(name + '_library', 'Source ' + name + ' matched DNA library', K.LIBRARY, state=b.x.state)
         g.react(name + '_load', 'Load the representative wild-type library',
                 S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
         g.sequence(lib, SequencingPlan(
@@ -162,10 +170,65 @@ def protocol_graph():
             read_lengths={'Read 1': 76, 'Read 2': 76},
             limitation='S5 Table lists 76 × 76 for the selected wild-type exponential '
                        'M9/RDM/glucose NEBNext Ultra DNA examples. Sample-index cycles '
-                       'and native primer contacts remain open. IPOD, input and RNA '
+                       'and native primer contacts remain open. Matching NextSeq 500 archives store '
+                       '75 bases for each mate. IPOD, input and RNA '
                        'polymerase ChIP are separate measurements.',
         ))
+    g.declare_reviewed_scope(
+        ('phase_reagents', 'phase_mix', 'phase_spin', 'phase_separate', 'interface_elution',
+         'interface_resuspend', 'ipod_reverse_conditions', 'ipod_reverse', 'ipod_rnase_stock',
+         'ipod_rnase_conditions', 'ipod_rnase', 'ipod_pk_stock', 'ipod_pk_conditions', 'ipod_pk',
+         'ipod_extraction_reagents', 'ipod_dna_extract', 'ipod_glycoblue',
+         'ipod_dna_recover_condition', 'ipod_dna_recover', 'ipod_library_stock',
+         'ipod_library_prep', 'ipod_pre_pcr_cleanup_condition', 'ipod_pre_pcr_cleanup',
+         'ipod_forward_primer', 'ipod_reverse_primer', 'ipod_pcr_mix', 'ipod_index_pcr',
+         'ipod_post_pcr_cleanup_condition', 'ipod_post_pcr_cleanup'),
+        'Published PMC8282354 Methods, Sample Preparation and Library Preparation lines 272–310.')
     g.add_source_item(SourceItem('published_correction','Originalmain274pre-interface169000xg replacedbypublished2022correction15900xg10min4C; modelusescorrectedforce. Phaseextraction21130xg2mindistinct.','SourceMethods326–328 RNAPsignalsubtraction/inputnormalizationcomputationalonly, notphysicalRNApolymeraseorDNAdepletion.'));return g
+
+def render_page():
+    graph = protocol_graph()
+    start = graph.materials['white_disc']
+    route = Workflow(MolecularState('Protein-associated DNA retained at the phase interface',
+                                    tuple(start.state.rows())), track_graph=False)
+    for endpoint, action, explanation in (
+        ('ipod_extracted_dna', 'Recover DNA from the interface fraction',
+         'Crosslink reversal and removal of RNA and protein leave the selected interface DNA '
+         'for recovery. The insert sequence and native fragment ends are open.'),
+        ('ipod_library_prep_product', 'Attach library adapters to the recovered DNA',
+         'The study used NEBNext Ultra DNA before library PCR. The historical adapter sequences '
+         'and the adapter–insert junctions remain open.'),
+        ('ipod_library', 'Enrich the indexed library',
+         'The retained genomic interval is carried into the separately indexed IPOD library. '
+         'Index identities and primer placements remain open.'),
+    ):
+        route.react(action, graph.materials[endpoint].state.rows(), name=action, note=explanation)
+
+    return "\n".join([
+        head("IPOD-HR"), '<main class="wrap"><h1>IPOD-HR</h1>',
+        '<p><a href="01_ipod-hr.html">Research notes</a></p>',
+        '<p>The selected wild-type K-12 experiment sequences three separately prepared DNA '
+        'fractions. IPOD retains protein-associated DNA from the phase interface.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', '76 reported / 75 stored', 'Genomic fragment, first mate', 'include'),
+            read_spec('Read 2', '76 reported / 75 stored', 'Genomic fragment, second mate', 'include'),
+        ), 'S5 Table gives 76 × 76. The matched first-replicate IPOD, input and RNA polymerase '
+           'ChIP archives each store 75 × 75 on NextSeq 500. Index cycles and physical '
+           'sequencing-primer contacts remain open.'),
+        '<p>Both mates support mapping in each library. The IPOD and RNA polymerase signals '
+        'are normalized to the input and then compared by computational subtraction.</p>',
+        '<h2>From the phase-interface fraction to the indexed IPOD library</h2>',
+        workflow_panel(route),
+        '<details><summary>IPOD DNA recovery and library preparation</summary>',
+        info(AUTHORITY), workflow_panel(workflow_from_protocol_graph(graph, 'ipod_library')),
+        '</details>',
+        '<details><summary>Matched input and RNA polymerase ChIP libraries</summary>',
+        '<h3>Input DNA</h3>', workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        '<h3>RNA polymerase ChIP DNA</h3>', workflow_panel(workflow_from_protocol_graph(graph, 'rnap_library')),
+        '</details></main>',
+    ])
+
 
 def selftest():
     from checks import Check,Source,have
@@ -179,6 +242,9 @@ def selftest():
     c('ThreeactualDNAlibraryclasses',set(g.sequencing),{'input_library','ipod_library','rnap_library'})
     c('No inventedRNAPphysicalsubtraction',all('subtract'not in k for k in g.steps),True)
     c('Clarificationandphasespinnotconflated',CORRECTED_CLARIFICATION_G!=PHASE_SEPARATION_G,True)
+    for name in SELECTED_RUNS:
+        c(name + ' retains a paired genomic interval at the sequencing endpoint',
+          len(g.materials[name + '_library'].state.strands), 2)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'journal.pbio.3001557_PMC9045836.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1371/journal.pbio.3001557')):
         t=p.read_text();c('Actualpublishedoldforcevalue','169,000' in t,True);c('Actualpublishedcorrectedforcevalue','15,900' in t,True)

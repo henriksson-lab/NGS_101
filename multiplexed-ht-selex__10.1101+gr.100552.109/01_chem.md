@@ -60,3 +60,7 @@ primer. The historical MinElute PCR purification and gel extraction
 instructions remain unread, and the article supplies no revision for
 either kit. No public sequencing reads were sampled.
 [Publisher supplements](https://genome.cshlp.org/content/suppl/2010/04/01/gr.100552.109.DC1)
+
+## Archive identity
+
+The paper cites SRA012198 in the ChIP-seq Methods. Its six indexed experiments are ChIP-seq or IgG controls. No exact SELEX record was identified. No raw reads. [Official archive](https://www.ncbi.nlm.nih.gov/sra?term=SRA012198)

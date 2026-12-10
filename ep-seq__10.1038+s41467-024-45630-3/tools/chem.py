@@ -185,24 +185,41 @@ PAGE_FILE = 'ep-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
+
     graph = protocol_graph()
-    spine = workflow_from_protocol_graph(graph, 'bin1_pool_input_chosen')
+    selected = graph.materials['bin1_pool_input_chosen']
+    pooled = workflow_from_protocol_graph(
+        graph, 'indexed_pool',
+        stop_steps={f'bin{number}_pool_input' for number in range(1, 5)})
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private preview of the activity-bin preparation through the separately indexed pool contribution. '
-             'The first bin illustrates the shared preparation. The primer geometry shows '
-             'the F3/R3 pair from the complete equimolar pools.'),
-        info(AUTHORITY), workflow_panel(spine),
-        '<h2>Pooling and sequencing submission</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library',
-                                                    stop_steps={'bin1_pool_input'})),
+        '<p><a href="01_ep-seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', 100,
+                                        'Sequence spanning the inherited 15-base clone tag.',
+                                        'extract'),),
+                           'The activity results refer to the NovaSeq 6000 single-end acquisition. '
+                           'The clone tag is used to look up the variant associated with each read. '
+                           'Nextera sample indexes identify bin contributions. The acquired index '
+                           'cycles and actual sequencing primer remain unassigned.'),
+        panel(selected.state.rows(), caption='INFERRED — representative internal interval in one '
+              'indexed bin contribution, based on the deposited Illumina reference'),
+        '<h2>From indexed barcode amplicons to the sequencing pool</h2>',
+        '<p>Each contribution carries the same clone-tag interval and its bin-specific sample '
+        'index. Pooling preserves those identifiers.</p>',
+        workflow_panel(pooled),
+        '<details><summary>Pre-index F3/R3 amplicon and candidate read-primer contact</summary>',
         sp.diagram(representative_amplicon(), (sp.NEXTERA['R1'],),
                    caption='INFERRED — candidate Nextera Read 1 site on the F3/R3 amplicon'),
-        info('This computed contact is on the recovered amplicon before indexing. '
-             'The observed study acquisition does not assign the actual sequencing primer or index order.'),
-        '<p><a href="01_ep-seq.html">Research notes and remaining source review</a></p></main>',
+        info('The contact is computed on the recovered amplicon before indexing. The observed '
+             'acquisition leaves the actual sequencing primer and index order unassigned.'),
+        '</details>',
+        '<details><summary>Sequencing platform and pool submission</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'pool_bins'})),
+        '</details>',
+        '</main>',
     ))
 
 

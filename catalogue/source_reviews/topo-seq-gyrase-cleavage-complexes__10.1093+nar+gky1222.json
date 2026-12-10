@@ -34,6 +34,20 @@
       "source_version": "PublishedSI FigS1physicalp2 renderedoriginal andcaption37\u201351: melting/TdTpolyG/Adapter1oligoC/Klenow/Adapter2blunt andblockedstrandclasses.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "swift_1s_plus_2015_comparator",
+      "role": "vendor",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Swift Accel-NGS 1S Plus Illumina manual 15-0300 June 2015, Protocol Overview printed p. 5 and Data Analysis and Informatics.",
+      "pass_1": {
+        "reviewer": "first-reading-16020",
+        "date": "2026-12-10",
+        "locations": "Protocol Overview printed p. 5, Data Analysis and Informatics pp. 11–12, and printed June 2015 identifier.",
+        "finding": "The comparator describes a combined first-end adaptation, a separate second adapter ligation, and a distinct read-facing tail description. A study-wide assignment is open."
+      }
     }
   ],
   "linked_information": {
@@ -72,6 +86,20 @@
       },
       "oligo_scraper": "Mandatorysource-scraperrun; pointersverifiedonlyforselectedactualoriginalscope.",
       "verification": "40focusedchecks(CC18/Topo10/S1 12)pass; sourceguard3exact0fail3format-exemptstrands(2CCP5+1S1ad1)0unassembledinputs/3graphs; chemistry5narrowestablished0conditional69unresolved0contradictory. Selectedsame-originalpeercriticalreviewsclosed; notfullsource/wholegeometry/absencevalidation."
+    },
+    {
+      "round": "16020",
+      "reviewer": "first-reading-16020",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected recoverable DNA strand class in the laboratory-strain library, through adapter addition and alignment of paired reads.",
+      "locations": "Published PMC6379681 Methods “DNA sequencing (Topo-Seq step II)” and “Coverage normalization and GCSs-calling procedure”; published Supplementary Figure S1C–F original PDF p. 2; period Swift 15-0300 manual Overview and Data Analysis.",
+      "findings": "The private preview opens with paired NextSeq acquisition and aligned 3′ end interpretation. The four graph-derived reaction states track the selected DNA strand through the symbolic contacts and Adapter 2 join depicted by the authors. The period manufacturer comparator describes a different first-end step. The mock input DNA remains an independent branch.",
+      "deferred": [
+        "The native first-adapter junction, historical kit revision, complete library, primer landings and index reads remain open. Study archive GSE117186 is a lead only. Sample match and the relevant cited single-strand preparation still need review before sampling."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. Workbook hits are analytical/strain-module leads; no study-library bases assigned from those hits. The figure was checked in the original rendering.",
+      "verification": "Twelve native checks passed, direct private build, structured readout ahead of four molecular states, 35 graph findings and zero pairing findings. Qualifying visible sequence remains absent."
     }
   ],
   "independent_implementation_recheck": {

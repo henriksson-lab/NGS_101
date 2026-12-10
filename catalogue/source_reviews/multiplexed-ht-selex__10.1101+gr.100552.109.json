@@ -37,6 +37,25 @@
       "relevance": "relevant",
       "inspection_scope": "Original Methods/chemistry not inspected through this unavailable route",
       "reason": "full-text JATS XML (Europe PMC); HTTP 500"
+    },
+    {
+      "id": "published_unito",
+      "role": "defining",
+      "locator": "https://cmb.i-learn.unito.it/pluginfile.php/13370/mod_folder/content/0/Biblio_htSELEX_GenomeRes2010.pdf?forcedownload=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "cached_original": "unito_Biblio_htSELEX_GenomeRes2010.pdf",
+      "inspection_scope": "Published type-set pp.861–873 DOI confirmed, Fig. 1B–C and pp. 870–871 library pooling, cleanups, inline fields and filter."
+    },
+    {
+      "id": "published_table_s3",
+      "role": "supplement",
+      "locator": "https://genome.cshlp.org/content/suppl/2010/04/01/gr.100552.109.DC1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "linked_from": "published_unito",
+      "reason": "Publisher supplement page could not be opened during this review.",
+      "inspection_scope": "Table S3 identifies the required custom primer and library oligos. Original attachment not inspected."
     }
   ],
   "bounded_checks": [
@@ -55,6 +74,20 @@
       ],
       "verification": "Local behavior/sourceguard/build/schema/chemistry/pairing scopes reported to coordinator;not complete molecular validation.",
       "oligo_scraper": "Mandatory bundle scraper run;selected source pointers/modifications verified,ORFs not treated as libraryoligos,zero hits/files not absence evidence."
+    },
+    {
+      "round": "2026-12-10-first-reading-16020",
+      "reviewer": "molecular-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected downstream analytical preparation and sequencing readout.",
+      "locations": "1 original, Jolma version-of-record PDF via University of Turin, Fig. 1B–C and pp. 870–871 sequencing sample preparation and filtering; Table S3 supplement page inaccessible through published route; mandatory scraper 3 hits/1 file",
+      "findings": "Sequencing table explains inline four-base sample ID plus checksum, 14-base ligand and five-base common-sequence check. Default graph shows per-well amplicons pooled and purified; alternate 105-bp gel recovery and load/QC in distinct folds.",
+      "deferred": [
+        "Original Table S3 for complete ligand and custom sequencing primer, historical MinElute procedure, exact lane/well assignments and acquired cycles remain open. The paper cites SRA012198 in the ChIP-seq Methods. Its six indexed experiments are ChIP-seq or IgG controls. No exact SELEX record was identified. No raw reads."
+      ],
+      "verification": "6 native tests, private build, structured readout before 2 open steps, visible sequence present, 2 graph findings, 0 pairing findings.",
+      "oligo_scraper": "3 hits/1 file"
     }
   ],
   "linked_information": {

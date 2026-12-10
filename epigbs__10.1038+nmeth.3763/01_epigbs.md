@@ -130,14 +130,19 @@ The cited Elshire GBS original prints an unbarcoded common adapter and a distinc
 ## Combined archive and plant readout
 
 The defining paper links PRJNA287755. Its combined raw R1 and R2 entries
-SRR2075387 and SRR2075388 both report HiSeq 2500 and 126 mean bases per spot.
-Both are indexed under a Daphnia magna sample name, while their library
-labels identify combined R1 or R2 data. The separate split files report
-121 and 122 mean bases per spot. The archive summaries corroborate the
-instrument and leave the plant-specific acquisition mask and HiSeq mode
-open. For the selected plant preparation, the first view shows barcode
-attachment and repair, with a separate visible converted-library PCR
-example. Complete pool preparation is available in a disclosure.
+SRR2075387 and SRR2075388 each report a 125-base primary field and
+a one-base secondary field, both fixed. The 126-base spot total combines
+the two fields. Both entries carry a Daphnia magna sample label and a
+combined R1 or R2 library name. The archive confirms HiSeq 2500 and leaves
+the extra field’s role, the plant-specific acquisition mask and HiSeq mode
+open. The readout shows the original inline identifiers before the
+fragment sequence from each end. Supplementary Fig. S1a reports 4–6 bases
+for the A barcode and four for B. The open plant route now follows one
+PstI-cut fragment through ligation, nick repair, conversion and copying.
+The final paired A/B library is an inference from reciprocal priming
+on a complete first copy. Its native sequencing primer occupancy and
+sample-specific barcodes remain open. Complete pool preparation is
+available in a disclosure.
 No reads were sampled.
 [Defining article](https://www.nature.com/articles/nmeth.3763)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA287755)

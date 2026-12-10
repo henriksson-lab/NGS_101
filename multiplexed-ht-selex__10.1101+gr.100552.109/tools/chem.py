@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import role
 
@@ -25,7 +26,8 @@ def pool_scene(barcodes):
         parts = [role('Left primer-binding and bridge flank'),
                  Segment('Example 4-base barcode and 1-base checksum', barcode, feature=identifier),
                  Segment('Variable 14-base ligand', 'N' * 14, placeholder=True),
-                 role('Common and right bridge-primer flank')]
+                 Segment('Five bases of the common-sequence check', 'N' * 5, placeholder=True),
+                 role('Remaining common and right bridge-primer flank')]
         label = f'Illustrative barcoded PCR product {barcode}'
         scene.strand(f'top{number}', parts, label=label)
         bottom = complement_segments(parts)
@@ -44,14 +46,14 @@ def protocol_graph(*, gel_extract=False):
     population = pool_scene(BARCODES)
     pooled = graph.product('pooled', 'Multiplexed PCR-product pool', MaterialKind.LIBRARY,
                            state=population)
-    graph.react('pool', 'Pool products from separate wells after estimating concentrations',
+    graph.react('pool', 'Combine independently barcoded ligand amplicons from separate wells',
                 StepKind.POOL, tuple((well, InputRole.TEMPLATE) for well in examples),
                 (pooled,), changes_molecule=False)
     if gel_extract:
-        method = 'QIAGEN MinElute gel-extraction path: recover expected 105-bp band'
+        method = 'Retain the expected 105-bp DNA band by MinElute gel extraction'
         reject_label = 'Uncollected gel regions and extraction rejects'
     else:
-        method = 'QIAGEN MinElute PCR purification when the expected band is the only band seen'
+        method = 'Retain the pooled amplicons by MinElute PCR purification'
         reject_label = 'Physically separated purification rejects'
     cleaner = graph.input('cleanup_reagent', method, MaterialKind.SELECTION)
     cleaned = graph.product('cleaned', 'Purified, in-read barcoded pool', MaterialKind.LIBRARY,
@@ -89,17 +91,28 @@ def protocol_graph(*, gel_extract=False):
 
 
 def render_page():
+    graph = protocol_graph()
+    alternate = protocol_graph(gel_extract=True)
     return '\n'.join((head(TITLE), '<main class="wrap">', f'<h1>{TITLE}</h1>',
         '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
-        info(f'<a href="{DOI}">Jolma et al. (2010)</a> describe a direct sequencing path '
-             'for amplified ligand DNA. The diagrams begin at the per-well PCR products. '
-             'The barcode examples illustrate in-read multiplexing; the study’s actual lane '
-             'assignments, ligand flanks and native primer sequences remain open.'),
-        '<h2>Direct PCR-product purification</h2>',
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'submitted_pool')),
-        '<h2>Gel extraction if additional bands are present</h2>',
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(gel_extract=True), 'submitted_pool')),
-        '</main>'))
+        info('Amplified ligand DNAs from separate human transcription-factor selection wells '
+             'are sequenced together. The barcode examples are illustrative.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', 'unassigned',
+                                   'Four-base sample identifier and one checksum base, '
+                                   '14-base ligand, then a five-base common-sequence check.',
+                                   'extract_then_include'),),
+                        'Reported for the Genome Analyzer mk.2. The custom primer sequence, '
+                        'total acquired cycles and exact well-to-barcode assignments remain open.'),
+        '<h2>From per-well ligand amplicons to a purified sequencing pool</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'cleaned')),
+        '<details><summary>Alternate 105-bp gel recovery if other bands are present</summary>',
+        workflow_panel(workflow_from_protocol_graph(alternate, 'cleaned', stop_steps={'pool'})),
+        '</details>',
+        '<details><summary>Concentration check and sequencing submission</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool', stop_steps={'cleanup'})),
+        '</details>',
+        f'<p><a href="{DOI}">Jolma et al. (2010), Fig. 1 and Methods</a></p>', '</main>'))
 
 
 def selftest():

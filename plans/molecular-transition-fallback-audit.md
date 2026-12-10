@@ -9452,7 +9452,7 @@ Across the round, control outcomes and detailed handling are available in
 closed sections. Study-specific acquisition, unresolved library geometry
 and unread originals remain recorded per protocol.
 
-### Next batch trace assay signals into library identifiers
+### Checkpoint 16020 trace assay signals into library identifiers
 
 Review plant epiGBS, DAF-seq, GLASS-seq, scG2P, multiplexed HT-SELEX,
 peptide reverse translation, and the analytical readouts of CRISPR-DS,
@@ -9463,3 +9463,20 @@ and inferred primer entry. For assays using independently prepared
 reference or control libraries, document their sample identity and keep
 their reactions in separate views. Check delegated methods before
 attempting to resolve open library features from reads.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16020.tsv)
+records the ten reviews. The IPOD-HR supplement and matched archive
+report 76 and 75 bases per mate respectively. The Topo-Seq supplement
+and manufacturer manual describe different accounts of the first adapter
+step. The private pages retain those distinctions. The human duplex
+sequencing review ties the readout to an identified specimen run.
+
+### Next batch trace identifiers into analytical comparisons
+
+Review TetTCR-seq, DNA-barcoded pMHC multimers, INSPIIRED, LAM-HTGTS,
+CAST-Seq, CAP-seq, PhIP-Seq, TAP-seq, Click display and CFMS mRNA display.
+Start with preparation identity, readout and the assignment of barcodes
+to the measured signal. Use ordinary analytical samples where a verified
+source establishes one. Keep related assays and controls distinct. Record
+a source and presentation disposition for any entry where the molecular
+route cannot be addressed within scope.
