@@ -82,6 +82,20 @@
       "deferred": [
         "Historical Illumina adapter and occupied primer geometry remain unresolved."
       ]
+    },
+    {
+      "round": "16380",
+      "reviewer": "checkpoint_16380_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary HCT116 human DNA end-mapping library and relationship of retained material to genomic tag profiles.",
+      "locations": "Published PMC4139894 JATS Results §2.2, Figures 1b/5, Methods §§3.4, 3.5 and 3.7; cached corresponding article PDF §3.5 ordered PCR primers.",
+      "findings": "Makes the reported 36 aligned bases and S1 removal of the biotinylated tail explicit before the connected graph-derived route. Shows dA tailing, adapter attachment, gel-selection handoff to PCR, primer-derived ends and final recovery in one visible sequence.",
+      "deferred": [
+        "The printed TE volume and incompatible exposure statements remain open. The historical adapter stock and exact occupied PCR and sequencing contacts, acquisition layout, cycles and roles remain unassigned. GSE7161 is a separate microarray dataset. No reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. Two native source holds preclude restoration.",
+      "oligo_scraper": "Four candidates in two cached source texts; original printed forward and reverse primers were checked."
     }
   ],
   "linked_information": {

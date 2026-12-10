@@ -123,6 +123,20 @@
       ],
       "oligo_scraper": "Mandatory cache scan reviewed against source text. Output /tmp/round15700-d-nascent-scrape.txt. No sequence-absence conclusion.",
       "verification": "10 native checks; private build; structured readout ahead of 3 reactions; unreviewed_assembly finding and visible sequence missing; 0 pairing findings."
+    },
+    {
+      "round": "16380",
+      "reviewer": "checkpoint_16380_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary selected native yeast genomic nanopore library, archived acquisition and analytical interpretation.",
+      "locations": "Associated published manuscript PMC7617212, Nanopore sequencing and BrdU detection lines 118 and 124–128; published MOESM3 genome-acquisition table, Nanopore and sample_info sheets; exact cached SRX4952564/GSM3450329/SRR8992077 archive record.",
+      "findings": "Explains how a strand’s sequence alignment to sacCer3 places the linked current events and how the analysis restricts BrdU calls to distinguishable six-base contexts. Keeps the t4/t5 discrepancy and exact selected run in view.",
+      "deferred": [
+        "Historical SQK-LSK109/E6050/M6630 preparation, adapter and motor contacts and final article preparation identity remain open. No source supports a position-specific genomic insert sequence in the selected molecule or a complete native adapter. No reads were sampled."
+      ],
+      "verification": "Ten native checks and the private build pass. Structured readout precedes three visible reactions. No qualifying visible sequence, zero pairing findings and one native source hold preclude restoration.",
+      "oligo_scraper": "Four candidates in two cached source texts. No new oligo assignment."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

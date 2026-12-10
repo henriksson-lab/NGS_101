@@ -252,6 +252,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals.",
       "verification": "11 native checks, direct build, early readout and visible sequence, zero pairing findings. One source obligation remains."
+    },
+    {
+      "round": "16380",
+      "reviewer": "round16380_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Physical stop-side mark and processed UMI coordinates",
+      "locations": "Defining PLOS Biology PMC9129914 Methods lines 160–168 and Supplementary Table 5, official GSM5341468, later Methods in Enzymology ordered oligo comparator. Official NCBI RunInfo for GSM5341468 and SAMN19337388 returned empty responses and ENA sample lookup returned a header only.",
+      "findings": "The four-reaction route follows inferred RNA 3′ primer contact, cDNA recovery, attachment of the stop-side mark and retained final library. Readout identifies the first 10 bases of processed deduplicated reads as the UMI. The comparator is explicitly scoped.",
+      "deferred": [
+        "Keep disabled. Sample metadata does not establish a matched raw run or acquired mate cycles. The later comparison does not fix the exact original adapters and full primer geometry. No reads sampled."
+      ],
+      "verification": "11 native checks passed, private build and audit with one graph finding and sequence gate met. Readout precedes four open reactions. No pairing findings.",
+      "oligo_scraper": "Mandatory scraper ran. No exact oligo was newly attributed to the defining preparation from the later comparison."
     }
   ],
   "linked_information": {

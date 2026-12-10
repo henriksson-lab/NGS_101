@@ -18,29 +18,27 @@
     {
       "id": "original_2",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276514007497-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
-        "reviewer": "expansion_dna_round12",
-        "date": "2026-10-29",
-        "locations": "Source SupplementalExperimentalProcedures/sevenfigures/twotables, actualmanifest gate",
-        "finding": "Standardfetcher obtained preparing-to-downloadgate; actual chemistryoriginal notread, no absence conclusion."
+        "reviewer": "round16380_spatial",
+        "date": "2026-12-10",
+        "locations": "Publisher Supplemental Experimental Procedures pp. 12–15, lines 184–308. Verified the associated NIHMS667987 attachment.",
+        "finding": "The published preparation identifies strand marking, copy, second adapter, elution and cleanup, and explicitly delegates oligo ordering to the two Meyer sources."
       },
-      "reason": "Standardfetcher obtained preparing-to-downloadgate; actual chemistryoriginal notread, no absence conclusion."
+      "alternate_locator": "https://www.ebi.ac.uk/biostudies/files/S-EPMC4362665/NIHMS667987-supplement-supplement_1.pdf",
+      "retrieval_history": "Earlier PMC download route returned the Preparing to download gate. Publisher and BioStudies originals were recovered December 10, 2026."
     },
     {
       "id": "original_3",
       "role": "other",
-      "locator": "https://pubmed.ncbi.nlm.nih.gov/25449133/",
-      "availability": "read",
+      "locator": "https://doi.org/10.1016/j.molcel.2014.11.007",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "expansion_dna_round12",
-        "date": "2026-10-29",
-        "locations": "Original PubMed Erratum-in pointer:MolCell2014Nov20;56(4):609",
-        "finding": "Erratum exists in primaryindex, but precise original identity/content unresolved. CandidateDOI2014.11.007 not accepted as proven correctionidentity; institutional metadata conflates originalpages551–563."
-      }
+      "pass_1": null,
+      "reason": "Exact correction identified as Molecular Cell 56(4):609, publisher PII S1097276514008727. The publisher PDF route returned an HTTP 403 challenge. Its content was not available to inspect.",
+      "retrieval_history": "The 2026-10-29 review inspected the defining PubMed Erratum-in pointer before the DOI was independently identified."
     },
     {
       "id": "meyer_vor",
@@ -100,7 +98,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Capped sourcequalified privategraph throughknownoperations/acquisition; complete physicalends/library/readgeometry and independentlinkedsourceaudit unresolved.",
+  "conclusion": "The published supplement now supports a private eSPAN molecular route with visible sequence and scoped archived genomic mates. Exact native index geometry, the cited BrdU-IP procedure and the correction text remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-12",
@@ -172,6 +170,20 @@
       ],
       "verification": "12 native checks, structured four-reaction private view and zero pairing findings. The native one-base illustration leaves the visible sequence gate unmet. Four source obligations remain.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16380",
+      "reviewer": "round16380_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Published ssDNA preparation and archived PCNA readout",
+      "locations": "Publisher Supplemental Experimental Procedures pp. 12–15, lines 184–308, from the recovered supplement and authoritative NIHMS667987 attachment. Meyer 2012 Supplementary Table S2 lines 3613–3627. Existing exact SRR1035340 archive metadata retained.",
+      "findings": "The graph now represents dephosphorylation, exact CL78-2 strand marking and target capture, CL9 template copying, end polish, blunt CL53/CL73 attachment, heat elution, amplification and final cleanup. The original BrdU and the copied complementary base are distinguished. The native route now meets the visible sequence gate.",
+      "deferred": [
+        "Keep disabled. The verified correction DOI 10.1016/j.molcel.2014.11.007 still challenges full access. The exact Viggiani BrdU-IP protocol and full native indexed amplicon geometry remain open. No reads sampled."
+      ],
+      "verification": "12 native checks passed, private build and audit with three graph findings, reduced from four, and sequence gate met. Readout precedes five open reactions. No pairing findings.",
+      "oligo_scraper": "Mandatory scraper reran on the recovered source bundle with 28 sequence hits. Source-printed reagent identities were checked against Meyer Supplementary Table S2 and scoped by the explicit eSPAN operations."
     }
   ],
   "checkpoint_5580_scope": "Exact linked supplement and eSPAN sequencing statement checked. The exact eSPAN supplementary procedure and erratum full text still block study-specific closure."

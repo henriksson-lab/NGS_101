@@ -104,7 +104,7 @@
       "date": "2026-12-10",
       "documents": 3,
       "scope": "Selected parental human HEK293T Tg-enriched genomic preparation and matched input metadata.",
-      "locations": "Associated PMC8755629 Results lines 56–60 and genomic DPC Experimental Section 110–120. NEB E7645/E7103 guide version 6.1_5/20, Contents, Fig. 1 and pp. 3–4. Matched WT-enriched SRX12195495/SRR15905056 source XML; matched Input SRX12195493/SRR15905054 metadata comparison.",
+      "locations": "Associated PMC8755629 Results lines 56\u201360 and genomic DPC Experimental Section 110\u2013120. NEB E7645/E7103 guide version 6.1_5/20, Contents, Fig. 1 and pp. 3\u20134. Matched WT-enriched SRX12195495/SRR15905056 source XML; matched Input SRX12195493/SRR15905054 metadata comparison.",
       "findings": "Shows a representative Tg-site duplex through NTHL1 trapping, affinity selection, on-resin end preparation, membrane selection and peptide-bearing recovery. The matched archive stores one fixed 101-base genomic read for each of the enriched and input runs. The manufacturer assigns kit code E7103S to Ultra II with purification beads. The associated manuscript writes Ultra and gives the same code. The comparison supports a conditional local end class.",
       "deferred": [
         "The final ACS article and associated original supplement remain access-limited. Exact separately supplied oligos, the sealed junction and post-USER product, sequencing primer, index acquisition and instrument cycle mask remain open.",
@@ -112,6 +112,20 @@
       ],
       "verification": "Sixteen native checks and the private build pass. Structured readout precedes seven visible reactions. Pairing lint reports zero. The sequence gate remains open and 29 graph findings remain, reduced from 51.",
       "oligo_scraper": "Zero cached original candidates. The displayed Tg site is an illustrative base, and the guide supports a local A/T end class."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16380",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary human analytical source and native restoration gates.",
+      "locations": "Associated PMC8755629 Experimental Section lines 108 and 114\u2013116, and historical vendor E7645/E7103 guide on the Ultra II family. Mandatory cache scraper ran. Exact original NIHMS1769268 supporting PDF routes unavailable.",
+      "findings": "Verified source inventory for on-resin adapter preparation and USER treatment, transfer and membrane recovery, post-release QC, vendor finish and HiSeq loading. The existing readout retains the separate parental input and Tg-enriched archive records.",
+      "deferred": [
+        "Version-of-record procedural equivalence and exact supporting original, native oligo orders, occupied ligation/USER and primer geometry and index acquisition remain open. No raw reads."
+      ],
+      "verification": "16 native checks, private build, structured readout ahead of 7 open steps and 0 pairing findings. Graph findings fell from 29 to 1. Visible-sequence gate remains negative.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "independent_implementation_recheck": {

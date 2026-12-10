@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11094070.1/PMC11094070.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published main129\u2013145/233\u2013251/277\u2013295: selectedssZP1, differentialdeamination/five-triphosphatePCR, actualpreparation/transfers/workup andgenericpremixvsResults bookkeeping.",
+      "source_version": "Published main129–145/233–251/277–295: selectedssZP1, differentialdeamination/five-triphosphatePCR, actualpreparation/transfers/workup andgenericpremixvsResults bookkeeping.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11094070.1/41467_2024_48408_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published SI Table1 originalp5 includingcompleteZP1/A1/B1/fivebarcodedfamiliesandred8ntannotations; Table2p6 identity/text; selectedscope245\u2013404/515\u2013518. OriginalTable1 renderedandread.",
+      "source_version": "Published SI Table1 originalp5 includingcompleteZP1/A1/B1/fivebarcodedfamiliesandred8ntannotations; Table2p6 identity/text; selectedscope245–404/515–518. OriginalTable1 renderedandread.",
       "pass_1": null,
       "pass_2": null
     },
@@ -40,6 +40,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Original SRX24354113, Figure 3D ZP-1, run SRR28789876. Archive lists HiSeq 2000, single layout and one variable read field (mean 248.33 bases). No READ_SPEC or assignment of native mate/index cycles."
+    },
+    {
+      "id": "fig3d_archive_comparisons",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1104196",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official 73-run project index with experiment titles checked. Fig3D comparison experiments SRX24354102 and SRX24354101 have separate archive records."
     }
   ],
   "linked_information": {
@@ -59,8 +67,8 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Source-positive selectedssZP1/deaminated/five-triphosphate route; syntheticZ/Pchemicalstatespreserved, wholeproductsunassembled; same2originalscombinedowner/root.",
-      "locations": "Published main129\u2013145/233\u2013251/277\u2013295: selectedssZP1, differentialdeamination/five-triphosphatePCR, actualpreparation/transfers/workup andgenericpremixvsResults bookkeeping.; Published SI Table1 originalp5 includingcompleteZP1/A1/B1/fivebarcodedfamiliesandred8ntannotations; Table2p6 identity/text; selectedscope245\u2013404/515\u2013518. OriginalTable1 renderedandread.",
-      "findings": "Source-owned private partial ZP1 graph: APOBEC/directheatalternative, explicitfive-nucleotidepoolwithoutdPTP,10cyclelengthPCR/5of50transfer/barcoded12\u201320cyclePCR,analyticalPAGEvsphysicalagaroseextraction,opaquehistoricalAmplicon-EZfinish. Z/Pnotnormalized; genericpremix/supplementbookkeepingunassigned.",
+      "locations": "Published main129–145/233–251/277–295: selectedssZP1, differentialdeamination/five-triphosphatePCR, actualpreparation/transfers/workup andgenericpremixvsResults bookkeeping.; Published SI Table1 originalp5 includingcompleteZP1/A1/B1/fivebarcodedfamiliesandred8ntannotations; Table2p6 identity/text; selectedscope245–404/515–518. OriginalTable1 renderedandread.",
+      "findings": "Source-owned private partial ZP1 graph: APOBEC/directheatalternative, explicitfive-nucleotidepoolwithoutdPTP,10cyclelengthPCR/5of50transfer/barcoded12–20cyclePCR,analyticalPAGEvsphysicalagaroseextraction,opaquehistoricalAmplicon-EZfinish. Z/Pnotnormalized; genericpremix/supplementbookkeepingunassigned.",
       "deferred": [
         "Whole source-specific molecular/reaction/read paths and linked historical originals unassembled; no recursivechase."
       ],
@@ -88,12 +96,26 @@
       ],
       "oligo_scraper": "Ran the mandatory source bundle scraper. No operative oligo assignments were added from the archive or its metadata.",
       "verification": "26 native checks passed, direct private build and structured readout, 27 existing graph findings and zero pairing findings. No qualifying sequence is asserted in a visible reaction."
+    },
+    {
+      "round": "16380",
+      "reviewer": "checkpoint_16380_root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Figure 3D analytical readout and archive identity. Project records constitute one archive source.",
+      "locations": "Published PMC11094070 data analysis lines 281–283 and 365, Figure 3D Source Data headings, and official PRJNA1104196 project and experiment records for SRX24354113, SRX24354102 and SRX24354101.",
+      "findings": "Structured readout now identifies the 248.33-base mean field and submitted R1 label without assigning it to an instrument mate. The folded archive scope distinguishes both other Figure 3D preparations from the selected enzyme-treated run.",
+      "deferred": [
+        "The project records reviewed did not identify a matching second file. Instrument cycles, barcode acquisition, merging history and native library geometry remain open. No reads sampled. Keep disabled."
+      ],
+      "verification": "26 native checks, direct private build and early structured readout, 27 existing graph findings, no qualifying visible reaction sequence and zero pairing.",
+      "oligo_scraper": "Ran the defining source bundle scan. No new oligo assignment was made."
     }
   ],
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round28",
     "date": "2026-10-30",
-    "scope": "Publishedmain129\u2013145/277\u2013295; samepublishedSIactualTable1p5render. Same2selectedoriginals; no neworiginals/kit/vendor/sourceabsenceaudit.",
+    "scope": "Publishedmain129–145/277–295; samepublishedSIactualTable1p5render. Same2selectedoriginals; no neworiginals/kit/vendor/sourceabsenceaudit.",
     "finding": "RawZ/PandwholeZP1preserved. WholecorrectedA1-100andB1/orderings andbarcodefamiliescheckedoriginalTable1. Five-triphosphateResults mechanismdistinctfrommain279genericpremix; supplementbookkeepingunassigned,nodPTP/newDNAalphabetnormalization. 5of50ultransfer/rest, analyticalPAGEvsphysicalagarose/servicefinishingboundariesretained. ExpectedC/U/Z/P readoutnotasserteddeterministicconversion. Selectedcriticalscopeclosed."
   }
 }

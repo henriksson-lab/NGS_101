@@ -146,3 +146,18 @@ available in a disclosure.
 No reads were sampled.
 [Defining article](https://www.nature.com/articles/nmeth.3763)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA287755)
+
+## Nucleotide supply for repair of the adapter nick
+
+Published Supplementary Figure 9 distinguishes the DNA polymerase I
+reaction from the nucleotides it incorporates. The exonuclease
+removes the adapter-side base, and the opposed G templates addition of
+5-methyl-dCTP. The new incorporation is distinct from methylation
+already present on the ordered adapter. The local view does not fix a
+native genomic methylation state or a repair endpoint for every fragment.
+[Published article and supplement](https://www.nature.com/articles/nmeth.3763)
+
+The official study RunInfo lists the raw and split paired deposits with
+combined-pool names under a single Daphnia sample label. This confirms
+the filing of the pool. It leaves the analytical plant sample's direct
+instrument-cycle and index assignments open. [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA287755)

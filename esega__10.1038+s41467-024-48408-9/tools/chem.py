@@ -81,9 +81,10 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquisition="unspecified",
-        limitation="The Methods describe read merging. The selected SRA record declares one "
-                   "variable-length read and lists HiSeq 2000. Individual instrument cycles, "
-                   "mate processing and separate index acquisition remain open.",
+        limitation="The selected HiSeq 2000 deposit contains one variable-length field. "
+                   "The submitted file is labelled R1. The Methods describe merging reads, "
+                   "but do not assign this archive field to a specific instrument mate or "
+                   "state whether it stores merged reads.",
     ))
     g.add_source_item(SourceItem('pending','Historical Amplicon-EZ finishing and exact Z/P-containing whole product/primer geometry unassembled; main279 premix vs Results five-nucleotide supplement bookkeeping unassigned.','Selected source-positive private scope; no missing-information claim or full linked-source audit.'))
     return g
@@ -105,9 +106,9 @@ def render_page():
         '<p>This readout shows the synthetic DNA test specimen ZP-1 from Figure 3D. '
         'The instrument reads standard DNA bases. The analysis uses those calls to '
         'infer which positions carried the nonstandard bases.</p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec("Sequencing output", "Variable in the deposit",
+            read_spec("Sequencing output", "248.33-base mean",
                       "Amplicon sequence. The analysis checks the internal sample barcode "
                       "before aligning the insert and counting bases by position.",
                       "extract_then_include"),
@@ -116,8 +117,14 @@ def render_page():
              "separate analytical preparations. Source Data values summarize "
              "the bases called at each position."),
         '<details><summary>Figure 3D sample and archive</summary>',
-        '<p>The Figure 3D ZP-1 archive reports a mean read length of 248.33 bases. '
-        'The original instrument and index settings are unresolved.</p>',
+        '<p>Figure 3D compares three separate ZP-1 preparations. The selected run '
+        '<a href="' + FIGURE_3D_URL + '">SRR28789876</a> has one variable-length field. '
+        'The other two preparations are deposited separately as '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR28789887">SRR28789887</a> and '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR28789888">SRR28789888</a>. '
+        'Each submitted file is labelled R1. The project records examined did not '
+        'identify a matching second file for the selected preparation. '
+        'The instrument cycle and index settings remain open.</p>',
         '<p><a href="' + FIGURE_3D_URL + '">Selected sequence archive metadata</a> · '
         '<a href="https://doi.org/10.1038/s41467-024-48408-9">Article and Source Data</a></p>',
         '</details>',

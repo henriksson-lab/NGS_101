@@ -10,7 +10,12 @@ from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 TITLE='DPC-seq endogenous crosslinks, technical-preparation component'
-AUTHORITY='PublishedOA PMC11098753 main181–187/319;publishedTable6MOESM8originalwholeapplications/orderingsread. Twooriginals; citedProtocolExchange10.21203/rs.3.pex-2562/v1actuallyblocked, no version substitution.'
+AUTHORITY = ('Published PMC11098753, DPC-seq Methods; Carnie and Stingele, '
+             'Protocol Exchange v1, DOI 10.21203/rs.3.pex-2562/v1, DNA library preparation.')
+TECHNICAL_POOL_SOURCE = ('Protocol Exchange v1, DPC-Seq DNA library preparation, step 1; '
+                         'published DPC-seq Methods describe pooled technical triplicates.')
+PROTOCOL_EXCHANGE = 'https://www.researchgate.net/publication/378280586_DPC-seq_enables_genome-wide_monitoring_of_DNA-protein_crosslink_induction_and_repair'
+
 E7645 = 'NEB NEBNext Ultra II DNA Library Prep manual E7645/E7103, rev 8b4c7f67ccca4b4a805ceed982ef49b6, Fig. 1 and §§1–3'
 DPC_RUNS = (
     ('ERR12706034', 'wt_0h_1', '50.35 ± 1.62', '50.48 ± 1.24'),
@@ -70,6 +75,16 @@ def protocol_graph():
     cold=g.input('cold_spin_condition','Sourcefullspeed4C5min',K.CONDITION);dna=g.product('released_supernatant','SourcecollectedDNA-containingsupernatantafterproteinprecipitation',K.MOLECULAR);res=g.product('post_pk_pellet','Sourceco-separatedresidualprecipitate',K.MOLECULAR);g.react('post_pk_spin','SourcephysicalsupernatantcollectionafterBSA/coldspin',S.CLEANUP,((x,R.TEMPLATE),(cold,R.CONDITION)),(dna,res));g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Sourcecollectssupernatant;remainingpelletlaterfateunassigned.'));x=dna
     op('rnase','Source0.2mgmlDNase-freeRNaseA37C30mininCROSSLINKEDfraction',S.DIGESTION,(stock('rnase_a','SourcefreshRNaseAinsourceDPCtube'),))
     qc('qubit','SourceQubitHSaliquotfromcrosslinkedDNA;ratioanalysisnotphysicalfractionation')
+    companions = g.input(
+        'other_technical_contributions',
+        'Quantified DPC-DNA aliquots from the other technical preparations of this biological replicate',
+        K.MOLECULAR, source=TECHNICAL_POOL_SOURCE)
+    pooled_dpc = g.product('technical_dpc_pool', 'Equimolar technical DPC-DNA pool', K.MOLECULAR)
+    g.react('pool_technical_dpc', 'Combine quantified technical DPC fractions before precipitation',
+            S.POOL, ((x, R.TEMPLATE), (companions, R.TEMPLATE)), (pooled_dpc,),
+            changes_molecule=False, source=TECHNICAL_POOL_SOURCE)
+    g.declare_reviewed_scope((companions.id, 'pool_technical_dpc'), TECHNICAL_POOL_SOURCE)
+    x = pooled_dpc
     aliquot('library_dna','Source50ngDPC-fractionDNAselectedforlibraryconstruction','UntransferredcrosslinkedDNAstock;amount/laterfateunassigned')
     op('precipitate_dna1','Source300mMsodiumacetate+1ulglycogen+2.5xethanol',S.GENERIC,(stock('glycogen1','Source1ulglycogenmolecularcarrier',K.MOLECULAR,R.STRUCTURAL),cond('ethanol1','SourceNaAc/ethanolprecipitationconditions')))
     clean('ethanol1_clean','Sourceethanolprecipitationphysicalrecovery/resuspend20ulnuclease-freewater;carrier/carryoverunassigned')
@@ -96,9 +111,18 @@ def protocol_graph():
                          K.ADAPTER,R.STRUCTURAL,state=geometry.scenes[0]),
                    stock('kit_ligase','NEBNext Ultra II Ligation Master Mix')),
        geometry=geometry,state=adapted_dpc_template(),source=E7645)
-    op('kit_pre_pcr','Recover adapter-bearing DNA for PCR',S.MAGIC,
-       (cond('kit_pre_pcr_recovery','Guide cleanup or size-selection path; exact choice unassigned'),),
-       state=x.state,source=E7645)
+    recovery_source = ('Protocol Exchange v1, DNA library preparation step 34, specifies no '
+                       'additional kit size selection. E7645 guide §3B describes the cleanup.')
+    recovery = g.input('kit_pre_pcr_recovery', 'Adapter-ligation cleanup without kit size selection',
+                       K.SELECTION, source=recovery_source)
+    recovered = g.product('kit_pre_pcr_kept', 'Adapter-bearing DNA retained for PCR',
+                          K.MOLECULAR, state=x.state, inferred=True)
+    byproducts = g.product('kit_pre_pcr_removed', 'Separated cleanup fraction', K.WASTE)
+    g.react('kit_pre_pcr', 'INFERRED — recover the ligated DNA without kit size selection',
+            S.CLEANUP, ((x, R.TEMPLATE), (recovery, R.SELECTION)), (recovered, byproducts),
+            source=recovery_source)
+    g.discard(byproducts, 'Separated material from the no-size-selection kit cleanup.')
+    x = recovered
     g.annotate(Highlight('kit_pre_pcr','Adapter-dependent opening in the E7645 guide',
         'USER opening is specified for the NEBNext hairpin option. The study '
         'does not identify the ordered adapter, so this is a guide condition.'))
@@ -207,9 +231,15 @@ def protocol_graph():
                    'The matched wild-type RPE-1 immediate-collection replicates '
                    'report NextSeq 500 in the deposited records and have variable '
                    'mate lengths. The instrument mask, full adapter and index primer '
-                   'sites, and technical-library pooling time remain open.',
+                   'sites remain open.',
     ))
-    g.add_source_item(SourceItem('pending','CitedProtocolExchangev1accessactuallyCloudflareblocked;historicalkitoligos/endsandtechnicalreplicatepooltimingunassembled. Table6CRISPRi/otherassayoligosnotimposedonDPCkit.','Selectedsource-positiveprivatepreparation;noabsence/fullsourceaudit.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Native adapter stock, USER use and amplification contacts',
+        'Protocol Exchange v1 identifies E7645L and its no-size-selection continuation. '
+        'The separately ordered adapter, USER applicability to the occupied adapter, '
+        'ligation and PCR primer contacts, and run mask remain open.'))
+    return g
+
 PAGE_FILE = 'dpc-seq-endogenous-crosslinks.html'
 
 
@@ -245,7 +275,8 @@ def render_page():
         '<h2>From the recovered DPC DNA to the sequencing library</h2>',
         '<p>The selected wild-type RPE-1 cells were collected after formaldehyde '
         'exposure. The displayed route begins with DNA recovered from the '
-        '400–1,000 bp gel interval in the DPC-enriched fraction.</p>',
+        '400–1,000 bp gel interval. The cited protocol puts the technical DPC DNA pool '
+        'before precipitation and gel recovery.</p>',
         workflow_panel(route),
         '<details><summary>Mate assignments and archived lengths</summary>',
         read_spec_table((read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
@@ -256,6 +287,7 @@ def render_page():
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
         '<details><summary>Full retained DPC-fraction preparation</summary>',
+        f'<p><a href="{PROTOCOL_EXCHANGE}">Author-posted Protocol Exchange v1</a></p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
         '</details>',
         '</main>',
@@ -270,7 +302,12 @@ def selftest():
     c('Threeactualreprecipitationwashes',[g.steps['wash'+str(i)].inputs[0].material for i in(1,2,3)],['dpc_pellet','wash1_kept','wash2_kept'])
     c('BSAaddedafterProteinaseK',g.steps['bsa'].inputs[0].material,'proteinase_product')
     c('CollectedDPCDNAsupernatantbeforeRNase',g.steps['rnase'].inputs[0].material,'released_supernatant')
-    c('50ngaliquotfromquantifiedDPCfraction',g.steps['library_dna'].inputs[0].material,'qubit_kept')
+    c('Technical pool combines retained and separately prepared DPC contributions',
+      tuple(port.material for port in g.steps['pool_technical_dpc'].inputs),
+      ('qubit_kept', 'other_technical_contributions'))
+    c('The 50-ng aliquot is drawn from the DPC pool before precipitation',
+      (g.steps['library_dna'].inputs[0].material, g.steps['precipitate_dna1'].inputs[0].material),
+      ('technical_dpc_pool', 'library_dna_used'))
     c('Firstglycogencarriercontributesmolecularmaterial',[(p.material,p.role)for p in g.steps['precipitate_dna1'].inputs if p.material=='glycogen1'],[('glycogen1',R.STRUCTURAL)])
     c('SYBRGoldcontributesmolecularmaterial',[(p.material,p.role)for p in g.steps['gel_stain'].inputs if p.material=='sybr_gold'],[('sybr_gold',R.STRUCTURAL)])
     c('SpinXgelresidualexplicit',g.terminals['spinx_residual'].disposition,Disposition.UNRESOLVED)

@@ -181,6 +181,20 @@
       ],
       "verification": "4 native checks, private build, structured readout first, visible sequence and pairing pass. One published Supplemental Methods source hold.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence was checked against the selected originals."
+    },
+    {
+      "round": "16380",
+      "reviewer": "checkpoint_16380_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected yeast uracil predigestion and post-digestion published library readouts and supplement-access disposition.",
+      "locations": "Published PMC4158761 Development of Excision-seq, Results lines 50–66, Figures 1A–B and 2A–B and Analysis of Excision-seq data; cached exact SRR1015389 and SRR1015390 archive records. The dated publisher .DC1 locator was verified in the final PDF publication; the supplement did not open.",
+      "findings": "Shows separate structured acquisition tables before the native routes. The predigestion 5′ alignment start points one base upstream in read orientation to the reference T. Post-digestion coverage measures amplifiable surviving strands, whose read starts follow the preceding fragmentation.",
+      "deferred": [
+        "The source-delegated Supplemental Methods and oligonucleotide orders remain unread after the dated PDF publisher link failed. The published recipes and enzyme identity, native ligation/PCR contacts and instrument cycles remain open. No reads were sampled."
+      ],
+      "verification": "Four native checks and the private build pass. Structured readout precedes eight visible reactions. Native visible-sequence gate passes and pairing lint reports zero. One unresolved supplement source hold precludes restoration.",
+      "oligo_scraper": "Seven candidates in one cached source text. No published oligo assignment from the unavailable supplement."
     }
   ],
   "integration_verification": {

@@ -220,10 +220,18 @@ def protocol_graph():
     selected = native_cleanup(g, 'size_select', reduced, 'Size-select the ligation products',
                               'AMPure XP selection favoring fragments above 200 bp',
                               'Recovered size-selected ligation pool', state=nick_translation_contact())
-    pol=g.input('pol_i','Source DNA polymerase I and source 5mC nucleotide replacement pool; exact formulation unreviewed',K.CATALYST)
+    nick_source = 'Published epiGBS Supplementary Figure 9, panels a–c'
+    pol = g.input('pol_i', 'DNA polymerase I for nick translation', K.CATALYST,
+                  source=nick_source)
+    nucleotides = g.input('nick_translation_nucleotides',
+                          'Replacement nucleotides including 5-methyl-dCTP',
+                          K.MOLECULAR, source=nick_source)
     z=g.product('repaired','Source selected nick-translated adapter classes plus unrepaired/partial DNA, released nucleotides and enzymes; no perfect repair or cleanup assumed',K.MOLECULAR,state=nick_translation_contact(repaired=True),
                 chemical_state=tuple(c.nick_translate_selected() for c in classes()))
-    g.react('nick_translate','FigS9: source selected5prime excision/3prime replacement through adapter end; methylated replacement C',S.EXTENSION,((selected,R.TEMPLATE),(pol,R.CATALYST)),(z,))
+    g.react('nick_translate', 'Replace the adapter-side bases from the nick',
+            S.EXTENSION, ((selected, R.TEMPLATE), (pol, R.CATALYST),
+                          (nucleotides, R.NUCLEOTIDES)), (z,), source=nick_source)
+    g.declare_reviewed_scope((pol.id, nucleotides.id, 'nick_translate'), nick_source)
     conversion_aliquot = g.product('conversion_aliquot', 'Nick-translated pool aliquot for bisulfite',
                                   K.MOLECULAR, state=z.state)
     reserve = g.product('repair_remainder', 'Untransferred nick-translated pool', K.MOLECULAR)
@@ -379,8 +387,9 @@ def protocol_graph():
                    'read cycles and native sequencing primer occupancy remain open. '
                    'The combined PRJNA287755 deposit confirms HiSeq 2500. Its raw R1 and R2 '
                    'records each have a fixed 125-base primary field and a second one-base field. '
-                   'Both entries carry combined-lane names and a Daphnia sample label, '
-                   'so the record cannot assign plant-specific cycles or the extra field’s role.'))
+                   'The official RunInfo lists both raw entries and both split entries under the '
+                   'same Daphnia sample label. This combined-pool record cannot assign plant-specific '
+                   'cycles or the extra field’s role.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and native molecular contacts',
                                  'The inspected Elshire 2011 Figure 1a and Methods establish the predecessor '
                                  'common-arm architecture. Child B barcode, PstI ends, methylation and nick repair '
@@ -402,7 +411,7 @@ def render_page():
     parts = ['<!doctype html><html lang="en">', head(title),
              '<main class="wrap">', f'<h1>{title}</h1>', info('The published supplement identifies the PstI adapter and nick-translation junction. The defining full Methods and native read contacts remain open.')]
     parts.extend((
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec('Read 1', None, 'Inline sample barcode and the converted sequence from one fragment end.',
                          'extract_then_include'),
@@ -424,7 +433,8 @@ def render_page():
         ('nicked', 'Adapters attach at the restriction ends',
          'The two adapter classes carry inline sample barcodes and leave a nick at the illustrated junction.'),
         ('repaired', 'Nick translation copies the selected junction',
-         'Repair replaces the illustrated adapter-side base with the methylated nucleotide shown.'),
+         'Polymerase I removes the adapter-side base at the nick. The opposed G templates '
+         'incorporation of 5-methyl-dCTP from the replacement pool.'),
         ('pre_pcr_workup_product', 'Conversion distinguishes the original strands',
          'One recovered A/B strand is shown. Its genomic insert and conversion pattern vary by molecule.'),
         ('sequencing_submission', 'INFERRED — PCR copies both barcoded ends',

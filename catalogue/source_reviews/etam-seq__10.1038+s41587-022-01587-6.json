@@ -165,6 +165,16 @@
       "inspection_scope": "Accepted manuscript library preparation for recovered cDNA; NEB E6440S component table and index appendix",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e6440_2018_certificate",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/catalog/certificates-of-analysis/e/6/e6440s_v1_10014398.pdf?hash=FAFCFB40D9F3E861AC823A37CDC59F9A&rev=04bfb2d40cb14bbb911b256d06675f60",
+      "source_version": "E6440S lot 10014398, PS-E6440S/L v1.0, issued June 2018 and expiration November 2019",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "Original certificate pp. 1–2 component table and signatures. E6441AVIAL is the primer-pair component for this lot. Study lot and wells remain unknown."
     }
   ],
   "linked_information": {
@@ -277,6 +287,20 @@
         "Native ordered primer, final version-of-record procedure and exact historical indexing stock remain open. Raw reads deferred."
       ],
       "verification": "9 checks, private page build and pairing lint."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16380",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary human analytical source and native restoration gates.",
+      "locations": "Associated PMC10625715 Methods 203–211 and read analysis line 225, published MOESM4 table metadata, and exact manufacturer E6440S lot 10014398 certificate PS-E6440S/L v1.0, pp. 1–2. Mandatory cache scraper ran.",
+      "findings": "The historical certificate narrows the named dual-index primer pair component to E6441AVIAL in that lot without assigning the study well. The open table distinctly shows the published Read 2 analysis and the selected paired 60/160 stored lengths.",
+      "deferred": [
+        "Final published Methods, exact study lot/well and historical primer bodies, native acquisition mask and index reads remain open. No raw reads."
+      ],
+      "verification": "9 native checks, private build and updated note render, structured readout ahead of 4 open steps, visible sequence present, 3 graph findings and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "lineage_candidates": [

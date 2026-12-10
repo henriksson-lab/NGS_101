@@ -262,3 +262,12 @@ adapter-bearing strand and the regional sequenced product. The
 version-of-record production Methods, historical E6440S sequences and
 sample well, and actual index acquisition remain open.
 [Accepted manuscript, Data analysis section](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)
+
+
+## Earlier E6440S component record
+
+The manufacturer’s certificate issued in June 2018 identifies
+E6441AVIAL as the unique dual-index primer pair component of E6440S
+lot 10014398. This dated lot documents the packaging nomenclature.
+The individual primer bodies and selected study well remain unresolved.
+[NEB lot certificate](https://www.neb.com/en-us/-/media/catalog/certificates-of-analysis/e/6/e6440s_v1_10014398.pdf?hash=FAFCFB40D9F3E861AC823A37CDC59F9A&rev=04bfb2d40cb14bbb911b256d06675f60)

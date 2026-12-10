@@ -116,7 +116,23 @@ def protocol_graph():
          'ni_resin', 'salmon_blocker', 'capture_condition', 'capture_wash_condition',
          'capture_wash'),
         'Associated PMC8755629 DPC-Seq Experimental Section lines 110–116, the selected genomic preparation.')
-    g.add_source_item(SourceItem('pending','PublishedACSmain403andactualassociatedSIPDFgate; final-AMapplicabilityandhistoricalkitgeometryunverified.','Noacceptedabsenceorwhole-sourceaudit.'));return g
+    g.declare_reviewed_scope((
+        'endprep', 'endprep_enzyme', 'adapter', 'ligase', 'ligate', 'user', 'user_enzyme',
+        'postligation_wash', 'postligation_wash_condition', 'imidazole', 'imidazole_condition',
+        'elute_separate', 'page_transfer', 'page_condition', 'band', 'membrane_wash',
+        'membrane_wash_condition', 'proteinase', 'proteinase_k', 'transfer_150',
+        'release_clean', 'release_clean_condition', 'qc', 'kit_finish',
+        'kit_finish_preparation', 'final_qc', 'load', 'library',
+    ), 'Associated PMC8755629 Experimental Section lines 108 and 114–116. '
+       'The genomic membrane recovery refers back to the preceding enrichment workup. '
+       'The native oligo orders and occupied contacts remain open.')
+    g.add_source_item(SourceItem(
+        'pending', 'Published article, supporting original and native library geometry',
+        'The associated manuscript supports the named stages. Final-version procedural '
+        'equivalence, the supporting original and the historical adapter and primer '
+        'assignment remain open.'))
+    return g
+
 PAGE_FILE = 'dpc-seq-tg.html'
 
 
@@ -150,7 +166,7 @@ def render_page():
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_dpc-seq-tg.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', '101 stored',
                                          'Genomic fragment coverage supports Tg enrichment peaks against input.',
                                          'include'),), graph.sequencing['library'].limitation),

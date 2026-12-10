@@ -186,7 +186,11 @@ def protocol_graph():
         acquisition='unspecified',
         limitation='The published Methods specify Illumina Genome Analyzer sequencing and '
                    'alignment of 36-base reads to hg19. The analysis removes redundant reads. '
-                   'The deposited layout, instrument cycles, primer contacts and index roles remain open.'))
+                   'Figure 5 reports tag densities across gene regions. The S1 workup '
+                   'removes the biotinylated tail before library construction, so the '
+                   'published analysis supports enrichment profiles from the recovered '
+                   'fragments. The deposited layout, instrument cycles, primer contacts '
+                   'and index roles remain open.'))
     g.add_source_item(SourceItem(
         'source_discrepancy', 'Unresolved values in the source DSB preparation',
         'Methods §3.4 prints 200 mL for TE resuspension. Methods §3.1 reports 20 '
@@ -205,23 +209,37 @@ PAGE_FILE = 'dsb-seq.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     import seqprimers as sp
 
     graph = protocol_graph()
     title = 'DSB-seq library preparation'
-    plan = graph.sequencing['library']
+    blunt = graph.materials['end_clean_kept']
+    route = Workflow(MolecularState('Blunt duplex recovered after end repair',
+                                    tuple(blunt.state.rows())), track_graph=False)
+    for key, name, note in (
+        ('a_tail_product', 'A-tail the polished fragment',
+         'Each 3′ end carries a protruding dA.'),
+        ('adapter_ligate_product', 'Ligate the historical adapters',
+         'The genomic duplex carries the adapter regions. Their exact contacts remain open.'),
+        ('pre_pcr_gel_kept', 'Select the adapter-bearing fragments',
+         'Fragments around 200–400 bp provide the input to amplification.'),
+        ('pcr_product', 'Copy the selected fragments with the two reported primers',
+         'The copied ends include the ordered primer sequences.'),
+        ('post_pcr_gel_kept', 'Recover the final library band',
+         'The 220–500 bp PCR products supply the sequencing aliquot.'),
+    ):
+        route.react(name, graph.materials[key].state.rows(), name=name, note=note)
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_dsb-seq.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The published analysis aligns 36-base reads to the human genome '
-        'and removes redundant reads. Enrichment of recovered fragments marks '
-        'break-associated regions. The negative-label recovery measurement is '
-        'a separate control. The original acquisition layout, cycles and primer '
-        'sites remain open.</p>',
+        sp.read_spec_table(
+            (sp.read_spec('Sequencing output', '36 aligned bases', 'Recovered human genomic '
+                          'sequence for break-associated enrichment profiles.', 'include'),),
+            graph.sequencing['library'].limitation),
         panel(graph.materials['library'].state.rows(), cls='long',
               caption='INFERRED — the printed PCR primer-derived ends bound '
                       'a selected product; native historical adapter strands '
@@ -230,20 +248,7 @@ def render_page():
              'Methods §3.1 reports 20 minutes of etoposide exposure, and Figure 5 reports 5 minutes. '
              'The exposure applicable to the selected library remains open.'),
         '<h2>From the recovered DNA to the selected library</h2>',
-        '<p>The post-S1 DNA receives adapters. The first gel retains library '
-        'fragments around 200–400 bp for amplification. The second gel '
-        'recovers the 220–500 bp PCR products for sequencing.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'adapter_ligate_product', stop_steps={'end_clean'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'pre_pcr_gel_kept', stop_steps={'postligation'})),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'post_pcr_gel_kept', stop_steps={'pre_pcr_gel'})),
-        '<details><summary>Read table and acquisition limits</summary>',
-        sp.read_spec_table(
-            (sp.read_spec('Sequencing output', None, '36-base genomic reads in the reported alignment',
-                          'include'),), plan.limitation),
-        '</details>',
+        workflow_panel(route),
         '<details><summary>Full DSB preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',

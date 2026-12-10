@@ -186,20 +186,20 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p class="research-notes"><a href="01_etam_seq.html">Research notes and remaining source review</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>After adapter trimming, the analysis extracts the first six bases '
-        'of Read 2 as a UMI and uses the remaining inserts longer than 39 bases. '
-        'In the RNA-oriented alignment, converted adenosine reads G and retained '
-        'adenosine reads A. For the selected HeLa FTO-minus sample, the deposited '
-        'mates have 60 and 160 bases. The programmed acquisition and index cycles remain open.</p>',
+        read_spec_table((
+            read_spec('Read 1', '60 stored', plan.read_uses['Read 1'], 'not_used'),
+            read_spec('Read 2', '160 stored', plan.read_uses['Read 2'], 'extract_then_include'),
+        ), 'Stored lengths for the selected HeLa FTO-minus sample. Programmed cycles '
+           'and acquired indexes remain open.'),
+        '<p>After adapter trimming, the analysis extracts the first six Read 2 bases '
+        'as a UMI and uses remaining inserts longer than 39 bases. In RNA orientation, '
+        'converted adenosine reads G and retained adenosine reads A.</p>',
         panel(states['submitted_library'].state.rows(), cls='long',
               caption='INFERRED — retained cDNA interval with adapter-derived UMI and unresolved ends'),
         '<h2>From the treated RNA to the retained cDNA library</h2>',
         workflow_panel(retained, cls='long'),
-        '<details><summary>Mate assignments, dataset extent and acquisition evidence</summary>',
-        read_spec_table((
-            read_spec('Read 1', None, plan.read_uses['Read 1'], 'not_used'),
-            read_spec('Read 2', None, plan.read_uses['Read 2'], 'extract_then_include'),
-        ), plan.limitation),
+        '<details><summary>Dataset extent and acquisition evidence</summary>',
+        info(plan.limitation),
         info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'),
@@ -525,8 +525,9 @@ def graph_for_control(control):
         'historical_index_primer_orders', 'Historical E6440S ordered primers and actual well',
         'Native PCR contacts require version-matched historical primer orders and study well assignment. '
         'The locally paired references do not establish either. NEB instruction manual '
-        'v11.0 (June 2026) covers the E6440S family and a plate format transition, '
-        'so this edition is only a comparator for the 2022 preparation.'))
+        'v11.0 (June 2026) covers the E6440S family and a plate format transition. '
+        'A 2018 certificate (lot 10014398, specification v1.0) identifies the primer '
+        'component as E6441AVIAL, with no ordered individual primer bodies or study well.'))
     g.add_source_item(SourceItem(
         'native_acquisition_mask', 'Native sequencing and index acquisition',
         'The selected HeLa FTO-minus replicate matches GSM6463599 and SRX17085463. '

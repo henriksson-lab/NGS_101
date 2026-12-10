@@ -358,7 +358,8 @@ def protocol_graph():
                 'index acquisition and loaded primer sites remain open. GSM5341468 describes '
                 'trimming the first ten bases as the UMI after adapter trimming and duplicate '
                 'collapse. The documented interval belongs to the processed read. Its position '
-                'in the original library and at instrument acquisition remains unassigned.'))
+                'in the original library and at instrument acquisition remains unassigned. '
+                'Official archive metadata queries did not associate a raw run with this sample.'))
  g.declare_reviewed_scope(
      ('zinc_condition', 'fragment', 'fragment_precip_condition', 'fragment_precip',
       'bh4', 'reduce', 'acid', 'quench', 'reduce_precip_condition', 'reduce_precip',
@@ -391,17 +392,17 @@ def render_page():
     starting_rna = graph.materials['rna_precip_kept'].state
     workflow = Workflow(MolecularState('Recovered 70–80 nt RNA', tuple(starting_rna.rows())),
                         track_graph=False)
-    for material, title in (
-        ('rna_ligate_product', 'INFERRED — the selected RNA gains the candidate 3′ adapter'),
-        ('rt_template', 'INFERRED — the RT primer pairs to the linked adapter'),
-        ('rt_product', 'Reverse transcription yields a truncated cDNA class'),
-        ('cdna_select_kept', 'The 50–80 nt cDNA fraction is retained'),
-        ('cdna_ligate_product', 'INFERRED — the stop-side linker joins the cDNA'),
-        ('silane_kept', 'Recover ligated cDNA from the Silane cleanup'),
-        ('pcr_product', 'PCR copies the linker-bearing cDNA'),
-        ('pcr_gel_kept', 'Gel-selected libraries enter the sequencing pool'),
+    for material, title, caption in (
+        ('rt_template', 'Add the 3′ RNA adapter and place the RT primer',
+         'The later author protocol supports the inferred adapter contact. The exact study stock remains open.'),
+        ('cdna_select_kept', 'Retain the truncated cDNA class',
+         'The selected copy ends at a polymerase stop. The published Methods recover 50–80 nt cDNA.'),
+        ('cdna_ligate_product', 'Mark the stop boundary with a second linker',
+         'The attached linker distinguishes the newly formed cDNA end from the original RNA adapter end.'),
+        ('pcr_gel_kept', 'Recover copies bearing the stop boundary',
+         'The final selected library retains the two flanking regions for indexing and sequencing.'),
     ):
-        workflow.react(title, graph.materials[material].state.rows())
+        workflow.react(title, graph.materials[material].state.rows(), name=title, note=caption)
     return '\n'.join((
         head('D-seq (Draycott 2022)'), '<main class="wrap"><h1>D-seq (Draycott 2022)</h1>',
         '<p><a href="01_d-seq.html">Research notes</a></p>',
@@ -410,8 +411,8 @@ def render_page():
         'assay, reduced dihydrouridine can cause a stop one nucleotide to its 3′ side. '
         'The BY4741 replicate 1 deposit describes '
         'a ten-base UMI trimmed from the start of the already adapter-trimmed reads '
-        'after duplicate collapse. The deposit supplies processed tracks and leaves '
-        'the mate layout and raw cycle positions unassigned.</p>',
+        'after duplicate collapse. The deposit supplies processed tracks. The official '
+        'archive lookups supplied no matching run to assign mate layout or raw cycle positions.</p>',
         info(NOTICE),
         info('INFERRED — the authors’ 2023 chapter supplies candidate RNA adapter, RT '
              'primer and stop-side linker intervals. The original and later methods '

@@ -149,6 +149,15 @@
         "finding": "The original design has a barcode adapter and an unbarcoded common adapter. Its common-arm body agrees with the child B arm aside from the restriction contact and child barcode. The epiGBS B barcode, methylated bases, PstI ends and nick repair have local sources."
       },
       "pass_2": null
+    },
+    {
+      "id": "ncbi_prjna287755_runinfo",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA287755",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "zymo_lightning_vendor_instructions",
+      "inspection_scope": "Four combined-pool records, selected run filenames and instrument fields. No plant-specific read cycles assigned."
     }
   ],
   "linked_information": {
@@ -268,6 +277,20 @@
       ],
       "verification": "Thirteen native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. The full graph reports 28 existing inventory and geometry findings. Research-note computed expressions expand successfully.",
       "oligo_scraper": "No extracted candidates. Re-rendered the image-only original Fig. S1 p. 1, including barcode, ordered adapter and primer rows. Existing B-oligo image transcription exemption remains scoped to two strands."
+    },
+    {
+      "round": "16380",
+      "reviewer": "round16380_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Adapter repair and run-level readout provenance",
+      "locations": "Published epiGBS original and Supplementary Figure 9, extracted lines 156–162. Official NCBI PRJNA287755 RunInfo four combined-pool records with paired raw and split file labels.",
+      "findings": "The source-named repair nucleotide is now a structural nucleotide input apart from the polymerase, with graph inventory and declared fate. Official HiSeq 2500 pool metadata is scoped to the mixed archive. The selected plant acquisition remains unassigned.",
+      "deferred": [
+        "Keep disabled. The plant-specific exact acquisition, native final PCR sites and remaining graph scope stay open. Aggregate archive lengths do not specify mate or index cycles. No reads sampled."
+      ],
+      "verification": "13 native checks passed, private build and audit with 26 graph findings, reduced from 28, and sequence gate met. Readout precedes four open reactions. No pairing findings.",
+      "oligo_scraper": "Mandatory scraper ran. The evidence for the modeled base replacement came from the original figure, not an oligo extraction result."
     }
   ],
   "independent_implementation_recheck": {

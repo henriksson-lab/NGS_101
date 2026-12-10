@@ -102,3 +102,21 @@ through the tested publisher routes. The cited Viggiani BrdU-IP protocol
 returns a subscription page. The graph records it as a separate hold for the
 washing and recovery of the selected ssDNA.
 [Viggiani et al.](https://cshprotocols.cshlp.org/content/2010/2/pdb.prot5385.full) · [eSPAN correction](https://doi.org/10.1016/j.molcel.2014.11.007)
+
+## Recovered Supplemental Experimental Procedures
+
+The published supplement pp. 12–15 specifies the selected BrdU-IP and
+library path. FastAP-treated nascent ssDNA receives biotinylated CL78-2,
+and the marked strand is retained on streptavidin. Bst DNA polymerase
+copies it from CL9. T4 DNA polymerase polishes the receiving end before
+blunt CL53/CL73 attachment. The eluate enters IS4 and index-primer
+amplification, followed by AMPure recovery. The supplement explicitly
+refers to Meyer for oligo sequences, so its CL78-2, CL9, CL53 and CL73
+names now link those published orders to eSPAN.
+[Published eSPAN supplement](https://ars.els-cdn.com/content/image/1-s2.0-S1097276514007497-mmc1.pdf)
+
+The preview tracks the original molecule through the copy step and
+the copied strand through library elution. The inferred final interval
+leaves full amplification and acquisition primer sites, study sample
+index and the correction text open. The selected PCNA ChIP-eSPAN run
+SRR1035340 retains its archived paired 51-base readout.

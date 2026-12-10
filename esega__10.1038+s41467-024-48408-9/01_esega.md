@@ -63,3 +63,16 @@ list the bases called at each position for the separate preparations.
 Native adapter ends, mate cycles and index acquisition remain open.
 No reads were sampled.
 [Article and Figure 3D Source Data](https://doi.org/10.1038/s41467-024-48408-9) · [Selected archive](https://www.ncbi.nlm.nih.gov/sra/SRR28789876)
+
+### Scope of the Figure 3D archive
+
+The selected enzyme-treated sample, SRR28789876, is distinct from the
+two Figure 3D comparison libraries, SRR28789887 and SRR28789888.
+All three are listed under synthetic sample SAMN41071046 on HiSeq 2000.
+Their individual records each describe one variable-length read field
+and use R1 in the filename. The project experiment titles reviewed
+give no matching R2 for the selected preparation. The Methods describe
+using merged reads for the analysis. The records leave the relationship
+between the stored fields and the merged analysis input unassigned.
+[Project](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1104196) ·
+[Selected run](https://www.ncbi.nlm.nih.gov/sra/SRR28789876)

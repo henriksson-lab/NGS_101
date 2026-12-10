@@ -43,21 +43,24 @@ def render_page():
                 name='Recovered BrdU-bearing strand')
     route.react('Attach a marker to the original 3′ end', states['marked_nascent'].state.rows(),
                 name='Marked native strand')
-    route.react('Copy the marked strand', states['copy_marked_product'].state.rows(),
+    route.react('Copy the bead-retained marked strand', states['copy_marked_product'].state.rows(),
                 name='INFERRED — regional duplex with the marked native strand')
-    route.react('Attach the sequencing adaptor to the duplex',
-                states['library'].state.rows(), name='Retained library window',
-                note='The exact sequencing-adaptor ends remain unresolved.')
+    route.react('Attach the blunt CL53/CL73 adapter',
+                states['second_adaptor_product'].state.rows(), name='Retained copy with CL73',
+                note='T4 DNA polymerase supplies the blunt receiving end. CL53 blocks the opposed join.')
+    route.react('Recover the copied library interval', states['library'].state.rows(),
+                name='Indexed library interval',
+                note='The copied strand supplies the amplification input after elution.')
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>',
              '<p>Both mates map the nascent DNA recovered after protein ChIP and BrdU enrichment. '
              'The ligation marker preserves the original 3′ end through copying. The analysis '
              'compares Watson and Crick strand coverage around replication origins.</p>',
              read_spec_table(ReadContent(mate, "Not reported", "Strand-specific nascent yeast DNA interval",
                                         plan.read_uses[mate]) for mate in plan.acquired_roles),
              panel(g.materials["submitted_library"].state.rows(),
-                   caption="Retained nascent DNA and its copy. The local adapter sequences remain open."),
+                   caption="INFERRED — retained copy with oligos named in the published supplement."),
              '<h2>From BrdU-selected nascent DNA to the sequencing library</h2>',
              workflow_panel(route)]
     for deposited in plan.deposited_reads:
@@ -70,8 +73,7 @@ def render_page():
                       workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
     parts.extend(['<details><summary>Primer and second adapter from the cited Meyer preparation</summary>',
                   info('The <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a> '
-                       'comparison supports the direction of copying. The eSPAN supplement is still '
-                       'needed to assign these predecessor oligos to the selected library.'),
+                       'source supplies the orders of the oligos named in the published eSPAN supplement.'),
                   render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>', '</main>'])
     return '\n'.join(parts)
 
@@ -93,8 +95,9 @@ def pending(g,label):
 PAGE_FILE='espan.html'
 TITLE='eSPAN'
 NOTES='01_espan.html'
-SOURCE='Associated manuscript NIHMS667987, Results, Methods and Figure 1A. DOI 10.1016/j.molcel.2014.09.017. The supplement and identified erratum body remain unavailable through tested routes.'
-CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
+SOURCE='Yu et al., DOI 10.1016/j.molcel.2014.09.017, Figure 1A and published Supplemental Experimental Procedures pp. 12–15.'
+CAVEAT='The recovered supplement confirms the named library oligos. The erratum, exact sample index and native amplification contacts remain open.'
+LIBRARY_SOURCE = 'Published eSPAN Supplemental Experimental Procedures pp. 13–15 and cited Meyer et al. 2012 Supplementary Table S2.'
 PREVIEWS = (('Protein ChIP, BrdU selection and library preparation', 'submitted_library'),)
 def meyer_copy_reference():
     """Check the cited predecessor’s CL9 contact on a CL78-2-marked strand."""
@@ -190,84 +193,145 @@ def protocol_graph():
     g.declare_reviewed_scope((ab.id, 'brdu_ip'), chip_source +
                              '. The original delegates detailed BrdU-IP conditions to Viggiani et al.')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Later fate of the nonselected material is unresolved.'))
-    marker_region = role('3′ marker oligo')
+    marker_region = Segment('CL78-2 strand marker', 'AGATCGGAAG')
     marked_view = Scene()
-    marked_view.strand('original', (*nascent_insert, marker_region),
+    marked_view.strand('original', (*nascent_insert, marker_region), mod5='OH',
+                       mod3='10 C3 spacers–TEG–biotin',
                        label='Original BrdU-bearing strand with covalent 3′ marker')
+    marked_view.junction('original', nascent_insert[-1].name, marker_region.name)
     copied_view = Scene()
-    copied_view.strand('original', (*nascent_insert, marker_region), label='Marked original strand')
+    copied_view.strand('original', (*nascent_insert, marker_region),
+                       mod3='10 C3 spacers–TEG–biotin', label='Marked original strand')
     copied_insert = complement_segments(nascent_insert)
-    copied_view.anneal('copy', copied_insert,
+    cl9_regions = (Segment('CL9 5′ arm', TRUSEQ_READ2[:-len(marker_region.top)]),
+                   Segment('CL9 marker contact', TRUSEQ_READ2[-len(marker_region.top):]))
+    copied_view.anneal('copy', (*cl9_regions, *copied_insert),
                        to='original', pair=(copied_insert[1].name, nascent_insert[1].name))
     copied_view.note('copy', 'The paired insert is schematic. The copied boundaries and '
                     'marker/primer junction remain unassigned.')
-    marker_stock = molecule('Strand marker stock', (marker_region,))
-    marker=g.input('strand_marker','Oligo attached to the original nascent 3′ end',K.ADAPTER,
-                   state=marker_stock)
-    sample_source = 'GEO GSM1272631, Extraction protocol for the PCNA ChIP-eSPAN repeat'
-    ligase=g.input('marker_ligase','RNA ligase class described for the archived ssDNA preparation',
-                   K.CATALYST, source=sample_source)
+    marker_stock = Scene()
+    marker_stock.strand('marker', (marker_region,), mod5='P', mod3='10 C3 spacers–TEG–biotin')
+    marker_stock.ligation_end('marker', marker_region.name, kind='single-strand',
+                              polarity='5-prime', owner='adapter')
+    marker = g.input('strand_marker', 'Biotinylated CL78-2 marker', K.ADAPTER,
+                     state=marker_stock, source=LIBRARY_SOURCE)
+    ligase = g.input('marker_ligase', 'CircLigase II', K.CATALYST, source=LIBRARY_SOURCE)
+    prepared = deepcopy(selected_view)
+    prepared.strands['original'].mod5 = 'OH'
+    prepared.strands['original'].mod3 = 'OH'
+    dephosphorylated = op(
+        g, 'dephosphorylate', 'Dephosphorylate retained ssDNA with FastAP', S.DEPHOSPHORYLATION,
+        selected, prepared, 'FastAP', K.CATALYST, R.CATALYST)
     marked=g.product('marked_nascent','3′-marked original nascent ssDNA',K.MOLECULAR,
                      state=marked_view)
     g.react('mark_nascent_3p','Attach the strand marker to the original DNA 3′ end',S.LIGATION,
-            ((selected,R.TEMPLATE),(marker,R.STRUCTURAL),(ligase,R.CATALYST)),(marked,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The original DNA 3′ end receives the marker. Local oligo sequence and full end chemistry remain open.',
-                selected.state, marker.state))
-    copy_enzyme = g.input('copy_enzyme', 'Polymerase for the delegated strand-copying step',
-                          K.CATALYST, inferred=True)
-    copy_primer = g.input('copy_primer', 'Primer for copying the marked nascent strand',
-                          K.OLIGO, inferred=True)
+            ((dephosphorylated,R.TEMPLATE),(marker,R.STRUCTURAL),(ligase,R.CATALYST)),(marked,),
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', prepared, marker.state,
+                statement='The selected strand 3′ hydroxyl accepts the 5′ phosphorylated marker.'),
+            source=LIBRARY_SOURCE)
+    beads = g.input('marker_beads', 'Prepared MyOne C1 streptavidin beads', K.SELECTION,
+                    source=LIBRARY_SOURCE)
+    immobilized = g.product('immobilized_marker', 'Bead-retained marked ssDNA', K.MOLECULAR,
+                            state=marked_view)
+    flow = g.product('marker_flowthrough', 'Nonretained products and reaction liquid', K.WASTE)
+    g.react('immobilize_marker', 'Retain the biotin-marked original strand on beads',
+            S.AFFINITY_CAPTURE, ((marked, R.TEMPLATE), (beads, R.SELECTION)),
+            (immobilized, flow), source=LIBRARY_SOURCE)
+    g.discard(flow, 'Separate nonretained fraction after bead capture.')
+    copy_enzyme = g.input('copy_enzyme', 'Bst DNA polymerase', K.CATALYST, source=LIBRARY_SOURCE)
+    copy_primer = g.input('copy_primer', 'CL9 extension primer', K.OLIGO,
+                          state=meyer_copy_reference().primer, source=LIBRARY_SOURCE)
     duplex = g.product('copy_marked_product', 'Duplex with the original marked nascent strand',
                        K.MOLECULAR, state=copied_view, inferred=True)
     g.react('copy_marked', 'INFERRED — extend a primer to copy the marked nascent strand',
-            S.EXTENSION, ((marked, R.TEMPLATE), (copy_primer, R.STRUCTURAL),
+            S.EXTENSION, ((immobilized, R.TEMPLATE), (copy_primer, R.STRUCTURAL),
                           (copy_enzyme, R.CATALYST)), (duplex,),
-            source='eSPAN Results, Fig. 1A; Meyer et al. 2012 Fig. 1 and Fig. S2. '
-                   'Local primer, enzyme identity and occupied junction remain unresolved.')
+            source=LIBRARY_SOURCE)
     reference = meyer_copy_reference()
     g.annotate(DetailView(
         'copy_marked', 'INFERRED — CL9 contact in the cited Meyer preparation',
-        reference.statement + ' Table S2 describes the predecessor oligos. '
-        'The eSPAN oligo orders and occupied contacts remain open.',
+        reference.statement + ' The recovered eSPAN supplement names both oligos and '
+        'refers to Meyer Table S2 for their orders.',
         reference.rows(),
     ))
-    adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER,
-                    state=molecule('Sequencing adaptor stock', (role('ordered strands and ends unassigned'),)))
-    joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
-    library_view = deepcopy(copied_view)
-    library_view.note('original', 'Subsequent adaptor attachment is reported. The retained insert '
-                                  'and original marker are shown here. The occupied adaptor '
-                                  'ends remain unresolved.')
-    lib = g.product('library', 'Source strand-specific ssDNA-derived sequencing library',
-                    K.LIBRARY, state=library_view, inferred=True)
+    polished_view = deepcopy(copied_view)
+    polished_view.ligation_end('copy', copied_insert[-1].name, kind='blunt',
+                               polarity='3-prime', owner='substrate')
+    polished = op(g, 'polish_copy', 'Trim protruding 3′ ends with T4 DNA polymerase',
+                  S.END_REPAIR, duplex, polished_view, 'T4 DNA polymerase', K.CATALYST, R.CATALYST)
+    adapter = g.input('library_adapter', 'Preannealed CL53/CL73 adapter', K.ADAPTER,
+                      state=meyer_second_adapter(), source=LIBRARY_SOURCE)
+    joining = g.input('library_ligase', 'T4 DNA ligase for the blunt second attachment',
+                      K.CATALYST, source=LIBRARY_SOURCE)
+    donor = adapter.state.strands['donor'].segs
+    library_view = Scene()
+    library_view.strand('original', (*nascent_insert, marker_region),
+                        mod3='10 C3 spacers–TEG–biotin', label='Bead-retained marked strand')
+    library_view.anneal('copy', (*cl9_regions, *copied_insert, *donor), to='original',
+                        pair=(copied_insert[1].name, nascent_insert[1].name),
+                        label='INFERRED — copied strand with CL73 attached')
+    library_view.anneal('separate CL53', adapter.state.strands['blocking strand'].segs,
+                        to='copy', pair=('CL53', donor[0].name), mod3='ddC',
+                        label='CL53 blocked strand')
+    library_view.junction('copy', copied_insert[-1].name, donor[0].name)
+    adapted = g.product('second_adaptor_product', 'CL73 attached to the retained copy',
+                        K.MOLECULAR, state=library_view, inferred=True)
     g.react('library_prep','Ligate the sequencing adaptor after duplex formation',S.LIGATION,
-            ((duplex,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(lib,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open.',
-                duplex.state, adapter.state))
+            ((polished,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(adapted,),
+            geometry=AdapterLigationGeometry.known(
+                'blunt', polished_view, adapter.state,
+                statement='The copied 3′ hydroxyl meets the CL73 5′ phosphate. '
+                          'The CL53 3′ ddC end blocks the opposed join.'),
+            source=LIBRARY_SOURCE)
     g.annotate(DetailView(
         'library_prep', 'Meyer predecessor — duplex donor for the second attachment',
         'Meyer Supplementary Figure S2C and Table S2 place the CL73 5′ phosphate '
         'at the blunt junction to the copied strand. CL53 ends with ddC, blocking '
-        'that strand in the predecessor adapter. The local eSPAN adapter remains open.',
+        'that strand in the adapter named by the eSPAN supplement.',
         meyer_second_adapter().rows(),
     ))
+    eluted_view = Scene()
+    eluted_view.strand('copy', library_view.strands['copy'].segs,
+                       label='INFERRED — recovered copy with CL9 and CL73 regions')
+    elute_buffer = g.input('second_adaptor_elution_buffer', 'EBT buffer', K.CONDITION,
+                           source=LIBRARY_SOURCE)
+    eluted = g.product('second_adaptor_elution', 'Eluted DNA for library amplification',
+                       K.MOLECULAR, state=eluted_view)
+    beads_remaining = g.product('elution_beads', 'Beads with retained original strands',
+                                K.WASTE, state=marked_view)
+    g.react('elute_library', 'Heat-elute the copied DNA from the beads',
+            S.EXTRACTION, ((adapted,R.TEMPLATE),(elute_buffer,R.CONDITION)),
+            (eluted,beads_remaining), changes_molecule=False, source=LIBRARY_SOURCE)
+    g.discard(beads_remaining, 'The eluate is the retained amplification input.')
+    is4 = g.input('is4', 'IS4 amplification primer', K.OLIGO, source=LIBRARY_SOURCE)
+    index = g.input('index_pcr_primer', 'Study index primer; selected index unassigned',
+                    K.OLIGO, source=LIBRARY_SOURCE)
+    enzyme = g.input('final_pcr_mix', 'PCR catalyst; local identity open', K.CATALYST)
+    amplified_view = Scene.duplex(eluted_view.strands['copy'].segs,
+                                 label='INFERRED — copied CL9–insert–CL73 interval')
+    amplified = g.product('amplified_library', 'Amplified strand-specific nascent DNA library',
+                          K.MOLECULAR, state=amplified_view, inferred=True)
+    g.react('amplify_library', 'Amplify the eluted copy with IS4 and the index primer',
+            S.PCR, ((eluted,R.TEMPLATE),(is4,R.STRUCTURAL),(index,R.STRUCTURAL),(enzyme,R.CATALYST)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                eluted.state, reason='The supplement names the primer families. Exact '
+                'native contacts and the selected index remain open.'), source=LIBRARY_SOURCE)
+    lib = cleanup(g, 'library', 'Recover amplified library with AMPure XP',
+                  amplified, amplified_view)
     g.declare_reviewed_scope(
         (copy_enzyme.id, copy_primer.id, 'copy_marked', adapter.id, joining.id, 'library_prep'),
-        'Associated eSPAN Results and Figure 1A establish copying and a second ligation. '
-        'The cited Meyer Figure S2C and Table S2 support the comparator only.',
+        LIBRARY_SOURCE,
     )
-    g.declare_reviewed_scope(('strand_marker', 'mark_nascent_3p'),
-                             'Associated NIHMS667987 Results, strand marking and Fig. 1A; local marker order open')
-    g.declare_reviewed_scope((ligase.id,), sample_source)
-    g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
-                                'Meyer et al. 2012 Fig. 1, Supplementary Fig. S2 and Table S2 give the CL9 sequence '
-                                'in the predecessor. The eSPAN Supplemental Experimental Procedures remain '
-                                'unavailable. The local Results and Fig. 1A establish 3′ marking of '
-                                'nascent DNA followed by copying and a second adapter attachment. '
-                                'The ten-base CL78-2 body and CL9 contact remain predecessor-reference '
-                                'evidence until their adoption in the selected yeast library is verified.'))
+    g.declare_reviewed_scope(('strand_marker', 'mark_nascent_3p'), LIBRARY_SOURCE)
+    g.declare_reviewed_scope((
+        'dephosphorylate_stock', 'dephosphorylate', ligase.id, beads.id, 'immobilize_marker',
+        'polish_copy_stock', 'polish_copy', elute_buffer.id, 'elute_library', is4.id,
+        index.id, enzyme.id, 'amplify_library', lib.id, 'library_condition',
+        'library_step'), LIBRARY_SOURCE)
+    g.add_source_item(SourceItem('remaining_pcr', 'Native PCR footprints and acquired index roles',
+                                'The recovered published supplement names IS4 and an index primer. '
+                                'The physical primer contacts and selected sample index remain open.'))
     acquisition_source = 'Associated NIHMS667987 Methods, High-throughput sequencing, line 156'
     device = g.input('hiseq', 'Illumina HiSeq 2000 or 2500', K.CONDITION, source=acquisition_source)
     submitted = g.product('submitted_library', 'Paired-end eSPAN library at sequencing submission',
@@ -286,7 +350,6 @@ def protocol_graph():
         limitation='Reported paired-end HiSeq 2000 or 2500. The analysis retains consistently '
                    'aligned pairs and calculates Watson and Crick strand coverage separately. '
                    'Acquisition lengths and full primer contacts remain unassigned.'))
-    g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))
     g.add_source_item(SourceItem(
         'brdu_original', 'Delegated BrdU immunoprecipitation',
         'The cited Viggiani et al. protocol (10.1101/pdb.prot5385) is subscription-gated. '
@@ -303,15 +366,18 @@ def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
     c('Source BrdU physically contributes rather than being only a condition',g.steps['label'].inputs[1].material,'brdu')
-    c('Original detailedSI and correction obligations stay uncovered',any(k in g.source_coverage for k in ('gated_si','erratum')),False)
+    c('Erratum obligation stays uncovered', 'erratum' in g.source_coverage, False)
     c('Protein digestion consumes selected proteinChIP preparation',g.steps['proteolyze'].inputs[0].material,'chip_product')
     c('BrdU selection follows DNAdenaturation',tuple(p.material for p in g.steps['brdu_ip'].inputs[:2]),g.steps['denature'].outputs)
-    c('The original nascent strand enters 3′ marking',g.steps['mark_nascent_3p'].inputs[0].material,'nascent')
-    c('Duplex formation consumes the marked original strand',g.steps['copy_marked'].inputs[0].material,'marked_nascent')
-    c('The subsequent adaptor ligation takes the duplex',g.steps['library_prep'].inputs[0].material,'copy_marked_product')
+    c('FastAP-treated nascent strand enters 3′ marking',
+      g.steps['mark_nascent_3p'].inputs[0].material,'dephosphorylate_product')
+    c('Duplex formation consumes the immobilized marked strand',
+      g.steps['copy_marked'].inputs[0].material,'immobilized_marker')
+    c('The subsequent adaptor ligation takes the polished duplex',
+      g.steps['library_prep'].inputs[0].material,'polish_copy_product')
     copied = g.materials['copy_marked_product'].state
     c('Copy retains the original BrdU position across the pairing',
-      (copied.strands['original'].segs[1].top, copied.strands['copy'].segs[1].top), ('T', 'A'))
+      (copied.strands['original'].segs[1].top, copied.strands['copy'].segs[3].top), ('T', 'A'))
     c('Selected deposited mates both contain 51 bases',
       g.sequencing['submitted_library'].deposited_reads[0].reads,
       (('Read 1', 51), ('Read 2', 51)))

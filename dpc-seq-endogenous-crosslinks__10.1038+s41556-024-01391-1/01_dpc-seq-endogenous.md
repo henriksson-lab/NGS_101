@@ -2,7 +2,7 @@
 
 [Transcription-coupled repair of DNA–protein cross-links depends on CSA and CSB](https://doi.org/10.1038/s41556-024-01391-1),2024.
 
-The published OA article PMC11098753 main181–187/319 supplies the selected molecular preparation. Published SupplementaryTable6 (MOESM8 original workbook) was mapped from that article before reading; its named applications distinguish CRISPRi-screen PCR/genotyping/siRNA/RT-qPCR reagents from the DPC library kit. They are not silently assigned as DPC-seq library primers. The mandatory scraper was run. The directly cited step-by-step ProtocolExchange revisionv1 is a separate source target. The concurrent Oka method and previous discovery overviews are excluded as current chemistry authority. The selected graph is a technical-preparation component; biological-replicate technical-pool timing remains unassembled. It does not claim a complete one-well-sequenced biological sample or complete source/absence review.
+The published OA article PMC11098753 main181–187/319 supplies the selected molecular preparation. Published SupplementaryTable6 (MOESM8 original workbook) was mapped from that article before reading; its named applications distinguish CRISPRi-screen PCR/genotyping/siRNA/RT-qPCR reagents from the DPC library kit. They are not silently assigned as DPC-seq library primers. The mandatory scraper was run. The directly cited step-by-step ProtocolExchange revisionv1 is a separate source target. The concurrent Oka method and previous discovery overviews are excluded as current chemistry authority. The selected graph follows one technical preparation and represents the companion contributions at the biological-replicate pool.
 
 🟢 This method precipitates endogenous/formaldehyde-induced DNA–protein conjugates from denaturing lysate. It does not enzymatically create NTHL1 adducts, perform Ni-NTA capture or use the other DPC-Seq method's membrane procedure.
 
@@ -57,7 +57,22 @@ published library-preparation scope and names E7645L, the adapter
 dilution and seven PCR cycles. The recorded sequence lengths leave
 the programmed cycle mask and deposited-read processing open.
 Native adapter stock, USER applicability and occupied primer sites
-remain open. The cited Protocol Exchange v1 remains inaccessible
-through the checked routes. No reads were sampled.
+remain open. The publisher PDF route for Protocol Exchange v1 remains
+inaccessible. The exact author-posted version supplies the library stages
+checked below. No reads were sampled.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11098753/) ·
 [ArrayExpress E-MTAB-12912](https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-MTAB-12912)
+
+
+## Technical DNA pooling and kit cleanup
+
+In the author-posted text of Protocol Exchange v1 (DOI
+10.21203/rs.3.pex-2562/v1), library preparation starts by combining
+quantified technical DPC DNA fractions at equal molar contribution.
+This pool enters the first ethanol precipitation. The later sequencer
+pool combines finished libraries. Step 34 specifies the E7645L
+continuation without an additional kit size selection. The E7645 guide
+supplies a compatible cleanup path. The earlier preparative gel selection
+remains part of the retained route. The native adapter stock and USER
+condition remain open.
+[Author-posted Protocol Exchange v1](https://www.researchgate.net/publication/378280586_DPC-seq_enables_genome-wide_monitoring_of_DNA-protein_crosslink_induction_and_repair)

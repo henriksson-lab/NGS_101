@@ -48,13 +48,14 @@ def render_page():
         '<p>The selected genomic library tracks replication on individual yeast DNA molecules.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
-            read_spec('Read 1', 'Variable', 'Genomic sequence for alignment. The corresponding '
-                      'nanopore current provides evidence for incorporated BrdU.', 'include'),
-        ), 'Run SRR8992077 stores one MinION strand read per spot. BrdU detection uses '
-           'current events associated with a genomic alignment. GEO labels the 130-minute HU '
+            read_spec('Read 1', 'Variable', 'Genomic sequence for alignment; linked current '
+                      'events provide evidence for incorporated BrdU.', 'include'),
+        ), 'Run SRR8992077 stores one MinION strand read per spot. The assay maps base calls '
+           'to the yeast sacCer3 reference, assigns the linked current events to reference '
+           'positions, and tests distinguishable six-base contexts for BrdU. GEO labels the 130-minute HU '
            'sample t4. The supplementary workbook also uses t5 for that time point.'),
         '<h2>From the recovered DNA to the native nanopore library</h2>', workflow_panel(route),
-        '<details><summary>Matched genomic archive and time-point assignment</summary>',
+        '<details><summary>Matched genomic archive, current interpretation and time point</summary>',
         info(g.sequencing['minion_library'].limitation),
         '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450329">GEO GSM3450329</a> · '
         '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8992077">SRA SRR8992077</a></p>',
@@ -224,8 +225,10 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Align the genomic strand and associate measured current events with candidate BrdU positions.'},
         limitation='Reported 1D MinION Mk1/R9.4 translocation. The yeast reads were '
-                   'basecalled with Albacore 2.1.10. BrdU positions were called in a separate '
-                   'analysis of current events aligned to those base calls. The matched t4 HU '
+                   'basecalled with Albacore 2.1.10 and aligned to sacCer3. The BrdU detection '
+                   'Methods use the corresponding reference subsequence to interpret current '
+                   'events in sequence contexts the model can distinguish, because BrdU affects '
+                   'basecalling accuracy. The matched t4 HU '
                    'sample GSM3450329 includes MinION run SRR8992077, with one stored read '
                    'per spot averaging 16,866.56 bases. The archive reports no read statistics '
                    'for the other experiment run, SRR8131444. Historical '

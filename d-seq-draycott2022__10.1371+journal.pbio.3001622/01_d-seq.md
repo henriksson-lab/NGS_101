@@ -123,3 +123,12 @@ chapter uses different ligation and RT conditions, so the exact
 
 [Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9129914/) ·
 [Authors’ 2023 chapter, Key resources and §§3.5–3.6](https://austindraycott.com/wp-content/uploads/2023/11/Draycott_D-seq_MIE_2023.pdf)
+
+## BY4741 replicate 1 processed read evidence
+
+GEO GSM5341468 records adapter trimming and duplicate collapse before
+the first ten bases are removed as the UMI. This is a coordinate in the
+processed read. The official archive lookups by GSM5341468 and BioSample
+SAMN19337388 returned no run rows. The selected run, raw cycle layout
+and physical UMI register therefore remain open. No reads were sampled.
+[GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5341468)

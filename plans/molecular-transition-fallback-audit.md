@@ -9661,3 +9661,22 @@ Excision-seq and ESEGA. Start with linked supplements and corrections
 that could establish the next molecular boundary. Match platform and
 sample before reporting deposit fields, and check the published route
 where a historical stock or read workflow differs from a later comparator.
+
+### Checkpoint 16380 original eSPAN procedures and archive matching
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16380.tsv)
+records ten restoration candidates. The original eSPAN supplement is now
+available through publisher and BioStudies copies. Archive comparisons
+establish which deposited preparations apply to the displayed route.
+Several readouts now distinguish a reported assignment from a stored
+field or analytical quantity. Source, sequence visibility or geometry
+requirements remain open, so all ten entries stay disabled.
+
+### Next batch resolve historical fragment and read assignments
+
+Review FAIRE-seq, fCAB-seq, fC-CET, FLEP-seq, FLAM-seq, enTRAP-seq,
+EP-Seq, FOODIE, FLASH and fCLIP-seq. First inspect the defining article
+and linked chemistry supplement for each selected route. Prioritize a
+historical adapter, primer, or read assignment with an identified
+original. Check separate preparation and analysis branches against the
+matched sample metadata before changing a native claim.

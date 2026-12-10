@@ -1,6 +1,6 @@
 {
   "dir": "dpc-seq-endogenous-crosslinks__10.1038+s41556-024-01391-1",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "arrayexpress_dpc_sdrf_15160",
@@ -106,15 +106,16 @@
     },
     {
       "id": "source_2",
-      "role": "supplement",
-      "locator": "https://doi.org/10.21203/rs.3.pex-2562/v1",
+      "role": "detailed_protocol",
+      "locator": "https://www.researchgate.net/publication/378280586_DPC-seq_enables_genome-wide_monitoring_of_DNA-protein_crosslink_induction_and_repair",
       "original": "https://doi.org/10.21203/rs.3.pex-2562/v1",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Actualmainref80citedstep-by-stepProtocolExchangev1;existinghandlerreturnsCloudflarebarrier,nooriginal/revisionread. Noalternateversionapplied.",
+      "source_version": "Author-posted copy, printed DOI 10.21203/rs.3.pex-2562/v1",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actualmainref80citedstep-by-stepProtocolExchangev1;existinghandlerreturnsCloudflarebarrier,nooriginal/revisionread. Noalternateversionapplied."
+      "discovered_from": "source_0",
+      "inspection_scope": "DNA library preparation steps 1 and 32–36. Verified physical technical-DPC pool before precipitation and E7645L without another size selection. Publisher PDF download remains inaccessible."
     }
   ],
   "linked_information": {
@@ -123,11 +124,10 @@
     "pass_2": null
   },
   "pending_linked_targets": [
-    "https://doi.org/10.21203/rs.3.pex-2562/v1",
     "Historicalkit/wholeend/readgeometryandsource-specificsampleallocationsunassembled; no recursivechase."
   ],
   "missing_claims": [],
-  "conclusion": "Positivecappedpreparativereading/privatepartialmodel;actualaccessbarriersqualifycurrentreview.Noacceptedabsence/fullmolecularreview/publicpromotion.",
+  "conclusion": "The defining study and its cited detailed procedure support the private preparation. Historical adapter contents and native occupied contacts remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-12-10-first-reading-15160",
@@ -193,6 +193,20 @@
       ],
       "scope": "Private regional PCR-input geometry",
       "verification": "16 protocol checks, source guard and source schema passed"
+    },
+    {
+      "round": "2026-12-10-publication-followup-16380",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary human analytical source and native restoration gates.",
+      "locations": "Published PMC11098753 DPC-seq Methods line 319, exact author-posted Protocol Exchange v1 library preparation steps 1 and 32–36, and E7645/E7103 guide §3B. Mandatory cache scraper ran.",
+      "findings": "The retained graph now pools technical DPC fractions before first precipitation, with sequencer pooling still a later stage. The inferred kit cleanup follows the cited no-size-selection continuation. The Methods/NextSeq archive discrepancy remains visible.",
+      "deferred": [
+        "Native adapter stock, USER applicability and occupied adapter/PCR contacts, run mask and deposit processing remain open. Direct publisher protocol PDF blocked although author-posted text inspected. No raw reads."
+      ],
+      "verification": "18 native checks, private build and updated note render, structured readout ahead of 4 open steps, 1 graph finding and 0 pairing findings. Visible-sequence gate remains negative.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "independent_implementation_recheck": {

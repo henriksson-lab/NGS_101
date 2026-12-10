@@ -30,13 +30,18 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
-             info('Each yeast library has one insert read. Predigestion read starts locate '
-                  'uracil immediately upstream of the aligned 5′ end. Post-digestion '
-                  'coverage measures which adapter-bearing strands still support amplification.'),
-             info('The matched predigestion run stores 31 bases per read on Genome Analyzer II. '
-                  'The matched post-digestion run stores 51 bases per read on MiSeq. The article '
-                  'lists MiSeq and HiSeq 2000 for the broader study. Instrument cycles and '
-                  'native adapter and primer assignments remain open.')]
+             read_spec_table((read_spec('Read 1', '31 deposited bases',
+                                        'The 5′ alignment start places the former uracil one base '
+                                        'upstream in read orientation. The reference shows this '
+                                        'position as T.', 'include'),),
+                             'Predigestion library, matched Genome Analyzer II run.'),
+             read_spec_table((read_spec('Read 1', '51 deposited bases',
+                                        'Aligned coverage measures recovered strands that survived '
+                                        'digestion and still supported amplification. Read starts '
+                                        'reflect fragmentation before digestion.', 'include'),),
+                             'Post-digestion library, matched MiSeq run.'),
+             info('The article lists MiSeq and HiSeq 2000 for the broader study. Instrument '
+                  'cycles and native adapter and primer assignments remain open.')]
     for label, materials in RETAINED_ROUTES:
         start = g.materials[materials[0]]
         route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
@@ -44,10 +49,10 @@ def render_page():
             output = g.materials[material_id]
             route.react(caption, output.state.rows(), name=output.label)
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(route)])
-    parts.append('<details><summary>Read assignments, archive records and source scope</summary>')
-    for branch, (run, length, instrument, outcome) in RUNS.items():
-        parts.append(read_spec_table((read_spec('Read 1', f'{length} deposited bases', outcome, 'include'),),
-            f'{run}: single-end {instrument}. The deposited interval does not establish instrument cycles.'))
+    parts.append('<details><summary>Matched archive records and published source scope</summary>')
+    for branch, (run, _, instrument, _) in RUNS.items():
+        parts.append(f'<p>{html.escape(branch)}: <a href="https://www.ncbi.nlm.nih.gov/sra/{run}">'
+                     f'{run}</a>, single-end {instrument}.</p>')
     parts.extend([info(CAVEAT), f'<p>The <a href="{SUPPLEMENT}">publisher supplement</a> remains unread.</p>',
                   '</details>'])
     for label, terminal in PREVIEWS:
