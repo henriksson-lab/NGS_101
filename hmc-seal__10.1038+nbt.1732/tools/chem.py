@@ -238,8 +238,10 @@ def protocol_graph():
     amplicon = Scene.duplex([
         Segment("Primer 1.1 sequence retained on the reference copy",
                 forward.state.segments[0].top, inferred=True),
-        Segment("Copied interval; adapter and insert boundaries unassigned", "N" * 24,
-                placeholder=True),
+        *[replace(segment, name=("Copied base at the selected site" if segment.name == TAG_SITE
+                                 else segment.name),
+                  note="Genomic sequence copied from the selected fragment. The biotin tag remains on the original.")
+          for segment in insert],
         Segment("Complement of primer 2.1 on the reference copy",
                 revcomp(reverse.state.segments[0].top), inferred=True),
     ], label="INFERRED — product if the documented stock primer pair both extend")
@@ -249,6 +251,12 @@ def protocol_graph():
     pcr_mixture.strand("retained original template",
                        x.state.strands["ligated"].segs,
                        label="Original affinity-enriched template in the PCR reaction")
+    original_partner = x.state.strands["retained genomic partner"].segs
+    pcr_mixture.anneal("original genomic partner", original_partner,
+                      to="retained original template",
+                      pair=(original_partner[0].name, insert[-1].name),
+                      unpaired=(original_partner[-1].name,),
+                      label="Genomic partner of the original template")
     pcr_mixture.mark("retained original template", TAG_SITE, "Tag remains only on the parental DNA")
     amplified = g.product("amplified_library", "PCR-amplified fragments and original templates",
                           K.MOLECULAR, state=pcr_mixture)
@@ -310,6 +318,7 @@ def protocol_graph():
         SEQUENCING_METHOD)
     g.declare_reviewed_scope((instrument.id,), instrument_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
+        read_uses={"Read 1": "include"},
         limitation="Online Methods reports 38-cycle single-end sequencing on the Genome Analyzer II. "
         "The native adult female cerebellum enriched sample GSM623641 (SRR072926) "
         "was deposited with 38 mean bases per single-end spot. "
@@ -343,18 +352,24 @@ def render_page():
                 states['library_input'].state.rows(), name='Tagged genomic DNA for library preparation',
                 note='The kit-family reference supports elution by free biotin. Eluted DNA retains '
                      'the covalently attached tag. The exact study-era column instructions remain open.')
-    route.react('Attach adapters, size-select and copy the enriched library',
+    route.react('INFERRED — add opposing 3′ dA tails for adapter ligation',
+                states['a_tail_product'].state.rows(), name='Tagged, dA-tailed genomic DNA')
+    route.react('INFERRED — attach an Illumina adapter at the dA-tailed junction',
+                states['ligated_library'].state.rows(), name='Adapter-bearing original fragment')
+    route.react('Gel selection retains the reported post-ligation size interval',
+                states['gel_band'].state.rows(), name='Gel-selected adapter-bearing fragments')
+    route.react('INFERRED — library PCR copies the genomic interval',
                 library_rows, name='Conditional amplicon and possible tagged parental carryover',
-                note='The original affinity tag stays on the parental strand. Amplification copies '
-                     'the genomic sequence.')
+                note='The original affinity tag stays on the parental strand.')
     return "\n".join((
         head('hmC-Seal'), '<main class="wrap"><h1>hmC-Seal</h1>',
         '<p><a href="01_hmc_seal.html">Research notes</a></p>',
-        info('Private preview of affinity-enriched mouse cerebellum DNA.'),
+        info('Selective tagging and avidin capture enrich 5hmC-bearing fragments from mouse cerebellum DNA. '
+             'The library endpoints shown use historical Illumina guide references.'),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                                         'Sequence from an affinity-enriched genomic DNA fragment',
-                                        'include'),), plan.limitation),
+                                        plan.read_uses['Read 1']),), plan.limitation),
         panel(library_rows, cls='long', caption='Conditional library copy and separate original template class.'),
         '<p>Mapped 38-base reads report the locations of enriched genomic fragments. '
         'The affinity tag selects fragments that contain 5hmC. The exact modified base within '
@@ -403,6 +418,10 @@ def selftest():
     c('Representative chemical site is confined to the parental template in PCR',
       any(part.name == TAG_SITE for part in g.materials['amplified_library'].state.strands['top'].segs),
       False)
+    retained = g.materials['pcr_cleanup_kept'].state.strands['top'].segs
+    interval = g.materials['library_input'].state.strands['top'].segs
+    c('The conditional amplicon retains the selected genomic interval',
+      tuple(part.top for part in retained[1:-1]), tuple(part.top for part in interval))
     c('Exact kit-source boundaries remain explicit',any("'pending'" in p for p in g.publication_problems()),True)
     c('source-limited graph remains unpublishable',bool(protocol_graph().publication_problems()),True)
     c.report()

@@ -134,6 +134,20 @@
       "deferred": [
         "Actual Table S9 remains gated at official supplementary routes; precise RT/adapter/PCR sequences, end chemistry and read/index layout remain open. No raw read analysis."
       ]
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_rna_reader",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected ordinary laboratory B. subtilis str. 168 RNA 3′-end library.",
+      "locations": "Final Science article PDF from the author laboratory, Term-seq library preparation and Deep-sequencing, read mapping, and counting, text lines 1531–1678.",
+      "oligo_scraper": "Searched the cached defining source bundle before reviewing the relevant original sections.",
+      "findings": "Explains the original RNA 3′ end at the first mapped nucleotide before five molecular reactions. The first adapter remains connected to the original end across fragmentation. The retained cDNA gains a second adapter at its own 3′ end and the inferred duplex persists through purification and QC. The two adapter identities remain symbolic.",
+      "deferred": [
+        "Table S9 oligo orders and Table S10 sample acquisition inventory remain gated in the cache manifest. Historical RNA depletion, reverse transcription and amplification originals and exact native end chemistry remain open. No reads were sampled."
+      ],
+      "verification": "9 native checks, direct private build, 15 graph findings and 0 pairing findings. The fixed-sequence gate still fails."
     }
   ],
   "implementation_review": {

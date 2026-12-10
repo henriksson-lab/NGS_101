@@ -105,6 +105,20 @@
       ],
       "verification": "all 14 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_rna_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Endogenous mammalian RAG-seq 3.0 downstream reverse transcription and library PCR.",
+      "locations": "Published PMC11658833, Second RT, PCR amplification, and sequencing and RNA-seq data analysis, lines 230–246. Original Supplementary Table S2 P5, eight-position P7 index, and T7-proximal adapter inventory.",
+      "oligo_scraper": "Searched the cached defining source bundle before reviewing the relevant original sections.",
+      "findings": "The two transcript reads and primer-derived index are described before four reactions starting at recovered IVT RNA. Preserves P5 priming, second RT and the first P7 contact in the open route. Renders the inferred final duplex with a paired, schematic unknown insert and the indexed arm. The reference contacts and full preparation are folded.",
+      "deferred": [
+        "Exact RAG-seq3.0 Tn5 hybrid geometry and upstream delegated methods, read and index cycle acquisition, full Read 2 entry, precise insert and adapter boundaries, and sample-index member. Published data availability lists CRA018566 and HRA008391. No reads were sampled."
+      ],
+      "verification": "14 native checks, direct private build, 55 graph findings, visible fixed sequence and 0 pairing findings."
     }
   ],
   "linked_information": {

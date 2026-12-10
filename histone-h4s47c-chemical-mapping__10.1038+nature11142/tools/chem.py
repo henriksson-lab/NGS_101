@@ -4,11 +4,15 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct,Scene,Segment,complement_segments,workflow_from_protocol_graph,workflow_panel
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      panel, workflow_from_protocol_graph, workflow_panel)
 from endprep import blunt_duplex_scene
 from page import head,info
 from adapter_ligation import AdapterLigationGeometry
+from protocol_views import deposited_read_layouts
+import seqprimers as sp
 @dataclass(frozen=True)
 class SelectedCleavage:
     dna:str
@@ -26,6 +30,12 @@ def _adapter_stock(label):
 
 
 SOLID_REFERENCE = "Applied Biosystems SOLiD 4 System Library Preparation Guide PN 4445673B, Chapter 2 (period kit reference)"
+MAPPED_INSERT = Segment("Mapped genomic insert", "X" * 18, placeholder=True)
+SHORTENED_INSERT = Segment("Mapped-end genomic interval after MmeI", "X" * 18, placeholder=True)
+SHORTEST_BAND_DEPOSIT = DepositedReadLayout(
+    "SRR438677", (("Forward", 35), ("Reverse", 25)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR438677",
+)
 
 
 def _blunt_adapter_end(label):
@@ -37,21 +47,26 @@ def _blunt_adapter_end(label):
 
 
 def _ligated_blunt_boundary(adapter_label="Attached SOLiD adapter region"):
-    insert = Segment("Mapped genomic insert", "X" * 18, placeholder=True)
     adapter = Segment(adapter_label, "X" * 8, placeholder=True, inferred=True)
     view = Scene()
-    view.strand("joined", (adapter, insert), label="Representative joined strand at one genomic end")
-    view.junction("joined", adapter.name, insert.name, "Inferred adapter-to-genomic bond")
+    view.strand("joined", (adapter, MAPPED_INSERT), label="Representative joined strand at one genomic end")
+    opposite = complement_segments((MAPPED_INSERT,))
+    view.anneal("opposite genomic strand", opposite, to="joined",
+                pair=(opposite[0].name, MAPPED_INSERT.name))
+    view.junction("joined", adapter.name, MAPPED_INSERT.name, "Inferred adapter-to-genomic bond")
     view.footer("The opposing strand seal and historical adapter orders remain unresolved.", "joined")
     return view
 
-def _shortened_end():
-    core = Segment("mapped genomic core", "X" * 18, placeholder=True)
+def _shortened_end(attached_adapter):
     overhang = Segment("MmeI overhang", "XX", placeholder=True)
     scene = Scene()
-    scene.strand("top", (core, overhang), label="Representative MmeI-generated end")
-    scene.anneal("bottom", complement_segments((core,)), to="top",
-                 pair=("mapped genomic core'", "mapped genomic core"))
+    scene.strand("top", (attached_adapter, SHORTENED_INSERT, overhang),
+                 label="Biotin-adapted mapped end with distal MmeI cleavage")
+    opposite = complement_segments((SHORTENED_INSERT,))
+    scene.anneal("bottom", opposite, to="top",
+                 pair=(opposite[0].name, SHORTENED_INSERT.name))
+    scene.junction("top", attached_adapter.name, SHORTENED_INSERT.name,
+                   "Previously attached biotinylated adapter")
     scene.overhang("top", overhang.name, polarity="3-prime", owner="substrate",
                    text="Two-base 3′ overhang; bases unresolved")
     return scene
@@ -80,15 +95,37 @@ def protocol_graph_for(high_mw=False):
     clean('label_wash','Source2x10ml sorbitol/NP40wash;resuspend1.5mlmappingbuffer')
     op('cu','Source copper loading5min',S.BINDING,'CuCl2 final150uM','Copper-loaded labeled chromatin plus free copper/reagents')
     clean('cu_wash','Source2x10mlmappingbuffer wash;resuspend1.5ml')
-    op('reduce','Source MPA treatment5min',S.CHEMICAL_CONVERSION,'Beta-mercaptopropionic acid final6mM','Reduced copper source preparation; no DNA loss assumed')
-    op('cleave','Source peroxide-initiated chemical mapping20min',S.FRAGMENTATION,'Hydrogenperoxide final6mM','Hydroxyl-radical DNA fragments plus uncut DNA/proteins/reagents; all daughters retained; neither restriction motif nor fixed dyad cut predicted')
+    chromatin_dna = Scene.duplex((Segment('Continuous chromatin DNA around the selected histone',
+                                          'X' * 24, placeholder=True),),
+                                 label='DNA adjacent to a histone-tethered copper site')
+    op('reduce','Source MPA treatment5min',S.CHEMICAL_CONVERSION,'Beta-mercaptopropionic acid final6mM',
+       'Reduced copper source preparation; no DNA loss assumed', state=chromatin_dna)
+    cut_dna = Scene.duplex((MAPPED_INSERT,), label='Representative product with hydroxyl-radical cleavage ends')
+    cut_dna.note('top', 'The selected fragment has chemical cleavage ends at variable genomic positions.')
+    op('cleave','Source peroxide-initiated chemical mapping20min',S.FRAGMENTATION,
+       'Hydrogenperoxide final6mM',
+       'Hydroxyl-radical DNA fragments plus uncut DNA/proteins/reagents; all daughters retained; neither restriction motif nor fixed dyad cut predicted',
+       state=cut_dna)
     op('quench','Source Neocuprine quench',S.QUENCHING,'Neocuprine final2.8mM','Quenched DNA/chromatin mixture')
     clean('pellet','Source spin/resuspend1ml1mMTrisHClpH7.5/0.1mMEDTA')
     op('disrupt','Source histone-DNA contact disruption1h',S.DEPROTEINIZATION,'SDS2percent/NaCl2M','Source disrupted chromatin mixture; protein and DNA remain until extraction')
+    g.declare_reviewed_scope(
+        ('yeast', 'harvest_condition', 'harvest', 'permeabilize_stock', 'permeabilize',
+         'permeabilized_wash_condition', 'permeabilized_wash', 'label_stock', 'label_buffer',
+         'label', 'label_wash_condition', 'label_wash', 'cu_stock', 'cu',
+         'cu_wash_condition', 'cu_wash', 'reduce_stock', 'reduce', 'cleave_stock', 'cleave',
+         'quench_stock', 'quench', 'pellet_condition', 'pellet', 'disrupt_stock', 'disrupt'),
+        'Published Supplementary Information §§1–2, yeast genotype and chromatin cleavage')
     clean('extract','Source phenol-chloroform extraction and ethanol precipitation')
     op('rnase','Source RNase1mgml42Covernight',S.DIGESTION,'Source RNase identity beyond RNase unassigned','DNA plus RNA digest products/reagents; no invented intervening cleanup')
-    c=g.input('gel_condition','Source2percentagarose gel and extraction',K.SELECTION);keep=g.product('gel_kept','Source200–500bp higherMW fraction' if high_mw else 'Source shortest DNA band; source nominal~150–200bp mainMethods versus~125–200bp Results',K.MOLECULAR);w=g.product('gel_rest','Other physical gel fractions',K.WASTE);g.react('gel','Source gel-band selection',S.SELECTION,((x,R.TEMPLATE),(c,R.SELECTION)),(keep,w));g.discard(w,'Source physical band choice, not computational nucleosome call.');x=keep
-    mapped_end = Construct([Segment("mapped genomic insert", "XXXXXX", placeholder=True)])
+    c=g.input('gel_condition','Source2percentagarose gel and extraction',K.SELECTION)
+    keep=g.product('gel_kept','Source200–500bp higherMW fraction' if high_mw else 'Source shortest DNA band; source nominal~150–200bp mainMethods versus~125–200bp Results',K.MOLECULAR,
+                   state=Scene.duplex((MAPPED_INSERT,), label="Selected yeast DNA with chemical cleavage ends"))
+    w=g.product('gel_rest','Other physical gel fractions',K.WASTE)
+    g.react('gel','Source gel-band selection',S.SELECTION,((x,R.TEMPLATE),(c,R.SELECTION)),(keep,w))
+    g.discard(w,'Source physical band choice, not computational nucleosome call.')
+    x=keep
+    mapped_end = Construct([MAPPED_INSERT])
     klenow_duplex = blunt_duplex_scene(
         mapped_end, label="Blunted class after Klenow; some residual overhangs may remain",
     )
@@ -102,6 +139,10 @@ def protocol_graph_for(high_mw=False):
     op('terminator', 'Blunt residual overhangs and phosphorylate the 5′ ends',
        S.END_REPAIR, 'Lucigen DNATerminator 40035-2',
        'Blunted and phosphorylated DNA with reaction companions', state=phosphorylated)
+    g.declare_reviewed_scope(
+        ('extract_condition', 'extract', 'rnase_stock', 'rnase', 'gel_condition', 'gel',
+         'klenow_stock', 'klenow', 'terminator_stock', 'terminator'),
+        'Published Supplementary Information §§3–4, DNA recovery, band selection and end repair')
     if high_mw:
         first_adapter = g.input('shortening_adapter', 'Biotinylated adapter with an MmeI site', K.ADAPTER,
                                 state=_blunt_adapter_end('biotinylated MmeI adapter ligating end'))
@@ -125,7 +166,7 @@ def protocol_graph_for(high_mw=False):
         mmei = g.input('mmei', 'Source MmeI restriction enzyme', K.CATALYST)
         shortened = g.product('shortened_mapped_end',
                               'Mapped-end fragment with 18–20 genomic bases and a two-base overhang',
-                              K.MOLECULAR, state=_shortened_end())
+                              K.MOLECULAR, state=_shortened_end(tagged.state.strands['joined'].segs[0]))
         distal = g.product('distal_mmei_products', 'DNA distal to the MmeI cut', K.MOLECULAR)
         g.react('capture_shortening', 'Cut downstream of the mapped end with MmeI',
                 S.DIGESTION, ((bound, R.TEMPLATE), (mmei, R.CATALYST)), (shortened, distal))
@@ -134,14 +175,33 @@ def protocol_graph_for(high_mw=False):
         second_adapter = g.input('shortened_adapter', 'Second source sequencing adapter', K.ADAPTER,
                                  state=_adapter_stock('second sequencing adapter stock'))
         second_ligase = g.input('shortened_ligase', 'Source second adapter ligation catalyst', K.CATALYST)
+        finished_short = Scene()
+        first_arm = shortened.state.strands['top'].segs[0]
+        second_arm = Segment("Second sequencing adapter region", "X" * 8,
+                             placeholder=True, inferred=True)
+        finished_short.strand('selected shortened strand',
+                              (first_arm, SHORTENED_INSERT, second_arm),
+                              label="Inferred adapter-bearing shortened fragment")
+        center = complement_segments((SHORTENED_INSERT,))
+        finished_short.anneal("mapped genomic partner", center, to="selected shortened strand",
+                              pair=(center[0].name, SHORTENED_INSERT.name))
+        finished_short.junction('selected shortened strand', first_arm.name,
+                                SHORTENED_INSERT.name, "Previously attached biotinylated adapter")
+        finished_short.note('selected shortened strand',
+                            'The second adapter strand orders and its exact seal remain open.')
         x = g.product('shortened_library_precursor', 'Shortened DNA carrying both sequencing adapters',
-                      K.MOLECULAR)
+                      K.MOLECULAR, state=finished_short, inferred=True)
         g.react('finish_shortened', 'Ligate the second adapter at the MmeI-generated end',
                 S.LIGATION, ((shortened, R.TEMPLATE), (second_adapter, R.STRUCTURAL),
                              (second_ligase, R.CATALYST)),
                 (x,), geometry=AdapterLigationGeometry.unavailable(
                     'The MmeI-generated DNA end has a two-base 3′ overhang. Its bases and the second adapter remain open.',
                     shortened.state, second_adapter.state))
+        g.declare_reviewed_scope(
+            ('shortening_adapter', 'shortening_ligase', 'tag_shortening', 'biotin_selection',
+             'capture_mapped_end', 'mmei', 'capture_shortening', 'shortened_adapter',
+             'shortened_ligase', 'finish_shortened'),
+            'Published Supplementary Information §4, enrichment and two adapter reactions; exact orders open')
     else:
         adapter = g.input(
             'solid_adapter', 'ABI SOLiD adapter preparation; representative blunt ligating end',
@@ -158,6 +218,9 @@ def protocol_graph_for(high_mw=False):
                     statement='The study ligates ABI adapters to further repaired blunt, phosphorylated '
                               'DNA. The SOLiD 4 guide supports a blunt duplex interface at kit-reference '
                               'scope; the historical adapter strands and complete seals remain open.'))
+        g.declare_reviewed_scope(
+            ('solid_adapter', 'ligase', 'adapter'),
+            'Published Supplementary Information §3, ABI SOLiD adapter ligation; ' + SOLID_REFERENCE)
         x = tagged
     finish_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, Fig. 4 (p. 15) and p. 33'
     primer1 = g.input('solid_pcr_primer1', 'Library PCR Primer 1', K.OLIGO,
@@ -166,9 +229,10 @@ def protocol_graph_for(high_mw=False):
                       source=finish_reference, inferred=True)
     mix = g.input('solid_pcr_mix', 'Platinum PCR Amplification Mix', K.CATALYST,
                   source=finish_reference, inferred=True)
+    library_insert = SHORTENED_INSERT if high_mw else MAPPED_INSERT
     precursor = Scene.duplex([
         Segment('P1 region', 'XXXX', placeholder=True),
-        Segment('mapped genomic DNA', 'XXXXXXXX', placeholder=True),
+        library_insert,
         Segment('P2 region', 'XXXX', placeholder=True),
     ], label='INFERRED — nick-translated P1/P2 fragment in the SOLiD 4 guide')
     precursor.note('top', 'Figure 4 shows PCR Primer 1 and PCR Primer 2 facing inward '
@@ -202,6 +266,10 @@ def protocol_graph_for(high_mw=False):
             geometry=PCRGeometry.unavailable(
                 precursor, reason='Native adapter orders and actual primer registers remain open.'),
             source=finish_reference)
+    g.declare_reviewed_scope(
+        ('solid_pcr_primer1', 'solid_pcr_primer2', 'solid_pcr_mix', 'nick_translation', 'pcr'),
+        'Published Supplementary Information §§3–4 delegate nick translation and amplification. '
+        + finish_reference + ' supplies the conditional comparison, with the native orders and sites held open.')
     cleanup_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, post-PCR column purification'
     column = g.input('post_pcr_column', 'SOLiD Library Column Purification Kit comparator',
                      K.SELECTION, inferred=True, source=cleanup_reference)
@@ -222,19 +290,55 @@ def protocol_graph_for(high_mw=False):
             ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,), changes_molecule=False,
             source=run_source)
     g.declare_reviewed_scope((sequencer.id, 'identity', lib.id), run_source)
-    g.sequence(lib,SequencingPlan(limitation='Actual source ABI SOLiD. Shortest-band experiments fourSE/twoPE; higherMW followupSE. No Illumina adapter/read primer assumed. Cleavage profiles/nucleosome deconvolution are computational; library cut sites not predicted from dyad positions.'))
-    g.add_source_item(SourceItem('pending','Final published original/SI, historical ABI Fragment Preparation protocol and full local shortening oligos','Associated-source selected chemistry only; source versions/linked predecessors and kit geometry remain open.'))
+    acquired_roles = ('Read 1',) if high_mw else ('F3', 'F5')
+    read_scope = (
+        'The higher-molecular-weight follow-up uses SOLiD single-end sequencing to map '
+        'the retained chemical cleavage end.' if high_mw else
+        'For the paired-end shortest-band example GSM880650, SOLiD 4 acquires F3 and F5 '
+        'to map chemical cleavage sites on opposite genomic strands. Four other '
+        'shortest-band samples use single-end acquisition.'
+    )
+    g.sequence(lib, SequencingPlan(acquired_roles=acquired_roles,
+                                  read_uses=dict.fromkeys(acquired_roles, 'include'),
+                                  limitation=read_scope + ' Actual sequencing contacts and cycle counts remain open.',
+                                  deposited_reads=() if high_mw else (SHORTEST_BAND_DEPOSIT,)))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical ABI revision, native SOLiD primer contacts and complete shortening oligos',
+        'Published supplement and matched shortest-band paired-end archive reviewed. The ABI kit revision, '
+        'actual adapter seals and primer occupancy, and the higher-molecular-weight run mapping remain open.'))
     return g
 
 def protocol_graph():return protocol_graph_for()
 def selftest():
-    from checks import Check
+    import xml.etree.ElementTree as ET
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c=Check();a=SelectedCleavage('ACGTACGT',(2,5));c('All cleavage daughters conserve template',''.join(a.fragments()),a.dna);c('Coordinate choices inferred by default',a.inferred,True)
     for cuts in ((0,),(8,),(3,2),(2,2)):
         try:SelectedCleavage('ACGTACGT',cuts);bad=False
         except ValueError:bad=True
         c('Invalid cut coordinates rejected '+str(cuts),bad,True)
-    g=protocol_graph();h=protocol_graph_for(True);c('Source extra copper washed before reduction',g.steps['reduce'].inputs[0].material,'cu_wash_kept');c('No cleanup invented after RNase',g.steps['gel'].inputs[0].material,'rnase_product');c('Repair order retained',g.steps['terminator'].inputs[0].material,'klenow_product');c('HigherMW shortening distinct from ordinary adapter route',('capture_shortening' in h.steps,'adapter' in h.steps),(True,False));c('Unknown historical geometry prevents promotion',bool(g.publication_problems()),True);c.report()
+    g = protocol_graph()
+    higher = protocol_graph_for(True)
+    c('Source extra copper washed before reduction', g.steps['reduce'].inputs[0].material, 'cu_wash_kept')
+    c('No cleanup invented after RNase', g.steps['gel'].inputs[0].material, 'rnase_product')
+    c('Repair order retained', g.steps['terminator'].inputs[0].material, 'klenow_product')
+    c('HigherMW shortening distinct from ordinary adapter route',
+      ('capture_shortening' in higher.steps, 'adapter' in higher.steps), (True, False))
+    c('Unknown historical geometry prevents promotion', bool(g.publication_problems()), True)
+    archive = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'sra-SRX127430-full.xml',
+                     'Original SRA XML for SRX127430')
+    if have(c, archive, label='Matched GSM880650 archive'):
+        record = ET.parse(archive.path)
+        run = record.find(f".//RUN[@accession='{SHORTEST_BAND_DEPOSIT.accession}']")
+        specs = record.findall('.//READ_SPEC')
+        stats = run.findall('Statistics/Read') if run is not None else []
+        c('Paired archive has fixed Forward and Reverse reads',
+          [(spec.findtext('READ_TYPE'), stat.get('average'), stat.get('stdev'))
+           for spec, stat in zip(specs, stats)],
+          [(role, str(length), '0') for role, length in SHORTEST_BAND_DEPOSIT.reads])
+    c.report()
 if __name__=='__main__':selftest()
 
 
@@ -242,16 +346,52 @@ PAGE_FILE = 'histone-h4s47c-chemical-mapping.html'
 
 
 def render_page():
-    parts = [
+    graph = protocol_graph()
+    states = graph.materials
+    plan = graph.sequencing['library']
+    retained = states['library'].state
+    route = Workflow(MolecularState('Yeast DNA next to the histone-tethered copper site',
+                                    tuple(states['reduce_product'].state.rows())), track_graph=False)
+    for caption, material in (
+        ('Hydroxyl radicals cleave DNA near the labelled histone', 'cleave_product'),
+        ('The shortest gel band retains nucleosome-scale DNA fragments', 'gel_kept'),
+        ('Blunt residual overhangs and phosphorylate the mapped ends', 'terminator_product'),
+        ('INFERRED — attach SOLiD arms to the mapped ends', 'adapter_product'),
+        ('INFERRED — nick translation generates a template for library PCR', 'nick_translation_product'),
+        ('INFERRED — amplification retains the genomic interval between the P1 and P2 arms',
+         'pcr_product'),
+    ):
+        state = states[material]
+        route.react(caption, state.state.rows(), name=state.label)
+    higher = protocol_graph_for(high_mw=True)
+    higher_plan = higher.sequencing['library']
+    return '\n'.join((
         head('Histone H4S47C chemical mapping'),
         '<main class="wrap"><h1>Histone H4S47C chemical mapping</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private yeast library finishing schematic. INFERRED — SOLiD guide topology shows the '
-             'copied region. The ordered historical primers, exact junctions and run assignment remain open.'),
-    ]
-    for high_mw, label in ((False, 'Shortest gel band'), (True, 'Shortened high-molecular-weight DNA')):
-        graph = protocol_graph_for(high_mw)
-        start = 'finish_shortened' if high_mw else 'adapter'
-        parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(
-            graph, 'library', stop_steps=frozenset({start})))))
-    return '\n'.join((*parts, '</main>'))
+        info('Histone-directed chemical cleavage marks genomic positions near nucleosome centers. '
+             'The SOLiD reference shows inferred library arms.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.ReadContent(role, 'unassigned', f'{role} genomic end of the selected fragment. '
+                            'In the paired-end run it maps a cleavage site on one of the opposite genomic strands.',
+                            sp.READ_USES[plan.read_uses[role]]) for role in plan.acquired_roles),
+            plan.limitation),
+        panel(retained.rows(), caption='INFERRED — recovered shortest-band library at SOLiD submission.'),
+        deposited_read_layouts(plan),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM880650">Paired-end example '
+        'GSM880650</a> · <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE36063">Shortest-band study samples</a></p>',
+        '<h2>Shortest-band molecular route</h2>',
+        workflow_panel(route),
+        info('The published supplement gives 150 µM CuCl₂. The GSM880650 record prints 150 mM. '
+             'The preparation shown uses the published supplement value.'),
+        '<details><summary>Full shortest-band preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Shortened high-molecular-weight DNA and its single-end read</summary>',
+        sp.read_spec_table((sp.read_spec(higher_plan.acquired_roles[0], None,
+                                        'Genomic sequence next to the retained mapped end', 'include'),),
+                           higher_plan.limitation),
+        workflow_panel(workflow_from_protocol_graph(higher, 'library', stop_steps=frozenset({'gel'}))),
+        '</details>', '</main>',
+    ))

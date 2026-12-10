@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow, revcomp, feature,
+                     panel, workflow_from_protocol_graph, workflow_panel)
 from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -119,12 +120,25 @@ def rna3_mixture_descriptor():
 def qforward_scene():
     sc=Scene(); sc.strand('FP', [Segment('source qPCR FP', QPCR_FORWARD)]); return sc
 
-def inferred_acceptor_scene(kind):
-    if kind not in ('RNA','cDNA'): raise ValueError('Only the selected RNA/cDNA acceptor classes are represented')
-    sc=Scene(); sc.strand('acceptor', [Segment('unassembled '+kind, '[unassembled '+kind+']', placeholder=True, inferred=True)],
+def inferred_acceptor_scene():
+    sc=Scene(); sc.strand('acceptor', [Segment('Recovered thiolated-adduct RNA',
+                                               '[RNA sequence and adduct position open]',
+                                               placeholder=True, inferred=True)],
                           mod3='INFERRED intended3primeOH')
-    sc.ligation_end('acceptor', 'unassembled '+kind, kind='single-strand', polarity='3-prime', owner='substrate', text='INFERRED intended3OH acceptor class')
+    sc.ligation_end('acceptor', 'Recovered thiolated-adduct RNA', kind='single-strand',
+                    polarity='3-prime', owner='substrate', text='INFERRED intended3OH acceptor class')
     return sc
+
+
+def first_cdna(primer):
+    scene = Scene()
+    copied = Segment('RNA-derived cDNA', '[sequence and stop position unassigned]',
+                     placeholder=True, inferred=True)
+    scene.strand('cDNA', [*primer.strands['RT'].segs, copied], mod3='OH',
+                 label='INFERRED — cDNA retaining the source RT primer')
+    scene.ligation_end('cDNA', copied.name, kind='single-strand', polarity='3-prime',
+                       owner='substrate', text='INFERRED intended cDNA 3′ hydroxyl')
+    return scene
 
 def ligation_geometry(which, substrate):
     if which == 'RNA3':
@@ -137,13 +151,13 @@ def ligation_geometry(which, substrate):
     sc.ligation_end(strand, first, kind='single-strand', polarity='5-prime', owner='adapter')
     return AdapterLigationGeometry.known('single-strand', substrate, sc, statement=statement)
 
-def adapted_cdna_view():
+def adapted_cdna_view(substrate):
     scene = Scene()
-    copied = Segment('RNA-derived cDNA', '[sequence and stop position unassigned]', placeholder=True)
+    cdna = substrate.strands['cDNA'].segs
     adapter = dna_adapter_scene().strands['adapter'].segs
-    scene.strand('cDNA', [*rt_primer_scene().strands['RT'].segs, copied, *adapter],
+    scene.strand('cDNA', [*cdna, *adapter],
                  mod3='SpC3 non-nucleotide blocker', label='Representative adapter-ligated cDNA')
-    scene.junction('cDNA', copied.name, adapter[0].name, 'cDNA-to-DNA-adapter ligation')
+    scene.junction('cDNA', cdna[-1].name, adapter[0].name, 'cDNA-to-DNA-adapter ligation')
     return scene
 
 
@@ -283,7 +297,11 @@ def protocol_graph():
     g.react('dtt_release2','Source second50ul100mMDTT50C5min onresidualbeads; collectsupernatant',S.CHEMICAL_CONVERSION,
         ((residual1,R.TEMPLATE),reagent('dtt2','Actualsecond50ul100mMDTT reducingreactant',K.MOLECULAR,R.STRUCTURAL),reagent('dtt2_conditions','Source50C5minsecondrelease')),(eluate2,residual2))
     g.mark_terminal(Terminal(residual2.id,Disposition.UNRESOLVED,'Beads excluded from collectedRNA; notbiotin-streptavidinbondcleavage or restorationofunmodifiedm6A'))
-    pooled=g.product('pooled_eluates','Actual combinedfirstandsecondsupernatants; Tm6A-bearing classes retainthiolatedadduct',K.MOLECULAR,chemical_state=released_rna_descriptor())
+    recovered_rna = Scene()
+    recovered_rna.strand('released RNA', [
+        Segment('Selected RNA fragment', '[RNA sequence unassigned]', placeholder=True),
+    ], label='Selected RNA bearing the retained thiolated adduct')
+    pooled=g.product('pooled_eluates','Actual combinedfirstandsecondsupernatants; Tm6A-bearing classes retainthiolatedadduct',K.MOLECULAR,chemical_state=released_rna_descriptor(),state=recovered_rna)
     g.react('eluate_pool','Physicallycombine TWOactualDTTeluates',S.POOL,((eluate1,R.TEMPLATE),(eluate2,R.TEMPLATE)),(pooled,));x=pooled
     cleanup('enriched_rcc','SourceRCC pooledeluates')
     qc('rna_qc','Source Qubit4 analyticalaliquot')
@@ -291,7 +309,7 @@ def protocol_graph():
     op('pnk','Source10ul:5RNA/1buffer/1PNK/1inhibitor/2water;37C1h65C20min',S.MAGIC,
        (reagent('pnk_enzyme','Source1ulPNK catalyst',K.CATALYST,R.CATALYST),reagent('pnk_conditions','SourcePNKbuffer/inhibitor/water; NOATPaddition listed')),
        reason='SourcePNKoperation positive; do not assert creationofRNA5P withoutATP. Intended3OHacceptorpopulation/wholeends unassembled.',
-       state=inferred_acceptor_scene('RNA'))
+       state=inferred_acceptor_scene())
     linker=g.input('rna3_linker','Source1ul10uM preadenylated19ntDNA3linker/3SpC3',K.ADAPTER,state=rna_linker_scene(),chemical_state={'five_prime':'rApp','three_prime':'SpC3','backbone_length':RNA_LINKER_LENGTH})
     lig=g.product('rna3_ligated','OnephysicalRNA3ligationmixture: intendedRNA-linkerproducts pluscopresentreleasedactivationAMP/unreactedlinker/RNA/offproducts',K.MOLECULAR,state=rna_ligation_product(),chemical_state=rna3_mixture_descriptor())
     g.react('rna3_ligate','SourceRNA10+linker1/preheat65C5minice+mix14.5→25.5ul;25C2h16Covernight',S.LIGATION,
@@ -323,6 +341,13 @@ def protocol_graph():
     g.react('rt_components', 'Identify the RNA template and the co-present primer',
             S.GENERIC, ((x, R.TEMPLATE),), (template, retained_rt), changes_molecule=False)
     x = template
+    cdna = first_cdna(retained_rt.state)
+    copying_mixture = Scene()
+    linked_rna = template.state.strands['template']
+    copying_mixture.strand('linked RNA', linked_rna.segs, mod3=linked_rna.mod3,
+                           label='Adapted RNA retained before hydrolysis')
+    strand = cdna.strands['cDNA']
+    copying_mixture.strand('cDNA', strand.segs, mod3=strand.mod3, label=strand.label)
     op('rt', 'Add the reverse transcription mix and incubate', S.REVERSE_TRANSCRIPTION,
        ((retained_rt, R.STRUCTURAL),
         reagent('ssiii', '1 µL SuperScript III in the 9 µL added mix', K.CATALYST, R.CATALYST),
@@ -331,24 +356,26 @@ def protocol_graph():
                 '25 °C for 3 min, 42 °C for 7 min, 52 °C for 30 min, then hold at 4 °C. '
                 'The scope of the adjacent ≤37 °C handling warning is ambiguous.')),
        product='RNA and cDNA mixture with the primer already supplied at preheat. '
-               'Whole cDNA sequences and actual stop positions are unassigned.')
+               'Whole cDNA sequences and actual stop positions are unassigned.',
+       state=copying_mixture)
     op('exoi', 'Digest excess RT primer with exonuclease I', S.DIGESTION,
        (reagent('exoi_enzyme', '1 µL exonuclease I', K.CATALYST, R.CATALYST),
         reagent('exoi_conditions', '37 °C for 30 min')),
-       product='cDNA, RNA templates and primer digestion products before RNA hydrolysis')
+       product='cDNA, RNA templates and primer digestion products before RNA hydrolysis',
+       state=copying_mixture)
     op('rna_hydrolysis', 'Hydrolyze RNA templates before cDNA purification',
        S.CHEMICAL_CONVERSION,
        (reagent('hydroxide', '10 µL of 1 M NaOH', K.MOLECULAR, R.STRUCTURAL),
         reagent('hydrolysis_conditions', '10 µL of 0.5 M EDTA and 10 µL water, '
                 '65 °C for 15 min')),
        product='cDNA, RNA hydrolysis products and residual reagents before column cleanup',
-       state=inferred_acceptor_scene('cDNA'))
+       state=cdna)
     cleanup('cdna_occ','SourceOCC/elute7ul')
     transfer('dna5_transfer','Source6ulcDNA from7uleluate')
     dna5=g.input('dna5_adapter','Source.3ul80uM5P/N10/22ntbody/3SpC3DNAadaptor',K.ADAPTER,state=dna_adapter_scene(),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':DNA_ADAPTER_LENGTH})
     op('dna5_ligate','Source6cDNA+.3adaptor+1DMSO/preheat65C5minice+mix12.7→20ul;25Covernight',S.LIGATION,
        ((dna5,R.STRUCTURAL),reagent('rnl1','Source1.5ulRNAligase1',K.CATALYST,R.CATALYST),reagent('dna5_atp','Actual.2ul.1MATP',K.MOLECULAR,R.STRUCTURAL),reagent('dna5_conditions','Source2ulbuffer/9ul50percentPEG8000/1ulDMSO')),
-       geometry=ligation_geometry('DNA5', x.state),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled',state=adapted_cdna_view())
+       geometry=ligation_geometry('DNA5', x.state),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled',state=adapted_cdna_view(x.state))
     cleanup('dna5_occ','SourceOCC/elute30ul')
     forward_primer = Construct(qforward_scene().strands['FP'].segs, name='FP-Library-qPCR')
     f=g.input('qpcr_forward','Source1ul10uMFP-Library-qPCR',K.OLIGO,state=forward_primer)
@@ -422,7 +449,7 @@ def protocol_graph():
                          'Its run placement, outer primer arms and sample index remain open.')
     pcr_mixture = MolecularState(
         'Tracked barcode-bearing duplex and possible original adapter-ligated cDNA',
-        tuple(amplified.rows()) + tuple(x.state.rows()),
+        (*amplified.rows(), Row(), *x.state.rows()),
     )
     op('pcr','Amplify the selected cDNA with the primer stocks listed in ESI 10f',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
@@ -550,22 +577,38 @@ def render_page():
     conditional_product = Scene()
     conditional_product.strand('conditional amplicon strand',
                                universal_contact.product().segments)
+    released = graph.materials['pooled_eluates'].state
+    route = Workflow(MolecularState('Recovered 293T RNA with the retained thiolated adduct',
+                                    tuple(released.rows())), track_graph=False)
+    for key, title in (
+        ('rna3_ligated', 'Join the 3′ linker to the enriched RNA'),
+        ('rt_preheat_product', 'Pair the RT primer to the known linker interval'),
+        ('rt_product', 'INFERRED — copy the RNA from the linker-bound primer'),
+        ('rna_hydrolysis_product', 'Hydrolyze the RNA template and retain the first cDNA'),
+        ('dna5_ligate_product', 'Attach the DNA adapter and its ten-base fragment barcode'),
+        ('pcr_clean_kept', 'INFERRED — recover the amplified barcode-bearing duplex'),
+    ):
+        route.react(title, graph.materials[key].state.rows())
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>m6A-ORL-seq</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>',
-        info('Private preview of the 293T poly(A) RNA preparation. The published '
-             'ligations show their source-defined donor ends. Exact occupied cDNA, '
-             'preparative PCR primers and full sequencing-library geometry remain open.'),
+        info('The 293T poly(A) preparation enriches RNA fragments bearing an m6A-derived '
+             'chemical tag. The sequenced cDNA retains a fragment barcode supplied by the DNA adapter.'),
         '<h2>Sequencing readout</h2>',
         read_spec_table(
             (ReadContent(role, str(plan.read_lengths[role]), 'RNA-derived cDNA',
                          plan.read_uses[role]) for role in plan.acquired_roles),
             plan.limitation,
         ),
+        info('Paired reads map the recovered fragments to the human reference. '
+             'The analysis uses clusters of cDNA ends near candidate m6A sites. Model RNA '
+             'supports an RT stop at the chemical adduct. The stop position in the '
+             'representative transcript diagram remains open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Library preparation from purified cDNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_clean_kept',
-                                                   stop_steps={'cdna_occ'})),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — representative sequenced duplex with the source fragment barcode'),
+        '<h2>From the recovered RNA fragment to the sequencing library</h2>',
+        workflow_panel(route),
         '<details><summary>Full chemical enrichment and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
@@ -608,7 +651,10 @@ def selftest():
     c('RNA3C3blockeraddsnoC',len(sequence_of(rna_linker_scene())),19)
     c('DNA5C3blockeraddsnoC',len(sequence_of(dna_adapter_scene())),32)
     c('Sourcebarcodeonlyinline',dna_adapter_scene().strands['adapter'].segs[0].feature.role,'inline_barcode')
-    c('Acceptorinferreddefault',inferred_acceptor_scene('cDNA').strands['acceptor'].segs[0].inferred,True)
+    c('Retained cDNA is continuous from reverse transcription through DNA adapter ligation',
+      (tuple(g.materials['rt_product'].state.strands['cDNA'].segs),
+       tuple(g.materials['dna5_ligate_product'].state.strands['cDNA'].segs[:-2])),
+      (tuple(g.materials['dna5_transfer_used'].state.strands['cDNA'].segs),) * 2)
     path=marker_pathway()
     c('DTTretainsRNAthiolatedadduct',path[-1].retained_thiolated_adduct,True)
     c('DTTdoesnotrestorem6A',path[-1].name,'Tm6A')

@@ -124,7 +124,8 @@ def rt2_reference():
         raise ValueError('The P7 site must lie downstream of the T7 start in the transferred arm')
     return Construct([
         Segment('RT-incorporated full P5 primer',FINAL_P5,inferred=True),
-        role('RNA-derived insert and remaining adapter tract',inferred=True),
+        Segment('RNA-derived insert and remaining adapter tract; span schematic',
+                'N' * 16, placeholder=True, inferred=True),
         Segment('copy of the T7-proximal adapter footprint',revcomp(P7_FOOTPRINT),inferred=True),
     ],name='Representative second RT cDNA')
 
@@ -255,6 +256,14 @@ def protocol_graph():
         'would extend into the eight-position index window. The actual loaded sequencing '
         'primers, Read 2 placement, and run cycles remain open.',
         state=primer_contact_view(library, sp.NEXTERA['I1'], 'Nextera Index 1 reference')))
+    g.declare_reviewed_scope(
+        ('rt2_prepare', 'rt2_components', 'rt2_nt', 'rt2_primer', 'rt2_anneal', 'rt2',
+         'ssiii', 'rt2_inhib', 'rt2_buffer', 'final_template', 'final_pcr_stock',
+         'final_pcr_components', 'final_pcr_first_copy', 'final_pcr', 'final_cleanup',
+         'final_cleanup_condition', 'qubit'),
+        'Published PMC11658833, Second RT, PCR amplification, and sequencing, with Supplementary '
+        'Table S2 orders. The intermediate primer contacts are inferred.',
+    )
 
     return g
 
@@ -262,22 +271,47 @@ PAGE_FILE = 'rag-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from chemdraw import MolecularState, Workflow, duplex_rows, workflow_from_protocol_graph, workflow_panel
+    from page import head
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(
-        graph, 'library', stop_steps={'final_template'},
-    )
+    recovered = graph.materials['rna_cleanup_kept']
+    workflow = Workflow(MolecularState('INFERRED selected host RNA after IVT',
+                                       tuple(recovered.state.rows())), track_graph=False)
+    workflow.react('Pair the P5 primer with the selected RNA',
+                   graph.materials['rt2_prepare_product'].state.rows(),
+                   name='INFERRED primer-bound RNA',
+                   note='The terminal arm pairs with the RNA. The unpaired end is carried into cDNA.')
+    workflow.react('Copy the RNA into cDNA', graph.materials['rt2_product'].state.rows(),
+                   name='INFERRED P5-bearing cDNA',
+                   note='Copying the selected T7-proximal adapter interval supplies the indexed P7 primer site.')
+    workflow.react('Pair indexed P7 with the selected cDNA',
+                   graph.steps['final_pcr_first_copy'].geometry.rows(),
+                   name='INFERRED first PCR contact',
+                   note='The complementary copy creates the P5 primer site within indexing PCR.')
+    workflow.react('Recover the indexed library duplex', duplex_rows(graph.materials['library'].state),
+                   name='INFERRED selected sequencing library',
+                   note='The P7 primer carries the eight-position index in Table S2. '
+                        'The barcode member for the selected preparation remains unassigned.')
+    plan = graph.sequencing['library']
     return "\n".join((
-        head('RAG-seq host cDNA readout'), '<main class="wrap"><h1>RAG-seq host cDNA readout</h1>',
+        head('RAG-seq 3.0'), '<main class="wrap"><h1>RAG-seq 3.0</h1>',
         '<p><a href="01_rag-seq.html">Research notes</a></p>',
-        info(
-            'Private readout begins with the selected host RNA-derived second cDNA. INFERRED — the local '
-            'indexing-PCR contact is shown for a representative incoming strand. Full primer occupancy '
-            'and run cycle assignments remain open.'
-        ),
-        workflow_panel(workflow), '</main>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The two NovaSeq 6000 reads provide host transcript sequence for alignment and gene counting. '
+        'The P7 primer contributes an eight-position sample index. Primer compatibility supports '
+        'the Read 1 entry. Exact Read 2 entry, acquisition of the index and run cycles remain open.</p>',
+        sp.read_spec_table(tuple(sp.read_spec(role, None, 'Paired host transcript sequence', 'include')
+                                 for role in plan.acquired_roles), plan.limitation),
+        '<h2>From the recovered RNA to the indexed cDNA library</h2>', workflow_panel(workflow),
+        '<details><summary>Library preparation and recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Read 1 and index reference primer contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details></main>',
     ))
 
 

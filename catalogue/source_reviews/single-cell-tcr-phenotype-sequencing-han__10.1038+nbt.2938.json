@@ -91,6 +91,20 @@
       "deferred": [
         "Specific occupied multiplex primer pairs and full representative final read geometry remain unassembled."
       ]
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_cell_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Molecular continuity of well identifiers across two separate sequencing products.",
+      "locations": "Published-associated PMC4337815 Online Methods, TCR sequencing and phenotyping, PCR primer design and Sequence analysis; rendered publisher Supplementary Figs. 1–2 and Table 3.",
+      "findings": "Built inferred representative TCRα and phenotype barcoding duplexes from the source primer arms and barcode order. The gel-recovered pool shows the duplexes separately. A three-reaction phenotype route follows the open paired-end readout. The separate TCR route and complete bench workflows remain in disclosures.",
+      "deferred": [
+        "Exact multiplex target occupancy, full primer-pool coverage, the cited earlier procedural source and exact MiSeq settings remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Defining bundle scraped, giving 152 hits. Primer roles and barcoding topology checked in rendered figures and published Supplementary Table 3.",
+      "verification": "14 native checks, direct private build, structured readout before reaction panels, fixed visible sequence, one graph source hold and zero pairing findings."
     }
   ],
   "linked_information": {

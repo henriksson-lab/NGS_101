@@ -1,32 +1,23 @@
 """Chen2018 TSA-seq: native pulldown and matched-input chemistry."""
 from copy import deepcopy
-from types import SimpleNamespace
-from chemdraw import Construct, MolecularState, Scene, Segment, feature
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
+                      protocol_graph_panels, workflow_panel)
 from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, Terminal, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
+                            SourceItem, StepKind)
 import seqprimers as sp
 from illumina import TRIM_SEEN_IN_READ1
+from page import head, info
+from protocol_views import render_annotations
 TITLE='TSA-seq — distance mapping from a nuclear compartment'
 NOTES='01_tsa_seq.html'
 SOURCE='<a href="https://doi.org/10.1083/jcb.201807108">Chen et al., Journal of Cell Biology2018</a>, published Methods222–260.'
-SUMMARY='Antibody-localized HRP produces a tyramide-biotin gradient in fixed nuclei. Sonicated DNA is split into10%matched input and90%streptavidin pulldown; both enter source KAPA HyperPrep preparation.'
-CAVEAT = (
-    "Distance is inferred from population enrichment. Bioanalyzer and qPCR measurements "
-    "use separate aliquots before pooling. The paper describes 6-nt adapter barcodes, "
-    "while index position and index acquisition remain open. The selected SON condition 1 "
-    "runs have single-end deposits. The study's adapter strands and native PCR geometry "
-    "remain unassigned. The schematic uses condition 1 labeling and the article's modified "
-    "all-at-once capture as procedural references. Sample-specific capture variants remain open."
-)
 SAMPLE_INDEX=feature('tsa_sample_index','sample_index','unknown',note='Source indexed adapters have6nt barcodes; native position/count/member unassigned')
 INDEX_ROLE=role('source sample barcode; native position unassigned',length_bp=6,molecular_feature=SAMPLE_INDEX)
-FINAL_LIBRARY=Construct([role('native KAPA-prepared endA'),role('genomic DNA copy; source biotin position not a sequencing barcode'),INDEX_ROLE,role('native opposite/index-associated end; architecture unassigned')],name='TSA native indexed library reference')
-SEQ_PRIMERS=()
-FINAL_CAPTION='Native library roles; sample barcode6nt is source-positive, complete adapter architecture remains unassigned.'
 REPORTED_CYCLES=101
 REPORTED_READ_NT=100
 OBSERVED_READ_INTERVAL = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
@@ -48,12 +39,11 @@ SEQUENCING_UNAVAILABLE = (
     'input (SRR3538919) are single-end HiSeq 2000 runs averaging 100 deposited bases '
     'per spot. Native primer sites, physical index acquisition and lane allocation remain open.'
 )
-SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
-SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1', REPORTED_READ_NT, 'Genomic fragment from the selected SON libraries', 'include'),)
-READ_SPECS_NOTE=SEQUENCING_INTRO
+GENOMIC_INTERVAL = Segment(
+    'Selected genomic DNA interval', 'X' * 16, placeholder=True,
+    note='The diagram follows a symbolic interval; the fragment sequence and length vary.',
+)
 
-def tsa_library():return FINAL_LIBRARY,()
 def cellular(stage):
  sc=Scene()
  sc.strand('proteins',[role('nuclear proteins/antibody-localized HRP: '+stage)],label='protein assemblies; independent of DNA strand geometry')
@@ -62,10 +52,8 @@ def cellular(stage):
  return sc
 
 def dna_state(label,carrier=False):
- sc=Scene()
- parts=[role(label+' DNA body; original sparse biotin may persist')]
- sc.strand('DNA',parts,label=label+' native strand view; opposite end geometry unassigned')
- sc.strand('opposite',[role('opposite genomic/native-copy strand; paired extent unassigned')],label='complementary strand role')
+ sc=Scene.duplex([GENOMIC_INTERVAL], label=label+' genomic DNA duplex')
+ sc.note('top', 'The original DNA can carry covalent tyramide-biotin. Its position and end geometry remain unassigned.')
  if carrier:sc.strand('glycogen',[role('glycogen precipitation carrier; downstream partition unassigned')],label='independent carbohydrate polymer; never a copied DNA segment')
  return sc
 
@@ -169,8 +157,7 @@ def protocol_graph():
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
   erat_buffer=g.input(key+'_erat_buffer','End Repair & A-Tailing Buffer in the KAPA reference',
                        MaterialKind.CONDITION, inferred=True, source=guide)
-  core = Construct([Segment(key + ' genomic duplex interval', 'XXXX', placeholder=True,
-                            note='Schematic span; original biotin may remain')], name=key + ' genomic duplex')
+  core = Construct(template.state.strands['top'].segs, name=key + ' genomic duplex')
   da = EndPreparedDuplex(core, five_prime_phosphate=True, three_prime_overhang='A',
                          overhang_inferred=True)
   tail_state = dA_tailed_scene(da, label='INFERRED — kit-reference 5′ phosphates and two 3′ dA tails')
@@ -184,7 +171,8 @@ def protocol_graph():
   g.declare_reviewed_scope((erat.id, erat_buffer.id, key + '_end_repair'), guide)
   branch_index = feature('tsa.' + key + '.sample_index', 'sample_index', 'unknown',
                          note='Six-base barcode; member, position and acquisition unassigned')
-  index_role = role(key + ' adapter barcode', length_bp=6, molecular_feature=branch_index)
+  index_role = role(key + ' adapter barcode', length_bp=INDEX_ROLE.length_bp,
+                    molecular_feature=branch_index)
   stock=Scene()
   stock.strand('indexed adapter stock', [index_role],
                label='Printed barcode interval; surrounding adapter sequence unresolved')
@@ -275,7 +263,9 @@ def protocol_graph():
   post_pcr_beads = g.input(key+'_post_pcr_beads', 'Guide post-amplification SPRI cleanup',
                            MaterialKind.SELECTION, inferred=True, source=post_pcr_source)
   recovered_library = g.product(key+'_clean_library', 'Recovered amplified '+key+' library eluate',
-                                MaterialKind.LIBRARY, state=lib.state, inferred=True)
+                                MaterialKind.LIBRARY, state=product_view, inferred=True)
+  product_view.note('top', 'The schematic follows an amplified copy. The guide cleanup '
+                    'does not establish the fate of each parental template.')
   post_pcr_waste = g.product(key+'_post_pcr_waste', 'Removed SPRI cleanup fractions',
                             MaterialKind.WASTE)
   g.react(key+'_post_pcr_cleanup', 'INFERRED — wash beads and transfer the amplified '+key+' eluate',
@@ -299,7 +289,8 @@ def protocol_graph():
          source='Published TSA-seq Methods, PMC6219710 JATS 260')
  g.declare_reviewed_scope(('submit_hiseq', submitted.id), 'Published TSA-seq Methods, PMC6219710 JATS 260')
  g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
-                                    read_uses={'Read 1': 'Map the genomic fragment from the selected SON library'},
+                                    read_lengths={'Read 1': REPORTED_CYCLES},
+                                    read_uses={'Read 1': 'include'},
                                     limitation=(
                                         f'The Methods report {REPORTED_CYCLES} sequencing cycles and '
                                         f'{REPORTED_READ_NT}-base reads after BCL conversion and demultiplexing. '
@@ -328,5 +319,48 @@ def protocol_graph():
      'and barcode acquisition remain unassigned.'))
  return g
 
+
+def render_page():
+    graph = protocol_graph()
+    states = graph.materials
+    plan = graph.sequencing['hiseq_library']
+    route = Workflow(MolecularState('SON-labelled chromatin', tuple(states['labelled'].state.rows())),
+                     track_graph=False)
+    for caption, material in (
+        ('Shearing produces the fragments used for input and affinity enrichment', 'fragments'),
+        ('Streptavidin retains DNA carrying the affinity label', 'bound'),
+        ('Released pulldown DNA enters library preparation', 'recovered_pulldown'),
+        ('INFERRED — end repair adds a 3′ dA tail at each duplex end', 'pulldown_tailed'),
+        ('INFERRED — indexed adapters join the prepared DNA ends', 'pulldown_adapted'),
+        ('INFERRED — amplification retains the genomic copy and adapter barcode', 'pulldown_clean_library'),
+    ):
+        state = states[material]
+        route.react(caption, state.state.rows(), name=state.label)
+    read, = plan.acquired_roles
+    return '\n'.join((
+        head(TITLE), '<main class="wrap">', f'<h1>{TITLE}</h1>',
+        f'<p><a href="{NOTES}">Research notes</a> · {SOURCE}</p>',
+        info('SON-localized tyramide labelling enriches DNA near nuclear speckles. '
+             'The selected condition provides pulldown and matched input libraries.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            read, plan.read_lengths[read], 'Genomic sequence from each SON pulldown or input library',
+            plan.read_uses[read]),),
+            f'The Methods report {REPORTED_CYCLES} instrument cycles and {REPORTED_READ_NT}-base '
+            'demultiplexed reads. The linked SON records have single-end HiSeq 2000 reads. '
+            'A six-base sample barcode is present on the adapters. Its position and acquisition remain open.'),
+        panel(states['pulldown_clean_library'].state.rows(),
+              caption='INFERRED — retained pulldown library with its separate position-unassigned barcode view.'),
+        '<p>Mapped pulldown and input reads give the enrichment signal used to infer proximity to '
+        'the SON-labelled compartment. The affinity label stays on the parental DNA. '
+        'The sample-level capture variant and native primer contacts remain unassigned.</p>',
+        '<h2>Selected pulldown molecular route</h2>', workflow_panel(route, cls='long'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<details><summary>Full SON pulldown and matched input preparation</summary>',
+        protocol_graph_panels(graph, private_preview=True), '</details>',
+        '<details><summary>Adapter-like interval seen in deposited reads</summary>',
+        info(SEQUENCING_INTRO), info(SEQUENCING_UNAVAILABLE), '</details>', '</main>',
+    ))
+
+
 REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','pulldown_extraction_solvent','extract_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')
-SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

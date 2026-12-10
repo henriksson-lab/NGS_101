@@ -3,17 +3,21 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Scene, Segment, revcomp, MolecularState, Workflow, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
+
+PAGE_FILE = 'term-seq.html'
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
 def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
+    if state is None:
+        state = x.state
     kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
@@ -47,8 +51,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
-    assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
+    assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC,state=x.state)
+    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Published Science352aad9822 first-party finalPDF, originaltitle/DOI/datechecked, Methods1531–1668; associatedAMPMC5756622 Methods124–146 selectedcomparisononly. TableS9 originalgated.'
 @dataclass(frozen=True)
@@ -67,8 +71,19 @@ class TaggedEnd:
 def allocate(g,key,x,label):
     used=g.product(key+'_used','Sourceallocatedfraction',K.MOLECULAR,state=x.state);rest=g.product(key+'_remainder','Sourceunallocatedremainder;fateunassigned',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No source storage/discardinstructionassumed.'));return used
 
-def native_cdna_scene(*, adapter_ligated: bool) -> Scene:
-    """Track a successful generic B. subtilis library strand in the source mixture."""
+def native_rna_scene(*, adapted=False, fragmented=False):
+    sc = Scene()
+    parts = [role('3′ terminal RNA fragment' if fragmented else 'RNA from B. subtilis str. 168')]
+    if adapted:
+        parts.append(role('first DNA adapter'))
+    sc.strand('RNA', parts, label='Selected RNA strand')
+    if adapted:
+        sc.junction('RNA', parts[0].name, parts[1].name, 'Original RNA 3′ end')
+    return sc
+
+
+def native_cdna_scene(*, adapter_ligated=False, amplified=False) -> Scene:
+    """Track a successful B. subtilis library molecule with unassigned bases."""
     sc = Scene()
     parts = [
         role("RT primer-derived DNA", inferred=True),
@@ -76,8 +91,12 @@ def native_cdna_scene(*, adapter_ligated: bool) -> Scene:
     ]
     if adapter_ligated:
         parts.append(role("distinct second DNA adapter", inferred=True))
-    sc.strand("cdna", parts, label="selected single-stranded cDNA")
-    if adapter_ligated:
+    if amplified:
+        duplex = [Segment(part.name, 'N' * 8, placeholder=True, inferred=True) for part in parts]
+        sc = Scene.duplex(duplex, label='INFERRED selected amplified duplex')
+    else:
+        sc.strand("cdna", parts, label="selected single-stranded cDNA")
+    if adapter_ligated and not amplified:
         sc.junction("cdna", parts[1].name, parts[2].name, "cDNA 3′ adapter ligation")
     sc.strand("other", [
         role("co-carried unextended, unligated or fragmented material; fractions unassigned")
@@ -92,12 +111,15 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
     x=op(g,'extract',x,'SourceFastprep/FastRNAPROblueRNAextraction',reagent='Source116025050kit;historicalinternalsunreviewed')
     x=qc_split(g,'rna_qc',x,'SourceQubitRNA/Tapestationanalyticalaliquots')
     x=op(g,'dnase',x,'SourceTURBODNasetreatment',S.DIGESTION,reagent='TURBODNaseAM2238',catalyst=True,product='RNAplusdigestedDNAandenzymaticremnantsuntilactualcleanup',
-         state=scene('DNase-treated RNA', '[RNA substrate interval and 3′ chemistry unassigned]'))
-    x=op(g,'first_ligation',x,'SourceRNA3endDNAadapterligation23C2.5h',S.LIGATION,reagent='SourceT4RNL1/ATP/DMSO/PEG8000;TableS9DNAadapterunreviewed',product='RNA-DNAadapterclassesplusunligatedRNA/freeDNAadapter/digestedDNA/reagentsuntilSPRI')
+         state=native_rna_scene())
+    x=op(g,'first_ligation',x,'SourceRNA3endDNAadapterligation23C2.5h',S.LIGATION,reagent='SourceT4RNL1/ATP/DMSO/PEG8000;TableS9DNAadapterunreviewed',product='RNA-DNAadapterclassesplusunligatedRNA/freeDNAadapter/digestedDNA/reagentsuntilSPRI',
+         state=native_rna_scene(adapted=True))
     x=clean(g,'first_spri',x,'Source2.2xSPRI,70%EtOH,elute5–10ul')
-    x=op(g,'fragment',x,'SourceAmbionRNAfragmentation72C1.5min',S.FRAGMENTATION,reagent='Sourcefragmentationbuffer',product='Adapter-retaining3terminalRNAfragmentsplusotherRNAfragmentsandDNAadapter/remnants;fragmentationdoesnotdiscardunadaptedfragments')
+    x=op(g,'fragment',x,'SourceAmbionRNAfragmentation72C1.5min',S.FRAGMENTATION,reagent='Sourcefragmentationbuffer',product='Adapter-retaining3terminalRNAfragmentsplusotherRNAfragmentsandDNAadapter/remnants;fragmentationdoesnotdiscardunadaptedfragments',
+         state=native_rna_scene(adapted=True, fragmented=True))
     x=clean(g,'fragment_spri',x,'Source2.2xSPRIelute28ul')
-    x=op(g,'ribodeplete',x,'Source'+kit+'rRNAdepletion',reagent='Historicalsourcekitinternals/separationfatesunassembled',product='SourceprocessedrRNA-depletedpreparationandunresolvedcompanionfractions;nomechanism/perfectdepletionorremnantdiscardinferred')
+    x=op(g,'ribodeplete',x,'Source'+kit+'rRNAdepletion',reagent='Historicalsourcekitinternals/separationfatesunassembled',product='SourceprocessedrRNA-depletedpreparationandunresolvedcompanionfractions;nomechanism/perfectdepletionorremnantdiscardinferred',
+         state=x.state)
     x=op(g,'rt',x,'SourceadapterprimedAffinityScriptRT42C45min',S.REVERSE_TRANSCRIPTION,reagent='SourceAffinityScript600559;TableS9primerunreviewed',product='cDNAplusoriginalRNA/DNAadaptertemplates,unextendedprimerandkitremnantsbeforeRNaseH')
     heat_stopped = g.product(
         'rt_heat_stopped', 'Heat-terminated RT mixture with cDNA and RNA template', K.MOLECULAR
@@ -113,10 +135,11 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
          state=native_cdna_scene(adapter_ligated=True))
     x=clean(g,'second_spri',x,'Source1.8xSPRIelute23ul',state=x.state)
     x=allocate(g,'pcr_allocate',x,'Source22ulof23ulligatedcDNAforPCR')
-    x=op(g,'pcr',x,'SourceKAPAHiFiKK2601PCR16–18cycles',S.PCR,reagent='SourceKAPAready-mix/actualTableS9primerfamiliesunreviewed',product='SourcePCRcopiesplusoriginalcDNA/DNAadapter/unextendedprimersandreagents')
+    x=op(g,'pcr',x,'SourceKAPAHiFiKK2601PCR16–18cycles',S.PCR,reagent='SourceKAPAready-mix/actualTableS9primerfamiliesunreviewed',product='SourcePCRcopiesplusoriginalcDNA/DNAadapter/unextendedprimersandreagents',
+         state=native_cdna_scene(adapter_ligated=True, amplified=True))
     x=clean(g,'final_spri',x,'Source0.9xSPRI')
     x=qc_split(g,'library_qc',x,'SourceQubitdsDNA/Tapestationanalyticalaliquots')
-    lib=g.product('library','SourceTerm-seqphysicalDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalphysicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib=g.product('library','Selected Term-seq DNA library',K.LIBRARY,state=x.state);g.react('identity','Sourcefinalphysicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(limitation=(
         'The published Methods list MiSeq, HiSeq 1500 and NextSeq 500 across three library '
         'methods. Table S10 has not been reviewed for the selected Term-seq sample. '
@@ -130,9 +153,64 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
         'run_assignment', 'Table S10 library and acquisition inventory',
         'The published Deep-sequencing Methods cite the table. The original remains unread.'
     ))
+    g.declare_reviewed_scope(
+        ('dnase', 'dnase_reagent', 'first_ligation', 'first_ligation_reagent',
+         'first_spri', 'first_spri_condition', 'fragment', 'fragment_reagent',
+         'fragment_spri', 'fragment_spri_condition', 'rt', 'rt_reagent', 'rt_heat_stop',
+         'rnase_h', 'rnase_h_reagent', 'cdna_spri', 'cdna_spri_condition', 'cdna_allocate',
+         'second_ligation', 'second_ligation_reagent', 'second_spri', 'second_spri_condition',
+         'pcr_allocate', 'pcr', 'pcr_reagent', 'final_spri', 'final_spri_condition',
+         'library_qc', 'identity', 'library'),
+        'Published Dar et al., Term-seq library preparation and Deep-sequencing, read mapping, '
+        'and counting. Operation and material roles only. Exact oligo provenance remains open.',
+    )
     return g
 
 def protocol_graph():return graph_for_kit()
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph
+    from page import head
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    start = graph.materials['dnase_product']
+    workflow = Workflow(MolecularState('Selected laboratory B. subtilis RNA',
+                                      tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('first_ligation_product', 'Tag the original RNA 3′ end',
+         'The first DNA adapter marks the position of the RNA end before fragmentation.'),
+        ('fragment_product', 'Retain the tagged terminal fragment',
+         'The fragment carrying the original 3′ junction preserves the end to be mapped.'),
+        ('cdna_spri_kept', 'Copy the tagged fragment into cDNA',
+         'The RT primer uses the first adapter; the library route retains cDNA after RNA hydrolysis.'),
+        ('second_ligation_product', 'Tag the cDNA 3′ end with a different adapter',
+         'The retained cDNA now has two adapter-derived regions.'),
+        ('library', 'Recover amplified library DNA',
+         'The representative duplex preserves the terminal RNA-derived interval. '
+         'Its drawn spans are schematic.'),
+    ):
+        state = graph.materials[key]
+        workflow.react(title, state.state.rows(), name=title, note=caption)
+
+    return '\n'.join((
+        head('Term-seq'), '<main class="wrap"><h1>Term-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The first aligned nucleotide of a trimmed Term-seq read marks the original '
+        'RNA 3′ end. This schematic represents the laboratory <i>B. subtilis</i> str. 168 '
+        'library. The exact oligo orders and sample-specific acquisition remain open.</p>',
+        read_spec_table((read_spec('Sequencing output', None,
+                                   'Original RNA 3′ endpoint at the first mapped nucleotide', 'include'),),
+                        graph.sequencing['library'].limitation),
+        '<h2>From the RNA end to the library</h2>', workflow_panel(workflow),
+        '<details><summary>RNA preparation, recovery and library handling</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details></main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
@@ -144,6 +222,8 @@ def selftest():
     c('LibraryPCRusesallocatedpreparation',g.steps['pcr'].inputs[0].material,'pcr_allocate_used')
     c('Unreviewedkitdoesnotinventaffinitydiscard',h.steps['ribodeplete'].kind,S.MAGIC)
     c('UnusedcDNAfateremainsunresolved',g.terminals['cdna_allocate_remainder'].disposition,Disposition.UNRESOLVED)
+    c('Selected endpoint carries the same inferred duplex recovered from PCR',
+      g.materials['library'].state is g.materials['pcr_product'].state, True)
     c('Knownoperationsdonotpromoteincompletelibrary',bool(g.publication_problems()),True)
     src=Source(sources_root()/'term-seq__10.1126+science.aad9822'/'source_pdf_9a78b21ecf9cf7bedd9a.pdf.txt','get_sources --slugs term-seq__10.1126+science.aad9822')
     if have(c,src,label='publishedfinalMethods'):

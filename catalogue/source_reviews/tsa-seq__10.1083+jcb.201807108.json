@@ -358,6 +358,21 @@
       "deferred": [
         "Full study adapter, PCR primer orders and native strand placements remain open."
       ]
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_dna_source_review",
+      "date": "2026-12-10",
+      "scope": "Selected SON condition 1 pulldown, matched input and HiSeq readout.",
+      "documents": 2,
+      "locations": "Published JCB Methods, PMC6219710 JATS 227–260, DNA isolation, affinity recovery and library preparation; KAPA Hyper Prep KR0961 v2.15 technical sheet, workflow and §§2–5. Prior selected GEO/SRA metadata and the bounded SON read-through evidence were reused.",
+      "findings": "Carries a paired symbolic genomic interval from isolation through each tailing and ligation branch. The open view follows the affinity-enriched copy. It distinguishes 101 study sequencing cycles from the 100-base converted reads, separately names the position-unassigned six-base adapter barcode and keeps the previous adapter-like read observation in a disclosure.",
+      "deferred": [
+        "Ordered study-specific adapters and PCR primers, physical barcode position and acquisition, adapter seals and capture variant in each matched archive sample.",
+        "No additional reads sampled. The previously observed interval supports an adapter-like sequenced segment without assigning the complete ordered molecule."
+      ],
+      "oligo_scraper": "Defining local bundle scanned. The large Table S3 analysis workbook exceeded the default size limit. Empty hits do not establish sequence absence.",
+      "verification": "Eight native checks and private build passed. Readout precedes six open reactions with no fallback or pairing findings. One authoritative graph hold remains, and the native visible-sequence gate remains blocked."
     }
   ],
   "checkpoint_6980_library_evidence": {

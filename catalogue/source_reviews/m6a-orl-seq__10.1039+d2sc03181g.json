@@ -316,6 +316,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals. The large TaDRIM source-data figure workbooks were outside the chemistry scope.",
       "verification": "25 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. One source obligation remains."
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_cell_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Continuity of the tagged RNA-derived cDNA through hydrolysis and fragment barcoding.",
+      "locations": "Published Chemical Science PMC9600483 Data Preprocessing, Fig. 1 and RT-stop analysis around Fig. 5; ESI section 10b–g including both modified oligo orders; author-linked 1_m6AMapping.py revision d436a357, paired trimming rules.",
+      "findings": "Retains the copied RT primer arm and selected cDNA across hydrolysis and DNA adapter ligation, showing the barcode-bearing duplex at acquisition. Open route follows recovered RNA, linker contact, copying, hydrolysis, fragment barcoding and recovery. The read summary distinguishes mapped fragment coverage and candidate RT stops from script trims.",
+      "deferred": [
+        "The preparative NEB oligo pack, selected sample index, read allocation and exact conditional study ligation and primer occupancy remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Defining bundle scraped, giving 38 hits. Ligating donors and RT-priming orders checked in the relevant original ESI section, independent of model oligos.",
+      "verification": "25 native checks, direct private build, structured readout before six reaction panels, fixed visible sequence, one graph source hold and zero pairing findings."
     }
   ],
   "linked_information": {

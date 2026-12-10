@@ -3,11 +3,13 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from illumina import TRUSEQ_READ1
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+
+PAGE_FILE = 'cyphyrna-seq.html'
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -208,11 +210,16 @@ def graph_for_scope(end='cP',route='linear'):
                              blocking_source)
     adapter=FirstAdapter();a=g.input('first_adapter','PublishedCEW3165phosphate/Amino-C7DNAadapterwith8N-UMI',K.ADAPTER,state=adapter.scene(),chemical_state=adapter);atp=g.input('adapter_atp','SourceATPforTS2126RNL1preadenylation',K.MOLECULAR);cat=g.input('adapter_adenylase','SourceTS2126RNL1',K.CATALYST);aden=g.product('adenylated_adapter_mix','SourcepreadenylatedrAppDNAadapter plusATP/enzyme/byproducts untilcleanup',K.MOLECULAR,state=adapter.adenylate().scene(),chemical_state=adapter.adenylate())
     g.react('adenylate','Sourceadapterpreadenylation',S.CHEMICAL_CONVERSION,((a,R.TEMPLATE),(atp,R.STRUCTURAL),(cat,R.CATALYST)),(aden,));aden=clean(g,'adenylation_cleanup',aden,'Sourcephenol/chloroformandEtOHadenylatedadapterrecovery')
-    cat=g.input('first_ligase','SourceAtRNLK152A/D726AvariantAA' if end=='cP' else 'SourceT4RNL2TKQ',K.CATALYST);y=g.product('first_ligated','RNA-DNAadapterclasses withsourceUMI/Amino-C7retained; '+('RNAjunction2phosphateretainedbeforeTpt1' if end=='cP' else '3OHligationof5OH-enrichedRNA, notdirectligationtoits5OH')+';unligatedRNA/adapter/remnantsretained',K.MOLECULAR)
+    cat = g.input('first_ligase', 'Source AtRNL K152A/D726A variant AA' if end == 'cP'
+                  else 'Source T4 RNL2 TKQ', K.CATALYST)
+    y = g.product('first_ligated', 'RNA carrying the first adapter and UMI, unligated RNA, '
+                  'free adapter and other reaction companions', K.MOLECULAR,
+                  state=adapted_rna(adapter, junction_phosphate=end == 'cP') if route == 'linear' else None)
     g.react('first_ligation','Source40pmolrAppUMIadapterfirstligation',S.LIGATION,((x,R.TEMPLATE),(aden,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter.adenylate().scene(),),'SourceRNAend/ligaseknown; populationfragmentends/junctiongeometryunassembled.'))
     x=y
     if end=='cP':
-        nad=g.input('nad','Source10mMNADphosphotransfercofactor; notRNA/DNAsequence',K.MOLECULAR);cat=g.input('tpt1_enzyme','SourceS.cerevisiaeTpt1',K.CATALYST);y=g.product('junction_dephosphorylated','Selectedjunction2phosphateremoved; RNA/DNAadapterbodies/UMI/Amino-C7retained, NADtransferproducts/remnantsstillpresent',K.MOLECULAR)
+        nad=g.input('nad','Source10mMNADphosphotransfercofactor; notRNA/DNAsequence',K.MOLECULAR);cat=g.input('tpt1_enzyme','SourceS.cerevisiaeTpt1',K.CATALYST);y=g.product('junction_dephosphorylated','Selectedjunction2phosphateremoved; RNA/DNAadapterbodies/UMI/Amino-C7retained, NADtransferproducts/remnantsstillpresent',K.MOLECULAR,
+            state=adapted_rna(adapter, junction_phosphate=False) if route == 'linear' else None)
         g.react('tpt1','SourceTpt1/NAD30C30min afterAtRNLAA',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(nad,R.STRUCTURAL),(cat,R.CATALYST)),(y,));x=y
     if route=='linear':p=g.input('rt_primer','PublishedCEW422RTprimer with5Goverhang relativeRA3core',K.OLIGO,state=oligo('rt_primer',RT_PRIMER))
     else:
@@ -253,8 +260,37 @@ def graph_for_scope(end='cP',route='linear'):
     # Source PCR physically samples preparation; keep the actual unallocated remainder explicit.
     taken=g.product('pcr_input','SourceallocatedreactionaliquotforPCR',K.MOLECULAR,state=x.state,chemical_state=x.chemical_state);remaining=g.product('reaction_remainder','UnallocatedsourceRT/ligation/circlepreparation; laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source5ulsecond-ligationreaction or2.5–5ulcircularspikeinreaction allocatedtoPCR',S.SPLIT,((x,R.TEMPLATE),),(taken,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No source storage/discardasserted.'))
     if route=='linear':
-        f=g.input('pcr_forward','PublishedCEW116Illuminaforwardprimer',K.OLIGO,state=primer('f'));r=g.input('pcr_reverse','PublishedIlluminai7reverseprimerfamily;6basememberunassigned',K.OLIGO,state=primer('r'));cat=g.input('phusion','SourcePhusionGCbuffer16cycles',K.CATALYST);amp=g.product('amplified','PCRDNAcopies plusoriginalblockedtemplates/cDNA/primers/reagents; originalAmino-C6/C7notmovedintonewunmodifiedcopies',K.MOLECULAR)
-        g.react('pcr','SourceTruSeqcompatibleprimerPCR',S.PCR,((taken,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(linear_pcr_template(show_primers=True), reason='The two primer footprints are shown on the ligated cDNA and its first copy. Whole fragment and indexed product geometry remain open.'));x=amp
+        forward = primer('f')
+        reverse = primer('r')
+        f = g.input('pcr_forward', 'Published CEW116 forward primer', K.OLIGO, state=forward,
+                    chemical_state=Construct(forward.strands['forward'].segs, name='CEW116'))
+        r = g.input('pcr_reverse', 'Table S5 i7 primer family with an unassigned six-base index',
+                    K.OLIGO, state=reverse,
+                    chemical_state=Construct(reverse.strands['reverse'].segs, name='i7 family'))
+        cat = g.input('phusion', 'Source Phusion PCR', K.CATALYST)
+        contacts = StrandPCRGeometry(
+            taken.state,
+            (PCRStrandContact('ligated cDNA', f.id, f.chemical_state,
+                              len(TRUSEQ_SMALL_RNA_RA5[:-5])),),
+            'Table S5 supports the CEW116 contact on the actual ligated cDNA. '
+            'The indexed primer contact is made on its inferred first copy.',
+        )
+        first_copy, = contacts.bindings()
+        indexed_copy = PrimerExtension(
+            first_copy.product(), r.chemical_state, len(RT_PRIMER[1:]),
+            'The copied RA3-derived interval supplies the indexed primer’s 3′ contact.',
+        )
+        duplex = Scene.duplex(indexed_copy.product().segments, label='INFERRED selected indexed duplex')
+        amp = g.product('amplified', 'Selected duplex among PCR products and residual material',
+                        K.MOLECULAR, state=duplex)
+        g.react('pcr', 'INFERRED — copy the selected cDNA and add the six-base sample index', S.PCR,
+                ((taken,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)), (amp,),
+                geometry=contacts)
+        g.annotate(DetailView(amp.id, 'INFERRED — i7 primer on the first PCR copy',
+                              'Table S5 supports the indexed primer footprint on the copied RA3-derived '
+                              'core. The RT primer’s extra 5′ G lies outside this footprint.',
+                              state=indexed_copy))
+        x = amp
     else:
         forward, reverse = spikein_primers()
         f = g.input('spikein_pcr_forward', 'Table S5 CEW317 partial-adapter primer', K.OLIGO,
@@ -281,19 +317,44 @@ def graph_for_scope(end='cP',route='linear'):
         x = amp
     x=qc_split(g,'agarose_qc',x,'Source3%agarosePCRproductanalysis; analyticalfractionseparatefromproduction')
     x=clean(g,'library_cleanup',x,'SourceQIAquickPCRcleanuporVAHTSbeadslinearlibrary;QIAquickspikeinlibrary',
-            state=x.state, kind=K.LIBRARY if route == 'circular_spikein' else K.MOLECULAR)
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourceD.vulgarisHiSeq150bpPE~30millionreads; circularspikeinAmpliconEZ~10000–25000reads, sourcegeometryunassembled. Endcapturedoesnotproveribozymeorigin;UMIdeduplicationandcleavagesignalscomputational.'))
+            state=x.state, kind=K.LIBRARY)
+    if route == 'linear':
+        g.sequence(x, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation='Published D. vulgaris HiSeq Methods report 150 bp paired-end. Exact native '
+                       'sequencing starts, UMI cycle placement, and index acquisition remain open.',
+        ))
+        g.declare_reviewed_scope(
+            ('first_adapter', 'first_ligation', 'rt', 'rt_primer', 'ssiv',
+             'rna_hydrolyze', 'rna_hydrolyze_reagent', 'cdna_gel', 'cdna_gel_condition',
+             'second_adapter', 'second_ligation', 'rnl1', 'allocate_pcr',
+             'pcr_forward', 'pcr_reverse', 'phusion', 'pcr', 'agarose_qc',
+             'library_cleanup', 'library_cleanup_condition', x.id),
+            'Published PMC8782182, Library preparation for cyPhyRNA-seq and Table S5 orders. '
+            'Local primer geometry is inferred for the selected linear example.',
+        )
+    else:
+        g.sequence(x, SequencingPlan(acquisition='unspecified',
+                                     limitation='Published spike-in metadata describe Amplicon-EZ. '
+                                                'Native read geometry remains unresolved.'))
     g.add_source_item(SourceItem('pending','Cited Tpt1 and TS2126 originals and historical PCR and sequencing guides','Selectedpublishedarticle/SITableS5supportlocaloperators; completefragment/end/pair/readgeometry,circularHEGtraversal anddirectlinkedoriginals remainunassembled, noabsenceclaim.'))
     return g
 
 SOURCE_OLIGO_EXCEPTIONS={'pcr_reverse': 'Bare source token Index is not expanded by the generic source-text guard. Coordinator independently inspected original published DOCX word/document.xml complete row73 globally (TableS5/table5row46 within table),2026-10-29: exact P7 + Index + GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA; adjacent cell explicitly says Index containing six bases. One primer-family text-match exemption only; actual N6/fixed flanks retained, no absence claim. Local Source/have test checks the whole original row and width.'}
 
-def first_adapter_rt_contact(adapter):
+def adapted_rna(adapter, *, junction_phosphate):
     sc = Scene()
     adapter_parts = adapter.scene().strands['first_adapter'].segs
     rna = Segment('RNA-derived template interval', '[RNA]', placeholder=True)
     sc.strand('adapted RNA', (rna, *adapter_parts), mod3='Amino-C7')
-    sc.junction('adapted RNA', rna.name, adapter_parts[0].name)
+    label = '2′ phosphate on terminal RNA' if junction_phosphate else 'RNA–adapter junction'
+    sc.junction('adapted RNA', rna.name, adapter_parts[0].name, label)
+    return sc
+
+
+def first_adapter_rt_contact(adapter):
+    sc = adapted_rna(adapter, junction_phosphate=False)
+    adapter_parts = sc.strands['adapted RNA'].segs
     overhang = Segment('Unpaired primer 5′ G', RT_PRIMER[0])
     contact = Segment('CEW422 paired 3′ tract', RT_PRIMER[1:])
     sc.anneal('CEW422', (overhang, contact), to='adapted RNA',
@@ -307,22 +368,21 @@ def linear_cdna_segments():
         Segment('copied UMI', 'N' * 8, placeholder=True,
                 feature=feature('cyphyrna.umi', 'umi', 'unknown')),
         Segment('copied adapter prefix', revcomp('TCAGATCG')),
-        Segment('RNA-derived DNA', '[variable copy]', placeholder=True),
+        Segment('Variable RNA-derived DNA; span schematic', 'N' * 16, placeholder=True),
     ]
 
 
 def linear_cdna():
     sc = Scene()
     sc.strand('cDNA', linear_cdna_segments(), label='INFERRED recovered cDNA', mod3='OH')
-    sc.ligation_end('cDNA', 'RNA-derived DNA', kind='single-strand',
+    sc.ligation_end('cDNA', 'Variable RNA-derived DNA; span schematic', kind='single-strand',
                     polarity='3-prime', owner='substrate')
     return sc
 
 
-def linear_pcr_template(*, show_primers=False):
+def linear_pcr_template():
     sc = Scene()
     forward_arm = TRUSEQ_SMALL_RNA_RA5[:-5]
-    reverse_arm = RT_PRIMER
     site = revcomp(forward_arm)
     left, matching, right = SECOND_ADAPTER.partition(site)
     if not matching or not left:
@@ -334,19 +394,57 @@ def linear_pcr_template(*, show_primers=False):
     if right:
         segments.append(Segment('CEW432 trailing interval', right))
     sc.strand('ligated cDNA', segments, label='INFERRED linear cDNA', mod3='Amino-C6')
-    sc.junction('ligated cDNA', 'RNA-derived DNA', 'CEW432 preceding interval')
-    if show_primers:
-        sc.anneal('CEW116', [Segment('P5 tail', P5), Segment('forward footprint', forward_arm)],
-                  to='ligated cDNA', pair=('forward footprint', 'CEW116 template footprint'),
-                  unpaired=('P5 tail',), label='CEW116')
-        sc.strand('first-copy RT region', [Segment('copied RT primer', revcomp(reverse_arm))],
-                  label='INFERRED first-copy RT interval')
-        sc.anneal('i7 contact', [Segment('i7 terminal footprint', reverse_arm)],
-                  to='first-copy RT region', pair=('i7 terminal footprint', 'copied RT primer'),
-                  label='Indexed reverse primer footprint')
+    sc.junction('ligated cDNA', 'Variable RNA-derived DNA; span schematic', 'CEW432 preceding interval')
     return sc
 
 def protocol_graph():return graph_for_scope()
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph
+    from page import head
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    start = graph.materials['first_ligated']
+    workflow = Workflow(MolecularState('Selected RNA with the eight-base UMI adapter',
+                                      tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('junction_dephosphorylated', 'Remove the junction 2′ phosphate',
+         'The ligated RNA and eight-base UMI remain joined.'),
+        ('cdna_gel_kept', 'Copy the adapted RNA into cDNA',
+         'CEW422 pairs with the RA3 core. Its product copies the UMI, adjacent adapter prefix and RNA insert.'),
+        ('second_ligated', 'Attach the second adapter to the cDNA 3′ end',
+         'The ligated CEW432 interval supplies the CEW116 footprint.'),
+        ('library_cleanup_kept', 'Recover the indexed PCR duplex',
+         'The first PCR copy supplies the i7 primer site. The selected duplex carries the UMI and six-base sample index.'),
+    ):
+        state = graph.materials[key]
+        workflow.react(title, state.state.rows(), name=title, note=caption)
+
+    plan = graph.sequencing['library_cleanup_kept']
+    return '\n'.join((
+        head('cyPhyRNA-seq'), '<main class="wrap"><h1>cyPhyRNA-seq</h1>',
+        '<p>The linear library below tracks an endogenous <i>D. vulgaris</i> RNA '
+        'bearing a 2′,3′-cyclic phosphate before capture.</p>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>Paired reads map the RNA-derived insert and support RNA endpoint analysis. '
+        'The copied eight-base UMI is used in deduplication. The PCR-derived six-base '
+        'sample index is a separate interval.</p>',
+        read_spec_table(tuple(read_spec(role, plan.read_lengths[role],
+                                       'Paired sequence from the selected RNA-derived library', 'include')
+                              for role in plan.acquired_roles), plan.limitation),
+        '<h2>From the UMI-tagged RNA to the library</h2>', workflow_panel(workflow),
+        '<details><summary>RNA enrichment, primer contacts and library recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_cleanup_kept')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details></main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
@@ -371,6 +469,14 @@ def selftest():
     c('Linearendogenouslibrarydoesnotinventspikeinput','ribozyme_spike' not in g.materials,True)
     c('SourcepostRTmixtureprecedesRNAhydrolysis',g.steps['rna_hydrolyze'].inputs[0].material,'rt_mix')
     c('SourceunusedPCRreactionremainderunresolved',g.terminals['reaction_remainder'].disposition,Disposition.UNRESOLVED)
+    linear_pcr = g.steps['pcr'].geometry
+    c('Linear PCR first footprint uses the retained ligated cDNA',
+      (linear_pcr.template is g.materials['pcr_input'].state, linear_pcr.contacts[0].primer_id),
+      (True, 'pcr_forward'))
+    library = g.materials['library_cleanup_kept'].state.strands['top'].segs
+    identifiers = {part.feature.role: len(part) for part in library if part.feature}
+    c('Selected DNA duplex retains distinct molecular and sample identifiers',
+      identifiers, {'umi': 8, 'sample_index': 6})
     src=Source(sources_root()/'cyphyrna-seq__10.1080+15476286.2021.1999105'/'15476286.2021.1999105_supp_KRNB_A_1999105_SM4973_20211015_Supplementary_Data_RNA_Biology_final.docx.txt','get_sources --slugs cyphyrna-seq__10.1080+15476286.2021.1999105; TableS5originalXMLcellsverified')
     if have(c,src,label='publishedoligos'):
         t=''.join(src.path.read_text().split());c('Sourcefirstadapter8NandbothAminoblocks','TCAGATCGNNNNNNNNTGGAATTCTCGGGTGCCAAGG' in t and 'Amino-C7' in t and 'Amino-C6' in t,True)

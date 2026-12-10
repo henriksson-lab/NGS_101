@@ -155,3 +155,12 @@ The regional bulk-PCR output retains the reported P5G10 and P7T12 primer ends fr
 The full canonical TruSeq Read 1 and Read 2 primers match complementary regional copies of the reported primer-derived ends and place G10 and T12 immediately downstream. The computation checks compatibility against the submitted graph’s regional material. The actual Novogene primers, native duplex and deposited-file processing remain open. [Illumina sequencing primer table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm).
 
 The linear reaction has an initial 94 °C denaturation before the ten extension cycles. The same primer and enzyme remain in the tube. Capped molecules now show a separate terminal ddN after the poly(A) tract and a terminal ddC after the poly(C) tract. The selected ddN identity and native anchor occupancy remain open. See published Methods, tagging with TdT, linear amplification and poly(C) tailing, PMC6925131 lines 213, 219 and 221.
+
+The open route follows one selected K562 end into the recovered library. The
+tailed states show local poly(A) and poly(C) windows that support the contacts
+sketched in Figure 1. Both total tail lengths remain open. The recovered duplex
+reference pairs the fixed P5G10 end with the modeled second copy. The HN and VN
+registers and full native duplex remain unresolved. The readout shows the
+published 150-base plan alongside the two fixed deposited lengths, 140 and 138
+bases, recorded for the HiSeq X Ten run from the K562 imatinib replicate. The
+earlier bounded sample independently found those lengths. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/) · [Selected archive](https://www.ncbi.nlm.nih.gov/sra/SRR10298718)

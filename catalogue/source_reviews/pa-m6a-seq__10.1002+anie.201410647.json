@@ -61,6 +61,30 @@
       "discovered_from": "published",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "truseq_smallrna_15004197_rev_c_archive",
+      "role": "vendor",
+      "locator": "https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf",
+      "source_version": "Original Illumina #15004197 Rev. C (2011)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "Vendor guide pp. 19–28. Separate adapter ligations precede reverse transcription and two-primer PCR family. Study kit revision remains open.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "truseq_smallrna_v22_component_orders",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "RA5 with physical U, RA3, RTP, RP1 and the indexed PCR primer with one six-base variable region. Supports the reference order and placement. Study index remains unassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -147,6 +171,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows reviewed original sources and declared reference scope.",
       "verification": "12 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Audit findings reduced from six to two."
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_cell_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native protected RNA through the conditional small-RNA library.",
+      "locations": "Associated PMC4396828 Methods and Scheme 1 text, lines 141–150; original Illumina TruSeq Small RNA guide 15004197 Rev. C pp. 19–28 and online vendor component table #1000000002694 v22.",
+      "findings": "Open route separates mRNA capture, trimming and two successive adapter joins. The selected kit-family RA5 and RA3 reference orders, computed RP1 contact on first cDNA and indexed primer contact on its copy produce a continuous conditional duplex with an unassigned index. The human single-read output remains first.",
+      "deferred": [
+        "English study supplement, historical kit revision, actual order and index, loaded primer and sequencing run mask remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Defining cache scraped before and after the vendor originals were registered. No oligo hits in the associated PA-m6A-seq JATS text. Six hits in the vendor comparator; five modelled adapter and primer orders matched the original component table.",
+      "verification": "14 native checks, direct private build, structured readout before seven reaction panels, fixed visible sequence, two graph source holds and zero pairing findings."
     }
   ],
   "linked_information": {

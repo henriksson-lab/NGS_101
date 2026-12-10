@@ -64,6 +64,28 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published Cell original p. 320 Experimental Procedures, Preparation of DNase I-Treated DNA. Defines Solexa linker/MmeI principle; local published supplement controls origin, ordering and SOLiD scope."
+    },
+    {
+      "id": "gsm880650",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM880650",
+      "source_version": "Original GEO sample record, GSM880650",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Identity, shortest-band preparation, AB SOLiD 4, F3/F5 data processing and exact SRA relation.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "srx127430",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX127430&rettype=full&retmode=xml",
+      "source_version": "Original SRA XML, SRX127430 and SRR438677",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Matched sample relation, paired library layout, Read descriptions and fixed lengths of the two deposited reads.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -87,6 +109,21 @@
       ],
       "oligo_scraper": "Mandatory scraper0sequence-positive files;not absence evidence. H4 large genomic-position Table3 skipped by scan limit.",
       "verification": "11localchecks pass"
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_dna_source_review",
+      "date": "2026-12-10",
+      "scope": "Shortest-band paired-end yeast mapping example and separate shortened high-molecular-weight comparison.",
+      "documents": 3,
+      "locations": "Published MOESM262 Supplementary Information §§1–5, including sections 3–5 at lines 73–126; original GEO GSM880650 sample title, library preparation, AB SOLiD 4, F3/F5 processing and SRX127430 relation; original SRX127430 SRA XML, Read specs and SRR438677 run statistics. Reused the earlier SOLiD guide topology comparison.",
+      "findings": "Shows why a mapped cleavage end survives band selection, end repair, ligation and library copying. The paired shortest-band example exposes F3 and F5 functions and keeps fixed archived Forward 35 and Reverse 25 separate from study cycle claims. The folded high-molecular-weight route preserves its first adapter across MmeI shortening. The schematic reports the 150 µM supplement versus 150 mM GEO discrepancy and follows the published supplement.",
+      "deferred": [
+        "Historical ABI Fragment Preparation protocol revision and exact SOLiD adapters, PCR and sequencing contacts, sealed junctions and higher-molecular-weight run mapping.",
+        "Matching SRA data identified for the shortest band. Read sampling remains pending while the study-specific cited kit scope and exact historical revision are unresolved."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. The large mapped genomic-position data file exceeded the default size limit. Empty hits do not establish sequence absence.",
+      "verification": "Twelve native checks and private build passed. Readout precedes six open reactions with no fallback and zero pairing findings. One authoritative graph hold remains, and the visible-sequence gate remains blocked."
     }
   ],
   "independent_implementation_review": {

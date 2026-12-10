@@ -137,6 +137,21 @@
       "reviewer": "checkpoint-9080-root",
       "date": "2026-12-06",
       "documents": 1
+    },
+    {
+      "round": "15500",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native K562 Illumina library, first-reading route from fragmented DNA to the sequenced preparation.",
+      "locations": "Published PMC6925131 PDF page 3 Figure 1 and JATS Methods lines 213, 219–223 and 229; official GEO GSM4126144 sample metadata; original SRX7011527 full XML, instrument and per-read SRR10298718 Statistics.",
+      "oligo_scraper": "Cached bundle searched and both printed native library PCR primers checked through the native suite.",
+      "findings": "Shows the selected tail and copying windows in six linked molecular reactions. A folded reference checks the complementary fixed P5G10 end on the retained first and second copies. Structured sequencing readout presents the original PE150 and break-calling tracts alongside the two fixed deposited lengths of 140 and 138 on the matched K562 imatinib replicate.",
+      "deferred": [
+        "Whole native primer occupancy, complete mixed-sugar copying and reciprocal anchor register; deposited-file processing, acquisition cycles and index read still open.",
+        "Reuse of prior recorded archive evidence. Reads were not sampled during this pass."
+      ],
+      "verification": "15 native checks, private build, visible source sequence and zero pairing findings. Two graph source holds remain."
     }
   ],
   "unlinked_page_adjudication": {

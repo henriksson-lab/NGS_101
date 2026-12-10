@@ -188,6 +188,20 @@
         "Cited Tpt1 and TS2126 originals and historical PCR and sequencing guides"
       ],
       "verification": "22 checks including whole spike-in Table S5 orders, four graph gates, selected contact duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "15500",
+      "reviewer": "checkpoint_15500_rna_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Endogenous D. vulgaris cyclic-phosphate RNA, linear library only.",
+      "locations": "Published PMC8782182, library preparation Methods lines 235–241 and HiSeq read processing lines 251–253. Published Table S5 original DOCX cells for CEW316, CEW422, CEW432, CEW116 and the indexed reverse primer.",
+      "oligo_scraper": "Searched the cached defining source bundle before reviewing the relevant original sections.",
+      "findings": "The readout precedes four molecular reactions. The first adapter UMI stays attached through Tpt1, is copied during RT, and remains in the selected linear sequencing duplex. CEW116 has a verified local contact on the actual ligated cDNA. Its inferred first copy supplies the local indexed primer footprint. The six-position sample index is distinct from the UMI. Defining Methods report 150-base HiSeq mates.",
+      "deferred": [
+        "Cited Tpt1 and TS2126 originals and historical sequencing guides. Complete fragment, native sequencing primer and UMI cycle placement, actual index acquisition, and whole occupancy remain open. Study BioProject 728517 is listed in the paper. No reads were sampled."
+      ],
+      "verification": "24 native checks, direct private build, 15 graph findings, visible fixed sequence, and 0 pairing findings."
     }
   ],
   "source_oligo_exemption_review": {

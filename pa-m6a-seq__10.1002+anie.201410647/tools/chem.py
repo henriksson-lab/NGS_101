@@ -6,7 +6,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -29,24 +29,30 @@ AUTHORITY = (
     'Published English article, pp. 1587–1588, Scheme 1 and main text; '
     'associated manuscript NIHMS676610/PMC4396828; Illumina kit-family references.'
 )
-def source_rna_end():
-    s=Scene();s.strand('rna',[Segment('sourceprocessedRNAclass','[RNA body unassembled]',placeholder=True,note='Sourceintended5P/3OHligation-readyRNAclass; fullsequence/enddistributionandprocessingyieldunassigned')],mod5='P',mod3='OH');return s
+def protected_rna(*, prepared_ends=False):
+    scene = Scene()
+    scene.strand("rna", [Segment("Protected RNA fragment", "[RNA body]", placeholder=True)],
+                 label="Selected antibody-protected RNA class",
+                 mod5="P" if prepared_ends else "", mod3="OH" if prepared_ends else "")
+    return scene
 
 KIT_GUIDE = (
     "Illumina TruSeq Small RNA Sample Preparation Guide, part 15004197 Rev. C "
     "(2011), pp. 3–4, 19–28, 29–34"
 )
-
-
-def region(label, *, molecular_feature=None):
-    return Segment(label, f"[{label}]", placeholder=True, inferred=True,
-                   feature=molecular_feature)
+KIT_COMPONENTS = (
+    "Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA, "
+    "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm"
+)
 
 
 def kit_adapter(end, polarity):
     name = f"{end}′ RNA adapter region"
     scene = Scene()
-    scene.strand("adapter", [region(name)])
+    order = (TRUSEQ_SMALL_RNA_RA5.replace("T", "U") if end == 5 else
+             TRUSEQ_SMALL_RNA_RA3)
+    scene.strand("adapter", [Segment(name, order, inferred=True)],
+                 label=f"INFERRED — Illumina reference RA{end}")
     scene.ligation_end("adapter", name, kind="single-strand", polarity=polarity,
                        text=f"Kit-family {polarity[0]}′ ligating end")
     return scene
@@ -90,7 +96,7 @@ def build_library(b):
         geometry=AdapterLigationGeometry.known(
             "single-strand", b.x.state, adapter3,
             statement="Kit-family adapter 5′ end ligated to the recovered RNA 3′ hydroxyl. "
-                      "Actual adapter bases and chemical activation are unassigned.",
+                      "The vendor reference bases are conditional. The study stock and activation are unassigned.",
         ),
         state=three_prime_ligation(b.x.state, adapter3), product="RNA bearing the kit-family 3′ adapter",
     )
@@ -104,7 +110,7 @@ def build_library(b):
         geometry=AdapterLigationGeometry.known(
             "single-strand", b.x.state, adapter5,
             statement="Kit-family adapter 3′ end ligated to the RNA 5′ phosphate. "
-                      "Actual adapter bases and end modifications are unassigned.",
+                      "The vendor reference bases are conditional. Study stock and end modifications are unassigned.",
         ),
         state=five_prime_ligation(b.x.state, adapter5), product="RNA bearing both kit-family adapters",
     )
@@ -115,73 +121,56 @@ def build_library(b):
     upstream, body, downstream = original.segs
     cdna.junction("retained adapted RNA", upstream.name, body.name, "Retained 5′ adapter junction")
     cdna.junction("retained adapted RNA", body.name, downstream.name, "Retained 3′ adapter junction")
+    rtp = Construct([Segment("RTP", "G" + revcomp(downstream.top), inferred=True)])
     cdna.strand("cDNA", [
-        region("3′ adapter-derived cDNA"),
-        region("protected RNA-derived cDNA"),
-        region("5′ adapter-derived cDNA"),
-    ])
+        *rtp.segments,
+        Segment("Protected RNA-derived insert", "X" * 24, placeholder=True),
+        Segment("Copied RA5", revcomp(upstream.top), inferred=True),
+    ], label="INFERRED — cDNA from the Illumina reference adapters")
     b.op(
         "reverse_transcribe", "TruSeq Small RNA family: copy the adapter-ligated RNA",
         S.REVERSE_TRANSCRIPTION, (
-            b.stock("rt_primer", "Kit-family RT primer binding the 3′ adapter region", K.OLIGO),
+            b.stock("rt_primer", "Kit-family RT primer binding the 3′ adapter region", K.OLIGO,
+                    state=rtp, source=KIT_COMPONENTS, inferred=True),
             b.cat("rt_enzyme", "Kit-family reverse transcriptase"),
         ),
         state=cdna, product="Single-stranded first cDNA with adapter-derived PCR regions",
     )
-    index_interval = region("sample index", molecular_feature=feature(
-        "pa_m6a.study_index", "sample_index", "unknown"))
+    index_interval = Segment("Unassigned sample index", "NNNNNN", placeholder=True, inferred=True,
+                             feature=feature("pa_m6a.study_index", "sample_index", "unknown"))
+    common = Construct([Segment("RP1", P5 + TRUSEQ_SMALL_RNA_RA5[:21], inferred=True)])
+    indexed = Construct([
+        Segment("P7", P7, inferred=True),
+        index_interval,
+        Segment("Indexed primer adapter arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ])
+    common_stock = b.stock("pcr_common", "Kit-family common PCR primer RP1", K.OLIGO,
+                           state=common, source=KIT_COMPONENTS, inferred=True)
     indexed_stock = b.stock(
         "pcr_indexed", "Kit-family indexed PCR primer, selected member unassigned", K.OLIGO,
-        state=Construct([region("Unassigned indexed primer arm"), index_interval]),
+        state=indexed, source=KIT_COMPONENTS, inferred=True,
     )
-    library = Construct([
-        region("Indexed primer outer arm"),
-        index_interval,
-        *cdna.strands["cDNA"].segs,
-        region("Common primer outer arm"),
-    ], name="INFERRED — indexed daughter in the first-cDNA polarity")
+    geometry = StrandPCRGeometry(
+        cdna, (PCRStrandContact("cDNA", common_stock[0].id, common, 21),),
+        "INFERRED — RP1 binds the RA5 copy on the conditional kit-family cDNA.",
+    )
+    first_copy, = geometry.bindings()
+    indexed_copy = PrimerExtension(
+        first_copy.product(), indexed, len(TRUSEQ_SMALL_RNA_RA3),
+        "INFERRED — the indexed primer binds the copied RA3 interval after RP1 extends.",
+    )
+    library = indexed_copy.product(name="INFERRED — indexed TruSeq Small RNA reference")
     b.op(
-        "library_pcr", "TruSeq Small RNA family: amplify and index the first-strand cDNA",
-        S.PCR, (
-            b.stock("pcr_common", "Kit-family common PCR primer", K.OLIGO),
-            indexed_stock,
-            b.cat("pcr_polymerase", "Kit-family PCR enzyme mixture"),
-        ),
-        geometry=PCRGeometry.unavailable(
-            cdna, reason="Both primer regions are adapter-derived on the actual first-strand "
-            "precursor. Exact landed bases and selected index primer are unassigned. "
-            "The other primer acts on the complementary copy made during PCR.",
-        ),
-        state=library, product="Indexed small-RNA library, represented at kit-family scope",
+        "library_pcr", "INFERRED — amplify and index the kit-family cDNA",
+        S.PCR, (common_stock, indexed_stock, b.cat("pcr_polymerase", "Kit-family PCR enzyme mixture")),
+        geometry=geometry,
+        state=Scene.duplex(library.segments, label=library.name),
+        product="Indexed small-RNA library, represented at kit-family scope",
     )
-    first_strand = Construct([
-        Segment("RTP from the Illumina component sheet",
-                "G" + revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True),
-        Segment("Protected RNA-derived insert", "X" * 24, placeholder=True),
-        Segment("Copied RA5", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
-    ], name="Kit-family first-cDNA reference")
-    rp1 = Construct([Segment("RP1", P5 + TRUSEQ_SMALL_RNA_RA5[:21], inferred=True)])
-    rpi1 = Construct([
-        Segment("P7", P7, inferred=True),
-        Segment("Vendor RPI1 example index", "CGTGAT", inferred=True,
-                feature=feature("pa_m6a_example_index", "sample_index", "fixed")),
-        Segment("RPI1 adapter arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
-    ])
-    first_copy = PrimerExtension(first_strand, rp1, 21,
-        "RP1 binds the RA5 copy in the vendor-family first-strand reference.")
-    indexed_copy = PrimerExtension(first_copy.product(), rpi1, len(TRUSEQ_SMALL_RNA_RA3),
-        "The vendor RPI1 example binds the copy of the RA3-derived region after RP1 extends.")
     g.annotate(DetailView("library_pcr", "INFERRED — RP1 contact on the kit-family reference",
                           first_copy.statement, state=first_copy.rows()))
-    g.annotate(DetailView("library_pcr", "INFERRED — RPI1 contact on the copied kit-family reference",
+    g.annotate(DetailView("library_pcr", "INFERRED — indexed primer contact on the copied kit-family reference",
                           indexed_copy.statement, state=indexed_copy.rows()))
-    indexed_reference = indexed_copy.product(name="Conditional indexed TruSeq Small RNA product")
-    g.annotate(DetailView(
-        "library_pcr", "INFERRED — indexed kit-family daughter duplex",
-        "The reference follows RP1 copying and the RPI1 example extension. "
-        "The index member and full insert in the study library remain unassigned.",
-        state=Scene.duplex(indexed_reference.segments),
-    ))
     gel = g.input(
         "kit_page", "TruSeq Small RNA Rev. C 6% TBE PAGE and DNA ladder",
         K.SELECTION, source=KIT_GUIDE, inferred=True,
@@ -232,19 +221,23 @@ def protocol_graph():
     mrna=g.product('mrna_bound','SourceoligodT-capturedfull-length4SU-mRNApreparation, yield/lengthdistributionunassigned',K.MOLECULAR);flow=g.product('polya_flow','ActualnonretainedRNA/workupfraction',K.MOLECULAR)
     g.react('polya_capture','SourceoligodT-conjugatedmagneticbeadspurify4SU-mRNA',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('oligodt_beads','ActualsourceoligodTmagneticbeads; wholecapturearm/formulationunassembled',K.SELECTION,R.SELECTION)),(mrna,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'NonretainedRNAfractionnotimplicitlysequenced.'));b.x=mrna
     recovered = Scene()
-    recovered.strand('mRNA', [Segment('unknown mRNA body', '[mRNA]', placeholder=True),
-                              Segment('Local poly(A) interval', 'AAAAAA',
-                                      note='Regional view; complete tail length unassigned')])
+    mrna_parts = [Segment('unknown mRNA body', '[mRNA]', placeholder=True),
+                  Segment('Local poly(A) interval', 'AAAAAA',
+                          note='Regional view; complete tail length unassigned')]
+    recovered.strand('mRNA', mrna_parts)
     b.op('mrna_recover', 'Recover purified polyadenylated mRNA before immunoprecipitation',
          S.EXTRACTION,
          inputs=(b.cond('mrna_recovery_stock', 'Magnetic-bead recovery, exact elution conditions unresolved'),),
          product='Recovered full-length mRNA preparation', state=recovered,
          source='Published PMC4396828 JATS, oligo-dT selection before immunoprecipitation')
-    bound=g.product('m6a_ip_bound','Sourceanti-m6Aretainedfull-lengthRNA/antibodypreparation beforeUV',K.MOLECULAR);unbound=g.product('m6a_ip_unbound','ActualIPnonretainedRNA/workupfraction',K.MOLECULAR)
+    held_rna = Scene()
+    held_rna.strand("captured mRNA", mrna_parts,
+                    label="Full-length mRNA retained by anti-m6A affinity capture")
+    bound=g.product('m6a_ip_bound','Sourceanti-m6Aretainedfull-lengthRNA/antibodypreparation beforeUV',K.MOLECULAR,state=held_rna);unbound=g.product('m6a_ip_unbound','ActualIPnonretainedRNA/workupfraction',K.MOLECULAR)
     g.react('m6a_ip','Sourcefull-lengthmRNAanti-m6AimmunoprecipitationBEFOREUV',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('anti_m6a','Actualsourceanti-m6ApolyclonalrabbitIgGpreparedselectionstock; support/dose/formulationunassembled',K.SELECTION,R.SELECTION),b.cond('ip_conditions','ActualIPconditionsunassembled, nofragmentationbeforeIP')),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Nonretainedm6AIPfractionnotsequencinginputbyassumption.'));b.x=bound
     b.op('uv','Source365nmUVcrosslinkAFTERanti-m6AIP',S.CROSS_LINKING,(b.cond('uv_365','Source365nmUV, doseunassembled'),),product='Source4SU/antibodycrosslinkedandunreactedRNAcomplexclasses; exactsites/yieldunassigned')
-    b.op('rnase_t1','SourceRNaseT1trimmingaround30ntAFTERcrosslink',S.DIGESTION,(b.cat('t1','ActualsourceRNaseT1, dose/conditionsunassembled'),),product='Sourcearound30ntprotectedandotherRNAfragmentclasses; peak~23ntanalysiswidthnotexactfragmentlength')
-    b.op('end_process','SourcefurtherprocessedRNA5P/3OHclass, exactenzymesunassembled',inputs=(b.stock('end_stock','Actualsourceendprocessingmolecularreagentstock; identity/orderinginternalchemistryunassembled, noinventedPNK'),),state=source_rna_end(),product='Sourceend-processedRNAmixture withintended5P/3OHclass; fullsubstrates/residualendsunassembled')
+    b.op('rnase_t1','SourceRNaseT1trimmingaround30ntAFTERcrosslink',S.DIGESTION,(b.cat('t1','ActualsourceRNaseT1, dose/conditionsunassembled'),),state=protected_rna(),product='Sourcearound30ntprotectedandotherRNAfragmentclasses; peak~23ntanalysiswidthnotexactfragmentlength')
+    b.op('end_process','SourcefurtherprocessedRNA5P/3OHclass, exactenzymesunassembled',inputs=(b.stock('end_stock','Actualsourceendprocessingmolecularreagentstock; identity/orderinginternalchemistryunassembled, noinventedPNK'),),state=protected_rna(prepared_ends=True),product='Sourceend-processedRNAmixture withintended5P/3OHclass; fullsubstrates/residualendsunassembled')
     b.op('pk_digest', 'Digest RNA-associated proteins with proteinase K',
          S.DEPROTEINIZATION, (b.cat('pk', 'Source proteinase K; dose and conditions unassigned'),),
          product='RNA, protein digestion products and other material before extraction',
@@ -296,19 +289,24 @@ PAGE_FILE = 'pa-m6a-seq.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import deposited_read_layouts
+    from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
     title = 'PA-m6A-seq library preparation'
     plan = graph.sequencing['library']
-    library_view = Scene()
-    library_view.strand('indexed DNA', list(plan.library), label=plan.library.name)
-    workflow = workflow_from_protocol_graph(graph, 'mrna_recover_product', stop_steps={'polya_capture'})
+    library_view = graph.materials['library'].state
+    recovered = graph.materials['mrna_recover_product'].state
+    workflow = Workflow(MolecularState('Recovered full-length poly(A) RNA', tuple(recovered.rows())),
+                        track_graph=False)
     for material, step_title in (
-        ('released_rna', 'Recover antibody-protected RNA after UV, RNase T1 and protein removal'),
-        ('ligate5_product', 'INFERRED — attach the two small-RNA adapter arms'),
+        ('m6a_ip_bound', 'Retain full-length mRNA by anti-m6A affinity capture'),
+        ('rnase_t1_product', 'Crosslink the retained RNA by UV, then trim it to protected fragments'),
+        ('released_rna', 'Prepare ligation-ready ends and recover the protected RNA'),
+        ('ligate3_product', 'INFERRED — attach RA3 at the RNA 3′ end'),
+        ('ligate5_product', 'INFERRED — attach RA5 at the RNA 5′ end'),
         ('reverse_transcribe_product', 'INFERRED — copy the adapted RNA'),
     ):
         workflow.react(step_title, graph.materials[material].state.rows())
@@ -318,10 +316,13 @@ def render_page():
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_pa-m6a-seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        info('The human anti-m6A library maps antibody-protected RNA fragments. The '
-             'analysis trims adapters and the first and last bases before alignment.'),
+        read_spec_table((ReadContent('Read 1', '50 bases deposited',
+                                    'Antibody-protected RNA fragment',
+                                    'Trim adapters and terminal bases, then align to the human reference.'),),
+                        plan.limitation),
         deposited_read_layouts(plan),
-        info(plan.limitation),
+        info('The named TruSeq kit supports the conditional adapter and primer positions. '
+             'The study kit revision and index sequence remain open.'),
         panel(library_view.rows(),
               caption='INFERRED — conditional TruSeq Small RNA library reference'),
         '<h2>From poly(A) RNA to the indexed library</h2>',
@@ -347,6 +348,8 @@ def selftest():
     c('Kit uses the recovered RNA', g.steps['ligate3'].inputs[0].material, 'released_rna')
     c('PCR geometry uses the actual first-strand precursor scene',
       g.steps['library_pcr'].geometry.template is g.materials['reverse_transcribe_product'].state, True)
+    c('Library retains the conditional copied duplex through gel recovery',
+      g.materials['library'].state is g.materials['library_pcr_product'].state, True)
     c('NoPNKinventedfromsourceends',all('pnk'not in k for k in g.materials),True)
     c('The separate IgG control remains visible outside the production workflow',
       'Independent normal rabbit IgG control' in render_page(), True)
@@ -354,5 +357,14 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'anie.201410647_PMC4396828.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1002/anie.201410647')):
         t=''.join(p.read_text().split());c('SourceUVafterIP','AftertheIPstep,thesampleisirradiatedby365nmUV'in t,True);c('Sourcefull-lengthratherthanfragmented','full-lengthratherthanfragmentedmRNA'in t,True);c('SourceT1notgenericpreIPfragmentation','around30ntusingRNaseT1'in t,True)
+    components = p.parent / 'illumina_TruSeq-SmallRNA.htm.txt'
+    if have(c, Source(components, KIT_COMPONENTS)):
+        text = ''.join(components.read_text().split()).replace('[6bases]', 'NNNNNN')
+        orders = [
+            g.materials[key].state.strands['adapter'].segs[0].top
+            for key in ('adapter5', 'adapter3')
+        ] + [g.materials[key].state.top() for key in ('rt_primer', 'pcr_common', 'pcr_indexed')]
+        c('Five conditional adapter and primer orders match the vendor component sheet',
+          [order in text for order in orders], [True] * 5)
     c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

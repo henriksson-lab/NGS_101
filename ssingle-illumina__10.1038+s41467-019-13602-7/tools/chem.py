@@ -4,9 +4,12 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, oligo,
+                      panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
+                           InputRole as R, MaterialKind as K, ProtocolGraph,
+                           SequencingPlan, SourceItem, StepKind as S, Terminal)
 from pcr import PCRGeometry, PrimerExtension
 from page import head, info
 
@@ -24,50 +27,76 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
+def retained_route(graph):
+    start = graph.materials['tailing_input']
+    workflow = Workflow(MolecularState('Fragmented K562 DNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('cap_a_product', 'Mark the accessible native 3′ end with poly(A)',
+         'TdT tags accessible 3′ hydroxyls, and a dideoxynucleotide caps the tail. '
+         'MNase-created 3′ phosphates lack the hydroxyl required for tagging.'),
+        ('linear', 'Copy the tagged strand',
+         'The mixed-sugar primer binds the A tail. The copy retains the primer and ends '
+         'in a new DNA 3′ hydroxyl.'),
+        ('cap_c_product', 'Add a poly(C) tract to the new DNA end',
+         'The C tract creates a binding window for P5G10. The dideoxy cap remains at the '
+         'end of the tailed parent.'),
+        ('first_pcr_copy_mix', 'Copy from the C-tailed end',
+         'P5G10 starts the first daughter. A copy that reaches the linear primer’s dT block '
+         'creates the dA window used by P7T12.'),
+        ('second_pcr_copy_mix', 'Add the second sequencing arm',
+         'P7T12 initiates a complementary copy. A daughter that reaches the far end also '
+         'carries the complement of the fixed P5G10 region.'),
+        ('library_loading', 'Recover the amplified library',
+         'The two primer-derived regions are carried into the recovered stock. The exact '
+         'register of the degenerate anchors and the full insert pairing remain open.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(title, output.state.rows(), name=title, note=caption)
+    return workflow_panel(workflow)
+
+
 def render_page():
-    import html
-    from page import table
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations
 
     g = protocol_graph()
     endpoint = 'library_loading'
     plan = g.sequencing[endpoint]
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>',
-             table(('Read', 'Reported cycles', 'Break-calling use'), (
-                 ('Read 1', str(plan.read_lengths['Read 1']), 'Check the 10-G prefix and align the mate.'),
-                 ('Read 2', str(plan.read_lengths['Read 2']), 'Check the 12-T prefix and call the break at the first base after it.'),
-             )),
-             sequencing_limitation(plan),
-             info(f'<a href="{GEO_EXAMPLE}">K562 sample metadata, GSM4126144</a>'),
-             info('Private incomplete model. ' + CAVEAT)]
-    parts.extend([
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>SSiNGLe-ILM</h1>',
+        f'<p><a href="{NOTES}">Research notes</a></p>',
+        '<p>The K562 Illumina library maps accessible genomic DNA 3′ ends.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'The analysis selects a 10-G prefix and aligns both mates.', 'include'),
+            sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                         'The analysis selects a 12-T prefix and calls the break at the first base after it.',
+                         'include'),
+        ), 'The Methods describe paired-end 150-base sequencing and the prefixes used for break calling.'),
+        '<p>The matched K562 imatinib replicate lists HiSeq X Ten and stores mates '
+        'of 140 and 138 bases. A prior bounded sample of those files rarely showed the '
+        'published prefixes. The file processing stage, native read-primer sites '
+        'and index acquisition remain open.</p>',
         '<h2>Mark native DNA ends and build the library</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'dna_allocate'})),
+        retained_route(g),
         '<details><summary>Full K562 library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
         '<details><summary>Source oligos and reference primer contacts</summary>', *oligos(),
         panel(linear_primer_contact().rows(),
               caption='INFERRED — the terminal ribothymidines pair in a local poly(A) window. '
                       'Tail length, cap position and full primer register remain open.'),
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Read filtering and K562 archive evidence</summary>',
+        deposited_read_layouts(plan), info(plan.limitation),
+        info(f'<a href="{GEO_EXAMPLE}">K562 sample GSM4126144</a>'), '</details>',
         '<details><summary>Parallel no-MNase DNA quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'hmw_dna_clean'), reference=True), '</details>',
         '<details><summary>Final library concentration check</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'library_qa', stop_steps={'library_qa_allocate'}), reference=True),
         '</details></main>',
-    ])
-    return '\n'.join(parts)
-
-def selftest():
-    from checks import Check
-    c = Check(); g = protocol_graph()
-    c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
-    c.report()
+    ))
 
 import illumina as il
 import seqprimers as sp
@@ -75,8 +104,11 @@ PAGE_FILE='ssingle-illumina.html'
 TITLE='SSiNGLe-ILM — native3-prime-OH tails and chimeric-primer copying'
 NOTES='01_ssingle-illumina.html'
 SOURCE='<a href="https://doi.org/10.1038/s41467-019-13602-7">Cao et al. (2019)</a>; published PMC6925131 principle77/rationale93 and preparationMethods203–223.'
-CAVEAT='Selected K562 native-break Illumina route, including source cell-line SDS permeabilization. Optional SAP/nicking controls, PBMC handling and Helicos/SMS route are excluded. Native accessible3OH can include SSBs,DSBs and repair products; MNase-created3P is a distinct non-tailing class. Free dT50-rT3 primer has terminal RNA residues, whereas an extended product has a DNA3OH. Tail lengths, population yields, full RNA/DNA copying topology and final run/index assembly remain unassigned.'
 GEO_EXAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4126144'
+K562_DEPOSIT = DepositedReadLayout(
+    'SRR10298718', (('Read 1', 140), ('Read 2', 138)),
+    'https://www.ncbi.nlm.nih.gov/sra/SRR10298718',
+)
 P5G10=il.NEBNEXT_UNIVERSAL_PRIMER+'G'*10+'HN'
 P7T12=il.P7+'CGTGAT'+il.TRUSEQ_READ2+'T'*12+'VN'
 SOURCE_OLIGO_EXCEPTIONS={'linear_primer':'Defining source specifies oligo-d(T)50-r(T)3 in prose, not a literal53T sequence. Model retains53physical thymine nucleotides with50deoxy/3ribo sugars; exactsourceprose, backbonewidth and sugarblocks checked locally. Narrow quantified mixed-sugar transcription exception, not replacement ofrTbyDNA-TorRNA-U.'}
@@ -169,7 +201,8 @@ class EndHistory:
             if self.stage in {'polya','blocked_A'}:
                 parts.extend((
                     role('Remainder of the variable TdT poly(A) tail'),
-                    Segment('Representative terminal dA of the poly(A) tract', 'A', inferred=True),
+                    Segment('Local poly(A) window', 'A' * ChimericPrimerState().ribo_count,
+                            inferred=True),
                 ))
             if self.stage == 'blocked_A':
                 parts.append(Segment('Terminal dideoxynucleotide', 'N', placeholder=True,
@@ -191,7 +224,8 @@ class EndHistory:
                 if self.stage in {'polyc','blocked_C'}:
                     parts.extend((
                         role('Remainder of the variable TdT poly(C) tail'),
-                        Segment('Representative terminal dC of the poly(C) tract', 'C', inferred=True),
+                        Segment('Local poly(C) window for the fixed P5G10 tract',
+                                revcomp(P5G10[-12:-2]), inferred=True),
                     ))
                 if self.stage == 'blocked_C':
                     parts.append(Segment('Terminal dideoxycytidine', 'C', inferred=True,
@@ -484,6 +518,19 @@ def protocol_graph():
             S.GENERIC, ((stock, R.TEMPLATE), (provider, R.CONDITION)), (loading,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((provider.id,), sequencing_source)
+    first_fixed = loading.state.strands['retained first daughter'].segs[0]
+    opposite_fixed = loading.state.strands['candidate second copy'].segs[-2:]
+    recovered_pair = Scene()
+    recovered_pair.strand('P5G10-derived end', (first_fixed,),
+                          label='Fixed P5G10 body including the G tract')
+    recovered_pair.anneal('Copied P5G10 end', opposite_fixed, to='P5G10-derived end',
+                          pair=(opposite_fixed[-1].name, first_fixed.name))
+    g.annotate(DetailView(
+        'library_provider_transfer', 'INFERRED — fixed P5G10 end of the recovered duplex',
+        'The retained second copy can pair to the first copy across the fixed P5G10 end. '
+        'This window ends before the HN anchor and leaves the rest of the register open.',
+        recovered_pair,
+    ))
     read1 = sp.TRUSEQ['R1']
     second_daughter = Construct(loading.state.strands['candidate second copy'].segs,
                                name='Retained representative second-copy strand')
@@ -506,6 +553,7 @@ def protocol_graph():
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
+        deposited_reads=(K562_DEPOSIT,),
         read_uses={
             'Read 1': 'Require a 10 G prefix and Phred >20 at every base. Map both mates with BWA-MEM to hg19 for the human route and retain uniquely aligned pairs of appropriate spacing and orientation.',
             'Read 2': 'Require a 12 T prefix and Phred >20 at every base. Exclude alignments with more than 40% T in the upstream 20 bases, then call the break at the first base after the prefix.',
@@ -513,9 +561,9 @@ def protocol_graph():
         limitation='The raw-read filters define read-relative landmarks for selected pairs. '
                    'The cleaned production stock sent to Novogene is the method input for PE150. The '
                    'instrument loading allocation remains unassigned. '
-                   'The K562 example GSM4126144 links to paired HiSeq X Ten run SRR10298718, '
-                   'which reports 278 bases per spot on average. A bounded ENA FASTQ check found '
-                   '140 bases in mate 1 and 138 in mate 2. The published G/T filtering tracts '
+                   'The K562 imatinib example GSM4126144 links to paired HiSeq X Ten run SRR10298718. '
+                   'The full SRA metadata report two fixed lengths of 140 and 138. '
+                   'The published G/T filtering tracts '
                    'were uncommon at the start of those sampled archive records. The trimming '
                    'stage, physical primers and native assembly remain open. No index acquisition is assigned for the selected run.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_triton_reagent','sds_triton','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr_thermal_program','pcr','library_condition','library_step'),g.authority)
@@ -538,6 +586,8 @@ def protocol_graph():
     return g
 
 def selftest():
+    import xml.etree.ElementTree as ET
+
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();source=Source(sources_root()/HERE.parent.name/'s41467-019-13602-7_PMC6925131.xml.txt','Published SSiNGLe Methods219–223')
@@ -559,4 +609,18 @@ def selftest():
     c('Parallel HMW check bypasses MNase and has a QC terminal',
       (g.steps['hmw_lysis'].inputs[0].material, g.terminals['hmw_dna_clean'].disposition),
       ('hmw_nuclei', Disposition.QC))
+    end = g.materials['library_loading'].state.strands
+    c('Recovered complementary copy preserves the complete fixed P5G10 end',
+      ''.join(part.top for part in end['candidate second copy'].segs[-2:]),
+      revcomp(end['retained first daughter'].segs[0].top))
+    archive = Source(source.path.parent / 'sra-SRX7011527-full.xml', 'Official SRA XML for SRX7011527')
+    if have(c, archive, label='Matched K562 archive'):
+        record = ET.parse(archive.path)
+        c('Archive links the K562 imatinib sample and HiSeq X Ten',
+          (record.findtext('.//EXPERIMENT/TITLE').split(':', 1)[0],
+           record.findtext('.//INSTRUMENT_MODEL')), ('GSM4126144', 'HiSeq X Ten'))
+        read_stats = record.findall(f".//RUN[@accession='{K562_DEPOSIT.accession}']/Statistics/Read")
+        c('Archived mates have fixed lengths distinct from the method',
+          [(read.get('average'), read.get('stdev')) for read in read_stats],
+          [(str(length), '0') for _, length in K562_DEPOSIT.reads])
     c.report(exit_on_fail=True)

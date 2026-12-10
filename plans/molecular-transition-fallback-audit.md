@@ -9231,3 +9231,39 @@ both indexing reactions. Seq-Scope Expanded links its visible read summary
 to the matched public inventory. RiboLace, SMAC-seq, SMRF-seq and SMADD-seq
 still lack qualifying sequence in a visible native reaction. All ten
 entries remain disabled with source or geometry holds recorded in the ledger.
+
+### Checkpoint 15500 local contacts and the acquired readout
+
+Review CyphRNA-seq, Term-seq, RAG-seq, TSA-seq, H4S47C chemical mapping,
+hMe-Seal, Han single-cell TCR phenotype sequencing, PA-m6A-seq, m6A-ORL-seq
+and SSiNGLe-ILM for retained sequence and readout. Start with the defining
+method and its applicable supplement. Keep the report from an exact matched
+run distinct from a study-wide acquisition description and from any sampled
+files.
+
+When sequence verifies an internal contact within an anchored primer,
+preserve that contact and the carried product interval. A primer extension
+claim also needs the terminal footprint on the actual template. For
+SSiNGLe-ILM the fixed P5G10 end is complementary on the retained first and
+second copies, and Figure 1 supports the local tail contacts. The native
+terminal HN and VN registers remain open. If this distinction recurs,
+consider a checked internal-contact annotation shared with the reaction
+model. Keep extension validation tied to the 3′ footprint.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15500.tsv)
+records ten private repairs. SSiNGLe-ILM's matched HiSeq X Ten archive
+reports fixed lengths of 140 and 138 bases alongside the paper's PE150
+description. The selected H4S47C SOLiD archive records complementary read
+roles with fixed lengths of 35 and 25 bases. Term-seq, TSA-seq and H4S47C
+still lack qualifying native sequence in a visible reaction. All ten
+entries retain their publication holds.
+
+### Next batch follow the selected insert into both library ends
+
+Review the PCR and ligation fallbacks in Bind-n-Seq, Stapleton synthetic long
+reads, DAP-seq, LISH-seq, Halo-seq, Gel-seq, Ribo-ITP, LASER-Seq, MapR and
+SMM-seq. Start with the physical template entering the fallback. Check
+whether a native primer, barcode or insert interval can be retained across the
+reaction and followed into the corresponding read. Where a protocol has
+multiple preparation paths, check the selected branch against the defining
+method before using a commercial comparator or an archive record.
