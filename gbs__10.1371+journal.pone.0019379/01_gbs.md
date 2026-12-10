@@ -76,3 +76,21 @@ through their attachment endpoints. Neither printed identity nor
 applicability to Bentley's delegated instructions or Elshire's flow cell
 was established.
 [Candidate attachment listing](https://www.seqanswers.com/forum/sequencing-technologies-companies/illumina-solexa/4299-user-manual-request-for-gaii)
+
+## The maize IBM archive and the 64-base analysis tag
+
+The original IBM maize run SRR072252 (SRX030788) is a Genome Analyzer II
+deposit with a single forward application read. Its stored field is
+fixed at 86 bases, in agreement with the paper. The 64-base tag starts
+at the ApeKI remnant after the inline sample barcode is removed.
+When an internal ApeKI site or common adapter ends the useful span
+early, the analysis trims the span and pads the tag with A bases.
+
+The separate Oregon Wolf barley run SRR072188 (SRX030801) also lists
+one fixed 86-base forward application read on the Genome Analyzer II.
+The archive records do not supply the exact native surface or
+cluster-linearization stock for either run. The two located historical
+Illumina manual attachments returned HTTP 404. Their relation to
+Bentley’s unnamed operating-manual revision remains open.
+[Maize IBM record](https://www.ncbi.nlm.nih.gov/sra/SRR072252) ·
+[Oregon Wolf barley record](https://www.ncbi.nlm.nih.gov/sra/SRR072188)

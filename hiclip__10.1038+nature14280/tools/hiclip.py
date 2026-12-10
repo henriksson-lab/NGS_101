@@ -12,7 +12,7 @@ from restriction import RestrictionEnzyme
 import illumina as il
 import seqprimers as sp
 PAGE_FILE = 'hiclip.html'
-TITLE = 'hiCLIP — high-RNase STAU1 library'
+TITLE = 'hiCLIP — STAU1 RNA duplex library'
 CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 P5_SOLEXA = il.NEBNEXT_UNIVERSAL_PRIMER
 P3_SOLEXA = il.PE_PCR_PRIMER_2
@@ -482,7 +482,7 @@ def protocol_graph():
                         state=indexed_reference, inferred=True)
     g.react('library_pcr', 'INFERRED — amplify the hiCLIP library for 24 cycles', S.PCR,
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+             (polymerase, R.CATALYST), (nucleotides, R.NUCLEOTIDES), (buffer, R.CONDITION),
              (water, R.CONDITION)), (library,),
             geometry=StrandPCRGeometry(
                 allocation.state, (PCRStrandContact(
@@ -614,6 +614,9 @@ def render_page():
     _, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
                                       graph.materials['p5_solexa'].state,
                                       graph.materials['p3_solexa'].state)
+    library = graph.materials['hiclip_submitted_library']
+    duplex = Scene.duplex(library.state.strands['top'].segs,
+                          label='INFERRED — one copied molecule selected for the readout')
     start = graph.materials['bound_duplex']
     retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for key, title, note in (
@@ -635,27 +638,27 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_hiclip.html">Research notes</a></p>',
-        info('The associated manuscript follows adapter-bearing RNA duplexes from HEK293 '
-             'STAU1 into the high-RNase cDNA library.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>Read 1 covers both RNA-derived arms when it spans the internal Adapter B. '
-        'The software uses that adapter to split the read into arms. The experimental '
-        'barcode occupies bases 3–6 and the molecular barcode combines bases 1–2 and '
-        '7–9 of the same read. The separate index layout remains open.</p>',
-        info('The manuscript reports a 196-cycle MiSeq run. The matching LUs27 archive '
-             'records a fixed 196-base Read 1 and lists HiSeq 2500.'),
+        info('The selected library links RNA arms recovered with STAU1 in HEK293 cells.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', plan.read_lengths['Read 1'],
+            'The experimental barcode occupies bases 3–6. The split molecular barcode uses bases '
+            '1–2 and 7–9. Internal Adapter B separates the two RNA-derived arms.',
+            'extract_then_include',
+        ),), 'The manuscript reports 196 cycles on MiSeq. The matched LUs27 archive '
+             'has one fixed 196-base read and lists HiSeq 2500. Separate index acquisition remains open.'),
+        panel(duplex.rows(), caption='INFERRED — final hiCLIP duplex with two RNA-derived arms'),
+        '<p>In the reported analysis, a hybrid read has one Adapter B and at least 17 nucleotides '
+        'on each arm after trimming. The arms are mapped independently.</p>',
+        '<p>The 2015 manuscript and 2017 protocol assign the high- and low-RNase barcodes differently. '
+        'The molecular view follows the 2015 primer order. The condition identity of the '
+        'deposited read bins remains unresolved.</p>',
         '<h2>From the RNA duplex to the sequencing library</h2>',
         workflow_panel(retained),
         '<details><summary>Full RNA processing, circularization and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hiclip_submitted_library')),
         '</details>',
         '<details><summary>Acquisition evidence and PCR primer contacts</summary>',
-        sp.read_spec_table((sp.read_spec(
-            'Read 1', plan.read_lengths['Read 1'],
-            'Hybrid arms separated by Adapter B, inline sample barcode and split UMI',
-            'extract_then_include',
-        ),), 'The manuscript reports 196 cycles. The archive reports 196 bases per read. '
-             'The separate index layout remains open.'),
         deposited_read_layouts(plan),
         sequencing_limitation(plan),
         render_annotations(graph, AnnotationSlot.INTRO),

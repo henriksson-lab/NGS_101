@@ -380,6 +380,12 @@ def render_page():
              '11257047 Rev. A supplies the conditional end-preparation reference.'),
         '<details><summary>Full selected enrichment and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        '<details><summary>Independent adult female cerebellum input</summary>',
+        '<p>The unenriched input record Adult_F_Cb_Input_1 (GSM623635) links SRX031158 and '
+        'SRR072920. The Genome Analyzer II archive stores one fixed 38-base read per spot. '
+        'This run is a separate input library from the 5hmC-enriched readout above. '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR072920">Input archive run</a></p>',
+        '</details>',
         '<details><summary>Conditional library PCR primer 2.1 contact</summary>',
         panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),
         '</details>', '</main>',

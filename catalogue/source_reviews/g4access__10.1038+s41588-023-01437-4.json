@@ -115,6 +115,15 @@
         "finding": "The extract record delegates to the Ultra II DNA kit standard protocol without identifying its oligo products or index schedule. The record distinguishes this Raji G4access sample from parallel preparations and confirms NextSeq 500."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7335_v80_compatibility",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7335/E7500/E7710/E7730, Version 8.0_6/24.",
+      "inspection_scope": "Pages 5–6, Index 1 read and primer stock sequence, Universal primer order and terminal phosphorothioate. Post-study compatibility reference only."
     }
   ],
   "bounded_checks": [
@@ -241,6 +250,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals or separately documented tracked reads.",
       "verification": "6 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. One source obligation remains."
+    },
+    {
+      "round": "16420",
+      "reviewer": "checkpoint_16420_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary Raji DMSO selected library; reference PCR primer compatibility.",
+      "locations": "HAL-04793061 author-copy G4access library-preparation Methods; recovered official E7335/E7500/E7710/E7730 Version 8.0_6/24 pp. 5–6 and prior documented SRR16700957 mate read-through.",
+      "findings": "Computes both reference 3′ PCR contacts on the inferred recovered ligation. The Universal and Index 1 orders account for the full observed R2 and R1 intervals, including the candidate ATCACG window. The newer guide establishes compatibility while actual native oligos and index acquisition remain open.",
+      "deferred": [
+        "The separately purchased study adapter and PCR stocks, opening requirement, complete distal termini and index acquisition remain open. No new reads were sampled."
+      ],
+      "verification": "Nine native checks and the private build pass. Structured readout precedes six visible reactions. Visible sequence passes, note expands and pairing lint reports zero. The native stock hold precludes restoration.",
+      "oligo_scraper": "211 candidates in the defining bundle; 28 in the exact recovered manufacturer guide. Verified both reported orders and their terminal phosphorothioate bond in guide pp. 5–6."
     }
   ],
   "linked_information": {

@@ -55,6 +55,22 @@
         "finding": "The period family guide offers separate oligo(dT), random oligos and sequence-specific alternatives, and describes a later RNase H treatment. The defining study names SuperScript III without catalog, primer or RNase H assignment. The family guide cannot identify the procedure actually selected."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx018701_native",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX018701",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact experiment XML matches GSM498221, Human ES HpaII. Run SRR039197 reports Genome Analyzer II and one stored 35-base field, SD zero."
+    },
+    {
+      "id": "srx018698_native",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX018698",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact experiment XML matches GSM498218, Human ES MspI replicate 1. Run SRR039194 reports Genome Analyzer II and one stored 34-base field, SD zero."
     }
   ],
   "linked_information": {
@@ -164,6 +180,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle scraper and checked AS, PS, PE and PSeq against the published Table S9 order rows.",
       "verification": "14 native checks, direct private build, visible sequence and zero pairing findings. Both channels retain the help_rt_and_library_geometry source hold."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16420",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary analytical preparation and native restoration gates.",
+      "locations": "Published PMC2884539 Results line 51 and analysis line 119; official SRX018701 and SRX018698 experiment XML, with coordinator-confirmed GSE19937 sample associations. Mandatory cache scraper ran.",
+      "findings": "The source-supported boundary motif is computed from the conditional PSeq copy and ordered AE cohesive-end bases. Published 36-base acquisition remains distinct from fixed stored 35 for HpaII and 34 for independent MspI rep1. Both archive records name Genome Analyzer II and the Methods report GA IIx.",
+      "deferred": [
+        "Native RT primer and copy limits, complete 125-bp library geometry and exact loaded primer and sequencing-cycle matrix remain open. No raw reads."
+      ],
+      "verification": "16 native checks, private build, 9 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "independent_implementation_review": {

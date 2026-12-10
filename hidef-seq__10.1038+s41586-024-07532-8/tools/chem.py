@@ -15,6 +15,9 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 KIDNEY_POOL = 'SRR28702456'
 KIDNEY_ARCHIVE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR28702456&rettype=full&retmode=xml'
 
+PRIMER_V4_RECORD = 'https://www.pacb.com/wp-content/uploads/SDS-Sequencing-Primer-v4.pdf'
+
+
 def op(g,key,x,label,kind,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
  st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=x.state if kind==S.GENERIC else state)
@@ -40,8 +43,8 @@ def assay(g,key,x,label):
 def finish(g, pool, limitation):
  source = 'HiDEF-seq associated manuscript PMC11216816, Sequencing, Methods line 406'
  binding_kit = 'PacBio Sequel II Binding Kit 2.0 PN 101-789-500, insert 101-811-600 Rev 03'
- primer = g.input('sequencing_primer_v4', 'PacBio sequencing primer v4; exact order unassigned',
-                  K.OLIGO, source=source)
+ primer = g.input('sequencing_primer_v4', 'PacBio sequencing primer v4; manufacturer PN 101-359-000',
+                  K.OLIGO, source=source + '. PacBio product identity: ' + PRIMER_V4_RECORD)
  annealed = g.product('primed_pool', 'Multiplexed SMRTbell pool after primer annealing', K.MOLECULAR, state=pool.state)
  g.react('anneal_sequencing_primer', 'Anneal sequencing primer v4 before polymerase binding',
          S.HYBRIDIZATION, ((pool, R.TEMPLATE), (primer, R.STRUCTURAL)),
@@ -92,7 +95,8 @@ def finish(g, pool, limitation):
  g.add_source_item(SourceItem(
      'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
      'The primer-loaded pool and named polymerase are established regionally. The v4 order, '
-     'occupied contact and historical preparation kit revision remain unresolved.'))
+     'occupied contact and historical preparation kit revision remain unresolved. '
+     'PacBio identifies v4 as part 101-359-000.'))
  return g
 
 from hairpin import Hairpin
@@ -206,11 +210,14 @@ def render_page():
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A PacBio polymerase read follows the closed template continuously, '
-        'traversing the insert in both orientations on successive passes. The '
-        'analysis builds one consensus per strand, then compares them to distinguish '
-        'strand-specific changes from paired-strand variants. Hairpin barcodes '
-        'identify the sample within the pool.</p>',
+        read_spec_table((ReadContent('Polymerase read', 'Variable',
+                                     'Successive passes across the insert strands and both hairpins',
+                                     'Demultiplex by hairpin barcode and build strand consensuses'),),
+                        'The reported 30-hour movie is the acquisition duration. Individual '
+                        'polymerase reads and their subread intervals vary.'),
+        '<p>The analysis compares the strand consensuses to distinguish strand-specific '
+        'changes from paired-strand variants. Hairpin barcodes identify the sample within '
+        'the pool.</p>',
         panel(blunt.materials['ligated'].state.rows(),
               caption="INFERRED — two Hpy166II insert strands connected by the bcAd1001 hairpins"),
         '<p>The example uses the blunt kidney preparation listed as library 3 '
@@ -221,9 +228,8 @@ def render_page():
         '<h2>From the selected blunt fragment to the sequenced library</h2>',
         workflow_panel(workflow),
         '<details><summary>Polymerase read, sample assignment and archive scope</summary>',
-        read_spec_table((ReadContent('Polymerase read', 'variable',
-                                     'Successive passes across the insert strands and both hairpins',
-                                     'Demultiplex by hairpin barcode and build strand consensuses'),)),
+        f'<p>The manufacturer lists v4 as part 101-359-000. Its bases and occupied '
+        f'site remain open. <a href="{PRIMER_V4_RECORD}">PacBio product identity</a></p>',
         PlanLimitationSection('submitted_library').render(blunt),
         render_annotations(blunt, AnnotationSlot.AFTER_WORKFLOW),
         panel(molecule('Representative polymerase circuit',

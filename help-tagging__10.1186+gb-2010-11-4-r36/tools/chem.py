@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 import seqprimers as sp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
@@ -167,6 +167,22 @@ def conditional_pseq_contact(pcr_copy):
                            'PSeq pairs across the terminal PS interval and points into the genomic tag.')
 
 
+HELP_ARCHIVE = {
+    'hpaii': DepositedReadLayout(
+        'SRR039197', (('Read 1', 35),), 'https://www.ncbi.nlm.nih.gov/sra/SRX018701'),
+    'mspi': DepositedReadLayout(
+        'SRR039194', (('Read 1', 34),), 'https://www.ncbi.nlm.nih.gov/sra/SRX018698'),
+}
+
+
+def conditional_read_boundary(contact):
+    """Project the reported terminal signature on the 27-base tag reference."""
+    _, tag, distal = contact.product().segments
+    junction = AE2[:2]
+    recognition = distal.top[:6]
+    return len(tag) - len(junction) + 1, junction + recognition
+
+
 def graph_for_channel(channel='hpaii'):
     if channel not in {'hpaii','mspi'}:raise ValueError('SourceindependentHpaIIorMspIchannelrequired')
     g=ProtocolGraph('HELP-tagging — '+channel+'sourcechannel',authority=SOURCE,representation='published_instance')
@@ -301,12 +317,15 @@ def graph_for_channel(channel='hpaii'):
     g.declare_reviewed_scope((ga2x.id, 'identity', lib.id), run_source)
     g.declare_reviewed_scope((pseq.id,), pcr_source)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
+        deposited_reads=(HELP_ARCHIVE[channel],),
         read_uses={'Read 1': 'Count mapped genomic tags adjacent to CCGG sites. Mask detected '
                              '3′ adapter bases and realign bases 2–28 with ELAND where applicable.'},
         limitation='The Results report a 36-base single-end Illumina read. Bioinformatic analysis '
                    'identifies four GA IIx lanes, three for MspI technical replicates, and '
                    'describes a 27-base realignment window for affected reads. '
-                   'Exact primer contacts and index acquisition remain open.'))
+                   'The selected archive records say Genome Analyzer II and store 35 bases '
+                   'for HpaII or 34 for MspI replicate 1. Exact primer contacts and index '
+                   'acquisition remain open.'))
     g.add_source_item(SourceItem(
         'help_rt_and_library_geometry', 'Native HELP-tagging cDNA priming and library assembly',
         'The published Methods do not identify the SuperScript III kit catalog or the RT primer. '
@@ -324,16 +343,30 @@ def render_page():
     plan = hpaii.sequencing['library']
     ps_copy = opposite_pcr_contact_reference().product()
     pseq = conditional_pseq_contact(ps_copy)
+    motif_start, motif = conditional_read_boundary(pseq)
     parts = [
         head('HELP-tagging — private source-qualified preview'),
         '<main class="wrap"><h1>HELP-tagging</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A 36-base single-end read gives a genomic tag adjacent to a CCGG '
-        'site. HpaII counts depend on methylation-sensitive cutting. Separate '
-        'MspI libraries provide reference counts for the same sites. When an '
-        'adapter is detected at the end of a read, analysis masks it and '
-        'realigns bases 2–28. Index acquisition remains open.</p>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'Mapped genomic tag adjacent to the CCGG site', 'include'),),
+            plan.limitation),
+        '<p>HpaII tag counts depend on methylation-sensitive cutting. Separate MspI '
+        'libraries provide reference counts for the same sites. When the expected '
+        '3′ adapter motif is detected, analysis masks it and realigns bases 2–28.</p>',
+        f'<p>The authors report the terminal signature <code>{motif}</code>. '
+        f'The conditional 27-base tag projection places its start at base {motif_start}. '
+        'The reported motif starts cluster at positions 25 and 26.</p>',
+        '<details><summary>Independent HpaII and MspI archive records</summary>',
+        '<p>The reported instrument is GA IIx. Both archive records name Genome Analyzer II. '
+        'The stored lengths do not specify the run program.</p>',
+        '<ul><li>HpaII GSM498221: fixed 35 bases. '
+        f'<a href="{HELP_ARCHIVE["hpaii"].source_url}">SRR039197</a></li>',
+        '<li>MspI replicate 1 GSM498218: fixed 34 bases. '
+        f'<a href="{HELP_ARCHIVE["mspi"].source_url}">SRR039194</a></li></ul>',
+        '</details>',
         panel(hpaii.materials['library'].state.rows(), cls='long',
               caption='INFERRED — the retained PE-founded product interval. '
                       'The full study library remains open.'),
@@ -359,12 +392,6 @@ def render_page():
                     graph, 'rneasy_kept', stop_steps={'minelute'})),
                 workflow_panel(workflow_from_protocol_graph(
                     graph, 'qiaquick_kept', stop_steps={'rneasy'})),
-                '<details><summary>Read table and acquisition details</summary>',
-                sp.read_spec_table(
-                    (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                                  'Mapped genomic tag adjacent to the CCGG site', 'include'),),
-                    plan.limitation),
-                '</details>',
                 '<details><summary>Conditional AS-side RT and PSeq contacts</summary>',
                 panel(conditional_as_rt_contact(graph.materials['rneasy_kept'].state).rows(),
                       caption='INFERRED — the PS suffix is compatible with the AS-side RNA interval. '
@@ -403,8 +430,13 @@ def selftest():
     c('The conditional PS and PSeq contacts span the expected AS-derived tract',
       (rt_contact.strands['PS'].segs[-1].top, seq_contact.anneal_nt, seq_contact.product().segments[1].placeholder),
       (AS1, len(AS1), True))
+    c('Conditional read projection recovers the reported digest and restriction-site signature',
+      conditional_read_boundary(seq_contact), (26, 'CGCTGCTG'))
     c('NoRNAhydrolysisinvented','rnase_h' not in g.steps,True)
     c('BothsourcechannelsretainIVTselection','ivt' in h.steps,True)
+    c('Archive evidence is attached to its own restriction channel',
+      (g.sequencing['library'].deposited_reads, h.sequencing['library'].deposited_reads),
+      ((HELP_ARCHIVE['hpaii'],), (HELP_ARCHIVE['mspi'],)))
     c('Sourcegeometrylimitpreventsfinishedmarker',bool(g.publication_problems()),True)
     src=Source(sources_root()/'help-tagging__10.1186+gb-2010-11-4-r36'/'gb-2010-11-4-r36_supp_gb-2010-11-4-r36-S1.PDF.txt','get_sources --slugs help-tagging__10.1186+gb-2010-11-4-r36;TableS9originalp218rendered')
     if have(c,src,label='PublishedTableS9'):

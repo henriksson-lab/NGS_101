@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import AnnotationSlot, DetailView, DepositedReadLayout, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
@@ -42,8 +42,8 @@ def render_page():
          'The filled terminus supplies both a blunt ligation end and a recoverable affinity tag.'),
         ('join_product', 'Proximity ligation puts the contact junction inside the duplex',
          'The selected filled ends create the NheI-sensitive HindIII junction described in Figure 1A.'),
-        ('stripped', 'Terminal biotin is removed from unligated DNA',
-         'The internal junction retains biotin. Shearing then releases fragments around the contact.'),
+        ('shear_product', 'Shearing releases fragments that retain the internal junction',
+         'Removal of terminal biotin precedes shearing. The internal junction still carries biotin.'),
         ('tailed', 'The selected sheared contact fragment gains opposing 3′ dA ends',
          'The internal biotin remains available for streptavidin selection.'),
         ('output', 'Streptavidin retains the marked contact fragment',
@@ -71,8 +71,8 @@ def render_page():
              '<details><summary>Full preparation, analytical comparisons and oligo orders</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.extend(('<h2>Full selected HindIII preparation</h2>',
+                  workflow_panel(workflow_from_protocol_graph(g, 'sequencing_library'))))
     from protocol_views import render_annotations
     parts.extend([
         '<h2>Production PCR cleanup check</h2>',
@@ -103,6 +103,10 @@ def selftest():
       tuple(g.steps[step].inputs[0].material
             for step in ('load_paired_library', 'load_paired_library_lane_2')),
       ('lane_1_allocation', 'lane_2_allocation'))
+    c('Terminal biotin removal is quenched before extraction and shearing',
+      g.steps['strip_cleanup_step'].inputs[0].material, 'stripped_quenched')
+    c('The sample-level archive has no forced lane assignment',
+      tuple(plan.deposited_reads for plan in g.sequencing.values()), ((), ()))
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c.report()
@@ -117,12 +121,9 @@ READOUT = (
     'The original alignment methods use paired 76-base reads. The HindIII GM06990 archive '
     'sample <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM455133">GSM455133</a> '
     'links to <a href="https://www.ncbi.nlm.nih.gov/sra/SRR027956">SRR027956</a>, '
-    'which stores fixed 76-base forward and reverse reads. The lane-specific cycle '
-    'mask and exact occupied sequencing primers remain open.'
+    'which stores fixed 76-base forward and reverse reads. The archive was matched at the sample level. '
+    'The exact lane assignment, cycle mask and occupied sequencing primers remain open.'
 )
-PREVIEWS=(("Source-qualified partial molecular route","sequencing_library"),
-          ("Analytical production cleanup comparison","production_cleanup_comparison"))
-
 HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
 HINDIII_FILL = Digest(HINDIII, "N", "N").fill_in(biotin_base="C")
 
@@ -339,13 +340,10 @@ def finish_library(g, captured):
     g.react('pre_cleanup_qc', 'Allocate the pre-cleanup PCR gel aliquot', S.SPLIT,
             ((amplified, R.TEMPLATE),), (retained, qc), source=pcr_source)
     pre_cleanup_qc = qc
-    ampure_reference = 'Original SOM section I and Agencourt AMPure XP 000387v001 steps 4–9; conditional recovery geometry'
-    bead_bound = cleanup(g, 'ampure_bound_library', 'INFERRED — retain production PCR DNA on magnetic beads',
+    bead_bound = cleanup(g, 'ampure_bound_library', 'Bind production PCR DNA to AMPure beads and remove the supernatant',
                          retained, retained.state)
-    cleaned = cleanup(g, 'ampure_library', 'INFERRED — wash retained beads and transfer the purified eluate',
+    cleaned = cleanup(g, 'ampure_library', 'Wash the retained beads and transfer the purified DNA eluate',
                       bead_bound, bead_bound.state)
-    g.declare_reviewed_scope(('ampure_bound_library_condition', 'ampure_bound_library_step'),
-                             ampure_reference)
     library = g.product('paired_library', 'Purified Hi-C library after the analytical split',
                         K.MOLECULAR, state=cleaned.state)
     qc = g.product('after_ampure_qc', 'Separate 1% post-cleanup library gel aliquot',
@@ -364,6 +362,7 @@ def finish_library(g, captured):
         'pe_ligase', 'pe_ligation_atp', 'ligate_pe', 'adapter_wash_condition', 'adapter_wash_step',
         'split_pcr', 'phusion', 'trial_pcr_9', 'trial_pcr_12', 'trial_pcr_15', 'trial_pcr_18',
         'trial_page', 'compare_trial_gel', 'production_pcr', 'pre_cleanup_qc',
+        'ampure_bound_library_condition', 'ampure_bound_library_step',
         'ampure_library_condition', 'ampure_library_step', 'post_cleanup_qc', 'comparison_gel',
         'compare_production_gel', 'paired_library',
     ), SOM_SOURCE)
@@ -397,10 +396,9 @@ def finish_library(g, captured):
         g.sequence(loaded, SequencingPlan(
             library=copied_interval, primers=read_primers,
             acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 76, 'Read 2': 76},
-            deposited_reads=(DepositedReadLayout('SRR027956', (('Read 1', 76), ('Read 2', 76)),
-                                                 'https://www.ncbi.nlm.nih.gov/sra/SRR027956'),) if i == 1 else (),
-            limitation='SOM Section II aligns paired 76-base reads. The exact instrument '
-                       'cycle mask, occupied primer contacts and production PCR cycle selection remain open.',
+            limitation='SOM Section II aligns paired 76-base reads. The archive is linked at the sample level. '
+                       'Exact lane mapping, instrument cycle mask, occupied primer contacts and production PCR '
+                       'cycle selection remain open.',
         ))
 
 
@@ -420,7 +418,7 @@ def protocol_graph():
     product=g.product('fill_product','Fill overhangs with biotin-14-dC at the newly copied cytosines',K.MOLECULAR,state=hindiii_end(filled=True))
     polymerase = g.input('fill_polymerase', 'Klenow fragment (NEB)', K.CATALYST)
     g.react('fill','Fill recessed 3′ ends with biotin-containing nucleotides',S.EXTENSION,
-            ((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(polymerase,R.CATALYST)),(product,))
+            ((current,R.TEMPLATE),(reagent,R.NUCLEOTIDES),(polymerase,R.CATALYST)),(product,))
     current=product
     reagent=g.input('join_reagent','Source dilute blunt-end ligation',K.CATALYST)
     product=g.product('join_product','Source dilute blunt-end ligation',K.MOLECULAR,state=hindiii_junction())
@@ -433,11 +431,21 @@ def protocol_graph():
     strip_view.strand('Unligated DNA', [role('DNA with terminal biotin removed in the selected class')])
     stripped = g.product('stripped', 'Hi-C DNA after terminal-biotin removal', K.MOLECULAR,
                          state=strip_view, inferred=True)
+    strip_source = 'Original Science Supporting Online Material, Section I, Removal of biotin from unligated ends'
+    strip_buffer = g.input('strip_buffer', 'NEBuffer 2 with BSA', K.CONDITION, source=strip_source)
     g.react('strip_terminal_biotin', 'Remove biotin-14-dC at unligated DNA ends', S.DIGESTION,
-            ((current, R.TEMPLATE), (strip_enzyme, R.CATALYST), (strip_nts, R.STRUCTURAL)),
-            (stripped,))
+            ((current, R.TEMPLATE), (strip_enzyme, R.CATALYST), (strip_nts, R.NUCLEOTIDES),
+             (strip_buffer, R.CONDITION)), (stripped,), source=strip_source)
+    stop = g.input('strip_stop', 'EDTA for the terminal biotin removal reaction',
+                   K.CONDITION, source=strip_source)
+    quenched = g.product('stripped_quenched', 'DNA preparation after stopping terminal biotin removal',
+                          K.MOLECULAR, state=stripped.state)
+    g.react('quench_terminal_biotin_removal', 'Stop terminal biotin removal with EDTA',
+            S.QUENCHING, ((stripped, R.TEMPLATE), (stop, R.CONDITION)), (quenched,),
+            source=strip_source, changes_molecule=False)
+    g.declare_reviewed_scope((strip_buffer.id, stop.id, 'quench_terminal_biotin_removal'), strip_source)
     current = cleanup(g, 'strip_cleanup', 'Phenol–chloroform extraction and ethanol precipitation',
-                      stripped, stripped.state)
+                      quenched, quenched.state)
     reagent=g.input('shear_reagent','Shear purified DNA',K.CONDITION)
     product=g.product('shear_product','Shear purified DNA',K.MOLECULAR,state=mark_contact(Scene.duplex(
                           list(current.state.strands['top'].segs))), inferred=True)
@@ -450,7 +458,7 @@ def protocol_graph():
     blunt = g.product('blunt', 'Blunt end-repaired Hi-C DNA', K.MOLECULAR,
                      state=mark_contact(Scene.duplex(list(insert), mod5='p')))
     g.react('repair', 'Repair and phosphorylate the sheared fragment ends', S.END_REPAIR,
-            ((current, R.TEMPLATE), (repair, R.CATALYST), (repair_nts, R.STRUCTURAL)), (blunt,))
+            ((current, R.TEMPLATE), (repair, R.CATALYST), (repair_nts, R.NUCLEOTIDES)), (blunt,))
     current = cleanup(g, 'repair_cleanup', 'MinElute cleanup after end repair', blunt, blunt.state)
     tail_polymerase = g.input('tail_polymerase', 'Klenow exo-minus', K.CATALYST)
     datp = g.input('datp', 'dATP for 3′ end tailing', K.MOLECULAR)
@@ -458,7 +466,7 @@ def protocol_graph():
     tailed = g.product('tailed', 'Hi-C DNA with opposed 3′ dA overhangs', K.MOLECULAR,
                        state=mark_contact(dA_tailed_scene(duplex)), chemical_state=duplex)
     g.react('tail', 'Add a 3′ dA to each end of the end-repaired duplex', S.TAILING,
-            ((current, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)), (tailed,))
+            ((current, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.NUCLEOTIDES)), (tailed,))
     current = cleanup(g, 'gel_selection', 'Recover 300–500 bp Hi-C DNA from agarose',
                       tailed, tailed.state)
     reagent=g.input('capture_reagent','Source streptavidin selection',K.SELECTION)

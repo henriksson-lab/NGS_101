@@ -169,3 +169,14 @@ The model places those observed extensions on the amplified state.
 The study's separate adapter stock, possible opening reaction,
 native occupancy and index acquisition remain open.
 [Matched archive](https://www.ncbi.nlm.nih.gov/sra/SRR16700957)
+
+## Candidate NEBNext PCR primer contacts
+
+The reverse complements of the Universal PCR Primer and Index 1 Primer in
+NEB manual E7335 revision 8.0_6/24 begin with the complete observed R2 and
+R1 read-through intervals, respectively. Both primer 3′ ends pair to the
+conditional recovered adapter-bearing fragment. The guide specifies a
+phosphorothioate bond at each primer’s 3′ end. It postdates the study and
+provides a compatible candidate. The original ordered oligos, the adapter
+opening step and the actual index cycle assignment remain open.
+[NEBNext Multiplex Oligos guide, pp. 5–6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)

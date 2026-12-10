@@ -138,6 +138,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Exact defining study series, read sample roster and platform scope. Mouse cerebellum Genome Analyzer II cohort, but no assignment of guide-stock primer occupancy or read lengths."
+    },
+    {
+      "id": "geo_gsm623635_input",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM623635",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact sample block in official GSE25398 family SOFT identifies Adult_F_Cb_Input_1, non-enriched genomic DNA, and linked SRX031158."
+    },
+    {
+      "id": "srx031158_input",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX031158",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact SRX031158 XML identifies SRR072920, Genome Analyzer II, one fixed 38-base stored read and a forward application READ_SPEC."
     }
   ],
   "linked_information": {
@@ -207,6 +223,20 @@
       ],
       "oligo_scraper": "Defining local manuscript/supplement bundle scanned. Empty hits do not establish sequence absence. The conditional primer orders reuse earlier kit-inventory review.",
       "verification": "Sixteen native checks and private build passed. Readout precedes eight open reactions with no fallback and zero pairing findings. Visible sequence is present and one authoritative graph hold remains."
+    },
+    {
+      "round": "2026-12-10-publication-followup-16420",
+      "reviewer": "restoration-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary analytical preparation and native restoration gates.",
+      "locations": "Author GSE25398 family SOFT GSM623635 sample identity/relations and official SRX031158 XML Run/Statistics and application read. Mandatory cache scraper ran.",
+      "findings": "Identified the independent unenriched adult female cerebellum input SRR072920 and its single fixed 38-base stored field on Genome Analyzer II. The input archive is separate from the selected 5hmC-enriched readout.",
+      "deferred": [
+        "Native historical adapter and run-primer orders, exact study-lot guide and occupied contacts remain open. No raw reads."
+      ],
+      "verification": "16 native checks, private build and updated note render, 8 open steps after structured readout, visible sequence present, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run and relevant original checked."
     }
   ],
   "unlinked_page_adjudication": {

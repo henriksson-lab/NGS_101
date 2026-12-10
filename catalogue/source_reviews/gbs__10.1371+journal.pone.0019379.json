@@ -120,6 +120,22 @@
         "finding": "Distinguishes A/B and C/D surfaces and links PE1 to the paired-read branch Read 1 preparation. GBS explicitly uses PE1 with a single biological read. The original does not assign Elshire’s flow-cell recipe. Sequencing recipes are delegated to the operating manual."
       },
       "pass_2": null
+    },
+    {
+      "id": "archive_srx030788",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX030788&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Maize IBM SRR072252 lists Genome Analyzer II and one fixed 86-base forward application read."
+    },
+    {
+      "id": "archive_srx030801",
+      "role": "other",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX030801&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Oregon Wolf barley SRR072188 lists Genome Analyzer II and one fixed 86-base forward application read."
     }
   ],
   "linked_information": {
@@ -136,7 +152,7 @@
   "pending_linked_targets": [
     {
       "locator": "https://doi.org/10.1038/nature07517",
-      "scope": "Main DNA sequencing section and Figure 1b,c inspected. Linked Supplementary Methods and the exact historical GBS run stock and occupancy remain outstanding."
+      "scope": "Bentley Fig. 1 and associated Experimental Methods supplement inspected. The instrument operating manual revision used there and the native Elshire surface setup remain open."
     },
     {
       "locator": "Source historical Qiagen/NEB/Illumina product guides,main96–109",
@@ -207,6 +223,20 @@
       ],
       "verification": "17 native checks, direct build, visible sequence and pairing passed. The readout remains the sole graph hold.",
       "oligo_scraper": "Reran defining bundle with the Bentley NLM source after normal cache fetch."
+    },
+    {
+      "round": "16420",
+      "reviewer": "checkpoint_16420_root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected GBS maize run with separately archived barley comparison.",
+      "locations": "Elshire et al. Figure 1 and Methods sequencing, analysis and data access. Original SRP004282 RunInfo and exact SRX030788/SRX030801 SRA XMLs. Located candidate Illumina manual attachments returned HTTP 404.",
+      "findings": "The open read table separates the maize IBM fixed 86-base forward application field from the processed 64-base tag. The original, copied and amplified molecular states share one compact displayed route. Oregon Wolf barley archive is presented independently.",
+      "deferred": [
+        "Bentley delegated operating-manual revision, native cluster surface, linearization and loaded primer stock remain open. No FASTQ reads were sampled. Keep disabled."
+      ],
+      "verification": "17 native checks, direct private build and structured readout ahead of three visible reactions. Visible sequence and pairing pass. One source obligation remains.",
+      "oligo_scraper": "Ran the 73-hit cached bundle scan. Existing orderings retained and no oligos inferred from the archive metadata."
     }
   ],
   "implementation_review": {

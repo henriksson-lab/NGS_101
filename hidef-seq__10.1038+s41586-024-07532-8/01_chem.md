@@ -95,3 +95,13 @@ The depicted traversal has an arbitrary start until the native v4
 primer contact can be assigned. No reads were sampled.
 [Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-024-07532-8/MediaObjects/41586_2024_7532_MOESM3_ESM.xlsx) ·
 [Original SRA run record](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR28702456&rettype=full&retmode=xml)
+
+
+## Sequencing primer identity
+
+PacBio's September 2018 Sequencing Primer v4 product record lists
+part 101-359-000. The associated HiDEF-seq Methods name the same v4
+primer and a 30-hour movie. The movie duration applies to acquisition.
+The primer bases, occupied landing site and particular library
+barcode within the four-library kidney run remain open.
+[PacBio product record](https://www.pacb.com/wp-content/uploads/SDS-Sequencing-Primer-v4.pdf)

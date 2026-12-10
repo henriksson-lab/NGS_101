@@ -215,6 +215,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "9 self-tests, private page build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "16420",
+      "reviewer": "round16420_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Source-described RT master mix and the separate retained libraries",
+      "locations": "Institutional published Lab on a Chip PDF pp. 2622–2624, lines 415–436 and 479–502; Clontech SMART-Seq v4 manual §V.B; publisher DOI landing and its exact supplement link. The supplement body did not load again. Existing recorded original ESI sequencing and Table S1 review retained.",
+      "findings": "The post-lysis first-strand buffer and RNase inhibitor are explicit in the graph and distinct from SMARTScribe. The default readout shows the inferred final transcript-derived library. The independent genomic DNA library is labelled with its own insert and index pair in its own disclosure.",
+      "deferred": [
+        "Keep disabled. Actual Primer II A first contact on the recovered RNA/cDNA fraction, exact study kit oligo orders and selected Nextera XT index members remain open. No exact acquired cycle mask or matched raw run was assigned. No reads sampled."
+      ],
+      "verification": "11 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory cached bundle scraper ran. No speculative native oligo was added."
     }
   ],
   "linked_information": {

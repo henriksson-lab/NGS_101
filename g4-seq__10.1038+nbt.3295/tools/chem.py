@@ -9,7 +9,8 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, panel
 from protocol_model import Drawing, role, molecule
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 from protocol_graph import (DepositedReadLayout, ProtocolGraph, InputRole as R, MaterialKind as K,
-                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
+                            StepKind as S, Terminal, Disposition, SourceCoverage, SourceItem,
+                            SequencingPlan)
 from page import head, info
 
 def mixture(*species):
@@ -43,18 +44,24 @@ def render_page():
                 states['library'].state.rows(), name='Structure-sensitive observation',
                 note='The measured mismatch and quality signals belong to the sequencing data. '
                      'The original DNA sequence remains the same.')
-    cycles = ' or '.join(f'{length} {platform}' for platform, length in ACQUIRED_READ_LENGTHS.items())
+    cycles = ACQUIRED_READ_LENGTHS['HiSeq 2500 Rapid Run']
     return '\n'.join((head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
              read_spec_table((read_spec(read, cycles, plan.read_uses[read], 'include')
                               for read in plan.acquired_roles), plan.limitation),
-             deposited_read_layouts(plan),
              panel(states['library'].state.rows(), caption='Representative immobilized template at the '
                    'second observation. The MYL9 interval is shared with the first observation.'),
              info('Private incomplete model. ' + CAVEAT),
              '<h2>Two reads of the retained DNA template</h2>',
              workflow_panel(route),
+             '<details><summary>Matched archives and sequencing recipe scope</summary>',
+             deposited_read_layouts(plan),
+             info('The HiSeq MOESM31 recipe lists HP10 in cluster preparation before Read 1 '
+                  'and an HP102-labelled channel during turnaround. Both HiSeq read definitions '
+                  'are genomic. The Online Methods name HP10 after the reset. '
+                  'The actual MOESM31 channel contents remain open.'),
+             '</details>',
              '<details><summary>Full genomic library preparation and sequencing recipe</summary>',
              workflow_panel(workflow_from_protocol_graph(g, 'library')),
              '</details>', '</main>'))
@@ -97,9 +104,9 @@ CAVEAT = ('Original 2015 genomic G4-seq. The period TruSeq guide supports the re
           'remain open.')
 ACQUIRED_READ_LENGTHS = {'MiSeq': 250, 'HiSeq 2500 Rapid Run': 150}
 READOUT = (
-    'Online Methods specify two reads of the same original template: '
-    f'{ACQUIRED_READ_LENGTHS["MiSeq"]} bases per read on MiSeq or '
-    f'{ACQUIRED_READ_LENGTHS["HiSeq 2500 Rapid Run"]} bases per read on HiSeq 2500 Rapid Run. '
+    'Online Methods specify two reads of the same original template. '
+    f'The selected HiSeq preparation reports {ACQUIRED_READ_LENGTHS["HiSeq 2500 Rapid Run"]} '
+    f'bases per read. The separate MiSeq series reports {ACQUIRED_READ_LENGTHS["MiSeq"]}. '
     'Read 1 uses sodium conditions. After its '
     'extension strand is removed, Read 2 uses the selected stabilizing condition. Exact HP10 '
     'landing coordinates and index acquisition remain open.'
@@ -190,7 +197,7 @@ def graph_for_condition(condition='Na++PDS'):
                               "genomic_repair_reagent", "genomic_tail", "genomic_tail_reagent"), guide)
     current=op(g,'first_prime','Hybridize the recipe’s first-read primer to the original template',
                S.HYBRIDIZATION,current,SequencingPopulation('primed'),
-               'Published scripts deliver HP10 or the MOESM31 HP102 channel before Read 1',
+               'Published sequencing recipe HP10 in first-read preparation',
                K.OLIGO,R.STRUCTURAL)
     current=op(g,'first_read','Read 1 under sodium sequencing conditions',S.EXTENSION,current,SequencingPopulation('baseline'),'source sequencing polymerase and sodium system',K.CATALYST,R.CATALYST)
     reset=g.product('reset_template','Original immobilized template after first-read copy removal',K.MOLECULAR,state=SequencingPopulation('reset'))
@@ -232,11 +239,15 @@ def graph_for_condition(condition='Na++PDS'):
         'first_prime_reagent', 'first_prime', 'reset_condition', 'reset_read',
         'reprime_reagent', 'reprime',
     ), 'Published MOESM31–33 scripts and Online Methods, first-read preparation and turnaround.')
-    g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 13, Genomic library preparation.'))
-    g.add_source_item(SourceItem('unreviewed_scripts','Physical primer geometry underlying inspected MOESM31–33 scripts',
-        'MOESM31–33 acquisition and primer actions inspected. The exact sequences, relation of the HP102 '
-        'channel designation to its contents, and physical primer coordinates remain open. '
-        'A study-specific TruSeq revision or loading record is needed for those assignments.'))
+    g.add_source_item(SourceItem('sequencing_recipes', 'Published genomic read and turnaround recipes',
+        'MOESM31 ClusterGeneration, PETurnaround and ReadDefinitions, MOESM33 first and '
+        'second-read preparation and Online Methods pp. 13–14 establish the two observations '
+        'and template reset.'))
+    g.cover_source_item(SourceCoverage('sequencing_recipes', 'modelled', 'library'))
+    g.add_source_item(SourceItem('kit_geometry', 'Native genomic library and primer geometry',
+        'Cambridge author manuscript, Online Methods pp. 13–14. The study-specific TruSeq '
+        'revision, occupied primer sites, actual contents of the MOESM31 HP102 turnaround '
+        'channel and a matching native loading record remain open.'))
     return g
 
 def protocol_graph():return graph_for_condition()

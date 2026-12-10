@@ -98,3 +98,14 @@ Primer II A. Its 23 bases match the shared SMART tract used in the
 copied-duplex reference. The comparison leaves the study’s Takara stock
 and the initiating contact on the actual gel-recovered hybrid open.
 [eLife key resources table](https://pmc.ncbi.nlm.nih.gov/articles/PMC12327943/pdf/#page=26)
+
+## The two sequenced fractions
+
+The version of record, Experimental section pp. 2622–2624, identifies the
+first-strand buffer and RNase inhibitor in the post-lysis RT master mix.
+The model records these contributions separately from SMARTScribe and the
+source-named oligos. Both recovered fractions receive Nextera XT sequencing
+handles and their own index pairs. The transcript route adds an earlier
+SMART amplification. Its initiating Primer II A contact is still open.
+The transcript library is shown at the readout, and the independent genomic
+DNA library is shown with its own molecular workflow.

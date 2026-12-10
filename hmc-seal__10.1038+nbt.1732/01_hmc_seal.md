@@ -121,3 +121,14 @@ identities and the avidin-kit revision remain open.
 ## Resin contact and released DNA
 
 The published Online Methods attributes the two affinity passes to the Pierce monomeric avidin kit. The kit-family Rev. B manual supports reversible binding and competitive elution. Pierce's 2012 certificate for kit 20227 lists a monomeric avidin column and a separate biotin blocking and elution buffer. This corroborates the supplied components near the study period. It leaves the study revision and exact column workup open. The bound-state diagram marks the inferred avidin contact next to the covalent tag. The recovered fragment retains the covalent tag and loses the resin contact. The first collected eluate supplies the second affinity pass. [Defining Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3107705/) [Pierce kit 20227 certificate, lot NE172683](https://documents.thermofisher.com/TFS-Assets/LSG/certificate/Certificates%20of%20Analysis/NE172683_20227.pdf)
+
+
+## Separate unenriched cerebellum input
+
+The GSE25398 family record identifies GSM623635 as Adult_F_Cb_Input_1,
+unenriched genomic DNA from adult female cerebellum. Its SRX031158
+experiment and SRR072920 run record report Genome Analyzer II and one
+fixed 38-base stored read per spot. This comparison belongs to the
+separate input library. The enriched library has its own acquisition
+record and the two records leave native primer geometry open.
+[Input archive run](https://www.ncbi.nlm.nih.gov/sra/SRR072920)

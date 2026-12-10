@@ -224,3 +224,15 @@ The publisher’s Extended Data Fig. 1 caption points to König et al. 2010 for 
 
 The 2017 protocol accepted manuscript, steps 111–113, separates a post-PCR gel aliquot from the material retained for AMPure XP cleanup. The preview now represents this as a conditional library recovery, preserving the selected duplex through cleanup. The 2015 version-of-record procedure and exact native acquisition remain open.
 [Later protocol, steps 111–113](https://discovery.ucl.ac.uk/id/eprint/1543857/1/Ule_2017%20Sugimoto%20for%20UCL%20discovery.pdf#page=42)
+
+## What counts as a sequenced duplex
+
+The associated 2015 manuscript, “Sequence processing and mapping of
+reads,” assigns the experimental barcode to bases 3–6 and the split UMI
+to bases 1–2 and 7–9 of Read 1. Its classification of trimmed reads requires
+one internal Adapter B and at least 17 nucleotides for each arm. The two
+arms are aligned separately. The readout shows a representative final
+duplex with that internal junction. The archive's instrument discrepancy
+and the 2015 versus 2017 barcode-label discrepancy remain visible. Exact
+version-of-record preparation details and separate instrument index
+acquisition remain open.

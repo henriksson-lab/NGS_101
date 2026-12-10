@@ -138,3 +138,17 @@ readout still precedes the retained molecular workflow. No reads were
 sampled. [Illumina PE DNA oligo table](https://aphl.org/docs/default-source/global-health/illumina-adapter-sequences.pdf#page=80)
 
 The conditional two-ended daughter uses the checked PE1.0 contact after copying the opposite adapter. Both legacy sequencing primers from the same Illumina table bind this reference and face the two genomic ends. The separate one-ended PE2.0 copy retains the locally established precursor.
+
+## Retained contact and acquisition scope
+
+The original Supporting Online Material, Section I, describes EDTA stopping
+the terminal-biotin removal reaction before DNA extraction and shearing.
+The retained product after shearing has the internal contact junction. The
+same supplement directly documents retaining PCR DNA on AMPure beads,
+discarding the supernatant, and transferring the eluate after bead washing.
+The diagram uses these source-described recovery steps.
+
+Section II aligns the 76-base paired reads separately. The official
+SRR027956 archive records two fixed 76-base reads for GSM455133. Its sample
+and experiment labels identify the HindIII GM06990 preparation. The
+checked record does not assign that run to either specific physical lane.

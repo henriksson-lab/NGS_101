@@ -16,6 +16,10 @@ import seqprimers as sp
 
 ARTICLE = "Esnault et al. 2023, doi:10.1038/s41588-023-01437-4, Methods: G4access library preparation"
 KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
+INDEX_REFERENCE = (
+    'https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf',
+    'NEB E7335/E7500/E7710/E7730, Version 8.0_6/24, pp. 5–6',
+)
 
 
 READ1_THROUGH = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
@@ -30,6 +34,10 @@ REFERENCE_READ_PRIMERS = (
     replace(sp.TRUSEQ['R1'], min_anneal=len(READ2_THROUGH)),
     replace(sp.TRUSEQ['R2'], min_anneal=len(READ1_THROUGH) + 1),
 )
+REFERENCE_PCR_PRIMERS = (
+    ('NEBNext Universal PCR Primer', 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'),
+    ('NEBNext Index 1 Primer', 'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'),
+)
 
 
 def reference_read_contacts(library):
@@ -41,6 +49,19 @@ def reference_read_contacts(library):
                         f'{primer.role} primer reference pairs across the reciprocal mate’s '
                         'read-through-derived interval and points into the fragment.')
         for primer, strand in zip(REFERENCE_READ_PRIMERS, ('bottom', 'top'), strict=True)
+    )
+
+
+def reference_pcr_contacts(recovered):
+    """Compatibility of later vendor oligos with the inferred ligation intervals."""
+    return tuple(
+        PrimerExtension(Construct(recovered.strands[strand].segs),
+                        Construct([Segment(name, sequence, inferred=True)]),
+                        len(observed), f'{name} has a compatible terminal contact. '
+                        'The contact is conditional on the inferred precursor.')
+        for (name, sequence), strand, observed in zip(
+            REFERENCE_PCR_PRIMERS, ('opposite joined DNA', 'joined DNA'),
+            (READ2_THROUGH, READ1_THROUGH), strict=True)
     )
 
 
@@ -397,7 +418,8 @@ def protocol_graph():
         "index acquisition and the native sequencing contacts remain open. Supplementary Table S2 "
         "covers synthesis experiments. SRR16700957 supports both proximal sequenced intervals. "
         "Both TruSeq reference read contacts pair on the inferred amplified duplex, and the "
-        "distal R1 read-through supports a candidate six-base i7 interval. Remaining oligo "
+        "distal R1 read-through supports a candidate six-base i7 interval compatible with "
+        "NEBNext Index 1. The archived study does not assign that catalogue stock. Remaining oligo "
         "bodies, distal termini, loaded index recipe and native primer occupancy remain open."))
     return graph
 
@@ -434,7 +456,8 @@ def render_page():
                    caption='INFERRED — paired genomic read directions on the '
                            'read-through-derived reference and a candidate i7 direction.'),
         info('Read-through supports a candidate six-base sample index in '
-             'SRR16700957. Acquisition of an index read remains unassigned.'),
+             'SRR16700957. Its surrounding sequence fits NEBNext Index 1. '
+             'The study primer order and acquisition of an index read remain unassigned.'),
         '<h2>From the selected short fragments to the recovered Raji library</h2>',
         info('Gel selection supplies the 0–100 bp fraction. The illustrated '
              'ligation boundaries use the prior adapter read-through from '
@@ -456,6 +479,13 @@ def render_page():
         *(panel(contact.rows(), caption=contact.statement) for contact in contacts),
         info('Illumina’s reference primer sequences pair to the inferred recovered duplex. '
              'The loaded primer stocks and native occupancy remain unassigned.'),
+        '</details>',
+        '<details><summary>NEBNext PCR primer compatibility</summary>',
+        *(panel(contact.rows(), caption=contact.statement)
+          for contact in reference_pcr_contacts(graph.materials['recovered'].state)),
+        f'<p>The guide reports a terminal phosphorothioate bond on each primer. '
+        f'These checks use their base sequence. The guide postdates the study. '
+        f'<a href="{INDEX_REFERENCE[0]}">{INDEX_REFERENCE[1]}</a></p>',
         '</details>',
         '</main>',
     ))
@@ -486,6 +516,12 @@ def selftest():
           (len(READ2_THROUGH), len(READ1_THROUGH) + 1))
     check('Variable deposited lengths leave the fixed archive-read schema empty',
           graph.sequencing['raji_library_at_acquisition'].deposited_reads, ())
+    check('Candidate vendor primers agree with both mate-specific extended read-throughs',
+          tuple(revcomp(sequence)[:len(observed)] for (_, sequence), observed in zip(
+              REFERENCE_PCR_PRIMERS,
+              (READ2_THROUGH + READ2_EXTENSION, READ1_THROUGH + READ1_EXTENSION),
+              strict=True)),
+          (READ2_THROUGH + READ2_EXTENSION, READ1_THROUGH + READ1_EXTENSION))
     check("Selected library model remains private", bool(graph.publication_problems()), True)
     check.report()
 

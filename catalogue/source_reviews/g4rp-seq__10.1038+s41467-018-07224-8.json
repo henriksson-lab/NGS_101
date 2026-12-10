@@ -151,6 +151,15 @@
         "finding": "The source names TRIzol and sends recovered RNA to DNase. The contemporaneous vendor guide separates precipitation, pellet wash and resuspension and gives enzyme-compatible resuspension options. The lab-specific carrier, settings and solvent remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse112898_untreated_family_source",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE112nnn/GSE112898/soft/GSE112898_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI GEO author-deposited GSE112898 family SOFT.",
+      "inspection_scope": "GSM3090943, GSM3090944 and GSM3090949 sample identity, treatment, extraction, study kit label, data processing and exact SRA links."
     }
   ],
   "linked_information": {
@@ -278,6 +287,20 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source guard.",
       "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+    },
+    {
+      "round": "16420",
+      "reviewer": "checkpoint_16420_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary untreated MCF7 RNA pull-down and separately prepared control.",
+      "locations": "Published PMC6226477 G4RP sequencing Methods lines 146–148 and Data Availability; exact GSE112898 family SOFT extraction and processing entries for GSM3090943, GSM3090944 and GSM3090949, matched to previously registered SRRs.",
+      "findings": "The author sample records independently distinguish the two untreated pull-downs and the one untreated input, report rRNA depletion before TruSeq RNA Library Prep, and support exon counts grouped by gene. The visible retained route now begins with the depleted RNA and follows conditional reverse transcription, duplex copying, common end geometry, ligation and PCR.",
+      "deferred": [
+        "Samples repeat only the TruSeq family label. Ribo-Zero variant, TruSeq edition, input split timing, exact oligos and sites, read-to-transcript strand and index assignment remain open. No reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes five visible reactions. Visible sequence passes and pairing lint reports zero. One historical-kit hold remains.",
+      "oligo_scraper": "Thirteen candidates in two cached source texts; no new oligo assignment."
     }
   ],
   "unlinked_page_adjudication": {

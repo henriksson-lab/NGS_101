@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
@@ -61,11 +61,18 @@ def render_page():
         ), 'The supplement reports MiSeq v3 and both index reads. Exact cycles beyond the Read 1 minimum, '
            'any additional read, and selected members remain open. The Nextera XT terminal pair is '
            'inferred, and the initiating SMART PCR contact on the recovered hybrid remains open.'),
+        panel(g.materials['transcript_loaded'].state.rows(),
+              caption='INFERRED — transcript-derived Nextera XT library submitted for sequencing'),
         '<h2>From the RNA/cDNA fraction to the transcript library</h2>',
         workflow_panel(route),
-        ''.join(f'<details><summary>Full {label.lower()} workflow</summary>'
-                + workflow_panel(workflow_from_protocol_graph(g, endpoint)) + '</details>'
-                for label, endpoint in ENDPOINTS),
+        '<details><summary>Independent genomic DNA library</summary>',
+        panel(g.materials['genomic_loaded'].state.rows(),
+              caption='INFERRED — retained genomic DNA library with its own index pair'),
+        workflow_panel(workflow_from_protocol_graph(g, 'genomic_loaded')),
+        '</details>',
+        '<details><summary>Full transcript-derived library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'transcript_loaded')),
+        '</details>',
         '<details><summary>SMART primer contacts and Nextera XT sources</summary>',
         info(LIMIT),
         info(f'<a href="{XT_URL}">Nextera XT Rev. E guide</a> · <a href="{ESI}">Published supporting information</a>'),
@@ -86,6 +93,8 @@ def selftest():
         source=''.join(p.read_text().split()).upper()
         for seq in TRANSCRIBED:c('Original transcription '+seq,seq.upper() in source,True)
     else:c.skip('Source transcription','External original unavailable')
+    c('RT keeps the post-lysis master-mix inhibitor as a distinct contribution',
+      {port.material: port.role for port in g.steps['rt'].inputs}['rt_rnase_inhibitor'], R.STRUCTURAL)
     source_checks(c,g)
     c.report()
 import rt
@@ -111,7 +120,6 @@ XT_TARGETS = ('xt_atm', 'xt_atm_inventory', 'xt_transposase', 'xt_loaded_adapter
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
 TRANSCRIBED=(RANDOM_PRIMER,)
-ENDPOINTS = (('Genomic DNA library', 'genomic_loaded'), ('Transcript-derived library', 'transcript_loaded'))
 
 
 def random_primer_segments():
@@ -148,7 +156,8 @@ def nextera_xt_library(g, branch, material):
             Segment('S5-side mosaic end', ME, 'me', inferred=True))
     right = (Segment('Nextera S7 handle', S7, inferred=True),
              Segment('S7-side mosaic end', ME, 'me', inferred=True))
-    interior = Segment('Variable insert interval', 'XXXXXXXX', placeholder=True)
+    insert_class = 'genomic DNA' if branch == 'genomic' else 'transcript-derived cDNA'
+    interior = Segment(f'Variable {insert_class} insert', 'XXXXXXXX', placeholder=True)
     tagged_state = Scene()
     tagged_state.strand('S5-side transfer', (*left, role('Connected fragment interior')),
                         label='INFERRED — transferred S5-side adapter window')
@@ -278,12 +287,19 @@ def protocol_graph():
     tso=g.input('tso','Source SMART-Seqv4 oligos; polymers unassembled',K.OLIGO)
     enzyme=g.input('reverse_transcriptase','SMARTScribe; first-strand synthesis at 42 °C for 90 min',
                    K.CATALYST)
+    rt_source = 'Published Gel-seq Experimental section, qt4120h56x PDF lines 423–436'
+    first_strand_buffer = g.input('first_strand_buffer', 'Ultra Low First-Strand Buffer',
+                                  K.CONDITION, source=rt_source)
+    rt_rnase_inhibitor = g.input('rt_rnase_inhibitor', 'RNase inhibitor in the post-lysis RT master mix',
+                                 K.MOLECULAR, source=rt_source)
     mixed=g.product('mixed','Genomic DNA and RNA/cDNA hybrid populations before separation',K.MOLECULAR,state=rt_scene)
     g.react('rt', 'INFERRED — local cDNA interval after reverse transcription',
             S.REVERSE_TRANSCRIPTION, ((lysate,R.TEMPLATE),(primer,R.STRUCTURAL),
-             (random_primer,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)), (mixed,),
-            reason='The source also uses CDS priming and template switching. The diagram does '
+             (random_primer,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST),
+             (first_strand_buffer,R.CONDITION),(rt_rnase_inhibitor,R.STRUCTURAL)), (mixed,),
+            source=rt_source, reason='The source also uses CDS priming and template switching. The diagram does '
                    'not assign all cDNA structures; genomic DNA remains in the sample.')
+    g.declare_reviewed_scope((first_strand_buffer.id, rt_rnase_inhibitor.id), rt_source)
     stop = g.input('rt_stop_condition', '70 °C heat inactivation for 10 minutes',
                    K.CONDITION, source=SOURCE)
     stopped = g.product('rt_heat_stopped', 'Heat-treated whole RT mixture', K.MOLECULAR,
@@ -381,7 +397,7 @@ def protocol_graph():
     qpcr_mix = g.product('assembled_cdna_qpcr',
                          '10 µL of recovered RNA/cDNA in the assembled 25 µL qPCR mixture',
                          K.MOLECULAR, state=tcon.state, source=qpcr_source)
-    reaction_components = ((single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),
+    reaction_components = ((single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.NUCLEOTIDES),
                            (dye,R.STRUCTURAL),(mix_buffer,R.CONDITION))
     carried_components = tuple(
         (g.product('carried_' + reagent.id, reagent.label + ' in the qPCR mixture',

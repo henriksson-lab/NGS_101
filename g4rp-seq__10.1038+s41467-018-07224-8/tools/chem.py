@@ -579,15 +579,18 @@ def protocol_graph():
                 ((output, R.TEMPLATE), (instrument, R.CONDITION)), (submission,),
                 changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((step, submission.id), acquisition_source)
-        archive = ('SRR6973955 and SRR6973956 are the two untreated pulldowns.'
-                   if output is library else 'SRR6973961 is the untreated input.')
+        archive = ('GSM3090943/SRR6973955 and GSM3090944/SRR6973956 are the two '
+                   'untreated pull-downs.' if output is library else
+                   'GSM3090949/SRR6973961 is the separately prepared untreated input.')
         g.sequence(submission, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 75, 'Read 2': 75},
             read_uses={'Read 1': 'Map the pair to hg19 for gene-level counting',
                        'Read 2': 'Map the pair to hg19 for gene-level counting'},
             limitation='The published Methods specify NextSeq 500 paired-end 2 × 75. '
-                       f'{archive} NCBI SRA reports variable deposited mate lengths. Exact adapter, primer '
-                       'and index geometry remain open.'))
+                       f'{archive} NCBI SRA reports variable deposited mate lengths. The author GEO '
+                       'extract protocols identify TruSeq RNA Library Prep for all three '
+                       'samples. Kit edition, read-to-transcript strand assignment and '
+                       'exact adapter, primer and index geometry remain open.'))
     g.declare_reviewed_scope((instrument.id,), acquisition_source)
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
@@ -605,9 +608,10 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'unreviewed_kit', 'Historical Ribo-Zero and TruSeq editions',
         'Published PMC6226477 Methods line 148 identifies thermal fragmentation followed '
-        'by Ribo-Zero depletion and then TruSeq RNA Library Prep. It names neither the '
-        'Ribo-Zero variant nor the TruSeq edition; their selected workups and read geometry '
-        'remain open.'))
+        'by Ribo-Zero depletion and then TruSeq RNA Library Prep. The author extraction '
+        'records for GSM3090943, GSM3090944 and GSM3090949 independently distinguish the '
+        'pull-downs from the untreated input and name TruSeq RNA Library Prep for each. '
+        'The Ribo-Zero variant, TruSeq edition and read-to-transcript strand assignment remain open.'))
     return g
 
 
@@ -653,16 +657,28 @@ def render_page():
 
     graph = protocol_graph()
     states = graph.materials
-    route = Workflow(MolecularState('Recovered selected RNA-derived DNA after end repair and dA tailing',
-                                    tuple(states['tailed_cdna'].state.rows())), track_graph=False)
-    route.react('Attach a compatible TruSeq adapter and recover the ligated material',
-                states['truseq_pcr_template'].state.rows(), name='Conditional common-arm junction')
-    route.react('Amplify ligated DNA and recover the sequencing library',
-                states['library_submitted'].state.rows(), name='Selected captured-RNA library class')
+    rna = states['rna_for_truseq']
+    route = Workflow(MolecularState('Recovered rRNA-depleted RNA from the pull-down',
+                                    tuple(rna.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('truseq_first_cdna', 'Copy the selected RNA into first-strand cDNA',
+         'A conditional TruSeq reference shows the primed RNA–DNA contact.'),
+        ('truseq_duplex_cdna', 'Make the complementary cDNA strand',
+         'The two reference kit editions both yield a cDNA duplex. Strand marking depends on the edition.'),
+        ('tailed_cdna', 'Prepare opposite 3′ dA ends',
+         'The shown common endpoint leaves the edition-specific blunting workup open.'),
+        ('truseq_pcr_template', 'Attach compatible TruSeq adapter arms',
+         'The shared arms form the conditional DNA-library junction.'),
+        ('library_submitted', 'Amplify and recover the sequencing library',
+         'The paired genomic alignments supply gene-level comparison with the separately prepared input.'),
+    ):
+        output = states[key]
+        route.react(action, output.state.rows(), name=output.label, note=note)
     parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
              f'<p><a href="{NOTES}">Research notes</a></p>',
-             '<p>Private preview of the untreated MCF7 libraries. Mapped read pairs measure '
-             'gene-level enrichment of the pull-down relative to separately prepared input. '
+             '<p>In the untreated MCF7 comparison, the two BioTASQ pull-down libraries '
+             'and their separate input provide exon counts grouped by gene. Their relative '
+             'enrichment describes the RNA population recovered by the assay. '
              'Individual fold locations remain unresolved.</p>',
              '<h2 id="sequencing-readout">Sequencing readout</h2>']
     for endpoint, label in (('library_submitted', 'Baseline pull-down library'),
@@ -688,7 +704,7 @@ def render_page():
     parts.extend((
         panel(states['library_submitted'].state.rows(), caption='INFERRED — regional captured-RNA library '
               'with the shared TruSeq-family arm. Exact study adapter and primer assignments remain open.'),
-        '<h2>Baseline pull-down library finishing</h2>',
+        '<h2>From the recovered pull-down RNA to the cDNA library</h2>',
         workflow_panel(route),
         '<details><summary>Full baseline pull-down preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),

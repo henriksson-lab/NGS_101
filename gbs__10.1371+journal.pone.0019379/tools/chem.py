@@ -6,8 +6,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 import seqprimers as sp
-from chemdraw import Scene, Segment, Construct, complement_segments, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
+from chemdraw import Scene, Segment, Construct, complement_segments, duplex_rows, revcomp, feature, MolecularState, panel, Workflow, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -380,6 +380,9 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         library=loaded.chemical_state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
         read_lengths={'Read 1': 86}, read_uses={'Read 1': 'extract_then_include'},
+        deposited_reads=(DepositedReadLayout(
+            'SRR072252', (('Read 1', 86),), 'https://www.ncbi.nlm.nih.gov/sra/SRR072252',
+        ),),
         limitation='The source reports 86-base single-end GAII reads. The PE1 sequence printed '
                    'in Fig. 1b lands immediately upstream of the example inline '
                    f'barcode ({BARCODE}) and then its selected ApeKI remnant ({remnant}) in the '
@@ -404,6 +407,22 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing['loaded_library']
+    start = graph.materials['digest']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, label, caption in (
+        ('nicked', 'Attach an adapter to the ApeKI end',
+         'The genomic 5′ phosphate seals one strand. The adapter 5′ hydroxyl leaves the opposed nick.'),
+        ('filled_pool', 'Copy the recessed genomic ends',
+         'The selected barcode/common fragment is now shown across both copied arms.'),
+        ('pcr', 'Amplify the filled fragment',
+         'The primer pair adds the flow-cell arms and preserves the inline sample barcode.'),
+    ):
+        state = graph.materials[endpoint].state
+        if isinstance(state, Construct):
+            rows = duplex_rows(state, unpaired=tuple(part.name + "'" for part in state if part.is_role_token()))
+        else:
+            rows = state.rows()
+        workflow.react(label, rows, name=label, note=caption)
     return '\n'.join([
         head('GBS'), '<main class="wrap"><h1>GBS</h1>',
         '<p><a href="01_gbs.html">Research notes</a></p>',
@@ -415,6 +434,13 @@ def render_page():
         'builds 64-base tags starting at the remnant. When a common-adapter '
         'sequence or full ApeKI motif interrupts a tag, the analysis pads the '
         'trimmed tag with A bases.</p>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'Inline sample barcode, ApeKI remnant and genomic sequence',
+                          plan.read_uses['Read 1']),),
+            'The maize IBM run SRR072252 stores one fixed 86-base forward application read. '
+            'The 64-base tag is constructed during analysis.',
+        ),
         sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — PE1 contact on the retained heterotypic reference'),
         '<p>The PE1 contact is supported by the printed barcode-side sequence. '
@@ -423,15 +449,13 @@ def render_page():
         info('Both adapters are unphosphorylated. Ligation leaves one unsealed junction per end, '
              'and copying the recessed ends supplies a duplex with both PCR primer sites. '
              'The cleaned amplified stock is assessed before a sequencing contribution is taken.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'nicked', stop_steps={'digest_step'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'pcr_aliquot_split'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_cleanup', stop_steps={'amplify'})),
-        '<details><summary>Read table and acquisition details</summary>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'Inline sample barcode, ApeKI remnant and genomic sequence',
-                          plan.read_uses['Read 1']),),
-            plan.limitation),
+        workflow_panel(workflow),
+        '<details><summary>Sequencing protocol and archived runs</summary>',
+        info(plan.limitation),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR072252">Maize IBM run</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR072188">Oregon Wolf barley run</a></p>',
+        '<p>The barley archive is a separate population. Its record also stores one fixed '
+        '86-base forward application read on the Genome Analyzer II.</p>',
         '</details>',
         '<details><summary>Full maize preparation, variants and source limits</summary>',
         render_annotations(graph, AnnotationSlot.INTRO),

@@ -9698,3 +9698,23 @@ HiDEF-seq, HELP-tagging and hmC-Seal. Check the original order tables
 and source figures for the native fragment or capture boundaries.
 Make the read roles visible before the open reaction sequence and
 keep evidence from independent controls tied to the protocol it describes.
+
+### Checkpoint 16420 historical instrument and archive assignments
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-publication-followup-16420.tsv)
+records ten restoration candidates. The original Hi-C Supporting
+Online Material now supports the cleanup and retained preparation.
+The G4-seq instrument script establishes which primer channel is used
+before the first read and at turnaround. Original archive records
+distinguish stored read fields from analysis tags, comparison libraries
+and reported acquisition. All ten entries stay disabled while native
+source or geometry requirements remain open.
+
+### Next batch resolve historical amplification and readout evidence
+
+Review GLASS-seq, HAC-seq, Halo-seq, Histone H4S47C chemical mapping,
+Holo-Seq, HybriSeq, HyPR-seq, HyPro-seq, hyRAD and ID-seq. Begin with
+original figure and oligo evidence for the molecular boundary
+limiting each current preview. Check archived data descriptions
+against the source preparation and preserve independent control or
+reagent views separately from the retained pathway.

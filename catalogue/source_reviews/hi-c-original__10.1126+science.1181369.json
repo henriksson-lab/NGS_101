@@ -45,7 +45,8 @@
         "locations": "Author-hosted original Supporting Online Material, Section I Biotin pull-down and Paired End sequencing, and Fig. S7",
         "finding": "The complete original supplement now has a checked author-hosted route. It confirms the already modeled paired-end adapter and PE1.0/PE2.0 primer designations, diagnostic PCR allocations separate from production PCR, and the final library cleanup. Recorded the exact original for the native analytical library scope."
       },
-      "pass_2": null
+      "pass_2": null,
+      "checkpoint_16420_recovery": "Exact PDF recovered from the registered author-hosted route. Title page matches DOI. Reviewed Section I terminal-biotin removal, shearing, paired-end library recovery and Section II paired alignment."
     }
   ],
   "linked_information": {
@@ -170,6 +171,20 @@
       ],
       "verification": "Nine native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. Two graph source items remain open. Research note computed expressions expand successfully.",
       "oligo_scraper": "Two hundred hits in the cached oligo reference. Historical paired-end primer orders read directly on vendor p. 72."
+    },
+    {
+      "round": "16420",
+      "reviewer": "round16420_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Source-native terminal biotin removal, library cleanup and sample-scoped acquisition",
+      "locations": "Original Science Supporting Online Material DOI printed on the author-hosted PDF title page, Sections I–II lines 130–158, 177–202, 249–253; original SRR027956 SRA experiment/run XML; Illumina #1000000002694 v16 p. 72.",
+      "findings": "Terminal-biotin removal stops with the source EDTA before purification and shearing. The original source documents the two magnetic stages of final AMPure recovery. The retained sheared internal junction is visible. The exact fixed paired archive measurements are scoped to GSM455133 without an unsupported physical lane assignment.",
+      "deferred": [
+        "Keep disabled. Native distal adapter seals and full occupied production PCR remain open. Neither library lane can yet be assigned the archived record, exact cycle mask or native sequencing primers. No reads sampled."
+      ],
+      "verification": "11 native checks passed, private build and audit with two graph findings and sequence gate met. Structured readout precedes seven open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory scraper reran on the defining cache and recovered original supplement. Used the original sections to validate inputs and recovery."
     }
   ],
   "checkpoint_6480_sequential_contacts": {

@@ -75,9 +75,10 @@ The original MOESM32 XML was checked directly. Its
 before Read 1. Its `PETurnaround` step supplies formamide (`FDR`) and
 then HP10 before Read 2. MOESM33 gives the same order in the named
 first- and second-read preparation blocks and identifies `LDR` as
-formamide. MOESM31 uses `HP102` in the first priming block, with
-“Index Primer” in the reagent description, although both scheduled
-observations have `IsIndex="false"`. These recipe fields establish the
+formamide. MOESM31 uses `HP10` in `ClusterGeneration` and places
+the `HP102` channel in `PETurnaround`. The latter channel is described
+as “Index Primer”, while both read definitions have `IsIndex="false"`.
+The Online Methods name HP10 after the reset. These recipe fields establish the
 priming handoff and inter-read denaturant. They leave the HP102 mixture
 assignment, historical kit geometry, physical primer contacts and
 study-specific index acquisition open.

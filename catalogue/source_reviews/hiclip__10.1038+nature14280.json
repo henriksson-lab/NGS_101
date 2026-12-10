@@ -600,6 +600,20 @@
       "deferred": [
         "Final Methods and occupied native PCR/sequencing contacts remain unresolved."
       ]
+    },
+    {
+      "round": "16420",
+      "reviewer": "round16420_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Show the retained hybrid duplex and distinguish inline identifiers from instrument metadata",
+      "locations": "Associated PMC4376666 Methods lines 164–174, 205–207 and 239–243; official ERX562029/ERR605257 record, Run/Statistics/Read; author 2017 accepted hiCLIP protocol steps 119 and 122–124 for label discrepancy. Publisher full Methods did not load.",
+      "findings": "The open structured readout now presents the inferred final duplex, Read 1 sample and split molecular barcode positions, and the reported trimmed-read hybrid classification. Instrument and treatment-label source discrepancies are visible with the sequencing view.",
+      "deferred": [
+        "Keep disabled. Full publisher version-of-record Methods, native post-PCR handling, exact condition assignment, MiSeq versus HiSeq 2500 discrepancy and separate index acquisition remain open. No reads sampled."
+      ],
+      "verification": "13 native checks passed, private build and audit with one graph finding and sequence gate met. Structured readout precedes six open reactions, pairing is clean and the research note renders.",
+      "oligo_scraper": "Mandatory scraper ran. Final reactive oligo identities remain scoped to checked associated manuscript orders."
     }
   ],
   "integration_verification": {

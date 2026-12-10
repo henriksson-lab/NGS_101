@@ -40,6 +40,33 @@
         "locations": "Tables1\u20133/result-interpretation scope",
         "finding": "Sequencing coverage/observed-predictedG4categories read; exact adapter construction not adopted."
       }
+    },
+    {
+      "id": "cambridge_manuscript_methods",
+      "role": "defining",
+      "locator": "https://www.repository.cam.ac.uk/bitstreams/e3dda430-64ea-468d-9238-5c7649fe3810/download",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Cambridge archived Chambers et al. author manuscript.",
+      "inspection_scope": "Online Methods pp. 13–14, genomic library preparation, G4-Seq Protocol, and sequential template reset."
+    },
+    {
+      "id": "moesm31_xml",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3295/MediaObjects/41587_2015_BFnbt3295_MOESM31_ESM.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Springer MOESM31 sequencer XML.",
+      "inspection_scope": "ClusterGeneration, PETurnaround, ReadDefinitions and ReagentDefinitions; reviewed HP10 and HP102 location and non-index reads."
+    },
+    {
+      "id": "moesm33_xml",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3295/MediaObjects/41587_2015_BFnbt3295_MOESM33_ESM.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Springer MOESM33 sequencer XML.",
+      "inspection_scope": "First and Second Read definitions, separate index recipe availability, first- and second-read preparation and denaturant. Available optional instructions leave actual index acquisition open."
     }
   ],
   "linked_information": {
@@ -82,6 +109,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper completed: /tmp/unlinked16-g4-scraper.log. Genomic/control/code hits do not establish library ordering oligos or absence.",
       "verification": "No model edit; source checklist schema and normal hold gates will be checked during combined batch validation. No accepted missing-information claim."
+    },
+    {
+      "round": "16420",
+      "reviewer": "checkpoint_16420_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary human genomic HiSeq nucleotide-structure interference measurement and comparison to the separate MiSeq recipe.",
+      "locations": "Cambridge archived author manuscript Online Methods pp. 13–14 (Genomic library preparation and G4-Seq Protocol); exact published MOESM31 XML ClusterGeneration, PETurnaround and ReadDefinitions; exact MOESM33 XML first/second preparation and ReadDefinitions.",
+      "findings": "Accounts for the acquisition scripts independently of physical geometry. MOESM31 lists HP10 in cluster preparation before Read 1 and HP102 during turnaround; both HiSeq observations are explicitly non-index. The Online Methods name HP10 after the reset. Default table reports selected HiSeq 150-base observations separately from deposited 151-base fields and other MiSeq protocols.",
+      "deferred": [
+        "Actual HP102 turnaround channel contents and acquired index roles, exact physical primer sites, study TruSeq revision and complete genomic kit geometry remain open. No reads were sampled."
+      ],
+      "verification": "Eight native checks and the private build pass. Structured readout precedes three visible reactions. Visible sequence passes, note expands and pairing lint reports zero. The former script review label is covered; the native kit and primer hold remains.",
+      "oligo_scraper": "105 candidates in the local bundle. The reviewed XML actions and reagent names do not establish sequence orders."
     }
   ]
 }
