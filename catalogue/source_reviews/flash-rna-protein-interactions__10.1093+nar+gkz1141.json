@@ -63,6 +63,15 @@
       "inspection_scope": "Cover and p. 2, supplied versus other priming options. The XF2 protocol specifies its own self-priming library substrate.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx4519265",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4519265&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "GSM3323934 QKI-A XF2 replicate A. SRR7657635 records two fixed 75-base mates and NextSeq 500."
     }
   ],
   "bounded_checks": [
@@ -111,6 +120,21 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "30 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "15620",
+      "reviewer": "round15620_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Downstream human QKI-A XF2 circle recovery and production amplicon, starting after RNA removal.",
+      "locations": "Published PMC7026646 Methods lines 126 and 150, Figure 1 and published Table S1 s-oligos; original SRX4519265 XML, experiment title, platform, and SRR7657635 per-read statistics.",
+      "oligo_scraper": "Defining bundle searched. Published Table S1 modified s-oligo orderings and the separate analytical primers are checked by the native suite.",
+      "findings": "A conditional production duplex keeps the same circle-derived tag and insert interval through cleanup. The molecular deduplication tags, condition code, replicate code and separate primer-derived sample index stay distinct. The matched NextSeq 500 archive contains two fixed 75-base mates; the reported 13-base tail clipping is subsequent processing.",
+      "deferred": [
+        "Exact production primer orders, native landing sites and width of the PCR sample index, tag coordinates, and physical run mask.",
+        "Resolve the native study kit versus referenced XF2 v1 alternatives, printed formulation discrepancies and remaining cited NGS methods before raw-read analysis."
+      ],
+      "verification": "32 native checks, direct private build, structured readout ahead of three open reactions, visible known sequence, 2 graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {

@@ -18,6 +18,14 @@
       "pass_2": null
     },
     {
+      "id": "l20t_archive_metadata",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5009532",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "L20T sample identity, liver tumor tissue provenance, spike-in, library construction, NovaSeq 6000 and experiment SRX9804440. Archive mate statistics not established."
+    },
+    {
       "id": "si",
       "role": "supplement",
       "locator": "http://advances.sciencemag.org/cgi/content/full/7/17/eabg4755/DC1",
@@ -117,6 +125,20 @@
         "Native Nextera adapter/index stock and exact occupied primer contacts."
       ],
       "verification": "7 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15620",
+      "reviewer": "xyz-source-and-render-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected mouse liver tumor tissue library native spatial and PCR-well identifiers. Bounded source review.",
+      "locations": "Published PMC8059935 Results line 136, Methods lines 210, 214, 222 and 238, rendered PDF page 3 Figure 1A–B; original public GEO record GSM5009532 title, library construction, platform and archive relation SRX9804440.",
+      "oligo_scraper": "Six candidates across defining PDF and JATS. Relevant printed RT and well-index primer strings checked against Figure 1B and Methods.",
+      "findings": "Shows the source run-cycle settings before a compact four-step route. Figure 1B and the printed primer support the inferred 10-base UMI then 16-base spatial barcode read order. The selected downstream states now retain the same first-strand UMI, spatial barcode, oligo(dT) tract and insert through well indexing, tagmentation and final amplification. GEO identifies the L20T liver tumor sample on NovaSeq 6000, with SRA experiment SRX9804440.",
+      "deferred": [
+        "Individual stored read statistics for SRX9804440, exact second RT product, native primer/adapter inventories and occupied contacts, and historical kit identities. No raw read sampling while linked method scope is open."
+      ],
+      "verification": "9 native checks passed, direct private build, structured readout ahead of 4 open reactions with fixed visible sequence, 10 remaining graph findings and 0 pairing findings."
     }
   ],
   "independent_implementation_recheck": {

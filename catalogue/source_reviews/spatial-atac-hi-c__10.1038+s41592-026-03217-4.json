@@ -168,6 +168,21 @@
       ],
       "oligo_scraper": "Ran the required source bundle scraper. Sequence evidence follows reviewed original text; no read sampling.",
       "verification": "Nineteen native tests, direct build, scoped notes and source review pass. Audit 76 findings to printed_reagent_descriptors with visible sequence and zero pairing."
+    },
+    {
+      "round": "15620",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Captured ordinary mouse brain joint library and exact matched public sequencing archives.",
+      "locations": "Original published Supplemental Tables 1–2, N501/N701 and terminal intervals; original SRA XML for mouse brain R6 SRX30428684 and R8 SRX30428685, platform, library layout, original filenames and per-run read statistics. Previously reviewed Methods and author splitter scopes reused.",
+      "oligo_scraper": "Cached defining bundle searched. Native suite checks the published ordering strings.",
+      "findings": "Follows the inferred bead-bound duplex through two checked terminal PCR contacts into a copied and recovered library. Places structured readout before three visible molecular steps. Both exact experiments use a SINGLE metadata field but all four records list original R1/R2 and two variable stored lengths.",
+      "deferred": [
+        "Complete native ligation junctions, prewash formulation, primer occupancy, actual spatial and sample index molecules, and reason for the archive layout-field discrepancy.",
+        "No raw reads sampled."
+      ],
+      "verification": "24 native checks, private build, qualifying visible sequence, one graph finding and zero pairing findings."
     }
   ],
   "linked_information": {

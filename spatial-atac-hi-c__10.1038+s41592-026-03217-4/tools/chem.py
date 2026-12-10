@@ -6,8 +6,12 @@ from dataclasses import replace
 import nextera as nx
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 PAGE_FILE = 'spatial-atac-hi-c.html'
+MOUSE_BRAIN_ARCHIVE = (
+    ('R6', 'SRX30428684', ('SRR35327743', 'SRR39414620')),
+    ('R8', 'SRX30428685', ('SRR35327742', 'SRR39414621')),
+)
 
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -28,15 +32,17 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 def bead_pcr_precursor(*, after_hold=False):
+    if after_hold:
+        return Scene.duplex(list(pcr_contact_reference().template),
+                            label='INFERRED — terminal intervals in the held bead-bound preparation')
     scene = Scene()
     scene.strand("bead-retained DNA", [
         Segment("spatially barcoded contact preparation",
                 "[biotin-captured spatial DNA after both barcode ligations]",
                 placeholder=True),
     ])
-    note = ("After the opening hold, filled strand identity and occupancy remain unassigned."
-            if after_hold else "The selected DNA remains bead-associated before the opening hold.")
-    scene.note("bead-retained DNA", note + " Fragment ends and barcode junctions remain open.")
+    scene.note("bead-retained DNA", "The selected DNA remains bead-associated before the opening hold. "
+               "Fragment ends and barcode junctions remain open.")
     return scene
 
 from nextera import ME,ME_RC,ADAPTOR_S5,S5,S7
@@ -69,8 +75,7 @@ def pcr_contact_reference():
     """Check source PCR oligos on the terminal intervals after the 72 °C hold."""
     reference = Construct((
         Segment("Tn5ME-A derived interval", ADAPTOR_S5, inferred=True),
-        Segment("Recovered DNA and unresolved barcode junctions",
-                "[contact DNA and spatial barcode junctions]", placeholder=True),
+        Segment("Recovered DNA and unresolved barcode junctions", 'N'*16, placeholder=True),
         Segment("Copy of the barcode B constant end", revcomp(B_PREFIX), inferred=True),
     ), name="Conditional spatial ATAC–Hi-C PCR terminal intervals")
     return PCRGeometry.exact(
@@ -82,17 +87,25 @@ def pcr_contact_reference():
                   "barcode junctions and selected sample index open.")
 
 
-def conditional_library_duplex():
-    # The full N501 and N701 orderings supply opposite ends of this candidate product.
-    forward = pcr_primer('P5').strands['primer'].segs
-    reverse = pcr_primer('i7').strands['primer'].segs
-    parts = (
-        *forward,
-        Segment('Contact DNA and spatial barcode junctions', 'N' * 12, placeholder=True),
-        Segment('Copied barcode B constant prefix', revcomp(B_PREFIX)),
-        Segment('Copied Nextera Read 2 arm', revcomp(nx.READ2_PRIMER)),
-        *complement_segments(reverse[:2]),
-    )
+def conditional_library_duplex(template=None):
+    held = pcr_contact_reference().template if template is None else template
+    reverse = Construct(pcr_primer('i7').strands['primer'].segs, name='N701 Table 1 primer')
+    forward = Construct(pcr_primer('P5').strands['primer'].segs, name='N501 Table 1 primer')
+    first = PrimerExtension(held, reverse, len(B_PREFIX),
+                            'INFERRED founding contact on the barcode B constant prefix.')
+    second = PrimerExtension(first.product('Conditional N701-initiated strand'),
+                             forward, len(ADAPTOR_S5),
+                             'INFERRED N501 contact on the copied Tn5ME-A interval.')
+    parts = list(second.product())
+    # Split the inferred copied reverse arm without changing its order, index or insert.
+    for i, part in enumerate(parts):
+        fixed = revcomp(B_PREFIX) + revcomp(nx.READ2_PRIMER)
+        if part.top == fixed:
+            parts[i:i+1] = [
+                Segment('Copied barcode B constant prefix', fixed[:len(B_PREFIX)]),
+                Segment('Copied Nextera Read 2 arm', fixed[len(B_PREFIX):]),
+            ]
+            break
     return Scene.duplex([replace(part, inferred=True) for part in parts],
                         label='INFERRED — conditional N501/N701 daughter duplex')
 
@@ -153,8 +166,13 @@ def protocol_graph():
         'Bead-bound DNA aliquot for PCR', 'Untransferred 20 µL bead suspension',
         state=bead_pcr_precursor(),
     )
-    forward=g.input('p5_primer','Source listedN501 representativecustomP5candidate; actualsamplechoiceunassembled',K.OLIGO,state=pcr_primer('P5'),chemical_state={'source_ordering':N501,'actual_sample_assignment':'unassembled'})
-    reverse=g.input('i7_primer','Source listedN701 representativecustomi7candidate; actualsamplechoiceunassembled',K.OLIGO,state=pcr_primer('i7'),chemical_state={'source_ordering':N701,'actual_sample_assignment':'unassembled'})
+    forward_view, reverse_view = pcr_primer('P5'), pcr_primer('i7')
+    forward_order = Construct(forward_view.strands['primer'].segs, name='Listed N501 candidate')
+    reverse_order = Construct(reverse_view.strands['primer'].segs, name='Listed N701 candidate')
+    forward=g.input('p5_primer','Source listed N501 candidate; sample index member unassigned',K.OLIGO,
+                    state=forward_view,chemical_state=forward_order)
+    reverse=g.input('i7_primer','Source listed N701 candidate; sample index member unassigned',K.OLIGO,
+                    state=reverse_view,chemical_state=reverse_order)
     q5stock=g.input('q5_stock','Actual one25ul2xQ5 High-Fidelity master-mix aliquot; whole historical formulation/doses unassembled',K.MOLECULAR)
     q5enzyme=g.product('q5_enzyme','Copresent Q5 DNApolymerase component of SAME25ulmastermix, moleculardoseunassembled',K.CATALYST)
     q5nt=g.product('q5_nucleotides','Copresent dNTP component of SAME25ulmastermix, individualconcentrationsunassembled',K.MOLECULAR)
@@ -164,13 +182,13 @@ def protocol_graph():
     water = g.input('pcr_water', '10 µL water added to the on-bead PCR',
                     K.CONDITION, source=pcr_source)
     pcr_supplies = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (q5enzyme, R.CATALYST), (q5nt, R.STRUCTURAL), (q5buffer, R.CONDITION),
+                    (q5enzyme, R.CATALYST), (q5nt, R.NUCLEOTIDES), (q5buffer, R.CONDITION),
                     (water, R.CONDITION))
     hold = g.input('opening_hold', 'Initial 72 °C hold for five minutes in the assembled PCR', K.CONDITION,
                    source=pcr_source)
     held_view = bead_pcr_precursor(after_hold=True)
     begun = g.product('after_opening_hold', 'Bead-bound DNA preparation after the opening hold',
-                     K.MOLECULAR, state=held_view)
+                     K.MOLECULAR, state=held_view, inferred=True)
     carried = tuple(
         (g.product('after_hold_' + material.id, material.label + ' retained in the same PCR mixture',
                    material.kind, state=material.state, chemical_state=material.chemical_state), role)
@@ -182,17 +200,18 @@ def protocol_graph():
     g.declare_reviewed_scope((water.id, 'opening_hold', 'initial_extension',
                               *(material.id for material, _ in carried)), pcr_source)
     b.x = begun
+    geometry = StrandPCRGeometry(
+        begun.state, (
+            PCRStrandContact('top', carried[1][0].id, reverse_order, len(B_PREFIX)),
+            PCRStrandContact('bottom', carried[0][0].id, forward_order, len(ADAPTOR_S5)),
+        ), 'INFERRED — on the selected held duplex, the Table 1 candidates contact '
+           'the barcode B and Tn5ME-A terminal intervals. The native occupancy remains open.')
     b.op(
         'pcr', 'Cycle the same PCR preparation after the source 72 °C hold',
         S.PCR, carried,
-        geometry=PCRGeometry.unavailable(
-            begun.state,
-            reason='The reaction cycles the same bead-bound preparation after the opening hold. '
-                   'N501 and N701 establish primer roles on a conditional reference, while native '
-                   'fragment ends, initial occupancy and sample index choice remain open.',
-        ),
+        geometry=geometry,
         product='On-bead PCR preparation with amplified DNA and remaining reaction components',
-        state=conditional_library_duplex(),
+        state=conditional_library_duplex(geometry.bindings()[0].template),
     )
     reference = pcr_contact_reference()
     g.annotate(DetailView("pcr", "INFERRED — terminal primer contacts after the 72 °C hold",
@@ -222,10 +241,10 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
                    'Read 2': 'After trimming and linker filtering, positions 23–30 and 61–68 supply '
                              'the barcode. Positions 118 onward supply the genomic output.'},
-        limitation='The published library acquisition and authors’ preprocessing use two 150-base '
-                   'reads. The four GSE307620 RunInfo rows instead label their deposits SINGLE '
-                   'with 294–298 mean bases per spot. Archive record packaging and native primer '
-                   'occupancy remain open.'))
+        limitation='The Methods describe paired 150-base sequencing. The four mouse-brain '
+                   'archive records list SINGLE at experiment level and contain separate R1/R2 '
+                   'FASTQ filenames plus two variable-length read entries per run. Fixed deposited '
+                   'cycles, native sequencing primer occupancy and sample indexes remain open.'))
     g.annotate(DetailView(
         lib.id, 'INFERRED — candidate sequencing sites on an N501/N701 product',
         'The printed primer pair gives compatible Nextera sequencing sites. The internal '
@@ -266,36 +285,70 @@ def protocol_graph():
     ))
     return g
 
+def retained_route(graph):
+    from chemdraw import MolecularState, Workflow, workflow_panel
+
+    start = graph.materials['pcr_beads_selected']
+    workflow = Workflow(MolecularState('Captured spatially barcoded contact DNA',
+                                        tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('after_opening_hold', 'Expose terminal primer contacts on the selected bead-bound duplex',
+         'The inferred example retains complementary Tn5ME-A and barcode B intervals. '
+         'The internal contact and spatial-barcode junctions remain open.'),
+        ('pcr_product', 'Copy the retained contact fragment and add both sequencing arms',
+         'The N701-initiated strand supplies the N501 site for the other copy. The terminal '
+         'sequence and index regions derive from the two listed primer examples.'),
+        ('joint_library', 'Recover one library for contact and accessibility measurements',
+         'The retained duplex supplies both genomic segments and the spatial barcodes. '
+         'The exact native primer occupancy and sample index remain open.'),
+    ):
+        output = graph.materials[key]
+        workflow.react(title, output.state.rows(), name=title, note=caption)
+    return workflow_panel(workflow)
+
+
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import PlanLimitationSection, render_annotations
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['joint_library']
     title = "Spatial-ATAC-Hi-C"
     return "\n".join((
         head(title),
         f'<main class="wrap"><h1>{title}</h1>',
-        "<h2>Sequencing readout</h2>",
+        '<p><a href="01_spatial-atac-hi-c.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>A single paired-end library supplies both contact and accessibility measurements. '
         'Read 2 carries the spatial barcodes and one genomic segment.</p>',
-        PlanLimitationSection("joint_library").render(graph),
+        read_spec_table(tuple(read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
+                              for read in plan.acquired_roles), plan.limitation),
+        "<h2>Captured spatial DNA to the joint library</h2>", retained_route(graph),
+        '<details><summary>Mouse-brain sequencing archive</summary>',
+        '<ul>' + ''.join(f'<li><a href="https://www.ncbi.nlm.nih.gov/sra/{experiment}">'
+                         f'Mouse brain {replicate}</a> contains {", ".join(runs)}.</li>'
+                         for replicate, experiment, runs in MOUSE_BRAIN_ARCHIVE)
+        + '</ul></details>',
+        '<details><summary>Spatial ligation, capture and library preparation</summary>',
         info("The 200 µL prewash lists stock concentrations without component volumes. "
              "The final formulation remains open."),
-        "<h2>From the on-slide contact product to the joint library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "joint_library",
-                                                    stop_steps={"contact_ligate"})),
+                                                    stop_steps={"contact_ligate"})), '</details>',
         '<details><summary>Native chromatin fragmentation and contact ligation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "contact_ligate_product")), '</details>',
         '<details><summary>Separate Diagenode transposome preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "transposome_aliquot_selected")), '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<p><a href="01_spatial-atac-hi-c.html">Research notes</a></p></main>',
+        '</main>',
     ))
 
 
 def selftest():
+    import xml.etree.ElementTree as ET
+
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();transposome_duplex('A');transposome_duplex('B')
@@ -312,5 +365,23 @@ def selftest():
     p=root/'s41592-026-03217-4_PMC13645645.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41592-026-03217-4')):
         t=''.join(p.read_text().split());c('Actual30ulbeadstock','resuspendedin30μlofEBbuffer'in t or'resuspendedin30µlofEBbuffer'in t,True)
+    geometry = g.steps['pcr'].geometry
+    c('Both primer contacts use the actual selected DNA state after the hold',
+      (geometry.template is g.materials['after_opening_hold'].state, len(geometry.bindings())),
+      (True, 2))
+    for replicate, experiment, expected in MOUSE_BRAIN_ARCHIVE:
+        archive = Source(root / f'sra-{experiment}-full.xml', f'Official SRA mouse brain {replicate}')
+        if have(c, archive):
+            record = ET.parse(archive.path)
+            runs = record.findall('.//RUN')
+            c(f'{replicate} experiment lists the two matched runs in its SINGLE layout',
+              (tuple(run.get('accession') for run in runs),
+               record.find('.//LIBRARY_LAYOUT/SINGLE') is not None), (expected, True))
+            c(f'{replicate} run files and statistics retain both variable mates',
+              all(len(run.findall('./Statistics/Read')) == 2 and
+                  all(float(stat.get('stdev')) > 0 for stat in run.findall('./Statistics/Read')) and
+                  {file.get('filename').rsplit('_', 1)[-1] for file in run.findall('./SRAFiles/SRAFile')
+                   if file.get('supertype') == 'Original'} == {'R1.fastq.gz', 'R2.fastq.gz'}
+                  for run in runs), True)
     c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

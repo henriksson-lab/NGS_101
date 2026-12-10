@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "STAR Methods Library preparation, conversion lines 331\u2013339.",
+        "locations": "STAR Methods Library preparation, conversion lines 331–339.",
         "finding": "First streptavidin-bound tags feed on-bead PCR; transferred supernatant undergoes anti-RPM depletion, takes the second supernatant through Silane cleanup, and feeds the separate cDNA indexing PCR."
       }
     },
@@ -28,9 +28,27 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "STAR Methods Library preparation, PDF p. 24 and conversion lines 2090\u20132109.",
+        "locations": "STAR Methods Library preparation, PDF p. 24 and conversion lines 2090–2109.",
         "finding": "First streptavidin-bound tags feed on-bead PCR; transferred supernatant undergoes anti-RPM depletion, takes the second supernatant through Silane cleanup, and feeds the separate cDNA indexing PCR."
       }
+    },
+    {
+      "id": "geo_k562_15620",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE299nnn/GSE299553/soft/GSE299553_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "K562 Replicate 1 GSM9040774 extract and processing protocols, NovaSeq 6000, sample association to SRX29143441."
+    },
+    {
+      "id": "srx29143441",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX29143441&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_k562_15620",
+      "inspection_scope": "GSM9040774 K562 Replicate 1, NovaSeq 6000, 18 archived runs from SRR33943399 to SRR33943416 with fixed 100/200 mates. Individual tag versus cDNA route assignments remain open."
     }
   ],
   "linked_information": {
@@ -68,7 +86,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Selected downstream physical fractions in endogenous mammalian RNA measurement.",
-      "locations": "PMC accepted manuscript 331\u2013339 and laboratory-hosted in-press copy p. 24.",
+      "locations": "PMC accepted manuscript 331–339 and laboratory-hosted in-press copy p. 24.",
       "findings": "First streptavidin-bound tags feed on-bead PCR; transferred supernatant undergoes anti-RPM depletion, takes the second supernatant through Silane cleanup, and feeds the separate cDNA indexing PCR.",
       "deferred": [
         "https://doi.org/10.1016/j.cell.2021.10.014",
@@ -91,6 +109,21 @@
         "Local SPIDR ordered splint and index primers, study-selected native precursor geometry, full tag branch and complete acquired read layout. Endogenous mammalian assay scope only."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "15620",
+      "reviewer": "round15620_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Endogenous human K562 branch, two separately prepared libraries from a common bead eluate.",
+      "locations": "Author-lab in-press STAR Methods, Library preparation and Read processing and alignment, PDF lines 2090–2146; official GSE299553 sample GSM9040774 extraction, run link and processing fields; original SRX29143441 SRA XML platform and per-run read statistics. Previously scoped accepted JATS Methods corroborates the RPM motif and library split.",
+      "oligo_scraper": "Defining bundle searched. The source trimming motif was checked in the selected original Methods. Superseded preprint hits were excluded.",
+      "findings": "Shows the independent antibody-tag and released-cDNA populations explicitly. A conditional RPM-bearing cDNA duplex interval survives empty-insert depletion, Silane cleanup and indexing PCR into the cDNA library. The matched K562 record groups 18 NovaSeq 6000 runs with fixed 100/200 mates and leaves their individual cDNA-versus-tag assignments open.",
+      "deferred": [
+        "Obtain the study supplemental oligo and barcode tables, directly cited Quinodoz et al. splint protocol, and local adaptation of the Shishkin et al. Silane workup.",
+        "Native primer contacts, exact anti-RPM probe, position of the RPM motif and the individual archive-to-library assignments. No raw read sampling before cited NGS-method review."
+      ],
+      "verification": "9 native checks, direct private build, structured readout ahead of four open reactions, visible known sequence, 3 graph findings and 0 pairing findings."
     }
   ]
 }

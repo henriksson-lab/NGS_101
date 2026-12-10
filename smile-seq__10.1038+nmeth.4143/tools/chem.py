@@ -1,11 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_READ1
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from page import head,info
+from page import head
 from pcr import PCRGeometry
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -25,6 +26,11 @@ def operations(g):
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
     g.declare_reviewed_scope(SI_CAPTURE_SCOPE,SOURCE)
+    g.declare_reviewed_scope((
+        'proteinase_k', 'release_buffer', 'library_boundary', 'kapa_hifi',
+        'pcr_dntps', 'pcr_buffer', 'pcr_water', 'amplify',
+        'minelute_selection', 'minelute', 'library_handoff', 'library',
+    ), 'Author Protocol Exchange v1 steps 3.5–4.3; scoped to named operations and materials.')
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 
@@ -36,11 +42,43 @@ def join(g,key,inputs,label):
     g.react(key,label,S.MAGIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),changes_molecule=False,reason='Source-reported physical surface/complex preparation; exact immobilization and association chemistry unassembled. No DNA-copy or ligation claim.');return y
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    graph = protocol_graph()
+    bait = graph.materials['dna_bait'].state
+    route = Workflow(MolecularState('Representative Table 6 bait', tuple(bait.rows())),
+                     track_graph=False)
+    for key, action, note in (
+        ('wash_kept', 'Retain the protected bait-bearing fraction',
+         'Washing separates material outside the membrane-protected fraction.'),
+        ('released_dna', 'Recover bait DNA from the retained complexes',
+         'Proteolytic release transfers the selected DNA to the outlet fraction.'),
+        ('amplified_dna', 'Copy the retained bait and its two flanking barcodes',
+         'The model follows the bait interior. The full GA2seq primer contacts and outer amplicon ends remain open.'),
+        ('library', 'Recover a library contribution for the sequencing pool',
+         'The companion workflow sequences the purified copies with other compatible libraries.'),
+    ):
+        output = graph.materials[key]
+        route.react(action, output.state.rows(), name=action, note=note)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>SMiLE-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<p>The eukaryotic transcription-factor assay sequences DNA recovered from the protected fraction.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', 'Unresolved', 'The companion analysis trims the demultiplexed '
+                      'output to the 30-base binding interval used for motif analysis.', 'include'),
+        ), 'The companion method names HiSeq or NextSeq 500. The 30-base analysis interval is '
+            'a processed sequence length. Original raw cycles, read direction and index assignment remain open.'),
+        '<h2>From the recovered DNA to the library contribution</h2>',
+        workflow_panel(route),
+        '<details><summary>Cy5 primer on the representative bait</summary>',
+        panel(cy5_contact().rows(), caption='Companion protocol, step 1.2. Cy5 labels the primer’s 5′ end.'), '</details>',
+        '<details><summary>Full capture and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details></main>',
+    ))
 
 TITLE='SMiLE-seq — published microfluidic TF-binding front end'
-SOURCE='Published supplement MOESM206 Fig. 1, Fig. 5a, Supplementary Table 6; companion Protocol Exchange v1, steps 3.5–4.3'
-LIMIT='Private incomplete graph of the published heterodimer workflow. Table 6 supplies a representative barcoded bait. Exact surface chemistry, Cy5 attachment position, full GA2seq primer orders and study acquisition remain open.'
+SOURCE='Published supplement MOESM206 Fig. 1, Fig. 5a, Supplementary Table 6; companion Protocol Exchange v1, steps 1.2, 3.5–4.3 and 5.1'
+LIMIT='Exact surface chemistry, the original study’s assignment of bait and dye-linked material, full GA2seq primer orders and study acquisition remain open.'
 ADAPTOR_RV = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
 CY5_PRIMER = 'CAAGCAGAAGACGGCATACG'
 ENDPOINT='library'
@@ -56,7 +94,7 @@ def published_bait():
         Segment('R30_B1 barcode RV', 'GAGCATG',
                 feature=feature('smile.bait_rv', 'inline_barcode', 'fixed')),
         Segment('Adaptor RV', ADAPTOR_RV),
-    ], label='Table 6 R30_B1 bait example')
+    ], label='Table 6 R30_B1 bait with the companion Cy5 primer', mod5='Cy5')
 
 
 def cy5_contact():
@@ -66,7 +104,7 @@ def cy5_contact():
     if revcomp(primer.top) != contact.top:
         raise ValueError('Table 6 Cy5 primer does not pair with Adaptor RV')
     scene.strand('bait', [contact])
-    scene.anneal('Cy5 primer', [primer], to='bait', pair=(primer.name, contact.name))
+    scene.anneal('Cy5 primer', [primer], to='bait', pair=(primer.name, contact.name), mod5='Cy5')
     return scene
 
 
@@ -86,7 +124,8 @@ def protocol_graph():
     chip=g.input('chip','Source PDMS chip on plasma-activated glass, with flexible membrane/button and control/flow channels',K.MOLECULAR)
     x=join(g,'surface',(chip,antibody),'Fig5a Step1: source antibody immobilization under button; exact chemistry/workup unassembled')
     bait = published_bait()
-    dna=g.input('dna_bait','Source Cy5-labelled duplex bait; R30_B1 example with unassigned dye position',K.OLIGO,primary=True,state=bait,chemical_state=ReporterInventory('dsDNA','Cy5'))
+    dna=g.input('dna_bait','R30_B1 representative duplex with a companion-protocol labelled primer',
+                K.OLIGO,primary=True,state=bait,chemical_state=ReporterInventory('dsDNA','Cy5','companion primer 5′ end'))
     tf1=g.input('tf1','Source eGFP-tagged dimerizing TF1; full protein/association not instantiated',K.MOLECULAR,chemical_state=ReporterInventory('TF1','eGFP'))
     tf2=g.input('tf2','Source mCherry-tagged TF2 partner; full protein/association not instantiated',K.MOLECULAR,chemical_state=ReporterInventory('TF2','mCherry'))
     x=join(g,'load',(x,dna,tf1,tf2),'Fig5a Step2: introduce tagged partners and labelled DNA; bound/unbound species coexist')
@@ -102,7 +141,7 @@ def protocol_graph():
             S.EXTRACTION, ((x, R.TEMPLATE), (release, R.CATALYST), (release_buffer, R.CONDITION)),
             (eluate,))
     g.annotate(DetailView('dna_bait','Table 6 Cy5 primer contact',
-        'The printed primer pairs with the end of Adaptor RV. The dye attachment site remains open.',
+        'The printed primer pairs with the end of Adaptor RV. Companion step 1.2 locates Cy5 at its 5′ end.',
         state=cy5_contact()))
     forward = g.input('ga2_forward', 'GA2seq FW primer', K.OLIGO)
     reverse = g.input('ga2_reverse', 'GA2seq RV primer', K.OLIGO)
@@ -126,11 +165,13 @@ def protocol_graph():
     library = g.product('library', 'Purified SMiLE-seq DNA library contribution', K.LIBRARY, state=cleaned.state)
     g.react('library_handoff', 'Supply cleaned DNA to the sequencing pool', S.GENERIC,
             ((cleaned, R.TEMPLATE),), (library,), changes_molecule=False)
-    end(g, library, 'The companion method names HiSeq or NextSeq 500. Original-study cycle counts, '
-                    'indexes and primer geometry remain open.')
+    end(g, library, 'The companion method names HiSeq or NextSeq 500 and trims to the 30-base '
+                    'binding interval for analysis. Original-study cycles, indexes and primer geometry remain open.')
     return incomplete(g)
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c=Check();g=protocol_graph()
     c('Cy5 reporter is not converted into DNA bases',ReporterInventory('dsDNA','Cy5').dna_bases,None)
     try:ReporterInventory('DNA','eGFP');bad=False
@@ -139,6 +180,23 @@ def selftest():
     c('Source surface is prepared before ligand/partner loading',g.steps['load'].inputs[0].material,'surface_product')
     c('Physical washing follows membrane trapping',g.steps['wash'].inputs[0].material,'observe_product')
     c('Library continuation consumes retained fraction',g.steps['library_boundary'].inputs[0].material,'wash_kept')
-    c('Unknown dye site is not assigned 5prime',g.materials['dna_bait'].chemical_state.attachment,'unreviewed')
+    c('Companion 5′ label stays on the retained bait strand',
+      (g.materials['released_dna'].state.strands['bottom'].mod5, cy5_contact().strands['Cy5 primer'].mod5),
+      ('Cy5', 'Cy5'))
+    c('Representative recovered library copies the bait interior without copying the dye',
+      (g.materials['library'].state.strands['top'].segs,
+       g.materials['library'].state.strands['bottom'].mod5),
+      (g.materials['released_dna'].state.strands['top'].segs, ''))
     c('Fluorescent observation does not produce a copied DNA molecule',g.steps['observe'].changes_molecule,False)
-    c('Source-limited graph remains private',g.publishable,False);c.report()
+    c('Source-limited graph remains private',g.publishable,False)
+    original = Source(
+        sources_root() / Path(__file__).resolve().parents[1].name / 'nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf.txt',
+        'Published SMiLE-seq Supplementary Table 6',
+    )
+    if have(c, original):
+        table = original.path.read_text().split('Supplementary Table 6.', 1)[1].split('References', 1)[0]
+        bait_parts = g.materials['dna_bait'].state.strands['top'].segs
+        c('The source has the selected fixed bait and labelling-primer components',
+          all(part.top in table for part in bait_parts if not part.placeholder)
+          and CY5_PRIMER in ''.join(table.split()), True)
+    c.report()

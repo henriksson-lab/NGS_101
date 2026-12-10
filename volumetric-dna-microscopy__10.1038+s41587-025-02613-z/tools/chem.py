@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import MolecularState, Scene, Segment, Workflow, complement_segments, revcomp, feature
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -24,9 +25,6 @@ class B:
         remainder_kind = K.QC if disposition is Disposition.QC else K.MOLECULAR
         r=self.g.product(key+'_remainder',remainder,remainder_kind,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
-
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 
 import re
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -55,6 +53,12 @@ SOURCE_ORDERS={'21.068C-8N': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCTANNNNNNNN',
  '21.046G1-BC': 'CAAGCAGAAGACGGCATACGAGATXXXXXXGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCTTAGCT',
  'SBS3B': 'TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG'}
 AUTHORITY='PublishedPMC12339006.2main40–76/190–240 +publishedSI1S2/S3/S4actualPDFp6–8 +publishedTable3MOESM5actualXLSXZIP/XML;3originals. RNAmodality, no 2019/companionrecipe inheritance.'
+ARCHIVES = {
+    'cdna': DepositedReadLayout('SRR32360557', (('Read 1', 112), ('Read 2', 44)),
+                               'https://www.ncbi.nlm.nih.gov/sra/SRR32360557'),
+    'uei': DepositedReadLayout('SRR32360591', (('Read 1', 112), ('Read 2', 44)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR32360591'),
+}
 CIRCLES={'21.006G1':'splint6F5','21.007G1':'splint7F5'}
 UEI_NAMES={'21.004G1-BC','21.004G2-BC'}
 def parsed(name):
@@ -95,8 +99,51 @@ def pcr_inputs(b,key,kind):
     for i,name in enumerate(names):
         x=b.g.product(key+'_oligo'+str(i),('3PblockedinterferenceNOTPCRprimer 'if i>=2 else'ActualPCRprimer ')+name,K.OLIGO,state=oligo_scene(name),chemical_state={'source_ordering':SOURCE_ORDERS[name],'three_prime':parsed(name)[2]});out.append(x);ins.append((x,R.STRUCTURAL))
     b.g.react(key+'_components','CopresentcomponentsofONEPCRstock, notfreshindependentadditions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False);return tuple(ins)
-def unknown_scene():
-    s=Scene();s.strand('source',[Segment('WholeoccupiedPCRtemplate/productunassembled','[source molecule unassembled]',placeholder=True)]);return s
+def oligo_parts(name):
+    return oligo_scene(name).strands['oligo'].segs
+
+
+def identifier_region(name, label):
+    part, = (part for part in oligo_parts(name) if part.feature and part.feature.role != 'sample_index')
+    return Segment(label, 'N' * len(part.top), placeholder=True, inferred=True, feature=part.feature)
+
+
+def library_amplicons():
+    """Conditional regions from published Fig. S1 and the Table S3 primer orders."""
+    umi_i = identifier_region('21.006G1', 'Type I UMI')
+    umi_ii = identifier_region('21.007G1', 'Type II UMI')
+    event = identifier_region('21.004G1-BC', 'Proximity-event identifier')
+    cdna = Scene.duplex([
+        *oligo_parts('21.046G1-BC'),
+        Segment('Unassigned intervening adapter region', 'X' * 8, placeholder=True),
+        umi_i,
+        Segment('Transcript-derived insert and unassigned flanks', 'N' * 24, placeholder=True),
+        *complement_segments(oligo_parts('21.081b')),
+    ], label='INFERRED — cDNA duplex with one representative type I UMI region')
+    uei = Scene.duplex([
+        *oligo_parts('21.077-G1'),
+        Segment('Unassigned intervening adapter region', 'X' * 8, placeholder=True),
+        umi_ii,
+        Segment('Unassigned linker region before the event code', 'X' * 8, placeholder=True),
+        event,
+        Segment('Unassigned linker region after the event code', 'X' * 8, placeholder=True),
+        umi_i,
+        Segment('Unassigned distal adapter region', 'X' * 8, placeholder=True),
+        *complement_segments(oligo_parts('21.076BB')),
+    ], label='INFERRED — UEI duplex with both UMI regions and one event-code region')
+    return {'cdna': cdna, 'uei': uei}
+
+
+def recovered_rt_intervals():
+    scene = Scene()
+    for kind, primer in (('cDNA', '21.085'), ('UEI', '21.077')):
+        scene.strand(kind, [
+            *oligo_parts(primer),
+            Segment('Copied IVT-derived nucleotides; full interval unassigned', 'N' * 24,
+                    placeholder=True),
+        ], label=f'INFERRED — selected {kind} copy after extension of {primer}')
+    return scene
+
 
 def protocol_graph():
     b=B('Volumetric DNA microscopy enhanced-preRCA embryoRNA/proximitypreparation',AUTHORITY,'Actual24hpfzebrafishembryo, upstreamcultureoutsidegraph');g=b.g
@@ -178,7 +225,7 @@ def protocol_graph():
         'Published PMC12339006 Methods line 230, IVT RNA isolation and cDNA synthesis. '
         'The source supplies addition order and workup; occupied RT sites remain open.',
     )
-    recovered_state = unknown_scene()
+    recovered_state = recovered_rt_intervals()
     recovered = g.product('post_rt_pcr_stock','Post-RT and exonuclease-treated stock for PCR',
                           K.MOLECULAR,state=recovered_state)
     g.react('identify_post_rt_pcr_stock','Represent the actual post-RT stock allocated to PCR',
@@ -187,13 +234,7 @@ def protocol_graph():
     b.x=recovered
     allocations=[g.product('cdna_template_'+str(i),'ActualpostRTstockaliquotforcDNAPCR'+str(i)+' atfinal1:80dilution',K.MOLECULAR,state=recovered_state)for i in range(4)]+[g.product('uei_template_'+str(i),'ActualpostRTstockaliquotforUEIPCR'+str(i)+' atfinal1:40dilution',K.MOLECULAR,state=recovered_state)for i in range(2)]
     rem=g.product('template_stock_remaining','ActualuntransferredpostRTstock, amount/fateunassembled',K.MOLECULAR);g.react('allocate_pcr_templates','Source4cDNA+2UEIPCRallocationsfromONEpostRTstock',S.SPLIT,((b.x,R.TEMPLATE),),tuple(allocations)+(rem,));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'UntransferredstocknotclonedintosixPCRs.'))
-    cdna_forward = list(oligo_scene('21.081b').strands['oligo'].segs)
-    cdna_reverse = list(oligo_scene('21.046G1-BC').strands['oligo'].segs)
-    cdna_product = Scene.duplex((
-        *cdna_forward,
-        Segment('Unassigned amplified interval', 'XXXXXXXX', placeholder=True),
-        *reversed(complement_segments(cdna_reverse)),
-    ), label='INFERRED — cDNA product bounded by the reported PCR primers')
+    amplicons = library_amplicons()
     pcr_source = 'Published PMC12339006 Methods line 234, cDNA and UEI library preparation.'
     g.declare_reviewed_scope(
         ('identify_post_rt_pcr_stock', 'allocate_pcr_templates'), pcr_source,
@@ -203,7 +244,7 @@ def protocol_graph():
         kind='cdna'if i<4 else'uei';key=kind+'_pcr'+str(i if i<4 else i-4);b.x=template
         program='95C2min/5cycles95C30s56C30s68C2min/20cycles95C30s68C2min/68C5min'if kind=='cdna'else'95C2min/1cycle95C30s66C30s68C2min/18cycles95C30s68C2min/68C5min'
         b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(template.state,reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'),
-             state=cdna_product if kind == 'cdna' else None);products.append(b.x)
+             state=amplicons[kind]);products.append(b.x)
         g.declare_reviewed_scope((key + '_master', key + '_components', key), pcr_source)
     cleaned = {}
     for family, family_products in (('cdna', products[:4]), ('uei', products[4:])):
@@ -238,6 +279,7 @@ def protocol_graph():
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 112, 'Read 2': 44},
+            deposited_reads=(ARCHIVES[kind],),
             limitation='The published Methods specify a 150-cycle kit, the reported read lengths '
                        'and an SBS3B custom primer spike. Supplementary Table 2 lists both '
                        'Mid and High Output v2.5 reagents. Their allocation to these libraries, '
@@ -250,17 +292,58 @@ PAGE_FILE = 'volumetric-dna-microscopy.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'Volumetric DNA microscopy cDNA library'
-    workflow = workflow_from_protocol_graph(graph, 'cdna_library', stop_steps={'ivt_exo'})
+    plan = graph.sequencing['cdna_library']
+    start = graph.materials['post_rt_pcr_stock']
+    retained = Workflow(MolecularState('Recovered cDNA copied from the IVT RNA', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, action, caption in (
+        ('cdna_pcr0_product', 'Amplify the transcript-derived cDNA',
+         'One of the four cDNA PCR aliquots represents this branch. Table S3 defines both primer-derived '
+         'arms. The selected Figure S1 class carries a type I UMI and a transcript-derived insert.'),
+        ('clean_cdna_library_stock', 'Recover the cDNA amplicons',
+         'The four cDNA reactions contribute to the retained cDNA material. The separate proximity-event libraries '
+         'carry paired UMI regions and a UEI.'),
+        ('cdna_library', 'Submit the recovered cDNA for sequencing',
+         'The illustrated product retains the sample-index region, its molecular UMI and the transcript-derived insert. '
+         'Exact occupied PCR primers and native read cycles for these regions remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(action, output.state.rows(), name=action, note=caption)
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_volumetric-dna-microscopy.html">Research notes</a></p>',
-        info('INFERRED — the preview follows the native transcript-derived cDNA library. The printed PCR primers define the ends of the selected product class. Actual contacts and the internal template remain open.'),
-        workflow_panel(workflow),
+        '<p>The zebrafish embryo cDNA library identifies transcripts. A separate library reports proximity events between molecular UMIs.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(read, plan.read_lengths[read], 'One mate of the transcript-derived or proximity-event amplicon', 'extract_then_include')
+            for read in plan.acquired_roles
+        ), 'The Methods describe a NextSeq 500 150-cycle kit, 112 and 44 acquired bases, and a custom SBS3B spike-in. '
+           'Native primer placement and index cycles remain open.'),
+        '<p>cDNA amplicons supply a UMI and sequence for transcript assignment. UEI amplicons supply '
+        'two molecular UMIs and a proximity-event identifier for reconstruction.</p>',
+        '<p>The matched zebrafish set A cDNA and UEI records each store 112 and 44 bases on NextSeq 500.</p>',
+        '<h2>From the recovered cDNA to the transcript library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained transcript-library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'cdna_library', stop_steps={'ivt_exo'})),
+        '</details>',
+        '<details><summary>Independent proximity-event library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'uei_library', stop_steps={'ivt_exo'})),
+        '</details>',
+        '<details><summary>Matched zebrafish cDNA and UEI archives</summary>',
+        deposited_read_layouts(plan, label='Transcript-derived library'),
+        deposited_read_layouts(graph.sequencing['uei_library'], label='Proximity-event library'),
+        '</details>',
+        '<details><summary>Earlier embryo preparation and reporter formation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'cdna_library')),
+        '</details>',
         '</main>',
     ))
 
@@ -270,6 +353,17 @@ def selftest():
     from storage import sources_root
     import zipfile,xml.etree.ElementTree as ET
     c=Check();g=protocol_graph()
+    for kind, forward, reverse, roles in (
+        ('cdna', '21.046G1-BC', '21.081b', ('sample_index', 'umi')),
+        ('uei', '21.077-G1', '21.076BB', ('umi', 'molecular_complex_barcode', 'umi')),
+    ):
+        parts = g.materials[kind + '_library'].state.strands['top'].segs
+        top = ''.join(part.top for part in parts)
+        c(kind + ' duplex preserves exact primer order and orientations',
+          (top.startswith(parsed(forward)[0]), top.endswith(revcomp(parsed(reverse)[0]))),
+          (True, True))
+        c(kind + ' library retains its own identifier roles', tuple(
+            part.feature.role for part in parts if part.feature), roles)
     c('Pronaseexplicitphysicalsourceport',g.steps['prepare'].inputs[1].material,'pronase');c('Adapterlocalendskind',g.steps['adapters'].geometry.kind,'splinted');c('Tn5short3P',g.materials['tn5_short'].chemical_state['three_prime'],'P');c('Tn5PSpositions',g.materials['tn5_long'].chemical_state['phosphorothioate_after'],(1,2));c('CIPafterligation',g.steps['cip'].inputs[0].material,'adapter_wash_kept');c('RCAafteroncecopy',g.steps['rca'].inputs[0].material,'pre_rca_product');c('USERIVTafterUEIassembly',g.steps['ivt'].inputs[0].material,'uei_post_wash_kept');c('PostRTafterDNasecleanup',g.steps['ivt_rt_anneal'].inputs[0].material,'rna_reclean_kept');c('Actual4plus2allocations',len(g.steps['allocate_pcr_templates'].outputs),7);c('SixphysicalPCRs',sum(x.kind==S.PCR for x in g.steps.values()),6);c('OneactualPCRstock',g.steps['cdna_pcr0_components'].inputs[0].material,'cdna_pcr0_master');c('Interference3Pretained',g.materials['uei_pcr0_oligo2'].chemical_state['three_prime'],'P');c('TwoactualNGSclasses',set(g.sequencing),{'cdna_library','uei_library'})
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41587-025-02613-z_supp_41587_2025_2613_MOESM5_ESM.xlsx'
     if have(c,Source(p,'https://doi.org/10.1038/s41587-025-02613-z')):
@@ -281,5 +375,14 @@ def selftest():
                 if v is not None and cell.attrib.get('t')=='s':cells[''.join(x for x in cell.attrib['r']if x.isalpha())]=ss[int(v.text)]
             if cells.get('B')in SOURCE_ORDERS:actual[cells['B']]=''.join(cells.get('C','').split())
         for name,order in SOURCE_ORDERS.items():c('Originalwholeordering '+name,actual.get(name),''.join(order.split()))
+    for kind, experiment in (('cdna', 'SRX27695193'), ('uei', 'SRX27695159')):
+        archive = Source(p.parent / f'sra-{experiment}-full.xml', f'Official SRA XML for zebrafish {kind}')
+        if have(c, archive):
+            record = ET.parse(archive.path)
+            layout = ARCHIVES[kind]
+            reads = record.findall(f".//RUN[@accession='{layout.accession}']/Statistics/Read")
+            c(f'Matched zebrafish {kind} archive stores both reported mate lengths',
+              [(read.get('average'), read.get('stdev')) for read in reads],
+              [(str(length), '0') for _, length in layout.reads])
     c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

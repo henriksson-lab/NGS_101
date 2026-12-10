@@ -120,6 +120,21 @@
       ],
       "oligo_scraper": "Ran on external original bundle and reviewed MOESM4 output. No oligo added to transcriptome handoff.",
       "verification": "Eight focused checks passed; private page built with no duplex issues."
+    },
+    {
+      "round": "15620",
+      "reviewer": "checkpoint_15620_human_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected fixed human one-tag input group from the published species-mixing study.",
+      "locations": "Published MOESM1 Fig. 19, Supplementary Table 1 mouse/human cohort identifiers, and Fig. 2 kITE explanation; original author patent US20190276818A1 Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing; official CaltechDATA version 1.0 file inventory DOI 10.22002/D1.1311. Existing workbook and Chromium v2 scopes reused.",
+      "findings": "The published human single-tag group is BC42. The conditional tag-side founding copy derives its library state from the recovered complementary tag/handle template and retains its identifier through size selection and submission. Example 5 reports nominal NovaSeq PE150 for species mixing. Structured readout distinguishes cell barcode/UMI from the sample tag and puts independent cDNA and analytical dye-assay paths in separate disclosures. CaltechDATA lists R1/R2/I1 but the metadata alone leaves exact selected-cohort file mapping open.",
+      "deferred": [
+        "Full published native fixed-cell producer and upstream capture, actual staggered primer selection, Chromium-side PCR contact, read boundaries, exact instrument index acquisition and archive file-to-cohort mapping remain open.",
+        "Archived files were not sampled. Remaining applicable detailed methods need review first."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes three visible reactions. Fixed-sequence gate passes and pairing lint reports zero. The graph’s authoritative source item remains open.",
+      "oligo_scraper": "Seven cached candidate intervals. Previously verified workbook complete orderings are exercised in the native tests, keeping the BC42 3-prime amine and constrained B separate from the BC21 analytical reference."
     }
   ],
   "linked_information": {

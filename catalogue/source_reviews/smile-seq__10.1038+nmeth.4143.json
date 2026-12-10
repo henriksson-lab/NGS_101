@@ -74,6 +74,20 @@
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed in the closed preflight. Actual SMILEFig5 and LINNAEUSTable1p41 images inspected; no new full library or absence claim.",
       "verification": "8focusedchecksPASS/privatebuildPASS; combinedguard3exact0failed0exempt2unassembledexternalinputs; producedretainedbeadoligowholebodyalsoexplicitlyunassembled. Combinedchemistry18unresolved0contradictory; pairing0. Notfullchemistry/sourcevalidation."
+    },
+    {
+      "round": "15620",
+      "reviewer": "smile-source-and-render-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Representative analytical eukaryotic TF-binding library and companion post-selection sequencing workflow.",
+      "locations": "Published MOESM206 Supplementary Figure 5A and Table 6 (PDF pp. 10–11); exact author Protocol Exchange v1, DOI 10.1038/protex.2016.089, steps 1.2, 3.5–4.3 and 5.1.",
+      "oligo_scraper": "Ran the mandatory source-bundle scraper. Fixed R30_B1 components and Cy5 primer independently checked against the original Table 6 by the native suite.",
+      "findings": "Step 1.2 places Cy5 on the 5′ end of the companion labelling primer, allowing a scoped depiction of the labelled bait through the recovered fraction. The representative PCR copy retains the two flanking barcode regions and has no copied dye. Step 5.1 supports demultiplexing and trimming to the 30-base binding interval. The visible readout distinguishes this processed interval from original-study acquired cycles.",
+      "deferred": [
+        "Defining main Methods, native GA2seq primer orders and occupied contacts, original library-to-run identity, raw read direction, acquisition and index implementation. The publisher and institutional routes did not yield an accessible defining Methods copy during this pass. No raw reads analyzed."
+      ],
+      "verification": "10 native checks passed, direct private build, structured readout ahead of 4 open reactions with fixed visible sequence, 3 remaining graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {

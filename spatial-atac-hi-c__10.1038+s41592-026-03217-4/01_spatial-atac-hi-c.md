@@ -106,3 +106,16 @@ graph, the catalyst and adapters come from the same selected aliquot of
 the assembled stock. Historical loading, the identity of occupied
 dimers and the native tissue junctions remain open.
 [Diagenode C01070010 assembly guide](https://www.diagenode.com/files/protocols/PRO_TransposomeAssemblyTagmentase.pdf)
+## Selected library and exact archive layout
+
+The inferred bead-bound library retains compatible terminal intervals
+after the opening hold. The N701 primer can copy one strand, creating the
+site for N501 on the resulting copy. The two checked contacts preserve the
+selected barcode B constant end and Tn5ME-A interval in the recovered
+library. The occupied native junctions and sample index remain open.
+
+The Methods specify paired 150-base sequencing. Each of the four R6 and
+R8 records lists original R1 and R2 files and two variable stored lengths.
+Both experiment XMLs use the layout field SINGLE, leaving the reason for
+that discrepancy open. The readout shows the published cycles and the
+authors’ processing assignments. [Mouse brain R6](https://www.ncbi.nlm.nih.gov/sra/SRX30428684) · [Mouse brain R8](https://www.ncbi.nlm.nih.gov/sra/SRX30428685)

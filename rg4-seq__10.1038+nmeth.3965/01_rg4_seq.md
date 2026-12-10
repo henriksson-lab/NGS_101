@@ -120,3 +120,22 @@ reference. GEO does not tie that order to K⁺ replicate 1 or specify the
 actual index cycle mask. No raw reads were sampled.
 [GEO series GSE77282](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE77282)
 [GEO sample GSM2047247](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2047247)
+
+## Selected library and analytical aliquot
+
+The representative library carries the RT-copied region through both
+adapter joins and PCR. The random six-base DNA5′ adapter region is
+distinct from the PCR sample index. The displayed I2 member illustrates
+the index position and is unassigned to the archived replicate.
+
+The original KAPA KR0405 v6.14 guide prints a primer pair that contacts
+both ends of a representative library aliquot. The inferred qPCR
+amplicon belongs to the analytical well. The pool uses the separately
+retained library stock. The exact kit lot and assayed mixture remain
+open. [Historical KAPA guide](https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_Manual_July2014.pdf)
+
+The exact K⁺ replicate archive has four NextSeq 500 runs with variable
+stored lengths. Their means range from 69.53 to 69.88 bases. GEO reports
+a 150-base sequencing setting, and the sample description documents
+trimming before alignment. The conversion from acquisition to archived
+files remains open. [Selected SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX1549460)

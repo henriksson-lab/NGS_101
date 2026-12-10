@@ -694,6 +694,21 @@
       ],
       "scope": "Bounded native analytical route and visible sequence check.",
       "verification": "Empty-source focused suite and private render passed. No pairing problems."
+    },
+    {
+      "round": "15620",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "The human K⁺ reference library, isolated quantification aliquot, and exact deposited K⁺ replicate.",
+      "locations": "KAPA KR0405 v6.14, product description and Universal KK4824 component table; KAPA Illumina quantification technical data sheet, compatible primer sequences; original SRA SRX1549460 title, platform, and four per-run Read statistics. The earlier published Table 1 and production protocol scopes are reused.",
+      "oligo_scraper": "Complete cached source bundle searched; native suite tests whole orders from the published workbook and both printed KAPA oligos.",
+      "findings": "Shows six steps from retained RNA through both adapter joins, RT, PCR and library recovery. Replaces the analytical qPCR fallback with two conditional checked contacts on the actual aliquot and tracks the assay interval separately. The matching NextSeq 500 archive contains variable lengths in four K⁺ replicate runs.",
+      "deferred": [
+        "Actual KAPA lot and assay population, complete historical kit review, exact study index assignment and cycles, and the cause of the acquisition-to-archive length discrepancy.",
+        "No raw reads sampled."
+      ],
+      "verification": "14 native checks, direct private build, qualifying visible sequence, one graph finding and zero pairing findings."
     }
   ],
   "unlinked_page_adjudication": {

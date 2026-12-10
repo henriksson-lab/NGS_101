@@ -115,6 +115,21 @@
         "Exact historical amplification stock assignments and selected short-fraction sample scope."
       ],
       "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
+    },
+    {
+      "round": "15620",
+      "reviewer": "checkpoint_15620_human_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected human prefrontal cortex neuron analytical route, illustrated with two distinct META tag members.",
+      "locations": "Published PNAS PMC7923680 Fig. 1B–C, Methods 173–205 and Data Availability; Dataset S1 first two tag and Adp1/Adp2 oligo families; official PRJNA533595 RunInfo for PFC neuron 362-11.",
+      "findings": "Shows one transferred META end, both sequential copying states, and two amplified duplex classes with reciprocal finite tag order and both internal read arms. The matched 362-11-A and -B runs SRR8981983 and SRR8981929 tie the reported long and middle methods to the archive platforms. Deposited mean bases per spot are 500 and 302. These means leave individual archive mate lengths open, including the middle method/aggregate difference.",
+      "deferred": [
+        "The official detailed SRA XML request was rate-limited; exact per-mate archive lengths, read registers and instrument index acquisition remain open.",
+        "Native Tn5/genomic junctions, historical NEB primer orders and applicable linked META/Dip-C and LIANTI source scope remain open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes five visible reactions. Fixed-sequence gate passes and pairing lint reports zero. The authoritative source item and two PCR primer input identities keep publication blocked.",
+      "oligo_scraper": "Eight candidates across two-file representations. Figure 1 and native workbook rows govern the molecular claims."
     }
   ],
   "independent_implementation_review": {

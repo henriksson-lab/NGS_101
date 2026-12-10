@@ -94,6 +94,21 @@
         "Enrichment and upstream reagent scope not part of this bounded downstream pass."
       ],
       "oligo_scraper": "Ran on the existing defining bundle. Used no new study oligo claims. Vendor sources inspected in browser."
+    },
+    {
+      "round": "15620",
+      "reviewer": "checkpoint_15620_human_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Only the published Jurkat TP53 human analytical route, with kit-family SMRTbell geometry.",
+      "locations": "Published PMC7496172 PDF, Methods §§2.1, 2.5–2.9 and Results §3.5/Fig. 3 plus Data Availability; official SRX7419440 XML, SRR10744030 run/original file and Read Statistics.",
+      "findings": "Shows the short detector product and long genomic duplex as separate carried species through sorting. The selected long genomic interval is carried from the final dMDA preparation into the blunt hairpin-closed template. The selected SRR10744030 PacBio RS II archive record labels the original fastq as ps_153_4_ccs.fastq and reports one variable-length entry per spot. The readout separates archived consensus reads from the instrument polymerase output.",
+      "deferred": [
+        "Study-applicable 5 kb SMRTbell checklist and exact revision remain open, along with native ligating end and loading primer/register, mixture carryover and historical dMDA formulation.",
+        "Archive inspection covered official metadata only. No reads were sampled."
+      ],
+      "verification": "Fourteen native checks and the private build pass. Structured readout precedes six visible reactions. Fixed-sequence gate passes, with known detector-primer bases on the production selection path, and pairing lint reports zero. The authoritative library source item remains open.",
+      "oligo_scraper": "Eighteen reported candidate intervals in the cached published article and supplement representations. The native tests check split extraction fragments from the canonical article; prior rendered p. 1672 establishes the full order."
     }
   ],
   "linked_information": {

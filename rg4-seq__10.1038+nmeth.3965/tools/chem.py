@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, duplex_rows, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from assembly_geometry import dna_window
 from page import head, info
 from protocol_model import role
 import illumina as il
@@ -45,6 +47,13 @@ TITLE = "rG4-seq — original human RNA library"
 MAIN_PDF = "https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome"
 DETAILED_PROTOCOL = "https://www.researchsquare.com/article/nprot-5051/latest.pdf"
 SOURCE = "Kwok et al. (2016), final Online Methods, cited Protocol Exchange 10.1038/protex.2016.060, and published Supplementary Table 1"
+K_REPLICATE_URL = 'https://www.ncbi.nlm.nih.gov/sra/SRX1549460'
+K_REPLICATE_RUNS = (
+    ('SRR3129247', '69.88', '32.89'),
+    ('SRR3129248', '69.53', '32.50'),
+    ('SRR3129249', '69.85', '32.81'),
+    ('SRR3129250', '69.58', '32.57'),
+)
 
 A3='AGATCGGAAGAGCACACGTCTG'
 RT='CAGACGTGTGCTCTTCCGATCT'
@@ -121,7 +130,8 @@ def pcr_duplex():
     f_site = FORWARD.sequence[-FORWARD.anneal_nt:]
     if not A5.startswith(revcomp(f_site)) or not REVERSE.sequence.endswith(RT):
         raise ValueError("the Table 1 PCR primers do not land on the modelled cDNA ends")
-    return Construct((Segment("forward primer site", f_site), role("RNA-sense insert copy"),
+    return Construct((Segment("forward primer site", f_site),
+                      Segment("RNA-sense insert copy", "X" * 24, placeholder=True),
                       Segment("reverse primer site", revcomp(RT))),
                      name="Duplex after the first extension from source ssDNA")
 
@@ -224,7 +234,11 @@ def graph_for_condition(condition='K+'):
                           state=contact))
     alkali=g.input("naoh","NaOH for RNA degradation",K.MOLECULAR)
     heat=g.input("hydrolysis_conditions","95 °C for 10 minutes",K.CONDITION)
-    ss_state=ligation_ready("5").scenes[0]
+    ss_state = Scene()
+    copied_strand = hybrid.state.strands['cDNA'].segs
+    ss_state.strand('substrate', copied_strand, label='Retained first-strand cDNA', mod3='OH')
+    ss_state.ligation_end('substrate', copied_strand[-1].name, kind='single-strand',
+                          polarity='3-prime', owner='substrate')
     cDNA=g.product("ss_cdna","Single-strand cDNA and RNA hydrolysis products",K.MOLECULAR,state=ss_state)
     g.react("hydrolyze_rna","Degrade the RNA after RT",S.CHEMICAL_CONVERSION,
             ((hybrid,R.TEMPLATE),(alkali,R.STRUCTURAL),(heat,R.CONDITION)),(cDNA,))
@@ -345,7 +359,8 @@ def graph_for_condition(condition='K+'):
     g.react('qpcr_allocate_mix', 'INFERRED — dispense the prepared mix into separate wells',
             S.SPLIT, ((combined, R.TEMPLATE),), (library_mix, standard_mix),
             changes_molecule=False, source=kit_reference)
-    primer_orders = (PCRPrimer('KAPA Primer 1', il.P5[:20]), PCRPrimer('KAPA Primer 2', il.P7[:21]))
+    primer_orders = tuple(PCRPrimer(f'KAPA Primer {number}', sequence)
+                          for number, sequence in enumerate(il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS, 1))
     well_inputs = {}
     for branch, mix in (('library', library_mix), ('standard', standard_mix)):
         primers = tuple(
@@ -367,17 +382,18 @@ def graph_for_condition(condition='K+'):
         well_inputs[branch] = (*((primer, R.STRUCTURAL) for primer in primers),
                                (polymerase, R.CATALYST), (dye, R.STRUCTURAL))
     g.declare_reviewed_scope(('qpcr_prepare_mix', 'qpcr_allocate_mix'), kit_reference)
-    measured = g.product('quantified_aliquot', 'Assayed library aliquot', K.QC)
-    g.react('quantify_library', 'Quantify the analytical aliquot by KAPA qPCR', S.PCR,
-            ((assay, R.TEMPLATE), *well_inputs['library']), (measured,),
-            geometry=PCRGeometry.unavailable(
-                assay.state, reason='The guide pair can contact the selected I2 example. '
-                                    'Actual kit revision and native assay population remain open.'))
     quant_reference = PCRGeometry.exact(
         assay.state, *primer_orders,
-        statement='Both standard qPCR primers pair on the selected intact I2 library duplex.')
-    g.annotate(DetailView('quantify_library', 'INFERRED — KAPA contacts on the selected library',
-                          quant_reference.statement, state=quant_reference.rows()))
+        statement='The KR0405 v6.14 reference primers pair on the representative I2 duplex. '
+                  'The actual study kit revision and assayed library mixture remain open.')
+    amplicon = Construct(dna_window(assay.state, quant_reference.forward_hit.start,
+                                   quant_reference.reverse_hit.end, prefix='', whole_placeholders=True),
+                         name='Conditional qPCR amplicon, outside the sequencing stock')
+    measured = g.product('quantified_aliquot', 'Analytical material after qPCR', K.QC,
+                         state=amplicon, inferred=True, source=kit_reference)
+    g.react('quantify_library', 'INFERRED — copy the selected assay interval using the reference pair',
+            S.PCR, ((assay, R.TEMPLATE), *well_inputs['library']), (measured,),
+            geometry=quant_reference, source=kit_reference)
     standard_wells = g.product('qpcr_standard_wells', 'Separate standard-well material',
                                K.QC, inferred=True)
     curve = g.product('qpcr_curve', 'Reference standard curve', K.CONDITION, inferred=True)
@@ -422,11 +438,10 @@ def graph_for_condition(condition='K+'):
     g.sequence(submitted,SequencingPlan(library=submitted.state,acquired_roles=("Read 1",),read_lengths={"Read 1":150},
                read_uses={"Read 1": "Trim sequencing adapters and low-quality tails with Trim Galore, "
                                     "then map inserts and compare RT stops between folding conditions."},
-               limitation="GEO GSE77282 confirms 150-base single-end NextSeq 500 libraries "
-                          "and four independent libraries per condition. The K replicate 1 "
-                          "record GSM2047247 links SRX1549460 and describes compatibility "
-                          "with six-base sample indices. The loaded index sequence, index "
-                          "cycles, and sequencing-primer orders remain open."))
+               limitation="The study reports single-end 150-base sequencing on NextSeq 500. "
+                          "The four archived runs for the K⁺ replicate GSM2047247 store variable "
+                          "read lengths. The difference between the acquisition setting and archived "
+                          "files, the loaded index, and the index cycles remain open."))
     g.declare_reviewed_scope((
        "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",
        "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",
@@ -443,12 +458,41 @@ def graph_for_condition(condition='K+'):
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)
     g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals and physical index assignments",
-                                  "GSE77282 assigns the four biological replicates of each condition "
-                                  "to named library samples and confirms their single-end 150-base layout. "
+                                  "GSE77282 assigns four biological replicates per condition and "
+                                  "reports the single-end 150-base sequencing setting. "
                                   "The selected conditional I2 structure does not identify a deposited "
                                   "library's physical index. Delegated kit originals, physical indices, "
                                   "and the instrument's index program remain open."))
     return g
+
+
+def retained_route(graph):
+    start = graph.materials['end_ready']
+    workflow = Workflow(MolecularState('RNA fragments with 3′ hydroxyl termini',
+                                        tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('linked3', 'Add the reverse-transcription landing site',
+         'The preadenylated adapter joins the RNA 3′ end and supplies the RT primer contact.'),
+        ('hybrid', 'Copy the selected K⁺-folded RNA',
+         'Reverse transcription starts at the attached adapter. A stop can mark a condition-dependent '
+         'feature of the RNA. The pictured copy has an unspecified native endpoint.'),
+        ('first_cdna_gel_concentrate_kept', 'Recover the first-strand cDNA',
+         'Alkali degrades the original RNA. Gel selection and extraction retain eligible cDNA copies.'),
+        ('linked5', 'Join the second adapter at the copied end',
+         'The other adapter supplies the forward PCR site. Its six random bases and the '
+         'sample index supplied later by the PCR primer are distinct regions.'),
+        ('first_copy_duplex', 'Build the second PCR primer site',
+         'The forward primer copies the strand through its RT-primer-derived region. '
+         'The complementary copy provides the reverse primer site.'),
+        ('sequencing_pool', 'Recover the sample contribution to the sequencing pool',
+         'PCR adds the sample index. The illustrated library uses published I2 as a model for the '
+         'index position. Replicate-to-index assignments remain open.'),
+    ):
+        output = graph.materials[key]
+        rows = output.state.rows() if isinstance(output.state, Scene) else duplex_rows(
+            output.state, label=output.state.name)
+        workflow.react(title, rows, name=title, note=caption)
+    return workflow_panel(workflow)
 
 
 def render_page():
@@ -460,26 +504,24 @@ def render_page():
     if hit is None or hit.free5 or not hit.reads.startswith(index_prefix):
         raise ValueError('The standard index primer should read the I2 example in its library orientation')
     return "\n".join((
-        head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
+        head(TITLE), '<main class="wrap"><h1>rG4-seq</h1>',
         '<p><a href="01_rg4_seq.html">Research notes</a></p>',
-        info(f'<a href="{MAIN_PDF}">Final article Online Methods</a> and '
-             f'<a href="{DETAILED_PROTOCOL}">cited Protocol Exchange</a>.'),
-        info("Private representative K⁺ workflow. Supplementary Figure 3 reports four independent biological "
-             "replicates per condition across the Li⁺, K⁺ and K⁺/PDS comparisons. "
-             "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
-        '<h2>Sequencing readout</h2>',
-        f'<p>{plan.limitation}</p>',
-        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE77282">GSE77282 series</a> · '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2047247">K⁺ replicate 1 metadata</a></p>',
+        '<p>The K⁺ library maps reverse-transcription stops in an in vitro folding comparison.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
             (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                           'RNA-sense cDNA insert for comparing RT stops between folding conditions',
                           'include'),),
-            'The deposited metadata identifies the biological libraries separately from the index chemistry.'),
-        '<h2>Selected cDNA to recovered library</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "library_gel_kept", stop_steps={"preheat_cdna_adapter"})),
+            plan.limitation),
+        '<h2>From the RNA fragment to the recovered library</h2>', retained_route(graph),
+        '<details><summary>K⁺ replicate sequencing archive</summary>',
+        f'<p><a href="{K_REPLICATE_URL}">SRA experiment SRX1549460</a> records four runs '
+        'for one biological library on NextSeq 500.</p>',
+        '<ul>' + ''.join(f'<li>{run}, mean {mean} bases, standard deviation {stdev}.</li>'
+                         for run, mean, stdev in K_REPLICATE_RUNS) + '</ul></details>',
         '<details><summary>Full selected K⁺ preparation</summary>',
+        info(f'<a href="{MAIN_PDF}">Final article Online Methods</a> and '
+             f'<a href="{DETAILED_PROTOCOL}">cited Protocol Exchange</a>.'),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
         '</details>',
         '<details><summary>Library quantification</summary>',
@@ -491,7 +533,8 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, "qpcr_standard_wells", stop_steps={"qpcr_inventory"}), reference=True),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Reverse-transcription primer contact</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
         '<details><summary>Conditional sequencing-primer footprints</summary>',
         sp.section(
             plan.library,
@@ -513,6 +556,8 @@ def render_page():
 
 def protocol_graph():return graph_for_condition()
 def selftest():
+    import xml.etree.ElementTree as ET
+
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();x=FoldedRNA('ACGGGUA','K+',3)
@@ -527,5 +572,29 @@ def selftest():
     src=Source(sources_root()/'rg4-seq__10.1038+nmeth.3965'/'nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx.txt','Published Table1')
     if have(c,src,label='modified adapter source transcription'):
         t=src.path.read_text();c('Both PCR primer families transcribe actual source whole bodies',il.NEBNEXT_UNIVERSAL_PRIMER in t and all(il.P7+x+il.TRUSEQ_READ2 in t for x in PCR_INDEXES.values()),True);c('source adapters preserve5rApp/5phosphate and both3C3 blocks',all(v in t for v in ('/5rApp/'+A3+'/3SpC3/','/5Phos/'+A5+'NNNNNN/3SpC3/')),True)
+    graph = protocol_graph()
+    geometry = graph.steps['quantify_library'].geometry
+    c('Quantification checks the selected analytical aliquot',
+      geometry.template is graph.materials['qpcr_aliquot'].state, True)
+    c('Pooling uses the retained library stock',
+      graph.steps['allocate_pool_input'].inputs[0].material, 'sequencing_stock')
+    guide = Source(src.path.parent / 'KAPA_Biosystems_KAPA_Library_Quantification_Illumina_Manual_July2014.pdf.txt',
+                   'KAPA KR0405 v6.14, product description')
+    if have(c, guide, label='Original KAPA quantification primer sequences'):
+        import re
+        printed = re.findall(r"Primer [12]: 5['’]-([ACGT ]+)-3", guide.path.read_text())
+        c('Quantification primer orders match both printed guide sequences',
+          tuple(''.join(order.split()) for order in printed),
+          (geometry.forward.sequence, geometry.reverse.sequence))
+    archive = Source(src.path.parent / 'sra-SRX1549460-full.xml', 'Official SRA SRX1549460 metadata')
+    if have(c, archive, label='Matched K⁺ replicate archive'):
+        record = ET.parse(archive.path)
+        runs = [(run.get('accession'), read.get('average'), read.get('stdev'))
+                for run in record.findall('.//RUN') for read in run.findall('./Statistics/Read')
+                if read.get('index') == '0']
+        c('Matched archive identity, platform and variable stored lengths',
+          (record.findtext('.//EXPERIMENT/TITLE').split(':', 1)[0],
+           record.findtext('.//INSTRUMENT_MODEL'), sorted(runs)),
+          ('GSM2047247', 'NextSeq 500', list(K_REPLICATE_RUNS)))
     c.report()
 if __name__=='__main__':selftest()

@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, feature, iupac_complement, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, iupac_complement, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from circular import CircularizationGeometry, circularize_ssdna
 from protocol_model import role
@@ -22,6 +22,8 @@ from protocol_graph import (
     ProtocolGraph, SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy,
     SourceItem, StepKind as S, Terminal,
 )
+ARCHIVE = DepositedReadLayout('SRR7657635', (('Read 1', 75), ('Read 2', 75)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR7657635')
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -83,7 +85,7 @@ def circle_precursor_parts():
     return (Segment('First s-oligo DNA arm', LEFT, inferred=True),
             role('IDT internal Spacer 18 (hexaethylene glycol)'),
             Segment('Self-priming s-oligo DNA arm', RIGHT, inferred=True),
-            *copied_tags, role('Variable copied target interval'))
+            *copied_tags, Segment('Variable copied target interval', 'N' * 24, placeholder=True))
 
 def protocol_graph():
     b=B('FLASH selectedXF2 dual-affinity/RNAhairpin/selfprimedcDNAcircle preparation',AUTHORITY,'SourcepreparedinducedQKI3xFlag-HBHcells; constructengineering/upstreamcultureunassembled',K.BIOLOGICAL);g=b.g
@@ -179,13 +181,16 @@ def protocol_graph():
     b.x=prod
     master=g.input('q5_master','Actual20ul2xNEBNextQ5MasterMix',K.MOLECULAR);enz=g.product('q5_enzyme','SameactualmasterQ5enzymecomponent',K.CATALYST);nt=g.product('q5_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);buffer=g.product('q5_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('q5_components','SamephysicalPCRmastercomponents, nonewseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buffer),changes_molecule=False)
     p5=g.input('production_p5','Actual1ul10uMuniversalP5productionprimer; wholebodyunassembled',K.OLIGO);p3=g.input('production_p3','Actual1ul10uMbarcodedP3productionprimer; wholebody/indexunassembled',K.OLIGO,chemical_state={'sample_index':feature('flash.production_sample','sample_index','unknown',note='SourcebarcodedP3; sequence/coordinateunassembled')})
-    library_view = Scene()
-    library_view.strand("production library class", (
-        role("P5-side primer-derived region; order unassigned"),
-        role("Circularized cDNA-derived insert; copied interval unassigned"),
-        role("Barcoded P3-side primer-derived region",
-             molecular_feature=p3.chemical_state["sample_index"]),
-    ), label="Selected FLASH production amplicon class")
+    copied_interval = prod.state.linear.segments[3:]
+    library_view = Scene.duplex([
+        Segment("P5-side primer-derived region; exact order unassigned", "XXXXXX", placeholder=True),
+        *copied_interval,
+        Segment("P3-side primer-derived index region; exact order and width unassigned", "XXXXXX",
+                placeholder=True, feature=p3.chemical_state["sample_index"]),
+    ], label="INFERRED — conditional tag-bearing product copied from the circle")
+    library_view.note('top', 'The copied region represents molecules that retain the illustrated '
+                             'circle-derived tags and insert. The displayed tag sequence is a Table S1 example. '
+                             'Native production primer sites and complete read placement remain open.')
     pcr_source = 'Published PMC7026646 Methods line 126, FLASH circle and production PCR'
     water = g.input('production_pcr_water', '8 µL water in the reported production PCR',
                     K.CONDITION, source=pcr_source)
@@ -210,9 +215,7 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'load', library.id), acquisition)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        deposited_reads=(DepositedReadLayout(
-            'SRR7657635', (('Read 1', 75), ('Read 2', 75)),
-            'https://www.ncbi.nlm.nih.gov/sra/SRR7657635'),),
+        deposited_reads=(ARCHIVE,),
         read_uses={'Read 1': 'Clip 13 bases from the 3′ end before paired alignment.',
                    'Read 2': 'Supply the second mate for paired alignment.'},
         limitation='GSM3323934 / SRR7657635 records two 75-base archived mates on a NextSeq 500 '
@@ -273,24 +276,39 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
+    start = graph.materials['rnase_h_product']
+    retained = Workflow(MolecularState('Recovered-tag cDNA after RNA removal', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('circle_product', 'Close the recovered first-strand cDNA',
+         'The compatible 5′ phosphate and 3′ hydroxyl permit circularization. The source-derived tags are already DNA.'),
+        ('production_pcr_product', 'Copy the retained cDNA circle for sequencing',
+         'Production PCR uses the retained circle aliquot. The selected duplex carries the copied condition '
+         'tag, replicate tag and UMI separately from the PCR sample index.'),
+        ('library', 'Recover the sequenced cDNA library',
+         'The cleanup retains the indexed products. The separate analytical qPCR determines the cycle count.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_flash.html">Research notes</a></p>',
-        info('Private preview of the human QKI XF2 library preparation reported in '
-             '<a href="https://doi.org/10.1093/nar/gkz1141">the article</a>. '
-             'The hairpin ligation step shows the source s-oligo with its nonnucleotide linker. '
-             'The analytical qPCR primers and production PCR stocks follow separate aliquots. '
-             'The circle shows one inferred topology. Native inserts, production primer orders and final read layout remain open.'),
-        '<h2>Sequencing readout</h2>',
+        '<p>The QKI XF2 library sequences cDNA copied from RNA recovered with QKI.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(
-            (read_spec(role, None, plan.read_uses[role], "include")
-             for role in plan.acquired_roles),
+            (read_spec(read, length, plan.read_uses[read], "include") for read, length in ARCHIVE.reads),
             plan.limitation,
         ),
-        deposited_read_layouts(plan),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Library preparation</h2>',
+        '<p>The processing uses five random positions for deduplication, six bases for the pull-down '
+        'condition and two semi-random positions for replicate identity. The physical cycle positions '
+        'of these tags and the production primer contacts remain open.</p>',
+        '<h2>From the recovered cDNA to the sequenced library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained preparation and independent qPCR</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Spacer discrepancy and selected XF2 archive</summary>',
+        render_annotations(graph, AnnotationSlot.INTRO), deposited_read_layouts(plan), '</details>',
         '<details><summary>XF2 v1 and kit comparisons</summary>',
         info(f'The cited <a href="{XF2_V1}">XF2 v1 recipe</a> gives separate protocol settings. '
              'For example, step 19 lists 10 µL Q5 mix and 19 µL water, while the article lists '
@@ -325,6 +343,9 @@ def selftest():
     c('qPCRandproductiondistinctactualaliquots',g.steps['production_pcr'].inputs[0].material,'production_aliquot')
     c('ProductionprimersnotqPCR410',tuple(x.material for x in g.steps['production_pcr'].inputs[1:3]),('production_p5','production_p3'))
     c('CopiedRNAdegradationqualified','originalRNAadaptersegment'in g.materials['rnase_h_product'].label,True)
+    output = g.materials['library'].state.strands['top'].segs
+    c('Library retains the same copied tag and insert interval as the circle',
+      tuple(output[1:-1]), tuple(g.materials['production_aliquot'].state.linear.segments[3:]))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkz1141_supp_gkz1141_supplemental_files_Supplementary_Table_1.xlsx.txt'
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkz1141')):
         rows={}
@@ -332,5 +353,13 @@ def selftest():
             cols=line.split('\t')
             if len(cols)>1:rows[cols[0]]=cols[1].strip()
         for name,raw in SOURCE_ORDERINGS.items():c('Wholeoriginalmodifiedordering '+name,rows.get(name),raw);oligo_scene(name)
+    archive = Source(p.parent / 'sra-SRX4519265-full.xml', 'Official SRA XML for QKI-A XF2 replicate A')
+    if have(c, archive):
+        import xml.etree.ElementTree as ET
+        record = ET.parse(archive.path)
+        reads = record.findall(f".//RUN[@accession='{ARCHIVE.accession}']/Statistics/Read")
+        c('Matched QKI-A XF2 record stores both 75-base mates',
+          [(read.get('average'), read.get('stdev')) for read in reads],
+          [(str(length), '0') for _, length in ARCHIVE.reads])
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

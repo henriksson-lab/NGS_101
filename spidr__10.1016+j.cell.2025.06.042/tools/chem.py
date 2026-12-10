@@ -5,22 +5,39 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from page import head, info
+from chemdraw import (MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph,
+                      workflow_panel)
+from page import head
 from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
 PAGE_FILE = "spidr.html"
 SOURCE = "Wolin et al., doi:10.1016/j.cell.2025.06.042, STAR Methods: Library preparation"
+RPM_READ_MOTIF = "ATCAGCACTTA"
+
+
+def cdna_interval():
+    """Conditional duplex containing the RNA-library motif identified in read processing."""
+    scene = Scene.duplex(
+        [Segment('Unassigned cDNA flank', 'N' * 8, placeholder=True),
+         Segment('Reported RPM motif', RPM_READ_MOTIF, inferred=True),
+         Segment('Unassigned cDNA flank on the other side', 'N' * 8, placeholder=True)],
+        label='INFERRED — retained RPM-bearing cDNA interval',
+    )
+    scene.note('top', 'The Methods identify the RPM motif in trimmed RNA-library reads. Native '
+                      'adapter junctions, motif orientation on the full library and position remain open.')
+    return scene
 
 
 def protocol_graph():
     graph = ProtocolGraph("SPIDR", authority=SOURCE, representation="published_instance")
+    mixed = Scene()
+    mixed.strand('cdna', [role('barcoded cellular cDNA')], label='Barcoded cDNA population')
+    mixed.strand('tags', [role('biotinylated antibody tags')], label='Independent DNA tag population')
     eluate = graph.input(
         "mixed_eluate", "Eluate from a barcoded bead aliquot", MaterialKind.MOLECULAR,
-        state=molecule("Mixed DNA eluate", (role("barcoded cellular cDNA"), role("biotinylated antibody tags"))),
-        primary=True,
+        state=mixed, primary=True,
     )
     beads = graph.input("tag_capture_beads", "MyOne Streptavidin C1 Dynabeads", MaterialKind.SELECTION)
     tags = graph.product("bound_tags", "Magnet-retained antibody tags", MaterialKind.MOLECULAR,
@@ -88,7 +105,7 @@ def protocol_graph():
                         MaterialKind.OLIGO)
     depletion_beads = graph.input("depletion_beads", "MyOne Streptavidin C1 Dynabeads", MaterialKind.SELECTION)
     retained = graph.product("depleted_cdna", "Second supernatant containing remaining cDNA", MaterialKind.MOLECULAR,
-                             state=molecule("cDNA after depletion", (role("barcoded cDNA remaining in solution"),)))
+                             state=cdna_interval(), inferred=True)
     removed = graph.product("bound_depletion_fraction", "Separated bead-bound probe complexes", MaterialKind.WASTE)
     graph.react("deplete_empty", "Deplete junction-binding products and retain the second supernatant",
                 StepKind.AFFINITY_CAPTURE,
@@ -120,12 +137,7 @@ def protocol_graph():
                 changes_molecule=False, source=SOURCE)
     graph.declare_reviewed_scope(("cdna_q5_inventory",), SOURCE)
     amplified = graph.product("indexed_cdna", "PCR copies with indexed Illumina adapter arms",
-                              MaterialKind.MOLECULAR,
-                              state=molecule("Indexed molecules", (
-                                  role("Illumina adapter and index arm"),
-                                  role("Barcoded cDNA insert"),
-                                  role("Opposite Illumina adapter arm"),
-                              )))
+                              MaterialKind.MOLECULAR, state=purified.state, inferred=True)
     graph.react("index_cdna", "Amplify the cleaned cDNA with indexed library primers",
                 StepKind.PCR,
                 ((purified, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
@@ -204,24 +216,56 @@ def protocol_graph():
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    start = graph.materials['mixed_eluate']
+    retained = Workflow(MolecularState('Mixed eluate from one barcoded bead aliquot', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('cdna_supernatant', 'Capture the antibody tags and retain the released cDNA',
+         'Antibody tags bind streptavidin through biotin. The first supernatant supplies the cDNA branch.'),
+        ('depleted_cdna', 'Deplete empty-insert products',
+         'The anti-RPM probe targets a junction associated with empty inserts. The second supernatant retains '
+         'cDNA molecules, including the RPM-bearing class illustrated here.'),
+        ('indexed_cdna', 'Amplify the cleaned cDNA with indexed library primers',
+         'The selected cDNA interval persists through the Silane cleanup and indexing PCR. Full primer '
+         'orders and occupied sites remain open.'),
+        ('submitted_cdna', 'Recover the cDNA for sequencing',
+         'The indexed material is purified and size-selected. Its library is sequenced alongside the independently prepared antibody-tag library.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
     return "\n".join([
         head("SPIDR"), '<main class="wrap"><h1>SPIDR</h1>',
         '<p><a href="01_identity.html">Research notes</a></p>',
-        info(SOURCE),
-        info("Private preview of separate library precursors in the endogenous mammalian RNA measurement."),
+        '<p>SPIDR pairs sequence information from captured RNA with antibody identities using bead barcodes.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', '≥100', 'One mate of the cDNA or antibody-tag library', 'include'),
+            read_spec('Read 2', '≥200', 'Opposite mate of the cDNA or antibody-tag library', 'include'),
+        ), 'Study-wide minimum mate lengths. The two physical libraries have separate processing and unknown native primer positions.'),
+        f'<p>The RNA read pairs are identified using the RPM motif <code>{RPM_READ_MOTIF}</code>. '
+        'Antibody-tag reads identify the captured protein. Split-and-pool barcodes associate both outputs with beads.</p>',
+        '<p>The K562 replicate 1 archive records 100 and 200 bases per pair on NovaSeq 6000. '
+        'The <a href="https://www.ncbi.nlm.nih.gov/sra?term=SRX29143441">experiment record</a> groups the runs. '
+        'Their individual cDNA versus tag-library assignments remain open.</p>',
+        '<h2>Separate the tags and retain cDNA for sequencing</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained cDNA preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_cdna")),
-        '<h2>Antibody-tag library preparation</h2>',
+        '</details>',
+        '<details><summary>Independent antibody-tag library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "submitted_tags", stop_steps={"capture_tags"})),
-        info("The first magnet-retained antibody-tag fraction feeds its own on-bead PCR. "
-             "The Silane-cleaned second supernatant feeds the cDNA indexing PCR and size selection."),
+        '</details>',
         "</main>",
     ])
 
 
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
 
     graph = protocol_graph()
     check = Check()
@@ -231,5 +275,26 @@ def selftest():
           graph.steps["deplete_empty"].inputs[0].material, "cdna_supernatant")
     check("Silane cleanup uses the second supernatant",
           graph.steps["clean_cdna"].inputs[0].material, "depleted_cdna")
+    check("The two eluate populations have independent molecular groups",
+          tuple(graph.materials["mixed_eluate"].state.strands), ("cdna", "tags"))
+    check("The selected cDNA motif stays on the retained output",
+          graph.materials["submitted_cdna"].state.strands["top"].segs[1].top, RPM_READ_MOTIF)
+    check("The antibody-tag library does not inherit the cDNA motif",
+          RPM_READ_MOTIF in graph.materials["submitted_tags"].state.strands["top"].segs[0].top, False)
+    sample_dir = sources_root() / HERE.parent.name
+    article = Source(sample_dir / 'source_pdf_b64df34cccb8e2e13d4c.pdf.txt',
+                     'Wolin et al. author-lab in-press copy, Read processing and alignment')
+    if have(check, article):
+        check("The shown RPM window matches the article's trimming motif",
+              f"RPM ({RPM_READ_MOTIF})" in article.path.read_text(), True)
+    archive = Source(sample_dir / 'sra-SRX29143441-full.xml', 'Original K562 replicate 1 SRA XML')
+    if have(check, archive):
+        import xml.etree.ElementTree as ET
+        record = ET.parse(archive.path)
+        lengths = [tuple((read.get('average'), read.get('stdev'))
+                         for read in run.findall('./Statistics/Read'))
+                   for run in record.findall('.//RUN')]
+        check('The matched K562 record groups 18 runs with fixed 100/200 mates',
+              (len(lengths), set(lengths)), (18, {(('100', '0'), ('200', '0'))}))
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

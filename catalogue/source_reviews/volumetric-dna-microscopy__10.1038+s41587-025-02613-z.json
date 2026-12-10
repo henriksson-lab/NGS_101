@@ -47,6 +47,33 @@
         "finding": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint."
       },
       "pass_2": null
+    },
+    {
+      "id": "zebrafish_set_a_project_15620",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1004618",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Official project inventory, Zebrafish set A cDNA and UEI runs; zf1-cDNA-1 and zf1-UEI-1 are paired NextSeq 500 archives on the same specimen SAMN46855558."
+    },
+    {
+      "id": "srx27695193",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27695193&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "zebrafish_set_a_project_15620",
+      "inspection_scope": "The zf1-cDNA-1 experiment and SRR32360557 archive document NextSeq 500 and fixed 112/44 stored mates."
+    },
+    {
+      "id": "srx27695159",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX27695159&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "zebrafish_set_a_project_15620",
+      "inspection_scope": "The zf1-UEI-1 experiment and SRR32360591 archive document NextSeq 500 and fixed 112/44 stored mates."
     }
   ],
   "bounded_checks": [
@@ -78,6 +105,21 @@
       ],
       "verification": "all 37 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15620",
+      "reviewer": "round15620_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Downstream cDNA and proximity-event branches of the published 24-hpf zebrafish RNA-derived method.",
+      "locations": "Published PMC12339006.2 Methods lines 228–252 and Data availability line 491; published MOESM1 Supplementary Figure S1 final library panel; previously verified Supplementary Table 3 orderings reused via native checks. Independent archive registration verified the PRJNA1004618 experiment identities and the SRX27695193 and SRX27695159 stored read statistics.",
+      "oligo_scraper": "Defining bundle searched. Previously verified Table S3 full orderings were rechecked by the native suite without reopening unrelated source scope.",
+      "findings": "Adds separate inferred 21.085 and 21.077 primed classes to the recovered stock and fixes the orientation of the split reverse-primer parts in the conditional cDNA duplex. Figure S1 supports the sample index and type I UMI in the representative transcript product, and type II UMI, event identifier and type I UMI in the separate UEI product. The matched zf1 cDNA and UEI records each store 112/44.",
+      "deferred": [
+        "Published predecessor chemistry and Supplementary Table 2 reagent assignments; actual internal adapter and transcript junctions, occupied PCR sites and native index acquisition.",
+        "Specific SBS3B spike allocation, recipe alias and upstream source inventory, and cited methods before raw read analysis."
+      ],
+      "verification": "43 native checks, direct private build, structured readout ahead of three open reactions, visible known sequence, 112 graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {

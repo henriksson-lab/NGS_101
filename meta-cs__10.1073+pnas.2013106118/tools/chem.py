@@ -3,16 +3,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import MolecularState, Scene, Segment, Workflow
 from pcr import PCRGeometry
 
 TITLE='META-CS selected single-cell preparation'
 AUTHORITY='Published PNAS 2021 PMC7923680 Methods 169–195 and Datasets S1–S2. Earlier SI Appendix figure review supports context.'
 INITIAL='Single nucleus from the human prefrontal cortex neuron preparation'
-READOUT='Source long fractionHiSeq2500PE250 and middleHiSeq4000PE150; shortPE150 onlynamed340-series samples. Source20percentPhiX added to each loading pool. Computationalstrandagreement is not physical removal or guaranteed error correction.'
-DEFERRED='DatasetS2 run allocation; source-specific full Tn5/genomic ends, exact historical NEB multiplex/index primers and read geometry; citedMETA/DipC/LIANTI components not blindly inherited.'
-
-def inventory_state(label):return None
+DEFERRED='Exact deposited mate lengths and index acquisition; source-specific Tn5/genomic ends and historical NEB primer orders; linked META/Dip-C and LIANTI source scope remains open.'
 
 from nextera import ME
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
@@ -61,6 +58,14 @@ def paired_tagging_products(*, second_strand=True):
     tagged_descendant(scene, 2, 1, second_strand=second_strand)
     return scene
 
+def transposed_end():
+    scene = Scene()
+    tag_parts = inventory_state('equal16').strands['tag1'].segs
+    scene.strand('tagged genomic end', [*tag_parts,
+                 Segment('Genomic strand', 'XXXXXXXX', placeholder=True)],
+                 label='INFERRED — one transferred META tag at a genomic end')
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
@@ -82,23 +87,24 @@ def protocol_graph():
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
-    op('lysis','2ul50C1h/70C15min',S.DEPROTEINIZATION,'METAlysisbuffer20mMTris/20mMNaCl/0.15percentTriton/25mMDTT/1mMEDTA/Qiagenprotease1.5mgml','Source cell lysate with genomic DNA/proteolysis products/reagents; optional-80C storage not imposed',('Carrier ssDNA500nM TCAGGTTTTCCTGAA',))
-    op('tag','Add8ul;55C10min',S.TAGMENTATION,'META16-tagTn5transposome0.38nM/10mMTAPS/5mMMgCl2/8percentPEG8000','Tn5-tagged genomic fragments plus unprocessed DNA; randomtagpair combinations, off-products and exact junctions unassembled',('Source equal16 META tags annealed5uM each thenpooled;Tn5equimolar30minRT/125nMstock-80C',))
-    op('strip','Add2ulstopbuffer50C30min/70C15min',S.DEPROTEINIZATION,'Source printed300nMNaCl/45mMEDTA/0.01percentTriton/Qiagenprotease1mgml','Proteolyzed source transposition preparation; cleavage products/remnants retained')
+    genomic = Scene.duplex([Segment('Cortical nucleus genomic DNA', 'XXXXXXXX', placeholder=True)])
+    op('lysis','2ul50C1h/70C15min',S.DEPROTEINIZATION,'METAlysisbuffer20mMTris/20mMNaCl/0.15percentTriton/25mMDTT/1mMEDTA/Qiagenprotease1.5mgml','Source cell lysate with genomic DNA/proteolysis products/reagents; optional-80C storage not imposed',('Carrier ssDNA500nM TCAGGTTTTCCTGAA',), state=genomic)
+    op('tag','Add8ul;55C10min',S.TAGMENTATION,'META16-tagTn5transposome0.38nM/10mMTAPS/5mMMgCl2/8percentPEG8000','Tn5-tagged genomic fragments plus unprocessed DNA; randomtagpair combinations, off-products and exact junctions unassembled',('Source equal16 META tags annealed5uM each thenpooled;Tn5equimolar30minRT/125nMstock-80C',), state=transposed_end())
+    op('strip','Add2ulstopbuffer50C30min/70C15min',S.DEPROTEINIZATION,'Source printed300nMNaCl/45mMEDTA/0.01percentTriton/Qiagenprotease1mgml','Proteolyzed source transposition preparation; cleavage products/remnants retained',state=x.state)
     op('adp1','Add13ulQ5mix;72C3min/98C30s/62C5min/72C1min',S.EXTENSION,'Q5polymerase0.25ul/buffer/GCenhancer/Mg/dNTP/BSA','Source first tagged-strand extension products plus templates/unused primers',('Adp1 source16primer pool0.8ul50uMtotal',), state=paired_tagging_products(second_strand=False))
     op('exo1','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source first-extension preparation with cleaved primer fragments; no physical wash or perfect ssDNA specificity asserted',state=x.state)
     op('adp2','Add4ulQ5mix;98C30s/62C5min/72C1min',S.EXTENSION,'Q5polymerase0.05ul/buffer/GCenhancer/dNTP','Source second tagged-strand extension products plus earlier species/reagents',('Adp2 source16primer pool1ul50uMtotal',),
        state=paired_tagging_products())
     op('exo2','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source doublytagged strand preparations plus primer fragments/reagents',state=x.state)
     amplified_state = Scene()
-    for left in (1, 2):
+    for left, right in ((1, 2), (2, 1)):
         template = x.state.strands[f'original-side strand {left}']
-        # The paired core is established before PCR. The 5′ Adp2 arm is
-        # outside this regional view because exact primer occupancy is open.
-        _, *core = template.segs
+        adp1_arm = x.state.strands[f'Adp1 strand {right}'].segs[0]
+        # Figure 1C places the Adp1 and Adp2 internal read arms in the
+        # amplified molecules. The complete outer indexed ends remain open.
         first = Segment('Unassigned amplified left end', 'XXX', placeholder=True)
         last = Segment('Unassigned amplified right end', 'XXX', placeholder=True)
-        copied = [first, *core, last]
+        copied = [first, *template.segs, *complement_segments([adp1_arm]), last]
         name = f'Library class {left}'
         amplified_state.strand(name, copied,
                                label='INFERRED — representative amplified tagged genomic region')
@@ -153,6 +159,13 @@ def protocol_graph():
         g.sequence(acquired, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': cycles, 'Read 2': cycles},
             limitation=instrument + ' paired-end acquisition. Exact primer and index geometry remains open.'))
+    g.declare_reviewed_scope((
+        'input', 'lysis', 'lysis_stock', 'lysis_oligo_0', 'tag', 'tag_stock', 'tag_oligo_0',
+        'strip', 'strip_stock', 'adp1', 'adp1_stock', 'adp1_oligo_0', 'exo1', 'exo1_stock',
+        'adp2', 'adp2_stock', 'adp2_oligo_0', 'exo2', 'exo2_stock', 'pcr', 'pcr_stock',
+        'column', 'column_condition', 'bioanalyzer', 'other_cells', 'pool_cells',
+        'long_cut', 'long_beads', 'middle_cut', 'middle_beads', 'short_cut', 'short_beads',
+    ), 'Published PMC7923680 Fig. 1B–C and Methods 173–195, source operations and reagent classes.')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
@@ -160,43 +173,69 @@ PAGE_FILE = 'meta-cs.html'
 
 
 def render_page():
-    import html
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
-    from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from page import head
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'META-CS cortical nuclei'
-    parts = [
+    start = graph.materials['lysis_product']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for output, action, note in (
+        ('tag_product', 'Fragment genomic DNA and attach META tags',
+         'Each fragment receives tags drawn from sixteen source sequences. One transferred end is shown.'),
+        ('adp1_product', 'Copy each original strand using Adp1',
+         'Adp1 installs the Read 1-side arm in each regional descendant. The two descendants are displayed separately.'),
+        ('adp2_product', 'Copy the first descendants and add the Adp2 arm',
+         'Adp2 supplies the Read 2-side arm. The two original-strand descendants carry the tag pair in reciprocal order.'),
+        ('pcr_product', 'Amplify the two tagged descendant classes',
+         'The selected duplexes preserve both tag intervals and both read-side arms. The outer indexed ends remain open.'),
+        ('long_acquisition', 'Recover a selected fraction for sequencing',
+         'Both sequenced size fractions retain the shown library classes. The pathway below follows the long fraction.'),
+    ):
+        material = graph.materials[output]
+        workflow.react(action, material.state.rows(), name=action, note=note)
+    reads = read_spec_table((
+        read_spec('Read 1', '250 long; 150 middle',
+                  'Reads into one genomic end from the Adp1 side. Its alignment orientation helps classify the original strand.',
+                  'include'),
+        read_spec('Read 2', '250 long; 150 middle',
+                  'Reads into the opposite genomic end from the Adp2 side.',
+                  'include'),
+    ), note='Methods report the long fraction on HiSeq 2500 and the middle fraction on HiSeq 4000.')
+    return '\n'.join((
         head(title),
-        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        info('Private preview. Source review and molecular verification are still open.'),
-        info('The long and middle fractions each have a reported sequencing run. The short fraction is restricted to the named samples in the paper. Diagrammed Adp1/Adp2 arms do not establish which indexed kit primers occupied the amplified library.'),
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-    ]
-    for endpoint, plan in graph.sequencing.items():
-        parts.extend((
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ),
-        ))
-    parts.extend((
-        AnnotationSlot.AFTER_WORKFLOW,
-        AnnotationSlot.SEQUENCING,
+        '<main class="wrap"><h1>META-CS cortical nuclei</h1>',
+        '<p>Separate copies of the two original genomic strands support strand-agreement variant calling.</p>',
+        '<h2>Sequencing readout</h2>',
+        reads,
+        '<p>The finite META tag pair identifies a fragment class. Its order reverses in the '
+        'two strand-derived products. Actual sequencing-primer placement and instrument index '
+        'acquisition remain open. The short fraction is reported only for other named samples.</p>',
+        '<p>For cortical neuron 362-11, archive entries '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8981983">362-11-A</a> and '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8981929">362-11-B</a> list the long- '
+        'and middle-fraction instruments and report mean spot lengths of 500 and 302 bases. '
+        'The middle archive total differs from the stated 2 × 150 acquisition. '
+        'Per-mate archive lengths remain unassigned.</p>',
+        '<h2>From the selected cortical genome to both strand-derived library classes</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full preparation and long-fragment library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'long_acquisition')),
+        '</details>',
+        '<details><summary>Middle-fragment recovery from the long-cut supernatant</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'middle_acquisition', stop_steps={'long_cut'})),
+        '</details>',
         '<p><a href="01_meta-cs.html">Research notes and remaining sources</a></p></main>',
     ))
-    return assemble_page(graph, parts)
 
 
 def selftest():
-    from checks import Check
+    import csv
+
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c=Check();g=protocol_graph()
     c('ExoI followsfirsttagging',g.steps['exo1'].inputs[0].material,'adp1_product')
     c('Secondtagging retainsexonuclease reactionmixture',g.steps['adp2'].inputs[0].material,'exo1_product')
@@ -207,6 +246,26 @@ def selftest():
       ['long_supernatant', 'middle_supernatant'])
     c('Unassignedshortfractionretained',g.terminals['short'].disposition,Disposition.UNRESOLVED)
     c('All48sourceoligosassembled',sum(len(oligos(k)) for k in ('tag','adp1','adp2')),48)
+    for size in ('long', 'middle'):
+        strands = g.materials[size + '_acquisition'].state.strands
+        c(f'PCR retains both internal read arms in the {size} library',
+          (strands['Library class 1'].segs[1].top, strands['Library class 1'].segs[-2].top),
+          (TRUSEQ_READ2[2:], revcomp(TRUSEQ_READ1)))
+        c(f'The {size} library retains two reciprocal tag orders',
+          [tuple(part.feature.id for part in strands[f'Library class {i}'].segs if part.feature)
+           for i in (1, 2)],
+          [('meta_tag_1', 'meta_tag_2'), ('meta_tag_2', 'meta_tag_1')])
+    archive = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'runinfo.html',
+                     'Original PRJNA533595 RunInfo for human cortical neuron 362-11')
+    if have(c, archive, label='Matched 362-11 archive'):
+        with archive.path.open() as handle:
+            matching_runs = [(row['Run'], row['LibraryName'], row['Model'], row['avgLength'])
+                             for row in csv.DictReader(handle) if row['SampleName'] == '362-11']
+        c('Archive distinguishes PFC 362-11 run identities and spot-length means',
+          sorted(matching_runs), [
+              ('SRR8981929', '362-11-B', 'Illumina HiSeq 4000', '302'),
+              ('SRR8981983', '362-11-A', 'Illumina HiSeq 2500', '500'),
+          ])
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
     c.report()
 if __name__=='__main__':selftest()

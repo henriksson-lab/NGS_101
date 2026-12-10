@@ -9301,11 +9301,11 @@ fixed 81-base and 69-base mates. For TOP-seq and the selected mouse-brain
 Photoselective sequencing sample, archive statistics support variable
 stored lengths. All ten entries retain publication holds.
 
-### Next batch preserve selected molecules across capture and copying
+### Checkpoint 15620 preserve selected molecules across capture and copying
 
 Review SPIDR, Volumetric DNA microscopy, FLASH RNA-protein interactions,
-META-CS, Spatial-ATAC-Hi-C, DAF-seq, fixed-cell ClickTags, rG4-seq,
-epiGBS and Xdrop. Trace each selected analytical library from its retained
+META-CS, Spatial-ATAC-Hi-C, fixed-cell ClickTags, rG4-seq, Xdrop, XYZeq
+and SMiLE-seq. Trace each selected analytical library from its retained
 target through capture or copying. Put the sequenced fragment and acquired
 identifiers first when the supporting evidence ties them to a retained
 molecule. Check tagged companions and independent routes in separate views.
@@ -9317,3 +9317,21 @@ and SRX30428685) lists original R1 and R2 FASTQs and two variable read
 lengths per run despite a SINGLE experiment layout field. Follow the
 published splitter and the exact file records before describing the
 retained barcode and genomic reads.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15620.tsv)
+records ten private repairs. Spatial-ATAC-Hi-C now checks both primer
+contacts on the selected bead-bound duplex and derives the representative
+library from that state. rG4-seq keeps the computed qPCR product in the
+analytical well and the retained library in the sequencing stock. The
+exact Xdrop TP53 archive identifies variable-length consensus reads.
+DAF-seq and epiGBS were deferred from this batch. The ten reviewed entries
+retain their publication holds.
+
+### Next batch trace retained library ends through sample separation
+
+Review SPACECAT, Rapture, SAMOSA, D-NAscent, MINCE-seq, MAZTER-seq,
+AP-seq, MSR-seq, single-molecule nucleosome decoding, and SHAPE-JuMP.
+Start with the selected source-described preparation and separate
+analytical comparisons from the library-bearing fraction. Use precise
+adapter and primer regions where supported, and match archived read
+roles to the chosen sample before connecting an identifier to a read.
