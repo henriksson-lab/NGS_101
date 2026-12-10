@@ -34,3 +34,17 @@ The paper develops integration-site isolation with internal-vector blocking and 
 ## Source-format transcription exception
 
 Two independent readers inspected the published ProtocolSIp6/TableS9 whole HIV blocker and its modification legend. Eight repeated one-strand blocker inputs (four replicate PCR1/PCR2 pairs) have a narrow source-format exception because the guard does not parse the printed(bC)/(bG) notation. The full original modified-string test remains, and the actual strand preserves every bridged position and3′AmMO. This is not a geometry or absence exemption and no synthetic source text was created. Final guard result:3other strands checked,0failed,8strands exempted,23inputs without exact states across the two models.
+
+## Clinical library readout
+
+In the completed human peripheral blood follow-up library, Read 1 supplies
+the host fragment endpoint and Read 2 supplies the host junction. The
+Golay Index 1 value identifies the library replicate. Pairs with the
+same junction and fragment breakpoint collapse into one observation.
+Distinct breakpoints contribute to the abundance estimate.
+
+The Methods report 179, 12 and 143 cycles for Read 1, Index 1 and Read 2
+respectively and describe a MiSeq v2 300-cycle kit. The reported counts
+and kit label are retained as separate observations. Supplementary
+Table S13 links the clinical library to SRR3882948. Its actual run layout
+remains unverified. [Published article, Fig. 1, Methods, and Table S13](https://pmc.ncbi.nlm.nih.gov/articles/PMC5363316/)

@@ -25,6 +25,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published SI Fig3 caption125–130 confirms covalent linker/fluorescentstreptavidin and DNA-template extension;control classification48–65 distinguishes tetramernegative single cells from enriched fraction and flowthrough fluorescence background. Remaining figures/tabledata not fully audited."
+    },
+    {
+      "id": "dbgap_phs001678_v1_p1",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001678.v1.p1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "inspection_scope": "Study Description and Molecular Data, controlled-access phs001678.v1.p1; pMHC-linked TCR sequencing listed on MiSeq at study level. No per-library acquisition asserted."
     }
   ],
   "bounded_checks": [
@@ -58,6 +67,20 @@
       ],
       "oligo_scraper": "Mandatory closed-pass /tmp/unlinked31-tettcr-scraper.log; actualTable10 selected originalZIP/XML /tmp/unlinked31-tettcr-workbook.json; no zero-hit absence inference.",
       "verification": "17 focusedchecksPASS; privatebuild andpairingPASS. Combinedguard9exact/0fail/8externalunknownstates; producedTELPoligoclasses also unassembled outsideexternalguard. Chemistry70unresolved/0contradictory. Existingrequireditems unchanged."
+    },
+    {
+      "round": "16100",
+      "reviewer": "round16100_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Separate library readouts and controlled archive identity",
+      "locations": "Associated PMC6728224, sequencing and DNA-BC sequence processing, lines 120–128, Data Availability line 196. Official dbGaP phs001678.v1.p1 Study Description and Molecular Data.",
+      "findings": "Private source-scope view distinguishes DNA reporter identity, T-cell receptor sequence, well identity and reporter MID. The archive identifies MiSeq at study level. No qualifying benign molecular route is shown.",
+      "deferred": [
+        "Authorized-access archive; no matched benign library, instrument read layout, run/index assignments or raw reads verified. Reagent and specimen workflows remain outside this source-scope pass."
+      ],
+      "verification": "17 native checks passed, direct private build and structured readout, 44 graph findings on underlying private graph, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran on the available bundle. No sequence from the historical preparations was added to the readout."
     }
   ],
   "linked_information": {

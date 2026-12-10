@@ -2,9 +2,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 import illumina as il
 from pcr import PCRGeometry
 PAGE_FILE='chem.html'
@@ -43,7 +44,24 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    return '\n'.join((
+        head('LAM-HTGTS — human sequencing readout'), '<main class="wrap">',
+        '<h1>LAM-HTGTS</h1>',
+        '<p>This private preview summarizes the human junction readout described in the '
+        'associated author manuscript.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', None,
+                      'MiSeq junction evidence. An alignment spans the known and partner human '
+                      'sequence intervals, allowing the partner position and orientation to be assigned.',
+                      'include'),
+        ), 'The adjacent emulsion-PCR method explicitly reports paired-end acquisition. '
+           'The selected linear-amplification library’s mate lengths and index-read layout '
+           'remain unassigned.'),
+        '<p>The analysis first identifies the sample and trims adapter sequence. The retained '
+        'genomic alignments support junction calls.</p>',
+        '</main>',
+    ))
 
 
 from chemdraw import revcomp

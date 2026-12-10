@@ -5,7 +5,8 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import nextera as nx
-from chemdraw import Scene,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import MolecularState, Scene, Workflow, feature, workflow_panel
+from seqprimers import read_spec, read_spec_table
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,SourceItem
 from pcr import PCRGeometry
@@ -131,8 +132,41 @@ def protocol_graph():
     return g
 
 def render_page():
-    g=protocol_graph()
-    return head('CAP-seq microbial long-read DNA — preprintv3')+'<main class="wrap"><h1>CAP-seq (long-read microbiome)</h1><p><a href="01_cap-long.html">Research notes</a></p>'+info('Private incomplete model using bioRxivv3,13October2025. Exact primer table,full compartment/end chemistry and ONT handoff remain unresolved. This is a separate DNA method from RNA CapSeq and CXXC CAP-seq.')+info(DISCREPANCY)+workflow_panel(workflow_from_protocol_graph(g,'ont_handoff_mixture'))+'</main>'
+    graph = protocol_graph()
+    start = graph.materials['bulk_recovered']
+    route = Workflow(MolecularState('Recovered capsule-barcoded genomic DNA',
+                                    tuple(start.state.rows())), track_graph=False)
+    for endpoint, action, note in (
+        ('pcr_recovered', 'Retain amplified copies of the barcoded fragments',
+         'The selected DNA copies keep the capsule identity used to group reads. The exact '
+         'barcoding and PCR junctions remain open.'),
+        ('ont_handoff_mixture', 'Add the sample-level library identity',
+         'The preprint names a separate native-barcode kit at the Nanopore handoff. '
+         'The actual barcode member, ligation order and adapter geometry remain open.'),
+    ):
+        route.react(action, graph.materials[endpoint].state.rows(), name=action, note=note)
+    return "\n".join((
+        head('CAP-seq microbial long-read DNA'), '<main class="wrap"><h1>CAP-seq (long-read microbiome)</h1>',
+        '<p><a href="01_cap-long.html">Research notes</a></p>',
+        '<p>This preview follows the recovered DNA of the two-species laboratory benchmark '
+        'in Figure 1 of bioRxiv v3.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', None,
+                                   'Nanopore long read with capsule identity and genomic fragment',
+                                   'extract_then_include'),),
+                        'The capsule barcode groups genomic reads. A separate native barcode labels '
+                        'the sample. The preprint mentions several instrument and flow-cell labels, '
+                        'and does not resolve the run identity for the benchmark here.'),
+        '<p>The Figure 1 insert-length distribution is for reads after barcode trimming.</p>',
+        '<h2>From the recovered capsule-tagged DNA to the Nanopore library</h2>',
+        workflow_panel(route),
+        '<details><summary>Evidence for capsule and sample identifiers</summary>',
+        info('BioRxiv v3 Figure 1 and the library preparation and data processing sections support '
+             'the two identifier classes. Study-specific primer orders and native-barcode '
+             'assignments remain open.'),
+        '</details></main>',
+    ))
+
 
 def selftest():
     from checks import Check

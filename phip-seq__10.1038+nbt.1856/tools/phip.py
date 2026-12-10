@@ -11,9 +11,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, feature, oligo, panel, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
-from page import head, info
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from page import head
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K,
                             StepKind as S, SequencingPlan, SourceItem)
@@ -131,29 +130,24 @@ def protocol_graph():
     return g
 
 
-def oligos():
-    rows = [oligo('HsORF-FL-mmBC'+str(i+1)+'-F', [Segment('P5 prefix',P5_PREFIX),
-            Segment('custom read site',READ_PRIMER),
-            Segment('sample barcode',bc,'cbc',feature=feature('phip_printed_'+str(i+1),'sample_index','fixed')),
-            Segment('fixed GCGC',FIXED_AFTER_BARCODE)]) for i,bc in enumerate(BARCODES)]
-    rows.extend((oligo('P7-T7Down',[Segment('source polymer',REVERSE_PRIMER)]),
-                 oligo('mmBC-FL_seq_prim',[Segment('custom read primer',READ_PRIMER)])))
-    return rows
-
-
 def render_page():
-    graph = protocol_graph()
-    endpoint = Scene()
-    endpoint.strand('library', list(library()), label='conditional primer-derived strand; insert length unassigned')
-    # A private partial view, with no complete-protocol marker. The actual
-    # publication gate remains unsatisfied, as checked in selftest().
-    return '\n'.join((head('PhIP-Seq — provisional source model'), '<main class="wrap"><h1>PhIP-Seq</h1>',
-        '<p class="research-notes"><a href="01_phip-seq.html">Research notes</a></p>',
-        info('INFERRED — Provisional model of the inspected author-supplement assay branch. Final published detailed procedure, full T7 library construction and exact PCR geometry remain unverified. Binding and display association are source-declared, not simulated.'),
-        '<h2>Author-supplement oligos</h2>', *oligos(),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pooled'), cls='long'),
-        panel(endpoint.rows(), caption='INFERRED — primer-derived order; three variable sample bases and four fixed bases in the seven-cycle parsing window.'),
-        sp.section(library(), PRIMERS, required_roles=('Read 1',)), '</main>'))
+    return '\n'.join((
+        head('PhIP-Seq'), '<main class="wrap"><h1>PhIP-Seq</h1>',
+        '<p><a href="01_phip-seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', 'unassigned',
+                                        'The first seven calls identify the sample. '
+                                        'The following sequence is aligned to the peptide '
+                                        'library reference to identify the represented peptide.',
+                                        'extract_then_include'),),
+                           'Provisional readout from the NIHMS284271 author supplement, pp. 14–15. '
+                           'The seven-call window combines a three-base sample identifier and '
+                           'four fixed bases. The published procedural correspondence, total '
+                           'acquired cycles and any separate index read remain unverified.'),
+        '<p>The multiplexed output distinguishes sample identity from the library reference '
+        'match. Read counts are interpreted by sample.</p>',
+        '</main>',
+    ))
 
 
 def selftest():

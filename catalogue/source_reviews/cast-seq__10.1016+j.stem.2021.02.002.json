@@ -17,8 +17,26 @@
       "locator": "https://www.sciencedirect.com/science/article/pii/S1934590921000527",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Finalchemistryoriginalnotread; metadata/abstractidentityonly",
-      "reason": "ActualstandarddeclaredfetchHTTP403"
+      "inspection_scope": "Published Data and Code Availability excerpt names GSE164389. The full STAR Methods and chemistry supplements were unavailable.",
+      "reason": "The registered original fetch returned HTTP 403. The browser search index exposed the data statement, while direct opening of the full text failed."
+    },
+    {
+      "id": "geo_gse164389",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE164nnn/GSE164389/soft/GSE164389_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "publisher",
+      "inspection_scope": "GSE164389 series identity and GSM5008911 untreated human CD34-positive control sample title, organism, and archive relation."
+    },
+    {
+      "id": "sra_srx9799959",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9799959&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_gse164389",
+      "inspection_scope": "Paired MiSeq layout and two fixed 251-base read fields in SRR13376993. The selected XML has no per-read READ_SPEC."
     }
   ],
   "bounded_checks": [
@@ -36,6 +54,20 @@
       ],
       "verification": "Mandatoryscraper0files/0hits; noeligiblechemistrysuite/graph",
       "oligo_scraper": "Mandatorybundle scraper run; selected originalpointersandmodificationsverified. Collapsedhits/zerofilesneverabsenceevidence."
+    },
+    {
+      "round": "16100",
+      "reviewer": "checkpoint_16100_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Published provenance and official metadata for the untreated CD34-positive human control.",
+      "locations": "Published ScienceDirect PII S1934590921000527, Data and Code Availability excerpt; NCBI GEO GSE164389 family SOFT, sample GSM5008911; NCBI SRA SRX9799959/SRR13376993, platform, paired layout, Statistics and READ_SPEC presence.",
+      "findings": "The published data statement identifies GSE164389. The matched Day 1 untreated control GSM5008911 has a paired Illumina MiSeq run with two fixed 251-base fields. No individual field direction or separate index role is specified in the archive XML.",
+      "deferred": [
+        "Publisher full STAR Methods and relevant chemistry supplement identities remain open. Native library geometry, read roles, index roles and primer assignments remain unverified. No reads were sampled and no graph was added from archive metadata."
+      ],
+      "verification": "Publication excerpt, official GEO and exact SRA identity checked; research-note expansion passes. No native suite, schematic build or pairing model exists for this source-blocked entry.",
+      "oligo_scraper": "Mandatory cache scraper found zero eligible files. No oligo absence claim made."
     }
   ],
   "linked_information": {

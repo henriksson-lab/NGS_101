@@ -1,7 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, workflow_panel
+from pcr import PCRGeometry
+from protocol_model import molecule, role
+from seqprimers import read_spec, read_spec_table
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
@@ -22,7 +25,8 @@ def operations(g):
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
-    g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
+    g.declare_reviewed_scope(
+        tuple(key for key in (*g.materials, *g.steps) if not key.startswith('baseline_')), SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 
@@ -36,8 +40,86 @@ def save(g,key,x,label):
     return take
 
 def render_page():
-    g=protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(g,ENDPOINT))+'</main>'
+    g = protocol_graph()
+    start = g.materials['baseline_stock']
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, action, note in (
+        ('baseline_amplicon', 'Copy reporter tags into a sample-labelled amplicon',
+         'The forward primer contributes the sample ID and A-Key end. The reverse primer '
+         'contributes the P1-Key end. The product carries the reporter identity and both UMI regions.'),
+        ('baseline_library', 'Keep the purified reporter amplicon',
+         'This retained baseline library supplies the starting representation of each reporter '
+         'for comparison with independent analytical libraries.'),
+    ):
+        route.react(action, g.materials[endpoint].state.rows(), name=action, note=note)
+    return "\n".join((
+        head(TITLE), '<main class="wrap"><h1>DNA-barcoded pMHC multimers</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<p>This preview follows the DNA tags from a stored reagent-pool aliquot into the '
+        'independent baseline library.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', None, 'Sample ID, DNA reporter identity and two UMI regions',
+                                   'extract'),),
+                        'Reported Ion Torrent PGM acquisition in the UCL accepted manuscript. '
+                        'The sample ID is embedded in the read. The exact length and start are open.'),
+        '<p>The reporter barcode identifies a reagent. The paired UMI regions are combined '
+        'to count distinct copies within each reporter identity.</p>',
+        '<h2>From the stored reagent aliquot to the baseline DNA library</h2>',
+        workflow_panel(route),
+        '<details><summary>Evidence for the baseline DNA library</summary>',
+        info('The UCL accepted manuscript describes the baseline separately from the cell-derived fractions. '
+             'Published Supplementary Table 3 independently identifies the same primer roles.'),
+        '</details></main>',
+    ))
+
+
+BASELINE_SOURCE = ('UCL accepted manuscript, supplementary Online Methods, printed lines 205–226, '
+                   'and published Supplementary Table 3 primer-role headings.')
+
+
+def split_baseline(g, reagent_pool):
+    reporter = role('Reporter DNA with two UMI regions')
+    stock = g.product('baseline_stock', 'DNA tags in the stored reagent-pool aliquot', K.MOLECULAR,
+                      state=molecule('Stored baseline reporter', (reporter,)), source=BASELINE_SOURCE)
+    cell_stock = g.product('cell_assay_stock', 'Separate multimer reagent-pool aliquot for the cell assay',
+                           K.MOLECULAR)
+    g.react('baseline_allocation', 'Set aside a baseline aliquot of the reagent pool', S.SPLIT,
+            ((reagent_pool, R.TEMPLATE),), (stock, cell_stock), source=BASELINE_SOURCE)
+    return stock, cell_stock, reporter
+
+
+def add_baseline(g, stock, reporter):
+    forward = g.input('baseline_forward', 'Forward A-Key primer with embedded sample ID; member open',
+                      K.OLIGO, source=BASELINE_SOURCE)
+    reverse = g.input('baseline_reverse', 'Reverse P1-Key primer; occupied site open',
+                      K.OLIGO, source=BASELINE_SOURCE)
+    enzyme = g.input('baseline_polymerase', 'Source Taq PCR master mix',
+                     K.CATALYST, source=BASELINE_SOURCE)
+    amplicon = g.product('baseline_amplicon', 'Baseline DNA barcode amplicon',
+                         K.MOLECULAR,
+                         state=molecule('Representative read-bearing interval', (
+                             role('A-Key end and sample ID'), reporter, role('P1-Key end'),
+                         )), source=BASELINE_SOURCE)
+    g.react('baseline_pcr', 'Amplify the DNA tags in the stored reagent-pool aliquot', S.PCR,
+            ((stock, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (enzyme, R.CATALYST)), (amplicon,),
+            geometry=PCRGeometry.unavailable(stock.state,
+                reason='The selected baseline primer member and exact occupied DNA tag are open.'),
+            source=BASELINE_SOURCE)
+    library = g.product('baseline_library', 'Purified baseline DNA barcode amplicon', K.LIBRARY,
+                        state=amplicon.state, source=BASELINE_SOURCE)
+    removed = g.product('baseline_cleanup_removed', 'Non-retained purification fractions', K.WASTE,
+                        source=BASELINE_SOURCE)
+    g.react('baseline_cleanup', 'Retain the purified baseline amplicon', S.CLEANUP,
+            ((amplicon, R.TEMPLATE),), (library, removed), source=BASELINE_SOURCE)
+    g.discard(removed, 'Independent purification fraction')
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
+        limitation='Ion Torrent PGM 314 or 316 is reported for the study. Exact baseline chip, '
+                   'length and physical sequencing-primer register are open.'))
+    g.declare_reviewed_scope(('baseline_allocation', 'baseline_stock', 'baseline_forward', 'baseline_reverse',
+        'baseline_polymerase', 'baseline_pcr', 'baseline_cleanup', 'baseline_library'),
+        BASELINE_SOURCE)
+
 
 TITLE='DNA-barcoded pMHC multimers — published reporter components'
 SOURCE='Published MOESM2 FigS1/Table1;MOESM3 Table2;MOESM4 Table3'
@@ -52,15 +134,16 @@ def oligo_b():
     return Construct([Segment('source primer region',B_FIXED),Segment('source UMI','N'*6,feature=feature('pmhc.b.umi','umi','random')),Segment('source25nt barcode',B_BAR,feature=feature('pmhc.b1','feature_barcode','fixed')),Segment('annealing arm',B_TAIL)])
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    a=g.input('oligo_a','Published biotin OligoA1',K.OLIGO,state=oligo_a());b=g.input('oligo_b','Published OligoB1',K.OLIGO,state=oligo_b());back=g.input('backbone','Source multimerization backbone;exact assembly protocol unreviewed',K.MOLECULAR)
+    a=g.input('oligo_a','Published biotin OligoA1',K.OLIGO,state=oligo_a(),primary=True);b=g.input('oligo_b','Published OligoB1',K.OLIGO,state=oligo_b());back=g.input('backbone','Source multimerization backbone;exact assembly protocol unreviewed',K.MOLECULAR)
     reporter=g.product('reporter','DNA-barcoded multimerization backbone preparation;published caption says two identical barcodes per backbone,actual occupancy not predicted',K.MOLECULAR)
     g.react('reporter_assembly','Source DNA barcode attachment before pMHC co-attachment;full extension/copy/end geometry unreviewed',S.MAGIC,((a,R.TEMPLATE),(b,R.STRUCTURAL),(back,R.STRUCTURAL)),(reporter,),reason='Published SI FigS1 states assembly order;Table1/2 define components,not full molecular operations.')
     pmhc=g.input('pmhc','Source peptide-MHC molecules;UV exchange/manufacture unreviewed',K.MOLECULAR)
     mult=g.product('multimer','Source DNA-barcoded pMHC multimer preparation,unbound classes not declared removed',K.MOLECULAR)
     g.react('pmhc_assembly','Co-attach pMHC to source DNA-labelled backbone',S.GENERIC,((reporter,R.TEMPLATE),(pmhc,R.STRUCTURAL)),(mult,))
+    baseline, cell_stock, reporter = split_baseline(g, mult)
     cells=g.input('cells','Source T-cell population',K.BIOLOGICAL,primary=True)
     stain=g.product('stained','Source multimer-stained cells and unbound components;core workup unreviewed',K.MOLECULAR)
-    g.react('stain','Published SI reported multimer staining;exact core order unreviewed',S.MAGIC,((cells,R.TEMPLATE),(mult,R.STRUCTURAL)),(stain,),reason='Only published SI experiment overview inspected;no ideal antigen recognition claim.')
+    g.react('stain','Published SI reported multimer staining;exact core order unreviewed',S.MAGIC,((cells,R.TEMPLATE),(cell_stock,R.STRUCTURAL)),(stain,),reason='Only published SI experiment overview inspected;no ideal antigen recognition claim.')
     selected=g.product('selected','Reported sorted population with associated barcode DNA;core recovery chemistry unreviewed',K.MOLECULAR);other=g.product('other_cells','Other sorted/rejected fractions;experiment-specific later fate unassigned',K.MOLECULAR)
     g.react('sorting','Published SI FACS sorted-cell population selection',S.CLEANUP,((stain,R.TEMPLATE),),(selected,other));g.terminals[other.id]=Terminal(other.id,Disposition.UNRESOLVED,'Unselected populations not assigned library membership.')
     f=g.input('forward','Published F1 sample-ID/A-key primer;feature boundaries unreviewed',K.OLIGO,state=Construct([Segment('source F1','CCATCTCATCCCTGCGTGTCTCCGACTCAGCTGGGGGAAGTTCCAGCCAGCGTC')]))
@@ -68,7 +151,9 @@ def protocol_graph():
     lib=g.product('library','Reported barcode-library continuation;DNA copies,source-bound tags and handling unassembled',K.MOLECULAR)
     g.react('library_continuation','Unreviewed defining-source recovery/library operations',S.MAGIC,((selected,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),(lib,),reason='Table3 identifies primers,not reaction/cleanup order;main Methods unavailable. No inferred one-step PCR or invented thermal recipe.')
     end(g,lib,'Published Table3 identifies IonTorrent A-Key/P1-Key adapters;instrument/cycles/run-specific acquisition not inspected.')
-    return incomplete(g)
+    g = incomplete(g)
+    add_baseline(g, baseline, reporter)
+    return g
 def selftest():
     from checks import Check
     from storage import sources_root
@@ -79,6 +164,10 @@ def selftest():
     c('UMI distinguished from analyte barcode',oligo_a().strands['a'].segs[1].feature.role,'umi')
     c('No barcode interpreted as cell identity',oligo_b().segments[2].feature.role,'feature_barcode')
     c('Unselected cell fraction not silently library',g.terminals['other_cells'].disposition,Disposition.UNRESOLVED)
+    c('Baseline PCR consumes the stored reagent aliquot',
+      g.steps['baseline_pcr'].inputs[0].material, 'baseline_stock')
+    c('Purified baseline retains its reporter interval',
+      g.materials['baseline_library'].state is g.materials['baseline_amplicon'].state, True)
     c('Main unreviewed prevents publication',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nbt.3662_41587_2016_BFnbt3662_MOESM3_ESM.xlsx.txt'
     if p.exists():c('Whole B1 source transcription',oligo_b().top() in p.read_text(),True)

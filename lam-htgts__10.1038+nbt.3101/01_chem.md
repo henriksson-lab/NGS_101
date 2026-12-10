@@ -55,3 +55,14 @@ specific genomic contact remains open. The later EcoNI stage now
 uses the enzyme as a distinct catalyst and retains the intact and
 cut classes together as the input to final tagging PCR.
 [Associated manuscript Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4320661/)
+
+## Alignment readout and method boundary
+
+The associated author manuscript’s Sequence Analysis and Hotspot
+Identification section describes demultiplexing, adapter trimming, and
+alignments spanning the known and partner human genomic intervals.
+Those alignments locate and orient the observed junction. MiSeq is the
+reported instrument. The preceding emulsion-PCR subsection describes
+paired-end sequencing for that method. The selected linear-amplification
+library’s exact mate and index acquisition remain open, as does a
+matched original accession. [Associated author manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4320661/)

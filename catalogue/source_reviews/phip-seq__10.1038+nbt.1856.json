@@ -96,6 +96,20 @@
         "Original exact PCR/kit/cycle and library-construction deferrals unchanged."
       ],
       "verification": "Complete bundle mandatory scraper rerun after preview retrieval;no new chemistry oligo hits or new proof of author/publisher equivalence."
+    },
+    {
+      "round": "2026-12-10-first-reading-16100",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Downstream source scope: finished sample identity and sequencing-output interpretation.",
+      "locations": "NIHMS284271 original author supplement pp. 14\u201315, sequencing and read parsing (text lines 1173\u20131177), plus already recorded version-of-record access history. Mandatory cache scraper ran.",
+      "findings": "The private source-scoped readout shows the provisional seven-call window and subsequent library-reference match. It identifies three variable sample bases and four fixed calls.",
+      "deferred": [
+        "The published procedure and correspondence to the selected author-supplement sample, acquired cycles, and study-specific assignments remain open. No scoped archive match or raw reads."
+      ],
+      "verification": "12 native checks, private build and structured readout, 1 graph finding, visible-sequence gate missing, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "unlinked_page_adjudication": {

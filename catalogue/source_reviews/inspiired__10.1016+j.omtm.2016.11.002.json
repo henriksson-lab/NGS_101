@@ -43,6 +43,20 @@
       ],
       "verification": "20localchecks9INSPIIRED/11LAM pass;2privatebuilds/schema/pairing0problems pass;sourceguard3checked0failed8BNAstrandexemptions23unassembledinputs,notfullsequencevalidation;chemistry1pairingrelationestablished46unresolved0contradictory. IndependentwholeHIVblockeroriginaltranscriptionapproved;Coordinatorindependentcriticalimplementationreviewclosed,noconsequentialdefect;notabsenceaudit.",
       "oligo_scraper": "Mandatorybundle scraper run; selected originalpointersandmodificationsverified. Collapsedhits/zerofilesneverabsenceevidence."
+    },
+    {
+      "round": "16100",
+      "reviewer": "checkpoint_16100_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Analytical interpretation of the completed human peripheral blood follow-up library.",
+      "locations": "Published PMC5363316, Fig. 1, the Methods Illumina sequencing and Sequence processing sections (lines 185–201), and Data Availability; published protocol supplement mmc1 Table S13 clinical PBMC row, lines 438–483.",
+      "findings": "Private readout now distinguishes the Read 1 fragment endpoint that supports the abundance estimate, the Read 2 human junction, and the 12-base Golay Index 1 replicate identifier. Table S13 links the selected clinical library to SRR3882948. The listed cycle allocation is stated alongside the conflicting kit label.",
+      "deferred": [
+        "The public SRA run XML returned HTTP 400 and the public ENA run XML returned HTTP 404. Actual stored reads, run-specific configuration and native final-library geometry are unassigned. No reads were sampled."
+      ],
+      "verification": "Nine native checks and the private build pass. Structured readout is visible. Pairing lint is clean. The analytical page has no qualifying reaction, while the existing graph has 15 findings. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory cache scraper found 164 candidates in three files. Reviewed only read and replicate metadata for this pass."
     }
   ],
   "linked_information": {

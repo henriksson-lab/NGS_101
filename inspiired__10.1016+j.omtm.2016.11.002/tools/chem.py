@@ -2,9 +2,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -41,7 +42,27 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    reads = (
+        read_spec('Read 1', 179, 'Host fragment end. Distinct fragment breakpoints support the abundance estimate.',
+                  'include'),
+        read_spec('Read 2', 143, 'Host junction. The alignment places the observed junction in the human reference.',
+                  'include'),
+        read_spec('Index 1 (i7)', 12, 'Golay index identifying the sample’s library replicate.',
+                  'demultiplex'),
+    )
+    return '\n'.join((
+        head('INSPIIRED — clinical sequencing readout'), '<main class="wrap">',
+        '<h1>INSPIIRED</h1>',
+        '<p>This private preview follows the published human peripheral blood clinical library '
+        'from paired reads to junction calls.</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(reads, 'The cycle counts are reported in the article. Its MiSeq v2 300-cycle '
+                        'kit label and its listed allocation differ. Table S13 associates '
+                        'this clinical library with SRR3882948. Its actual run layout remains open.'),
+        '<p>Pairs sharing the same junction and host fragment endpoint collapse into one observation. '
+        'The abundance estimate uses distinct fragment endpoints. The index tracks replicates.</p>',
+        '</main>',
+    ))
 
 
 import re

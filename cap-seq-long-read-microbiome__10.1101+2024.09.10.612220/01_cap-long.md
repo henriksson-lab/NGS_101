@@ -61,3 +61,15 @@ Closed inspected scopes: bioRxiv2024.09.10.612220v3 PDF,posted13October2025: Act
 Remaining real obligations: Documentation-only source/model hold recommended; preserve all three actual required items without semantic narrowing or exclusion. Source originalp22 prints348ul linear-amplification mix; listed120+16+16+12+64+64+64+16ul components sum372ul. Preserve both, do not normalize quantities or assert intended correction. Source says GridIONMK1 withP2solo, PromethIONFlowCell andFLO-MIN114 together. Record exact source labels as unresolved instrument/flow-cell identity, not as an independently established vendor error. Expose actual molecular dNTPs/PEGDA/dextran/LAP/DTT/stabilizer and source enzyme components instead of catalyst/condition-only labels. Loaded adapter+catalyst must come from the same actual tag supply; do not invent free extra adapter or borrowed barcode bead polymers. Actual300ul CAP MDA/200ul postMDA tag/20ul approximately9000cell CAP dissolution/15ul recovered template and25ul KAPA+5ul each primer allocations are source-specific stocks. Unknown operation cardinalities and postPCRQC/loading remainders require faithful compartment/stock modeling. Actual Table1 is explicitly cited but file origin unresolved; no guessed failed URL. Historical SQK-LSK114/SQK-NBD114.24 manual revisions unreviewed, generic manufacturerURL is not authority for a current/default protocol. A source semi-permeability characterization cutoff around400bp is not a universal molecular sieve, perfect capture or onecellonebead guarantee. The lone analysisS7 motif is not a whole orderable sequencing/barcoding primer.
 
 This is a documentation-only adjudication. The source-supported operational/component work is retained, but no module, source-inventory mapping, terminal or builder is changed. All original required source items stay uncovered. No missing preparation is supplied by an opaque endpoint or by kit/platform resemblance, and no information is claimed confirmed absent. No new originals were acquired and no architecture expansion was undertaken.
+
+## Figure 1 benchmark library readout
+
+The private diagram follows the recovered capsule-tagged DNA from the
+two-species laboratory benchmark of bioRxiv v3 Figure 1. Its long reads
+supply genomic sequence after capsule barcode extraction and trimming.
+Capsule identity groups genomic fragments. The native sample barcode
+belongs to the separate Nanopore library handoff. The benchmark insert
+lengths reported in Figure 1 are measured after barcode trimming. The
+listed device and flow-cell labels do not establish which run supplies
+the benchmark. No archive reads were sampled.
+[BioRxiv v3](https://www.biorxiv.org/content/10.1101/2024.09.10.612220v3)

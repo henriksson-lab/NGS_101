@@ -50,6 +50,20 @@
       ],
       "oligo_scraper": "50hits across4representations; actual Table8p30 whole bridge modification/primer roles viewed independently",
       "verification": "13focusedPASS including2whole PCRIII original-transcription fixtures; private buildPASS/pairing0problems; sourceguard4exact/0failed/0exempt/4unknown inputs. Original10normal-gate failures and requiredunassembled retained. No full library/source validation claimed."
+    },
+    {
+      "round": "16100",
+      "reviewer": "checkpoint_16100_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Completed human junction-read interpretation and article version provenance.",
+      "locations": "Published Nature Biotechnology article landing, abstract and supplement index; associated PMC4320661 Methods lines 105, 107 and 111, emulsion-PCR / LAM / Sequence Analysis and Hotspot Identification.",
+      "findings": "Private readout explains how mapped human sequence intervals identify and orient the observed junction. MiSeq is reported. The neighboring emulsion-PCR read assignment is kept separate from the LAM analytical endpoint.",
+      "deferred": [
+        "Final full Methods, native adapter and primer assignments, exact LAM mate/index configuration and matched original accession remain open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout is visible. Pairing lint is clean. The analytical page has no qualifying reaction, while the existing graph has six findings. Research-note expansion passes.",
+      "oligo_scraper": "Mandatory cache scraper found 418 candidates in four files. Only readout and method-boundary source facts used."
     }
   ],
   "linked_information": {

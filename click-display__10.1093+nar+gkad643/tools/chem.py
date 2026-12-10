@@ -2,9 +2,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from page import head,info
+from page import head
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -41,7 +41,29 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    from seqprimers import read_spec, read_spec_table
+
+    title = 'Click display — mock-library sequencing readout'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'unassigned', 'One end of the coding DNA amplicon.',
+                      'include'),
+            read_spec('Read 2', 'unassigned', 'The other end of the same amplicon. The '
+                      'paired sequences are merged for translation.', 'include'),
+        ), 'Reported Illumina MiSeq paired-end acquisition. A two-base inline identifier '
+           'distinguishes the four round libraries in the pool. The source leaves the actual '
+           'mate coordinates, acquired lengths and any separate index read open.'),
+        '<p>Individually barcoded DNA from rounds R0–R3 contributes to the same sequencing pool. '
+        'The inline identifier assigns a sequence to a round. The merged coding sequence '
+        'supplies the encoded protein assignment.</p>',
+        '<p>The authors’ OSF mock-library folder lists one nucleotide FASTA for each of '
+        'the four rounds. The filenames identify deposited round-specific sequence files. '
+        '<a href="https://osf.io/x35fy/files/osfstorage/6439a7546a8c0f1468511174">OSF file list</a></p>',
+        '</main>',
+    ))
 
 TITLE='Click display — corrected linker and mock-library NGS'
 SOURCE='Published Zeng etal.2023 PMC10484664 Table1/Methods134–174; correction2024 PMC11662653 originalp1/table andp2text; originalSI TableS1'

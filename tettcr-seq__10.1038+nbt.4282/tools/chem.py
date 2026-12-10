@@ -1,9 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
-from page import head,info
+from page import head
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -158,7 +159,23 @@ def protocol_graph():
     end(g,lib,'SourceDNA-BClibrarysequencedatleast6000reads/cell;exactrun/read/indexgeometryunassembled. Synthetic12NMIDisnotlaterNHNHNpatternorwellbarcode.')
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_tettcr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('dna_pool_gel_kept','tcr_pool_gel_kept'))+'</main>'
+    return "\n".join((
+        head('TetTCR-seq'), '<main class="wrap"><h1>TetTCR-seq</h1>',
+        '<p>TetTCR-seq links two sequencing outputs from the same cell.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', None,
+                                   'Separate DNA reporter and T-cell receptor libraries', 'include'),),
+                        'The study-level dbGaP record lists MiSeq. Per-library lengths and '
+                        'physical read and index assignments remain open.'),
+        '<p>The T-cell receptor reads describe receptor sequence. The independent reporter '
+        'reads describe binding identity. Well tags associate the two libraries with the '
+        'same sorted cell, and the reporter MID groups copies within that well.</p>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001678.v1.p1">'
+        'Study record phs001678.v1.p1</a></p>',
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     from storage import sources_root

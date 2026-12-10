@@ -35,6 +35,20 @@
       ],
       "verification": "35localchecks9PLATO/10CFMS/16Click pass; sourceguard3exactchecked0failed0exempt26unassembledinputs. 3privatebuilds/schema/pairing0problems pass;chemistry0established138unresolved0contradictory. Independentcriticalreviewclosed,notabsenceaudit.",
       "oligo_scraper": "Mandatory per-bundle scraper run: PLATO69/CFMS10/Click11candidates; original selected pointers/modifications checked. Collapsed hits are not manufactured oligos or sequence-absence evidence."
+    },
+    {
+      "round": "2026-12-10-first-reading-16100",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Downstream source scope: finished sample identity and sequencing-output interpretation.",
+      "locations": "Published combined original article and Supporting Information PDF, Sequencing section text lines 1042\u20131055. Mandatory cache scraper ran.",
+      "findings": "The private readout specifies GAIIx paired 42-base acquisition with BC and FG variable-loop mates and calls out the printed 44-base Read 1 filter pattern. It separates amplified input DNA and input fusion cDNA reference preparations from the selected sample.",
+      "deferred": [
+        "Effective Read 1 mask and exact starting positions remain open, along with directly cited 2011 preparation source outside this downstream review. No scoped archive match or raw reads."
+      ],
+      "verification": "10 native checks, private build and structured readout, 23 graph findings, visible-sequence gate missing, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

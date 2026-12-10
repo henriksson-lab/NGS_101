@@ -9471,7 +9471,7 @@ and manufacturer manual describe different accounts of the first adapter
 step. The private pages retain those distinctions. The human duplex
 sequencing review ties the readout to an identified specimen run.
 
-### Next batch trace identifiers into analytical comparisons
+### Checkpoint 16100 trace identifiers into analytical comparisons
 
 Review TetTCR-seq, DNA-barcoded pMHC multimers, INSPIIRED, LAM-HTGTS,
 CAST-Seq, CAP-seq, PhIP-Seq, TAP-seq, Click display and CFMS mRNA display.
@@ -9480,3 +9480,21 @@ to the measured signal. Use ordinary analytical samples where a verified
 source establishes one. Keep related assays and controls distinct. Record
 a source and presentation disposition for any entry where the molecular
 route cannot be addressed within scope.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16100.tsv)
+records the ten reviews. TAP-seq now shows a matched unperturbed
+mouse bone-marrow sample. CAST-Seq has an exact archived untreated
+control and a remaining Methods access blocker. Click display ties
+round labels to the four mock-library archive files. The reviewed
+pages remain private where the selected readout lacks a verified
+molecular preparation or visible sequence.
+
+### Next batch distinguish lineage and cell-state readouts
+
+Review GESTALT genomic recovery, LINNAEUS, CARLIN, TRIBE, ScarTrace,
+DNA Typewriter, Record-seq, the original Perturb-seq barcode proxy,
+CRISP-seq and Mosaic-seq. Find the source-described analytical samples
+and identify separately what the reads report about cell identity,
+lineage, expression, and experimental labels. Verify the provenance
+of each independent library. When only a non-operational readout or
+source review is supported, record that scope and the remaining gap.

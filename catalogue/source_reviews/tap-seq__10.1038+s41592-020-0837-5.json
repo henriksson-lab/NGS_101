@@ -43,6 +43,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "CG00052 Rev D, standard v2 bead RT oligo and sequencing/library structure (text 1106\u20131140, 4528\u20134534). Compared only against TAP-seq MOESM1 Chromium run step 8, including TSO omission. No study revision equivalence established."
+    },
+    {
+      "id": "unperturbed_mouse_marrow_sample_2",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX6665856&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "Original SRA XML for the Table S5 Figure 4 group, total mouse bone marrow sample 2 GSM4012685. SRR9916610 has two fixed archive fields (26/58 bases) and NextSeq 500 instrument. Index acquisition is not resolved by these fields."
     }
   ],
   "bounded_checks": [
@@ -104,6 +113,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped; fixed study orders were checked in original tables.",
       "verification": "25 protocol checks, explicit full primer contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "16100",
+      "reviewer": "first-reading-16100",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Readout of completed unperturbed total mouse bone marrow sample 2, separate from the human screening reference.",
+      "locations": "Associated PMC7610614 Results on cell-type/differentiation states and Figure 4, Methods Illumina sequencing and Data availability; Table S5 mouse bone-marrow sample group; original SRA XML SRX6665856.",
+      "findings": "The private preview names sample GSM4012685. It distinguishes Read 1 identifiers, Read 2 transcript sequence, and the general eight-cycle i7 program whose acquisition is unassigned for this archived sample. It uses a separate symbolic graph for the exact mouse sample and a separate whole-transcriptome comparator. The human analysis graph and its local validation are retained independently.",
+      "deferred": [
+        "Native mouse library adapter termini, primers, upstream preparation and exact index acquisition remain open. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. No human target, engineered reagent or exemplar oligo is assigned to the selected mouse library.",
+      "verification": "25 native checks, direct private build, structured readout, one graph finding and zero pairing findings. Verified fixed deposited read lengths. No visible molecular reaction or qualifying sequence asserted."
     }
   ],
   "linked_information": {

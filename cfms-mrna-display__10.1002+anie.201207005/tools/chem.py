@@ -2,9 +2,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from page import head,info
+from page import head
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -41,7 +41,24 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    from seqprimers import read_spec, read_spec_table
+
+    title = 'CFMS mRNA display — sequencing readout'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 42, 'Sequence covering the BC variable loop.', 'include'),
+            read_spec('Read 2', 42, 'Sequence covering the FG variable loop of the same '
+                      'encoded protein.', 'include'),
+        ), 'The supporting methods report paired 42-base Genome Analyzer IIx reads. '
+           'The printed Read 1 filter pattern totals 44 bases, including scaffold sequence. '
+           'The effective Read 1 mask remains unresolved.'),
+        '<p>The paired variable sequences are grouped for comparison across the selected sample, '
+        'amplified input DNA and input fusion cDNA. Each input is a distinct reference preparation.</p>',
+        '</main>',
+    ))
 
 from illumina import P5,P7
 TITLE='CFMS mRNA display — single-round fusion selection and NGS'

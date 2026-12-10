@@ -53,6 +53,15 @@
       "reason": "Exacthistoricalprotocolrevisionunidentified/unreviewed;currentpagecannotestablishversionequivalence.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ngdc_prjca047574",
+      "role": "linked_material",
+      "locator": "https://ngdc.cncb.ac.cn/bioproject/browse/PRJCA047574",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Official BioProject PRJCA047574 identifies study scope and linked mock-community sample family. Batch lead reviewed metadata. No exact Figure 1 benchmark assignment made."
     }
   ],
   "linked_information": {
@@ -120,6 +129,20 @@
       ],
       "oligo_scraper": "1hit in1main representation, analysis motif only; original Methods/p22 independently checked. No oligo absence claim.",
       "verification": "7PASS via tools/protocol.py test in closed preflight; Actual22step graph,11failures retained. Unchanged code, so tests/builds/source scans are not repeated; no new HTML/pairing acceptance claim."
+    },
+    {
+      "round": "16100",
+      "reviewer": "round16100_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Recovered capsule-tagged DNA from bioRxiv v3 Figure 1 benchmark",
+      "locations": "BioRxiv v3 as posted 13 October 2025, Figure 1 lab mixture and insert lengths after trimming, Methods library preparation/processing and Data Availability lines 1111–1119. Official NGDC PRJCA047574 project metadata confirmed by batch lead.",
+      "findings": "A compact downstream preview distinguishes capsule identity used to group reads, the genomic fragment, and the sample label from the separate Nanopore native-barcode kit. It tracks retained tagged DNA through copy retention and the sequencing handoff.",
+      "deferred": [
+        "Project metadata links the mock group CRA031187. Its archive page returned a security challenge, leaving the binary benchmark run unassigned. The study supplement and historical kit instructions, native sample-barcode member, PCR order/occupied contacts, platform reconciliation and study-specific primer table remain open. No reads sampled."
+      ],
+      "verification": "7 native checks passed, direct private build, structured readout ahead of 2 open reactions, 11 graph findings, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory scraper ran on cached bioRxiv v3. No bench conditions or exact study oligos newly used in the preview."
     }
   ],
   "conclusion": "Bounded publication hold retained. Original required supplementary_table1, historical_ont and source_recipe remain uncovered. Real version-specific DNA capsule/barcoding/ONT operations are present, but actual cited primer Table1 identity/location is unresolved; historical ONT kit/reagent/end geometry and instrument identity plus mix/MDA/compartment recipe obligations remain unreviewed. Six generic construct-changing steps/non-library endpoint/missing terminal coverage also fail normal gates. Neither ONT kit names nor a sequencing label fulfill these original obligations.",

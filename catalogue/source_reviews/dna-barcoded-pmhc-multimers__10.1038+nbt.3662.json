@@ -34,6 +34,15 @@
       "relevance": "relevant",
       "inspection_scope": "Identity known; full Methods not inspected",
       "reason": "Standard fetch returned no open full text; source manifest manual row."
+    },
+    {
+      "id": "ucl_accepted_manuscript",
+      "role": "linked_material",
+      "locator": "https://discovery.ucl.ac.uk/id/eprint/10051958/1/Bentzen%20et%20al_Combined_Nature%20Biotechnology_revision%20260516.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Author accepted manuscript, supplementary Online Methods pages 9–10, printed lines 205–226. Baseline DNA tag aliquot, primer identities, purification, Ion Torrent PGM 314/316 and handling of read identifiers. Scope restricted to the DNA baseline. The browser rendered the original. Direct binary cache retrieval returned HTTP 500."
     }
   ],
   "bounded_checks": [
@@ -66,6 +75,20 @@
       ],
       "oligo_scraper": "Mandatory existing-bundle scraper completed during closed preflight. pMHC actualTable1A1 image checked; no new whole library asserted from component matches. CARLIN superseded preprint hits excluded from active authority.",
       "verification": "Documentation only. Models, required source items, private preview/gates unchanged. No builds/tests repeated for unchanged modules; no source acquisition or absence audit."
+    },
+    {
+      "round": "16100",
+      "reviewer": "round16100_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Stored reagent-pool aliquot and tag-only DNA baseline",
+      "locations": "UCL accepted manuscript supplementary Online Methods, printed lines 205–226, DNA barcode amplification and Processing of sequencing data. Published MOESM4 Supplementary Table 3 column headings and adapter-role key.",
+      "findings": "Independent baseline allocation now feeds a source-backed amplicon and purified DNA library. Ion Torrent PGM readout identifies the in-read sample ID, reporter identity and two UMI regions used for deduplication. No baseline-specific primer sequence or realized pairing assigned.",
+      "deferred": [
+        "Final published Online Methods remain unreviewed. Exact baseline chip, read length, oligo member and occupied contacts remain open. No reads sampled."
+      ],
+      "verification": "9 native checks passed, direct private build, structured readout ahead of 2 open reactions, 3 graph findings, visible sequence absent and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Mandatory source scrape ran. Published Table 3 verifies primer roles. The selected baseline member remains unassigned and no new exact sequence was copied."
     }
   ],
   "linked_information": {

@@ -137,3 +137,16 @@ retained library and uses the Qubit concentration to represent the
 mass-based Bioanalyzer allocation. The source does not assign that
 allocation a fixed volume. The native primer-pool and full library
 assembly remain open.
+## Unperturbed mouse bone-marrow readout
+
+Figure 4 uses total and c-Kit-positive mouse bone marrow to compare
+targeted expression profiles with a separately prepared
+whole-transcriptome reference. Supplementary Table S5 identifies the
+targeted sample group. The selected total bone-marrow sample 2 is
+GSM4012685. Its NextSeq 500 run SRR9916610 has fixed deposited lengths
+of 26 and 58 bases. Read 1 supplies the cell barcode and UMI. Read 2
+supplies the transcript sequence. The article reports eight cycles for
+the i7 sample index in its general method. Index acquisition for this
+run, the native adapter termini and the selected mouse library
+preparation remain open. No reads were sampled.
+[Figure 4 and Table S5](https://doi.org/10.1038/s41592-020-0837-5) · [Selected archive](https://www.ncbi.nlm.nih.gov/sra/SRR9916610) · [Independent whole-transcriptome reference](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE122465)

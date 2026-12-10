@@ -25,6 +25,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedoriginalSI TableS1 and FigS3 template legend; originaloligo1/2 names reversed, correction controls; complete assembly/primer landing unassembled"
+    },
+    {
+      "id": "mock_osf_folder",
+      "role": "linked_material",
+      "locator": "https://osf.io/x35fy/files/osfstorage/6439a7546a8c0f1468511174",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "Original OSF mock folder file-list metadata verified separately. R0_nucleotide_sequences.fasta through R3_nucleotide_sequences.fasta, one per round. File contents not retrieved and lengths or sequencing settings not inferred."
     }
   ],
   "bounded_checks": [
@@ -43,6 +52,20 @@
       ],
       "verification": "35localchecks9PLATO/10CFMS/16Click pass; sourceguard3exactchecked0failed0exempt26unassembledinputs. 3privatebuilds/schema/pairing0problems pass;chemistry0established138unresolved0contradictory. Independentcriticalreviewclosed,notabsenceaudit.",
       "oligo_scraper": "Mandatory per-bundle scraper run: PLATO69/CFMS10/Click11candidates; original selected pointers/modifications checked. Collapsed hits are not manufactured oligos or sequence-absence evidence."
+    },
+    {
+      "round": "2026-12-10-first-reading-16100",
+      "reviewer": "downstream-readout-audit",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Downstream source scope: finished sample identity and sequencing-output interpretation.",
+      "locations": "Published JATS PMC10484664 Methods 174 and Data Availability 266\u2013268. Reviewed the original analysis description and prior correction disposition. Reviewed exact author OSF mock folder file list. Mandatory cache scraper ran.",
+      "findings": "The private mock-library readout distinguishes MiSeq paired reads of the same amplicon, inline two-base round labels for the pooled R0\u2013R3 finished DNA, and computational mate merging and translation. OSF lists one deposited nucleotide FASTA for each round.",
+      "deferred": [
+        "Exact acquired mate lengths, cycles and any separate index read remain open. OSF file metadata identifies round-specific sequence files. No raw reads."
+      ],
+      "verification": "16 native checks, private build and structured readout, 45 graph findings, visible-sequence gate missing, 0 pairing findings.",
+      "oligo_scraper": "Mandatory cache-wide primer scraper run, with no sequence assignment in the readout preview."
     }
   ],
   "linked_information": {

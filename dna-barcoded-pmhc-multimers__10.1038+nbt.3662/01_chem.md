@@ -42,3 +42,18 @@ The published supplement positively establishes DNA-barcode attachment before pM
 This bounded pass reread only three existing published originals: MOESM2 FigS1/Table1 and actualp11 A1/color-role image; Table2 header/B1–B4; Table3 header/F1–F4 and source role key. The actual defining main remains unread under the historical standard-manifest limitation; there was no fresh retrieval attempt or current access-failure claim. No fine F1 sample/linker boundary was inferred from its sequence alone. N6 UMI and25nt reporter identity remain distinct source roles, not cell barcodes.
 
 No module changes are justified merely to pass publication gates. A later source-supported implementation should replace runtime graph-enumerated inventory with a literal reviewed target list and preserve molecular assembly/stocks/fates, but must first satisfy the real required main/assembly scope. Notes status remains a source-scope hold; no absence claim or full-source review.
+
+## Independent baseline DNA barcode library
+
+The UCL accepted manuscript's supplementary “DNA barcode amplification”
+and “Processing of sequencing data” sections (printed lines 205–226)
+describe an independent baseline made from a stored reagent-pool aliquot.
+The A-Key forward primer carries the sample ID. The reverse primer
+contributes the P1-Key end. Published Supplementary Table 3 independently
+identifies those primer roles. The baseline preview follows the DNA copies
+through amplification and purification to the Ion Torrent PGM readout. A
+sample ID, reporter identity and two UMI regions are recovered from the
+reads. The two UMI regions are combined for deduplication within each
+reporter identity. The baseline's specific primer member, chip, read
+length and starting register remain open. The final published Online
+Methods remain unreviewed. [UCL accepted manuscript](https://discovery.ucl.ac.uk/id/eprint/10051958/)

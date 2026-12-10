@@ -3,12 +3,13 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem, DetailView, AnnotationSlot
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
+from protocol_graph import (
+    AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole as R,
+    MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal,
+)
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_handoff import declare_input_origin
-from protocol_views import handoff_section, render_annotations
 from protocol_model import role
 from page import head, info
 import seqprimers as sp
@@ -17,6 +18,9 @@ PAGE_FILE='chem.html'
 CELL_BARCODE = feature('tap.cell', 'cell_barcode', 'unknown')
 UMI = feature('tap.umi', 'umi', 'random')
 READ_LENGTHS = {'Read 1': 26, 'Read 2': 58, 'Index 1': 8}
+MARROW_SOURCE = "Schraivogel et al. Figure 4 and Table S5, GEO GSM4012685 and SRA SRX6665856"
+MARROW_RUN = "SRR9916610"
+MARROW_RUN_URL = "https://www.ncbi.nlm.nih.gov/sra/" + MARROW_RUN
 
 
 def recovered_bead_regions():
@@ -132,9 +136,8 @@ def aliquot(g,key,material,label):
     return selected
 SOURCE='https://doi.org/10.1038/s41592-020-0837-5; publishedSI MOESM1 steps16–41 and Tables S1/S6, associatedAMMethods189–207 comparison; finalVORprocedure equivalence unverified'
 TITLE='TAP-seq — 10x3primev2/CROP-seq branch'
-LIMIT='Model begins at purified GEM-RT cDNA. The inferred selected strand preserves the v2 bead-derived handle, cell barcode and UMI. The PCR diagrams show inferred primer-derived regions, with one published ARFIP2 example from the gene pools. The ARFIP2 example shows the shared handle contact in PCR2 and both local adapter-primer contacts in PCR3. Target-primer landing and intervening sequence remain unassigned. CROP-seq and gene targets share the targeted library.'
 
-def protocol_graph():
+def reference_protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     first_strand = Construct([
         Segment('PartialRead1 bead handle', PARTIAL_READ1, inferred=True),
@@ -193,6 +196,35 @@ def protocol_graph():
         stage='Purified GEM-RT cDNA before targeted PCR; upstream template-switch oligo omitted',
         source='Published Supplementary Information MOESM1, Chromium run step 8 (PDF text lines 1226–1246); associated manuscript Methods Cell barcoding and reverse transcription (PMC7610614, line 191).',
         limitation='TAP-seq deliberately omits the v2 RT primer containing the TSO. The linked standard Chromium v2 route is a reference preparation, not an equivalent substrate: its template-switched or amplified cDNA must not be imported. The Rev D guide is the checked reference, while the study does not identify a revision. The displayed upstream product inherits no molecular state from the ordinary v2 page.')
+    return g
+
+
+def protocol_graph():
+    g = ProtocolGraph("TAP-seq — unperturbed total mouse bone marrow",
+                      authority=MARROW_SOURCE, representation="published_instance")
+    marrow = Scene()
+    marrow.strand("selected cDNA", (
+        role("cell barcode", tag="cbc", molecular_feature=CELL_BARCODE),
+        role("UMI", tag="umi", molecular_feature=UMI),
+        role("mouse transcript interval"),
+    ), label="Read-facing regions of a representative cDNA copy")
+    library = g.input("marrow_library", "Completed total mouse bone-marrow sample 2 library",
+                      K.LIBRARY, state=marrow, primary=True, source=MARROW_SOURCE)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        deposited_reads=(DepositedReadLayout(
+            MARROW_RUN, (("Read 1", 26), ("Read 2", 58)), MARROW_RUN_URL,
+        ),),
+        limitation="The selected NextSeq 500 archive contains 26- and 58-base mates. The article "
+                   "describes an eight-cycle i7 sample index for the general protocol. "
+                   "Run-specific index acquisition and native adapter ends remain open.",
+    ))
+    g.declare_reviewed_scope(("marrow_library",), MARROW_SOURCE)
+    g.add_source_item(SourceItem(
+        "marrow_library_preparation", "Physical library preparation for mouse bone-marrow sample 2",
+        "Figure 4, Table S5 and the exact archive identify the completed analytical library. "
+        "Its native primer placements and full preparation are unresolved.",
+    ))
     return g
 
 def qc(g,key,stock,label, *, basis=None, assay=None, source=None):
@@ -260,10 +292,7 @@ def source_checks(c,g):
     c('Actual CROPouter stays in same targetedPCR reaction','outer_crop' in tuple(p.material for p in g.steps['outer'].inputs),True)
     c('Sample index role is structured',primer_state('Selected Illumina N7XX reverse index primer').get('sample index').feature.role,'sample_index')
 
-def render_page():
-    from model_completeness import markup
-
-    graph = protocol_graph()
+def conditional_reference_contacts(graph):
     library = Construct(graph.materials['loading_selected'].state.strands['top'].segs)
     r1 = sp.TRUSEQ['R1']
     r2 = sp.NEXTERA['R2']
@@ -276,22 +305,42 @@ def render_page():
             or index_site.reads_from != "sample index'"):
         raise ValueError('The reference Read 2 and i7 primers must face the target and index respectively')
     read1_spans = sp.feature_spans(library, (r1,), {r1.role: READ_LENGTHS[r1.role]})
-    read1_label = ', '.join(f'{span.segment} cycles {span.cycles}' for span in read1_spans)
-    return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="01_tap_seq.html">Research notes</a></p>',
-        info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),markup(graph),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
-        info('INFERRED — Read 1 from the selected PCR3 strand. ' + read1_label + '.'),
-        sp.diagram(library, (r1, r2, i7),
-                   caption='INFERRED — Read 1, Read 2 and i7 contacts on the selected ARFIP2 PCR3 strand.'),
-        info('The Read 2 contact faces the remaining ARFIP2 primer-derived interval. The '
-             'i7 contact faces the eight-base sample index. Actual run primer stocks '
-             'and the target transcript register remain open.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</div>'])
+    return tuple((span.segment, span.cycles) for span in read1_spans)
+
+
+def render_page():
+    graph = protocol_graph()
+    library = graph.materials["marrow_library"]
+    plan = graph.sequencing[library.id]
+    reads = dict(plan.deposited_reads[0].reads)
+    return "\n".join([
+        head("TAP-seq"), '<main class="wrap"><h1>TAP-seq</h1>',
+        '<p><a href="01_tap_seq.html">Research notes</a></p>',
+        '<p>This example follows the completed library from unperturbed total mouse bone marrow '
+        'sample 2. The targeted transcript reads distinguish cell types and differentiation states.</p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec("Read 1", reads["Read 1"], "Cell barcode and molecular identifier.",
+                         "extract"),
+            sp.read_spec("Read 2", reads["Read 2"], "Targeted mouse transcript sequence.",
+                         "include"),
+            sp.read_spec("Index 1 (i7)", "8 in the general method", "Sample index. Acquisition for this "
+                         "run remains unassigned.", "undetermined"),
+        ), plan.limitation),
+        panel(library.state.rows(), caption="Region-level view of one selected cDNA copy"),
+        '<p>The cell barcode assigns each transcript read to a cell. The UMI groups repeated '
+        'reads from the same molecule within that cell. The resulting expression profiles are '
+        'compared with a separately prepared whole-transcriptome reference.</p>',
+        '<details><summary>Sample identity and reference comparison</summary>',
+        '<p><a href="' + MARROW_RUN_URL + '">Selected NextSeq archive</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE122465">'
+        'Whole-transcriptome reference</a></p>',
+        '</details>', '</main>',
+    ])
 
 def selftest():
     from checks import Check
-    c=Check(); g=protocol_graph()
+    c=Check(); g=reference_protocol_graph()
     issues=g.publication_problems()
     c('Only the specific open source obligations block publication', issues, [
         "authoritative source item 'pcr1_stock_arithmetic' is not accounted for",
@@ -314,11 +363,13 @@ def selftest():
     c('source existing cell identity structured',g.materials['cdna'].chemical_state['cell_barcode'].role,'cell_barcode')
     c('source UMI retains its original feature',g.materials['cdna'].chemical_state['umi'],UMI)
     c('PCR3 actual contacts stay unresolved', g.steps['adapters'].geometry.availability, 'unavailable')
-    c('Read 1 starts at the bead-derived identifiers in the selected product',
-      '10x cell barcode cycles 1–16, 10x UMI cycles 17–26' in render_page(), True)
-    c('PCR3 conditional contacts render', 'ARFIP2 PCR3 contacts' in render_page(), True)
+    c('Read 1 starts at the bead-derived identifiers in the conditional reference',
+      conditional_reference_contacts(g), (("10x cell barcode", "1–16"), ("10x UMI", "17–26")))
+    c('Mouse archive belongs only to its own library endpoint',
+      (protocol_graph().sequencing["marrow_library"].deposited_reads[0].accession,
+       g.sequencing["loading_selected"].deposited_reads), (MARROW_RUN, ()))
+    c('Remaining marrow preparation blocks publication', protocol_graph().publication_problems(),
+      ["authoritative source item 'marrow_library_preparation' is not accounted for"])
     c.report(exit_on_fail=True)
 
 ADDITIONAL_REVIEWED=('outer_mix','outer_mix_inventory','outer_conditions','outer_crop','inner_mix','inner_mix_inventory','inner_conditions','inner_crop','adapters_mix','adapters_mix_inventory','adapters_conditions','outer_qubit','inner_qubit','final_qubit','final_bioanalyzer','loading','loading_selected')
-
-SOURCE_NOTICES='PRIVATE MODEL-SCOPE HOLD: full target-pool/intermediate/final-strand assembly remains required and unimplemented. This model now follows publishedSI PCR settings: representative12-cyclePCR1 (11–14 advised),10µl12µMCROP primers and three80percentEtOHwashes. AssociatedAMMethods instead gives11cycles/2µlCROP/twowashes; these source-version/protocol differences are not automatically errors. INTRINSIC publishedSI PDFp17step16table prints35+4+2.5+10+50=101.5µl beforeH2O ad100µl. Values are retained; no negativewater or silent repair is inferred. Optional5µlGEMRT set-aside elsewhere does not silently change printed35µl tableinput. No full finalVOR/AMequivalence or newer10xv3/NextGEM recipe is assumed.'
