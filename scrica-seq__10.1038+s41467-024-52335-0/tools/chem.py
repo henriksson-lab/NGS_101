@@ -2,10 +2,10 @@
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Scene, Segment, duplex_rows, feature, oligo, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, duplex_rows, feature, oligo, revcomp
 from circular import CircularizationGeometry, ClosedCircle, rolling_circle
 from dataclasses import replace
-from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import CircularPrimerBinding, PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 TITLE="scRICA-seq — RNA isoforms and chromatin accessibility"
@@ -54,7 +54,27 @@ LABELLED_CDNA=Construct([
 if LINKER!=revcomp(LABELLED_CDNA.get("TSO complement").top+LABELLED_CDNA.get("oligo(dT) handle").top):
     raise AssertionError("printed linker does not bridge the TSO-complement/oligo(dT)-handle junction")
 CIRCLE=ClosedCircle(LABELLED_CDNA,"TSO complement","oligo(dT) handle")
-RCA=rolling_circle(CIRCLE,PHI29_PRIMER,copies=3)
+
+
+def rca_views(circle, primer):
+    """Keep the contact and identifiers on the same representative circular path."""
+    primer_construct = Construct([Segment("printed Phi29 primer", primer)])
+    binding = CircularPrimerBinding(circle, primer_construct, len(primer))
+    result = rolling_circle(circle, primer, copies=2)
+    if result.binding_start != circle.linear.span(circle.closure_left)[0]:
+        raise ValueError("the low-throughput Phi29 primer must bind the copied TSO before the closure")
+    traversal = complement_segments(circle.linear.segments)
+    repeats = [
+        replace(part, name=f"repeat {number} · {part.name}")
+        for number in range(1, result.copies + 1)
+        for part in traversal
+    ]
+    concatemer = _single(repeats, "INFERRED — two illustrated copies of the circle")
+    for number in range(1, result.copies):
+        concatemer.junction("strand", f"repeat {number} · oligo(dT) handle'",
+                             f"repeat {number + 1} · TSO complement'",
+                             "copied circle junction")
+    return binding, concatemer
 
 def linker_contacts(cdna, linker):
     tso_end = cdna.get("TSO complement")
@@ -257,10 +277,19 @@ def protocol_graph():
     g.discard(circle_waste,"physical bead supernatant/washes; residual linear-class recovery not presumed")
     rca_polymerase=g.input("rca_polymerase","phi29 DNA polymerase",MaterialKind.CATALYST)
     rca_primer=g.input("rca_primer","printed Phi29 primer",MaterialKind.OLIGO,state=PHI29_PRIMER)
-    concatemer=g.product("concatemer","rolling-circle copies of full-length cDNA",MaterialKind.MOLECULAR,state=RCA)
-    g.react("rolling_circle","Rolling-circle amplification repeats the labelled cDNA",StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(rca_primer,InputRole.STRUCTURAL),(rca_polymerase,InputRole.CATALYST)),(concatemer,))
+    rca_binding, rca_state = rca_views(circle.state, rca_primer.state)
+    concatemer=g.product("concatemer","rolling-circle copies of full-length cDNA",MaterialKind.MOLECULAR,state=rca_state)
+    original_circle=g.product("rca_original","original closed cDNA template after copying",
+                              MaterialKind.MOLECULAR,state=circle.state)
+    g.react("rolling_circle","Rolling-circle amplification repeats the labelled cDNA",StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(rca_primer,InputRole.STRUCTURAL),(rca_polymerase,InputRole.CATALYST)),(concatemer,original_circle))
+    g.mark_terminal(Terminal(original_circle.id,Disposition.UNRESOLVED,
+                             "Recovery of the original circle after amplification is unassigned."))
+    g.annotate(DetailView("rolling_circle", "The printed Phi29 primer on the circle",
+                          "The low-throughput primer pairs to the copied TSO end. "
+                          "Each traversal preserves the labelled cell barcode and UMI.",
+                          rca_binding, slot=AnnotationSlot.AFTER_WORKFLOW))
 
-    concatemer=_cleanup(g,"purify_rca",concatemer,"0.6x AMPure XP after phi29 RCA",RCA)
+    concatemer=_cleanup(g,"purify_rca",concatemer,"0.6x AMPure XP after phi29 RCA",concatemer.state)
 
     rna_transposome=g.input("rna_transposome","TTE Mix loaded Tn5 adapters (S5/ME end as drawn in Supplementary Fig. 3; adapter oligos not printed)",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (TTE Mix adapter oligos not printed; Supplementary Data 3 lists Vazyme Hyperactive pG-Tn5 S602-01)")
     rna_tn5=g.input("rna_tn5","Tn5 in 5x Tagment Buffer L (55 °C 10 min, 50 ng)",MaterialKind.CATALYST)

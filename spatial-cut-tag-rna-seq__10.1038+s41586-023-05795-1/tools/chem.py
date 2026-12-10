@@ -123,11 +123,17 @@ def rna_copies(template=None):
  sc.note('top','These are copies initiated by PCR Primer1/2; neither primer introduces RT-primer biotin or TSO RNA/LNA modifications.')
  return sc
 
-def rna_tagged(stage):
- sc=ss('native RNA-derived '+stage,[role('native NexteraXT partial ends/gaps; ordered primer geometry unassigned'),role('fragmented RNA-derived DNA; tag-bearing subset source-dependent')])
- sc.strand('unplaced identifiers',[role('retained B feature where present',molecular_feature=B_FEATURE),role('retained A feature where present',molecular_feature=A_FEATURE),role('retained RNA UMI where present',molecular_feature=UMI)],label='identifier inventory; native strand placement unassigned')
- sc.strand('possible free classes',[role('possible freeRNA/fragments/primers/non-targetDNA; component-specific recovery unassigned')],label='independent possible freeco-carriedclasses')
- sc.note('strand','Other fragments/originals are not physically removed by tagmentation or PCR; recovery remains unassigned.')
+def rna_tagged(stage, source_copies):
+ sc=ss('INFERRED — RNA-derived '+stage,[
+  role('native Nextera XT end and cut position unassigned'),
+  *source_copies.slice('B barcode','RNA UMI').segments,
+  role('retained cDNA sequence and opposite Nextera XT end unassigned'),
+ ])
+ sc.strand('other fragments',[role('other RNA-derived fragments and co-carried products')],
+           label='independent molecular populations with unassigned recovery')
+ sc.note('strand','Selected interval inherited from the amplified cDNA. RNA read processing '
+                  'recovers both barcodes and the UMI from Read 2. The source leaves the '
+                  'native adapter junction and full fragment extent open.')
  return sc
 
 def oligos():
@@ -355,11 +361,11 @@ def protocol_graph():
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)
  g.react('sample_rna','Take1ng fornativeXTpreparation',K.SAMPLING,((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False);unresolved(excess,'Unsampledsourcepreamp remainder; no physical discard prescribed.')
  xt=inp('xt','nativeATM-loaded adapters;ordered strands unassigned',M.ADAPTER);xtpol=inp('xt_tn5','NexteraXTATM/TagmentDNAbuffer55°C5min',M.CATALYST)
- tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged('gappedtagmentationproducts'),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
+ tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged('tag-bearing fragment',free_template),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
  nt=inp('nt','NTbuffer5minRT')
  tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
  fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
- tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library (12 cycles)',tagged,rna_tagged('indexedRNA-librarydaughterDNA'),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
+ tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library (12 cycles)',tagged,rna_tagged('indexed tag-bearing library strand',free_template),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
  lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
  _measure_and_present_library(g, 'rna', tagged, lib, 'allocate_rna_qc')
  g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract'},

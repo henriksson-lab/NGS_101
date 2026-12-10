@@ -41,3 +41,26 @@ end-combination distribution, Table S4 primer assignments and native
 PCR products remain open. The separately collected cytosolic fraction
 is still a distinct library input. No public reads were sampled.
 [Published article mirror, STAR Methods pp. e2–e3](https://www.researchgate.net/publication/346252820_A_Highly_Scalable_Method_for_Joint_Whole-Genome_Sequencing_and_Gene-Expression_Profiling_of_Single_Cells)
+
+## Matched untreated HCT116 nuclear and cDNA libraries
+
+Published Table S4 contains the two eight-base barcode fields for each well.
+In the author's DNA and RNA analysis manifests, the untreated HCT116 cell
+VZA01702.A13 appears as sample ordinal S577 for both libraries. Across the
+384 wells in each manifest for VZA01702, the ordinal identifies the matching
+well in plate 2 of the workbook. That correspondence supports the inferred
+assignment of N213 `CAACCTTG` and S317 `CAGCAGTT` to this pair. The workbook
+gives the index parts, and the Methods name the standard ME-A/ME-B adapters.
+The preview shows inferred complementary contacts on each output of the
+initial polymerase hold and follows both index intervals into the separate
+pools. Complete ordered 5′ primer arms and native sequencing-primer landing
+remain open.
+[Published Table S4](https://ars.els-cdn.com/content/image/1-s2.0-S1097276520306559-mmc5.xlsx) · [DNA manifest](https://raw.githubusercontent.com/EngeLab/DNTRseq/0381b0e0398d258a1c29bd22a30e67df5d6a397a/cells_dna.tsv) · [RNA manifest](https://raw.githubusercontent.com/EngeLab/DNTRseq/0381b0e0398d258a1c29bd22a30e67df5d6a397a/cells_rna.tsv)
+
+The genomic sample GSM4841301 and cDNA sample GSM4839637 deposit two
+fixed 37-base reads each. The matched archive names NextSeq 500, and the
+article Methods name NextSeq 550. The archive documents deposited mates.
+The index acquisition and physical acquisition mask remain open. The
+cDNA branch uses the reverse transcriptase reported for the screen
+containing this untreated control. Public read sequence was not sampled.
+[Nuclear run SRR12862603](https://www.ncbi.nlm.nih.gov/sra/SRR12862603) · [Cytosolic run SRR12861158](https://www.ncbi.nlm.nih.gov/sra/SRR12861158)

@@ -79,3 +79,16 @@ The assay remains folded and its treated material stays outside sequencing.
 The partial article excerpts leave the complete Methods, sealed adapter
 junctions, occupied primers and actual acquisition mask open. No reads
 were sampled. [Published Figure 2 and article excerpts](https://www.researchgate.net/figure/the-early-quality-control-step-in-the-DLO-Hi-C-method-a-Digested-chromatin-was_fig2_324781678)
+
+## Original K562 archived read lengths
+
+The selected HindIII sample GSM2386378 identifies Illumina HiSeq 2000.
+The matching SRA experiment SRX2336880 has four paired runs. Both mates
+are 125 bases in SRR5005048, SRR5005049 and SRR5005050, and 150 bases in
+SRR5005051. The spot count of the last run matches the K562-HindIII entry
+in the authors' 2020 retrospective analysis. That analysis uses Read 1
+to classify the linker and identify both genomic tags. The archive
+preserves the opposite mate. Native sequencing-primer landing, index
+cycles and the complete ordered library geometry remain open. No reads
+were sampled.
+[K562 GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2386378) · [Matched SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX2336880) · [Retrospective analysis, Table 1 and §3](https://doi.org/10.3390/genes11030289)

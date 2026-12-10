@@ -5,17 +5,20 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from chemdraw import (MolecularState, Scene, Segment, Workflow, panel, workflow_from_protocol_graph,
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments, panel, workflow_from_protocol_graph,
                       workflow_panel)
 from pcr import PCRGeometry
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 
 PAGE_FILE = "adductseq.html"
 TITLE = "adductSeq — lesion-derived DNA ends"
 SOURCE = "Premi et al., PNAS 2019, Figure 1B–E and Methods, doi:10.1073/pnas.1907860116"
 LESION_BASE = "Former 3′ pyrimidine of the CPD"
+FIBROBLAST_RUNS = ("SRR10096344", "SRR10096362")
+NOTI_SITE = "GCGGCCGC"
 
 
 def material_state(label):
@@ -47,32 +50,51 @@ def tagged_end(tailed):
     copied = tailed.strands["copied strand"].segs
     lesion = tailed.strands["opposite strand"].segs
     linker = role("Biotinylated linker arm, complete order unassigned")
+    site = Segment("Figure 1 NotI site", NOTI_SITE, inferred=True)
+    spacer = Segment("Unresolved linker flank toward the join", "XXXX", placeholder=True)
     tip = Segment("Linker T at the recovered junction", "T", inferred=True)
     scene = Scene()
     scene.strand("copied strand", copied, label="Copied genomic end")
-    scene.anneal("tagged native strand", [linker, tip, *lesion], to="copied strand",
+    scene.anneal("tagged native strand", [linker, site, spacer, tip, *lesion], to="copied strand",
                  pair=(tip.name, copied[-1].name), unpaired=(linker.name,),
                  label="INFERRED — linker joined to the lesion-derived 5′ end")
+    opposing = complement_segments((site, spacer))
+    scene.anneal("opposing linker arm", opposing, to="tagged native strand",
+                 pair=(opposing[-1].name, site.name),
+                 label="INFERRED paired linker region")
     scene.junction("tagged native strand", tip.name, lesion[0].name,
                    "Inferred seal at the phosphorylated native strand")
-    scene.note("copied strand", "Figure 1D depicts a blocked opposing linker end. "
-               "The depicted seal is assigned to the native genomic strand.")
+    scene.note("opposing linker arm", "Figure 1D labels the NotI site and depicts a blocked opposing end. "
+               "The position of the site within the linker and the chemistry of the block remain open.")
     return scene
 
 
-def retained_lesion_boundary(tagged, *, amplified=False):
+def retained_lesion_boundary(tagged, *, amplified=False, capture_site=False):
     view = Scene()
     strands = tagged.strands["tagged native strand"].segs
+    tip = next(part for part in strands if part.name == "Linker T at the recovered junction")
+    tip_pos = strands.index(tip)
+    distal_parts = strands[1:tip_pos] if capture_site else ()
+    retained = [strands[0], *distal_parts, *strands[tip_pos:]]
     if amplified:
         daughter = [role("Copied linker-derived interval"),
-                    Segment("Copy of the linker junction T", strands[1].top, inferred=True),
-                    *strands[2:]]
+                    Segment("Copy of the linker junction T", tip.top, inferred=True),
+                    *strands[tip_pos + 1:]]
         view.strand("PCR daughter", daughter, label="INFERRED — sequence copied from the original tag boundary")
         view.junction("PCR daughter", daughter[1].name, LESION_BASE, "Copied lesion boundary")
-    view.strand("tagged native strand", strands,
+    view.strand("tagged native strand", retained,
                 label="Possible original tagged template carryover" if amplified
                 else "Lesion-end sequence retained from the tagged native strand")
-    view.junction("tagged native strand", strands[1].name, LESION_BASE,
+    if capture_site:
+        opposing = tagged.strands["opposing linker arm"].segs
+        copied = tagged.strands["copied strand"].segs
+        view.anneal("opposing linker arm", opposing, to="tagged native strand",
+                    pair=(opposing[-1].name, distal_parts[0].name),
+                    label="Paired linker interval shown at capture")
+        view.anneal("copied strand", copied, to="tagged native strand",
+                    pair=(copied[-1].name, tip.name),
+                    label="Local copied genomic strand")
+    view.junction("tagged native strand", tip.name, LESION_BASE,
                   "Tag boundary used to locate the first native pyrimidine")
     view.note("PCR daughter" if amplified else "tagged native strand",
               "Sequencing-adapter junctions and the full amplicon remain unresolved.")
@@ -153,7 +175,8 @@ def protocol_graph():
                 ((tagged, InputRole.TEMPLATE), (covaris, InputRole.CONDITION)), (sheared,))
     beads = graph.input("capture", "Biotin affinity purification", MaterialKind.SELECTION)
     kept = graph.product("recovered", "Linker-enriched DNA for library preparation",
-                         MaterialKind.MOLECULAR, state=retained_lesion_boundary(sheared.state))
+                         MaterialKind.MOLECULAR,
+                         state=retained_lesion_boundary(sheared.state, capture_site=True))
     removed = graph.product("removed", "Unretained fraction", MaterialKind.WASTE)
     graph.react("recover", "Enrich the post-shear linker-bearing fragments", StepKind.AFFINITY_CAPTURE,
                 ((sheared, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed))
@@ -187,7 +210,8 @@ def protocol_graph():
     end_repair = graph.input("end_repair_enzyme", "Reported end-repair enzyme contribution",
                              MaterialKind.CATALYST, source=archive)
     repaired = graph.product("repaired", "End-repaired genomic fragments",
-                             MaterialKind.MOLECULAR, state=selected.state)
+                             MaterialKind.MOLECULAR,
+                             state=retained_lesion_boundary(selected.state))
     graph.react("repair_library_ends", "Prepare the selected DNA ends for library ligation",
                 StepKind.END_REPAIR, ((selected, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)),
                 (repaired,), source=archive)
@@ -224,10 +248,13 @@ def protocol_graph():
         polymerase.id, forward.id, reverse.id, "library_pcr", library.id), archive)
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
-        limitation="Primary fibroblast runs SRR10096344 and SRR10096362 are paired HiSeq 2500 "
-                   "deposits with a mean of 152 bases per spot. The parser clips the linker "
-                   "and renames the lesion-end mate Read 1 and its distal mate Read 2. "
-                   "Instrument mate order, per-mate cycles and occupied primer sites remain open.",
+        deposited_reads=tuple(DepositedReadLayout(
+            run, (("Read 1", 76), ("Read 2", 76)), "https://www.ncbi.nlm.nih.gov/sra/" + run,
+        ) for run in FIBROBLAST_RUNS),
+        limitation="The two primary fibroblast HiSeq 2500 deposits each contain two fixed "
+                   "76-base reads. Processing clips the linker and renames the lesion-end "
+                   "mate Read 1 and the distal mate Read 2. The instrument's lesion-end "
+                   "mate, cycle settings and occupied primer sites remain open.",
     ))
     graph.add_source_item(SourceItem(
         "supplement", "Original pnas.1907860116.sapp.pdf, Supplementary Methods",
@@ -237,6 +264,7 @@ def protocol_graph():
 
 
 def render_page():
+    from protocol_views import deposited_read_layouts
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -249,19 +277,19 @@ def render_page():
                 states["tailed_end"].state.rows(), name="Copied lesion end with a 3′ A extension")
     route.react("Join the linker to the lesion-derived 5′ phosphate",
                 states["tagged"].state.rows(), name="INFERRED — linker-marked native strand",
-                note="Figure 1D depicts a linker T opposite the copied A and a blocked opposing linker end.")
+                note="Figure 1D labels NotI in the linker and depicts a linker T opposite the copied A.")
     route.react("Shear and enrich for linker-bearing fragments",
                 states["recovered"].state.rows(), name="Recovered lesion-associated tag boundary")
     route.react("Prepare the recovered DNA for paired sequencing",
                 states["library"].state.rows(), name="Retained tag boundary in the library",
                 note="Archive preparation describes size selection, sequencing adapter ligation and PCR. "
-                     "Complete adapter and primer positions remain open.")
+                     "Retention of the complete NotI motif, adapter locations and primer positions remain open.")
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     '<p>Private preview of the human fibroblast genomic DNA lesion readout.</p>',
                     '<h2 id="sequencing-readout">Sequencing readout</h2>',
-                    read_spec_table((read_spec("Read 1", None, "First acquired genomic mate", "include"),
-                                     read_spec("Read 2", None, "Second acquired genomic mate", "include")),
-                                    plan.limitation),
+                    '<p>Both mates provide sequence for alignment. The mate carrying the linker '
+                    'identifies the lesion boundary. The two fibroblast deposits contain '
+                    '76 bases per mate.</p>',
                     panel(states["library"].state.rows(), cls="long",
                           caption="Regional native DNA and linker boundary in the selected library."),
                     '<p>The processed lesion-end mate begins at the restored 3′ pyrimidine. '
@@ -269,6 +297,12 @@ def render_page():
                     'These processed read names do not establish the order of the acquired mates.</p>',
                     '<h2>Retained molecular route</h2>',
                     workflow_panel(route, cls="long"),
+                    '<details><summary>Mate assignments and archive evidence</summary>',
+                    read_spec_table((read_spec("Read 1", None, "First acquired genomic mate", "include"),
+                                     read_spec("Read 2", None, "Second acquired genomic mate", "include")),
+                                    plan.limitation),
+                    deposited_read_layouts(plan),
+                    '</details>',
                     '<details><summary>Full lesion detection and library preparation</summary>',
                     workflow_panel(workflow_from_protocol_graph(graph, "library")),
                     '</details><p><a href="01_adductseq.html">Research notes</a></p></main>'))
@@ -289,7 +323,10 @@ def selftest():
           graph.steps["library_pcr"].inputs[0].material, "adapted")
     linker = graph.materials["tagged"].state.strands["tagged native strand"].segs
     check("The inferred linker T is joined to the surviving pyrimidine class",
-          (linker[1].top, linker[2].top), ("T", "Y"))
+          (linker[-3].top, linker[-2].top), ("T", "Y"))
+    check("The inferred NotI interval remains at capture",
+          graph.materials["recovered"].state.strands["tagged native strand"].segs[1].top,
+          NOTI_SITE)
     final = graph.materials["library"].state
     daughter = final.strands["PCR daughter"].segs
     original = final.strands["tagged native strand"].segs

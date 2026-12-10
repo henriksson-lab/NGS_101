@@ -411,6 +411,21 @@
       ],
       "verification": "all 13 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15240",
+      "reviewer": "audit_15240",
+      "date": "2026-12-10",
+      "scope": "Selected native analytical retained-molecule boundary.",
+      "documents": 2,
+      "locations": "Published PMC12165849 Methods 398–422 and Supplementary Table 1b–d in the original MOESM3 workbook.",
+      "oligo_scraper": "Defining source bundle scraper run. Relevant orders checked in the original table.",
+      "findings": "Preserved the ATAC pre-indexing arm, RNA–cDNA poly(A) contact, selected Read1N span and separate barcode-bearing modalities through physical recovery and mixed preamplification.",
+      "deferred": [
+        "Exact native bead output, strand transfer and gap fill, mixed PCR contacts and study library-index member remain open.",
+        "No public reads were sampled."
+      ],
+      "verification": "Native checks, public build and graph, visible sequence, readout before workflow and pairing lint passed."
     }
   ],
   "checkpoint_5180_scope": "Source-matched native RNA and chromatin branches. Draw separate analytical aliquots and retained indexed production material. Sample-specific cycle settings and production copy changes remain open."

@@ -577,6 +577,21 @@
         "Exact low-throughput R2 preprocessing and index acquisition.",
         "Paired accessibility assembly and acquisition."
       ]
+    },
+    {
+      "round": "15240",
+      "reviewer": "audit_15240",
+      "date": "2026-12-10",
+      "scope": "Selected native analytical retained-molecule boundary.",
+      "documents": 3,
+      "locations": "Published PMC11399327 Methods 152–162. Published Supplementary Fig. 3, MOESM1 PDF p. 4, and Supplementary Data 2, MOESM5 low-throughput Phi29 row.",
+      "oligo_scraper": "Defining source bundle scraper run. Relevant orders checked in the original table.",
+      "findings": "Checked exact Phi29 contact on the copied TSO on the retained circle and retained the cell barcode and UMI separately in each illustrated concatemer traversal.",
+      "deferred": [
+        "Native circular assembly intermediates, TTE adapter and tag-bearing fragment ends, accessibility branch and run-specific index acquisition remain open.",
+        "No public reads were sampled."
+      ],
+      "verification": "Native checks, public build and graph, visible sequence, readout before workflow and pairing lint passed."
     }
   ]
 }

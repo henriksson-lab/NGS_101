@@ -40,3 +40,20 @@ then enters the 1.4× SPRI cleanup, whose retained fraction supplies mixed
 preamplification. The graph preserves the RNA-derived and ATAC classes in
 the recovered preparation and records each physical reject separately.
 Their relative recoveries remain unassigned.
+
+## Identifier continuity through nuclear indexing
+
+The selected ATAC strand carries the spacer, sample-index interval and
+Read2N arm from the Supplementary Table 1 pre-indexing oligo into the
+washed nuclei. In the separate RNA population, the RT primer contributes
+the UMI and sample index. Its oligo(dT) tract contacts a representative RNA
+poly(A) tract. The original RNA remains present for hybrid tagmentation.
+The inferred RNA-derived Read1N span and the sample-indexed ATAC strand
+stay separate in the drawing.
+
+After droplet copying, the selected strand from each modality carries the
+inferred bead barcode as well as its sample index. The same regional
+views persist through physical recovery and mixed preamplification. The
+native gaps, bead-oligo order, opposite strands and founding contacts of
+the mixed PCR remain open.
+[Published Methods and supplementary tables](https://pmc.ncbi.nlm.nih.gov/articles/PMC12165849/)

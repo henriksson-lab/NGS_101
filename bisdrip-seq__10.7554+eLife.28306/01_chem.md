@@ -76,3 +76,20 @@ No reads were sampled.
 Zymo Pico Methyl-Seq manual v1.2.0, §2, lists the first extension addition as a separately prepared mix of PrepAmp polymerase, buffer and Pre-Mix. The three functions now feed one extension from that mixture. The second cycle still receives only the fresh enzyme specified by the reference. The study revision, primer sequences and occupied contacts remain open. [Zymo kit manual](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5).
 
 The cited Ginno 2012 associated manuscript, “Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq,” supplies the upstream S9.6 capture context. It describes a separate Illumina adapter-ligation library. The bisDRIP paper assigns its own Pico Methyl-Seq route. The model now retains the PrepAmp first-cycle preparation through the thermal reset and distinguishes the existing copies and companions carried into the second cycle. [Ginno et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/).
+
+## Follow the RPPH1 read example
+
+The published Figure 1 supplement 1A displays a non-template strand
+interval at RPPH1 and an example read alignment. Four cytosines in the
+shown 19-base portion are read as thymine. The physical uracils inferred
+from those calls are carried through the representative recovered DNA
+interval. Its complementary first copy carries adenine at those
+positions. The diagram shows the copied duplex in reference orientation.
+The figure does not identify this example's accession or mate. [Published figure](https://doi.org/10.7554/eLife.28306.004)
+
+Sequencing reports paired 100-base reads and a single sample index. The
+study trims ten leading bases from both mates before alignment. The
+matched control metadata records 202 bases per spot on average, while the
+request for full per-mate run statistics returned HTTP 429. Historical
+Pico Methyl-Seq oligos, the native primer contacts, the physical index
+length and linked source details remain open. [Published Methods](https://elifesciences.org/articles/28306) · [SRA control](https://www.ncbi.nlm.nih.gov/sra/SRR5547798)

@@ -3,10 +3,15 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceClaim,SourceDiscrepancy,SequencingPlan,Terminal,Disposition
+
+FIGURE_INTERVAL = 'CTACTCGAAGGGAGGCGGG'
+FIGURE_ALIGNED_READ = 'TTATTTGAAGGGAGGTGGG'
+FIGURE_SOURCE = 'Published eLife v2 Figure 1—figure supplement 1A, RPPH1 reference and example read'
 
 @dataclass(frozen=True)
 class SelectedDeamination:
@@ -19,13 +24,33 @@ class SelectedDeamination:
     def dna_product(self):return ''.join('U' if i in self.positions else b for i,b in enumerate(self.dna))
     def selected_reported_reference(self):return self.dna_product().replace('U','T')
 
+def figure_conversion():
+    changes = tuple(i for i, (reference, observed) in enumerate(
+        zip(FIGURE_INTERVAL, FIGURE_ALIGNED_READ, strict=True)) if reference != observed)
+    witness = SelectedDeamination(FIGURE_INTERVAL, changes)
+    if witness.selected_reported_reference() != FIGURE_ALIGNED_READ:
+        raise ValueError('The figure alignment must be consistent with the C-to-T calls')
+    return witness
+
+
+def interval_view(bases, label, *, inferred=False):
+    scene = Scene()
+    scene.strand('interval', [Segment('Displayed RPPH1 interval', bases, inferred=inferred)],
+                 label=label)
+    return scene
+
+
 def protocol_graph():
     kit_reference = 'Zymo Pico Methyl-Seq manual D5455/D5456, sections 2–5; exact study revision open.'
+    witness = figure_conversion()
+    original = interval_view(witness.dna, 'Reported RPPH1 non-template DNA interval')
+    converted = interval_view(witness.dna_product(), 'INFERRED — recovered DNA with physical uracils',
+                              inferred=True)
     g=ProtocolGraph('bisDRIP-seq selected standard IP route',authority='Published eLife28306v2 Methods514–546,584–592; controls556–582 identified separately. Source-boundary partial graph; Pico-Methyl library stages checked against vendor reference.',representation='published_instance')
-    x=g.input('cells','Independent source MCF7 dish; untreated/estrogen/triptolide study treatment choice unassigned here',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,reagent,product):
+    x=g.input('cells','Independent source MCF7 dish; untreated/estrogen/triptolide study treatment choice unassigned here',K.BIOLOGICAL,primary=True,state=original)
+    def op(key,label,kind,reagent,product, *, state=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.DEPROTEINIZATION};c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR)
+        enzyme=kind in {S.DIGESTION,S.DEPROTEINIZATION};c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR,state=state)
         kw={'reason':'Actual named source component; complete molecular transition unassembled.'} if kind==S.MAGIC else {}
         g.react(key,label,kind,((x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)),(y,),**kw);x=y
     def clean(key,label):
@@ -33,7 +58,7 @@ def protocol_graph():
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source physically recovered nucleic-acid preparation; yield/carryover unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Physical source separated workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Actual physical source separation, no perfect molecular partition.');x=y
     def aliquot(key,label,selected,remaining):
         nonlocal x
-        y=g.product(key+'_used',selected,K.MOLECULAR);rest=g.product(key+'_rest',remaining,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual remaining source material; current selected route does not assign its ultimate fate.'));x=y
+        y=g.product(key+'_used',selected,K.MOLECULAR,state=x.state);rest=g.product(key+'_rest',remaining,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual remaining source material; current selected route does not assign its ultimate fate.'));x=y
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Source production material after diagnostic allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Separate source analytical aliquot; no return to production.'));x=y
@@ -97,11 +122,11 @@ def protocol_graph():
         'bead_prewash', 'bead_binding_conditions', 'bind_beads',
         'capture', 'capture_wash_condition', 'capture_wash',
     ), capture_source)
-    op('complete_conversion','Source NaOHcompletion37C20min',S.CHEMICAL_CONVERSION,'150ul0.3NNaOH','Sourcecompletedbisulfite-treatedDNAclasses with RNA/beads/antibodies/reagents; C-to-UchemicalproductdistinctfromTreportedbysequencing')
-    op('neutralize','Source neutralization',S.QUENCHING,'150ul0.3NHCl/17.5ul1MTrispH8','NeutralizedsourceDNA/RNA/matrixmixture')
-    op('rnase_i','SourceRNaseI50C20min',S.DIGESTION,'0.5ul100UulRNaseI','SourceDNA plusoriginal/residualRNAandRNAfragments/matrix/remnants')
-    op('rnase_h','SourceRNaseH37C20min',S.DIGESTION,'1ul0.5MMgCl2/3ul5UulRNaseH','SourceDNA andRNAcleavageproducts/matrix/reagents; no instantaneous physicalRNAremoval')
-    op('elute_pk','SourceproteinaseKelution50C1h',S.DEPROTEINIZATION,'2ul20ugulProteinaseK','ElutedsourceDNAplusproteolysis/RNAdigestionproductsandbeadmatrix')
+    op('complete_conversion','Source NaOHcompletion37C20min',S.CHEMICAL_CONVERSION,'150ul0.3NNaOH','Sourcecompletedbisulfite-treatedDNAclasses with RNA/beads/antibodies/reagents; C-to-UchemicalproductdistinctfromTreportedbysequencing',state=converted)
+    op('neutralize','Source neutralization',S.QUENCHING,'150ul0.3NHCl/17.5ul1MTrispH8','NeutralizedsourceDNA/RNA/matrixmixture',state=x.state)
+    op('rnase_i','SourceRNaseI50C20min',S.DIGESTION,'0.5ul100UulRNaseI','SourceDNA plusoriginal/residualRNAandRNAfragments/matrix/remnants',state=x.state)
+    op('rnase_h','SourceRNaseH37C20min',S.DIGESTION,'1ul0.5MMgCl2/3ul5UulRNaseH','SourceDNA andRNAcleavageproducts/matrix/reagents; no instantaneous physicalRNAremoval',state=x.state)
+    op('elute_pk','SourceproteinaseKelution50C1h',S.DEPROTEINIZATION,'2ul20ugulProteinaseK','ElutedsourceDNAplusproteolysis/RNAdigestionproductsandbeadmatrix',state=x.state)
     clean('supernatant','Source3minmagnet/supernatanttransfer;matrixseparated')
     clean('post_ip_phenol','Sourceadd150ulwater/500ulphenolchloroform/5min18400g aqueousrecovery')
     aliquot('aqueous','Source400ulaqueoustransfer','Source400ulaqueousfraction','Untransferredaqueousfraction;totalvolume/recoveryunassigned')
@@ -110,14 +135,15 @@ def protocol_graph():
     fragmentation_source = 'Published eLife v2 Methods, DNA library preparation, lines 584–588'
     te = g.input('fragmentation_te', '1× TE for resuspending recovered DNA', K.CONDITION,
                  source=fragmentation_source)
-    suspension = g.product('fragmentation_suspension', 'Resuspended bisulfite-treated DNA', K.MOLECULAR)
+    suspension = g.product('fragmentation_suspension', 'Resuspended bisulfite-treated DNA', K.MOLECULAR,
+                           state=x.state)
     g.react('resuspend_for_shear', 'Resuspend recovered DNA before sonication', S.GENERIC,
             ((x, R.TEMPLATE), (te, R.CONDITION)), (suspension,), changes_molecule=False,
             source=fragmentation_source)
     x = suspension
     op('shear', 'Fragment the resuspended DNA with a Covaris S2', S.FRAGMENTATION,
        'Source Covaris S2 sonication programme',
-       'Sonicated DNA centred near 300 bp, including selected bisulfite conversions')
+       'Sonicated DNA centred near 300 bp, including selected bisulfite conversions', state=x.state)
     g.declare_reviewed_scope((te.id, 'resuspend_for_shear'), fragmentation_source)
     prepamp_reference = 'Zymo D5455/D5456 Pico Methyl-Seq manual v1.2.0, §2; study kit revision open.'
     prep_primer = g.input('prepamp_primer', 'PrepAmp random primer stock', K.OLIGO,
@@ -125,7 +151,7 @@ def protocol_graph():
     priming_buffer = g.input('prepamp_priming_buffer', 'Separate PrepAmp priming buffer',
                              K.CONDITION, source=prepamp_reference)
     priming_mix = g.product('prepamp_priming_mix', 'Prepared DNA and random primer in one reaction',
-                           K.MOLECULAR, inferred=True)
+                           K.MOLECULAR, state=x.state, inferred=True)
     g.react('assemble_prepamp', 'INFERRED — set up the PrepAmp priming reaction on ice',
             S.GENERIC, ((x, R.TEMPLATE), (prep_primer, R.STRUCTURAL),
                         (priming_buffer, R.CONDITION)), (priming_mix,),
@@ -140,9 +166,8 @@ def protocol_graph():
             source=prepamp_reference, changes_molecule=False)
     first_cycle_view = Scene()
     first_cycle_view.strand('copies', [
-        Segment('first-cycle extension products', '[first-cycle extension products]',
-                placeholder=True, inferred=True),
-    ])
+        Segment('Representative copied interval', revcomp(witness.dna_product()), inferred=True),
+    ], label='INFERRED — first copy opposite the converted interval')
     first_cycle_view.strand('companions', [
         Segment('retained reaction', '[original DNA and remaining primer reaction]',
                 placeholder=True, inferred=True),
@@ -164,8 +189,8 @@ def protocol_graph():
                               K.CATALYST, source=prepamp_reference)
     prepamp_view = Scene()
     prepamp_view.strand('PrepAmp preparation', [
-        Segment('PrepAmp-derived DNA copies', '[first- and second-cycle copies]', placeholder=True),
-    ], label='Vendor-reference products recovered for LibraryAmp')
+        Segment('Representative copied interval', revcomp(witness.dna_product()), inferred=True),
+    ], label='Representative first-copy interval in the PrepAmp preparation')
     prepamp_view.strand('remaining preparation', [
         Segment('Cohandled original DNA and other reaction components',
                 '[original DNA and remaining primer reaction]', placeholder=True),
@@ -208,8 +233,11 @@ def protocol_graph():
         mix = g.input(key + '_mix', 'LibraryAmp Master Mix', K.CATALYST, source=kit_reference)
         product_name = 'Indexed library DNA' if key == 'index_pcr' else 'LibraryAmp amplicons'
         product_view = Scene.duplex([
-            Segment(product_name, 'NNNNNNNN', placeholder=True),
-        ], label=product_name)
+            Segment('Copied RPPH1 interval in reference orientation',
+                    witness.selected_reported_reference(), inferred=True),
+        ], label='INFERRED — regional duplex from ' + product_name)
+        product_view.note('top', 'The copied region represents the published local alignment. '
+                                  'The complete library ends and primer contacts remain open.')
         product = g.product(key + '_product', label + ' products and reaction companions',
                             K.MOLECULAR, state=product_view)
         g.react(key, label, S.PCR,
@@ -282,6 +310,29 @@ def protocol_graph():
         'Keep the published acquisition setting and deposited layout distinct.',
         'The deposited layout does not establish exact instrument cycle counts or index cycles.',
         'The relation between the reported acquisition and the extra deposited base interval remains open.'))
+    g.declare_reviewed_scope((
+        'cells', 'cell_wash', 'cell_wash_condition', 'bisulfite_lysis', 'bisulfite_lysis_stock',
+        'lysis_tube', 'initial_conversion', 'initial_conversion_stock', 'concentrated_conversion',
+        'concentrated_conversion_stock', 'dialysis', 'dialysis_condition', 'proteinase',
+        'proteinase_stock', 'organic_split', 'organic_pool', 'organic_wash',
+        'organic_wash_condition', 'restriction', 'restriction_stock', 'digest_gel', 'digest_quant',
+        *(f'organic_{stage}_{i}{suffix}' for stage in ('phenol', 'chloroform', 'precipitate')
+          for i in (1, 2) for suffix in ('', '_condition')),
+    ), 'Published eLife v2 Methods, bisDRIP-seq native standard-IP preparation, lines 514–536')
+    g.declare_reviewed_scope((
+        'ip_input', 'complete_conversion', 'complete_conversion_stock', 'neutralize',
+        'neutralize_stock', 'rnase_i', 'rnase_i_stock', 'rnase_h', 'rnase_h_stock', 'elute_pk',
+        'elute_pk_stock', 'supernatant', 'supernatant_condition', 'post_ip_phenol',
+        'post_ip_phenol_condition', 'aqueous', 'post_ip_chloroform', 'post_ip_chloroform_condition',
+        'precipitate', 'precipitate_condition',
+    ), 'Published eLife v2 Methods, standard IP, completion and recovery, lines 538–546')
+    g.declare_reviewed_scope(('shear', 'shear_stock'), fragmentation_source)
+    g.declare_reviewed_scope((
+        'prepamp_cleanup', 'prepamp_cleanup_condition',
+        *(f'{stage}{suffix}' for stage in ('libraryamp', 'index_pcr')
+          for suffix in ('', '_cleanup', '_cleanup_condition', '_mix', '_primer_inventory', '_primers')),
+    ), kit_reference)
+    g.declare_reviewed_scope({'rpph1_interval': 'complete_conversion_product'}, FIGURE_SOURCE)
     g.add_source_item(SourceItem('pending','Exact Pico-MethylSeq study revision, primers, index and end geometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
     return g
 
@@ -291,15 +342,45 @@ PAGE_FILE = 'bisdrip-seq.html'
 def render_page():
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_pool']
+    states = graph.materials
+    route = Workflow(MolecularState('Published RPPH1 reference interval',
+                                    tuple(states['cells'].state.rows())), track_graph=False)
+    route.react('Mark the exposed strand and recover converted DNA',
+                states['shear_product'].state.rows(),
+                note='The published alignment identifies four C-to-T calls in this interval. '
+                     'Their uracil intermediates are inferred.')
+    route.react('Copy the converted interval during PrepAmp',
+                states['prepamp_first_cycle'].state.rows(),
+                note='A first copy has A opposite each U. The native random-primer contact remains open.')
+    route.react('Retain the copied interval in the indexed library',
+                states['submitted_pool'].state.rows(),
+                note='The aligned read reports T at these positions. The index sequence and physical primer contacts remain open.')
     return '\n'.join((
         head('bisDRIP-seq'), '<main class="wrap"><h1>bisDRIP-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private schematic. ' + 'The selected mammalian DNA analysis and library path keeps the kit-derived terminal and primer views conditional. Exact historical Pico Methyl-Seq stocks and occupied primer contacts remain open.'),
+        info('Private schematic. The selected mammalian DNA analysis and kit-derived terminal views '
+             'remain source-limited. The published RPPH1 example does not identify a run or mate.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>Both mates provide sequence for alignment. C-to-T calls on exposed genomic DNA support '
+        'strand-specific inference of R-loops. The single index identifies multiplexed samples.</p>',
+        '<h2>From the exposed strand to the sequenced interval</h2>',
+        workflow_panel(route),
+        '<details><summary>Mate assignments, trimming and archive evidence</summary>',
+        read_spec_table((
+            read_spec('Read 1', 100, 'Trim the first ten bases before alignment.', 'include'),
+            read_spec('Read 2', 100, 'Trim the first ten bases before alignment.', 'include'),
+            read_spec('Index 1 (i7)', None, 'Identify multiplexed samples.', 'demultiplex'),
+        ), 'Reported instrument settings. Archive and instrument counts are distinct.'),
+        sequencing_limitation(plan),
         render_annotations(graph, AnnotationSlot.INTRO),
+        '</details>',
+        '<details><summary>Full capture, library preparation and other outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
-        sequencing_limitation(graph.sequencing['submitted_pool']),
+        '</details>',
         '</main>',
     ))
 
@@ -311,5 +392,13 @@ def selftest():
         try:SelectedDeamination('ACGCC',pos);bad=False
         except ValueError:bad=True
         c('Invalid conversion coordinate rejected '+str(pos),bad,True)
-    g=protocol_graph();c('RNAcleavage followschemicalcompletionandneutralization',g.steps['rnase_i'].inputs[0].material,'neutralize_product');c('RNaseHsubstrate retains RNaseIreaction',g.steps['rnase_h'].inputs[0].material,'rnase_i_product');c('Source20ugallocationleavesphysicalremainder',g.terminals['ip_input_rest'].disposition,Disposition.UNRESOLVED);c('ActualmatrixremovedonlyafterPKelution',g.steps['supernatant'].inputs[0].material,'elute_pk_product');c('Incomplete kit geometry leaves the protocol private',bool(g.publication_problems()),True);c.report()
+    g=protocol_graph();c('RNAcleavage followschemicalcompletionandneutralization',g.steps['rnase_i'].inputs[0].material,'neutralize_product');c('RNaseHsubstrate retains RNaseIreaction',g.steps['rnase_h'].inputs[0].material,'rnase_i_product');c('Source20ugallocationleavesphysicalremainder',g.terminals['ip_input_rest'].disposition,Disposition.UNRESOLVED);c('ActualmatrixremovedonlyafterPKelution',g.steps['supernatant'].inputs[0].material,'elute_pk_product');c('Incomplete kit geometry leaves the protocol private',bool(g.publication_problems()),True)
+    c('RPPH1 local figure alignment differs at just the shown C calls',
+      figure_conversion().positions, (0, 3, 5, 15))
+    c('PrepAmp represents the complementary copy of the converted span',
+      g.materials['prepamp_first_cycle'].state.strands['copies'].segs[0].top,
+      revcomp(figure_conversion().dna_product()))
+    c('Regional library and published aligned sequence agree',
+      g.materials['submitted_pool'].state.strands['top'].segs[0].top, FIGURE_ALIGNED_READ)
+    c.report()
 if __name__=='__main__':selftest()

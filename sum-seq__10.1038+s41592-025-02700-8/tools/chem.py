@@ -121,6 +121,44 @@ def _bases(written):
         raise ValueError("an oligo with an unprinted library index has no exact sequence")
     return re.sub(r"\[(Phos|ddc|invdT)\]|-|\*","",written)
 
+def _atac_arm():
+    return [
+        Segment("ATAC spacer", ATAC_SPACER),
+        _cell_part("sample index", SAMPLE_INDEX_NT, "N"),
+        Segment("transferred Read2N", _READ2N),
+        Segment("accessible genomic DNA", "X" * 34, placeholder=True),
+    ]
+
+
+def _indexed_nuclei(*, after_rt=False):
+    preview = Scene()
+    preview.strand("ATAC", _atac_arm(), label="INFERRED — selected ATAC strand with a sample index")
+    if after_rt:
+        umi = RNA.get("UMI")
+        preview.strand("cDNA", [
+            Segment("RNA priming handle", TRUSEQ_R2),
+            Segment(umi.name, "N" * len(umi), umi.tag, placeholder=True, feature=umi.feature),
+            _cell_part("sample index", SAMPLE_INDEX_NT, "N"),
+            Segment("oligo(dT)", _POLY_T),
+            Segment("VN anchor and transcript-derived insert", "X" * 36, placeholder=True),
+        ], label="RT copy with the sample index and UMI")
+        preview.anneal("original RNA", [
+            Segment("original RNA insert and anchoring bases", "X" * 36, placeholder=True),
+            Segment("poly(A) contact", "A" * len(_POLY_T)),
+        ], to="cDNA", pair=("poly(A) contact", "oligo(dT)"),
+            label="original RNA retained for hybrid tagmentation")
+    return preview
+
+
+def _droplet_product_region(rna_template, atac_template):
+    preview = Scene()
+    for template, label in ((rna_template, "RNA-derived cDNA"), (atac_template, "ATAC DNA")):
+        preview.strand(label, template.segments, label=f"INFERRED — retained interval of {label}")
+        preview.note(label, "The nucleus is identified by the sample index and the bead barcode. "
+                            "Native primer occupancy and opposite-strand extent are unassigned.")
+    return preview
+
+
 def protocol_graph():
     source="Defining source: https://doi.org/10.1038/s41592-025-02700-8"
     m="PMC12165849 Methods"
@@ -132,13 +170,14 @@ def protocol_graph():
         MaterialKind.ADAPTER,state=(NEXTERA_READ_1,ATAC_INDEX_1,_bases(TN5_ME_DDC)))
     tn5=graph.input("tn5","in-house Tn5 transposase (Hennig et al. 2018 protocol)",MaterialKind.CATALYST)
     tagmented=graph.product("tagmented_nuclei","nuclei with sample-indexed ATAC fragments",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=_indexed_nuclei())
     graph.react("atac_tagmentation","Tagment chromatin with the barcoded Tn5 (30 °C, 30 min)",
                 StepKind.TAGMENTATION,((nuclei,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                                           (tn5,InputRole.CATALYST)),
                 (tagmented,),source=f"{m}, Transposome generation and DNA transposition")
     stop=graph.input("stop_buffer","2× stop buffer (20 mM EDTA, 2% BSA)",MaterialKind.CONDITION)
-    stopped=graph.product("stopped_nuclei","stopped, washed transposed nuclei",MaterialKind.MOLECULAR)
+    stopped=graph.product("stopped_nuclei","stopped, washed transposed nuclei",MaterialKind.MOLECULAR,
+                          state=tagmented.state)
     graph.react("stop_atac","Stop tagmentation and wash three times",StepKind.QUENCHING,
                 ((tagmented,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),(stopped,),
                 changes_molecule=False,source=f"{m}, DNA transposition/In situ RT")
@@ -147,21 +186,33 @@ def protocol_graph():
     rt=graph.input("reverse_transcriptase","Maxima H Minus RT (12% PEG 8000 in most experiments)",
                    MaterialKind.CATALYST)
     rt_nuclei=graph.product("rt_nuclei","nuclei with sample-indexed RNA–cDNA hybrids and ATAC fragments",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=_indexed_nuclei(after_rt=True))
     graph.react("indexed_rt","In situ RT with the sample-indexed oligo(dT), cycled 8–50 °C",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((stopped,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
                 (rt_nuclei,),source=f"{m}, In situ RT")
     others=graph.input("other_sample_nuclei","other samples' nuclei, processed identically with different ATAC/RNA index oligos",
                        MaterialKind.MOLECULAR)
-    pooled=graph.product("pooled_nuclei","pooled sample-indexed nuclei",MaterialKind.MOLECULAR)
+    pooled=graph.product("pooled_nuclei","pooled sample-indexed nuclei",MaterialKind.MOLECULAR,
+                         state=rt_nuclei.state)
     graph.react("pool_samples","Pool all samples and wash",StepKind.POOL,
                 ((rt_nuclei,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(pooled,),changes_molecule=False,
                 source=f"{m}, In situ RT")
     r1_tn5=graph.input("rna_transposome","Read1N-only Tn5 (Nextera Read1 annealed 1:1 with ME oligo)",
                        MaterialKind.ADAPTER,state=(NEXTERA_READ_1,_bases(TN5_ME_DDC)))
+    rna_template = Construct([
+        *list(RNA)[:-3],
+        seg("Copied RNA preamplification arm", revcomp(TRUSEQ_R2), "r2", inferred=True),
+    ], name="Representative RNA preamp duplex")
+    atac_template = Construct(list(ATAC)[:-2], name="Representative ATAC preamp duplex")
+    post_tag = Scene()
+    post_tag.strand("ATAC", _atac_arm(), label="INFERRED — retained sample-indexed ATAC strand")
+    post_tag.strand("RNA-derived", rna_template.slice("Nextera Read 1 (R1N)").segments,
+                    label="INFERRED — retained RNA-derived span with READ1N")
+    post_tag.note("RNA-derived", "The drawing follows the selected interval. Native transfer "
+                                "junctions, gaps and RNA-strand fate remain open.")
     hybrid=graph.product("hybrid_tagmented","nuclei with Read1N-tagged RNA–cDNA hybrids",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=post_tag)
     graph.react("rna_tagmentation","Tagment cDNA–mRNA hybrids in the pooled nuclei (37 °C, 30 min)",
                 StepKind.TAGMENTATION,((pooled,InputRole.TEMPLATE),(r1_tn5,InputRole.STRUCTURAL),
                                           (tn5,InputRole.CATALYST)),
@@ -169,7 +220,7 @@ def protocol_graph():
     gap_rt=graph.input("gap_fill_rt","Maxima H Minus RT (gap fill)",MaterialKind.CATALYST)
     exo=graph.input("exonuclease_i","Thermolabile Exonuclease I",MaterialKind.CATALYST)
     filled=graph.product("gap_filled","gap-filled nuclei; free single-stranded oligos digested",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=hybrid.state)
     graph.react("gap_fill_exo","Gap fill and ExoI digestion (37 °C, 15 min), wash and strain",
                 StepKind.EXTENSION,((hybrid,InputRole.TEMPLATE),(gap_rt,InputRole.CATALYST),
                                     (exo,InputRole.CATALYST)),(filled,),source=f"{m}, Gap fill and ExoI")
@@ -179,16 +230,13 @@ def protocol_graph():
                        MaterialKind.CATALYST)
     blocker=graph.input("hopping_blocker","Blocking invdT oligo (~500 nM; omitted for macrophages)",
                         MaterialKind.OLIGO,state=_bases(TN5_BLOCK))
+    mixed_precursor = _droplet_product_region(rna_template, atac_template)
     droplet=graph.product("droplet_products","sample × droplet barcoded RNA and ATAC fragments",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=mixed_precursor)
     graph.react("droplet_barcoding","Overload nuclei into 10x droplets; 72 °C 5 min then 4–12 linear barcoding cycles",
                 StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                                     (enzyme,InputRole.CATALYST),(blocker,InputRole.STRUCTURAL)),
                 (droplet,),source=f"{m}, GEM generation")
-    mixed_precursor = Scene()
-    for modality in ("RNA-derived cDNA", "ATAC DNA"):
-        mixed_precursor.strand(
-            modality, [Segment(modality, "[barcoded precursor; strands unresolved]", placeholder=True)])
     gem_source = f"{m}, GEM generation"
     recovery = graph.input("gem_recovery_reagent", "Recovery reagent for the barcoded emulsion",
                            MaterialKind.CONDITION)
@@ -238,7 +286,8 @@ def protocol_graph():
                 StepKind.GENERIC, ((preamp_mix, InputRole.TEMPLATE),),
                 (preamp_forward, preamp_rna, preamp_atac, pcr), changes_molecule=False,
                 source=f"{m}, Pre- and final library amplification")
-    preamp=graph.product("preamplified","pre-amplified RNA and ATAC fragments",MaterialKind.MOLECULAR)
+    preamp=graph.product("preamplified","pre-amplified RNA and ATAC fragments",
+                         MaterialKind.MOLECULAR, state=mixed_precursor)
     graph.react("preamp","Pre-amplify both modalities (5 cycles)",StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (preamp_forward, InputRole.STRUCTURAL),
                  (preamp_rna, InputRole.STRUCTURAL), (preamp_atac, InputRole.STRUCTURAL),
@@ -249,7 +298,7 @@ def protocol_graph():
                     reason="The recovered pool contains both modalities. The source assigns a common forward primer and modality-specific reverse primers. Their founding contacts in the mixed input remain unresolved."))
     preamp_beads = graph.input("preamp_beads", "1.2× SPRI beads", MaterialKind.SELECTION)
     preamp_eluate = graph.product("preamp_eluate", "Recovered mixed preamplification in 42 µL EB",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=preamp.state)
     preamp_waste = graph.product("preamp_waste", "Physically separated SPRI fractions",
                                  MaterialKind.WASTE)
     graph.react("preamp_cleanup", "Recover both preamplified modalities by 1.2× SPRI",
@@ -257,11 +306,6 @@ def protocol_graph():
                 (preamp_eluate, preamp_waste), changes_molecule=False,
                 source=f"{m}, Pre- and final library amplification")
     graph.discard(preamp_waste, "SPRI separation removes physical fractions with unassigned composition.")
-    rna_template = Construct([
-        *list(RNA)[:-3],
-        seg("Copied RNA preamplification arm", revcomp(TRUSEQ_R2), "r2", inferred=True),
-    ], name="Representative RNA preamp duplex")
-    atac_template = Construct(list(ATAC)[:-2], name="Representative ATAC preamp duplex")
     rna_precursor = graph.product("rna_precursor", "Mixed aliquot used for RNA PCR",
                                   MaterialKind.MOLECULAR, state=rna_template, inferred=True)
     atac_precursor = graph.product("atac_precursor", "Mixed aliquot used for ATAC PCR",

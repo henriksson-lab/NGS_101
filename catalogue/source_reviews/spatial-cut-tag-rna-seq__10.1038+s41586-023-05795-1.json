@@ -394,6 +394,21 @@
         "Exact native DNA gap-fill product and study-specific P5/i7 orders remain open."
       ],
       "verification": "Scoped tests of PCR reagent input lineage, rendered pages and source checks."
+    },
+    {
+      "round": "15240",
+      "reviewer": "audit_15240",
+      "date": "2026-12-10",
+      "scope": "Selected native analytical retained-molecule boundary.",
+      "documents": 2,
+      "locations": "Published PMC10076218 Methods 278–284 and Data preprocessing 296–298. Published Supplementary Table 4, the RT primer and amplification primers.",
+      "oligo_scraper": "Defining source bundle scraper run. Relevant orders checked in the original table.",
+      "findings": "Carried the selected contiguous B-to-UMI interval from the source-amplified RNA-derived cDNA through Nextera XT and final indexing. Kept other populations physically separate.",
+      "deferred": [
+        "The native cut and gap coordinates, ordered Nextera XT ends and acquired index roles remain open.",
+        "No public reads were sampled."
+      ],
+      "verification": "Native checks, public build and graph, visible sequence, readout before workflow and pairing lint passed."
     }
   ],
   "checkpoint_3440": {

@@ -72,6 +72,69 @@
         "finding": "The 2020 draft cross-checks the IS_PCR order and names the manuscript supplement for barcodes. It has no DOI and cannot substitute for bdthi6j6 or Table S4. Preamplification and cleanup ordering come from published STAR Methods p. e3."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_table_s4_workbook",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276520306559-mmc5.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Table S4 heading, printed columns Plate/Well/Index1Name/Index1Sequence/Index2Name/Index2Sequence and A13 rows. Plate 2 gives N213 and S317.",
+      "discovered_from": "published_mirror"
+    },
+    {
+      "id": "author_dna_filename_manifest",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/EngeLab/DNTRseq/0381b0e0398d258a1c29bd22a30e67df5d6a397a/cells_dna.tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "VZA01702D_A13 row S577 and all 384 VZA01702 DNA well ordinals, aligned to the printed Table S4 rows.",
+      "discovered_from": "author_repository"
+    },
+    {
+      "id": "author_rna_filename_manifest",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/EngeLab/DNTRseq/0381b0e0398d258a1c29bd22a30e67df5d6a397a/cells_rna.tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "VZA01702R.A13 row S577 and all 384 VZA01702 RNA well ordinals, aligned to the printed Table S4 rows.",
+      "discovered_from": "author_repository"
+    },
+    {
+      "id": "author_control_metadata",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/EngeLab/DNTRseq/0381b0e0398d258a1c29bd22a30e67df5d6a397a/meta/metadata.tsv",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "VZA01702.A13 control cell row and paired nuclear/cDNA library identifiers.",
+      "discovered_from": "author_repository"
+    },
+    {
+      "id": "matched_native_series",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144296",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSM4841301/GSM4839637 source and status fields for untreated HCT116 and SRA links.",
+      "discovered_from": "author_repository"
+    },
+    {
+      "id": "matched_native_sra_dna",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9331148&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Platform, specimen linkage, paired layout and SRR12862603 fixed read statistics.",
+      "discovered_from": "matched_native_series"
+    },
+    {
+      "id": "matched_native_sra_rna",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9328770&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Platform, specimen linkage, paired layout and SRR12861158 fixed read statistics.",
+      "discovered_from": "matched_native_series"
     }
   ],
   "bounded_checks": [
@@ -184,6 +247,20 @@
       ],
       "verification": "Private graph test/build, pairing lint and source-oligo guard.",
       "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
+    },
+    {
+      "round": "15240",
+      "reviewer": "checkpoint_15240_chrom_source_review",
+      "date": "2026-12-10",
+      "scope": "native indexed PCR and matched acquisition",
+      "locations": "Published STAR Methods pp. e2–e3 and Table S4 workbook row for plate 2/A13; author DNA/RNA FASTQ manifests, VZA01702; series GSE144296 and SRX9331148/SRX9328770.",
+      "findings": "Recover exact Table S4, infer the untreated A13 index pair from concordant file ordinals, model both supported local PCR contacts after tag copying and preserve the well indexes into both pools. Verify two 37-base mates per matching archive library.",
+      "deferred": [
+        "Complete ordered 5′ primer arms, observed native contacts, physical index acquisition and the paper NextSeq 550 versus archive NextSeq 500 discrepancy remain. No reads sampled."
+      ],
+      "verification": "7 native checks, direct build, visible sequence, zero pairing, one retained graph source hold.",
+      "oligo_scraper": "Source bundle searched before direct inspection. The printed/indexed records were checked from their originals.",
+      "documents": 3
     }
   ],
   "linked_information": {
@@ -200,5 +277,6 @@
     "source": "DNTR-seq Version 1, DOI 10.17504/protocols.io.bdthi6j6, Steps 18–20 and 22; extracted lines 963–990 and 1104.",
     "finding": "The cDNA dilution step takes the sampled-well average as a condition and keeps the assayed aliquot separate. The nominal target applies to the preparation assembled from that average.",
     "remaining": "Actual per-well concentrations, specific library primer orders and downstream study library assembly remain open."
-  }
+  },
+  "conclusion": "The published Table S4, author well filenames and the matched metadata now support regional index assignment and branch-specific deposited layouts. Complete ordered custom oligos, the physical run mask and the native sequencing contacts remain open."
 }

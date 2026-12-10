@@ -8,7 +8,7 @@ from chemdraw import Row, Scene, Segment, revcomp, workflow_from_protocol_graph,
 from adapter_ligation import reported_adapter_end
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import DepositedReadLayout, Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import Drawing
 from restriction import Digest, RestrictionEnzyme
 
@@ -18,6 +18,21 @@ SOURCE = "Jelinek et al. (2012), doi:10.4161/epi.22552, Figure 1A and DREAM Meth
 SMAI = Digest(RestrictionEnzyme("SmaI", "CCCGGG", 3, 3), "N", "N")
 XMAI = Digest(RestrictionEnzyme("XmaI", "CCCGGG", 1, 5), "N", "N")
 XMAI_FILL = XMAI.fill_in()
+HEALTHY_SAMPLE_RUNS = ('SRR530710', 'SRR530711', 'SRR530712', 'SRR530713')
+
+
+def healthy_sample_archive():
+    """Keep the original sample metadata separate from either modeled gel fraction."""
+    return SequencingPlan(
+        acquired_roles=('Read 1',),
+        deposited_reads=tuple(
+            DepositedReadLayout(run, (('Read 1', 50),), f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+            for run in HEALTHY_SAMPLE_RUNS
+        ),
+        limitation='The matched SRX172501 record describes four single 50-base deposits from '
+                   'healthy adult blood sample GSM979024 on Genome Analyzer II. The archive '
+                   'does not assign a gel fraction or establish the original run mask.',
+    )
 
 
 def end_classes(*, after_xmai=False, tailed=False):
@@ -216,9 +231,10 @@ def protocol_graph():
     graph.annotate(Highlight(
         "short_load_library", "Original study deposit and sample scope",
         "GSE39787 links the defining article, including healthy-donor white blood cell "
-        "sample GSM979024, to SRP014638 and lists both Genome Analyzer II and HiSeq 2000. "
-        "The series inventory does not tie the selected adapter stock or either size gel slice "
-        "to that sample.",
+        "sample GSM979024. Its SRX172501 record describes single 50-base deposits on "
+        "Genome Analyzer II. The published preparation describes paired 36-base acquisition. "
+        "The archive does not identify the adapter stock or the origin of each deposited "
+        "stream in one of the two gel slices.",
     ))
     graph.add_source_item(SourceItem(
         "production_adapter", "Study-specific adapter stock and sealed geometry",
@@ -238,26 +254,35 @@ def protocol_graph():
 
 def render_page():
     import seqprimers as sp
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     plan = graph.sequencing['short_loaded_library']
+    matched_archive = healthy_sample_archive()
     smai_signature = SMAI.right_top.removesuffix('N')
     xmai_signature = XMAI.right_top.removesuffix('N')
     return "\n".join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_dream.html">Research notes</a></p>', info(SOURCE),
         '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of the selected restriction fragment', plan.read_uses[role])
-             for role in plan.acquired_roles), plan.limitation),
         info(f'Analysis distinguishes the SmaI signature {smai_signature} and '
              f'the XmaI signature {xmai_signature} at the mapped restriction sites.'),
+        '<p>The paper reports paired 36-base reads. The healthy adult white blood cell '
+        'sample GSM979024 has four archived runs with one 50-base read per spot. '
+        'Its adapter identity and gel-fraction assignment remain open.</p>',
         '<h2>Generate the two restriction-end signatures and attach adapters</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'adapted_dna',
                                                     stop_steps={'add_methylation_standards'})),
         info('The two gel fractions are amplified independently. The reported paired-end '
              'or barcoded TruSeq choices leave the stock and native PCR contacts open.'),
+        '<details><summary>Reported mate use and healthy-donor archive evidence</summary>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the selected restriction fragment', plan.read_uses[role])
+             for role in plan.acquired_roles), plan.limitation),
+        deposited_read_layouts(matched_archive, 'GSM979024'),
+        info(matched_archive.limitation),
+        '</details>',
         '<details><summary>Amplification and recovery of the 250–350 bp fraction</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'short_loaded_library',
                                                     stop_steps={'select_gel_slices'})), '</details>',

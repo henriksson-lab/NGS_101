@@ -5,14 +5,14 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 import seqprimers as sp
 from page import head, info, caveat, table
-from protocol_views import PlanLimitationSection, assemble_page
+from protocol_views import assemble_page, deposited_read_layouts
 PAGE_FILE='damage-seq.html';TITLE='Damage-seq — copy the boundary before a bulky adduct';NOTES='01_damage-seq.html'
 SOURCE='<a href="https://doi.org/10.1073/pnas.1614430113">Hu et al. (2016)</a>, published main PMC5068337, Results, Figure 1 and Methods. The chemistry-relevant SI Appendix remains unavailable in the current source bundle.'
 SUMMARY='Fragment genomic DNA, ligate an adapter and select Pt-adduct-bearing strands, then extend a biotinylated primer with Q5. Stalled and unblocked products both proceed to library preparation; full-length background reads are filtered after sequencing.'
@@ -142,10 +142,9 @@ INDEX=feature('damage_sample_index','sample_index','unknown')
 FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedprimer-derivedsequence'),Segment('sourceindex;member,length,sideunassigned','[sampleindex]',placeholder=True,feature=INDEX),role('unassembledoppositelibraryend')),name='Damage-seqlibrary-roleoverview')
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE = (
-    'The GSM2186611/SRR3623538 archive identifies paired HiSeq 2500 data and reports '
-    'a mean of 96 deposited bases across a spot. No source establishes how those bases '
-    'are distributed between mates or which original sequencing cycles were acquired. '
-    'The index mask and loaded primers remain open.'
+    'The GSM2186611/SRR3623538 archive identifies paired HiSeq 2500 data with '
+    'two fixed 48-base reads. The instrument cycles, index mask and loaded '
+    'primers remain open.'
 )
 SEQUENCING_ENDING='The source filters adapter-1-starting undamaged-derived reads after sequencing. Lesions map immediately 5′ upstream of aligned boundary reads; the lesion is not physically inserted in the new strand.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
@@ -438,6 +437,10 @@ def protocol_graph():
  g.declare_reviewed_scope((sequencer.id,'submit_library',loaded.id),run_source)
  g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
                                  acquired_roles=('Read 1', 'Read 2'),
+                                 deposited_reads=(DepositedReadLayout(
+                                     'SRR3623538', (('Read 1', 48), ('Read 2', 48)),
+                                     'https://www.ncbi.nlm.nih.gov/sra/SRR3623538',
+                                 ),),
                                  limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','extension_products','extension_flowthrough','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
@@ -459,10 +462,14 @@ def protocol_graph():
  return g
 def render_page():
  g=protocol_graph()
+ plan=g.sequencing['sequencing_input']
  return assemble_page(g,(
   head(TITLE),'<div class="wrap" data-protocol-complete="false"><h1>'+TITLE+'</h1>',
   '<p class="research-notes"><a href="'+NOTES+'">Research notes and source checklist</a></p>',info(SOURCE),
-  '<h2>Sequencing readout</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('sequencing_input'),
+  '<h2>Sequencing readout</h2>',info(SEQUENCING_ENDING),
+  '<p>The selected human library has 48 deposited bases per mate. The lesion-boundary '
+  'read is assigned by alignment. The physical index cycles and mate-specific primer '
+  'contacts remain open.</p>',
   '<h2>Copy the lesion boundary</h2>',
   '<p>Damage-seq maps bulky cisplatin adducts by extending a primer until the polymerase stalls. The platinum adduct stays on the original genomic template. The newly synthesized strand reports the nearby boundary without containing the adduct itself.</p>',
   '<p>Genomic DNA is fragmented, end-repaired and given a first adapter. Anti-Pt enrichment selects damaged strands after denaturation. A biotinylated adapter-binding primer is extended with Q5; streptavidin recovery is followed by a second adapter and indexed PCR.</p>',
@@ -486,6 +493,13 @@ def render_page():
   '</details>',
   '<h2>Library preparation</h2>',
   workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input', stop_steps={'recover_ip'})),
+  '<details><summary>Mate assignments and archive evidence</summary>',
+  sp.read_spec_table((
+   sp.read_spec('Read 1', None, 'First acquired genomic mate. Physical lesion-end assignment remains open.', 'include'),
+   sp.read_spec('Read 2', None, 'Second acquired genomic mate. Physical lesion-end assignment remains open.', 'include'),
+  ), plan.limitation),
+  deposited_read_layouts(plan),
+  '</details>',
   '<details><summary>Full preparation and material outcomes</summary>',
   workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input')),
   '</details>',

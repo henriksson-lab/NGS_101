@@ -17,3 +17,16 @@ Quail et al. 2008 is the specified source for the Illumina paired-end oligos. It
 Recovered gel eluates now enter separate source-described amplification and AMPure recovery steps. The two sequencing endpoints retain the published paired 36-base readout, while exact adapter assignment, PCR occupancy, and the platform used for each specific eluate remain open. [Jelinek et al. Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3528692/)
 
 The [version-of-record Methods, p. 1376](https://www.tandfonline.com/doi/pdf/10.4161/epi.22552?needAccess=true#page=10) identify NEB buffer #2 for fill-in and dA tailing and Rapid T4 DNA ligase (Enzymatics) for adapter ligation. The paper permits either the cited Illumina paired-end adapters or barcoded TruSeq adapters. The historical paired-end adapter view represents the cited option. The study's selected adapter stock and exact occupied PCR contacts remain open.
+
+## Reported read settings and matched healthy-donor deposit
+
+The article Methods give paired 36-base sequencing. GSM979024 identifies
+healthy adult white blood cells, replicate NWBC1r1, on Genome Analyzer II.
+Its experiment SRX172501 declares a single forward application read. The
+four matching runs SRR530710–SRR530713 each archive one fixed 50-base read
+per spot. The sample protocol repeats both allowed adapter choices and
+the two gel sizes without assigning a particular adapter or size
+fraction to the archived runs. The preview retains that distinction.
+The discrepancy leaves the physical run mask and library primer
+geometry open. No reads were sampled.
+[Published DREAM Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3528692/) · [Selected GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM979024) · [Matched experiment SRX172501](https://www.ncbi.nlm.nih.gov/sra/SRX172501)

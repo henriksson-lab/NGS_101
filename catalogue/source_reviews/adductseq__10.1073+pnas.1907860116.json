@@ -99,6 +99,20 @@
       ],
       "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
       "verification": "Three protocol checks, private page build and pairing lint passed."
+    },
+    {
+      "round": "15240",
+      "reviewer": "checkpoint_15240_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected native fibroblast capture linker and library sequencing acquisition.",
+      "locations": "Published PNAS final PDF, Fig. 1D–E and Methods. Cited freqSeq repository revision 3a5b1db74817dfeb5169d5486eac9ecdcfa12090, README and Python/findLinkers.py. SRR10096344 and SRR10096362 complete run metadata support the acquisition boundary.",
+      "findings": "Figure 1D–E labels NotI on the tagged and captured strand. The inferred local paired recognition interval is visible through capture. The parser identifies a commented L17 motif for SP12L17 and SP13L17 only and explains linker-end mate renaming. Both selected SP33 runs have two 76-base reads with zero reported length variation.",
+      "deferred": [
+        "Exact Supplementary Methods, ordered L17 strands and site position, retention of the complete NotI motif after library-end preparation, instrument cycle mask and native occupied library contacts. No raw reads were sampled."
+      ],
+      "verification": "7 native checks, direct preview build, visible sequence and zero pairing findings. One source hold remains.",
+      "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
     }
   ],
   "checkpoint_6020": {

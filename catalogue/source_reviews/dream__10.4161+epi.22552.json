@@ -110,6 +110,24 @@
         "locations": "Published DOI 10.1038/nmeth.1270, Supplementary Protocols 2–4 and 10–11, extracted lines 45–69 and 113–136.",
         "finding": "The directly cited original establishes the paired-end class and the A-tailed ligation substrate. The printed oligos inspected in the other named sections belong to short-amplicon and analytical qPCR applications. The selected DREAM production order remains unassigned."
       }
+    },
+    {
+      "id": "matched_healthy_gsm979024",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM979024",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Healthy adult white blood cells NWBC1r1, preparation and instrument together with the SRA relation. Both adapter alternatives remain in GEO.",
+      "discovered_from": "published_browser"
+    },
+    {
+      "id": "matched_healthy_srx172501",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX172501&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Single-forward application read spot descriptor and constant 50-base statistics for SRR530710–13.",
+      "discovered_from": "matched_healthy_gsm979024"
     }
   ],
   "linked_information": {
@@ -166,6 +184,20 @@
       ],
       "verification": "all 4 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15240",
+      "reviewer": "checkpoint_15240_chrom_source_review",
+      "date": "2026-12-10",
+      "scope": "healthy donor archive and readout discrepancy",
+      "locations": "Jelinek et al. published DREAM Methods; cited Quail supplement Protocols 2 and 4 scope per existing review; GSM979024 sample extraction procedure and SRX172501 run and spot records.",
+      "findings": "Distinguish reported paired 36-base acquisition from four single 50-base archive runs. Keep archive evidence separate from either modeled gel fraction.",
+      "deferred": [
+        "Exact adapter stock, occupied production primers, native run mask and assignment of archive reads to gel fractions remain open. No reads sampled."
+      ],
+      "verification": "4 native checks, direct build, visible sequence, zero pairing, two retained graph source holds.",
+      "oligo_scraper": "Source bundle searched before direct inspection. The printed/indexed records were checked from their originals.",
+      "documents": 3
     }
   ],
   "checkpoint_6020_publication_check": {

@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 import illumina
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PCRPrimer
 
@@ -93,6 +93,12 @@ def index_pcr(g,key,x,label,reagent):
     return y
 
 SOURCE='Lin et al. 2018, DOI 10.1038/s41588-018-0111-2, published Supplementary Figures 2–3 and Tables 1–2, plus published Figure 2 and article excerpts.'
+DEPOSITED_LENGTHS = (
+    ('SRR5005048', 125),
+    ('SRR5005049', 125),
+    ('SRR5005050', 125),
+    ('SRR5005051', 150),
+)
 HALVES={'A':'GATAGCTCAAGAACTCCGAC','B':'CTTAGCTCAAGAACTCCGAC'}
 def half_linker(which='A'):
     from chemdraw import revcomp
@@ -298,7 +304,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(assay.id, Disposition.QC,
                              'Analytical material; the digested aliquot stays outside sequencing.'))
     g.declare_reviewed_scope(('early_qc', restriction.id, 'early_qc_digest'), qc_source)
-    acquisition_source = 'Author-deposited K562 GSM2386378, library preparation and platform.'
+    acquisition_source = 'Author-deposited K562 GSM2386378 and matched SRA experiment SRX2336880.'
     sequencer = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION,
                         source=acquisition_source)
     x = g.product('submitted_library', 'Selected K562 DLO Hi-C library at acquisition',
@@ -308,24 +314,26 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'submit', x.id), acquisition_source)
     g.sequence(x, SequencingPlan(
-        acquisition='unspecified',
-        limitation='GSM2386378 reports the K562 library on HiSeq 2000. '
-                   'The published supplement distinguishes restriction-based DLO Hi-C QC '
-                   'from the original Hi-C test-sequencing comparator. Single-end 100 and '
-                   '150 cycle settings in its cost table are projections. Hong et al. '
-                   '2020 report paired-end 2 × 150 acquisition for GSE89663 test data, '
-                   'including the original K562-HindIII library. They retained only Read 1 '
-                   'for analysis. The exact original run and primer landing remain open. The linker '
-                   'classification and mapping-tail adjustments occur in analysis.',
+        acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=tuple(
+            DepositedReadLayout(run, (('Read 1', length), ('Read 2', length)),
+                                f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+            for run, length in DEPOSITED_LENGTHS
+        ),
+        read_uses={'Read 1': 'Track the linker class and map its flanking genomic tags in the reported analysis.',
+                   'Read 2': 'The archive includes the mate. The reported follow-up analysis uses Read 1.'},
+        limitation='SRX2336880 archives three pairs of 125-base mates and one run with '
+                   '150-base mates. SRR5005051 has the spot count reported for the original '
+                   'K562-HindIII library in the follow-up analysis that used Read 1. '
+                   'The physical primer landing and index acquisition remain open.',
     ))
     g.add_source_item(SourceItem(
         'native_dlo_library_geometry', 'Native DLO Hi-C library geometry and acquisition',
         'Published Supplementary Figure 2 identifies the study adapter and PCR primer orders. '
         'Published article excerpts resolve the separate pellet recoveries, PreCR handoff and QC enzymes. '
-        'The complete defining Methods remain uninspected. GSM2386378 '
-        'provides the separate half-linker tubes and instrument, but its linked '
-        'SRX2336880 run record was inaccessible. Complete sealed products, primer '
-        'occupancy and exact acquisition settings remain open.'))
+        'The complete defining Methods remain uninspected. The matched K562 record '
+        'establishes deposited mate lengths and instrument. Complete sealed products, '
+        'occupied primer contacts, physical cycling and technical index acquisition remain open.'))
     return g
 
 PAGE_FILE = 'dlo-hi-c.html'
@@ -336,7 +344,7 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
+    from protocol_views import assemble_page, deposited_read_layouts
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -351,13 +359,23 @@ def render_page():
     for endpoint, plan in graph.sequencing.items():
         parts.extend((
             '<h2>Sequencing readout</h2>',
-            read_spec_table((
-                read_spec('Sequencing output', None,
-                          'Classify the linker and map the two genomic tags as a contact.',
-                          'include'),
-            ), plan.limitation),
+            '<p>The K562 archive provides paired reads. Three runs contain 125 bases per '
+            'mate, and a fourth contains 150. The published follow-up uses Read 1 to classify '
+            'the linker and map its two genomic tags as a contact.</p>',
+            info('The complete occupied adapter and primer paths remain open. '
+                 'The diagram follows the retained Figure S2 A/A contact tag.'),
             '<h2>From the recovered contact fragments to the sequencing library</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'page'})),
+            workflow_panel(workflow_from_protocol_graph(
+                graph, 'pcr_product', stop_steps={'page'},
+                omit_unchanged={'library_adapter_cleanup'},
+            )),
+            '<details><summary>Mate assignments, trimming and archive evidence</summary>',
+            read_spec_table((
+                read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
+                read_spec('Read 2', None, plan.read_uses['Read 2'], 'undetermined'),
+            ), plan.limitation),
+            deposited_read_layouts(plan),
+            '</details>',
             '<details><summary>Full K562 HindIII contact-library preparation</summary>',
             workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
             '<details><summary>Separate ClaI and HindIII library quality control</summary>',

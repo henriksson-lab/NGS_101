@@ -58,3 +58,17 @@ assigns the adjacent 5′ pyrimidine from the aligned reference. The
 regional view uses an unspecified pyrimidine class and its paired
 purine class. It leaves the genome-wide insert sequence and
 instrument-side mate assignment unresolved. [Published Fig. 1](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf#page=2) · [Published Fig. 3](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf#page=4)
+
+## Capture linker and deposited reads
+
+The published Figure 1D–E labels NotI in the capture linker. The diagram shows
+the paired NotI recognition interval within that linker as an inference. The
+position within the ordered linker, its complete strands, and its status in
+the final PCR library remain open. The cited parser documents an L17 read
+prefix for SP12L17 and SP13L17. The source does not assign that prefix to
+the selected SP33 fibroblast samples. [Published Figure 1](https://doi.org/10.1073/pnas.1907860116) · [NotI recognition site](https://www.neb.com/en-us/products/r0189-noti) · [Cited parser at the inspected revision](https://github.com/sameetmehta/freqseq/blob/3a5b1db74817dfeb5169d5486eac9ecdcfa12090/Python/findLinkers.py)
+
+The complete run records for SRR10096344 and SRR10096362 establish two
+fixed 76-base reads per deposited spot. The parser names the linker-bearing
+mate Read 1 after clipping and calls the distal mate Read 2. Those processed
+names leave the acquisition order of the lesion-side mate open. [SRR10096344](https://www.ncbi.nlm.nih.gov/sra/SRR10096344) · [SRR10096362](https://www.ncbi.nlm.nih.gov/sra/SRR10096362)

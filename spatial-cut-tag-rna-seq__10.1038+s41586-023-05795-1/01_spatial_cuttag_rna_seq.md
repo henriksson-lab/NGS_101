@@ -103,3 +103,13 @@ The CUT&Tag DNA reaction carries its P5 primer, indexed i7 primer and NEBNext mi
 
 The on-bead RNA-derived preamplification carries both primers and the KAPA mixture from its initial denaturation through bead removal. SYBR Green is added to the retained PCR solution before monitored continuation.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+
+## RNA identifier span through Nextera XT
+
+The RNA read processing assigns both spatial barcodes and the UMI to
+acquired Read 2. The figure follows a selected tag-bearing fragment that
+retains the B-to-UMI interval from the amplified cDNA through Nextera XT
+and indexing. The illustrated bases and identifier order come from the
+upstream copy and Supplementary Table 4. The cut positions, ordered
+Nextera XT ends and actual sequencing primer contacts remain open.
+[Published RNA library Methods and Data preprocessing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)

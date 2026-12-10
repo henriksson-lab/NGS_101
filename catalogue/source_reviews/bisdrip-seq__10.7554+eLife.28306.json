@@ -114,6 +114,20 @@
       "deferred": [
         "The kit table identifies an index motif but leaves the relevant historical primer order, selected study index, and contacts open."
       ]
+    },
+    {
+      "round": "15240",
+      "reviewer": "checkpoint_15240_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected mammalian standard-IP library and published RPPH1 alignment example.",
+      "locations": "Defining eLife v2 Methods, standard IP lines 514–546, library preparation and sequencing lines 584–596. Published Figure 1—figure supplement 1A, DOI 10.7554/eLife.28306.004, rendered figure and original caption. Previous matched control archive linkage retained.",
+      "findings": "The local RPPH1 reference and reported aligned read differ at four cytosines. The inferred physical uracil interval remains through recovered DNA and its complementary first copy. The final library carries the interval in reference orientation, with kit contacts open. Source-scoped inventory accounts for the native operations and vendor-reference cleanup and amplification.",
+      "deferred": [
+        "Exact historical Pico Methyl-Seq revision and orders, occupied primer sites, physical index mask and remaining directly cited original details. Full SRR5547798 metadata returned HTTP 429. No raw reads were sampled."
+      ],
+      "verification": "15 native checks, direct preview build, visible sequence and zero pairing findings. Inventory findings reduced from 71 to the one remaining source hold.",
+      "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
     }
   ],
   "independent_implementation_review": {

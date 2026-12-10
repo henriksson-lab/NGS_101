@@ -5,15 +5,17 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
-from pcr import PCRGeometry
-from nextera import ADAPTOR_S5, ADAPTOR_S7, ME, ME_RC, TAGMENTATION_GAP
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from nextera import ADAPTOR_S5, ADAPTOR_S7, ME, ME_RC, S5, S7, TAGMENTATION_GAP
 from protocol_graph import (
+    DepositedReadLayout,
     Disposition,
     InputRole,
     MaterialKind,
     ProtocolGraph,
     SequencingPlan,
+    SourceCoverage,
     SourceItem,
     StepKind,
     Terminal,
@@ -23,6 +25,12 @@ SOURCE = 'Zachariadis et al. Molecular Cell (2020), STAR Methods pp. e2–e3'
 PAPER = "https://www.researchgate.net/publication/346252820_A_Highly_Scalable_Method_for_Joint_Whole-Genome_Sequencing_and_Gene-Expression_Profiling_of_Single_Cells"
 DETAILED_V1 = "https://www.protocols.io/view/direct-nuclear-tagmentation-and-rna-sequencing-dnt-bdthi6j6.pdf"
 QUANT_SOURCE = "DNTR-seq Version 1, 2020-03-20, steps 18–20, DOI 10.17504/protocols.io.bdthi6j6"
+TABLE_S4 = 'https://ars.els-cdn.com/content/image/1-s2.0-S1097276520306559-mmc5.xlsx'
+INDEX_SOURCE = ('Published Table S4, plate 2 well A13. Author DNTRseq DNA and RNA filename '
+                'manifests, inferred from the matching sample ordinal S577.')
+ARCHIVE_SOURCE = 'GSE144296 untreated HCT116 well VZA01702.A13, matched GEO and SRA records'
+DNA_RUN = 'SRR12862603'
+RNA_RUN = 'SRR12861158'
 PAGE_FILE = 'dntr-seq.html'
 
 
@@ -40,8 +48,8 @@ def adapter_loading_view():
     return scene
 
 
-def nuclear_tagmentation_view():
-    core = Segment('Shared genomic interval', 'X' * 24, placeholder=True)
+def tagmentation_view(molecule='genomic'):
+    core = Segment(f'Shared {molecule} interval', 'X' * 24, placeholder=True)
     other, = complement_segments([core])
     left = Segment('Left target stagger', 'X' * TAGMENTATION_GAP, placeholder=True)
     right = Segment('Right target stagger', 'X' * TAGMENTATION_GAP, placeholder=True)
@@ -58,10 +66,69 @@ def nuclear_tagmentation_view():
     return scene
 
 
+def filled_tag_view(tagged):
+    """Keep the original transferred strands and extend their recessed 3′ ends."""
+    left = tagged.strands['left-tagged strand']
+    right = tagged.strands['right-tagged strand']
+    view = Scene()
+    view.strand(left.name, [*left.segs, *complement_segments(right.segs[:2])],
+                label='INFERRED — extended ME-A-bearing strand')
+    view.anneal(right.name, [*right.segs, *complement_segments(left.segs[:2])], to=left.name,
+                pair=(right.segs[-1].name, left.segs[-1].name),
+                label='INFERRED — extended ME-B-bearing strand')
+    view.note(left.name, 'The initial polymerase hold can extend across the opposite '
+                         'stagger and transferred mosaic end and handle.')
+    return view
+
+
+def index_primers():
+    """Use the printed eight-base intervals with inferred standard-handle contacts."""
+    orders = (('N213', 'CAACCTTG', 'Index 1', S7), ('S317', 'CAGCAGTT', 'Index 2', S5))
+    return tuple(
+        Construct([
+            Segment('Unassigned 5′ primer sequence', '[5′ arm]', placeholder=True),
+            Segment(name, bases, inferred=True, feature=feature(f'dntr.{name.lower()}', 'sample_index', 'fixed',
+                                                                 note=f'{role}, inferred well assignment')),
+            Segment('Inferred 3′ contact', handle, inferred=True),
+        ], name=name)
+        for name, bases, role, handle in orders
+    )
+
+
+def indexed_view(filled, n_primer, s_primer):
+    """Derive a representative two-index reference from the filled template."""
+    parts = filled.strands['left-tagged strand'].segs
+    return Scene.duplex(
+        [
+            s_primer.segments[1],
+            *parts,
+            *complement_segments(n_primer.segments[1:2]),
+        ],
+        label='INFERRED — both selected well-index intervals and the copied insert',
+    )
+
+
+def index_contacts(filled, n_input, s_input):
+    return StrandPCRGeometry(
+        filled.state,
+        (
+            PCRStrandContact('left-tagged strand', n_input.id, n_input.state, len(S7)),
+            PCRStrandContact('right-tagged strand', s_input.id, s_input.state, len(S5)),
+        ),
+        'INFERRED — standard ME-A/ME-B handle contacts after the initial polymerase hold. '
+        'Table S4 supplies the eight-base windows. The complete ordered 5′ arms are unresolved.',
+    )
+
+
+def run_layout(run):
+    return DepositedReadLayout(run, (('Read 1', 37), ('Read 2', 37)),
+                               f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+
+
 def protocol_graph():
     graph = ProtocolGraph('DNTR-seq host DNA and mRNA library inputs', authority=SOURCE,
                           representation='published_instance')
-    cell = graph.input('cell', 'One sorted mammalian cell in its original well',
+    cell = graph.input('cell', 'One untreated HCT116 cell (VZA01702.A13) in its original well',
                        MaterialKind.BIOLOGICAL, primary=True)
     lysis = graph.input('lysis_buffer', 'Cell lysis buffer', MaterialKind.CONDITION)
     primer = graph.input('oligo_dt', 'Oligo-dT primer present in the initial lysis mix',
@@ -114,7 +181,7 @@ def protocol_graph():
     buffer = graph.input('tagmentation_buffer', 'Reported nuclear tagmentation buffer',
                          MaterialKind.CONDITION)
     product = graph.product('tagged_dna', 'Selected tagmented genomic DNA with adapter arms',
-                            MaterialKind.MOLECULAR, state=nuclear_tagmentation_view(), inferred=True)
+                            MaterialKind.MOLECULAR, state=tagmentation_view(), inferred=True)
     graph.react('tagment', 'INFERRED — attach the mosaic-end adapters while fragmenting genomic DNA',
                 StepKind.TAGMENTATION,
                 ((accessible, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
@@ -135,7 +202,7 @@ def protocol_graph():
          'tn5_quench', 'quench_tn5'),
         SOURCE + ', DNTR-seq whole genome sequencing, p. e2; proteinase treatment, '
         'preloaded Tn5, buffer and SDS inactivation. Key Resources Table supplies the adapter orders.')
-    rna_source = SOURCE + ', DNTR-seq mRNA libraries, baseline SmartScribe route'
+    rna_source = SOURCE + ', DNTR-seq mRNA libraries, selected HCT116 control from the screen'
     annealing = graph.input('mrna_primer_heat', '72 °C for 3 minutes', MaterialKind.CONDITION,
                             source=rna_source)
     rna_stock = graph.product('mrna_annealing_template', 'Cytosolic RNA in the transferred lysate',
@@ -161,7 +228,7 @@ def protocol_graph():
                       MaterialKind.OLIGO, state=tso_view,
                       chemical_state={'source_ordering':'AAGCAGTGGTATCAACGCAGAGTACATrGrG+G'},
                       source=SOURCE + ', Key Resources Table p. e2')
-    ss = graph.input('mrna_rt', 'SmartScribe reverse transcriptase',
+    ss = graph.input('mrna_rt', 'Maxima H Minus reverse transcriptase used for the screen',
                      MaterialKind.CATALYST, source=rna_source)
     cdna = graph.product('mrna_rt_product', 'Cytosolic cDNA mixture before preamplification',
                          MaterialKind.MOLECULAR)
@@ -290,13 +357,9 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=adapters.state, source=finishing_source)
     buffer = graph.input('mrna_tagmentation_conditions', 'Source tagmentation buffer and incubation',
                          MaterialKind.CONDITION, source=finishing_source)
-    tagged_view = Scene()
-    tagged_view.strand('tagmented cDNA', [Segment('Source heterogeneous tagged cDNA',
-                                                '[tagmented cDNA; native end combinations unassigned]',
-                                                placeholder=True)],
-                       label='Fragments derived from diluted preamplified host cDNA')
+    tagged_view = tagmentation_view('cDNA')
     tagged = graph.product('mrna_tagmented', 'Tagged cDNA in the tagmentation plate',
-                           MaterialKind.MOLECULAR, state=tagged_view)
+                           MaterialKind.MOLECULAR, state=tagged_view, inferred=True)
     graph.react('mrna_tagment_cdna', 'Tagment the diluted cDNA', StepKind.TAGMENTATION,
                 ((tagmentation_input, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST), (buffer, InputRole.CONDITION)), (tagged,),
@@ -322,32 +385,30 @@ def protocol_graph():
         'mrna_preamp_cleanup_2',
     ), preamp_source)
     dna_source = SOURCE + ', DNTR-seq single-cell DNA libraries'
-    first_index = graph.input('nuclear_index_primer_a', 'First Table S4 well-index primer',
-                              MaterialKind.OLIGO, source=dna_source)
-    second_index = graph.input('nuclear_index_primer_b', 'Second Table S4 well-index primer',
-                               MaterialKind.OLIGO, source=dna_source)
+    n_primer, s_primer = index_primers()
+    first_index = graph.input('nuclear_index_primer_a', 'Inferred N213 well-index primer interval',
+                              MaterialKind.OLIGO, state=n_primer, source=INDEX_SOURCE, inferred=True)
+    second_index = graph.input('nuclear_index_primer_b', 'Inferred S317 well-index primer interval',
+                               MaterialKind.OLIGO, state=s_primer, source=INDEX_SOURCE, inferred=True)
     pcr_mix = graph.input('nuclear_pcr_mix', 'Published nuclear-library PCR mixture',
                           MaterialKind.CATALYST, source=dna_source)
-    original_region = next(
-        part for part in quenched.state.strands['left-tagged strand'].segs
-        if part.name == 'Shared genomic interval'
-    )
-    indexed_view = Scene.duplex(
-        [original_region], label='Selected copied genomic core; native index arms remain open',
-    )
     program = graph.input('nuclear_pcr_program',
                           'Published polymerase hold followed by 18 indexing cycles',
                           MaterialKind.CONDITION, source=dna_source)
+    filled = graph.product('filled_nuclear_template', 'Representative gap-filled genomic template',
+                           MaterialKind.MOLECULAR, state=filled_tag_view(quenched.state), inferred=True)
+    graph.react('nuclear_fill', 'INFERRED — fill the target staggers during the initial polymerase hold',
+                StepKind.EXTENSION, ((quenched, InputRole.TEMPLATE), (pcr_mix, InputRole.CATALYST),
+                                     (program, InputRole.CONDITION)), (filled,), source=dna_source)
     indexed = graph.product('indexed_nuclear_well', 'Amplified genomic DNA in the original well',
-                            MaterialKind.MOLECULAR, state=indexed_view)
+                            MaterialKind.MOLECULAR,
+                            state=indexed_view(filled.state, n_primer, s_primer), inferred=True)
     graph.react('nuclear_pcr', 'Amplify the quenched genomic preparation in the same well',
-                StepKind.PCR, ((quenched, InputRole.TEMPLATE), (pcr_mix, InputRole.CATALYST),
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), (pcr_mix, InputRole.CATALYST),
                                (first_index, InputRole.STRUCTURAL),
                                (second_index, InputRole.STRUCTURAL),
                                (program, InputRole.CONDITION)), (indexed,),
-                geometry=PCRGeometry.unavailable(
-                    quenched.state, reason='The defining Methods assign both primers to Table S4. '
-                    'The exact wells, oligo orders and occupied contacts remain unresolved.'),
+                geometry=index_contacts(filled, first_index, second_index),
                 source=dna_source)
     aliquot = graph.product('nuclear_pool_aliquot', 'Selected well contribution to the nuclear pool',
                             MaterialKind.MOLECULAR, state=indexed.state)
@@ -359,9 +420,8 @@ def protocol_graph():
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, 'The paper does not assign a downstream fate.'))
     other_wells = graph.input('other_nuclear_wells', 'Contributions from other amplified wells',
                               MaterialKind.MOLECULAR, primary=True, source=dna_source)
-    pooled_view = Scene.duplex(
-        [original_region], label='Tracked genomic core from the selected indexed well',
-    )
+    pooled_view = indexed_view(filled.state, n_primer, s_primer)
+    pooled_view.blank('top')
     pooled_view.strand('other wells', [Segment('Unassigned other well contributions',
                        '[other indexed nuclear libraries]', placeholder=True)])
     pooled = graph.product('nuclear_pool', 'Combined indexed nuclear library stock',
@@ -382,53 +442,62 @@ def protocol_graph():
                     (recovered, removed), changes_molecule=False, source=dna_source)
         graph.discard(removed, 'Separated physical cleanup fractions.')
         stock = recovered
-    instrument = graph.input('nuclear_sequencer', 'Published Illumina NextSeq 550',
-                             MaterialKind.CONDITION, source=dna_source)
+    instrument = graph.input('nuclear_sequencer', 'Deposited NextSeq 500 for the selected nuclear library',
+                             MaterialKind.CONDITION, source=ARCHIVE_SOURCE)
     loaded = graph.product('nuclear_library_loaded', 'Recovered nuclear pool submitted to sequencing',
                            MaterialKind.LIBRARY, state=stock.state)
-    graph.react('submit_nuclear_pool', 'Submit the recovered nuclear pool to the NextSeq 550',
+    graph.react('submit_nuclear_pool', 'Submit the recovered nuclear pool for sequencing',
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
-                (loaded,), changes_molecule=False, source=dna_source)
+                (loaded,), changes_molecule=False, source=ARCHIVE_SOURCE)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Map the pair to define an individual genomic fragment',
                    'Read 2': 'Map the pair to define an individual genomic fragment'},
-        limitation='The published genomic analysis uses read pairs and names NextSeq 550. '
-                   'The selected run mask, index cycles and occupied primer contacts remain unresolved.',
+        deposited_reads=(run_layout(DNA_RUN),),
+        limitation='The matched nuclear deposit contains two fixed 37-base reads and identifies '
+                   'NextSeq 500. The article names NextSeq 550. The original run mask and index '
+                   'acquisition remain unresolved.',
     ))
     graph.declare_reviewed_scope((
-        first_index.id, second_index.id, pcr_mix.id, 'nuclear_pcr', 'allocate_nuclear_pool',
+        first_index.id, second_index.id, pcr_mix.id, 'nuclear_fill', 'nuclear_pcr', 'allocate_nuclear_pool',
         other_wells.id, 'pool_nuclear_wells', 'nuclear_beads_1', 'nuclear_cleanup_1',
-        'nuclear_beads_2', 'nuclear_cleanup_2', instrument.id, 'submit_nuclear_pool', loaded.id,
+        'nuclear_beads_2', 'nuclear_cleanup_2',
     ), dna_source)
+    graph.declare_reviewed_scope((instrument.id, 'submit_nuclear_pool', loaded.id), ARCHIVE_SOURCE)
     graph.declare_reviewed_scope((program.id,), dna_source)
     rna_finish = SOURCE + ', DNTR-seq mRNA libraries, p. e3, barcoding and recovery'
-    rna_primer_a = graph.input('mrna_index_primer_a', 'First well-index primer, Table S4 family',
-                               MaterialKind.OLIGO, source=rna_finish)
-    rna_primer_b = graph.input('mrna_index_primer_b', 'Second well-index primer, Table S4 family',
-                               MaterialKind.OLIGO, source=rna_finish)
+    rna_primer_a = graph.input('mrna_index_primer_a', 'Inferred N213 well-index primer interval',
+                               MaterialKind.OLIGO, state=n_primer, source=INDEX_SOURCE, inferred=True)
+    rna_primer_b = graph.input('mrna_index_primer_b', 'Inferred S317 well-index primer interval',
+                               MaterialKind.OLIGO, state=s_primer, source=INDEX_SOURCE, inferred=True)
     rna_polymerase = graph.input('mrna_index_polymerase', 'Source KAPA HiFi DNA Polymerase',
                                  MaterialKind.CATALYST, source=rna_finish)
     rna_pcr_supply = graph.input('mrna_index_supplies', 'Source dNTP contribution',
                                  MaterialKind.MOLECULAR, source=rna_finish)
     rna_pcr_program = graph.input('mrna_index_program', 'Source PCR master mix, water and 12-cycle program',
                                   MaterialKind.CONDITION, source=rna_finish)
+    rna_filled = graph.product('filled_mrna_template', 'Representative gap-filled cDNA fragment',
+                               MaterialKind.MOLECULAR, state=filled_tag_view(quenched_cdna.state), inferred=True)
+    graph.react('mrna_fill', 'INFERRED — fill the cDNA target staggers during the initial hold',
+                StepKind.EXTENSION, ((quenched_cdna, InputRole.TEMPLATE),
+                                     (rna_polymerase, InputRole.CATALYST),
+                                     (rna_pcr_supply, InputRole.NUCLEOTIDES),
+                                     (rna_pcr_program, InputRole.CONDITION)), (rna_filled,), source=rna_finish)
     rna_indexed = graph.product('mrna_indexed_well', 'Indexed cDNA at the original cDNA well address',
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR,
+                               state=indexed_view(rna_filled.state, n_primer, s_primer), inferred=True)
     graph.react('mrna_index_pcr', 'Amplify and index the quenched cDNA in the same plate',
-                StepKind.PCR, ((quenched_cdna, InputRole.TEMPLATE),
+                StepKind.PCR, ((rna_filled, InputRole.TEMPLATE),
                                (rna_primer_a, InputRole.STRUCTURAL),
                                (rna_primer_b, InputRole.STRUCTURAL),
                                (rna_polymerase, InputRole.CATALYST),
                                (rna_pcr_supply, InputRole.NUCLEOTIDES),
                                (rna_pcr_program, InputRole.CONDITION)), (rna_indexed,),
-                geometry=PCRGeometry.unavailable(
-                    quenched_cdna.state, reason='The Methods refer to the index primers above. '
-                    'Table S4 orders and actual primer contacts remain open.'), source=rna_finish)
+                geometry=index_contacts(rna_filled, rna_primer_a, rna_primer_b), source=rna_finish)
     rna_contribution = graph.product('mrna_pool_aliquot', 'Selected indexed cDNA contribution',
-                                     MaterialKind.MOLECULAR)
+                                     MaterialKind.MOLECULAR, state=rna_indexed.state)
     rna_reserve = graph.product('mrna_well_reserve', 'Untransferred indexed cDNA',
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=rna_indexed.state)
     graph.react('mrna_allocate_pool', 'Withdraw the reported 2.5 µL from the indexed cDNA well',
                 StepKind.SPLIT, ((rna_indexed, InputRole.TEMPLATE),),
                 (rna_contribution, rna_reserve), changes_molecule=False, source=rna_finish)
@@ -436,8 +505,12 @@ def protocol_graph():
                                  'The paper does not assign a downstream fate.'))
     other_rna = graph.input('other_mrna_wells', 'Contributions from other indexed cDNA wells',
                              MaterialKind.MOLECULAR, primary=True, source=rna_finish)
+    rna_pooled_view = indexed_view(rna_filled.state, n_primer, s_primer)
+    rna_pooled_view.blank('top')
+    rna_pooled_view.strand('other wells', [Segment('Unassigned other well contributions',
+                           '[other indexed cDNA libraries]', placeholder=True)])
     rna_stock = graph.product('mrna_well_pool', 'Combined indexed cDNA well contributions',
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=rna_pooled_view)
     graph.react('pool_mrna_wells', 'Combine separately indexed cDNA well contributions',
                 StepKind.POOL, ((rna_contribution, InputRole.TEMPLATE), (other_rna, InputRole.TEMPLATE)),
                 (rna_stock,), source=rna_finish)
@@ -445,7 +518,7 @@ def protocol_graph():
         beads = graph.input(f'mrna_final_beads_{pass_number}', '0.9× SPRI cleanup',
                             MaterialKind.SELECTION, source=rna_finish)
         recovered = graph.product(f'mrna_final_clean_{pass_number}', 'Recovered cDNA library pool',
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=rna_stock.state)
         waste = graph.product(f'mrna_final_waste_{pass_number}', 'Separated SPRI fractions',
                               MaterialKind.WASTE)
         graph.react(f'mrna_final_cleanup_{pass_number}', f'Recover the cDNA pool, SPRI pass {pass_number}',
@@ -453,65 +526,85 @@ def protocol_graph():
                     (recovered, waste), changes_molecule=False, source=rna_finish)
         graph.discard(waste, 'Separated physical cleanup fractions.')
         rna_stock = recovered
-    rna_sequencer = graph.input('mrna_sequencer', 'Published Illumina NextSeq 550',
-                               MaterialKind.CONDITION, source=rna_finish)
+    rna_sequencer = graph.input('mrna_sequencer', 'Deposited NextSeq 500 for the selected cDNA library',
+                               MaterialKind.CONDITION, source=ARCHIVE_SOURCE)
     rna_loaded = graph.product('mrna_library_loaded', 'Recovered cDNA pool submitted to sequencing',
-                               MaterialKind.LIBRARY)
-    graph.react('submit_mrna_pool', 'Submit the recovered cDNA pool to the NextSeq 550',
+                               MaterialKind.LIBRARY, state=rna_stock.state)
+    graph.react('submit_mrna_pool', 'Submit the recovered cDNA pool for sequencing',
                 StepKind.GENERIC, ((rna_stock, InputRole.TEMPLATE), (rna_sequencer, InputRole.CONDITION)),
-                (rna_loaded,), changes_molecule=False, source=rna_finish)
+                (rna_loaded,), changes_molecule=False, source=ARCHIVE_SOURCE)
     graph.sequence(rna_loaded, SequencingPlan(
-        acquisition='unspecified',
-        limitation='The published mRNA Methods name NextSeq 550 and summarize aligned reads by gene. '
-                   'Read and index cycles and actual library primer contacts remain open.',
+        acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(run_layout(RNA_RUN),),
+        limitation='The matched cDNA deposit contains two fixed 37-base reads and identifies '
+                   'NextSeq 500. The article names NextSeq 550 and summarizes aligned reads by gene. '
+                   'The original run mask and index acquisition remain unresolved.',
     ))
     graph.declare_reviewed_scope((
         rna_primer_a.id, rna_primer_b.id, rna_polymerase.id, rna_pcr_supply.id,
-        rna_pcr_program.id, 'mrna_index_pcr',
+        rna_pcr_program.id, 'mrna_fill', 'mrna_index_pcr',
         'mrna_allocate_pool', other_rna.id, 'pool_mrna_wells', 'mrna_final_beads_1',
         'mrna_final_cleanup_1', 'mrna_final_beads_2', 'mrna_final_cleanup_2',
-        rna_sequencer.id, 'submit_mrna_pool', rna_loaded.id,
     ), rna_finish)
+    graph.declare_reviewed_scope((rna_sequencer.id, 'submit_mrna_pool', rna_loaded.id), ARCHIVE_SOURCE)
     graph.add_source_item(SourceItem(
-        'published_table_s4', 'Published Table S4 and native DNTR index contacts',
-        'The published STAR Methods assign custom indexing oligos to Table S4. The '
-        'qualified Version 1 preparation and later author instructions do not supply '
-        'the exact published table, member allocation or occupied contacts on either library.'))
+        'selected_indexing_geometry', 'Native DNTR indexed-primer orders and sequencing contacts',
+        'Published Table S4 and the matching file ordinals support the plate-2 A13 index '
+        'intervals. The named standard Tn5 adapters support inferred PCR contacts. '
+        'The complete custom oligo orders and native sequencing-primer landing remain open.'))
     graph.add_source_item(SourceItem(
         'selected_nuclear_acquisition', 'Selected native nuclear-library sequencing configuration',
-        'The published genomic analysis uses paired reads. Version 1 supplies read and index '
-        'cycle counts for a separate pooled example. The selected publication run and mask remain open.'))
+        'The matched archive verifies both deposited mate lengths for the selected nuclear '
+        'and cDNA libraries. The acquisition mask and index streams remain open.'))
+    graph.cover_source_item(SourceCoverage(
+        'selected_nuclear_acquisition', 'modelled', 'submit_nuclear_pool',
+        'This sampled library has matched deposited read lengths. The physical run mask and '
+        'technical index acquisition remain explicitly outside that evidence.'))
     return graph
 
 
 def render_page():
-    from page import head, info, table
-    from protocol_views import sequencing_limitation
+    from page import head, info
+    from protocol_views import deposited_read_layouts, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    dna_plan = graph.sequencing['nuclear_library_loaded']
+    rna_plan = graph.sequencing['mrna_library_loaded']
     return '\n'.join((
         head('DNTR-seq'), '<main class="wrap"><h1>DNTR-seq</h1>',
         f'<p><a href="{PAPER}">Published Key Resources and Methods</a> · '
         '<a href="01_dntr_seq.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
-        table(('Library', 'Reported use'), (
-            ('Nuclear DNA', 'Join the mapped mates to define genomic fragments for single-cell coverage and copy number.'),
-            ('Cytosolic cDNA', 'Map transcript-derived reads and count them by gene.'),
-            ('Well indexes', 'Associate separate DNA and RNA results from the same original cell.'),
-        )),
-        sequencing_limitation(graph.sequencing['nuclear_library_loaded'], 'nuclear DNA'),
-        sequencing_limitation(graph.sequencing['mrna_library_loaded'], 'cytosolic cDNA'),
-        info('Private preparation view. INFERRED — the tagmented duplex represents one '
-             'selected ME-A/ME-B product. The independently transferred cytosolic fraction '
-             'proceeds through cDNA synthesis and its own indexing and pooling. Native indexing PCR geometry remains open.'),
+        '<p>The matched untreated HCT116 cell has paired 37-base deposits for both '
+        'libraries. The nuclear mates define genomic fragments for coverage and copy number. '
+        'The cDNA mates provide transcript-derived sequence for counts by gene. '
+        'The two well-index intervals link the independently prepared libraries to the same cell.</p>',
+        info('The matched records name NextSeq 500. The article Methods name NextSeq 550. '
+             'The selected technical index acquisition and full custom primer orders remain open.'),
+        panel(graph.materials['indexed_nuclear_well'].state.rows(),
+              caption='INFERRED — selected nuclear library intervals before pooling'),
         '<h2>Nuclear library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'nuclear_library_loaded',
+        workflow_panel(workflow_from_protocol_graph(graph, 'indexed_nuclear_well',
                                                     stop_steps={'inactivate_proteinase'})),
         '<details><summary>Full nuclear preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'nuclear_library_loaded')),
         '</details>',
         '<details><summary>Separate cytosolic cDNA library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'mrna_library_loaded')), '</details>',
+        '<details><summary>Matched DNA and RNA runs and Table S4 well indexes</summary>',
+        read_spec_table((
+            read_spec('Read 1', 37, 'First genomic mate or cDNA mate in its own library.', 'include'),
+            read_spec('Read 2', 37, 'Opposite genomic mate or cDNA mate in its own library.', 'include'),
+        ), 'Fixed lengths of the deposited mates. The physical run mask is unresolved.'),
+        deposited_read_layouts(dna_plan, 'nuclear DNA'),
+        deposited_read_layouts(rna_plan, 'cytosolic cDNA'),
+        sequencing_limitation(dna_plan, 'nuclear DNA'),
+        sequencing_limitation(rna_plan, 'cytosolic cDNA'),
+        info(f'The author DNA/RNA filenames associate well A13 with sample ordinal S577. '
+             f'The corresponding plate-2 row of <a href="{TABLE_S4}">published Table S4</a> '
+             'gives N213 and S317. The modeled index intervals use that inference.'),
+        '</details>',
         '<details><summary>cDNA normalization and vendor reference</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'mrna_plate_estimate',
                                                     stop_steps={'mrna_qc_split'}), reference=True),
@@ -540,9 +633,15 @@ def selftest():
     checks('The transferred cytosol stays separate from nuclear proteolysis',
            graph._consumers['cytosol'], ['identify_cytosolic_components'])
     checks('The cDNA branch indexes its own tagmented fragments',
-           graph.steps['mrna_index_pcr'].inputs[0].material, 'mrna_quenched')
+           (graph.steps['mrna_fill'].inputs[0].material, graph.steps['mrna_index_pcr'].inputs[0].material),
+           ('mrna_quenched', 'filled_mrna_template'))
     checks('The submitted cDNA pool comes from the second post-index cleanup',
            graph.steps['submit_mrna_pool'].inputs[0].material, 'mrna_final_clean_2')
+    checks('Both branches carry the selected Table S4 parts into their pool',
+           tuple(tuple(part.feature.id for part in graph.materials[name].state.strands['top'].segs
+                       if part.feature)
+                 for name in ('nuclear_library_loaded', 'mrna_library_loaded')),
+           (('dntr.s317', 'dntr.n213'), ('dntr.s317', 'dntr.n213')))
     checks('Partial graph remains private', bool(graph.publication_problems()), True)
     checks.report()
 

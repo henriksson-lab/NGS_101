@@ -31,6 +31,22 @@ Directly cited compound synthesis original: Lu et al.2013, *Chemical modificatio
 
 The published supplement sends separate 50 ng treated aliquots into EpiGnome Methyl-Seq adapter tagging and PCR. The contemporaneous Illumina application note identifies the kit’s handoff from single-stranded treated DNA through 5′-tagged random-hexamer copying, 3′ terminal tagging of the new strand, and adapter PCR. The private model follows these classes separately for the traditional BS and CAB aliquots. It leaves the precise oligo sequences, binding footprints, study index choice and matched non-enriched control’s internal chemistry open. [Published study](https://www.nature.com/articles/cr20155) · [Illumina application note, Figure 1](https://www.illumina.com/documents/products/appnotes/appnote-methylseq-wgbs.pdf)
 
+The December 2014 kit guide shows the completed sequence intervals and Read 1
+contact in Figure 4. In the first-synthesis strand, the 5′ synthesis tag
+leads to the P7 side and the 3′ terminal tag leads to the P5 side. Read 1
+copies this strand and reports the sense-oriented insert. The inferred
+vendor-family view therefore shows T for the selected unprotected uracil
+and C for the protected derivative. The guide gives a six-base optional
+index primer family. The study index and the exact pre-PCR tags remain open.
+[2014 Illumina kit guide, Figure 4 and pp. 17–18](https://owl.fish.washington.edu/halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/Illumina_truseq-dna-methylation-library-prep-guide-15066014-a.pdf)
+
+The selected Tdg fl/fl 5fC traditional and protected deposits are
+GSM1361269/SRR1212044 and GSM1361270/SRR1212045. Each archives a fixed
+100-base read. The paper’s supplement names HiScan, and both archive
+records name HiSeq 2500. The figure is a kit reference for the library
+orientation. The archive confirms the stored span. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE56429) · [Traditional BS run](https://www.ncbi.nlm.nih.gov/sra/SRR1212044) · [Protected run](https://www.ncbi.nlm.nih.gov/sra/SRR1212045)
+
 The model carries the selected copied base from tagging into the paired
 PCR product and through the Bioanalyzer split. In the traditional BS
 example, the first copy contains A opposite the converted U and the

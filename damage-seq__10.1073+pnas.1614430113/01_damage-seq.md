@@ -192,3 +192,11 @@ The two deposition-described release paths remain alternatives. The defining
 SI Appendix is still required to establish native details.
 [Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/) ·
 [Selected sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+
+### Fixed deposited mate lengths
+
+The complete SRA run record for the original GM12878 cisplatin replicate
+GSM2186611/SRR3623538 identifies two fixed 48-base reads. This resolves the
+previous aggregate 96-base spot description. The acquisition cycle mask,
+mate-specific lesion-boundary primer contact, and original SI Appendix
+remain open. [SRR3623538](https://www.ncbi.nlm.nih.gov/sra/SRR3623538)

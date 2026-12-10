@@ -135,3 +135,13 @@ The published scRICA Results cite [Hu et al. 2016](https://doi.org/10.1186/s1305
 for the low-throughput nucleus–cytoplasm separation. Hu's Results and Fig. 1
 send the separated fractions to RNA-seq and DNA methylome profiling. The
 scRICA low-throughput ATAC construction remains unresolved.
+
+## Phi29 priming and copied identifiers
+
+The low-throughput Phi29 primer in Supplementary Data 2 pairs with the
+copied TSO tract on the selected circle. The inferred concatemer retains
+the cell barcode, UMI and flanking sequences in each illustrated
+traversal. The boundary between adjacent traversals marks the copied
+circle junction. The number of traversals drawn is schematic. The
+subsequent TTE transfer sites and exact fragment ends remain open.
+[Published low-throughput Methods and Supplementary Fig. 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11399327/)

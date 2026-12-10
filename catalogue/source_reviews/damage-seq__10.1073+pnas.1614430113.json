@@ -21,7 +21,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "RelevantSIAppendixdownloadreturnsPMCPreparing-to-downloadgate inexternalMANIFEST. PrimaryEuropePMCXMLalsoHTTP500,whilemainHTMLisavailable. Nochallengebypass. Missinggeometry/sequencesblockedforreview,notconfirmedabsent. Checkpoint 12120 confirmed the supplement identity from the indexed published article (SI Appendix, 3.6 MB). The PMC attachment and both PNAS supplement URL forms produced no readable body. NCBI’s public PMC Open Data bucket listed no keys for the exact PMC5068337 dot-version prefix."
+      "reason": "RelevantSIAppendixdownloadreturnsPMCPreparing-to-downloadgate inexternalMANIFEST. PrimaryEuropePMCXMLalsoHTTP500,whilemainHTMLisavailable. Nochallengebypass. Missinggeometry/sequencesblockedforreview,notconfirmedabsent. Checkpoint 12120 confirmed the supplement identity from the indexed published article (SI Appendix, 3.6 MB). The PMC attachment and both PNAS supplement URL forms produced no readable body. NCBI\u2019s public PMC Open Data bucket listed no keys for the exact PMC5068337 dot-version prefix."
     },
     {
       "id": "uv_xr_predecessor",
@@ -101,7 +101,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Native human damage library acquisition after QC",
-      "locations": "Published PMC5068337 Figure 1 and Results lines 1138–1146; author GSM2186611/SRR3623538 RunInfo. Publisher and PMC exact SI Appendix attachment attempts.",
+      "locations": "Published PMC5068337 Figure 1 and Results lines 1138\u20131146; author GSM2186611/SRR3623538 RunInfo. Publisher and PMC exact SI Appendix attachment attempts.",
       "findings": "Carry the retained pooled library classes after the existing QC allocation into the exact named sequencer. Before-alignment filtering remains computational.",
       "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
       "deferred": [
@@ -151,6 +151,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "round": "15240",
+      "reviewer": "checkpoint_15240_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected human GM12878 library acquisition and retained damage readout.",
+      "locations": "Hu et al. published main article Fig. 1 and Results. NCBI SRA SRR3623538, full XML run statistics and original GSM2186611 association.",
+      "findings": "The complete SRR3623538 metadata establishes two fixed 48-base reads in the selected native paired HiSeq 2500 library. The readout separates deposited lengths from the original programmed cycles and chemical primer positions.",
+      "deferred": [
+        "The original defining SI Appendix remains an open source requirement. Actual consumed adapter and PCR primer contacts, lesion-mate assignment and index cycles remain open. No raw reads were sampled."
+      ],
+      "verification": "6 native checks, direct preview build, visible sequence and zero pairing findings. One source hold remains.",
+      "oligo_scraper": "Ran the original source bundle scraper. Verified reported evidence in the displayed original and its accompanying source context."
     }
   ],
   "publication_review_2026_10_30": {

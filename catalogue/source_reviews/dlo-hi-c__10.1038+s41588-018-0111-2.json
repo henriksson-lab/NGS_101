@@ -78,6 +78,24 @@
         "finding": "The two aliquots undergo centrifugation before pooling. Library construction uses T4 DNA ligase then AMPure recovery, PreCR and PCR. Figure 2b identifies ClaI and HindIII in the analytical QC. The complete Methods were not recovered."
       },
       "pass_2": null
+    },
+    {
+      "id": "matched_k562_gsm2386378",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2386378",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Sample identity, platform and stated experiment relation SRX2336880.",
+      "discovered_from": "hong_dlo_tool_native_acquisition"
+    },
+    {
+      "id": "matched_k562_srx2336880",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX2336880&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Experiment identity, platform, paired layout, and /RUN_SET/RUN/Statistics/Read for SRR5005048–51.",
+      "discovered_from": "matched_k562_gsm2386378"
     }
   ],
   "linked_information": {
@@ -177,6 +195,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
       "verification": "19 native checks, direct private build, visible sequence and zero pairing findings. The source hold native_dlo_library_geometry remains."
+    },
+    {
+      "round": "15240",
+      "reviewer": "checkpoint_15240_chrom_source_review",
+      "date": "2026-12-10",
+      "scope": "native archive and first reading",
+      "locations": "Lin et al. published Supplementary Figure 2 and Figure 3; author follow-up Table 1 and §3; GEO GSM2386378 and SRA SRX2336880 run statistics.",
+      "findings": "Verify 125-base mates in three runs and 150-base mates in the original analysis run by exact spot-count match. Explain Read 1 contact mapping and fold the run table.",
+      "deferred": [
+        "Complete defining Library construction Methods, full sealed adapter junctions, occupied primer paths and index cycles remain open. No reads sampled."
+      ],
+      "verification": "19 native checks, direct build, visible sequence, zero pairing, one retained graph source hold.",
+      "oligo_scraper": "Source bundle searched before direct inspection. The printed/indexed records were checked from their originals.",
+      "documents": 3
     }
   ],
   "unlinked_page_adjudication": {

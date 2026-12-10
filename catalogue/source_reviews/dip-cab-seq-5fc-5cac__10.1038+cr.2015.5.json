@@ -35,6 +35,22 @@
       "source_version": "Published2015fullarticle",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "illumina_15066014_rev_a",
+      "role": "linked_material",
+      "locator": "https://owl.fish.washington.edu/halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/Illumina_truseq-dna-methylation-library-prep-guide-15066014-a.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_1",
+      "source_version": "Illumina 15066014 Rev A, December 2014, vendor kit-family guide",
+      "pass_1": {
+        "reviewer": "audit_15240",
+        "date": "2026-12-10",
+        "locations": "Figure 4 rendered original p. 16 and pp. 17–18 primer descriptions.",
+        "finding": "Supports the completed library arm sequences and the direction of Read 1 through the representative converted insert. Figure 4 places 3′ terminal tagging on the P5 side of the first synthesis strand. Does not assign the historical study stock or a native index."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -100,6 +116,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "14 focused checks; graph only because no page module; publication blocked"
+    },
+    {
+      "round": "15240",
+      "reviewer": "audit_15240",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected Tdg fl/fl mouse 5fC traditional bisulfite and protected comparison library route.",
+      "locations": "Published main letter method description/Figure 1A caption in the Paperity rendition; original supplement pp. S6–S7 and data availability; Illumina 15066014 Rev A original Figure 4 pp. 16–18. Matched GEO GSM1361269/70 and SRA SRX506358/59 archive records.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Original guide Figure 4 was rendered and read because the plate illustration has no sequence text extraction.",
+      "findings": "Corrected the strand orientation and marked exact completed kit-family arms as inferred study intervals. Read 1 gives the sense-oriented representative call. Each matched deposit stores one fixed 100-base read. The records report HiSeq 2500 versus supplement HiScan.",
+      "deferred": [
+        "Exact production EpiGnome oligos and kit revision, nonenriched input library protocol, index acquisition and cited CAB and MethylCode sources remain open. No reads were sampled."
+      ],
+      "verification": "19 native checks, direct build, visible sequence and pairing passed. Three source-inventory findings remain."
     }
   ],
   "independent_implementation_review": {

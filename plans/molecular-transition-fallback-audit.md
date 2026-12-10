@@ -8985,3 +8985,26 @@ hydrolysis. Then check each PCR contact on the strand where that contact
 first becomes available. The uninterrupted first-copy path establishes
 the derived duplex within the illustrated interval. Polymerase behavior
 at the spacer on the original circle remains a separate question.
+
+### Checkpoint 15240 check source-backed routes on held schematics
+
+Prioritize disabled entries that carry a specific adapter, junction or
+primer hold. Start with the defining preparation and its original sequence
+table. Check the named predecessor or kit against the actual retained
+substrate and published version before borrowing a sequence interval.
+Use a matched archive record to check acquisition and processing separately
+from physical primer placement. Sample reads only after the applicable
+cited library methods are reviewed.
+
+Continue the older molecular-state queue in parallel where a documented
+page still abbreviates a sequence-bearing transition. Reopen publication
+only when the selected route clears the graph, source and first-reading
+checks. For any remaining hold, record the exact original, geometry or
+acquisition fact that would change the decision.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15240.tsv)
+records the selected samples, visible intervals and remaining publication
+holds. DIP-CAB-seq illustrates why a completed vendor-family duplex needs
+both its physical copying direction and its read direction checked.
+The matched archive verifies the 100-base span. The instrument name
+differs between the supplement and archive, so each remains attributed.
