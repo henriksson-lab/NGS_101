@@ -35,8 +35,14 @@ two seven-base molecular tags remain separate. The SI8 primers
 land individually on the conditional duplex. Each insert read starts
 at its adjacent molecular tag, and the index primer starts at the
 N701-side window. A defined cassette
-example leaves the occupied sheared precursor and RCA sample index
-assignment open.
+example supplies a checked SI4 reverse-primer contact on one inferred
+cassette-spanning fragment. Native fragmentation boundaries, the
+opposite first-copy contact and the actual human RCA sample index
+remain open. The analytical view starts with the prepared human
+circles, follows the biotin-bearing copy through affinity recovery and
+keeps the original templates and ddPCR aliquots separate. The article
+provides analysis code and leaves the matching human run accession
+unassigned. No reads were sampled.
 [Published article and oligo workbook](https://pmc.ncbi.nlm.nih.gov/articles/PMC4756847/)
 
 ```

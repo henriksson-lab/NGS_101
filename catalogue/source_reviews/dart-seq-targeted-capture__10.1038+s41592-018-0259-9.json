@@ -35,6 +35,15 @@
       "local_file": "/husky/henriksson/NGS101_papers/sources/dart-seq-targeted-capture__10.1038+s41592-018-0259-9/s41592-018-0259-9_supp_NIHMS1512056-supplement-Sup_Table_1.xlsx",
       "source_identity": "supplementary file (PMC Cloud)",
       "md5": "7f510365677b36285f1372ddaef362ab"
+    },
+    {
+      "id": "srx3994905",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX3994905&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "inspection_scope": "GSM3110968 / PBMC_DARTseq_0, SRR7064036 on NextSeq 500, fixed stored 20/131 bases. The archive identifies the selected human PBMC sample; it does not assign individual fragments or the conditional IgG model."
     }
   ],
   "bounded_checks": [
@@ -96,6 +105,20 @@
       ],
       "oligo_scraper": "Searched the cached bundle for the shared generic SMART handle and verified the detailed original sections.",
       "verification": "28 focused checks, private page build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "16000",
+      "reviewer": "round16000_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and retained human PBMC poly(A)-derived DART-seq library",
+      "locations": "Associated PMC6378878 Results human PBMC library and Fig. 3, Methods line 85; published Detailed Protocol MOESM3 steps 4–5, including the P5 hybrid, custom Read 1 and 20/130 setup. Original SRX3994905 XML with the selected PBMC sample and fixed mate statistics.",
+      "findings": "Three open graph-derived reactions trace the cell barcode and UMI from the original bead-derived cDNA through a selected tagmented fragment to the P5-bearing library. The human IgG first-strand contact remains independently scoped. The matched PBMC run stores 20/131 on NextSeq 500, versus 20/130 in the Methods.",
+      "deferred": [
+        "Exact occupied targeted-transcript and template-switch states for the IgG branch, distal Nextera arm, source kit revision and native study primer/index acquisitions. No archive reads sampled."
+      ],
+      "verification": "28 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence, 2 graph findings and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Defining bundle queried; existing native fixtures check published IgG orders, bead architecture, P5 hybrid and custom Read 1 from the exact published originals."
     }
   ],
   "linked_information": {

@@ -9,12 +9,14 @@ This is a capped, incomplete source pass and private operational model. The defi
 🟢 Published first-party PDF `source_pdf_a5d474dd04edc863d82f.pdf.txt`: printed title/DOI and main approach, especially lines43–65. 🟢 Published `nbt.2539_41587_2013_BFnbt2539_MOESM14_ESM.pdf.txt`: Online Methods, ribosome display/precipitation and mRNA preparation/Illumina sequencing/analysis (100–251). The mandatory scraper found69 candidates in the published SI; pointers were checked in those Methods. No primer body is adopted from a collapsed hit.
 
 Published Supplementary Table 4 (MOESM15, the workbook section
-“Primers for PLATO system”) was checked for Adaptor-(dT)24 and P5-PRDREV.
-The private preview now shows the adaptor's dT24 tract paired to a
-representative cDNA dA interval. This 24-base interval is a local contact
-and does not assign the full TdT tail length. The first extension occurs
-before P5-PRDREV enters. Complete PCR geometry and the custom sequencing
-primer landing remain open.
+“Primers for PLATO system”) gives TolA100RT, Adaptor-(dT)24, P5-PRDREV,
+INDEX and the custom read primer. The inferred copy uses a 24-base
+contact within the cDNA dA tail. Adaptor extension copies the PRDREV
+interval for P5-PRDREV. A copy through the adaptor-derived interval
+then supplies a contact for INDEX. The overlapping PRDREV and attB2
+orders support the full custom read-primer contact on this conditional
+duplex. The full tail length, native contact occupancy and ORF junction
+remain open.
 
 ## Molecular and operational scope
 

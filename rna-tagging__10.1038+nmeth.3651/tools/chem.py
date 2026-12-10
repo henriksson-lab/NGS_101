@@ -4,8 +4,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_model import role
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      revcomp, feature, workflow_from_protocol_graph, workflow_panel)
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView)
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def clean(g,key,x,label,*, drawing=None, retained_kind=K.MOLECULAR):
@@ -32,16 +34,21 @@ U_SELECT='G'+revcomp(TRUSEQ_SMALL_RNA_RA3)+'C'*9+'AAA'
 SECOND=TRUSEQ_SMALL_RNA_RA5+'N'*6
 RP1=P5+'GTTCAGAGTTCTACAGTCCGA'
 SOURCE='Lapointe et al.2015 DOI10.1038/nmeth.3651; associated author manuscript PMC4707952 Methods119–181; final-VOR procedural applicability unverified.'
+ARCHIVES = tuple(
+    DepositedReadLayout(accession, (('Read 1', 51), ('Read 2', 51)),
+                        f'https://www.ncbi.nlm.nih.gov/sra/{accession}')
+    for accession in ('SRR2225549', 'SRR2225550')
+)
 def first_dna_parts():
     return [
         Segment("incorporated U-select primer", U_SELECT),
-        Segment("copied RNA upstream of anchor", "X" * 24, placeholder=True),
+        Segment("Two copied uridines in the example", "AA", inferred=True),
+        Segment("Copied RNA upstream of the U-tag", "X" * 24, placeholder=True),
         Segment("representative randomer interval", "X" * 6, placeholder=True),
     ]
 
 
-def selected_second_dna():
-    first = first_dna_parts()
+def selected_second_dna(first):
     native_copy = list(complement_segments(first[:-1]))
     second = [
         Segment("installed 5′ adapter tail", SECOND[:-6]),
@@ -167,9 +174,10 @@ def graph_for_reaction_count(reaction_count=9):
     gi_view.strand(
         'selected RNA',
         [Segment('existing transcript', '[RNA]', placeholder=True),
-         Segment('illustrated U-tag terminus', 'UUU', inferred=True),
+         Segment('Example U bases upstream of the primer contact', 'UU', inferred=True),
+         Segment('Example U bases under the primer contact', 'UUU', inferred=True),
          Segment('G/I tail', '[mixed G/I]', placeholder=True, inferred=True)],
-        label='Representative U-tagged RNA with a G/I extension on its 3′ end',
+        label='Illustrative five-U class with a G/I extension on its 3′ end',
     )
     x=op(g,'gi_tail',x,'INFERRED — extend the RNA 3′ end with G/I for 90 min at 37°C',
          S.TAILING,catalyst=True,reagent='Actual initial1200U yeastPAP',
@@ -183,11 +191,7 @@ def graph_for_reaction_count(reaction_count=9):
     enzyme=g.input('ssiii','Source SuperScriptIII50°C60min then85°C5min',K.CATALYST)
     rt_nts=g.input('rt_dntps','Actual source1uL10mM dNTP input for selective RT',K.MOLECULAR)
     first = Scene()
-    first.strand('cDNA', [
-        Segment('incorporated U-select primer', U_SELECT),
-        Segment('copied RNA upstream of the U-select contact', 'X' * 24,
-                placeholder=True, inferred=True),
-    ], label='INFERRED — representative first-strand cDNA')
+    first.strand('cDNA', first_dna_parts(), label='INFERRED — representative first-strand cDNA')
     cdna=g.product('first_dna','First-strand cDNA with RNA and reaction companions still present',
                    K.MOLECULAR,state=first,inferred=True)
     g.react('rt','INFERRED — show the U-select primer retained on first-strand cDNA',
@@ -200,7 +204,7 @@ def graph_for_reaction_count(reaction_count=9):
     random=g.input('second_primer','Source adapter-tailed random hexamer; random priming is not a UMI',K.OLIGO,state=oligo_scene('second_primer',SECOND))
     klenow=g.input('klenow','Source exonuclease-minus Klenow37°C30min',K.CATALYST)
     nts=g.input('second_dntps','Actual source5uL10mM dNTP contribution to second-strand synthesis',K.MOLECULAR)
-    paired = selected_second_dna()
+    paired = selected_second_dna(cdna.state.strands['cDNA'].segs)
     second=g.product('second_dna','Source random-primed secondDNA products, original firstDNA and reaction remnants; priming boundaries unassigned',K.MOLECULAR,state=paired,inferred=True)
     g.react('second_strand','Source Klenow second-strand synthesis',S.EXTENSION,((cdna,R.TEMPLATE),(random,R.STRUCTURAL),(klenow,R.CATALYST),(nts,R.STRUCTURAL)),(second,))
     second=clean(g,'second_cleanup_first',second,'First 1:1 RNA Clean XP purification of second-strand products',drawing=second.state)
@@ -267,9 +271,10 @@ def graph_for_reaction_count(reaction_count=9):
     amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection and final elution in about 20 µL water', drawing=amp.state, retained_kind=K.LIBRARY)
     g.sequence(amp, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':50, 'Read 2':50},
+        deposited_reads=ARCHIVES,
         read_uses={'Read 1':'Gene identification', 'Read 2':'Terminal U-tag analysis'},
         limitation='Associated author manuscript, HiSeq 2500 paired-end 50 bp. PUF3-PUP2 example SRX1175942 '
-                   '(SRR2225549 and SRR2225550) has paired runs with an average of 102 bases per spot. '
+                   '(SRR2225549 and SRR2225550) has two fixed 51-base reads in each deposited run. '
                    'The analysis uses Read 1 for gene identification. From Read 2 it removes '
                    'the adapter and terminal second-strand hexamer, then reverse-complements '
                    'the read for terminal U-tag analysis. Instrument cycles, primer landing '
@@ -306,23 +311,57 @@ PAGE_FILE = 'rna-tagging.html'
 
 
 def render_page():
-    from page import head, info
+    from page import head
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     terminal = 'size_kept'
     plan = graph.sequencing[terminal]
     title = 'RNA Tagging — yeast transcriptome-wide library'
-    return assemble_page(graph, (
+    start = graph.materials['tail_cleanup_kept']
+    retained = Workflow(MolecularState(
+        'Recovered U-tagged RNA bearing a G/I extension', tuple(start.state.rows())),
+        track_graph=False)
+    for key, action, caption in (
+        ('first_dna', 'Extend the U-select primer into the tagged RNA',
+         'In this illustrative register the primer spans the G/I tail and three terminal '
+         'uridines. The two example uridines upstream of that contact are copied into cDNA.'),
+        ('second_dna', 'Make the second cDNA strand and add its adapter arm',
+         'The random hexamer supplies a priming window. The same tag-derived interval remains '
+         'in the duplex.'),
+        (terminal, 'Amplify and recover the indexed library',
+         'The two checked primer contacts preserve the tag-facing end of the selected copy. '
+         'The actual sample index remains open.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
+    return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_rna_tagging.html">Research notes</a></p>',
-        info('Private schematic based on the associated author manuscript. The selected first-strand '
-             'drawing shows the primer contribution and a representative copied region. The complete '
-             'library sequence and applicability of the author manuscript to the final publication remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
-        AnnotationSlot.AFTER_WORKFLOW,
-        f'<p>Read 1 and Read 2 are each {plan.read_lengths["Read 1"]} bases. {plan.limitation}</p>',
+        '<p>The selected budding-yeast library reports the terminal U-tag on a transcript. '
+        'The open route begins with recovered, tailed RNA.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], 'Aligns to identify the yeast transcript', 'include'),
+            read_spec('Read 2', plan.read_lengths['Read 2'],
+                      'Reports the 3′ RNA terminus after adapter and random-primer trimming', 'include'),
+        ), 'Paired-end setting in the associated manuscript, HiSeq 2500.'),
+        '<p>Both matched yeast replicates store 51 bases per mate. The manuscript specifies 50. '
+        'The analysis identifies the terminal RNA tag after reverse-complementing trimmed Read 2. '
+        'The three uridines under the illustrated primer contact contribute primer-derived DNA. '
+        'The example distinguishes those bases from the copied RNA interval.</p>',
+        '<h2>From the recovered tagged RNA to the indexed cDNA library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full downstream library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'tail_cleanup'})),
+        '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Matched stored read lengths</summary>',
+        deposited_read_layouts(plan), '</details>',
         '</main>',
     ))
 
@@ -342,6 +381,9 @@ def selftest():
     c('Pool receives independent PCR products from allocated templates',all(g.producer_of(p.material).kind is S.PCR and g.producer_of(g.producer_of(p.material).inputs[0].material).id=='pcr_allocation' for p in g.steps['pcr_pool'].inputs),True)
     c('Whole-stock allocation creates no zero-volume remainder','template_remainder' in graph_for_reaction_count(10).materials,False)
     c.raises('Cannot allocate more than source50uL into5uL PCR templates',lambda:graph_for_reaction_count(11))
+    c('Library retains the example tag copied beyond the U-select primer contact',
+      tuple(part.top for part in g.materials['size_kept'].state.strands['top'].segs
+            if 'Two copied uridines' in part.name), ('TT',))
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/'rna-tagging__10.1038+nmeth.3651'/'nmeth.3651_PMC4707952.xml.txt',"python3 tools/get_sources.py --slugs rna-tagging__10.1038+nmeth.3651; inspected original selected chemistry sections")

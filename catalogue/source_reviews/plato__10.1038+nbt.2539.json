@@ -32,7 +32,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2539/MediaObjects/41587_2013_BFnbt2539_MOESM15_ESM.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published Table 4 workbook, Primers for PLATO system: Adaptor-(dT)24 and P5-PRDREV. Local contact and source order checked against published Online Methods."
+      "inspection_scope": "Published Table 4 workbook, Primers for PLATO system: TolA100RT, Adaptor-(dT)24, P5-PRDREV, INDEX, PRDREV-attB2-SP and attB2 rows. Contact compatibility checked against the selected published Online Methods."
     }
   ],
   "bounded_checks": [
@@ -51,6 +51,20 @@
       ],
       "verification": "35localchecks9PLATO/10CFMS/16Click pass; sourceguard3exactchecked0failed0exempt26unassembledinputs. 3privatebuilds/schema/pairing0problems pass;chemistry0established138unresolved0contradictory. Independentcriticalreviewclosed,notabsenceaudit.",
       "oligo_scraper": "Mandatory per-bundle scraper run: PLATO69/CFMS10/Click11candidates; original selected pointers/modifications checked. Collapsed hits are not manufactured oligos or sequence-absence evidence."
+    },
+    {
+      "round": "16000",
+      "reviewer": "checkpoint-16000-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Ordinary downstream ORF library from human displayed-protein affinity capture; no upstream construct design",
+      "locations": "Published Zhu et al. author-hosted version of record main readout and Figure 1; publisher MOESM14 Online Methods text lines 198–238; original MOESM15 Table 4 Primers for PLATO system, workbook text rows 531–542",
+      "findings": "The reported single-end 50-cycle readout and seven-base sample barcode precede three retained reactions. Table 4 supports the printed TolA100RT, dT24 adaptor, P5-PRDREV, INDEX and custom sequencing primer. The regional inferred cDNA includes the independently printed PRDREV and attB2 overlap. Conditional copies sequentially support the dT24, P5-PRDREV and INDEX contacts. The custom read primer fully matches on the retained candidate duplex and points toward the ORF interval. The indexed amplicon persists through physical cleanup and pooling, with qPCR separate.",
+      "deferred": [
+        "Native occupancy, exact tail length and ORF/attachment junctions; instrument index acquisition and barcode member, exact GST–LYN archive, linked preparation and reagent revisions. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/plato__10.1038+nbt.2539-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "11 native checks; private build; structured readout ahead of 3 retained reactions; 15 graph findings; visible sequence present; 0 pairing findings. Table 4 slash placeholder checked by the scoped native INDEX-order test."
     }
   ],
   "linked_information": {

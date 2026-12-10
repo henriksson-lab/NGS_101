@@ -118,6 +118,15 @@
         "finding": "The yeast samples are paired HiSeq 2500 runs averaging 102 bases per spot. The archive fields do not assign an instrument mask or primer placement."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx1175942",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1175942&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "archive_puf3_pup2",
+      "inspection_scope": "Selected budding-yeast PUF3-tagging biological runs SRR2225549 and SRR2225550. HiSeq 2500, each stores two fixed 51-base mates; instrument index acquisition remains open."
     }
   ],
   "linked_information": {
@@ -221,6 +230,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "11 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "16000",
+      "reviewer": "round16000_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "First reading and selected recovered budding-yeast U-tag library",
+      "locations": "Associated PMC4707952 Figure 1 and Methods selective RT, second-strand synthesis and PCR at lines 155–169, HiSeq acquisition and Read 1/Read 2 processing at lines 181–195. Original SRX1175942 XML with the two paired biological runs and fixed per-mate statistics.",
+      "findings": "The open route begins with recovered tagged RNA and tracks the illustrative bases upstream of the U-select contact through the actual first-strand state, Klenow daughter and reciprocal PCR. Three covered U positions contribute primer-derived DNA. Read 1 identifies the transcript and trimmed Read 2 supplies the terminal-tag signal. Both selected runs store fixed 51-base mates versus the 50-base manuscript setting.",
+      "deferred": [
+        "Full final-published Methods, exact native template/primer occupancy, historical G/I tailing and kit delegates, study index and instrument-cycle reconciliation. No archive reads sampled."
+      ],
+      "verification": "13 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Defining bundle queried. Native fixtures verify source U-select and random-primer orders and track the illustrative copied tag into the retained library."
     }
   ]
 }

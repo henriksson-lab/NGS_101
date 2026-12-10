@@ -10,7 +10,7 @@ The first extension uses adapter-ligated DNA recovered from the second capture. 
 
 ## Scope
 
-The private preview follows the selected human DNA library through PCR and Ion 318 loading. The complete upstream ligation interfaces and Ion PGM read placement remain open. The Torrent Suite guide establishes the barcode identity and boundaries for the selected example.
+The private preview follows the selected human DNA fragment through both adapter joins, PCR and Ion 318 loading. The Torrent Suite guide establishes the barcode identity and boundaries for the selected example. The exact Ion particle-bound strand, physical sequencing primer and acquired length remain open.
 
 ## Opposite PCR copy and sequencing handoff
 
@@ -40,9 +40,8 @@ The private schematic now separates the recovered DNA from the
 residual bead fraction and assigns the analytical aliquot separately.
 The production portion of the recovered single strands feeds the
 verified A-initiated first-copy step. This view uses the human genomic
-DNA route and symbolic insert bases. The complete upstream adapter
-ligation and the historical Ion template and read-primer geometry
-remain open. [Published Methods, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
+DNA route with an inferred local BRAF contact and otherwise symbolic
+insert bases. [Published Methods, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
 
 ## Second ligation and capture
 
@@ -52,8 +51,8 @@ streptavidin capture. Table 1 specifies BRAF15-1 as an oligo used
 to assist P1 ligation. Its terminal interval is the reverse
 complement of P1. The model displays that local contact and marks
 the intended P1 junction on a representative product before
-capture, washing and recovery. The upstream RC-Ai ligation,
-occupied human DNA contact during the P1 ligation and historical
+capture, washing and recovery. The directly observed
+occupancy of the human DNA contact during the P1 ligation and historical
 Ion sequencing-primer geometry remain open. No reads were sampled.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
 
@@ -96,3 +95,17 @@ configuration remain open.
 Figure 1 identifies two consecutive functional regions of the biotinylated splint. For BRAF15-1, the 3′ arm is the exact complement of P1. Table 1 assigns the 5′ arm to the nontranscribed strand of BRAF exon 15. The schematic computes an inferred genomic 5′ contact from that arm and pairs both sides of the intended nick. This applies to a selected BRAF molecule, with the downstream insert and lesion boundary still symbolic. The figure shows the selected copied barcode-1 duplex with the Ion readout.
 
 [Published Figure 1, Table 1 and library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
+
+## RC-A1 ligation and read direction
+
+The Methods specify single-strand ligation of RC-Ai to the fragment’s
+3′ end. Table 1 supplies the RC-A1 order, including its 5′ phosphate
+and 3′ inverted dT. The schematic infers a recipient 3′ hydroxyl for the
+ligatable fraction. The barcode-bearing arm of the first complementary
+PCR copy shows the published 5′→3′ read direction from the RC-Ai end.
+After trimming the inline sample barcode, the analysis aligns the
+genomic part of each read. Internal 5′ starts mark candidate lesions,
+and untreated controls estimate background. The checked article and
+study-title searches yielded no matching public accession. The exact
+fragment terminus, instrument primer and acquired length remain open.
+[Published Library Construction and Analysis of Sequencing Data](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)

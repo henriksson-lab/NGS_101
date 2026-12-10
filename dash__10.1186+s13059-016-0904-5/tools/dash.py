@@ -3,12 +3,17 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Row, Scene, Segment, complement_segments
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import MolecularState, Row, Scene, Segment, Workflow, complement_segments
+from protocol_graph import (DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K,
+                            InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRGeometry
 from protocol_handoff import declare_input_origin
 SOURCE='Gu et al.2016 DOI10.1186/s13059-016-0904-5; published PMC4778327 Fig1, Methods191–211; published Additionalfile1 guide table'
 GUIDE='ATTTTCAGTGTATTGCTTTG'
+TREATED_ARCHIVE = DepositedReadLayout('SRR3147476', (('Read 1', 100), ('Read 2', 100)),
+                                       'https://www.ncbi.nlm.nih.gov/sra/SRR3147476')
+CONTROL_ARCHIVE = DepositedReadLayout('SRR3147477', (('Read 1', 134), ('Read 2', 134)),
+                                       'https://www.ncbi.nlm.nih.gov/sra/SRR3147477')
 
 @dataclass(frozen=True)
 class Fragment:
@@ -43,12 +48,24 @@ class LibraryPopulation:
         for form in self.forms:
             if rows:
                 rows.append(Row())
-            duplex = Scene.duplex([
-                Segment('cDNA duplex body', 'N' * 12, placeholder=True,
-                        note='Schematic span. Actual length, sequence and ends are unresolved.')
-            ])
-            duplex.note('top', form)
-            rows.extend(duplex.rows())
+            form_kind = form.removeprefix('Possible retained class: ')
+            indexed = form_kind == INDEXED_FORM
+            left = Segment('Indexed outer arm' if indexed else 'Original outer adapter',
+                           'N' * 5, placeholder=True)
+            right = Segment('Opposite indexed outer arm' if indexed else 'Opposite original outer adapter',
+                            'N' * 5, placeholder=True)
+            body = Segment('cDNA duplex body', 'N' * 12, placeholder=True,
+                           note='Schematic widths. Native adapter strands and cut termini are unassigned.')
+            parts = (body,)
+            if form_kind != CUT_FORMS[1]:
+                parts = (left, *parts)
+            if form_kind != CUT_FORMS[0]:
+                parts = (*parts, right)
+            scene = Scene()
+            scene.strand('top', parts, label=form)
+            scene.anneal('bottom', complement_segments((body,)), to='top',
+                         pair=(body.name + "'", body.name))
+            rows.extend(scene.rows())
         return rows
 
 
@@ -132,7 +149,8 @@ def protocol_graph():
         kapa_reamp_contacts(),
     ))
     other=g.input('other_libraries','Other source separately prepared, quantified libraries for sequencing pool',K.LIBRARY)
-    pooled=g.product('pooled_library','Pooled source DASH/control libraries; mixing ratios and residual material unassigned',K.LIBRARY)
+    pooled=g.product('pooled_library','Pooled source DASH/control libraries; mixing ratios and residual material unassigned',K.LIBRARY,
+                     state=reamplified.state)
     g.react('pool', 'Pool reamplified libraries', S.POOL,
             ((reamplified, R.TEMPLATE), (other, R.TEMPLATE)), (pooled,))
     qc = g.product('pool_qc', 'Pooled DNA allocated to ddPCR quantification', K.QC)
@@ -159,6 +177,7 @@ def protocol_graph():
     g.declare_reviewed_scope((assay.id, 'measure_pool_qc', device.id, 'submit_pool'), run_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 135, 'Read 2': 135},
+        deposited_reads=(TREATED_ARCHIVE,),
         limitation='HiSeq 4000 paired-end sequencing. Exact run-primer contacts and index acquisition remain unresolved.',
     ))
     g.declare_reviewed_scope(['tagmented_cdna','cas9','guide_pool','rnp_buffer','assemble_rnp','cut','proteinase','proteolyze','organic_extract_reagent','organic_extract','ethanol_recovery_reagent','ethanol_recovery','index_forward','index_reverse','kapa','index_pcr','size_selection_reagent','size_selection','dna_cleanup_reagent','dna_cleanup','q_pcr_kapa','q_pcr_forward','q_pcr_reverse','q_pcr','other_libraries','pool','pooled_library','allocate_pool_qc','pool_qc','sequencing_pool'],SOURCE)
@@ -174,14 +193,53 @@ PAGE_FILE = 'dash.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     terminal = next(iter(graph.sequencing))
+    plan = graph.sequencing[terminal]
+    start = graph.materials['tagmented_cdna']
+    retained = Workflow(MolecularState(
+        'Partially adapted HeLa cDNA library', tuple(start.state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('digest', 'Cut target cDNA molecules between their outer adapter regions',
+         'Each cut fragment keeps one original outer adapter. The intact class still has both. '
+         'Cleavage leaves both cut fragments in the mixture.'),
+        ('index_pcr_product', 'Amplify the recovered two-ended DNA',
+         'A molecule with both outer sites can become an indexed library product. '
+         'The individual cut fragments have only one original site each.'),
+        (terminal, 'Size-select, reamplify and pool the libraries',
+         'The sequenced pool can contain the selected indexed class and carryover. '
+         'The exact native adapter sequences and their occupancies remain open.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return "\n".join((
         head('DASH HeLa library after depletion'), '<main class="wrap"><h1>DASH HeLa library after depletion</h1>',
-        info('Private preview begins at recovered HeLa cDNA after depletion. The historical dual-index oligos and exact occupied adapter ends remain unresolved.'),
+        '<p><a href="01_dash.html">Research notes</a></p>',
+        '<p>DASH depletes targeted sequences from an already prepared cDNA library. '
+        'The selected HeLa experiment targets mitochondrial ribosomal RNA-derived cDNA.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], 'One end of a retained cDNA insert', 'include'),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Opposite end of the same cDNA insert', 'include'),
+        ), 'Published paired-end setting on HiSeq 4000.'),
+        '<p>The HiSeq 2500 archive stores two 100-base mates for the selected treated HeLa '
+        'run and two 134-base mates for the untreated control. The publication describes paired '
+        '135-base acquisition on HiSeq 4000. The analysis compares mapped cDNA across the libraries. '
+        'The exact primer landing and index acquisition remain open.</p>',
+        '<h2>From the partially adapted cDNA to the sequenced library pool</h2>',
+        workflow_panel(retained),
+        '<details><summary>Library cleanup, amplification and concentration measurements</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'ethanol_recovery'})),
+        '</details>',
+        '<details><summary>Matched HeLa stored read lengths</summary>',
+        deposited_read_layouts(plan),
+        f'<p>The <a href="{CONTROL_ARCHIVE.source_url}">untreated control {CONTROL_ARCHIVE.accession}</a> '
+        'stores two fixed 134-base reads.</p></details>',
         '</main>',
     ))
 

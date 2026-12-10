@@ -70,6 +70,21 @@
       ],
       "oligo_scraper": "8hits across2representations; exact historical manual p9 layout read, not recipe order inferred from interleaved extraction. Unrelated cached preprint/protocols.io material not adopted.",
       "verification": "16focusedPASS; private buildPASS/pairing0problems. Normal publication gate remainsfalse with12failures, including original uncovered broad source item. No sequence-exact oligos changed or new chemical validation claimed."
+    },
+    {
+      "round": "16000",
+      "reviewer": "checkpoint_16000_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Historical v1.7 illustrative analytical library and the generic matched assembled-read reference.",
+      "locations": "Published PMC8179091 Results and Sequencing library preparation, historical directly linked v1.7 manual named July 2019 Sections I–IV; matched SRX8668195/SRR12148161 original project experiment and run fields DESIGN_DESCRIPTION, RUN and layout.",
+      "findings": "Separates molecular and sample identifiers from the final index choice. Follows assignment, aliquot-guided pooling, redistribution, fragmentation and short-read library finishing. Describes both instrument-end reads as inputs to UMI-grouped assembly. SRR12148161 stores the trimmed synthetic-contig file, about 1,436 bases per deposited record, after the paper’s PE150 sequencing.",
+      "deferred": [
+        "Native kit oligo orders, UMI placement and length, actual acquisition of separate index reads and the raw instrument-read deposit remain open. No reads were sampled.",
+        "The published reference applies to the illustrative workflow. No organism-specific sequence or read strings are assigned to a selected molecular state."
+      ],
+      "verification": "Sixteen native checks and the private build pass. Structured readout precedes five visible reactions. Pairing lint reports zero. Twelve graph findings remain and the selected production route lacks qualifying visible sequence. Research note expands successfully.",
+      "oligo_scraper": "Eight candidates in the cached bundle. Readout and tag-role claims were checked in the published Methods and historical manual. Native barcode and primer sequences remain open."
     }
   ],
   "linked_information": {

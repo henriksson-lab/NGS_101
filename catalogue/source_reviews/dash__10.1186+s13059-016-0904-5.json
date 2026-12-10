@@ -112,6 +112,24 @@
       "reason": "This is a downstream patient figure outside the selected endogenous cultured-cell library. It is not procedural authority for the HeLa branch.",
       "source_version": "PMC4778327.1 published Additional file 4 figure S3",
       "inspection_scope": "Original supplement caption checked against the defining paper’s Additional file 4 legend."
+    },
+    {
+      "id": "srx1563088",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1563088&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_3",
+      "inspection_scope": "PRJNA311047, DASH-treated human HeLa example SRR3147476, HiSeq 2500, fixed 100/100. Experiment description explicitly distinguishes treated from untreated."
+    },
+    {
+      "id": "srx1563090",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX1563090&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_3",
+      "inspection_scope": "PRJNA311047, untreated human HeLa comparison SRR3147477, HiSeq 2500, fixed 134/134."
     }
   ],
   "linked_information": {
@@ -182,6 +200,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "7 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "16000",
+      "reviewer": "round16000_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and retained endogenous HeLa depletion library",
+      "locations": "Published PMC4778327 Fig. 1 and Methods lines 191, 205 and 211, plus PRJNA311047 declaration at line 227. Original SRX1563088/SRX1563090 archive records, sample descriptions, instrument and per-mate statistics. Previously reviewed KAPA KR0408 v5.14 defines the generic reamplification primer roles.",
+      "findings": "Three connected views trace the partially adapted cDNA, two one-ended cleavage fragments and surviving two-ended indexed class through the pool. The paired 135/135 publication describes HiSeq 4000, while the selected treated and untreated HeLa archives on HiSeq 2500 store fixed 100/100 and 134/134 respectively. The retained library architecture and archive records do not supply a native adapter order.",
+      "deferred": [
+        "Exact historical NuGEN/Nextera source inheritance and partial adapters, input and indexing primer orders, full occupied contacts, and run-setting reconciliation. No candidate guide or alternative targeting chemistry added to the library view. No reads sampled."
+      ],
+      "verification": "7 native checks passed, direct private build, structured readout ahead of 3 open reactions, visible sequence absent, 1 graph finding and 0 pairing findings. Research note markup expanded.",
+      "oligo_scraper": "Defining bundle queried. The source reference confirms the two-ended and one-ended roles but no exact study adapter sequence in the selected production reaction."
     }
   ],
   "blocking_condition": "Required unreviewed_full_input_geometry retained: complete NuGEN/Nextera input, printed available guide-transcription producer and historical indexing/read geometry remain unassembled. Actual main Methods197 has guide-template/IVT information; source access is not the sole blocker. Remaining controls/stocks/QC/pooling scope needs local repair; directly cited input/scaffold/assembly originals remain unreviewed."

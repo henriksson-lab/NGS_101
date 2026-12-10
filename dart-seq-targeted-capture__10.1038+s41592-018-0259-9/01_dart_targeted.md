@@ -71,3 +71,9 @@ component to a particular sequenced PBMC library.
 [Published article, Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC6378878/#F3)
 
 🟢 The published detailed protocol specifies the custom Read 1 primer. Its order matches the custom P5 hybrid suffix, supporting a conditional human poly(A) source-bead contact immediately upstream of the 12-base barcode and 8-base UMI. The actual duplex and distal NextSeq contact remain unresolved.
+
+The matched human PBMC_DARTseq_0 record GSM3110968 links to SRR7064036 on
+NextSeq 500. The run XML lists fixed stored mates of 20 and 131 bases.
+The Methods specify 20 and 130 bases. The archive identifies the dataset
+and does not assign individual fragments or the illustrated IgG contact
+to specific reads. [Matched sequencing archive](https://www.ncbi.nlm.nih.gov/sra/SRR7064036)

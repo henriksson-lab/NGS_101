@@ -37,6 +37,20 @@
       ],
       "verification": "Combined21 local checks (7 SMiLE/14 SEQRS),two private builds,schema/pairing0problems pass. Sourceguard0eligible/0failed/0exempt27unassembled inputs (not sequence validation);chemistry0established74unresolved0contradictory. Independent selected-source review/recheck closed;not absence audit.",
       "oligo_scraper": "Mandatory bundle scraper run;selected source pointers/modifications verified,ORFs not treated as libraryoligos,zero hits/files not absence evidence."
+    },
+    {
+      "round": "16000",
+      "reviewer": "checkpoint-16000-first-reading",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Selected naturally occurring FBF-2 analytical RNA binding route after recovery, first-round copy and later-round allocation",
+      "locations": "Associated PMC3375920 Experimental Procedures 132–147 and Fig. 1 caption 384–390. Exact NIHMS376327-supplement-supplement_1.pdf unavailable through PMC and official BioStudies mirror returned HTTP 404.",
+      "findings": "Structured output summary distinguishes the copied N20 analyte from six-base sample identification. Three open reactions follow the representative first-round RNA/primer state, first copy and DNA library sampling, with other rounds and analytical aliquots folded. The selected duplex interval carries through the source-described cleanup. Technical barcode position and bases remain open.",
+      "deferred": [
+        "Version-of-record details, original Table S1 primer sequences, native full binding and copy geometry, exact read mask and selected study archive. No actual qualifying sequence in the visible route. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/seqrs__10.1016+j.celrep.2012.04.003-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "14 native checks; private build; structured readout ahead of 3 retained reactions; 22 graph findings; visible sequence missing; 0 pairing findings."
     }
   ],
   "linked_information": {

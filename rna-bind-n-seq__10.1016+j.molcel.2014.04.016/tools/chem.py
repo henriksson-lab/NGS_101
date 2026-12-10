@@ -44,25 +44,46 @@ def split(g,key,x,labels):
     g.react(key,'Physical source allocation;amounts explicit only where inspected',S.SPLIT,((x,R.TEMPLATE),),tuple(out));return out
 
 def render_page():
+    from chemdraw import Workflow
+
     graph = protocol_graph()
+    start = graph.materials['rt_allocation_1']
+    route = Workflow(MolecularState('Recovered CELF1 selection RNA prepared for reverse transcription',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('rt_product', 'Copy the recovered RNA with the published RT primer',
+         'The inferred full-length copy retains the randomized interval. The published '
+         'flank and primer agree at the primer’s 3′ end. Distal pairing remains open.'),
+        (ENDPOINT, 'Recover the indexed PCR product',
+         'The conditional duplex retains the 40-base analyte between primer-derived ends. '
+         'A six-base RPI index identifies the preparation.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(omit=('extent unassigned',) if key == 'rt_product' else ()),
+                    name=title, note=caption)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>', info(LIMIT),
-        '<h2>Sequencing readout</h2>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(
-            (sp.read_spec('Sequencing output', None,
+            (sp.read_spec('Sequencing output', 'unassigned',
                           'The 40-base randomized RNA interval. The library carries an RPI '
                           'index to identify its preparation.', 'extract_then_include'),),
             graph.sequencing[LANE].limitation),
-        '<h2>Copy the recovered RNA and index the cDNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT,
-                                                    stop_steps={'rt_allocation'})),
+        '<h2>From the recovered RNA to the indexed cDNA</h2>',
+        '<p>The input comparator tracks initial sequence composition. The separate zero-protein '
+        'sample goes through the affinity workup without CELF1.</p>',
+        workflow_panel(route),
         '<details><summary>Full CELF1 selection and shared sequencing pool</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, LANE)), '</details>',
         '<details><summary>Separate input-RNA comparator library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library',
                                                     stop_steps={'ivt_gel'})), '</details>',
+        '<details><summary>Zero-protein affinity control</summary>',
+        workflow_panel(workflow_from_protocol_graph(protein_graph(False), ENDPOINT)), '</details>',
+        '<details><summary>RT and PCR contacts and reagent scope</summary>', info(LIMIT),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</details>',
         '</main>',
     ))
 

@@ -1,10 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, feature,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 from pcr import PCRGeometry
+from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -16,7 +18,7 @@ def operations(g):
         g.react(key,label,kind,inputs,(y,));return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -30,12 +32,40 @@ def incomplete(g):
 from dataclasses import dataclass,replace
 from protocol_graph import Terminal,Disposition
 
-def join(g,key,inputs,label):
-    y=g.product(key+'_product',label+'; unremoved companion species remain',K.MOLECULAR)
+def join(g,key,inputs,label,*,state=None):
+    y=g.product(key+'_product',label+'; unremoved companion species remain',K.MOLECULAR,state=state)
     g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    graph = protocol_graph()
+    start = graph.materials['round1_rt_input']
+    route = Workflow(MolecularState('Recovered selected RNA with its representative primer B contact',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('round1_rt_product', 'Copy the selected RNA into first-strand DNA',
+         'The representative first strand carries a copy of the 20-base binding interval.'),
+        ('round1_library_input', 'Sample amplified DNA from the completed round',
+         'One fraction supplies the library. DNA kept for the next round remains a separate material.'),
+        ('round1_quantified_production', 'Recover a sample-barcoded library',
+         'The study assigns a six-base barcode to the library. Its exact bases, position and '
+         'acquired read role remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>SEQRS</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((read_spec('Sequencing output', 'unassigned',
+                                   'Copied 20-base binding interval from a selected RNA molecule.', 'include'),),
+                        'The reported HiSeq 2000 acquisition uses a custom primer. Counts compare '
+                        'sequences recovered from different selection rounds. The sample barcode '
+                        'assigns a library. Primer bases and actual cycle and barcode placement remain open.'),
+        '<h2>From the recovered RNA to its sampled sequencing library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full selection rounds, analytical samples and library pooling</summary>',
+        info(LIMIT), workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details></main>',
+    ))
 
 TITLE='SEQRS — associated-manuscript iterative RNA selection'
 SOURCE='Associated accepted manuscript PMC3375920 Approach58–60,Methods132–142,Fig1caption384–390; actual chemistry supplement gated'
@@ -67,6 +97,18 @@ def primer_b_contact():
     return sc
 
 
+def copied_interval(*, paired=False):
+    insert = Segment('Copied 20-base RNA binding interval', 'N' * 20, placeholder=True)
+    parts = [Segment('Unassigned 5′ constant span', 'XXXX', placeholder=True),
+             insert, Segment('Unassigned 3′ constant span', 'XXXX', placeholder=True)]
+    label = 'INFERRED — representative full-length copy of the selected binding interval'
+    if paired:
+        return Scene.duplex(parts, label=label)
+    state = Scene()
+    state.strand('cDNA', parts, label=label)
+    return state
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     x=g.input('dna_template','Source dsDNA/T7 template encoding N20 between source constant regions; full promoter/strand geometry unreviewed',K.OLIGO,primary=True)
@@ -95,26 +137,29 @@ def protocol_graph():
                             K.MOLECULAR, state=annealed.state)
         rest=g.product(k+'_elution_remainder','Remaining source sample/resin after RT allocation; later fate unassigned',K.MOLECULAR)
         g.react(k+'_rt_allocate','Physical5µL source sample transfer to RT, not invented clear-supernatant collection',S.SPLIT,((x,R.TEMPLATE),),(aliquot,rest));g.terminals[rest.id]=Terminal(rest.id,Disposition.UNRESOLVED,'Actual remaining preparation not forced into RT or discarded.')
-        x=op(k+'_rt',aliquot,'Source ImProm-II makes new ssDNA copies; original RNA/primer/protein companions remain until later workup','ImProm-II RT system; exact whole product geometry unassembled')
+        x=op(k+'_rt',aliquot,'Source ImProm-II makes new ssDNA copies; original RNA/primer/protein companions remain until later workup','ImProm-II RT system; exact whole product geometry unassembled', state=copied_interval())
         f=g.input(k+'_pcr_forward','Source PCR primer regenerating T7 promoter; full TableS1 body unreviewed',K.OLIGO)
         r=g.input(k+'_pcr_reverse','Source PCR reverse primer; full body unreviewed',K.OLIGO)
-        x=join(g,k+'_pcr',(x,f,r),'Source PCR generates dsDNA templates for next selection cycle; copies distinct from original RNA/protein')
-        sample=g.product(k+'_library_input','Source dsDNA aliquot for this round library; amount unreviewed',K.MOLECULAR)
+        x=join(g,k+'_pcr',(x,f,r),'Source PCR generates dsDNA templates for next selection cycle; copies distinct from original RNA/protein',
+               state=copied_interval(paired=True))
+        sample=g.product(k+'_library_input','Source dsDNA aliquot for this round library; amount unreviewed',K.MOLECULAR,
+                         state=x.state)
         onward=g.product(k+'_continuation','Remaining source dsDNA preparation; subsequent template transfer/workup unassembled',K.MOLECULAR)
         g.react(k+'_sample','Source round sampling for sequencing versus continued selection',S.SPLIT,((x,R.TEMPLATE),),(sample,onward))
         af = g.input(k+'_adapter_forward', 'Forward member of the sequencing adapter primer pair', K.OLIGO)
         ar = g.input(k+'_adapter_reverse', 'Reverse member of the sequencing adapter primer pair', K.OLIGO)
-        lib = g.product(k+'_library_pcr_product', 'Adapter-amplified DNA with a 6-base sample barcode', K.MOLECULAR)
+        lib = g.product(k+'_library_pcr_product', 'Adapter-amplified DNA with a 6-base sample barcode',
+                        K.MOLECULAR, state=sample.state)
         g.react(k+'_library_pcr', 'Amplify the sampled double-stranded DNA with sequencing adapter primers',
                 S.PCR, ((sample, R.TEMPLATE), (af, R.STRUCTURAL), (ar, R.STRUCTURAL)), (lib,),
                 geometry=PCRGeometry.unavailable(
                     sample.state, reason='Figure 1A specifies adapter PCR and a 6-base sample barcode. '
                     'Complete primer sequences, barcode placement and sites on the sampled duplex remain unassigned.'))
         diagnostic=g.product(k+'_qc','Separate source electrophoresis purity-assay material; actual aliquot amount unreviewed',K.QC)
-        kept=g.product(k+'_production','Source production library retained separately from analytical assays',K.MOLECULAR)
+        kept=g.product(k+'_production','Source production library retained separately from analytical assays',K.MOLECULAR,state=lib.state)
         g.react(k+'_qc_allocate','Separate analytical electrophoresis purity assessment',S.SPLIT,((lib,R.TEMPLATE),),(kept,diagnostic));g.terminals[diagnostic.id]=Terminal(diagnostic.id,Disposition.QC,'Analytical material not automatically pooled as sequencing substrate.')
         lib=clean(k+'_library_clean',kept,'Source individual WizardSV Gel/PCRClean-Up purification')
-        quantified=g.product(k+'_quantified_production','Source purified library retained separately from PicoGreen aliquot',K.MOLECULAR);quantity=g.product(k+'_picogreen','Separate source PicoGreen fluorescence quantification aliquot',K.QC)
+        quantified=g.product(k+'_quantified_production','Source purified library retained separately from PicoGreen aliquot',K.MOLECULAR,state=lib.state);quantity=g.product(k+'_picogreen','Separate source PicoGreen fluorescence quantification aliquot',K.QC)
         g.react(k+'_quantify', 'Allocate analytical and production material after column purification',
                 S.SPLIT, ((lib, R.TEMPLATE),), (quantified, quantity))
         dye = g.input(k+'_picogreen_reagent', 'Quant-iT PicoGreen assay reagent', K.MOLECULAR)

@@ -62,3 +62,16 @@ included-primer reference on a retained two-ended molecule. The study kit
 code, exact primer footprints and which other DNA species survive cleanup
 remain open.
 [KAPA KR0408 v5.14, p. 1](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0af18ad0f9f05ac0b748324f1fbe050ecf6b00c3&prid=original&vid=0af18ad0f9f05ac0b748324f1fbe050ecf6b00c3#page=1)
+
+## Selected HeLa sequencing records
+
+The original PRJNA311047 archive identifies SRR3147476 as a treated
+HeLa library and SRR3147477 as its untreated comparison. Both XML
+records name HiSeq 2500. The archive stores two fixed 100-base mates
+for the selected treated run and two fixed 134-base mates for the
+control. The paper describes paired 135-base acquisition on HiSeq 4000.
+The exact native adapter polymer orders and read-cycle reconciliation
+remain open. The selected duplex view preserves the one- versus
+two-ended adapter topology without assigning individual end bases.
+[Treated run](https://www.ncbi.nlm.nih.gov/sra/SRR3147476) ·
+[Untreated run](https://www.ncbi.nlm.nih.gov/sra/SRR3147477)

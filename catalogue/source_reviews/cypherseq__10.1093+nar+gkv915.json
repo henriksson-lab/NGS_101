@@ -43,6 +43,21 @@
       ],
       "verification": "32localchecks11SiMSen/10NOIR/11Cypherpass;3privatebuilds/schema/pairing0problems pass;sourceguard7checked0failed0exempt12unassembledinputs,notfullsequencevalidation;chemistry0established73unresolved0contradictory. Coordinatorindependentcriticalreviewclosed2026-10-29;noconsequentialsourceflow/chemistrydefect,notabsenceaudit. Cypherupfrontcloningroutewordingcorrectedtoreflectunassignedroute;actualgraphunchanged.",
       "oligo_scraper": "Mandatorybundle scraper:SiMSen76candidates/NOIR47/Cypher17; selectedoriginalpointersandmodificationsverified,notabsenceevidence."
+    },
+    {
+      "round": "16000",
+      "reviewer": "checkpoint_16000_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected human CaOV3/SKOV-3 target-enrichment analytical library, beginning with prepared circles.",
+      "locations": "Published PMC4756847 Results and Methods, Rolling circle amplification and affinity purification lines 85–87, MiSeq sequencing lines 98–100, Fig. 3 caption and Data availability. Published File012 workbook SI1, SI4 and SI8.",
+      "findings": "Shows the original circles separately from the biotin-initiated concatemer. Follows the affinity-retained strand through shearing and limited PCR. Checks the SI4 reverse primer on a conditional cassette-spanning fragment. Verified SI8 read primer contacts enter the two seven-base molecular tags and the separate N701 reference index window.",
+      "deferred": [
+        "The human RCA run accession, exact native fragment edges and first-copy occupancy, actual RCA sample index, acquisition cycles and post-PCR workup remain open.",
+        "No reads were sampled. Site-level family reconstruction and native template assignments remain outside the conditional library example."
+      ],
+      "verification": "Eleven native checks and the private build pass. Structured readout precedes four visible reactions. Visible sequence passes and pairing lint reports zero. The full graph has ten findings across its source hold and older generic preparation steps. Research note computed expressions expand successfully.",
+      "oligo_scraper": "Seventeen candidates in the cached published originals. Verified the selected reference’s two SI4 library primers and three SI8 sequencing primer orders in the workbook."
     }
   ],
   "linked_information": {

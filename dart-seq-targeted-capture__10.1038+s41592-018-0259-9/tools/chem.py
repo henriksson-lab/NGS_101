@@ -4,8 +4,11 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, AnnotationSlot, DetailView, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, MaterialKind as K,
+                            InputRole as R, ProtocolGraph, SequencingPlan, StepKind as S,
+                            Terminal, Disposition, SourceItem)
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 import illumina as il
@@ -29,7 +32,8 @@ def aliquot(g,key,material,label):
 from adapter_ligation import AdapterLigationGeometry
 SOURCE='https://doi.org/10.1038/s41592-018-0259-9; exactpublishedMOESM3 DART-seqprotocol andTable1; associatedAMPMC6378878 context, no whole finalVOR/AMequivalence'
 TITLE='DART-seq — targeted capture, published protocol/IgG interface'
-LIMIT='This is the targeted-capture DART-seq, distinct from the APOBEC m6A method. Published detailedprotocol supplies fullbead baseclasses and knownprimers; theterminal12T IgG Scene is a partial display only. Fullsourcepool/intermediate/finalstrandassembly remains REQUIRED and unimplemented; actualtagmentedproducts/readlandings unresolved. No sourceabsence inferred.'
+ARCHIVE = DepositedReadLayout('SRR7064036', (('Read 1', 20), ('Read 2', 131)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR7064036')
 IGG='GGGGAAGACCGATGGGCCCTTGGTGG'
 SPLINT='CGGTCTTCCCCAAAAAAAAAAAA'
 
@@ -282,6 +286,7 @@ def protocol_graph():
     g.declare_reviewed_scope((read1_stock.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 130},
+        deposited_reads=(ARCHIVE,),
         read_uses={'Read 1': 'extract', 'Read 2': 'include'},
         limitation='Main Methods and published detailed protocol specify NextSeq 500, '
                    'Read 1 of 20 bases and Read 2 of 130 bases. The detailed protocol names '
@@ -330,26 +335,53 @@ def source_checks(c,g):
     c('Ligation termini are adjacent in computed scene',sc.strands['bead'].span('terminal dT window')[1],sc.strands['custom'].span('5prime binding arm')[0])
 
 def render_page():
-    from model_completeness import markup
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
+    retained = Workflow(MolecularState(
+        'Barcode-bearing first-strand cDNA from a human poly(A) transcript',
+        tuple(graph.materials['cdna'].state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('cdna_amplicons', 'Copy the bead-derived first strand into an amplified duplex',
+         'The selected copy carries the cell barcode and UMI next to the original bead handle.'),
+        ('tagged', 'Tagment the amplified cDNA and retain a bead-end fragment',
+         'The represented fragment preserves the two identifiers and the contact for the '
+         'custom P5 primer. The distal end is unassigned.'),
+        ('submitted_library', 'Copy the retained bead end into the sequencing library',
+         'The custom P5 hybrid writes the custom Read 1 footprint beside the cell barcode and UMI. '
+         'The optional view below shows the checked contact on this molecule.'),
+    ):
+        state = graph.materials[key].state
+        if key == 'submitted_library':
+            strand = state.strands['P5-bearing copy']
+            state = Scene()
+            state.strand(strand.name, strand.segs, label=strand.label)
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_dart_targeted.html">Research notes</a></p>',
-        '<h2>Sequencing readout for the human cDNA library</h2>',
+        '<p>The human preparation preserves both whole-transcriptome cDNA and targeted '
+        'immunoglobulin cDNA. The open route follows the poly(A)-derived library class.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout for the human cDNA library</h2>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'], 'Conditional 12-base cell barcode and 8-base UMI window', plan.read_uses['Read 1']),
             read_spec('Read 2', plan.read_lengths['Read 2'], 'Human cDNA insert', plan.read_uses['Read 2']),
-        ), plan.limitation),
-        info(SOURCE), info(LIMIT), markup(graph),
+        ), 'Published NextSeq 500 setting for the human cDNA library.'),
+        '<p>The matched human PBMC DART-seq archive stores 20 and 131 bases. The Methods specify '
+        '20 and 130. The conditional Read 1 contact lands next to both identifiers. Native distal '
+        'primer placement and the number of index cycles remain open.</p>',
         '<h2>Library preparation from the retained cDNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph,'loading_selected',stop_steps={'cdna_cleanup'})),
+        workflow_panel(retained),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>Full human library route and supporting views</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph,'loading_selected')), detail(),
-        '</details></div>'])
+        '<details><summary>Full human library route</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph,'submitted_library')),
+        '</details>',
+        '<details><summary>IgG-targeted bead components</summary>', detail(),
+        '</details>',
+        '<details><summary>Matched stored read lengths</summary>',
+        deposited_read_layouts(plan), '</details></div>'])
 
 def selftest():
     from checks import Check

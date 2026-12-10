@@ -168,6 +168,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals or separately documented tracked reads.",
       "verification": "6 native checks, direct build, sequencing-first layout, visible sequence and zero pairing findings. Two source obligations remain."
+    },
+    {
+      "round": "16000",
+      "reviewer": "first-reading-16000",
+      "date": "2026-12-10",
+      "documents": 1,
+      "scope": "Representative barcode-1 library from the selected human BRAF exon 15 fragment and the untreated-background interpretation.",
+      "locations": "Li, Ko and Li, PMC4645595 version of record, Figures 1 and 3, Table 1, Library Construction and Analysis of Sequencing Data, lines 1266–1274.",
+      "findings": "The selected DNA now enters at the first RC-A1 single-strand ligation before the P1 splinted join. The open readout shows the RC-A1-derived end of the A-initiated complement, in 5′ to 3′ read orientation. Barcode trimming and internal alignment starts explain the lesion readout. Ligation QC and particle-preparation details are folded.",
+      "deferred": [
+        "Direct native junction occupancy, the exact study kit, loaded strand, physical sequencing primer and acquired length remain open. No matching public accession was identified in the checked paths; no reads sampled."
+      ],
+      "oligo_scraper": "Ran the mandatory source bundle scraper. Verified RC-A1 modification and sequence directly against Table 1 and the single-strand reaction from Methods.",
+      "verification": "Eight native checks passed. Private build has five visible reaction states with sequence and zero pairing findings. Native ligation occupancy and actual Ion acquisition remain graph obligations."
     }
   ],
   "linked_information": {

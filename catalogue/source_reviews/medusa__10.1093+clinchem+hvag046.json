@@ -69,6 +69,21 @@
       "scope": "Bounded molecular topology of streamlined human genomic DNA end preparation.",
       "verification": "3 focused tests, private build and pairing passed",
       "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or absence claim."
+    },
+    {
+      "round": "16000",
+      "reviewer": "checkpoint_16000_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected ordinary sheared blood-cell genomic DNA for the streamlined MEDUSA end preparation and named CODEC WGS comparison.",
+      "locations": "MEDUSA published advance PDF Fig. 1A, streamlined Results Fig. 3A, Data Availability p. 7; cited published Bae et al. CODEC PMC10181940 Fig. 1A–C and associated Results lines 100–112.",
+      "findings": "Shows the repaired duplex and residual free dBTP separately, depletion before tailing, and the adapter-ready retained duplex. Figure 3A calls the downstream library CODEC. The readout shows the cited CODEC strand-linking reference separately and states how the end reads support a duplex comparison. The article names dbGaP under the study title.",
+      "deferred": [
+        "The actual published supplemental Methods and final-issue comparison remain open. The native CODEC adapter revision, full MEDUSA library and primer geometry, programmed cycles, sample-index acquisition and individual controlled-data accessions remain unassigned.",
+        "No reads were sampled. The selected production route lacks qualifying visible sequence."
+      ],
+      "verification": "Three native checks and the private build pass. Structured readout precedes three visible reactions. Pairing lint reports zero. Two graph findings remain and the visible-sequence gate stays open. Research note expands successfully.",
+      "oligo_scraper": "The mandatory cache scraper found no local original MEDUSA text files. Inspected the named original advance PDF in the browser. The retrieved cited CODEC information supplies only a topology reference."
     }
   ]
 }

@@ -161,6 +161,20 @@
       ],
       "oligo_scraper": "Scanned the original source bundle. No substitute oligo orders used.",
       "verification": "13 focused checks and private build passed."
+    },
+    {
+      "round": "16000",
+      "reviewer": "checkpoint-16000-first-reading",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Ordinary CELF1 analytical affinity preparation, separate initial RNA comparator and zero-protein control",
+      "locations": "Associated PMC4142047 Experimental Procedures and specific Accession numbers placeholder; original published S109727651400327X-mmc1.pdf Supplemental Methods §§1.2–1.3, text lines 989–1035",
+      "findings": "The open readout explains the randomized 40-base analyte and separate six-base RPI identifier without assigning instrument cycle count. Two retained reactions follow recovered CELF1 selection RNA through the conditional first strand and indexed duplex. Input-composition and zero-protein affinity controls have distinct disclosures. The source-positive contiguous RT contact and distal discrepancy remain available.",
+      "deferred": [
+        "Selected experiment archive and actual cycles, sample-index mapping, native distal RT geometry and correct historical SuperScript III formulation. The defining source still leaves its accession pending. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/rna-bind-n-seq__10.1016+j.molcel.2014.04.016-16000-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "13 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

@@ -2,27 +2,31 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,Construct,MolecularState,Workflow,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
-from pcr import PCRGeometry
+from protocol_model import role
+import seqprimers as sp
+from pcr import PCRStrandContact, StrandPCRGeometry
 from chemdraw import revcomp
 PAGE_FILE='chem.html'
 
 class Operations:
     def __init__(self,g):self.g=g
-    def op(self,key,x,label,reagent=None,state=None,chemical_state=None):
+    def op(self,key,x,label,reagent=None,state=None,chemical_state=None,*,kind=S.GENERIC):
         g=self.g;inputs=[(x,R.TEMPLATE)]
         if reagent:
             y=g.input(key+'_condition',reagent,K.CONDITION);inputs.append((y,R.CONDITION))
         y=g.product(key+'_out',label+'; preparation includes unremoved companion species',K.MOLECULAR,state=state,chemical_state=chemical_state)
-        g.react(key,label,S.GENERIC,inputs,(y,));return y
-    def join(self,key,inputs,label,state=None,chemical_state=None):
+        g.react(key,label,kind,inputs,(y,));return y
+    def join(self,key,inputs,label,state=None,chemical_state=None,*,kind=S.GENERIC):
         g=self.g;y=g.product(key+'_out',label+'; reaction components remain until an explicit separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
-        g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
-    def clean(self,key,x,label):
+        g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 or kind is S.POOL else R.STRUCTURAL)
+                                    for i,x in enumerate(inputs)),(y,));return y
+    def clean(self,key,x,label,*,state=None):
         g=self.g;z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Source physically retained fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Source physically retained fraction: '+label,K.MOLECULAR,
+                    state=x.state if state is None else state)
         w=g.product(key+'_removed','Source physically removed fractions; exact composition/purity unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Only the source physical separation; no perfect selectivity asserted.');return y
     def split(self,key,x,label,other_label,other=Disposition.UNRESOLVED):
@@ -30,7 +34,7 @@ class Operations:
         z=g.product(key+'_other',other_label,K.MOLECULAR)
         g.react(key,'Source physical allocation: '+label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,other,other_label);return y,z
     def qc(self,key,x,label):
-        g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',K.MOLECULAR)
+        g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',K.MOLECULAR,state=x.state)
         z=g.product(key+'_assay',label,K.QC)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,Disposition.QC,'Analytical aliquot does not become the sequencing substrate.');return y
     def opaque(self,key,x,label):
@@ -38,12 +42,49 @@ class Operations:
         g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y
 
 def finish(g,x,readout):
-    g.sequence(x,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Read 2'), limitation=readout))
+    g.sequence(x, SequencingPlan(library=cassette_readout_reference(), primers=READ_PRIMERS,
+                                 acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
+                                 limitation=readout))
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    graph = protocol_graph()
+    plan = graph.sequencing[ENDPOINT]
+    start = graph.materials['spike_out'].state
+    route = Workflow(MolecularState('Prepared human analytical circles for the target enrichment assay',
+                                     tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('rca_out', 'Rolling circle copying repeats the paired molecular tags',
+         'Each copied unit contributes the same pair of seven-base tags and the adjacent insert. '
+         'The new strand receives one biotin from its initiating primer.'),
+        ('affinity_kept', 'Affinity recovery selects the biotin-bearing strands',
+         'The selected copied strands remain separate from the original circles.'),
+        ('shear1kb_out', 'Shearing releases fragments of the captured concatemers',
+         'The example spans an N701-type sequencing cassette. Native fragmentation boundaries vary.'),
+        (ENDPOINT, 'Limited PCR enriches fragments with compatible library arms',
+         'A cassette-spanning fragment supplies the checked reverse-primer footprint. '
+         'Complete native product geometry and assigned index remain open.'),
+    ):
+        route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(plan.library, plan.primers,
+                   caption='INFERRED — read entries into one cassette-spanning human library reference'),
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 'Unassigned', 'First seven-base molecular tag and adjoining insert sequence.', 'extract_then_include'),
+            sp.read_spec('Read 2', 'Unassigned', 'Opposite seven-base molecular tag and adjoining insert sequence.', 'extract_then_include'),
+            sp.read_spec('Index 1 (i7)', 'Unassigned', 'Sample index. The displayed N701 member is a cassette example.', 'demultiplex'),
+        ), plan.limitation),
+        info('The two molecular tags group reads from the same original insert. The separate sample '
+             'index assigns the library. The human RCA experiment uses the reported target-directed copy.'),
+        '<h2>From the recovered human circles to the analytical library</h2>', workflow_panel(route),
+        '<details><summary>Human analytical enrichment, aliquots and library finishing</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT, stop_steps={'spike'})), '</details>',
+        '</main>',
+    ))
 
 
 from checks import Source,have
@@ -52,6 +93,11 @@ import illumina as il
 TITLE='CypherSeq — barcoded circular vector and targeted RCA route'
 SOURCE='PublishedPMC4756847 Methods57–100/Fig1; publishedFile012SIworkbookTablesSI1/4/6/8,File007captionsS1–S2'
 LIMIT='Private incomplete source graph. Source195ntcassetteN501/N701orN702sampleindexes differfromtwo7ntmoleculartags;pairedtagsidentifyduplexfamilies computationally. SelectedgraphmodelsCaOV3RCAenrichmentroute,notallTP53calibration/yeastinputs. DetailedMethodsalternativeT/AtailingusesKlenow whereasFig1caption saysTaq;thisdifferentvariantisnotmergedintogenomicblunt-endpreparationwithunassignedcloning/amplificationroute. Fullbackbone/genomic/covalentend/readgeometry andentrylibrarycloningbranchallocationunassembled;no perfectclonecapture/errorcorrection/yield.'
+READ_PRIMERS = (
+    sp.custom('Read 1', 'Nextera v1.0 Read 1 primer', 'GCCTCCCTCGCGCCATCAGAGATGTGTATAAGAGACAG', SOURCE),
+    sp.custom('Read 2', 'Nextera v1.0 Read 2 primer', 'GCCTTGCCAGCCCGCTCAGAGATGTGTATAAGAGACAG', SOURCE),
+    sp.custom('Index 1 (i7)', 'Nextera v1.0 Index Read primer', 'CTGTCTCTTATACACATCTCTGAGCGGGCTGGCAAGGCAGACCG', SOURCE),
+)
 ENDPOINT='load_out'
 @dataclass(frozen=True)
 class TaggedCircleClass:
@@ -104,34 +150,56 @@ def protocol_graph():
     x=o.join('insert_ligate',(dna,x),'SourcecloneCaOV3genomicfragmentsintoCypherSeqvector;selectedRCAparagraphdoesnotreassignspecificcloning/amplificationbranch')
     x=o.opaque('cloned_library',x,'SourcepreparedcircularCaOV3genomiclibraryaftercloning;actualbacterialversusPCRroute/physicalworkupallocationunassembled')
     spike=g.input('wt_p53','IndependentpreviouslypreparedSKOV3WTp53exon5CypherSeqlibrary;calibrationconstruct/TOPOmanufactureoutsidethisRCAentryscope',K.MOLECULAR)
-    x=o.join('spike',(x,spike),'SourceWTp53librarydilutionintoCaOV3genomiclibraryto1per10000targets;sourceinputrationotpredictedcapturepurity')
+    starting_view = Scene()
+    starting_view.strand('selected human circle', (role('Prepared circular human DNA with paired tags'),),
+                         label='Selected human target-bearing template')
+    x=o.join('spike',(x,spike),'Source analytical combination of two prepared human DNA libraries',
+             state=starting_view, kind=S.POOL)
     p=g.input('rca_primer','PublishedSI6p53RCAprimer5biotin',K.OLIGO,state=rca_primer(),chemical_state='Source5primebiotin;newRCAstrandprimerincorporation,notbiotinoneveryrepeat')
-    x=o.join('denature',(x,p),'Source1µMbiotinp53primer/AccuTaqbuffer,95°C4minthengradualcoolto63°C')
+    x=o.join('denature',(x,p),'Anneal the reported biotinylated target primer after heat denaturation',
+             kind=S.HYBRIDIZATION)
     x,rest=o.split('rca_allocate',x,'Source4µLdenaturedDNAinto16µLprewarmedRCAmixture','OtherdenaturedDNA/primerpreparation;laterfateunassigned')
-    x=o.op('rca',x,'Bst2.0WarmStart/2mMeachdNTP/BSA63°C96hcreatesnewbiotin-primerinitiatedconcatemerstrands;originalcirclesandunreactedclassesremain','Bst2.0WarmStart120U',chemical_state=TaggedCircleClass().rca_copy())
-    x=o.clean('affinity',x,'SourcekilobaseBINDERaffinitypurificationofbiotin-bearingRCApreparation;exactbinding/wash/elutiongeometryunreviewed')
-    x=o.op('shear1kb',x,'SourceCovarisS220shearsRCAsamplesinto1kbfragmentspriortoquantification;separatesconcatemercopiesphysically','CovarisS220')
+    cassette_parts = cassette_readout_reference().segments
+    copied_units = tuple(role(label) for label in ('Copied target and tag pair', 'Continued copied circle',
+                                                   'Copied target and repeated tag pair'))
+    concatemer = Scene()
+    concatemer.strand('retained copy', copied_units, mod5='biotin',
+                      label='Representative new single-stranded RCA product')
+    concatemer.strand('original circles', (role('Independent original circular templates'),))
+    catalyst = g.input('rca_bst_activity', 'Source Bst polymerase activity', K.CATALYST, source=SOURCE)
+    nucleotides = g.input('rca_nucleotides', 'Source deoxynucleotide supply for circular copying',
+                         K.MOLECULAR, source=SOURCE)
+    copied = g.product('rca_out', 'Selected biotin-bearing copy and companion material', K.MOLECULAR,
+                       state=concatemer, chemical_state=TaggedCircleClass().rca_copy())
+    g.react('rca', 'Copy the selected human target-bearing template', S.EXTENSION,
+            ((x, R.TEMPLATE), (catalyst, R.CATALYST), (nucleotides, R.NUCLEOTIDES)), (copied,),
+            source=SOURCE)
+    retained = Scene()
+    retained.strand('retained copy', copied_units, mod5='biotin',
+                    label='Biotin-bearing new RCA strand')
+    x=o.clean('affinity', copied, 'Enrich the captured RCA product by the reported affinity workup', state=retained)
+    precursor = Scene()
+    precursor.strand('cassette-spanning fragment', cassette_parts,
+                     label='INFERRED — selected cassette-bearing RCA strand')
+    x=o.op('shear1kb', x, 'Separate copied regions by shearing', 'Source Covaris S220',
+           state=precursor, kind=S.FRAGMENTATION)
     x=o.qc('ddpcr',x,'Separatesourcep53/totalconstructddPCRanalyticalaliquots;productionmaterialretained')
     f=g.input('library_f','PublishedSI4LibraryPrimer1',K.OLIGO,state=Construct([Segment('P5sourceportion',il.P5[:20])]))
     r=g.input('library_r','PublishedSI4LibraryPrimer2',K.OLIGO,state=Construct([Segment('P7sourceportion',il.P7[:21])]))
     catalyst = g.input('library_pcr_enzyme', 'Polymerase for the reported limited PCR',
                        K.CATALYST)
-    precursor = Scene()
-    precursor.strand('Sheared RCA preparation', [
-        Segment('Unassigned fragment and cassette extent', '[RCA fragment pool]', placeholder=True),
-    ])
-    copied_arm = Scene.duplex(
-        [Segment('SI4 primer 1-derived arm', next(iter(f.state)).top, inferred=True)],
-        label='INFERRED — invariant copied primer interval in the human RCA library',
-    )
-    copied_arm.note('top', 'The arm is common to the SI4 library PCR products. Native fragment '
-                    'boundaries, cassette member and complete occupied contacts remain open.')
+    reference = cassette_readout_reference()
+    copied_arm = Scene.duplex(list(reference), unpaired=tuple(seg.name+"'" for seg in reference if seg.is_role_token()),
+                              label='INFERRED — conditional two-ended analytical PCR library')
     amplified = g.product('library_pcr_out', 'Limited PCR product and accompanying DNA',
                           K.MOLECULAR, state=copied_arm, inferred=True)
+    geometry = StrandPCRGeometry(x.state, (
+        PCRStrandContact('cassette-spanning fragment', r.id, r.state, len(il.P7[:21])),
+    ), 'The representative cassette-spanning strand supports the full SI4 reverse primer footprint. '
+       'Native fragment edges and opposite first-copy occupancy remain open.')
     g.react('library_pcr', 'Amplify the retained sheared RCA preparation with the SI4 primers',
             S.PCR, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(catalyst,R.CATALYST)),
-            (amplified,), geometry=PCRGeometry.unavailable(
-                precursor, reason='The assay does not identify which native fragments retain both sites.'))
+            (amplified,), geometry=geometry)
     run_source = 'Published PMC4756847, human RCA enrichment and Illumina MiSeq sequencing Methods'
     cartridge = g.input('miseq_cartridge', 'MiSeq cartridge with the reported Nextera v1.0 primer additions',
                         K.CONDITION, source=run_source)

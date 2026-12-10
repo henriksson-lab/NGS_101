@@ -9435,7 +9435,7 @@ into the library views. Purified-DNA TruePrime has an Ion Torrent
 readout and a separate yield assay. TruePrime and ssDNA-Seq
 (permanganate) still lack qualifying sequence in a visible reaction.
 
-### Next batch trace retained samples and analytical controls
+### Checkpoint 16000 trace retained samples and analytical controls
 
 Review CypherSeq, MEDUSA, DART-seq, RNA Bind-n-Seq, RNA Tagging,
 LAF-Seq, PLATO, LoopSeq, DASH and SEQRS. Select a source-described
@@ -9443,3 +9443,23 @@ analytical preparation and distinguish the read that contributes
 sequence evidence from identifiers used to group or filter reads.
 Check whether the depicted control changes the chemical input, the
 recovered fraction or only the interpretation of the readout.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-16000.tsv)
+records the ten reviews. LAF-Seq shows both adapter joins and uses the
+complementary library strand for the reported read direction. LoopSeq
+keeps the instrument readout separate from deposited assembled contigs.
+Across the round, control outcomes and detailed handling are available in
+closed sections. Study-specific acquisition, unresolved library geometry
+and unread originals remain recorded per protocol.
+
+### Next batch trace assay signals into library identifiers
+
+Review plant epiGBS, DAF-seq, GLASS-seq, scG2P, multiplexed HT-SELEX,
+peptide reverse translation, and the analytical readouts of CRISPR-DS,
+EP-Seq, IPOD-HR and Topo-seq. Start with the selected source-described
+analytical sample and follow the physical molecule into sequencing.
+Distinguish source-reported sequencing cycles, stored archive lengths
+and inferred primer entry. For assays using independently prepared
+reference or control libraries, document their sample identity and keep
+their reactions in separate views. Check delegated methods before
+attempting to resolve open library features from reads.

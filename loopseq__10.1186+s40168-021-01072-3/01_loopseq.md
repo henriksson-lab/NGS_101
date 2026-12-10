@@ -74,3 +74,13 @@ The model carries a representative paired fragment into ligation, with
 one inferred 3′ dA overhang at each end. It assigns neither the bases in
 the fragment nor the position of its parent-molecule UMI in this view.
 The ligation mix’s adapter ends and the sealed junction remain open.
+## Deposited synthetic long reads
+
+The paper reports NextSeq 500 paired-end 150-base acquisition for its
+generic mock-community reference. The matched archive experiment
+SRX8668195 and run SRR12148161 describe synthetic long reads and name
+the deposited file `Zymo_contig_list_trimmed.fq`. The deposited
+30,912,267 bases across 21,528 records summarize assembled contigs.
+The archive leaves the raw instrument cycles, barcode register and
+index acquisition open. No reads were sampled.
+[Matched archive record](https://www.ncbi.nlm.nih.gov/sra/SRX8668195)

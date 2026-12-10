@@ -7,7 +7,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (
+    Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp,
+    workflow_from_protocol_graph, workflow_panel,
+)
 from page import head, info
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -54,10 +57,44 @@ def protocol_graph():
     rc_a1 = rc_a1_regions()
     original = Construct([Segment("5′ adapter P1", P1), insert, remainder, *rc_a1],
                          name="Recovered P1/RC-A1 single strand")
-    rc_only = Construct([insert, remainder, *rc_a1], name="Eluted RC-A1-ligated human DNA")
-    incoming = graph.input("rc_a1_ligated_dna", rc_only.name, MaterialKind.MOLECULAR,
-                           state=strand(rc_only, mod3="inverted dT"),
-                           chemical_state=rc_only, primary=True)
+    rc_only = Construct([insert, remainder, *rc_a1], name="RC-A1-ligated human DNA")
+    selected = Construct([insert, remainder], name="Selected single-stranded BRAF DNA")
+    selected_state = strand(selected, mod3="OH (inferred)")
+    selected_state.ligation_end("dna", remainder.name, kind="single-strand",
+                                polarity="3-prime", owner="substrate")
+    dna = graph.input("selected_braf_dna", selected.name, MaterialKind.MOLECULAR,
+                      state=selected_state, chemical_state=selected, primary=True, source=SOURCE)
+    rc_stock = Scene()
+    rc_stock.strand("RC-A1", rc_a1, mod5="P", mod3="inverted dT")
+    rc_stock.ligation_end("RC-A1", rc_a1[0].name, kind="single-strand",
+                         polarity="5-prime", owner="adapter")
+    rc_adapter = graph.input("rc_a1_adapter", "Phosphorylated RC-A1 adapter",
+                             MaterialKind.ADAPTER, state=rc_stock, source=SOURCE)
+    circ_ligase = graph.input("circ_ligase", "CircLigase", MaterialKind.CATALYST, source=SOURCE)
+    rc_join = strand(rc_only, mod3="inverted dT")
+    rc_join.junction("dna", remainder.name, rc_a1[0].name, "RC-A1 ligation junction")
+    tagged = graph.product("rc_a1_ligated_dna", "Bead-associated RC-A1-ligated DNA",
+                           MaterialKind.MOLECULAR, state=rc_join, chemical_state=rc_only,
+                           inferred=True)
+    graph.react("ligate_rc_a1", "Join the barcoded RC-A1 adapter to the DNA 3′ end",
+                StepKind.LIGATION, ((dna, InputRole.TEMPLATE), (rc_adapter, InputRole.STRUCTURAL),
+                                    (circ_ligase, InputRole.CATALYST)),
+                (tagged,), source=SOURCE, geometry=AdapterLigationGeometry.known(
+                    "single-strand", selected_state, rc_stock,
+                    statement="The published Methods specify 3′ single-stranded DNA ligation. "
+                              "Table 1 specifies the RC-A1 5′ phosphate and 3′ inverted dT. "
+                              "A substrate 3′ hydroxyl is inferred for the ligatable fraction."))
+    release = graph.input("release_buffer", "25% ammonium hydroxide for alkaline elution",
+                          MaterialKind.CONDITION, source=SOURCE)
+    incoming = graph.product("rc_a1_recovered", "Recovered RC-A1 DNA for the second ligation",
+                             MaterialKind.MOLECULAR, state=tagged.state,
+                             chemical_state=tagged.chemical_state)
+    first_waste = graph.product("rc_a1_wash_and_beads", "Separated first wash and bead fractions",
+                                MaterialKind.WASTE)
+    graph.react("recover_rc_a1", "Wash, elute and recover the RC-A1 fragments from the first bead capture",
+                StepKind.CLEANUP, ((tagged, InputRole.TEMPLATE), (release, InputRole.CONDITION)),
+                (incoming, first_waste), source=SOURCE)
+    graph.discard(first_waste, "Outside the selected RC-A1 eluate.")
     adapter_segment = Segment("P1 adapter", P1)
     rest = Segment("BRAF15-1 genomic capture interval", braf_contact)
     contact = Segment("BRAF15-1 P1-complementary interval", splint_contact)
@@ -120,8 +157,6 @@ def protocol_graph():
                 StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (capture, InputRole.SELECTION)),
                 (bound, capture_waste))
     graph.discard(capture_waste, "Outside the selected bead preparation.")
-    release = graph.input("release_buffer", "25% ammonium hydroxide for alkaline elution",
-                          MaterialKind.CONDITION, source=SOURCE)
     eluted = strand(original, mod3="inverted dT")
     eluted.junction("dna", "5′ adapter P1", insert.name, "Retained P1 ligation junction")
     eluate = graph.product("eluted_ssdna", "Alkaline eluate of dual-adapter single-stranded DNA",
@@ -224,9 +259,9 @@ def protocol_graph():
     graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
                 ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
     graph.declare_reviewed_scope(
-        ("rc_a1_ligated_dna",),
+        (dna.id, rc_adapter.id, circ_ligase.id, "ligate_rc_a1", "recover_rc_a1", incoming.id),
         "Li, Ko and Li, published PMC4645595, Library Construction, Table 1 and Figure 3. "
-        "The illustrated RC-A1-bearing strand is a conditional input to P1 ligation.",
+        "The RC-A1 ligation is drawn for the representative BRAF recipient.",
     )
     graph.declare_reviewed_scope(
         ("p1_adapter", "p1_splint", "t7_ligase", "ligate_p1", "second_capture_beads",
@@ -330,8 +365,8 @@ def protocol_graph():
                    "The physical sequencing primer and acquired length remain open."))
     graph.add_source_item(SourceItem(
         "native_ligation_occupancy", "Native RC-Ai and P1 ligation occupancy",
-        "Published Methods, Figure 1 and Table 1 support a representative P1 splint. "
-        "Native RC-Ai junction geometry and direct verification of P1 occupancy remain open."))
+        "Published Methods and Table 1 establish the RC-Ai end roles. Figure 1 and Table 1 "
+        "support the representative P1 splint contacts. Direct native occupancies remain open."))
     graph.add_source_item(SourceItem(
         "ion_acquisition", "Actual Ion particle template and acquisition geometry",
         "The paper names OneTouch 2 and the Ion 318 chip. MAN0007220 Rev. A.0 is a "
@@ -345,18 +380,33 @@ def render_page():
 
     graph = protocol_graph()
     plan = graph.sequencing["loaded"]
+    start = graph.materials["selected_braf_dna"]
+    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for material_id, caption in (
+        ("rc_a1_ligated_dna", "RC-A1 adds the sample barcode at the fragment’s 3′ end."),
+        ("p1_ligated_dna", "After the DNA is eluted, the BRAF15-1 splint brings P1 to the opposite end."),
+        ("eluted_ssdna", "Affinity capture selects the joined molecules, then elution releases the DNA from the splint."),
+        ("a_primed_copy", "Primer A copies the barcoded end into the strand shown in read orientation."),
+        ("amplified", "Primer P1 copies the opposite end and library PCR amplifies the duplex."),
+    ):
+        material = graph.materials[material_id]
+        route.react(caption, material.state.rows(), name=material.label)
     return "\n".join([
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. Figure 1 and Table 1 support the inferred local BRAF contact. Remaining insert bases are symbolic."),
+        info("LAF-Seq maps DNA lesions by sequencing the ends of selected human DNA fragments. "
+             "This view follows a representative barcode-1 library from the BRAF exon 15 region."),
         '<h2>Sequencing readout</h2>',
+        info("An inline barcode identifies the sample. After trimming it, the genomic part of the read "
+             "is aligned to the target. An internal 5′ alignment start marks a candidate lesion site. "
+             "Untreated controls estimate background at those sites."),
         read_spec_table((read_spec("Read 1", None, plan.read_uses["Read 1"],
                                    "extract_then_include"),), plan.limitation),
-        panel(graph.materials['loaded'].state.rows(),
-              caption='INFERRED — barcode-1 library duplex from the selected BRAF region'),
+        panel(graph.materials["a_primed_copy"].state.rows(),
+              caption="INFERRED — representative complementary library strand shown 5′ to 3′ "
+                      "in the reported read direction"),
         '<h2>From the recovered DNA to the barcode-1 library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "amplified",
-                                                    stop_steps={"anneal_p1_stock"})),
+        workflow_panel(route),
         '<details><summary>Full ligation, amplification and particle handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
         '</details>',
@@ -380,6 +430,12 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
+    check("The first adapter follows the selected insert in the reported 3′ ligation",
+          graph.materials["rc_a1_ligated_dna"].chemical_state.top(),
+          graph.materials["selected_braf_dna"].chemical_state.top() + RC_A1)
+    check("The A-initiated complement contains the inline barcode in read orientation",
+          graph.materials["a_primed_copy"].chemical_state.top().startswith(
+              revcomp(RC_A1)) and BARCODE_1 in revcomp(RC_A1), True)
     check("The adapter A primer lands on the original RC-A1-bearing strand",
           graph.steps["first_copy"].inputs[0].material, "dual_adapter_ssdna")
     check("The first copy ends with the copied P1 arm",
