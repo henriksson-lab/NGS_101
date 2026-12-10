@@ -11,7 +11,8 @@ from protocol_views import deposited_read_layouts, render_annotations, handoff_s
 
 
 def render(m, *, compact_first_view: bool = False, readout_first: bool = False,
-           first_view: tuple[tuple[str, str], ...] = ()) -> str:
+           first_view: tuple[tuple[str, str], ...] = (),
+           compact_readouts: bool = False) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
     if graph is not None:
@@ -85,26 +86,41 @@ def render(m, *, compact_first_view: bool = False, readout_first: bool = False,
         # Scene but are not base-paired as if "[adapter]" had a complement.
         unknown = tuple(s.name + "'" for s in library if s.is_role_token())
         anchor = f' id="sequencing-library-{index + 1}"' if compact_first_view else ""
-        parts.extend([f'<h2{anchor}>{heading}</h2>',
-                      panel(duplex_rows(library, label="library", unpaired=unknown),
-                            cls="long", caption=caption)])
+        parts.append(f'<h2{anchor}>{heading}</h2>')
         exact_plan = plan is not None and bool(plan.primers)
+        read_lengths = (plan.read_lengths if plan is not None and plan.read_lengths else
+                        getattr(m, "READ_LENGTHS", {}).get(heading))
+        read_uses = (plan.read_uses if plan is not None and plan.read_uses else
+                     getattr(m, "READ_USES", {}).get(heading))
+        roles = plan.required_roles if exact_plan else tuple(p.role for p in primers)
+        if compact_readouts and primers:
+            parts.append(sp.diagram(library, primers, caption=caption, short_labels=True))
+            if not specs and getattr(m, "SHOW_READ_CONTENT", True):
+                parts.append(sp.read_content_table(library, primers, read_lengths, read_uses,
+                    None if exact_plan and plan.acquisition_unspecified else roles,
+                    unplaced_reads=plan.unplaced_reads if exact_plan else (),
+                    acquisition_unspecified=bool(exact_plan and plan.acquisition_unspecified),
+                    unassigned_roles=plan.unassigned_roles if exact_plan else (),
+                    read_length_basis=plan.read_length_basis if plan else ""))
+        else:
+            parts.append(panel(duplex_rows(library, label="library", unpaired=unknown),
+                               cls="long", caption=caption))
         if primers:
-            parts.append(sp.section(library, primers, intro=intro,
-                                 required_roles=(plan.required_roles if exact_plan
-                                                 else tuple(p.role for p in primers)),
-                                 read_lengths=(plan.read_lengths if plan is not None and
-                                               plan.read_lengths else
-                                               getattr(m, "READ_LENGTHS", {}).get(heading)),
-                                 read_uses=(plan.read_uses if plan is not None and
-                                            plan.read_uses else
-                                            getattr(m, "READ_USES", {}).get(heading)),
-                                 show_read_content=not specs and getattr(m, "SHOW_READ_CONTENT", True),
+            if compact_readouts:
+                parts.append('<details><summary>Primer sites and first bases read</summary>')
+            parts.append(sp.section(library, primers, heading="" if compact_readouts else "Sequencing primers",
+                                 intro=intro,
+                                 required_roles=roles, read_lengths=read_lengths, read_uses=read_uses,
+                                 show_read_content=(not compact_readouts and not specs and
+                                                    getattr(m, "SHOW_READ_CONTENT", True)),
+                                 show_diagram=not compact_readouts,
                                  unplaced_reads=plan.unplaced_reads if exact_plan else (),
                                  acquisition_unspecified=bool(exact_plan and
                                                               plan.acquisition_unspecified),
                                  unassigned_roles=plan.unassigned_roles if exact_plan else (),
                                  read_length_basis=plan.read_length_basis if plan else ""))
+            if compact_readouts:
+                parts.append('</details>')
         if exact_plan and plan.limitation:
             parts.append(sequencing_limitation(plan))
         elif limitation:

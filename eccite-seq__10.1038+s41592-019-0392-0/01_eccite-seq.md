@@ -12,7 +12,7 @@ ECCITE-seq extends a 10x 5′ workflow to recover transcriptome, clonotypes, sur
 - 🟢 The linked [author Protocol Exchange version](https://doi.org/10.1038/protex.2019.025), posted in May 2019, repeats the tag examples and details the 0.6× size split and separate ADT, hashtag, and guide PCR branches. It does not resolve the eight-`x` versus “12nt” caption discrepancy.
 - 🟢 The [CITE-seq predecessor](https://doi.org/10.1038/nmeth.4380) uses a 3′ poly(A)-tailed ADT and a streptavidin–biotin disulfide conjugate. The [Cell Hashing predecessor](https://doi.org/10.1186/s13059-018-1603-1) instead uses covalent iEDDA conjugation, 12-base HTO barcodes, and separate ADT/HTO amplification handles. ECCITE adapts the latter's tag strategy to 10x 5′ capture; the CITE 3′ construct is not imported into the model.
 - 2026-10-17 bounded pass: PMC6557128 JATS text (Results para. 1–2, Methods lines 96–114), MOESM3 supplementary protocol (RT line 104, PCR recipes lines 205–310, oligo list lines 383–429), MOESM1 Supplementary Tables 3–5 via the self-test. Not re-read: Protocol Exchange PDF, 10x CG000086 user guide (not on disk), CITE-seq and Cell Hashing predecessors.
-- 🟢 The earlier 10x [CG000109 Rev D technical note](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000109_AssayConfiguration_VDJ_RevD.pdf), an original vendor PDF mirrored by scg_lib_structs, gives a 22-nt partial R1, 16-nt cell barcode, 10-nt UMI, 13-nt template-switch oligo and separate GEX/V(D)J layouts. The full CG000086 kit guide cited by that note and the exact revision used for ECCITE remain open.
+- 🟢 The earlier 10x [CG000109 Rev D technical note](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000109_AssayConfiguration_VDJ_RevD.pdf), an original vendor PDF mirrored by scg_lib_structs, gives a 22-nt partial R1, 16-nt cell barcode, 10-nt UMI, 13-nt template-switch oligo and separate GEX/V(D)J layouts. The full CG000086 Rev K is available as a historical comparator. The specific revision used for ECCITE remains open.
 
 ## 3. Ordered oligos
 
@@ -53,11 +53,11 @@ The protocol captions call both example tag barcodes 12 nt, but each printed exa
 - Protein tag: reverse complement of the ordered barcode, then `revcomp` of the RPI1 handle (`TGGAATTCTCGGGTGCCAAGG…`, small-RNA RA3), i7, P7 without the terminal `AT` (RPI1 lacks it). Index 1 and Read 2 primers are derived from that handle; the run's primer mix is not stated.
 - Hashtag: reverse complement of the ordered barcode, then the reverse complement of the TruSeq Read 2 adapter printed in the hashtag oligo, i7, P7 (D701_s).
 - Guide: protospacer, the scaffold 5′ bases annealed by Next_nst_x (`GTTTTAGAGCTAGAAATA`), Nextera Read 2 adapter, i7, P7.
-- Transcript: MOESM3 step 4 sends bead-retained mRNA-derived cDNA to standard 10x V(D)J library preparation. The conditional CG000086 Rev K §6.1–6.6 path shows combined fragmentation/end preparation, size selection, adaptor ligation, cleanup, index PCR and final cleanup. The study guide revision, adapter and occupied primer sites remain open.
+- Transcript: MOESM3 step 4 sends bead-retained mRNA-derived cDNA to standard 10x V(D)J library preparation. CG000086 Rev K §6 and its appendix show how the transcript fragment retains the partial Read 1 site, cell barcode, UMI and template-switch sequence. The Read 2 adapter is ligated at the fragment end. Sample-index PCR completes P5, P7 and i7. The inferred final drawing uses that printed layout and leaves the study revision and i7 member unassigned.
 
 The model previously placed tag handles on the P5 side and used TruSeq Read 2 arms for all tag and guide libraries; that was a repository modelling error, corrected 2026-10-17.
 
-🟢 Reads (Methods): 26 cycles Read 1, 8 cycles index, Read 2 39 cycles (HiSeq 2500 rapid run) or 91 cycles (NovaSeq 6000 S2). The model declares Read 1 and Index 1 lengths and leaves Read 2 unfixed.
+🟢 Reads (Methods): 26 cycles Read 1, 8 cycles index, Read 2 39 cycles (HiSeq 2500 rapid run) or 91 cycles (NovaSeq 6000 S2). The read table uses the published HiSeq configuration and the overview records the NovaSeq alternative.
 
 ## 5. Evidence boundary
 
@@ -69,9 +69,9 @@ Read three published originals: PMC6557128 Results/Methods (70, 102–114), MOES
 
 The graph now owns the mixed GEM RT, additive primers, source-specific KAPA PCRs and physical 1.6× cleanups. Cell RNA, protein tags, hashtags and guide RNA/cDNA are independent Scene populations. Both first-strand products and the post-cDNA-PCR pools are distinct from the final libraries. The separate protein/hashtag/guide PCR aliquots all retain the same mixed short-product fraction: primers select amplification, while aliquoting and 2× SPRI do not establish molecular-class purification. Empty/unresolved GEM assignments have unresolved recovery, not a claimed physical-discard fate.
 
-The published 15- and 12-base antibody examples are representative species **in the same protein-tag PCR pool**, rather than a fictitious physical length separation. That PCR uses SI-PCR/RPIx at 6–10 cycles/60°C; hashtag SI-PCR/D7xx_s uses 8–12/64°C; the selected optional SI-PCR/gd_add_v4 guide enrichment uses 8–10/64°C, followed by 1.6× cleanup and SI-PCR/Next_nst_x indexing at 6–10/54°C. Native primer-pair geometry remains unassigned on each actual incoming mixed precursor, with no finished duplex substituted. The exact gd_add_v4 member assignment remains open. Terminal phosphorothioates are preserved in copyable source oligos and independent source checks.
+The 15- and 12-base antibody tags share one PCR pool. The open view uses one 15-base example. That PCR uses SI-PCR/RPIx at 6–10 cycles/60°C; hashtag SI-PCR/D7xx_s uses 8–12/64°C; the selected optional SI-PCR/gd_add_v4 guide enrichment uses 8–10/64°C, followed by 1.6× cleanup and SI-PCR/Next_nst_x indexing at 6–10/54°C. Native primer-pair geometry remains unassigned on each actual incoming mixed precursor, with no finished duplex substituted. The exact gd_add_v4 member assignment remains open. Terminal phosphorothioates are preserved in copyable source oligos and independent source checks.
 
-The historical deposit names standard 10x V(D)J preparation. CG000086 Rev K §6 supplies a conditional kit-family preparation, with native adapter and index geometry still unassembled. The inferred bead-derived Read 1 continuation and barcode/UMI lengths remain conditional in the constructed tag endpoints. All five displayed readouts remain distinct; the selected published HiSeq recipe is 26/8/39, with NovaSeq Read 2 = 91 explicitly retained as an alternative. Immune-receptor enrichment remains a separately scoped optional route, not an invented additional terminal PCR.
+The historical deposit names standard 10x V(D)J preparation. The gene-expression readout follows the Rev K §6 library diagram. Immune-receptor enrichment is a separate route. The selected published HiSeq recipe is 26/8/39. NovaSeq uses 91 bases for Read 2.
 
 The full Next_nst_x source family is printed at MOESM3 line 429 and independently checked including x8 and terminal phosphorothioates. The bundle scraper's full-family lookup does not return this long row; a narrow guard exception names that parser boundary while local tests check the complete fixed sequence against the original. This is not a missing sequence claim. Curator-written review targets do not derive from graph enumeration, and no absence conclusion is accepted.
 
@@ -87,7 +87,9 @@ Published Supplementary Protocol MOESM3 describes the shared short
 fraction and its separate hashtag and protein-tag PCRs (text 187–225).
 Its ordered tags and primers (text 384–424) support local checked
 reverse-primer landings on representative tag copies. RPIx pairs to
-the protein-tag handle in both barcode-length examples. D7xx_s pairs
+the protein-tag handle and adds the i7 index. The authors use this
+TruSeq Small RNA kit primer on antibody-tag DNA. The inferred Index
+1 and Read 2 sites derive from the RPIx arm. D7xx_s pairs
 to the corresponding part of the hashtag handle. These views retain
 the physical mixed input and the index-bearing tail. Complete native
 cDNA ends and the selected index remain unassigned.

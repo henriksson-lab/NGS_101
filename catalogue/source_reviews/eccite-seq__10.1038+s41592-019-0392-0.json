@@ -367,6 +367,20 @@
       ],
       "verification": "15 native checks and native build. Verified assembled-page lineage/note decorations, completion marker, readouts before 2 open steps, visible sequence and zero pairing.",
       "oligo_scraper": "Mandatory cache-wide primer scraper run, with original source scope retained."
+    },
+    {
+      "round": "16700-eccite-presentation-reopened",
+      "reviewer": "checkpoint_16700",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ECCITE gene expression and antibody-tag readouts and the assembled default view.",
+      "locations": "Mimitou Methods text 102–114; supplementary MOESM3 steps 4 and 6 and oligonucleotide orders; CG000086 Rev K pp. 78 and 69, GEX layout and Appendix Step 6.3/6.5.",
+      "findings": "The gene-expression final model uses the complete guide-printed endpoint with variable transcript, barcode, UMI and i7 spans. Standard sequencing primers land on the model at the correct feature starts. The representative 15-base antibody-tag model uses RPIx as a PCR indexing primer; the associated sequencing primer sites are inferred. One duplex appears per readout with primer tables folded. A second graph and readout for the same antibody pool were removed.",
+      "deferred": [
+        "The deposited study kit revision, actual i7 sequence and antibody-tag primer mix remain open. No reads were sampled while linked library source review remains open."
+      ],
+      "oligo_scraper": "Reran the source-bundle scraper and verified the published orders and the guide-printed final product directly.",
+      "verification": "Native chemistry and printed-product/read-site tests pass. Default page has four final diagrams, one per library, and no pairing findings."
     }
   ]
 }

@@ -7,9 +7,14 @@ from storage import data_root
 import eccite_seq
 from checks import Check, Source, have
 from multimodal_page import render
+from seqprimers import locate
 check=Check()
-render(eccite_seq)
+page = render(eccite_seq, compact_first_view=True, readout_first=True, compact_readouts=True)
 print("PASS  transcript, antibody, hashtag and direct-guide libraries build")
+check("Each open library has one duplex with its sequencing directions",
+      (page.count('<h2 id="sequencing-library-'), page.count("Primer sites and first bases read"),
+       page.count(">final library  5")),
+      (4, 4, 4))
 source_dir=data_root()/"sources"/H.parent.name
 table=Source(source_dir/"s41592-019-0392-0_41592_2019_392_MOESM1_ESM.pdf.txt",
              "Mimitou et al. 2019 original Springer Supplementary Tables 3–5")
@@ -56,4 +61,23 @@ if have(check, vendor_guide, label="Historical GEX adaptor reference"):
     observed = tuple("".join(part.top for part in reference.strands[name].segs)
                      for name in ("vendor adaptor long strand", "vendor adaptor short strand"))
     check("Rev K comparator long and short adaptor orientations", observed, (long, short[::-1]))
+    gex = vendor_guide.path.read_text().split("Protocol Step 6.5 – Sample Index PCR", 1)[1]
+    primer_orders = gex.split("Sample Index PCR Product", 1)[0].replace("-", "")
+    for stock in ("gex_opposing_primer", "gex_index_primer"):
+        primer = graph.materials[stock].state
+        order = "".join(part.top for part in primer.strands["molecule"].segs)
+        check(f"{stock} matches the guide's written order",
+              order.replace("I", "N") in primer_orders)
+    product = gex.split("Sample Index PCR Product", 1)[1].splitlines()
+    printed = next(line for line in product if "cDNA _ Insert" in line and line.startswith("5"))
+    expected = printed.split("’-", 1)[1].rsplit("-3", 1)[0].replace("-", "")
+    parts = eccite_seq.GEX
+    represented = parts.top().replace("B", "N").replace("U", "N").replace("I", "N")
+    check("Gene-expression model has the guide's final sequence and variable spans",
+          represented.replace(eccite_seq.GEX_INSERT.top, "cDNA _ Insert"), expected)
+    landing = {primer.role: locate(parts, primer) for primer in eccite_seq.GEX_P}
+    check("Guide-derived sites face the cell barcode, i7 index and transcript",
+          tuple((landing[role].strand, landing[role].reads_from)
+                for role in ("Read 1", "Index 1 (i7)", "Read 2")),
+          (("bottom", "cell barcode"), ("bottom", "i7 sample index"), ("top", "Transcript fragment")))
 check.report()

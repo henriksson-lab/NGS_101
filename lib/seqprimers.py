@@ -737,14 +737,15 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
     return read_spec_table(rows, "Exact read placement is unresolved: " + reason)
 
 
-def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the final library") -> str:
+def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the final library", *,
+            short_labels: bool = False) -> str:
     """Draw every declared sequencing primer at its computed site on the final duplex."""
     located = [(p, locate(lib, p)) for p in primers]
     label = "final library  "
     sequence_column = len(label + "5'- ")
 
     def primer_row(p: SeqPrimer, hit: Landing) -> Row:
-        role = f"{p.role} / {p.name}"
+        role = p.role if short_labels else f"{p.role} / {p.name}"
         tag = "r1" if p.role == "Read 1" else "r2" if p.role == "Read 2" else "cbc"
         if hit.strand == "bottom":
             # Same sense as the top strand; a 5' flap extends to the left of the match.
@@ -798,7 +799,7 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
             content_primers=None,
             show_read_content: bool = True, *, unplaced_reads=(),
             acquisition_unspecified: bool = False, unassigned_roles=(),
-            read_length_basis: str = "") -> str:
+            read_length_basis: str = "", show_diagram: bool = True) -> str:
     """Render primers and reads; ``required_roles`` is also the set actually acquired.
 
     ``content_primers`` selects the loaded primer when ``primers`` deliberately includes
@@ -863,10 +864,12 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
                                         unassigned_roles=unassigned_roles,
                                         read_length_basis=read_length_basis)
                      if show_read_content else "")
-    return (f"<h2>{html.escape(heading)}</h2>\n{intro_html}"
-            "<p><info>Sequences come from <code>lib/</code>; the landing site and the first "
-            "bases of each read are computed from this page's final library, so they cannot "
-            "drift from it.</info></p>\n" + diagram(lib, primers) + "\n<div class=\"tw\"><table>\n"
+    diagram_markup = ("<p><info>Sequences come from <code>lib/</code>; the landing site and the first "
+                      "bases of each read are computed from this page's final library, so they cannot "
+                      "drift from it.</info></p>\n"
+                      + diagram(lib, primers) + "\n") if show_diagram else ""
+    heading_markup = f"<h2>{html.escape(heading)}</h2>\n" if heading else ""
+    return (heading_markup + intro_html + diagram_markup + "<div class=\"tw\"><table>\n"
             "<tr><th>Read</th><th>Primer</th><th>Sequence</th><th>Lands on</th>"
             "<th>First bases read</th></tr>\n" + "\n".join(rows)
             + "\n</table></div>\n" + content_table + feature_table)

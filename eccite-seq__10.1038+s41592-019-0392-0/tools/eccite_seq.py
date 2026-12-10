@@ -25,14 +25,10 @@ SUMMARY = (
     "39 or 91 cycles for Read 2, depending on the instrument."
 )
 CAVEAT = (
-    "The historical CG000086 Rev K supplies a conditional transcript-library reference. "
-    "The study's kit revision and native oligo placement remain open. The bead-derived "
-    "Read 1 end and compatible antibody-tag Index 1 and Read 2 sites are inferred. "
-    "Tables 3–5 give 15- and 12-base antibody barcodes and 12-base mouse and human hashtags. "
-    "The MOESM3 ordering examples show eight placeholder characters despite naming a "
-    "12-base barcode. The finished examples follow the barcode tables. "
-    "Methods call the scaffold RT primer gd_RT_v4 and the MOESM3 oligo list calls it sg_RT_v4. "
-    "Optional immune-receptor enrichment follows the separate 10x V(D)J branch."
+    "The gene-expression drawing follows the historical 10x kit guide. "
+    "The study does not identify the kit revision. "
+    "The antibody-tag and hashtag examples use the actual barcodes in Supplementary Tables 3–5. "
+    "Receptor enrichment is a separate branch of the 10x workflow."
 )
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-5prime")
 UMI=feature("umi","umi","random")
@@ -62,8 +58,8 @@ assert HASHTAG_HANDLE.startswith(D701S_HANDLE)           # D701_s primes on the 
 SMALL_RNA_INDEX1=revcomp(RPI1_HANDLE)
 SMALL_RNA_READ2=RPI1_HANDLE
 _DERIVED="derived from RPI1 primer, Mimitou et al. 2019 MOESM3 line 419; sequencing primer not stated"
-ADT_PRIMERS=(sp.TRUSEQ["R1"],sp.custom("Index 1 (i7)","small-RNA RPI handle index primer (derived)",SMALL_RNA_INDEX1,_DERIVED),
-             sp.custom("Read 2","small-RNA RPI handle Read 2 primer (derived)",SMALL_RNA_READ2,_DERIVED))
+ADT_PRIMERS=(sp.TRUSEQ["R1"],sp.custom("Index 1 (i7)","Antibody-tag index primer (inferred)",SMALL_RNA_INDEX1,_DERIVED),
+             sp.custom("Read 2","Antibody-tag Read 2 primer (inferred)",SMALL_RNA_READ2,_DERIVED))
 HTO_PRIMERS=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
 GDO_PRIMERS=(sp.TRUSEQ["R1"],sp.NEXTERA["I1"],sp.NEXTERA["R2"])
 READ_LENGTHS={"Read 1":26,"Index 1 (i7)":8,"Read 2":39} # selected published HiSeq route; NovaSeq alternative R2=91
@@ -89,38 +85,32 @@ def tag_library(name,barcode_name,barcode,feat,handle,primer_handle,p7,primers):
     if problems: raise ValueError(name+": "+"; ".join(problems))
     return lib,primers
 
-GEX=Construct([role("10x historical V(D)J transcript library; native outer geometry unassigned",inferred=True)],name="ECCITE manufacturer-prepared transcript library (bounded)")
-GEX_P=()
+GEX_ADAPTOR = "A" + il.INDEX1_PRIMER  # Rev K Appendix §6.3/6.5 product, including the ligation dA.
+GEX_INDEX_ARM = il.TRUSEQ_READ2[:20]  # Rev K Appendix §6.5 PN-220103.
+GEX_INSERT = Segment("Transcript fragment", "X" * 40, "insert", placeholder=True)
+GEX_CELL_SIDE = tuple(cell_side())
+GEX = Construct([
+    *GEX_CELL_SIDE, GEX_INSERT,
+    Segment("Read 2 site and ligation dA", GEX_ADAPTOR, "r2", inferred=True),
+    Segment("i7 sample index", "I" * 8, "cbc", placeholder=True, feature=I7_TAG, inferred=True),
+    Segment("P7", revcomp(il.P7), "p7", inferred=True),
+], name="Inferred gene-expression library from the historical 10x guide")
+GEX_P = tuple(sp.TRUSEQ[key] for key in ("R1", "I1", "R2"))
 
 ADT,ADT_P=tag_library("ECCITE-seq 15-base antibody-tag example","antibody barcode, Table 3 first entry",ANTIBODY_LONG_BARCODE,ANTIBODY_FEATURE,PROTEIN_TAG_HANDLE,RPI1_HANDLE,RPI1_P7,ADT_PRIMERS)
-ADT_SHORT,ADT_SHORT_P=tag_library("ECCITE-seq 12-base antibody-tag example","antibody barcode, Table 3 short entry",ANTIBODY_SHORT_BARCODE,ANTIBODY_FEATURE,PROTEIN_TAG_HANDLE,RPI1_HANDLE,RPI1_P7,ADT_PRIMERS)
 HTO,HTO_P=tag_library("ECCITE-seq sample-hashtag example","Hashtag_A barcode",HASHTAG_A_BARCODE,HASHTAG_FEATURE,HASHTAG_HANDLE,HASHTAG_HANDLE,D701S_P7,HTO_PRIMERS)
 GDO=Construct([*cell_side(),seg("sgRNA protospacer","G"*20,"cbc",placeholder=True,feature=GUIDE_FEATURE),
                seg("scaffold 5′ region (Next_nst_x annealing site)",revcomp(NEXT_NST_SCAFFOLD)),
                *p7_side(NEXT_NST_HANDLE,NEXT_NST_P7,"Nextera Read 2 / i7 primer arm")],name="ECCITE-seq guide-derived oligo library")
 GDO_P=GDO_PRIMERS
 if sp.verify(GDO,GDO_P,required_roles=tuple(p.role for p in GDO_P)): raise ValueError("guide library primers do not land")
-_READS=" Methods: 26 cycles Read 1 (cell barcode + UMI), 8 cycles index, and 39 (HiSeq 2500 rapid) or 91 (NovaSeq S2) cycles Read 2; Read 2 length is not fixed here."
 FINAL_LIBRARIES=(
-    ("Final transcript library",GEX,GEX_P,"Historical 10x V(D)J-protocol transcript library; source-independent canonical adapter/index defaults are not assigned.","The guide-based transcript-library stages are conditional; the study revision and physical primer geometry remain unassigned."+_READS),
-    ("Final antibody-tag library, 15-base example",ADT,ADT_P,"SI-PCR × RPI1 product of a protein tag: TSO bases, the reverse complement of the first ordered Supplementary Table 3 barcode TAGAACCGTATCCGT, then the small-RNA RA3/RPI handle and i7. The last nine Read 1 bases (bead oligo) are INFERRED.","Index 1 and Read 2 primers are derived from the RPI1 handle."+_READS),
-    ("Final antibody-tag library, 12-base example",ADT_SHORT,ADT_SHORT_P,"The last three Supplementary Table 3 antibody barcodes have 12 bases; ordered AATAGCGGAGCC is one example, shown reverse-complemented in the copied strand. Same SI-PCR × RPI1 layout; bead-oligo Read 1 end INFERRED.","This shorter antibody-tag variant uses the same library preparation."+_READS),
-    ("Final sample-hashtag library",HTO,HTO_P,"SI-PCR × D701_s product: TSO bases, the copy of ordered mouse Hashtag_A AGGACCATCCAA (Supplementary Table4), shown reverse-complemented, then the TruSeq Read 2 handle printed in the hashtag oligo. Bead-oligo Read 1 end INFERRED.","The hashtag library's TruSeq primer geometry is computed on the finished duplex."+_READS),
-    ("Final guide-derived oligo library",GDO,GDO_P,"SI-PCR × Next_nst_x (v4) product: TSO bases, the sgRNA protospacer and the scaffold 5′ bases that Next_nst_x anneals to, then the Nextera Read 2 handle and i7. Bead-oligo Read 1 end INFERRED.","The guide library's Nextera index and Read 2 primers are computed on the finished duplex."+_READS),)
+    ("Gene-expression library",GEX,GEX_P,"Inferred from 10x CG000086 Rev K. Read 1 identifies the cell and molecule. Read 2 reads into the transcript fragment.","The historical guide prints the primer sites and final layout in its Step 6.5 appendix. The ECCITE sample index and exact 10x kit revision remain open."),
+    ("Antibody-tag library",ADT,ADT_P,"Read 2 identifies the antibody. The representative 15-base tag is copied from Supplementary Table 3.","The published protocol uses TruSeq Small RNA RPIx as a PCR primer on the DNA antibody tag. RPIx adds the i7 index. The displayed sequencing-primer sites are inferred from the RPIx handle."),
+    ("Sample-hashtag library",HTO,HTO_P,"Read 2 identifies the sample hashtag. The example is mouse Hashtag_A from Supplementary Table 4.","D7xx_s supplies the i7 index and the TruSeq-side adapter."),
+    ("Guide library",GDO,GDO_P,"Read 2 passes through the scaffold into the guide identifier.","Next_nst_x supplies the i7 index and the Nextera-side adapter."),)
 
-READ_SPECS={"Final transcript library":(
-    sp.read_spec("Read 1",26,"10x5′ cell barcode/UMI; native primer geometry unassigned","extract"),
-    sp.read_spec("Index 1 (i7)",8,"sample index; native species unassigned","demultiplex"),
-    sp.read_spec("Read 2",39,"transcript; selected source HiSeq route, NovaSeq alternative91cycles","include"))}
-SEQUENCING_UNAVAILABLE={"Final transcript library":"Historical 10xV(D)J manufacturer preparation not reconstructed; source read recipe is retained separately."}
-READ_USES = {
-    "Final antibody-tag library, 15-base example": {"Read 2": "extract"},
-    "Final antibody-tag library, 12-base example": {"Read 2": "extract"},
-    "Final sample-hashtag library": {"Read 2": "extract_and_demultiplex"},
-}
-
-
-
+GEX_LIMIT = "Primer sites follow the historical 10x guide. The study's exact kit revision and i7 sequence remain open."
 def independent_populations(label,*groups):
     sc=Scene()
     for index,parts in enumerate(groups):
@@ -134,9 +124,9 @@ def identifier_copy(label,content,identifier=None):
 
 def short_population(label):
     return independent_populations(label,
-        (role("amplified protein-tag population; native ends unassigned",molecular_feature=ANTIBODY_FEATURE),),
-        (role("amplified hashtag population; native ends unassigned",molecular_feature=HASHTAG_FEATURE),),
-        (role("amplified guide-tag population; native ends unassigned",molecular_feature=GUIDE_FEATURE),))
+        (role("Antibody-tag copies",molecular_feature=ANTIBODY_FEATURE),),
+        (role("Hashtag copies",molecular_feature=HASHTAG_FEATURE),),
+        (role("Guide copies",molecular_feature=GUIDE_FEATURE),))
 
 
 def tag_priming_window(handle, barcode, identifier, primer):
@@ -246,7 +236,8 @@ def protocol_graph():
         ((small_clean,InputRole.TEMPLATE),),(adt_in,hto_in,guide_in),changes_molecule=False,source=source)
     gex_source = ("ECCITE-seq published Protocol, step 4, cDNA fraction handoff to standard 10x V(D)J; "
                   "CG000086 Rev K §6.1–6.6, conditional historical GEX guide because the study revision is unspecified.")
-    insert = Construct([Segment("Retained gene-expression cDNA interval; fragment boundaries unassigned", "X" * 24, placeholder=True, inferred=True)])
+    partial_r1 = Segment("Retained partial Read 1", il.TRUSEQ_P5_FULL[-22:], "r1", inferred=True)
+    insert = Construct([partial_r1, *GEX_CELL_SIDE[2:], GEX_INSERT])
     prepared = dA_tailed_scene(dA_tail_only(
         insert, top_five_prime_phosphate=None, bottom_five_prime_phosphate=None, inferred=True),
         "Conditional guide product: end-repaired cDNA carrying 3′ dA tails")
@@ -273,7 +264,7 @@ def protocol_graph():
     ligated_view = Scene()
     retained_top = ready.state.strands["top"].segs
     retained_bottom = ready.state.strands["bottom"].segs
-    read2_region = role("Guide-reference Read 2-side adaptor region", inferred=True)
+    read2_region = Segment("Read 2-side adaptor (guide)", GEX_ADAPTOR[1:], "r2", inferred=True)
     other_adaptor = role("Opposing adaptor interval unassigned", inferred=True)
     ligated_view.strand("top", (*retained_top, read2_region),
                         label="INFERRED — retained end-prepared cDNA and adaptor region")
@@ -315,12 +306,16 @@ def protocol_graph():
                           state=reference))
     clean_ligated = g.product("gex_clean_ligation", "Cleaned adaptor-bearing cDNA", MaterialKind.MOLECULAR, state=ligated.state)
     gex_cleanup("gex_clean_adapted", "Recover ligated cDNA by SPRI cleanup", ligated, clean_ligated)
-    forward = g.input("gex_index_primer", "GEX sample index primer; study member unassigned", MaterialKind.OLIGO)
-    reverse = g.input("gex_opposing_primer", "Opposing GEX PCR primer; physical bases unassigned", MaterialKind.OLIGO)
+    forward = g.input("gex_opposing_primer", "Guide SI-PCR primer, PN-220111", MaterialKind.OLIGO,
+                      state=primer_state("Guide SI-PCR", "", SI_PCR), inferred=True, source=gex_source)
+    reverse = g.input("gex_index_primer", "Guide i7 primer family, PN-220103", MaterialKind.OLIGO,
+                      state=primer_state("Guide i7 primer", il.P7, GEX_INDEX_ARM, True),
+                      inferred=True, source=gex_source)
     indexed = g.product("gex_indexed", "GEX sample-index PCR product", MaterialKind.MOLECULAR, state=GEX, inferred=True)
-    g.react("gex_index_pcr", "Amplify the adaptor-bearing cDNA by GEX sample index PCR", StepKind.PCR,
+    g.react("gex_index_pcr", "Add P5, P7 and i7 to fragments carrying the cell barcode", StepKind.PCR,
             ((clean_ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)),
-            (indexed,), geometry=PCRGeometry.unavailable(clean_ligated.state, reason="Native GEX primer members and occupied sites unassigned."),
+            (indexed,), geometry=PCRGeometry.unavailable(clean_ligated.state,
+                reason="The guide prints both primer families. The study's exact kit revision and first-cycle geometry remain open."),
             source=gex_source)
     gex = g.product("gex_library", "Cleaned transcript sequencing library", MaterialKind.LIBRARY, state=GEX)
     gex_cleanup("gex_final_cleanup", "Recover the indexed GEX library by double-sided SPRI cleanup", indexed, gex)
@@ -328,8 +323,8 @@ def protocol_graph():
                               "gex_index_pcr", "gex_final_cleanup", "gex_adaptors", "gex_index_primer",
                               "gex_opposing_primer", "gex_select_beads", "gex_clean_adapted_beads",
                               "gex_final_cleanup_beads"), gex_source)
-    g.sequence(gex,SequencingPlan(library=GEX,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS,
-        limitation=SEQUENCING_UNAVAILABLE["Final transcript library"]))
+    g.sequence(gex,SequencingPlan(library=GEX,primers=GEX_P,
+        acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS, limitation=GEX_LIMIT))
     si=g.input("si_pcr","source SI-PCR (two terminal phosphorothioates)",MaterialKind.OLIGO,state=primer_state("SI-PCR","",SI_PCR),source=source)
     rpi=g.input("rpi_primer","source RPIx (RPI1 example family; i7=8positions)",MaterialKind.OLIGO,
         state=primer_state("RPIx",RPI1_P7,RPI1_HANDLE,True),source=source)
@@ -355,11 +350,11 @@ def protocol_graph():
                 (program, InputRole.CONDITION))
 
     adt_mix = tag_pcr_mix("adt", "Protein-tag", 60, "6–10")
-    adt_raw=g.product("adt_raw","15-base representative species in shared antibody PCR pool",MaterialKind.MOLECULAR,state=ADT)
-    adt_short_raw=g.product("adt_short_raw","12-base representative species in same antibody PCR pool",MaterialKind.MOLECULAR,state=ADT_SHORT)
-    g.react("adt_pcr","Protein-tag PCR: SI-PCR/RPIx; representative lengths coexist",StepKind.PCR,
-        ((adt_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),*adt_mix),(adt_raw,adt_short_raw),
-        geometry=PCRGeometry.unavailable(adt_in.state,reason="Actual aliquot contains all short-product classes. Native pre-PCR ends are not reconstructed;15/12-base variants are species in one PCR, not physically separated by barcode length."),source=source)
+    adt_raw=g.product("adt_raw","Amplified antibody-tag pool, represented by one 15-base tag",
+                      MaterialKind.MOLECULAR,state=ADT)
+    g.react("adt_pcr","Add the sample index to the antibody-tag copies with RPIx",StepKind.PCR,
+        ((adt_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),*adt_mix),(adt_raw,),
+        geometry=PCRGeometry.unavailable(adt_in.state,reason="The aliquot contains all short-product classes. Full primer footprints across the antibody-tag precursors remain open."),source=source)
     hto_mix = tag_pcr_mix("hto", "Hashtag", 64, "8–12")
     hto_raw=g.product("hto_raw","amplified hashtag library",MaterialKind.MOLECULAR,state=HTO)
     g.react("hto_pcr","Hashtag PCR with SI-PCR/D7xx_s",StepKind.PCR,
@@ -367,7 +362,6 @@ def protocol_graph():
         geometry=PCRGeometry.unavailable(hto_in.state,reason="Actual mixed short-product aliquot; native hashtag first-cycle geometry unassigned."),source=source)
     for material, handle, barcode, identifier, primer_stock in (
         (adt_in, PROTEIN_TAG_HANDLE, ANTIBODY_LONG_BARCODE, ANTIBODY_FEATURE, rpi),
-        (adt_in, PROTEIN_TAG_HANDLE, ANTIBODY_SHORT_BARCODE, ANTIBODY_FEATURE, rpi),
         (hto_in, HASHTAG_HANDLE, HASHTAG_A_BARCODE, HASHTAG_FEATURE, d7),
     ):
         primer = Construct(primer_stock.state.strands["molecule"].segs, name=primer_stock.label)
@@ -396,7 +390,7 @@ def protocol_graph():
         geometry=PCRGeometry.unavailable(enrich_clean.state,reason="Actual enriched pool, not expected indexed GDO duplex; full native first-cycle geometry unassigned."),source=source)
     # Source gives the same1.6× physical cleanup for the separate tag PCRs.
     for key,inputs,outputs in (
-        ("adt",(adt_raw,adt_short_raw),(("adt_library",ADT,ADT_P),("adt_short_library",ADT_SHORT,ADT_SHORT_P))),
+        ("adt",(adt_raw,),(("adt_library",ADT,ADT_P),)),
         ("hto",(hto_raw,),(("hto_library",HTO,HTO_P),)),
         ("guide",(guide_raw,),(("guide_library",GDO,GDO_P),))):
         cleanup=g.input(key+"_cleanup_beads","source1.6×SPRI and20µl water eluate",MaterialKind.SELECTION)
@@ -404,9 +398,15 @@ def protocol_graph():
         discard=g.product(key+"_cleanup_waste","1.6×supernatant and ethanol washes",MaterialKind.WASTE)
         g.react(key+"_cleanup","Purify "+key+" PCR pool with1.6×SPRI",StepKind.CLEANUP,
             tuple((item,InputRole.TEMPLATE) for item in inputs)+((cleanup,InputRole.SELECTION),),(*products,discard),changes_molecule=False,source=source)
-        g.discard(discard,"Source physical supernatant/wash removals; no15/12-base species separation")
+        g.discard(discard,"Removed supernatant and washes.")
         for product,(_,lib,primers) in zip(products,outputs):
+            limitation = {
+                "adt": "The kit source for the loaded antibody-tag sequencing primers remains open.",
+                "hto": "The bead-derived Read 1 continuation is inferred.",
+                "guide": "The bead-derived Read 1 continuation is inferred.",
+            }[key]
             g.sequence(product,SequencingPlan(library=lib,primers=primers,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS,
-                limitation="Selected published HiSeq26/8/39 recipe; NovaSeq alternative R2=91. Bead-derived endpoint and compatible small-RNA sequencing sites are inferred, not an assigned physical reagent mix."))
-    g.declare_reviewed_scope(("cells","droplets","partition","bead_oligo","rt","guide_rt_primer","gem_rt","recover_rt","cdna_primers","tag_additives","cdna_polymerase","cdna_amplification","spri_06x","spri_size_split","spri_topup","recover_short_products","spri_20x","spri_cleanup","split_tag_classes","gex_manufacturer","gex_library_prep","gex_library","si_pcr","rpi_primer","d7_primer","next_primer","adt_polymerase","adt_pcr","hto_polymerase","hto_pcr","guide_enrich_gd_add","guide_enrich_polymerase","guide_enrichment","guide_enrich_beads","guide_enrich_cleanup","guide_polymerase","guide_pcr","adt_cleanup_beads","adt_cleanup","adt_library","adt_short_library","hto_cleanup_beads","hto_cleanup","hto_library","guide_cleanup_beads","guide_cleanup","guide_library"),source)
+                read_uses={"Read 2": "extract" if key != "hto" else "extract_and_demultiplex"},
+                limitation=limitation))
+    g.declare_reviewed_scope(("cells","droplets","partition","bead_oligo","rt","guide_rt_primer","gem_rt","recover_rt","cdna_primers","tag_additives","cdna_polymerase","cdna_amplification","spri_06x","spri_size_split","spri_topup","recover_short_products","spri_20x","spri_cleanup","split_tag_classes","gex_manufacturer","gex_library_prep","gex_library","si_pcr","rpi_primer","d7_primer","next_primer","adt_polymerase","adt_pcr","hto_polymerase","hto_pcr","guide_enrich_gd_add","guide_enrich_polymerase","guide_enrichment","guide_enrich_beads","guide_enrich_cleanup","guide_polymerase","guide_pcr","adt_cleanup_beads","adt_cleanup","adt_library","hto_cleanup_beads","hto_cleanup","hto_library","guide_cleanup_beads","guide_cleanup","guide_library"),source)
     return g.require_publishable()
