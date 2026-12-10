@@ -9327,7 +9327,7 @@ exact Xdrop TP53 archive identifies variable-length consensus reads.
 DAF-seq and epiGBS were deferred from this batch. The ten reviewed entries
 retain their publication holds.
 
-### Next batch trace retained library ends through sample separation
+### Checkpoint 15700 trace retained library ends through sample separation
 
 Review SPACECAT, Rapture, SAMOSA, D-NAscent, MINCE-seq, MAZTER-seq,
 AP-seq, MSR-seq, single-molecule nucleosome decoding, and SHAPE-JuMP.
@@ -9335,3 +9335,20 @@ Start with the selected source-described preparation and separate
 analytical comparisons from the library-bearing fraction. Use precise
 adapter and primer regions where supported, and match archived read
 roles to the chosen sample before connecting an identifier to a read.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15700.tsv)
+records ten private repairs. SHAPE-JuMP follows a verified P5b RNA window
+into a representative cDNA and compares the reported MiSeq kit with the
+matched archive. MAZTER-seq carries the selected cleavage boundary into
+the modeled read entry, and MSR-seq follows the capture barcode through
+copying while retaining a separate sample-index region. SAMOSA,
+D-NAscent, and AP-seq still lack qualifying sequence in a visible reaction.
+
+### Next batch trace read landmarks through cleanup and library handoff
+
+Review MAD-DASH, PhoTag, Hiatt subassembly, PORE-cupine, RAD-seq, PAT-seq,
+SiMSen-Seq, NAIL-seq, MASD-seq and ROCK and ROI. Inspect the selected
+analytical library, especially where a cleanup or selection might remove
+the material that originally supplied a read landmark. Use a matched
+archive to scope acquired reads. A retained sequence or biochemical
+preparation alone leaves the acquisition role open.

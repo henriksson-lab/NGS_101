@@ -4,13 +4,14 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceClaim, SourceDiscrepancy, SourceItem, SequencingPlan
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -27,24 +28,40 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT),
-             info(g.sequencing['minion_library'].limitation),
-             render_annotations(g, AnnotationSlot.INTRO),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>',
-                      workflow_panel(workflow_from_protocol_graph(
-                          g, terminal, stop_steps=frozenset({'workup_precipitate_step'}))),
-                      '<details><summary>Full yeast preparation and library recovery</summary>',
-                      workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
-    parts.append('</main>')
-    return '\n'.join(parts)
+    genomic = g.materials['workup_precipitate']
+    route = Workflow(MolecularState('Recovered genomic duplex', tuple(genomic.state.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('repair_product', 'Prepare the ends of the intact genomic duplex',
+         'The representative repair state preserves the native insert and marks.'),
+        ('ligated', 'Add the 1D library adapter to the repaired DNA',
+         'The shown genomic insert carries through ligation. The exact adapter and motor contacts remain open.'),
+        ('minion_library', 'Recover the native library for nanopore measurement',
+         'The selected library retains genomic DNA. Current events and its sequence alignment support the BrdU calls.'),
+    ):
+        output = g.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>D-NAscent</h1>',
+        f'<p><a href="{NOTES}">Research notes</a></p>',
+        '<p>The selected genomic library tracks replication on individual yeast DNA molecules.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'Variable', 'Genomic sequence for alignment. The corresponding '
+                      'nanopore current provides evidence for incorporated BrdU.', 'include'),
+        ), 'Run SRR8992077 stores one MinION strand read per spot. BrdU detection uses '
+           'current events associated with a genomic alignment. GEO labels the 130-minute HU '
+           'sample t4. The supplementary workbook also uses t5 for that time point.'),
+        '<h2>From the recovered DNA to the native nanopore library</h2>', workflow_panel(route),
+        '<details><summary>Matched genomic archive and time-point assignment</summary>',
+        info(g.sequencing['minion_library'].limitation),
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450329">GEO GSM3450329</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8992077">SRA SRR8992077</a></p>',
+        render_annotations(g, AnnotationSlot.INTRO), '</details>',
+        '<details><summary>Full native DNA preparation and library recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'minion_library')), '</details></main>',
+    ))
 
 def selftest():
     from checks import Check
@@ -81,11 +98,6 @@ TITLE='D-NAscent'
 NOTES='01_d-nascent.html'
 SOURCE='Associated manuscript EMS82269 Methods106/118/124; published SI MOESM1 selected genomic branch scope; 10.1038/s41592-019-0394-y.'
 CAVEAT='This preview follows unsheared yeast genomic DNA from the HU experiment. The synthetic and training libraries, BrdU-depletion comparison, and short-read BrdU-IP validation are separate. Historical end and adapter assembly remain open.'
-READOUT = ('The native MinION read supplies a genomic alignment and its associated current '
-           'events. The analysis uses these events to infer incorporated BrdU positions '
-           'and replication tracks. The base call and BrdU call describe different '
-           'measurements of the same original DNA.')
-PREVIEWS=(('SelectedHU native genomic branch','minion_library'),)
 from dataclasses import dataclass
 @dataclass(frozen=True)
 class BrdUDNA:
@@ -148,13 +160,15 @@ def protocol_graph():
          'spheroplast_stock', 'spheroplast', sds.id, rnase.id, pk.id, 'workup_digest',
          'extract_condition', 'extract_step'), sample_source)
     workup_source = 'Associated D-NAscent manuscript PMC7617212, Yeast cell cycle experiments, line 106'
+    body = Segment('BrdU-bearing genomic duplex', 'N' * 24, placeholder=True)
+    native_dna = Scene.duplex([body], label='Selected native genomic insert with unassigned BrdU sites')
     x = cleanup(g, 'workup_precipitate', 'Recover DNA by ethanol precipitation', x,
-                pop('Precipitated genomic DNA containing BrdU and possible carryover'))
+                native_dna)
     g.declare_reviewed_scope(('workup_precipitate_condition',
                               'workup_precipitate_step'), workup_source)
     end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
     nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
-    body = Segment('BrdU-bearing genomic duplex', 'N' * 24, placeholder=True)
+    body, = x.state.strands['top'].segs
     polished = Scene()
     polished.strand('DNA', [body], mod5='p', mod3='OH',
                     label='Representative E6050-polished blunt end')
@@ -212,8 +226,9 @@ def protocol_graph():
         limitation='Reported 1D MinION Mk1/R9.4 translocation. The yeast reads were '
                    'basecalled with Albacore 2.1.10. BrdU positions were called in a separate '
                    'analysis of current events aligned to those base calls. The matched t4 HU '
-                   'sample GSM3450329 has a single-read MinION deposit SRR8992077, averaging '
-                   '16,866 bases per deposited spot. Native read lengths vary. Historical '
+                   'sample GSM3450329 includes MinION run SRR8992077, with one stored read '
+                   'per spot averaging 16,866.56 bases. The archive reports no read statistics '
+                   'for the other experiment run, SRR8131444. Historical '
                    'adapter and motor contacts remain open.'))
     g.annotate(SourceDiscrepancy(
         submitted.id, 'Two time-point labels for the HU nanopore preparation',

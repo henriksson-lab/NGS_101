@@ -56,6 +56,21 @@
         "File S1 linked at https://www.genetics.org/lookup/suppl/doi:10.1534/genetics.115.183665/-/DC1/FileS1.xls returned inaccessible in browser tool; full modified oligos and barcode remain open",
         "Historical NEBNext Ultra/MYbaits instructions and source File S2/S3 remain open"
       ]
+    },
+    {
+      "round": "15700",
+      "reviewer": "checkpoint_15700_dna",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected published rainbow trout RAD Capture, Plate 1 analytical genotyping route only.",
+      "locations": "Published Genetics institutional PDF Fig. 1A–C p. 391, New RAD Protocol pp. 397–398, Rapture and sequencing pp. 398–399; original SRA SRR2650312 run XML, Read Statistics.",
+      "findings": "Figure 1B explicitly retains the eight-base well barcode after SbfI release. Track that identifier across release, independent plate library preparation, capture, and the final inferred copy. Retain the compatible TGCA genomic contact but leave the exact adapter release site unassigned. The matched HiSeq 2500 Plate 1 capture stores two fixed 100-base mates; the restriction-site end can be read by either mate.",
+      "deferred": [
+        "Original File S1 adapter orders, release-site register, File S2 bait and File S3 index inventories, historical NEB/MYbaits stock and post-capture PCR catalyst remain open.",
+        "Actual bait occupancy, plate index read and full native library geometry remain open. No reads were sampled."
+      ],
+      "verification": "Eight native checks and the private build pass. Structured readout precedes five visible reactions. Visible fixed sequence passes and pairing lint reports zero. The research note corrections match the selected reference state. Two graph source items remain open.",
+      "oligo_scraper": "Three candidates in one unique archived published PDF representation; the module tests both published whole final primer orders and phosphorothioate marks."
     }
   ],
   "linked_information": {

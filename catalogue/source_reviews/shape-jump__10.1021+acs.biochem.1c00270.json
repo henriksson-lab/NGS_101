@@ -129,6 +129,21 @@
       ],
       "scope": "Bounded delegated-method applicability review of PCR barcoding.",
       "verification": "12 protocol checks and diff check passed"
+    },
+    {
+      "round": "15700",
+      "reviewer": "root",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Tetrahymena P546 intron-domain RNA, retained cDNA interval, and matched archive.",
+      "locations": "Published Christy et al. PDF Figure 6A at p. 1975 and Methods at pp. 1978–1979; original PDB 1GID RNA FASTA; official SRA SRX9719891 title, platform, run and per-read statistics. Linked PCR source coverage from prior review reused.",
+      "oligo_scraper": "Four candidates in one cached defining representation. The visible P5b window is verified against the rendered Figure 6A and cited structural reference, not a synthesized oligo order.",
+      "findings": "Follows the known P5b interval on the original RNA and its inferred complement through both PCR stages. Gives the paired MiSeq readout before four molecular reactions and distinguishes variable archive lengths from the reported 300-nt P546 kit.",
+      "deferred": [
+        "Named cassette and PCR oligo orders, exact crosslink and deletion positions, actual primer contacts, acquired cycle mask and index configuration.",
+        "No raw read analysis."
+      ],
+      "verification": "15 native checks, direct private build, qualifying visible sequence, nine graph findings and zero pairing findings."
     }
   ],
   "unlinked_page_adjudication": {

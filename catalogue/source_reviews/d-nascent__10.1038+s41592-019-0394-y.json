@@ -40,6 +40,34 @@
         "locations": "Published SI selected figures/captions/library scope",
         "finding": "Published supplementary identity preferred; TableS1 workbook not substantively inspected."
       }
+    },
+    {
+      "id": "geo_gsm3450329",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450329",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15700-first-reading",
+        "date": "2026-12-10",
+        "locations": "Sample title, extract protocol and Relations",
+        "finding": "Selected yeast HU t4 sample at 130 minutes; SRA experiment SRX4952564."
+      },
+      "discovered_from": "original_1"
+    },
+    {
+      "id": "sra_srx4952564",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX4952564&rettype=full&retmode=xml; sra-SRX4952564-full.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15700-first-reading",
+        "date": "2026-12-10",
+        "locations": "EXPERIMENT, SAMPLE and RUN Statistics",
+        "finding": "SRR8992077 has one variable stored read per spot, mean 16866.56 and stdev 18005.96. SRR8131444 lacks Read statistics."
+      },
+      "discovered_from": "geo_gsm3450329"
     }
   ],
   "linked_information": {
@@ -81,6 +109,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped; no synthetic or training control sequence imported into genomic route.",
       "verification": "10 protocol checks, private build/visible sequence gate negative, zero duplex lint findings and source-review validation."
+    },
+    {
+      "round": "15700",
+      "reviewer": "checkpoint-15700-first-reading",
+      "date": "2026-12-10",
+      "scope": "Selected native yeast HU genomic DNA from recovered duplex through MinION submission",
+      "documents": 3,
+      "locations": "PMC7617212 Methods, Yeast cell cycle, Nanopore sequencing and BrdU detection; GEO GSM3450329 Sample description and Relations; sra-SRX4952564-full.xml exact run Statistics. The workbook time-point discrepancy comes from its previous source review.",
+      "findings": "Structured variable strand read and current/alignment readout precede three stages retaining the recovered native genomic interval. GSM3450329 labels the HU sample t4 at 130 minutes; the published workbook also uses t5 for that time. SRR8992077 has one variable stored read per spot with mean 16866.56 and stdev 18005.96; SRR8131444 has no read statistics in the experiment XML.",
+      "deferred": [
+        "Historical SQK-LSK109, E6050 and M6630 revision and adapter/motor contacts, final article protocol equivalence and exact workbook time-point correspondence. No public reads sampled while cited preparation details remain open."
+      ],
+      "oligo_scraper": "Mandatory cache scan reviewed against source text. Output /tmp/round15700-d-nascent-scrape.txt. No sequence-absence conclusion.",
+      "verification": "10 native checks; private build; structured readout ahead of 3 reactions; unreviewed_assembly finding and visible sequence missing; 0 pairing findings."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

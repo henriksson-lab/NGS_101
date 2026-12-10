@@ -3,9 +3,12 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem,
+                            StepKind as S, Terminal)
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -37,6 +40,8 @@ import re
 import seqprimers as sp
 PAGE_FILE = 'msr-seq.html'
 TITLE = 'MSR-seq — capture hairpin ligation and self-priming'
+ARCHIVE = DepositedReadLayout('SRR18302291', (('Read 1', 100), ('Read 2', 100)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR18302291')
 
 SOURCE_ORDERS={'cho': '/5Phos/rACT GGAA AGA TCG Gaa gag cac acg at /iBiodT/agaCGT GTG CTC TTC CGA TCT TTCC AG rU/3Phos/', 'l2':'/5Phos/NN NNN NGA TCG TCG GAC TGT AGA A/3ddC/','pcr_f':'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC','pcr_r':'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'}
 SOURCE_OLIGO_EXCEPTIONS={'cho':'Published Data5 Read2-4nt CHO contains /iBiodT/, an actual biotinylated deoxythymidine nucleotide. Model retains its physical T at zero-based position27 plus terminal rU. Generic text parsing drops the internal modified nucleotide; whole original-order fixture and model-polymer/token comparison verify the complete ordering. Narrow modified-nucleotide transcription exception, not chemistry or source absence.'}
@@ -92,15 +97,24 @@ def oligo_scene(name):
     return s
 
 
-def selected_pcr_template():
-    """Show the covalent order for a selected twice-ligated cDNA on beads."""
+def retained_cdna_scene(*, l2_attached=False):
+    """Selected CHO-linked molecule following RNA hydrolysis and end selection."""
     scene = Scene()
     copied = role('copied cDNA; stop position unassigned', inferred=True)
-    l2 = oligo_scene('l2').strands['oligo'].segs
-    scene.strand('cDNA template', [*cho_parts(), copied, *l2], mod3='ddC',
-                 label='INFERRED — selected bead-associated cDNA with L2')
-    scene.junction('cDNA template', copied.name, l2[0].name, 'cDNA–L2 attachment')
+    l2 = oligo_scene('l2').strands['oligo'].segs if l2_attached else ()
+    scene.strand('cDNA template', [*cho_parts(), copied, *l2], mod3='ddC' if l2_attached else 'OH',
+                 label='INFERRED — selected bead-associated CHO-linked cDNA')
+    if l2_attached:
+        scene.junction('cDNA template', copied.name, l2[0].name, 'cDNA–L2 attachment')
+    else:
+        scene.ligation_end('cDNA template', copied.name, kind='single-strand',
+                          polarity='3-prime', owner='substrate')
     return scene
+
+
+def selected_pcr_template():
+    return retained_cdna_scene(l2_attached=True)
+
 
 def initial_multiplex_contact():
     sc = selected_pcr_template()
@@ -214,12 +228,8 @@ def protocol_graph():
     b.x = rtproduct
     b.clean('rt_high_salt', 'Wash once with high-salt buffer')
     b.clean('rt_wash', 'Wash once with low-salt buffer')
-    b.op('rnase_h','Source50ul.4UulRNaseH37C15min',S.DIGESTION,(b.cat('rnase_h_enzyme','ActualRNaseH'),b.cond('rnase_h_buffer','Actual1xRNaseHbuffer')));b.clean('rnase_h_wash','Sourcehighsalt/lowsaltwash/resuspend40ulwater')
-    retained_dna = Scene()
-    retained_dna.strand('cDNA terminus', [role('selected retained cDNA interval', inferred=True)],
-                        mod3='OH', label='INFERRED — DNA end class available for second ligation')
-    retained_dna.ligation_end('cDNA terminus', 'selected retained cDNA interval',
-                              kind='single-strand', polarity='3-prime', owner='substrate')
+    retained_dna = retained_cdna_scene()
+    b.op('rnase_h','Source50ul.4UulRNaseH37C15min',S.DIGESTION,(b.cat('rnase_h_enzyme','ActualRNaseH'),b.cond('rnase_h_buffer','Actual1xRNaseHbuffer')),state=retained_dna);b.clean('rnase_h_wash','Sourcehighsalt/lowsaltwash/resuspend40ulwater')
     b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='Source unextended terminal-rU oxidation classes and retained DNA-ended cDNA',state=retained_dna)
     b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')),state=b.x.state);b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')
     l2=source_oligo(b,'l2','l2')
@@ -319,6 +329,7 @@ def protocol_graph():
         'PMC9072684 lines 197–203 and Supplementary Data 5 primer orders.')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(ARCHIVE,),
         read_uses={
             'Read 1': 'Acquired; aligned when this is the barcode-leading mate for the selected sample',
             'Read 2': 'Acquired; aligned when this is the barcode-leading mate for the selected sample',
@@ -333,21 +344,47 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    start = graph.materials['capture_bound']
+    retained = Workflow(MolecularState('RNA linked to the capture hairpin on beads', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('rt_product', 'Copy the RNA from the CHO end',
+         'Dephosphorylation exposes the hairpin’s 3′ hydroxyl. The resulting cDNA remains attached to the capture hairpin.'),
+        ('periodate_product', 'Retain the extended, DNA-ended molecule',
+         'After RNA hydrolysis, periodate blocks unextended RNA-ended hairpins. The shown extended cDNA '
+         'keeps its DNA 3′ end and capture barcode.'),
+        ('second_ligate_product', 'Ligate the second adapter to the cDNA',
+         'The affected cDNA end acquires L2, including its diversity region and terminal ddC.'),
+        ('pcr_product', 'Amplify the two-adapter template',
+         'The selected product retains the CHO sample barcode and the separate PCR index. Both derive from the workbook reference orders.'),
+        ('library', 'Recover the selected DNA band for sequencing',
+         'The illustrated off-bead duplex survives the column cleanup and gel selection.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private partial preview of published Figure 1 and Supplementary Data 5. '
-             'The extended strand is a selected outcome. The reference capture barcode '
-             'comes from the Read2 four-base family. The variable RNA, inferred copy '
-             'length and occupied hairpin fold remain unresolved. The PCR views show local inferred contacts.'),
-        info('The Results description says that second ligation requires 2′ and 3′ '
-             'hydroxyls. Figure 1d reports ligation with DNA-ended test substrates, and '
-             'the subsequent Results text describes an extended DNA 3′ end as eligible. '
-             'The model follows those experiments and reserves the requirement for '
-             'a ribose 2′,3′ diol for the oxidation step.'),
+        head(TITLE), '<main class="wrap"><h1>MSR-seq</h1>',
+        '<p><a href="01_msr-seq.html">Research notes</a></p>',
+        '<p>MSR-seq profiles small RNAs using a capture hairpin that supplies a sample barcode and primes cDNA synthesis.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 100, 'Opposite mate in the modeled Read 2 barcode family', 'technical'),
+            sp.read_spec('Read 2', 100, 'Four-base capture barcode followed by CHO sequence and the RNA-derived insert', 'extract_then_include'),
+        ), 'The stored lengths are for the matched HEK293T no-treatment short-RT archive on HiSeq 4000. '
+           'Other samples can use a different barcode-bearing mate.'),
+        '<p>The example has separate CHO and PCR index regions. Its exact sample and index acquisition remain open.</p>',
+        '<p>Figure 1d supports second ligation on a DNA-ended product. The Results also describe a 2′ hydroxyl '
+        'requirement. The selected route follows the DNA-ended example and uses the ribose diol distinction for oxidation.</p>',
+        '<h2>From the barcoded capture hairpin to the sequenced cDNA</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained preparation and product selection</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Reported acquisition and processing</h2>',
+        '</details>',
+        '<details><summary>Conditional PCR, Read 2 and index primer contacts</summary>',
         info(graph.sequencing['library'].limitation),
         panel(initial_multiplex_contact().rows(),
               caption='INFERRED — multiplex PCR primer on L2, including its terminal ddC'),
@@ -358,7 +395,9 @@ def render_page():
         info('The Read 2 site starts at the CHO barcode. The separate index primer site '
              'faces the I1 index in the opposite orientation. Index 1 acquisition remains open '
              'for the selected study run.'),
-        '<p><a href="01_msr-seq.html">Research notes and remaining source review</a></p></main>',
+        '</details>',
+        '<details><summary>Matched HEK293T short-RT archive</summary>',
+        deposited_read_layouts(plan), '</details></main>',
     ))
 
 
@@ -377,9 +416,19 @@ def selftest():
     c('PCRusesactualbeadaliquot',g.steps['pcr'].inputs[0].material,'pcr_template_selected')
     c('Remainingbeadstocknotconsumed','pcr_template_remainder'in g.terminals,True)
     c('OffbeadPCRproductnotresidualbeads',g.steps['gel'].inputs[0].material,'off_bead_dna')
+    initial = g.materials['periodate_product'].state.strands['cDNA template'].segs
+    ligated = g.materials['second_ligate_product'].state.strands['cDNA template'].segs
+    c('L2 ligation retains the full selected CHO-cDNA interval', ligated[:len(initial)], initial)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-022-30261-3_supp_41467_2022_30261_MOESM8_ESM.xlsx'
     if have(c,Source(p,'https://doi.org/10.1038/s41467-022-30261-3')):
         z=zipfile.ZipFile(p);ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'};ss=[''.join(x.itertext())for x in E.fromstring(z.read('xl/sharedStrings.xml')).findall('s:si',ns)];actual={''.join(x.split()).upper()for x in ss}
         for k,v in SOURCE_ORDERS.items():c('Wholemodifiedsourceorder '+k,''.join(v.split()).upper()in actual,True)
+    archive = Source(p.parent / 'sra-SRX14439707-full.xml', 'Official SRA XML for the matched HEK293T short-RT sample')
+    if have(c, archive):
+        record = E.parse(archive.path)
+        reads = record.findall(f".//RUN[@accession='{ARCHIVE.accession}']/Statistics/Read")
+        c('The standard short-RT sample stores 100 bases per mate',
+          [(read.get('average'), read.get('stdev')) for read in reads],
+          [(str(length), '0') for _, length in ARCHIVE.reads])
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

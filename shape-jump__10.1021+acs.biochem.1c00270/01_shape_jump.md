@@ -69,3 +69,19 @@ table was based on the unopened supplement. Reference 5 is the relevant
 cassette source, and reference 52 supplies the two-stage library design.
 Exact applied orders and read-cycle assignments still require review.
 A private preview can now be built from the protocol graph.
+
+## Selected P546 route and matched archive
+
+The preview follows the TBIA-treated Tetrahymena P546 intron-domain
+preparation. The visible P5b tract agrees between Figure 6A and the
+referenced 1GID structure sequence. A representative cDNA retains its
+complement through both PCR stages. Deletions are called on the cDNA
+alignments. The original RNA retains its nucleotide inventory, and
+the depicted tract has no assigned crosslink or deletion boundaries.
+[Published article](https://weekslab.org/wp-content/uploads/sites/4127/2021/09/2021_tc_bch.pdf) · [PDB 1GID](https://www.rcsb.org/structure/1GID)
+
+The Methods specify a 300-nt MiSeq kit for P546. The matched TBIA
+replicate, SRR13290897, stores two variable-length reads with means
+144.35 and 148.92 bases. The cassette orders, instrument cycle mask,
+native primer geometry and index acquisition remain open.
+[Selected SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRR13290897)

@@ -1,7 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments,
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -29,35 +30,47 @@ def unknown_scene():
 AUTHORITY = ('Associated author manuscript NIHMS791916/PMC4904710, Results lines 35–59, '
              'Figure 1A caption at line 211 and Figure 4A caption at line 229. '
              'The original Materials and Methods supplement remains unresolved.')
+FIGURE_4_SOURCE = 'Issued patent US11479805B2, Figure 4 and Fluorescent, Biotinylated Adaptors, SEQ IDs 4–6'
+FIGURE_4_TEMPLATE = 'TTAACCGATCACTTCTACGATACCAAAGTATCT'
+FIGURE_4_PRIMER = Segment('Figure 4 SBS primer', 'AGATACTTTGGTATCGTAGAAGTGATCGGTTA', inferred=True)
+
+
 def adapter_scene():
     s=Scene();s.strand('biotinylated',[Segment('Source biotinylated adapter strand, wholebody/endpositions unassembled','[biotinylated adapter strand]',placeholder=True)]);s.note('biotinylated','Source biotin and Alexa555 adaptor fluorophore present; exact covalent positions/strand assignment of dye unassembled')
-    s.strand('non_biotinylated',[Segment('Source non-biotinylated adapter strand containing uracils','[dU-containing adapter strand]',placeholder=True)],at=0);s.note('non_biotinylated','Source dU resides in this non-biotinylated strand; positions and pairing context unassembled')
+    s.strand('non_biotinylated',[Segment('Source non-biotinylated adapter strand containing uracils','[uracil-bearing adapter strand]',placeholder=True)],at=0);s.note('non_biotinylated','Uracil occurs in this strand. The native sugar identity and full pairing context remain open.')
     return s
 
 
-def surface_dna_view(stage):
-    """Regional arrangement from Fig. 4A, with no ordered adapter assigned."""
+def surface_dna_view(stage, insert):
+    """Keep the original duplex and show the patent-supported post-USER contact."""
     scene = Scene()
-    insert = Segment('native DNA duplex', 'XXXXXX', placeholder=True)
-    site = Segment('adapter priming interval', 'XXXXXX', placeholder=True)
-    scene.strand('retained template', [insert, site],
-                 label='INFERRED — regional view of DNA retained on the slide')
-    partners = complement_segments([insert, site] if stage == 'intact' else [insert])
+    if stage in {'exposed', 'primed'}:
+        edge = Segment('5′ adapter base outside the primer contact', FIGURE_4_TEMPLATE[0], inferred=True)
+        site = Segment('adapter priming interval', FIGURE_4_TEMPLATE[1:], inferred=True)
+        template = [insert, edge, site]
+        scene.strand('retained template', template, mod3='biotin',
+                     label='INFERRED — Figure 4 adapter contact, native junction unresolved')
+        partners = complement_segments([insert])
+    else:
+        site = Segment('adapter priming interval', 'XXXXXX', placeholder=True)
+        scene.strand('retained template', [insert, site],
+                     label='INFERRED — representative adapter-bearing DNA')
+        partners = complement_segments([insert, site])
     scene.anneal('nucleosomal complementary strand', partners, to='retained template',
                  pair=(partners[-1].name, insert.name),
                  label='Original DNA complement')
     if stage == 'primed':
-        primer, = complement_segments([site])
-        scene.anneal('sequencing primer', [primer], to='retained template',
-                     pair=(primer.name, site.name), label='Annealed complementary primer')
-    scene.note('retained template', 'Primer-site and duplex widths are schematic. '
-               'The surface tether is retained; its attachment position is unassigned.')
+        scene.anneal('sequencing primer', [FIGURE_4_PRIMER], to='retained template',
+                     pair=(FIGURE_4_PRIMER.name, site.name), label='Annealed Figure 4 SBS primer')
+    note = 'Genomic interval width is schematic. The native ligation junction remains open.'
+    scene.note('retained template', note)
     return scene
 
 def protocol_graph():
     b=B('Single-molecule nucleosome decoding followed by same-surface DNA sequencing',AUTHORITY,'Actual ESC preparation selectedforH3K27me3/H3K4me3 surfaceDNAsequencing; othercell/drug/peptidebranchesoutsidegraph');g=b.g
+    genomic = Segment('Nucleosomal DNA interval', 'XXXXXX', placeholder=True)
     nucleosomal_dna = Scene.duplex(
-        [Segment('Nucleosomal DNA interval', 'XXXXXX', placeholder=True)],
+        [genomic],
         label='Selected DNA duplex in the nucleosome fraction',
     )
     nucleosomal_dna.note('top', 'The duplex interior is shown. Neither ligation-facing end is assigned.')
@@ -66,21 +79,22 @@ def protocol_graph():
           b.cond('mnase_conditions', 'Source digestion conditions unassigned')),
          product='Nucleosomal DNA fragments before adapter ligation; native end geometry and '
                  'fragment distributions unassigned', state=nucleosomal_dna)
-    adapter=g.input('adapter_stock','Actual fluorescent biotinylated adaptor preparation with dU-containing non-biotinylated strand; wholeendgeometryunassembled',K.MOLECULAR,state=adapter_scene(),chemical_state={'biotin':'Present on biotinylated adapterstrand, exactpositionunassigned','uracil':'Present on NON-biotinylated adapterstrand, exactpositionsunassigned','fluorophore':'SourceAlexa555 adapterlabel; exactcovalentstrand/position/linkageunassigned','whole_pairing':'Unassembled; two sourcecomponentclasses drawnwithoutinventedduplexregistration'})
+    adapter=g.input('adapter_stock','Fluorescent biotinylated adapter preparation with a uracil-bearing non-biotinylated strand',K.MOLECULAR,state=adapter_scene(),chemical_state={'biotin':'Present on biotinylated adapterstrand','uracil':'Present on non-biotinylated adapter strand, native sugar identity unresolved','fluorophore':'Native covalent attachment remains unassigned','whole_pairing':'Unassembled; source components shown separately'})
     b.op('ligate','Source ligate fluorescent/biotin adaptors to free nucleosomal DNA ends',
          S.LIGATION,((adapter,R.STRUCTURAL),b.stock('ligation_mix','Actualsourceadapterligationpreparation; catalyst/nucleotide/buffercompositionunassembled',K.MOLECULAR,R.STRUCTURAL)),
+         state=surface_dna_view('ligated', genomic),
          geometry=AdapterLigationGeometry.unavailable(
              'The MNase-released nucleosomal DNA receives fluorescent, biotinylated adapters. '
              'Complete substrate ends, donor registers and sealed junctions remain open.',
              b.x.state,adapter.state))
-    keep=g.product('gradient_mono','Actualglycerol-gradient selected adaptor-ligated mononucleosome fraction',K.MOLECULAR);rest=g.product('gradient_other','Actualotherglycerolgradientfractions; fatesunassigned',K.MOLECULAR)
+    keep=g.product('gradient_mono','Actualglycerol-gradient selected adaptor-ligated mononucleosome fraction',K.MOLECULAR,state=b.x.state);rest=g.product('gradient_other','Actualotherglycerolgradientfractions; fatesunassigned',K.MOLECULAR)
     g.react('gradient','Sourceglycerolgradientpurifiesadapter-ligatedmononucleosomes',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('gradient_conditions','Sourceglycerolgradient; composition/rotor/fractionnumbersunassembled')),(keep,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualunselectedgradientfractions notsame-surfaceproduction.'));b.x=keep
-    surface=g.product('captured_surface','ActualPEG-streptavidinboundnucleosomes, captureoccupancy/purityunassigned',K.MOLECULAR);flow=g.product('capture_other','Actualnoncapturedloadingfraction',K.MOLECULAR)
+    surface=g.product('captured_surface','ActualPEG-streptavidinboundnucleosomes, captureoccupancy/purityunassigned',K.MOLECULAR,state=surface_dna_view('intact', genomic));flow=g.product('capture_other','Actualnoncapturedloadingfraction',K.MOLECULAR)
     g.react('surface_capture','SourcePEG-streptavidin-coatedslidecapture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('surface_stock','ActualPEG-streptavidinslide, notmagneticbeads',K.SELECTION,R.SELECTION)),(surface,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Noncapturedfractionnotimplicitlyloaded/returned.'));b.x=surface
-    b.op('position_image','SourceTIRF recordsadaptor-labellednucleosome positions',S.GENERIC,(b.cond('position_imaging','Sourceinitialadapterfluorophorelocalization; noDNAsequencebarcodecreated'),))
+    b.op('position_image','SourceTIRF recordsadaptor-labellednucleosome positions',S.GENERIC,(b.cond('position_imaging','Sourceinitialadapterfluorophorelocalization; noDNAsequencebarcodecreated'),),state=b.x.state)
     dye_source = 'Associated Shema et al. manuscript PMC4904710, Figure 1A panel 4 and caption'
     undyed = g.product('cleave_adapter_dye_product', 'Surface-bound nucleosomes after adapter dye cleavage',
-                       K.MOLECULAR, source=dye_source)
+                       K.MOLECULAR, state=b.x.state, source=dye_source)
     dye_fragment = g.product('cleaved_adapter_dye', 'Cleaved adapter fluorophore material',
                              K.MOLECULAR, source=dye_source)
     g.react('cleave_adapter_dye', 'Chemically cleave the adapter dye after position imaging',
@@ -95,9 +109,9 @@ def protocol_graph():
     g.declare_reviewed_scope(('dye_cleavage', 'dye_cleavage_conditions',
                               'cleave_adapter_dye'), dye_source)
     b.x = undyed
-    b.op('antibodies','ActualfluorescentH3K27me3/H3K4me3 probesbind/dissociaterepeatedly',S.BINDING,(b.stock('antibody_stocks','Actualsourcefluorescenthistoneantibodypreparations; Alexa647/Alexa555 probes/preciselabelpositionsunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Sourceprobes/timecourseconditionsunassembled; no permanentcovalentDNAbarcodeclaim')))
-    b.op('modification_image','SourceTIRFrecordsbindingeventsatcapturednucleosomepositions',S.GENERIC,(b.cond('modification_imaging','Modificationcalls integrate repeatedbindingevents computationally; no idealizedperfectspecificity'),))
-    dna=g.product('retained_surface_dna','Actualsurface-retained double-strandednucleosomalDNA afterhistoneeviction',K.MOLECULAR,state=surface_dna_view('intact'));histones=g.product('evicted_histones','Actualsalt-evictedhistonecomponents; laterfatesunassigned',K.MOLECULAR)
+    b.op('antibodies','ActualfluorescentH3K27me3/H3K4me3 probesbind/dissociaterepeatedly',S.BINDING,(b.stock('antibody_stocks','Actualsourcefluorescenthistoneantibodypreparations; Alexa647/Alexa555 probes/preciselabelpositionsunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Sourceprobes/timecourseconditionsunassembled; no permanentcovalentDNAbarcodeclaim')),state=b.x.state)
+    b.op('modification_image','SourceTIRFrecordsbindingeventsatcapturednucleosomepositions',S.GENERIC,(b.cond('modification_imaging','Modificationcalls integrate repeatedbindingevents computationally; no idealizedperfectspecificity'),),state=b.x.state)
+    dna=g.product('retained_surface_dna','Actualsurface-retained double-strandednucleosomalDNA afterhistoneeviction',K.MOLECULAR,state=b.x.state);histones=g.product('evicted_histones','Actualsalt-evictedhistonecomponents; laterfatesunassigned',K.MOLECULAR)
     g.react('histone_evict', 'Raise the salt concentration to displace histones',
             S.DEPROTEINIZATION,
             ((b.x, R.TEMPLATE), b.cond('eviction_conditions', 'Increased salt; exact programme unresolved')),
@@ -114,14 +128,18 @@ def protocol_graph():
     g.react('user_inventory', 'Represent the two catalytic roles of a single USER stock',
             S.GENERIC, ((enzyme_stock, R.TEMPLATE),), (udg, lyase), changes_molecule=False,
             source=user_ref)
-    b.op('user', 'Digest the dU-containing, non-biotinylated adapter strand',
+    b.op('user', 'Digest the uracil-bearing, non-biotinylated adapter strand',
          S.DIGESTION, ((udg, R.CATALYST), (lyase, R.CATALYST)),
          product='Surface-tethered DNA with an exposed primer site, with digestion products of unresolved fate',
-         state=surface_dna_view('exposed'))
+         state=surface_dna_view('exposed', genomic))
     g.declare_reviewed_scope(('user_stock', 'user_inventory', 'user'), user_ref)
-    primer=g.input('sequencing_primer','Actualsourcecomplementarysequencingprimer; wholebases/endlabelpositionsunassembled',K.MOLECULAR,chemical_state={'source_label':'Fig4A primerAlexa555 inbindingimage, covalentpositionunassigned'})
+    primer_scene = Scene()
+    primer_scene.strand('SBS primer', [FIGURE_4_PRIMER])
+    primer = g.input('sequencing_primer', 'Complementary SBS primer inferred for journal Figure 4',
+                     K.MOLECULAR, state=primer_scene, inferred=True, source=FIGURE_4_SOURCE,
+                     chemical_state={'source_label': 'Figure 4A shows Alexa555; the covalent dye position stays open.'})
     b.op('primer_hybridize','SourceprimerannealstotheUSER-exposedadaptor site',S.HYBRIDIZATION,((primer,R.STRUCTURAL),b.cond('primer_conditions','Wholebindinggeometry/thermalprogrammeunassembled')),
-         state=surface_dna_view('primed'))
+         state=surface_dna_view('primed', genomic))
     imaging_source = 'Associated Shema et al. manuscript PMC4904710, Figure 4A panel 3 and caption'
     b.op('image_primer_binding', 'Image the bound sequencing primer on the same surface before SBS',
          S.GENERIC, (b.cond('primer_binding_imaging',
@@ -137,7 +155,7 @@ def protocol_graph():
         limitation='Direct same-surface single-molecule SBS with TIRF imaging. Figure 4A '
                    'illustrates one thymine incorporation, removal of its fluorophore and '
                    'terminator, and a subsequent cytosine incorporation. These are illustrated '
-                   'observations. The acquisition length, full primer and exact reagent '
+                   'observations. The acquisition length and exact reagent '
                    'inventory remain unresolved. Surface coordinates link the microscopy '
                    'and sequencing records.',
     ))
@@ -154,7 +172,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'strand_fates', 'Native surface adapter geometry and acquisition chemistry',
         'The original Materials and Methods supplement or evidence specific to this native library '
-        'is needed for complete adapter strands, tether and priming positions, and SBS acquisition.',
+        'is needed for native uracil chemistry, ligation and tether geometry, and SBS acquisition.',
     ))
     return g
 
@@ -163,28 +181,46 @@ PAGE_FILE = 'nucleosome-decoding.html'
 
 
 def render_page():
-    from page import head, info
-    from protocol_views import PlanLimitationSection
+    from page import head
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    preparation = workflow_from_protocol_graph(graph, 'retained_surface_dna')
-    sequencing = workflow_from_protocol_graph(
-        graph, 'surface_library', stop_steps=frozenset(('histone_evict',)),
-    )
+    captured = graph.materials['captured_surface']
+    route = Workflow(MolecularState('DNA of the captured mouse ESC nucleosome', tuple(captured.state.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('modification_image_product', 'Record histone marks at the slide coordinate',
+         'Antibody images identify the modification signal for the captured DNA.'),
+        ('retained_surface_dna', 'Displace histones while retaining the tethered DNA',
+         'The genomic duplex remains in place for sequencing.'),
+        ('user_product', 'Expose the adapter priming site',
+         'Cleavage targets the uracil-bearing non-biotinylated adapter strand. The tethered genomic duplex remains.'),
+        ('surface_library', 'Bind the sequencing primer on the same slide',
+         'Extension reads into the genomic DNA from the exposed adapter side.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(graph.name), '<main class="wrap"><h1>Single-molecule nucleosome decoding</h1>',
         '<p><a href="01_single-molecule-nucleosome-decoding-with-on-surface-dna-sequencing.html">'
         'Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Read 1 extends the primer bound at the exposed adapter site into the tethered nucleosomal DNA. '
-        'Each read is matched to the H3K27me3 and H3K4me3 images at the same slide coordinate.</p>',
-        PlanLimitationSection('surface_library').render(graph),
-        info('The exposed adapter interval and primer contact are schematic. The Materials '
-             'and Methods supplement remains necessary for the complete adapter and readout.'),
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 'Unresolved', 'Genomic sequence read directly on the slide. '
+                      'The surface coordinate links each molecule to the antibody images.', 'include'),
+        ), 'Figure 4A shows two example incorporation images. The acquired read length remains open.'),
         '<h2>From the surface-bound DNA to the sequencing substrate</h2>',
-        workflow_panel(sequencing),
-        '<details><summary>Nucleosome preparation and antibody imaging on the slide</summary>',
-        workflow_panel(preparation), '</details>',
+        workflow_panel(route),
+        '<p>The Figure 4 primer contact is inferred from the authors’ patent. Its opposite strand '
+        'is printed with rU, while the journal describes uracil and USER cleavage. The native '
+        'sugar identity and ligation junction remain open.</p>',
+        '<details><summary>Evidence for the Figure 4 primer contact</summary>',
+        '<p>The authors’ issued patent explicitly assigns SEQ IDs 4–6 to its Figure 4 sequencing '
+        'experiment. The corresponding journal panel supports transferring the 32-base primer contact '
+        'as an inference. One adapter base remains upstream of the contact. '
+        '<a href="https://patents.google.com/patent/US11479805B2/en">US11479805B2</a></p></details>',
+        '<details><summary>Full nucleosome preparation and sequencing handoff</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'surface_library')), '</details>',
         '</main>',
     ))
 
@@ -196,6 +232,13 @@ def selftest():
     c('Adapter dye cleavage separates its molecular product before antibody imaging',
       (g.steps['cleave_adapter_dye'].outputs, g.terminals['cleaved_adapter_dye'].disposition),
       (('cleave_adapter_dye_product', 'cleaved_adapter_dye'), Disposition.UNRESOLVED))
+    c('The original genomic segment remains through surface capture, cleavage and priming',
+      tuple(g.materials[key].state.strands['retained template'].segs[0]
+            for key in ('captured_surface', 'retained_surface_dna', 'user_product', 'surface_library')),
+      (g.materials['mnase_product'].state.strands['top'].segs[0],) * 4)
+    c('Figure 4 primer pairs to the adapter 3′ interval, leaving one 5′ base',
+      (len(FIGURE_4_TEMPLATE), revcomp(FIGURE_4_PRIMER.top)),
+      (33, FIGURE_4_TEMPLATE[1:]))
     if have(c,Source(p,'https://doi.org/10.1126/science.aad7701')):
         t=p.read_text();c('OriginalUSERnonbiotinstrand','non-biotinylated adaptor strand'in t,True);c('OriginalhistoneevictionretainsDNA','leaving behind double-stranded nucleosomal DNA'in t,True)
     c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()

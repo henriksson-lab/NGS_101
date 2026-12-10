@@ -22,6 +22,19 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Actualstandard-source route TDM/challenge/cooldown blocked; original notacquired/read. No source-absence conclusion."
+    },
+    {
+      "id": "issued_patent_fig4_comparator",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/US11479805B2/en; issued US11479805B2 v2022-10-25, en.html and en.html.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15700-first-reading",
+        "date": "2026-12-10",
+        "locations": "Figure 4A and Example 4; Fluorescent, Biotinylated Adaptors; SEQ IDs 4–6; cached en.html.txt lines 11133–11212 for the explicitly assigned oligos",
+        "finding": "Oligo identities explicitly apply to the Figure 4 sequencing experiment. Exact retained adapter and primer contact are supported for the figure comparison; native rU/USER interpretation is unresolved."
+      }
     }
   ],
   "bounded_checks": [
@@ -67,6 +80,20 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows the original text; no read sampling.",
       "verification": "Twelve native tests, direct build, early readout and zero pairing findings. Audit 26 graph findings to sole strand_fates hold, with visible sequence missing."
+    },
+    {
+      "round": "15700",
+      "reviewer": "checkpoint-15700-first-reading",
+      "date": "2026-12-10",
+      "scope": "Selected native mouse ESC single-nucleosome Figure 4 sequencing and specimen-coordinate join",
+      "documents": 2,
+      "locations": "Associated NIHMS791916/PMC4904710 Results 55–57 and Figure 4A caption at line 229; authors’ issued patent US11479805B2 Figure 4A, Example 4, Fluorescent, Biotinylated Adaptors and SEQ IDs 4–6 (cached en.html.txt lines 11133–11212 for the explicitly assigned oligos)",
+      "findings": "Open direct SBS table links the variable genomic read to antibody images by coordinate; four connected stages preserve the original retained genomic interval. Patent specifies the Fig. 4 oligos separately from Fig. 1–3 and control Fig. 14A. Exact primer is reverse complement of the 32-base 3′ adapter interval with one 5′ adapter base remaining. Inferred transfer to journal figure is labelled. Patent prints rU in the opposite strand, whereas the journal describes uracil and USER cleavage; native chemistry is left open.",
+      "deferred": [
+        "Original Science Materials and Methods supplement and cited direct SBS method remain unread. Confirm native uracil sugar chemistry, covalent junction and full acquisition conditions. No public reads sampled."
+      ],
+      "oligo_scraper": "Mandatory cache scan reviewed against source text. Output /tmp/round15700-surface-nucleosome-scrape.txt. No sequence-absence conclusion.",
+      "verification": "14 native checks; private build; structured readout ahead of 4 reactions; strand_fates remains; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

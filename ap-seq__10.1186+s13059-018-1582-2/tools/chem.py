@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import reported_adapter_end
@@ -28,24 +29,47 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from seqprimers import read_spec, read_spec_table
+
     g = protocol_graph()
+    start = g.materials['direct_dna']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('direct_tagged', 'Attach biotin to DNA damage before fragmentation',
+         'ARP forms an oxime with aldehydes at intact AP sites and beta-elimination products.'),
+        ('direct_fragmented', 'Shear the tagged DNA and reserve the matched input',
+         'The saved input and remaining enrichment stock both carry DNA from the same tagged preparation.'),
+        ('direct_captured', 'Select biotin-tagged fragments with streptavidin',
+         'The selected duplex is shown with its attached chemical label. Enrichment is measured relative to input.'),
+        ('direct_recombined', 'Recombine the recovered soluble and bead-associated material after PreCR',
+         'The retained library input includes both fractions. The exact fate of the AP adduct after treatment is open.'),
+        ('direct_end_prepared', 'Prepare repaired DNA ends for adapter ligation',
+         'The compatible KK8504 reference adds opposed 3′ dA ends to the representative repaired duplex.'),
+        ('direct_submitted', 'Recover adapter-bearing fragments for paired-end sequencing',
+         'The local reference joins the dA ends to compatible dT adapters. Study adapter bodies and the amplification choice remain open.'),
+    ):
+        output = g.materials[key]
+        rows = output.state.rows() if hasattr(output.state, 'rows') else output.state
+        workflow.react(action, rows, name=action, note=note)
+    reads = read_spec_table(tuple(
+        read_spec(role, 125, 'One end of a genomic fragment. Aligned pairs support regional coverage of '
+                  'the enriched and matched input libraries.', 'include')
+        for role in ('Read 1', 'Read 2')
+    ), note='The published Methods describe paired 125-base sequencing across the combined data.')
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2 id="sequencing-readout">Sequencing readout</h2>',
-             '<p>The reported 125-base mates map genomic fragments from the enriched and matched input '
-             'libraries. Regional coverage relative to input gives the enrichment signal. '
-             'The OGG1-treated branch includes signal from native AP sites.</p>',
+             '<p>Direct AP-seq measures regional damage enrichment relative to a matched, tagged input library.</p>',
+             '<h2 id="sequencing-readout">Sequencing readout</h2>', reads,
+             '<p>The matched untreated enrichment run '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8066553">SRR8066553</a> lists HiSeq 2000 '
+             'and variable submitted read lengths averaging about 100 bases per mate. '
+             'The deposited lengths differ from the reported 125-base acquisition.</p>',
              info(
-        'The article and GEO GSE121005 name HiSeq 2000. The article also gives high-output '
-        'kit FC-401-4002, which Illumina lists as HiSeq 2500 SBS v4 (50-cycle package). '
-        'The model retains the reported paired 125-base acquisition and leaves the individual '
-        'run instrument, package count and index mask open. '
+        'The paper also names high-output kit FC-401-4002, which Illumina lists for HiSeq 2500 SBS v4. '
+        'How the combined run components were acquired and processed remains open. '
         '<a href="https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html">'
         'Illumina high-output kit reference</a>.'),
-             info('Private incomplete model. ' + CAVEAT),
-             '<h2>Recombined DirectAP DNA to the paired-end library</h2>',
-             workflow_panel(workflow_from_protocol_graph(
-                 g, 'direct_submitted', stop_steps=frozenset({'direct_recombine'})))]
+             '<h2>From the recovered DirectAP DNA to the paired-end library</h2>',
+             workflow_panel(workflow)]
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(
             'Full DirectAP enriched preparation' if terminal == 'direct_submitted' else label) + '</summary>',
@@ -53,9 +77,7 @@ def render_page():
     parts.extend(['<details><summary>Synthetic guanine pulldown control</summary>',
                   panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1'),
                   '</details>',
-        info('The optional KK8504 amplification mix requires the P5 and P7 handles. '
-                       'The reported kit leaves the study adapter bodies and the use of optional PCR open.'),
-                  '</main>'])
+                  '<p><a href="' + NOTES + '">Research notes</a></p></main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -71,8 +93,6 @@ KAPA_GUIDE = ('KAPA Hyper Prep Kit Technical Data Sheet KR0961 v5.16 (June 2016)
 KAPA_CLEANUP_GUIDE = 'KAPA Hyper Prep KR0961 v5.16, pp. 5 and 10–11, Step 3'
 TITLE='AP-seq — ARP tagging before shearing and recombined PreCR fractions'
 NOTES='01_ap-seq.html'
-SOURCE='<a href="https://doi.org/10.1186/s13059-018-1582-2">Poetsch et al. (2018)</a>; published PMC6284305 Methods171–183; publisherFigureS1 and synthetic-controlTableS1.'
-CAVEAT='DirectAP and OGG1-AP are separate source preparations. ARP labels both intact AP aldehydes and AP beta-elimination intermediates; no single exact lesion/end structure or quantitative conversion is assumed. Tagging precedes fragmentation and the matched input is taken after tagging. PreCR-treated soluble DNA is purified and recombined with bead-associated material; neither fraction is silently discarded. INFERRED — the KK8504 guide supports representative compatible substrate and adapter ends. PreCR products and the downstream library and index assembly remain unresolved. The published oligo supplement gives synthetic assay-control substrates. The transferred native genomic library uses separately supplied KK8504-compatible adapters whose study-specific sequences remain unresolved.'
 PREVIEWS=(
     ('DirectAP enriched preparation','direct_submitted'),
     ('DirectAP matched tagged input','direct_input_submitted'),
@@ -97,7 +117,18 @@ class DamageHistory:
             sc.strand('other',[role('possible repair/ARP-associated products; exact chemistry and fractionation unassigned')],label='physical reaction products, not assumed destroyed')
         else:
             tagged=self.stage in {'tagged','fragmented','captured'}
-            sc.strand('ap',[role('intact AP-site DNA'+(';covalent ARP-biotin conjugate' if tagged else ';aldehyde-bearing class'))],label='intact-AP class')
+            before = Segment('Genomic flank upstream of the lesion', 'XXXX', placeholder=True)
+            site = Segment('Intact abasic sugar', 'X', placeholder=True)
+            after = Segment('Genomic flank downstream of the lesion', 'XXXX', placeholder=True)
+            parts = (before, site, after)
+            sc.strand('ap', parts, label='Representative intact AP-site duplex')
+            opposite = complement_segments(parts)
+            sc.anneal('ap_opposite', opposite, to='ap', pair=(opposite[1].name, site.name),
+                      label='Opposite genomic strand; base identity unassigned')
+            mark = 'ARP–biotin oxime' if tagged else 'Reactive AP aldehyde'
+            if self.stage == 'captured':
+                mark += ' retained by streptavidin'
+            sc.mark('ap', site.name, mark)
             sc.strand('be',[role('AP beta-elimination intermediate DNA'+(';covalent ARP-biotin conjugate' if tagged else ';reactive carbonyl class'))],label='AP beta-elimination class')
             sc.strand('other',[role('other genomic DNA; complete lesion/selection distribution unassigned')],label='other DNA remains a physical population')
             if self.stage=='ogg1_products':sc.strand('products',[role('independent OGG1 reaction products; retained until source purification')],label='glycosylase reaction products')
@@ -342,7 +373,8 @@ def protocol_graph():
                     ' GSE121005 assigns untreated AP-seq replicate 3 input to GSM3428222.'
                     if suffix else
                     ' GSE121005 assigns untreated AP-seq replicate 3 enrichment to '
-                    'GSM3428234, linked to SRA experiment SRX4894896.'
+                    'GSM3428234, linked to SRA experiment SRX4894896 and HiSeq 2000 run '
+                    'SRR8066553 with two variable archive reads averaging 100.28 and 100.23 bases.'
                 )
             g.sequence(submitted, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
@@ -380,7 +412,11 @@ def guanine_control_duplex():
     return duplex
 
 def selftest():
-    from checks import Check
+    import xml.etree.ElementTree as ET
+
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c=Check();g=protocol_graph()
     for prefix in ('direct','ogg'):
         producer=g.producer_of(prefix+'_fragmented')
@@ -388,4 +424,13 @@ def selftest():
         c(prefix+' repaired soluble DNA is recombined with retained bead fraction',tuple(p.material for p in g.steps[prefix+'_recombine'].inputs),(prefix+'_soluble_clean',prefix+'_repair_bound'))
     c('Incomplete chemistry/library geometry blocks finished publication',bool(g.publication_problems()))
     c('Private preview has no finished marker','data-protocol-complete=' not in render_page())
+    source = Source(sources_root() / HERE.parent.name / 'sra-SRX4894896-full.xml',
+                    'Original matched untreated enrichment archive')
+    if have(c, source, label='Matched AP-seq archive'):
+        experiment = ET.parse(source.path)
+        run = experiment.find(".//RUN[@accession='SRR8066553']")
+        c('The matched archived mates are variable and shorter on average than the published run',
+          (experiment.findtext('.//INSTRUMENT_MODEL'),
+           [(r.get('average'), r.get('stdev')) for r in run.findall('Statistics/Read')]),
+          ('Illumina HiSeq 2000', [('100.28', '3.91'), ('100.23', '3.85')]))
     c.report()

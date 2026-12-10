@@ -2,23 +2,25 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, iupac_complement, revcomp
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, iupac_complement, panel, revcomp)
 import rt
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  kept = g.product(key+'_0','Production preparation retained after assay allocation',K.MOLECULAR,state=x.state)
@@ -44,6 +46,7 @@ def finish(g, x, limitation):
  g.declare_reviewed_scope((primer.id, run_kit.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1'),
                                read_lengths={'Read 1': 20, 'Read 2': 50, 'Index 1': 8},
+                               deposited_reads=(ARCHIVE,),
                                limitation=limitation))
  g.add_source_item(SourceItem(
      'pending', 'Historical Nextera XT kit and occupied sequencing template',
@@ -58,6 +61,8 @@ SEQWELL_BEAD = ("Hughes et al. 2020, cited ref. 27, supplementary master protoco
 RANDOMER_TAIL = "NNNGGNNNB"
 SEQWELL_TSO = rt.SMART_HANDLE + "GAAT"
 CR1P = "GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC"
+ARCHIVE = DepositedReadLayout('SRR14699768', (('Read 1', 20), ('Read 2', 50)),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRR14699768')
 
 
 def randomer():
@@ -106,6 +111,22 @@ def first_wta_copy() -> PrimerExtension:
 CORRECTION='10.1038/s41467-021-25672-7 corrects two white dots accidentally introduced in Fig3C furthest-rightpanel; original correction gives no recipe change.'
 def read1_interval():
  s=Scene();s.strand('Source R1 identifier interval only',[Segment('12ntcellbarcode','N'*12,placeholder=True,feature=feature('spacecat_cell','cell_barcode','unknown')),Segment('8ntmolecularUMI','N'*8,placeholder=True,feature=feature('spacecat_umi','umi','random'))]);return s
+
+
+def cr1p_reference(library):
+    head, spacer, cell, umi = library.strands['top'].segs[:4]
+    paired_end = Segment('Seq-Well handle adjoining the cell barcode', head.top + spacer.top)
+    if not CR1P.endswith(paired_end.top):
+        raise ValueError('The CR1P 3′ tract must match the retained Seq-Well reference handle')
+    primer_tail = Segment('Unassigned CR1P 5′ footprint', CR1P[:-len(paired_end.top)])
+    primer_contact = Segment('CR1P 3′ contact', paired_end.top)
+    scene = Scene()
+    scene.strand('selected template', complement_segments((paired_end, cell, umi)),
+                 label='INFERRED — complementary strand of the selected library region')
+    scene.anneal('CR1P', [primer_tail, primer_contact], to='selected template',
+                 pair=(primer_contact.name, paired_end.name + "'"), unpaired=(primer_tail.name,))
+    return scene
+
 
 def protocol_graph():
  g=ProtocolGraph('SPACECAT — selected calceinNVOC tissue-to-SeqWell route',authority=SOURCE,representation='published_instance')
@@ -198,7 +219,7 @@ def protocol_graph():
          geometry=PCRGeometry.symmetric(first_copy,PCRPrimer("ISPCR", geometry.primer.top()),
                                         statement="The published single ISPCR species binds both inward-facing sites on the completed WTA representative."),
          source=SOURCE)
- x=op(g,'wta_pool',x,'Source post-WTA workflow follows earlierSMARTseq2libraryworkup;parallelPCRproductcollection retained,exactpool-transferdetailsunassembled')
+ x=op(g,'wta_pool',x,'Source post-WTA workflow follows earlierSMARTseq2libraryworkup;parallelPCRproductcollection retained,exactpool-transferdetailsunassembled',state=x.state)
  x=cleanup(g,'wta_clean',x,'SourceAMPure0.6xfollowed0.8x postWTAcleanup')
  x=assay(g,'tapestation_qc',x,'Separate sourceTapestationhsD5000peak~1000bp/primerpeaksQC')
  x=assay(g,'qubit_qc',x,'Separate sourceQubitHighSensitivityDNAquantification')
@@ -208,10 +229,12 @@ def protocol_graph():
  adapters = g.product('xt_loaded_adapters','Adapter components in the same tagmentation reagent',K.ADAPTER)
  g.react('xt_tagmentation_components','Identify components of the same tagmentation reagent',
          S.GENERIC,((loaded_mix,R.TEMPLATE),),(transposase,adapters),changes_molecule=False)
- tagged_view = Scene()
- tagged_view.strand('Tagmented cDNA', [Segment('uncertain tagmented fragment', 'X' * 24, placeholder=True)],
-                    label='Tagmented preparation; occupied ends unresolved')
- tagged = g.product('xt_tagged','Tagmented Seq-Well cDNA preparation',K.MOLECULAR,state=tagged_view)
+ retained_parts = used.state.strands['top'].segs[:6]
+ tagged_view = Scene.duplex(
+     [*retained_parts, Segment('Unassigned tagmentation end', 'X' * 8, placeholder=True)],
+     label='INFERRED — one retained Seq-Well barcode-bearing fragment')
+ tagged = g.product('xt_tagged','Tagmented Seq-Well cDNA preparation',K.MOLECULAR,
+                    state=tagged_view,inferred=True)
  g.react('nextera_xt','Tagment the selected 900 pg cDNA preparation',S.TAGMENTATION,
          ((used,R.TEMPLATE),(transposase,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,),source=SOURCE)
  stop_source = 'Illumina Nextera XT 15031942 Rev. C, Tagment DNA'
@@ -235,7 +258,11 @@ def protocol_graph():
  g.react('xt_pcr_inventory','INFERRED — identify PCR Master Mix contributions',
          S.GENERIC,((mix,R.TEMPLATE),),(enzyme,components),changes_molecule=False,
          source=pcr_reference)
- amplified = g.product('xt_indexed','Amplified Nextera XT library preparation',K.MOLECULAR)
+ amplified_view = Scene.duplex(
+     [*retained_parts, Segment('Unassigned tagmentation and PCR adapter end', 'X' * 8, placeholder=True)],
+     label='INFERRED — selected indexed library interval')
+ amplified = g.product('xt_indexed','Amplified Nextera XT library preparation',K.MOLECULAR,
+                       state=amplified_view,inferred=True)
  g.react('xt_index','Amplify the tagmented library',S.PCR,
          ((neutralized,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(components,R.STRUCTURAL)),(amplified,),
          geometry=PCRGeometry.unavailable(
@@ -247,7 +274,15 @@ def protocol_graph():
          source=SOURCE)
  x=cleanup(g,'final_clean',amplified,'Source first final library AMPure XP cleanup, 0.6×')
  x=cleanup(g,'final_clean2',x,'Source second final library AMPure XP cleanup, 0.8×')
- other=g.input('other_arrays','TwootherindependentlypreparedsourceSeqWellarraylibrariesforactual3arraypool;identities/massesunassigned',K.LIBRARY,primary=True);pool=g.product('array_pool','Source3arrayphysicallibrarypool',K.LIBRARY);g.react('pool_arrays','Source3SeqWellarraylibrariespooledforsequencing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+ other=g.input('other_arrays','TwootherindependentlypreparedsourceSeqWellarraylibrariesforactual3arraypool;identities/massesunassigned',K.LIBRARY,primary=True);pool=g.product('array_pool','Source3arrayphysicallibrarypool',K.LIBRARY,state=x.state);g.react('pool_arrays','Source3SeqWellarraylibrariespooledforsequencing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+ g.declare_reviewed_scope(('wta_pool', 'wta_clean', 'wta_clean_condition', 'tapestation_qc',
+                           'qubit_qc', 'tag_allocation', 'xt_tagmentation_mix',
+                           'xt_tagmentation_components', 'nextera_xt', 'xt_forward',
+                           'xt_reverse', 'xt_pcr_mix', 'xt_pcr_inventory', 'xt_index',
+                           'final_clean_condition', 'final_clean', 'final_clean2_condition',
+                           'final_clean2', 'other_arrays', 'pool_arrays'),
+                          'Published PMC8371137 Methods lines 306–308, and Nextera XT '
+                          'Rev. C for the separately qualified amplification reagent classes.')
  return finish(g,pool,'SourceNextSeq500/550HighOutputv2kit75cycles,PEreadstructureR1=20/R2=50/I1=8;custom Seq-Well CR1P sequence printed in Table 1. Main312R1=12ntcellbarcode+8ntUMI,notcalcein-spatialDNAbarcode. Exactmolecularprimerlanding/indexmembersunassembled. CorrectedFig3Cwhitedotsimage-onlynotice: '+CORRECTION+' Co-cultureSMARTseq2/organoidcollectionchoicesnotmergedintoKProute. Computation/QCfiltersnotphysicalDNAremoval.')
 
 def selftest():
@@ -265,6 +300,21 @@ def selftest():
   c("dN-SMRT sequence and variant tail", "".join(segment.top for segment in randomer()) in table_text, True)
   c("ISPCR sequence", first_wta_copy().primer.top() in table_text, True)
   c("Custom Read 1 primer sequence", CR1P in table_text, True)
+ library = g.materials['library'].state
+ c('The selected WTA barcode-bearing interval survives in the library',
+   library.strands['top'].segs[:6], g.materials['wta_product'].state.strands['top'].segs[:6])
+ contact = cr1p_reference(library)
+ c('The inferred CR1P contact shows the full source primer order',
+   ''.join(part.top for part in contact.strands['CR1P'].segs), CR1P)
+ archive = Source(table.path.parent / 'sra-SRX11037847-full.xml',
+                  'Official SRA XML for the matched tumor_1_outer Seq-Well library')
+ if have(c, archive):
+  import xml.etree.ElementTree as ET
+  record = ET.parse(archive.path)
+  reads = record.findall(f".//RUN[@accession='{ARCHIVE.accession}']/Statistics/Read")
+  c('Matched archive stores 20-base and 50-base mates',
+    [(read.get('average'), read.get('stdev')) for read in reads],
+    [(str(length), '0') for _, length in ARCHIVE.reads])
  c.report()
 if __name__=='__main__':selftest()
 
@@ -274,14 +324,59 @@ PAGE_FILE = 'spacecat.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps=frozenset(('collect_beads',)))
+    plan = graph.sequencing['library']
+    start = graph.materials['rt_product']
+    retained = Workflow(MolecularState('Seq-Well bead-linked cDNA after template switching',
+                                       tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('second_product', 'Copy the bead-linked cDNA to make a second strand',
+         'Klenow extends a dN-SMRT primer toward the capture bead. The copy preserves the '
+         'cell barcode and molecular UMI interval.'),
+        ('wta_product', 'Amplify the cDNA with ISPCR',
+         'The same ISPCR oligo binds both ends of the inferred WTA duplex. The identifier '
+         'interval is carried along with the transcript-derived sequence.'),
+        ('xt_tagged', 'Tagment the selected amplified cDNA',
+         'The representative fragment retains its Seq-Well barcode and UMI. The exact '
+         'native tagmentation ends remain open.'),
+        ('xt_indexed', 'Amplify the sequencing library',
+         'The selected barcode-bearing fragment persists through the Nextera XT PCR. Exact '
+         'adapter contacts and index members remain open.'),
+        ('library', 'Recover and pool the array libraries',
+         'The final cleanup and three-array pool retain the illustrated barcode-bearing fragment. '
+         'The study loads the custom CR1P sequence for Read 1.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=title, note=caption)
     return "\n".join((
         head('SPACECAT'), '<main class="wrap"><h1>SPACECAT</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('The library preview starts with recovered Seq-Well capture beads. Supplementary Table 1 specifies the TSO and custom Read 1 primer. The filled template and its occupied sequencing contacts remain open.'),
-        workflow_panel(workflow),
+        '<p>SPACECAT uses fluorescence to select cells for Seq-Well RNA profiling. '
+        'The cell barcode and UMI originate from the Seq-Well bead.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], '12-base cell barcode followed by 8-base molecular UMI', 'extract'),
+            read_spec('Read 2', plan.read_lengths['Read 2'], 'Transcript-derived sequence for alignment', 'include'),
+            read_spec('Index 1 (i7)', plan.read_lengths['Index 1'], 'Library demultiplexing index', 'demultiplex'),
+        ), 'The published NextSeq plan uses the source-ordered custom CR1P for Read 1. '
+           'The complete occupied contacts and sample-index values remain open.'),
+        '<p>The matched mouse tumor-border archive stores fixed 20-base and 50-base mates on NextSeq 500. '
+        'The eight-base index is reported in the study Methods.</p>',
+        '<h2>From the recovered Seq-Well bead to the transcript library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained Seq-Well preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'collect_beads'})),
+        '</details>',
+        '<details><summary>Conditional Read 1 primer contact</summary>',
+        panel(cr1p_reference(graph.materials['library'].state).rows(),
+              caption='INFERRED — the CR1P 3′ tract matches the selected Seq-Well handle adjoining the cell barcode. '
+              'The remaining primer footprint and the whole run template remain open.'),
+        '</details>',
+        '<details><summary>Matched mouse tumor-border archive</summary>',
+        deposited_read_layouts(plan), '</details>',
         '</main>',
     ))

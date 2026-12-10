@@ -52,6 +52,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "GEO GSM3723218 WT human embryonic stem-cell replicate 3 and official SRA RunInfo for SRX5688890 / SRR8903048. Paired NextSeq 500 and 84 mean deposited bases per spot. Per-mate read statistics were not retrieved (E-utilities HTTP 429). No raw reads downloaded. ENA run SRR8903048 explicitly prints two Application Read specifications, forward at position 1 and reverse at position 43. The experiment SRX5688890 has paired layout and NextSeq 500, with no reported technical-read mask in its experiment record."
+    },
+    {
+      "id": "srx5688890",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX5688890&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "sra_hesc_wt_replicate3",
+      "inspection_scope": "Official experiment for GSM3723218 hESC WT replicate 3. SRR8903048 stores two fixed 42-base mates on NextSeq 500."
     }
   ],
   "linked_information": {
@@ -216,6 +225,21 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "6 self-tests, private page build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "15700",
+      "reviewer": "round15700_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected no-IP MAZTER-seq library, fitting one susceptible ACA cleavage and retaining the fragment boundary through library preparation.",
+      "locations": "Institutional Cell VOR PDF Results p732, STAR Methods MazF and library preparation e3–e4, and Read Alignment/Cleavage efficiency text lines 3463–3482. Earlier publisher workbook mmc7 TableS6 orderings remain the qualified fixture. Original SRX5688890 XML confirms the study hESC WT replicate 3 archive.",
+      "oligo_scraper": "Defining bundle searched; the earlier workbook 3ILL and PCR orderings were retained and checked through the native model or source guard.",
+      "findings": "The modeled downstream RNA begins with ACA and carries that boundary through 3ILL ligation, rTd copying, 5ILL ligation and reciprocal PCR. The conditional TruSeq Read 1 begins at the same ACA; Read 2 faces the variable 3ILL region. SRR8903048 independently verifies fixed 42/42 stored mates on NextSeq 500 for the study hESC WT replicate.",
+      "deferred": [
+        "Native PCR product populations and sequencing-primer occupancy, sample-specific protocols and read/index acquisition, and the archive relation to exact selected native cleavage/oligo conditions.",
+        "Imanishi MazF terminal-chemistry follow-up and remaining cited protocol sources before sampling reads. No archive reads sampled."
+      ],
+      "verification": "8 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "superseded_sources": [

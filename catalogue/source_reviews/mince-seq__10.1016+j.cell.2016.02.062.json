@@ -247,6 +247,21 @@
       ],
       "oligo_scraper": "Ran the existing defining source bundle scraper. Sequence evidence follows the original text; no read sampling.",
       "verification": "Eleven native tests, direct build, source inventory, early readout and zero pairing findings. Audit retains library_geometry with visible sequence present."
+    },
+    {
+      "round": "15700",
+      "reviewer": "checkpoint_15700_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected Drosophila S2 EdU-pulse-only input and nascent DNA pulldown.",
+      "locations": "Original published Supplemental Experimental Procedures p. 1–2 and Sequencing; original SRA run XML for SRX1490051 and SRX1490052, individual READ statistics. Previously reviewed associated article Fig. 1B and cited Henikoff legacy-PE library scope reused.",
+      "findings": "The open workup separates the saved total input from biotin-linked nascent fragments. The compatible reference ligation and forward-primer copying preserve the same MNase fragment interval into both libraries. The supplement reports HiSeq 2500 PE25; SRR3030191, SRR3030193, SRR3030194 and SRR3030195 all have fixed 24-base deposited mates, independent of the reported cycle count.",
+      "deferred": [
+        "The cited Henikoff 2011 Supporting Information Experimental Procedures, 1110731108_pnas.201110731SI.pdf, and exact MINCE-specific adapter, primer occupancy, index acquisition and archive processing remain open.",
+        "Native modified base positions and tag carryover after bead recovery are unassigned. No reads were sampled."
+      ],
+      "verification": "Seventeen native checks and the private build pass. Structured readout precedes six visible reactions. Visible fixed sequence passes and pairing lint reports zero. One authoritative graph hold remains open.",
+      "oligo_scraper": "Eight candidates in the published supplement representation. Legacy PE orders remain scoped to previously reviewed vendor and cited library originals."
     }
   ],
   "checkpoint_6980_library_evidence": {

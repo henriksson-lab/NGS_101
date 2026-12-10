@@ -60,6 +60,24 @@
         "locations": "Published full SPACECAT article PMC8371137 Methods Seq-Well lines 304–308; Illumina Nextera XT Reference Guide document 15031942 v06, August 2021, pp. 8–11.",
         "finding": "The exact period manufacturer comparator distinguishes loaded tagmentation and later separately selected index stocks. The published native RNA branch specifies its own cDNA allocation and double recovery. The guide’s generic cleanup and index options do not establish which study stock or finished geometry was used."
       }
+    },
+    {
+      "id": "geo_tumor_border_15700",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE175nnn/GSE175882/soft/GSE175882_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source2",
+      "inspection_scope": "GSM5350750 tumor_1_outer; Seq-Well, 12-base cell barcode plus 8-base UMI and transcript mate processing; NextSeq 500 and experiment link."
+    },
+    {
+      "id": "srx11037847",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX11037847&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_tumor_border_15700",
+      "inspection_scope": "GSM5350750 tumor_1_outer, SRR14699768, NextSeq 500. Both stored mate lengths are fixed, 20 and 50 bases."
     }
   ],
   "bounded_checks": [
@@ -133,6 +151,21 @@
         "Actual Nextera XT edition, loaded adapter/index assignment and occupied native read-primer contact."
       ],
       "verification": "10 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15700",
+      "reviewer": "round15700_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Downstream endogenous mouse lung tumor-border RNA preparation, Seq-Well WTA to Nextera XT library.",
+      "locations": "Published PMC8371137 Methods lines 302–312 and 380–386; original GSE175882 GSM5350750 sample extraction and processing fields; official SRX11037847 XML per-mate statistics. The earlier exact Supplementary Table 1 orders, cited bead-handle review, correction and historical Nextera XT comparator were retained.",
+      "oligo_scraper": "Defining bundle searched, and source-native fixture checks retain the proved Supplementary Table 1 CR1P, TSO, random primer and ISPCR orders.",
+      "findings": "The representative Seq-Well handle, twelve-base cell barcode and eight-base UMI survive the selected WTA aliquot, inferred barcode-bearing tagmented fragment, sequencing amplification and array pool. The source CR1P order has a compatible local 3′ contact on the retained modeled template. The selected NextSeq 500 archive contains fixed 20/50 mates.",
+      "deferred": [
+        "Exact native tagmentation ends and index-PCR contacts, complete CR1P footprint and actual index values for the selected array pool.",
+        "Upstream source coverage and remaining cited NGS-method dependencies before raw analysis. The optical tag contributes selection history only."
+      ],
+      "verification": "13 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 56 graph findings and 0 pairing findings."
     }
   ],
   "linked_information": {

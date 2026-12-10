@@ -28,6 +28,34 @@
         "finding": "Not a chemical recipe source; substantive chemistry not reviewed."
       },
       "reason": "Reporting-form identity/administrative header, not selected chemistry; not used for missing-information conclusions."
+    },
+    {
+      "id": "geo_gsm4951178",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4951178&targ=self&form=text&view=full; geo-GSM4951178-self-full.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15700-first-reading",
+        "date": "2026-12-10",
+        "locations": "Sample title, source, instrument and Relations",
+        "finding": "K562 chromatin replicate 1 cell 1 matches SRX9611872 and Sequel II."
+      },
+      "discovered_from": "original_1"
+    },
+    {
+      "id": "sra_srx9611872",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX9611872&rettype=full&retmode=xml; sra-SRX9611872-full.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15700-first-reading",
+        "date": "2026-12-10",
+        "locations": "EXPERIMENT, SAMPLE and RUN SRR13173524 Statistics",
+        "finding": "One variable stored read per spot, mean 621.19 and stdev 648.79. Library architecture and raw polymerase extent are unresolved."
+      },
+      "discovered_from": "geo_gsm4951178"
     }
   ],
   "linked_information": {
@@ -107,6 +135,20 @@
       ],
       "oligo_scraper": "Reran the required defining bundle primer scraper and reviewed relevant source locations.",
       "verification": "16 native checks, direct private build and zero pairing findings. One source obligation unreviewed_assembly remains and visible sequence is missing."
+    },
+    {
+      "round": "15700",
+      "reviewer": "checkpoint-15700-first-reading",
+      "date": "2026-12-10",
+      "scope": "K562 native chromatin to closed SMRTbell and variable Sequel II readout",
+      "documents": 3,
+      "locations": "Published eLife.59404 VOR v2 Methods lines 260–270 and readout/data lines 274, 286, 422; geo-GSM4951178-self-full.txt Sample description and Relations; sra-SRX9611872-full.xml experiment, run and stored-read Statistics",
+      "findings": "Open readout distinguishes circular passes, consensus and timing-based footprint inference. Five connected states preserve an identical genomic placeholder through marking, recovery, repair and hairpin closure. Both barcoded hairpins are the same sample variant. Exact SRR13173524 has one variable stored read per spot, mean 621.19 bases and stdev 648.79. Instrument and polymerase lengths have a different scope.",
+      "deferred": [
+        "Historical SMRTbell revision, hairpin and barcode bases, and native adapter junctions. No public reads sampled while cited preparation details remain open."
+      ],
+      "oligo_scraper": "Mandatory cache scan reviewed against source text. Output /tmp/round15700-samosa-scrape.txt. No sequence-absence conclusion.",
+      "verification": "17 native checks; private build; structured readout ahead of 5 reactions; unreviewed_assembly finding and visible sequence missing; 0 pairing findings."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

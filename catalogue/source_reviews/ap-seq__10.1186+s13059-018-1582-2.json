@@ -191,6 +191,21 @@
       ],
       "verification": "Focused private tests and build, pairing lint and source guard.",
       "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
+    },
+    {
+      "round": "15700",
+      "reviewer": "checkpoint_15700_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected untreated human direct AP-seq enrichment and matched tagged input.",
+      "locations": "Published PMC6284305 Methods lines 171–183 and Data Availability; original MOESM1 PDF p. 2 Supplementary Fig. S1; original SRA SRX4894896 XML for GSM3428234 / SRR8066553.",
+      "findings": "Shows the AP aldehyde and bound ARP–biotin on a representative genomic duplex, with the beta-elimination class separate, then follows tagging, shearing, selection, PreCR recombination and local compatible end assembly. The matched untreated enrichment archive lists Illumina HiSeq 2000 and variable lengths, mean 100.28 and 100.23 bases per mate. The nominal reported PE125 and platform/kit discrepancy remain visible.",
+      "deferred": [
+        "Study-specific genomic end sequence, historical PreCR and KAPA completion, exact adapter orders, optional library PCR and native register, component acquisition and deposited-file transformation remain open.",
+        "The genuine genomic route lacks qualifying visible sequence. Synthetic guanine controls are a separate disclosure. No reads were sampled."
+      ],
+      "verification": "Seven native checks and the private build pass. Structured readout precedes six visible reactions. Pairing lint reports zero, and no qualifying fixed sequence appears in the native route. One authoritative graph hold remains open.",
+      "oligo_scraper": "Six candidates from cached originals. Synthetic-control oligos were kept outside the production workflow."
     }
   ],
   "checkpoint_3520": {

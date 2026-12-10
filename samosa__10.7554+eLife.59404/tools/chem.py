@@ -4,13 +4,15 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import ClosedCircle
 from page import head, info
+from seqprimers import read_spec, read_spec_table
 
 def mixture(*species):
     sc = Scene()
@@ -27,26 +29,50 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT),
-             info('Private incomplete model. ' + CAVEAT),
-             '<h2>From recovered K562 DNA to the native SMRTbell library</h2>']
-    for label, terminal in PREVIEWS:
-        parts.extend([
-            workflow_panel(workflow_from_protocol_graph(
-                g, terminal, stop_steps=frozenset({'allocate_recovered_dna_qc'}))),
-            '<details><summary>' + html.escape(label) + '</summary>',
-            workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
-        ])
+    chromatin = g.materials['methylation_input']
+    route = Workflow(MolecularState('Soluble K562 oligonucleosomes', tuple(chromatin.state.rows())),
+                     track_graph=False)
+    for key, title, caption in (
+        ('mark_product', 'Mark accessible adenines in chromatin',
+         'EcoGII can methylate exposed adenines. The exact marked sites and occupancy vary.'),
+        ('recovered_dna_for_shear', 'Recover the marked genomic DNA',
+         'RNA and protein removal leave DNA carrying native and experimentally installed adenine marks.'),
+        ('repair_product', 'Prepare genomic ends for the SMRTbell adapters',
+         'The selected end-prepared fragment retains its genomic interior and adenine marks.'),
+        ('ligated', 'Close the template with two barcoded hairpins',
+         'The two hairpins carry the same sample barcode. The hairpin order at individual bases remains open.'),
+        ('sequel_submission', 'Recover the native library for circular sequencing',
+         'The retained closed path supplies subreads and a consensus sequence. Polymerase timing supports the footprint call.'),
+    ):
+        output = g.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
+    parts = [
+        head(TITLE), '<main class="wrap"><h1>SAMOSA</h1>',
+        f'<p><a href="{NOTES}">Research notes</a></p>',
+        '<p>The K562 library measures accessibility across individual soluble oligonucleosomes.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Sequencing output', 'Variable', 'Sequel II polymerase passes supply subreads, '
+                      'interpulse timing and a circular consensus sequence.', 'include'),
+        ), 'Both hairpins carry the same sample barcode. Subread timing supports adenine '
+           'methylation calls and nucleosome footprint inference.'),
+        '<h2>From marked chromatin to the retained SMRTbell</h2>', workflow_panel(route),
+        '<details><summary>Matched K562 archive</summary>',
+        '<p>The K562 chromatin replicate 1, cell 1 archive records one variable stored '
+        'read per spot for SRR13173524, with a mean length of 621 bases. This archive '
+        'statistic describes the deposited records. '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4951178">GEO GSM4951178</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR13173524">SRA SRR13173524</a></p></details>',
+        '<details><summary>Full K562 preparation and acquisition</summary>',
+        info(READOUT), workflow_panel(workflow_from_protocol_graph(g, 'sequel_submission')), '</details>',
+    ]
     for label, terminal in (
         ('Matched control without EcoGII treatment', 'nonmeth_stock'),
         ('Naked-DNA positive control after purification', 'positive_purified'),
     ):
         parts.extend([
-            '<details><summary>' + html.escape(label) + '</summary>',
+            '<details><summary>' + label + '</summary>',
             workflow_panel(workflow_from_protocol_graph(
                 g, terminal, stop_steps={'mark_allocations'}), reference=True), '</details>',
         ])
@@ -78,6 +104,9 @@ def selftest():
     c('Secondphysicalcleanup retained',g.steps['library_step'].inputs[0].material,'cleanup_one')
     c('Soluble recovery follows the source overnight incubation',
       g.steps['soluble_separation'].inputs[0].material, 'solubilize_product')
+    c('The same selected genomic interval is retained in the closed library',
+      g.materials['sequel_submission'].state.genomic,
+      g.materials['mark_product'].state.strands['top'].segs[0])
     c.report()
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
@@ -97,13 +126,11 @@ PAGE_FILE='samosa.html'
 TITLE='SAMOSA'
 NOTES='01_samosa.html'
 SOURCE='Published eLife.59404 VORv2 (exact manifest-versioned original), Methods260–270; in-vitro array branch244–252 kept separate.'
-CAVEAT='Selected original solubleK562 oligonucleosome route. EcoGII physical adenine marking and PacBioIPD/HMM computational calls remain distinct. No complete methylation or perfect nucleosome specificity. Historical SMRTbell assembly/motor/primer geometry unreviewed. INFERRED allocation convention: the matched nonmethylation control is drawn from a representative prepared soluble-chromatin stock; exact experimental stock-sharing is unassigned.'
 READOUT = ('The Sequel II records passes through native SMRTbell molecules. The two hairpins '
            'carry the same sample barcode. Subreads supply polymerase timing, and circular consensus '
            'supplies sequence. The analysis uses timing to infer adenine methylation and nucleosome '
            'footprints. Three 30-hour movies used 2 hours of pre-extension for the first movie and '
            '0.7 hours for each later movie. Historical primer and polymerase contacts remain open.')
-PREVIEWS=(('K562 soluble-oligonucleosome route','sequel_submission'),)
 @dataclass(frozen=True)
 class AdenineMarks:
     sequence:str
@@ -117,19 +144,28 @@ class AdenineMarks:
 
 @dataclass(frozen=True)
 class SMRTbellPreparation:
+    genomic: Segment
     remainder: str
 
     def rows(self):
+        opposite, = complement_segments([self.genomic])
         path = Construct((
-            role('first genomic strand, retaining adenine marks'),
+            self.genomic,
             role('first hairpin, carrying the shared sample barcode'),
-            role('opposite genomic strand, retaining adenine marks'),
+            opposite,
             role('opposite hairpin, carrying the same sample barcode'),
         ), name='Representative covalently closed SMRTbell')
         closed = ClosedCircle(path, path.segments[-1].name, path.segments[0].name)
         other = pop(self.remainder)
         return [*closed.rows('Closed path through both genomic strands and both hairpin adapters'),
                 *other.rows()]
+
+
+def marked_duplex(body, label, remainder):
+    scene = Scene.duplex([body], label=label)
+    scene.note('top', 'Native and installed adenine marks are at unassigned positions.')
+    scene.strand('carryover', [role(remainder)], label='Possible carryover')
+    return scene
 
 
 def control_purification(g, prefix, source):
@@ -264,8 +300,10 @@ def protocol_graph():
             S.CHEMICAL_CONVERSION, ((methylation_input, R.TEMPLATE), (ecogii, R.CATALYST),
                                    (sam_initial, R.STRUCTURAL), (cutsmart, R.CONDITION)),
             (intermediate,))
+    marked_body = Segment('Genomic duplex interior retaining adenine marks', 'X' * 24, placeholder=True)
     x = g.product('mark_product', 'EcoGII-treated chromatin and reaction material',
-                  K.MOLECULAR, state=pop('Chromatin DNA with installed m6dA and possible native marks'))
+                  K.MOLECULAR, state=marked_duplex(marked_body, 'Selected marked genomic interval',
+                                                  'Untargeted chromatin and marking reagents'))
     continuation = g.input('mark_continuation', 'Continue incubation at 37 °C after replenishment',
                            K.CONDITION)
     g.react('mark', 'Replenish SAM after 15 min and continue the same marking reaction',
@@ -277,9 +315,11 @@ def protocol_graph():
         ('mark_allocations', sam_initial.id, sam_replenish.id, cutsmart.id, ecogii.id,
          continuation.id, 'start_marking', 'mark'), marking_source)
     x=op(g,'rnase','Treat the marking mixture with RNase A',S.DIGESTION,x,
-         pop('marked DNA, proteins, RNA cleavage products and reagents'),
+         marked_duplex(marked_body, 'Marked DNA after RNA digestion', 'Proteins, RNA cleavage products and reagents'),
          'source RNase A',K.CATALYST,R.CATALYST)
-    x=op(g,'proteolyze','Source20µlPK20mg/ml+20µl10%SDS65C at least2h/overnight; peptide remnants remain',S.DEPROTEINIZATION,x,pop('markedDNA, RNA fragments/peptides and reagents'),'source proteinaseK',K.CATALYST,R.CATALYST)
+    x=op(g,'proteolyze','Source20µlPK20mg/ml+20µl10%SDS65C at least2h/overnight; peptide remnants remain',S.DEPROTEINIZATION,x,
+         marked_duplex(marked_body, 'Marked DNA after protein digestion', 'Peptide fragments and reagents'),
+         'source proteinaseK',K.CATALYST,R.CATALYST)
     x=cleanup(g,'organic','Source phenol:chloroform extraction/aqueous recovery',x,x.state)
     x=cleanup(g,'ethanol','Source NaOAc/GlycoBlue/3volEtOHovernight−20C;spin/70%EtOHwash/EB',x,x.state)
     dna_qc=g.product('recovered_dna_qubit','Analytical sample of purified genomic DNA for Qubit',K.QC)
@@ -297,13 +337,10 @@ def protocol_graph():
     x=op(g,'shear','Selected original G-tube3380g1min approximately10kb; variantMNase experiments omit',S.FRAGMENTATION,x,x.state,'source G-tube; no in-vitroarray0.8x substitution')
     x=cleanup(g,'concentrate','Source0.45xAMPurePB concentration',x,x.state)
     x=op(g,'damage_repair','Repair DNA damage before end preparation',S.CHEMICAL_CONVERSION,
-         x,pop('DNA after the damage-repair phase; individual lesion and repair products unassigned'),
+         x,marked_duplex(marked_body, 'Marked DNA after damage repair', 'Possible repair reaction remnants'),
          'PacBio DNA damage-repair reagents',K.CATALYST,R.CATALYST)
-    prepared_body = Segment('Genomic duplex interior', 'X' * 24, placeholder=True)
-    prepared_dna = Scene.duplex([prepared_body], label='End-prepared marked genomic duplex')
-    prepared_dna.note('top', 'Interior only. Termini and exact methylated positions are unassigned.')
-    prepared_dna.strand('carryover', [role('other original material and repair reaction remnants')],
-                        label='Possible carryover')
+    prepared_dna = marked_duplex(marked_body, 'End-prepared marked genomic duplex',
+                                 'Other original material and end-preparation remnants')
     x=op(g,'repair','Prepare DNA ends for SMRTbell ligation',S.END_REPAIR,
          x,prepared_dna,
          'PacBio end-repair reagents',K.CATALYST,R.CATALYST)
@@ -327,17 +364,20 @@ def protocol_graph():
             source=adapter_source)
     enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST,
                    source=adapter_source)
-    ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=SMRTbellPreparation('possible unligated DNA, free adapters and reagents'))
+    ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,
+                       state=SMRTbellPreparation(marked_body, 'possible unligated DNA, free adapters and reagents'))
     g.react('ligate','Ligate the annealed SMRTbell working stock to the end-prepared K562 DNA',
             S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),
             source=adapter_source, geometry=AdapterLigationGeometry.unavailable(
                 'The entire recovered sample enters the reported library preparation. '
                 'The annealed working stock is distinct from the DNA substrate. '
                 'Its ordered stem, end chemistry and seals remain open.', x.state, donor.state))
-    x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.DIGESTION,ligated,SMRTbellPreparation('possible residual DNA, exonuclease products and reagents'),'source historical exonuclease module',K.CATALYST,R.CATALYST)
+    x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',
+         S.DIGESTION,ligated,SMRTbellPreparation(marked_body, 'possible residual DNA, exonuclease products and reagents'),
+         'source historical exonuclease module',K.CATALYST,R.CATALYST)
     x=cleanup(g,'cleanup_one','First source0.45xAMPurePB cleanup',x,x.state)
     x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',
-              x,SMRTbellPreparation('possible surviving carryover; recovery unquantified'))
+              x,SMRTbellPreparation(marked_body, 'possible surviving carryover; recovery unquantified'))
     qubit=g.product('qubit_1ul','Final-library aliquot for Qubit',K.MOLECULAR,state=x.state)
     bioanalyzer=g.product('bioanalyzer_1ul','Final-library aliquot for Bioanalyzer',K.MOLECULAR,state=x.state)
     production=g.product('production_library','Remaining source SMRTbell library for acquisition; volume/loaded fraction unassembled',K.LIBRARY,state=x.state)

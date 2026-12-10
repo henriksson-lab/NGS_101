@@ -22,6 +22,10 @@ def url_filename(url: str) -> str:
     # Addgene has many distinct /<plasmid>/sequences/ pages. Preserve the ID so
     # two linked plasmids do not silently share one cached sequences.html file.
     parts = path.strip("/").split("/")
+    if (parsed.netloc.lower() in {"rcsb.org", "www.rcsb.org"}
+            and len(parts) == 4 and parts[:2] == ["fasta", "entry"]
+            and re.fullmatch(r"[0-9][A-Za-z0-9]{3}", parts[2]) and parts[3] == "display"):
+        return f"pdb-{parts[2].upper()}.fasta"
     if parsed.netloc.lower() in {"addgene.org", "www.addgene.org"} and len(parts) == 2 and parts[0].isdigit() and parts[1] == "sequences":
         return f"addgene-{parts[0]}-sequences.html"
     # GEO identifies the original in its query, not the shared acc.cgi path.

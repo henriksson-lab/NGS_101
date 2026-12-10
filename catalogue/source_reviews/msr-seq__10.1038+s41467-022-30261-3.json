@@ -55,6 +55,24 @@
         "finding": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_standard_shortrt_15700",
+      "role": "linked_material",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE198nnn/GSE198441/soft/GSE198441_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "inspection_scope": "GSM5946907 HEK293T no-stress total RNA, no chemical treatment, short RT and no demethylation, archival HiSeq 4000, Read 2 mapping and SRX14439707 link."
+    },
+    {
+      "id": "srx14439707",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX14439707&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_standard_shortrt_15700",
+      "inspection_scope": "SRR18302291 supplies two fixed 100-base mates in the standard no-treatment short-RT preparation."
     }
   ],
   "bounded_checks": [
@@ -143,6 +161,21 @@
         "Exact first-cycle product population and sample-specific acquisition/primer landing."
       ],
       "verification": "15 local checks passed; source review schema validated."
+    },
+    {
+      "round": "15700",
+      "reviewer": "round15700_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Standard deacylated endogenous human total-RNA library, short RT without chemical demethylation or CMC, matching the HEK293T no-stress branch.",
+      "locations": "Published PMC9072684 Figure 1 and JATS Methods lines 163–203, 299–301 and 367–369; official GSE198441 GSM5946907 sample extract and processing fields; original SRX14439707 SRA read statistics. Previously verified Supplementary Data 5 Read2 four-base CHO, L2, and custom primers were retained and exercised by the native suite.",
+      "oligo_scraper": "Defining bundle searched; earlier source-qualified complete modified orders were exercised by the native suite.",
+      "findings": "The selected CHO-linked DNA retains its capture barcode after RNA hydrolysis and periodate treatment and gains L2 at the same DNA 3′ end. The off-bead duplex keeps that barcode separately from the primer-derived index. SRR18302291 confirms two fixed 100-base mates on HiSeq 4000 for the standard short-RT no-treatment branch.",
+      "deferred": [
+        "Complete native folds, insert, primer contacts, specimen-specific capture barcode and index assignments, instrument index mask, and remaining cited NGS methods before raw read analysis.",
+        "The source contrast between the reported requirement for a 2′ hydroxyl in second ligation and the DNA-ended example stays visible. No raw read sampling."
+      ],
+      "verification": "17 native checks, direct private build, structured readout ahead of five open reactions, visible known sequence, 1 graph finding and 0 pairing findings."
     }
   ],
   "linked_information": {

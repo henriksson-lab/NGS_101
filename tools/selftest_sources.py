@@ -508,6 +508,10 @@ check("Addgene sequence listings retain distinct plasmid IDs",
       [vendor.url_filename(f"https://www.addgene.org/{plasmid}/sequences/")
        for plasmid in (52963, 196709)],
       ["addgene-52963-sequences.html", "addgene-196709-sequences.html"])
+check("RCSB reference FASTA filenames retain distinct structure identifiers",
+      [vendor.url_filename(f"https://www.rcsb.org/fasta/entry/{identifier}/display")
+       for identifier in ("1GID", "4r4p")],
+      ["pdb-1GID.fasta", "pdb-4R4P.fasta"])
 check("original experiment XML export keeps its type",
       vendor.url_filename("https://www.ebi.ac.uk/ena/browser/api/xml/SRX2134246?format=xml"),
       "SRX2134246.xml")

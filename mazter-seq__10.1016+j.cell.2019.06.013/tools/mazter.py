@@ -28,6 +28,9 @@ PCR_CYCLES = 13
 OLIGO_URL = 'https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx'
 OLIGO_SOURCE = 'Publisher workbook mmc7, TableS6 worksheet, library preparation rows 2–6'
 RT_GUIDE = 'https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf'
+ACA = 'ACA'
+ARCHIVE = DepositedReadLayout('SRR8903048', (('Read 1', 42), ('Read 2', 42)),
+                              'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048')
 RT_SOURCE = ('Cell STAR Methods, Library preparation and Invitrogen standalone '
              'SuperScript III 18080-093 instructions, First-Strand cDNA Synthesis')
 RNA_ADAPTER_TAIL = 'AGAUCGGAAGAGCACACGUCU'
@@ -68,7 +71,7 @@ def selected_event_scene():
     scene = Scene()
     scene.strand('upstream', [Segment('RNA before selected ACA', '[upstream RNA]', placeholder=True)],
                  label='upstream RNA; new 3′ end chemistry unassigned')
-    scene.strand('downstream', [Segment('recognition motif', 'ACA'),
+    scene.strand('downstream', [Segment('recognition motif', ACA),
                                Segment('remaining RNA', '[downstream RNA]', placeholder=True)],
                  label='downstream RNA; new 5′ end chemistry unassigned')
     scene.strand('uncut', [Segment('uncut molecules', '[uncut RNA]', placeholder=True)],
@@ -103,7 +106,8 @@ def first_strand_regions():
     return [Segment('Published rTd DNA primer', RT_PRIMER),
             Segment('Copied upstream adapter RNA', revcomp(upstream), inferred=True),
             Segment('Copied variable adapter tract', 'N' * 10, placeholder=True, inferred=True),
-            Segment('Copied insert region', 'N' * 24, placeholder=True, inferred=True)]
+            Segment('Copied insert region', 'N' * 24, placeholder=True, inferred=True),
+            Segment('Copied MazF-generated fragment boundary', revcomp(ACA), inferred=True)]
 
 
 def rt_hybrid_view():
@@ -114,7 +118,8 @@ def rt_hybrid_view():
     flank = Segment('3ILL RNA upstream of the contact', RNA_ADAPTER_TAIL[:-len(RT_PRIMER)])
     copied = first_strand_regions()
     view = Scene()
-    view.strand('adapter-tagged RNA', [rna_region, *prefix, flank, contact], mod3='C3 spacer')
+    view.strand('adapter-tagged RNA', [Segment('Selected downstream ACA boundary', ACA), rna_region,
+                                     *prefix, flank, contact], mod3='C3 spacer')
     view.anneal('cDNA', copied, to='adapter-tagged RNA', pair=(copied[0].name, contact.name),
                 label='INFERRED — representative first-strand extension')
     return view
@@ -145,7 +150,14 @@ def protocol_graph():
     ))
     g.discard(reject, 'Physical selection fractions; no claim of perfect depletion')
     heat = g.input('heat', '70°C for 2 min, then ice; source 100 ng poly(A) RNA', K.CONDITION)
-    denatured = g.product('denatured', 'Heat-treated mRNA; subsequent structure and cleavage probabilities unassigned', K.MOLECULAR)
+    denatured_view = Scene()
+    denatured_view.strand('selected transcript', [
+        Segment('RNA before selected ACA', '[upstream RNA]', placeholder=True),
+        Segment('recognition motif', ACA),
+        Segment('remaining RNA', '[downstream RNA]', placeholder=True),
+    ], label='Representative RNA with an internal ACA')
+    denatured = g.product('denatured', 'Heat-treated mRNA; subsequent structure and cleavage probabilities unassigned',
+                           K.MOLECULAR, state=denatured_view, inferred=True)
     g.react('denature', 'Heat-denature before MazF', S.THERMAL_TREATMENT,
             ((rna, R.TEMPLATE), (heat, R.CONDITION)), (denatured,))
     digestion_source = 'Published MAZTER-seq STAR Methods, MazF digestion, p. e3'
@@ -248,6 +260,7 @@ def protocol_graph():
     ligase = g.input('rna_ligase', 'T4 RNA ligase 1, NEB M0437M', K.CATALYST)
     tagged_view = Scene()
     tagged_view.strand('Selected 3ILL-tagged RNA', [
+        Segment('Selected downstream ACA boundary', ACA),
         Segment('Selected RNA fragment', 'N' * 24, placeholder=True),
         *rna_adapter_prefix(), Segment('3ILL fixed RNA', RNA_ADAPTER_TAIL),
     ], mod3='C3 spacer')
@@ -293,7 +306,7 @@ def protocol_graph():
     alkali = g.input('alkali', 'Source NaOH, 70°C for 12 min', K.CONDITION)
     cDNA_view = Scene()
     cDNA_view.strand('Selected cDNA', first_strand_regions(), mod3='OH')
-    cDNA_view.ligation_end('Selected cDNA', 'Copied insert region', kind='single-strand',
+    cDNA_view.ligation_end('Selected cDNA', 'Copied MazF-generated fragment boundary', kind='single-strand',
                            polarity='3-prime', owner='substrate')
     hydrolysed = g.product('hydrolysed', 'Single-stranded cDNA plus hydrolysed RNA and primer-derived products',
                            K.MOLECULAR, state=cDNA_view)
@@ -322,7 +335,7 @@ def protocol_graph():
                                   name='Selected dual-adapter cDNA')
     adapted_view = Scene()
     adapted_view.strand('Selected dual-adapter cDNA', list(adapted_construct), mod3='ddC')
-    adapted_view.junction('Selected dual-adapter cDNA', 'Copied insert region',
+    adapted_view.junction('Selected dual-adapter cDNA', 'Copied MazF-generated fragment boundary',
                           '5ILL DNA', 'Source-described cDNA-to-adapter attachment')
     adapted = g.product('adapted_cdna', 'Representative cDNA with the second adapter at its 3′ end',
                         K.MOLECULAR, state=adapted_view, chemical_state=adapted_construct, inferred=True)
@@ -447,8 +460,7 @@ def protocol_graph():
             'Read 1': 'The start of the aligned first mate supplies one boundary of the fragment coverage interval.',
             'Read 2': 'The end of the aligned second mate supplies the other boundary of the fragment coverage interval.',
         },
-        deposited_reads=(DepositedReadLayout('SRR8903048', (('Read 1', 42), ('Read 2', 42)),
-                                             'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048'),),
+        deposited_reads=(ARCHIVE,),
         limitation='The published route used paired-end NextSeq 500 sequencing. Instrument cycle '
                    'counts, loaded primer stocks and index acquisition remain open. ENA SRR8903048 '
                    'lists two application reads starting at spot positions 1 and 43. The matched '
@@ -516,54 +528,82 @@ def bias_control_panel():
 
 
 def render_page():
+    from protocol_views import deposited_read_layouts
+
     graph = protocol_graph()
     duplex = graph.materials['submitted_library'].chemical_state
-    roles = graph.sequencing['submitted_library'].acquired_roles
+    plan = graph.sequencing['submitted_library']
+    roles = plan.acquired_roles
     index_reference = seqprimers.TRUSEQ['I1']
     read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
                          for primer in (*seqprimers.standard_primers(duplex, roles), index_reference))
     read1_site, read2_site = (seqprimers.locate(duplex, primer) for primer in read_primers[:2])
     read1_region = next(part for part in duplex if part.name == read1_site.reads_from)
     read2_region = next(part for part in duplex if part.name == read2_site.reads_from)
-    if 'Copied insert region' not in read1_region.name or 'Copied variable adapter tract' not in read2_region.name:
+    if ('Copied MazF-generated fragment boundary' not in read1_region.name or
+            'Copied variable adapter tract' not in read2_region.name):
         raise ValueError('Reference read contacts must lead into the selected insert and 3ILL tract')
     read_reference = seqprimers.section(
         duplex, read_primers, heading='INFERRED — standard TruSeq read primer contacts',
         intro=('These standard reference primers pair across their full lengths on the '
-               'selected PCR duplex. The reference Read 1 begins within the copied '
-               f'insert. Read 2 first traverses the {len(read2_region)}-base variable '
+               'selected PCR duplex. The reference Read 1 begins at the modeled ACA '
+               f'boundary. Read 2 first traverses the {len(read2_region)}-base variable '
                '3ILL tract before reaching the insert in the opposite direction. '
                'The index row shows a compatible PCR R-arm contact. Exact instrument '
                'settings and selected index acquisition remain open.'),
         required_roles=roles, show_read_content=False,
     )
-    from protocol_views import deposited_read_layouts, sequencing_limitation
     qc_panels = ''.join(
         workflow_panel(workflow_from_protocol_graph(
             graph, endpoint, stop_steps=frozenset({'allocate_qc'})))
         for endpoint in ('qubit_measured', 'tapestation_measured'))
-    return ('<!doctype html><html lang="en">' + head('MAZTER-seq — source-limited model') +
-            '<main class="wrap"><h1>MAZTER-seq — source-limited model</h1>' +
-            info('Private incomplete model. One ACA event and the no-IP route are represented. '
-                 'Cleavage is sequence/structure dependent; protected or uncut molecules remain. '
-                 'The adapter and primer orders are published. The inferred RNA/cDNA extension uses an unknown insert width. '
-                 'The Methods cite Table S7 and the matching workbook labels its worksheet TableS6. '
-                 'The model derives a primer-bounded duplex. Exact sequencing contacts and run assignments remain open. '
-                 '<a href="' + OLIGO_URL + '">Publisher workbook</a>.') +
-            '<h2>Sequencing readout</h2>' +
-            deposited_read_layouts(graph.sequencing['submitted_library']) +
-            sequencing_limitation(graph.sequencing['submitted_library']) +
-            '<h2>Selected library preparation</h2>' +
-            workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')) +
-            '<h2>Independent library quality checks</h2>' + qc_panels + read_reference +
-            '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
-            '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
-            '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a> · '
-            '<a href="' + RT_GUIDE + '">Cited standalone reverse transcriptase guide</a></p></main></html>')
+    start = graph.materials['denatured']
+    retained = Workflow(MolecularState('Selected denatured RNA with an ACA site', tuple(start.state.rows())),
+                        track_graph=False)
+    for key, title, caption in (
+        ('digest', 'Create RNA fragment ends at susceptible ACA sites',
+         'The selected downstream fragment begins with ACA. Cleavage also depends on local sequence and '
+         'structure, so protected or uncut RNA can remain.'),
+        ('rna_tagged', 'Attach the 3ILL adapter to the selected RNA',
+         'The illustrated ligation retains the RNA fragment’s ACA boundary and adds a variable adapter tract and an RT-primer site.'),
+        ('hybrid', 'Copy the RNA and its adapter into cDNA',
+         'The published rTd primer copies from the 3ILL end. The selected full-length extension preserves '
+         'the complement of the ACA boundary at its distal end.'),
+        ('adapted_cdna', 'Attach the second sequencing arm',
+         'After RNA hydrolysis, the selected cDNA receives the 5ILL adapter at its 3′ end.'),
+        ('submitted_library', 'Amplify and recover the paired-end library',
+         'The selected duplex keeps the ACA boundary. The standard Read 2 reference first faces the '
+         'variable 3ILL tract. Both native read contacts remain subject to the actual run primers.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(title, state if isinstance(state, tuple) else state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head('MAZTER-seq'), '<main class="wrap"><h1>MAZTER-seq</h1>',
+        '<p><a href="01_mazter-seq.html">Research notes</a></p>',
+        '<p>MAZTER-seq measures RNA cleavage at ACA sites to infer methylation context.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        seqprimers.read_spec_table(tuple(
+            seqprimers.read_spec(read, length, plan.read_uses[read], 'include') for read, length in ARCHIVE.reads
+        ), 'The study’s hESC wild-type replicate 3 archive stores 42 bases per mate. The reported coverage measure uses paired, aligned read boundaries.'),
+        '<p>The modeled Read 1 reference enters the illustrated ACA boundary. The Read 2 reference '
+        f'first traverses the {len(read2_region)}-base variable 3ILL tract. Actual primer occupancy and '
+        'index acquisition remain open.</p>',
+        '<h2>From the selected RNA cleavage to the paired-end library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full retained no-IP preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        '<details><summary>Conditional sequencing-primer geometry and matched archive</summary>',
+        read_reference, deposited_read_layouts(plan), '</details>',
+        '<details><summary>Independent library quality and sequence-bias controls</summary>',
+        qc_panels, bias_control_panel(), '</details>',
+        '</main>',
+    ))
 
 
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c = Check()
     cut = SelectedCut('GGGACAUU', 3)
     c('selected internal cut preserves RNA order and begins downstream with ACA',
@@ -579,7 +619,21 @@ def selftest():
         else:
             rejected = False
         c('selected-event boundary rejects ' + label, rejected, True)
-    c('Native sequencing validation remains required', protocol_graph().publication_problems(),
+    graph = protocol_graph()
+    duplex = graph.materials['submitted_library'].chemical_state
+    read1 = seqprimers.locate(duplex, replace(seqprimers.TRUSEQ['R1'], min_anneal=len(seqprimers.TRUSEQ['R1'].seq)))
+    c('The modeled Read 1 starts at the same ACA preserved from cleavage in the selected duplex',
+      read1.reads[:len(ACA)], ACA)
+    archive = Source(sources_root() / HERE.parent.name / 'sra-SRX5688890-full.xml',
+                     'Original SRA XML for hESC wild-type replicate 3')
+    if have(c, archive):
+        import xml.etree.ElementTree as ET
+        record = ET.parse(archive.path)
+        reads = record.findall(f".//RUN[@accession='{ARCHIVE.accession}']/Statistics/Read")
+        c('Matched hESC WT archive stores fixed 42-base mates',
+          [(read.get('average'), read.get('stdev')) for read in reads],
+          [(str(length), '0') for _, length in ARCHIVE.reads])
+    c('Native sequencing validation remains required', graph.publication_problems(),
       ["authoritative source item 'sequencing_geometry' is not accounted for"])
     c.report()
 
