@@ -57,11 +57,15 @@ def render_page():
     states = g.materials
     submitted = states['submitted_library']
     library = Scene.duplex(list(submitted.chemical_state), label='Conditional legacy-primer duplex')
-    route = Workflow(MolecularState('Selected genomic duplex after MspI digestion',
-                                    tuple(states['select_dna'].state.rows())), track_graph=False)
+    route = Workflow(MolecularState('Mouse genomic DNA with representative MspI sites',
+                                    tuple(states['dna'].state.rows())), track_graph=False)
+    route.react('MspI cleavage exposes 5′ CG overhangs on the selected fragments',
+                states['select_dna'].state.rows(), name='Size-selected restriction fragment')
     route.react('Fill the MspI overhangs with methylated C and add 3′ dA',
                 states['end_cleanup_dna'].state.rows(), name='Protected fill-in cytosines')
-    route.react('Attach methylated adapters, convert unprotected C and desulfonate',
+    route.react('Attach methylated Illumina adapters to the genomic duplex',
+                states['ligation_cleanup_dna'].state.rows(), name='Adapter-bearing DNA duplex')
+    route.react('Bisulfite conversion and desulfonation turn unmodified C into U',
                 states['epitect_elute_dna'].state.rows(), name='Eluted single-stranded DNA with physical U',
                 note='These are two representative starting-base classes. The filled-site sequence '
                      'in the conditional library follows the methylated nucleotide mix.')
@@ -70,16 +74,20 @@ def render_page():
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         '<p><a href="'+NOTES+'">Research notes</a></p>', info(SOURCE),
         '<h2 id="sequencing-readout">Sequencing readout</h2><p>Illumina 1G reads 36 bases from an MspI fragment end. '
+        'The C/T call at a genomic cytosine is the methylation signal. '
         'Exact occupied strands, study stock revisions and physical run-primer sites remain open.</p>',
         sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
-        deposited_read_layouts(g.sequencing['submitted_library']),
         panel(library.rows(), caption='INFERRED — conditional legacy library with representative MspI end bases'),
         info(CAVEAT), AnnotationSlot.INTRO,
-        '<h2>Representative adapter and library preparation</h2>',
+        '<h2>From MspI fragments to the bisulfite library</h2>',
         workflow_panel(route),
-        '<details><summary>Full private workflow and unresolved molecular checks</summary>',
+        '<details><summary>Archived mouse fibroblast runs</summary>',
+        deposited_read_layouts(g.sequencing['submitted_library']), '</details>',
+        '<details><summary>Full reaction graph</summary>',
         workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),
-        '</details>', AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<details><summary>Fill-in, primer contacts and gel-size comparisons</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Analytical PCR and selection of preparative cycles</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'assessed_titration_products', stop_steps={'pcr_allocation'}), reference=True),
@@ -186,10 +194,21 @@ class BisulfiteState:
         classes = [('unmodified C', 'C'), ('5mC', 'C')]
         for n, (label, base) in enumerate(classes):
             value = 'U' if self.stage in {'sulfonated', 'converted'} and n == 0 else 'T' if self.stage == 'copied' and n == 0 else base
-            parts = [role('genomic flank'), Segment('physical base ' + value, value), role('genomic flank')]
+            flanks = (Segment('Genomic flank before base', 'NNNN', placeholder=True),
+                      Segment('Genomic flank after base', 'NNNN', placeholder=True))
+            parts = [flanks[0], Segment('physical base ' + value, value), flanks[1]]
             if self.adapters:
                 parts = [role('copied source adapter-derived end; chemistry unassembled' if self.stage == 'copied' else 'source methylated adapter; exact polymer unassembled')] + parts + [role('opposite source adapter-derived end')]
-            sc.strand(str(n), parts, label=label + ' starting class')
+            name = str(n)
+            sc.strand(name, parts, label=label + ' starting class')
+            if self.stage == 'input':
+                core = parts[1:-1] if self.adapters else parts
+                complement = complement_segments(core)
+                sc.anneal(name + ' complement', complement, to=name,
+                          pair=(complement[1].name, core[1].name),
+                          label='Complementary genomic strand')
+                if self.adapters:
+                    sc.note(name + ' complement', 'Adapter structures and junctions are unresolved.')
             chemical = '5mC' if n == 1 and self.stage != 'copied' else value
             if self.stage == 'sulfonated' and n == 0:
                 chemical = 'sulfonated uracil before column desulfonation'

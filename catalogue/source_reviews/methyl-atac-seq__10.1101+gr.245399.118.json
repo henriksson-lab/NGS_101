@@ -242,6 +242,20 @@
   "conclusion": "Publishedsource-qualified notes and incomplete local graph through sourceknownacquisition only; no fullpublication/sourcecoverage claim.",
   "bounded_checks": [
     {
+      "round": "first-reading-15300",
+      "reviewer": "checkpoint_15300_dna_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded source and first-reading review of the native mammalian analytical library. No missing-information conclusion.",
+      "locations": "Spektor et al. published Genome Research 2019 Methods and Data analysis (PMC6581052 lines 112–116) and the original full SRA metadata for SRR8544484 and SRX5346590, covering GSM3593806 and GSM3593807 parental HCT116.",
+      "findings": "Read 1 now leads the page as the genomic accessibility and C/T methylation readout. The paper’s 75-base specification and four fixed 76-base parental deposits are visible together. The retained library view and open workflow identify the parental HCT116 starting material, the selected chromatin fragments and the converted genomic interval. Separate run and preprocessing metadata are folded with the archive.",
+      "deferred": [
+        "Native converted-template occupied contacts and sample/index acquisition, study reagent revisions, and the 75-to-76 discrepancy remain open. No public sequence reads were sampled."
+      ],
+      "oligo_scraper": "Nine candidates in three local text files. No oligo sequence assignment changed in this pass.",
+      "verification": "15 native checks, direct private build and closed-disclosure view checked. Graph audit has visible reaction sequence, 0 pairing findings, and 1 existing source/inventory findings."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-15",
       "reviewer": "round15_source_reader",
       "date": "2026-10-29",

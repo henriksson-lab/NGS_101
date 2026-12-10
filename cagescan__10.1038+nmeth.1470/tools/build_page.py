@@ -56,7 +56,10 @@ def render() -> str:
              "Read 2 maps the random-primed downstream site. Each aligned pair therefore "
              "links a transcription start to a downstream position in that cDNA. "
              "The original Genome Analyzer II uses the custom primer pair from Table 8. "
-             "Native primer placement and exact acquired cycles remain open."),
+             "The matched I75 deposit records the inline barcode TTT and retains 30 and 36 "
+             "bases for the two transcript reads. "
+             "The inward-PCR candidate below supports both read starts. The native final PCR "
+             "register and instrument cycle mask remain open."),
         panel(duplex_rows(library, label="CAGEscan library", unpaired=unpaired),
               caption=M.FINAL_CAPTION),
         '<h2>From cap-proximal template switching to the paired-end library</h2>',
@@ -64,7 +67,10 @@ def render() -> str:
              "from millimolar to nanomolar. The reactions follow the corrected units."),
         retained_library(graph),
         '<details><summary>Read assignments and handling</summary>',
-        sp.read_spec_table(M.READ_SPECS), '</details>',
+        sp.read_spec_table(M.READ_SPECS),
+        info('The <a href="https://www.ncbi.nlm.nih.gov/sra/DRX000214">I75 archive experiment</a> '
+             'splits a 72-base spot into a 3-base inline barcode, 3 bases labelled adapter '
+             'and two biological intervals of 30 and 36 bases.'), '</details>',
         '<details><summary>Full library preparation, pilot PCRs and material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Publisher correction to primer concentration units</summary>',
@@ -72,7 +78,7 @@ def render() -> str:
         '<details><summary>Printed CAGEscan oligos and end-assembly limits</summary><seq>',
         *oligo_rows(M.oligos()), '</seq>', info(M.CAVEAT), info(plan.limitation),
         AnnotationSlot.SEQUENCING, '</details>',
-        '<details><summary>Semi-suppressive PCR products and candidate replacement contacts</summary>',
+        '<details><summary>PCR intermediates and candidate sequencing-primer contacts</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
     ))
 

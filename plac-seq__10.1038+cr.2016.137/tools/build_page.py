@@ -8,11 +8,36 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
 import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_panel
 from page import head, info
-from protocol_views import HandoffSection, assemble_page
+from protocol_views import HandoffSection, WorkflowSection, assemble_page
 
 OUT = HERE.parent / "plac-seq.html"
+
+
+def retained_route(graph):
+    states = graph.materials
+    start = states["digested"]
+    workflow = Workflow(MolecularState("MboI-cut ends in fixed mouse chromatin",
+                                       tuple(start.state.rows())), track_graph=False)
+    for endpoint, title, label, note in (
+        ("filled", "Fill the restriction ends", "Separate biotin-bearing ends",
+         "Fill-in incorporates biotin at each of the two ends before they join."),
+        ("contacts", "Join nearby ends in the nucleus", "Biotin-bearing contact junction",
+         "The two filled ends form the GATCGATC junction joining the two represented loci."),
+        ("chip", "Select antibody-associated chromatin", "Immunoprecipitated contacts",
+         "After shearing, immunoprecipitation enriches fragments associated with the selected protein or histone mark."),
+        ("enriched", "Retain the tagged junctions", "Biotin-enriched contact DNA",
+         "Reversal releases DNA from the recovered chromatin. Streptavidin retains the biotin-bearing fraction of that DNA."),
+        ("a_tailed", "Prepare the selected fragment ends", "Repaired DNA with opposed 3′ dA ends",
+         "End repair blunts the sheared fragment. A-tailing provides the two outer ligation ends."),
+        ("adapter_ready", "Ligate sequencing adapters", "Adapter-bearing contact DNA",
+         "The inherited procedure supports adapter ligation. The compatible dT interface is inferred."),
+        ("library_library", "Copy and recover the contact library", "Eluted contact sequencing library",
+         "Amplification copies the genomic junction into the sequencing library. The recovered copies carry the outer adapter regions."),
+    ):
+        workflow.react(title, states[endpoint].state.rows(), name=label, note=note)
+    return workflow_panel(workflow, cls="long")
 
 
 def render() -> str:
@@ -31,30 +56,22 @@ def render() -> str:
         f'<h1>{spec.TITLE}</h1>', info(spec.SOURCE), info(spec.SUMMARY),
         f'<p class="research-notes"><a href="{spec.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The two genomic mates come from opposite ends of one enriched '
-        'contact fragment. Separate alignments are paired computationally '
-        'to identify the genomic loci.</p>',
+        '<p>Read 1 and Read 2 start at opposite ends of one enriched contact '
+        'fragment. Each mate is aligned separately. The alignment pair links '
+        'the two genomic loci represented by the fragment.</p>',
         reads,
         panel(duplex_rows(library, label="library", unpaired=unpaired),
               cls="long", caption="Representative indexed-library order with "
                                   "unassigned ends around the copied MboI GATCGATC junction."),
         '<h2>From proximity ligation to a protein-anchored library</h2>',
-        '<p>After in-nucleus ligation and shearing, immunoprecipitation selects '
-        'chromatin associated with the antibody target. Streptavidin then '
-        'retains the biotin-bearing DNA junctions from that fraction. The '
-        'selected DNA is repaired, adapter-ligated and copied for sequencing.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("contacts", "digested"), ("sheared", "contacts"),
-            ("chip", "chip_input"), ("purified_chip_dna", "chip"),
-            ("enriched", "purified_chip_dna"), ("end_repaired", "capture_workup_retained"),
-            ("a_tailed", "end_repair_workup_retained"),
-            ("adapter_ready", "tailing_workup_retained"),
-            ("library_amplified", "washed_contacts"),
-        )),
+        retained_route(graph),
+        '<details><summary>Full contact preparation, controls and material outcomes</summary>',
+        WorkflowSection("Complete molecular preparation"),
+        '</details>',
         '<details><summary>Source scope and contact-pair filtering</summary>',
         info(spec.FINAL_CAPTION), info(spec.CAVEAT), HandoffSection(),
         '</details></main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 if __name__ == "__main__":

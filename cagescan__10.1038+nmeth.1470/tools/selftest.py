@@ -3,12 +3,14 @@
 import re
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 from storage import data_root
 from checks import Check, Source, have
 from protocol_graph import Disposition, StepKind
 import chem
+import seqprimers as sp
 
 check = Check()
 bundle = data_root() / "sources" / HERE.parent.name
@@ -34,4 +36,25 @@ if have(check, methods, label="Original CAGEscan Methods"):
     check("display distinguishes initial and corrected primer concentrations",
           all(value in notice.claims[0].claim for value in ("100 mM", "200 mM")) and
           "100 nM" in notice.claims[1].claim and "200 nM" in notice.claims[1].claim, True)
+
+graph = chem.protocol_graph()
+candidate = next(a.state for a in graph.annotations
+                 if a.title == "INFERRED — product of the inward primer pair")
+r1, r2 = (sp.locate(candidate, primer) for primer in chem.CANDIDATE_READ_PRIMERS)
+check("Table 8 primers completely pair to opposite strands of the conditional product",
+      [(r1.strand, r1.free5), (r2.strand, r2.free5)], [("bottom", 0), ("top", 0)])
+check("conditional reads start in the barcode and N6 region respectively",
+      ("inline barcode" in r1.reads_from, "random N6" in r2.reads_from), (True, True))
+check("the native sequencing plan keeps candidate geometry unassigned",
+      graph.sequencing["ga2_ready_library"].primers, ())
+
+archive = Source(bundle / "sra-DRX000214-full.xml", "I75 experiment DRX000214 and run DRR000409")
+if have(check, archive, label="Matched CAGEscan archive experiment"):
+    record = ET.parse(archive.path)
+    check("I75 library name and inline barcode agree with the reported archive split",
+          (record.findtext(".//LIBRARY_NAME"), record.findtext(".//EXPECTED_BASECALL_TABLE/BASECALL")),
+          ("I75", "TTT"))
+    check("archive separates the barcode and adapter before the two application reads",
+          [read.get("average") for read in record.findall(".//Statistics/Read")],
+          ["3", "3", "30", "36"])
 check.report()

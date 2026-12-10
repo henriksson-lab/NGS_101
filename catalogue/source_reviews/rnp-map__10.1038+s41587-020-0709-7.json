@@ -93,6 +93,20 @@
   "conclusion": "The recovered original now supports a private downstream material handoff. The full chemistry and public schematic remain open.",
   "bounded_checks": [
     {
+      "round": "post-15300",
+      "reviewer": "checkpoint_15300_source_reader",
+      "date": "2026-12-10",
+      "scope": "Native human downstream analytical library and first-reading scope. Archive metadata only.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source claims checked in the identified originals.",
+      "documents": 2,
+      "locations": "Defining published Typeset PDF Sequencing of MaP libraries lines 2582–2590 and Data availability lines 2860–2864, and SRX8549579 experiment-package XML, GSM4616432 Sample/Attributes and SRR12016856 Run/Statistics/Read.",
+      "findings": "The cited GSE152483 deposit identifies a randomly primed native human HEK293 cytoplasmic RNA library with two variable-length MiSeq mates. Keep the 2 × 300 instrument recipe reported in the article. The first view puts the biological interpretation and regional sequenced product above the molecular route.",
+      "deferred": [
+        "Exact study-era NEBNext SKU/revision and geometry, native Nextera precursor, occupied index-primer sites, index selection and acquisition, and read-trimming history. No reads were acquired or analyzed."
+      ],
+      "verification": "Private test and build pass. Audit finds visible sequence and zero pairing findings. Both kit source-inventory blockers remain."
+    },
+    {
       "round": "2026-12-03-rnp-map-duplex-handoff",
       "reviewer": "bounded-source-model-review",
       "date": "2026-12-03",

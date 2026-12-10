@@ -259,6 +259,20 @@
         "Historical Illumina Oligo Only Guide 1003492 Rev. A and study-specific oligo assignments."
       ],
       "verification": "The page builds, passes the visible-sequence gate, and has zero pairing violations."
+    },
+    {
+      "round": "15300",
+      "reviewer": "audit_15300_public",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded source and first-reading audit of the selected native analytical library. Source limits remain open.",
+      "locations": "Fang et al. published PMC5143423 Figure 1A (extracted HTML line 1169); published Data S1 (MOESM56), in situ ligation, ChIP, biotin selection and read mapping (extracted PDF lines 13–73); Rao et al. 2014 published Extended Experimental Procedures I.a.1 steps 37–70 and Illumina Oligo Only Kit reference.",
+      "oligo_scraper": "Defining local source bundle scraped before inspection. Candidate sequences followed back to the original sections above.",
+      "findings": "Two physically separate MboI-cut ends now have derived opposing 5′ overhangs before biotin fill-in, and fill-in declares the nucleotide supply. One open route follows tag incorporation, junction joining, antibody and biotin selection, end preparation, adapter ligation and the eluted paired-end library. Written preparation and other outcomes remain accessible in disclosures.",
+      "deferred": [
+        "Original Illumina Oligo Only Guide 1003492 Rev. A and stock oligo assignments. GSE86150 acquisition and index assignment unresolved. No public sequence reads sampled before the relevant procedural source gap is resolved."
+      ],
+      "verification": "2 native overhang checks, graph publication check, build and zero pairing violations. Closed-disclosure inspection finds sequencing before all seven open molecular reactions and no open ancillary sections."
     }
   ],
   "checkpoint_5400_scope": "Native mouse contact-library scope. Captured the PCR condition while keeping measurement allocation and study-specific primer placement open."

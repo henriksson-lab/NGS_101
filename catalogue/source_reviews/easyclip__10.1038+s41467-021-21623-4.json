@@ -99,6 +99,20 @@
   "conclusion": "Positive publishedsourceworkflow/privateincompletegraph;fullmolecular/end/read/coverage remains unassembled,no publicpromotion or acceptedabsence.",
   "bounded_checks": [
     {
+      "round": "post-15300",
+      "reviewer": "checkpoint_15300_source_reader",
+      "date": "2026-12-10",
+      "scope": "Native human downstream analytical library and first-reading scope. Archive metadata only.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source claims checked in the identified originals.",
+      "documents": 3,
+      "locations": "Published PMC7946914 Data Availability line 303, published MOESM1 PDF CLIP analysis: read processing lines 419–426, and SRX5830803 experiment-package XML, GSM3767640 Sample/Attributes and SRR9054559 Run/Statistics/Read.",
+      "findings": "The cited GSE131210 deposit identifies a native hnRNP C HEK293T paired HiSeq 2500 example with variable mate lengths. The preview places the analyzed cDNA, two inline barcodes, L5 molecular barcode, and conditional final duplex before the molecular route. This sample establishes no exact workbook run assignment. The analyzed hexamer and the seven-position precursor stay distinct.",
+      "deferred": [
+        "Directly cited Protocol Exchange revision, full conjugate ends, native PCR tube pooling, sequencing cycles and mate-specific barcode mapping. No reads were acquired or analyzed."
+      ],
+      "verification": "Private test and build pass. Audit finds visible sequence and zero pairing findings. The unaccounted source inventory remains."
+    },
+    {
       "round": "post-6640",
       "reviewer": "checkpoint_6640_source_reader",
       "date": "2026-12-06",

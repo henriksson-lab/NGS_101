@@ -21,6 +21,8 @@ and exact occupied sites remain unresolved.
 
 The final Methods, “Sequencing of MaP libraries,” specify Agilent 2100 Bioanalyzer size and purity verification of the randomly primed libraries. The graph allocates analytical material separately from the retained cytoplasmic library sent to MiSeq. The same Methods establish the preceding selected aliquot, neutralization, PCR, and final SPRI handoffs.
 
+The published Data Availability section cites GSE152483. Its SRX8549579 experiment package links GSM4616432 and SRR12016856 to randomly primed human HEK293 cytoplasmic RNA. It identifies paired MiSeq sequencing and the upload includes R1 and R2 files. The archive averages are 244.07 and 245.39 bases with nonzero standard deviations, so the deposited mates have variable lengths. The reported paired 300-base acquisition and the exact trimming history remain separate. [SRR12016856 record](https://www.ncbi.nlm.nih.gov/sra/SRR12016856)
+
 ## Initial hold in the selected Nextera XT PCR
 
 The published mammalian cytoplasmic RNA route uses the whole neutralized

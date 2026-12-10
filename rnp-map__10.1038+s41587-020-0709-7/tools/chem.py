@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
 from nextera import ME
 from page import head, info
 from pcr import PCRGeometry
@@ -202,8 +202,11 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
         read_uses={role: "Align the MaP cDNA sequence and count mutations."
                    for role in ("Read 1", "Read 2")},
-        limitation="Total cytoplasmic RNA on MiSeq. The study combined multiple runs. "
-                   "Exact sequencing-primer landing and acquired index roles remain open."))
+        limitation="The Methods report paired 300-base MiSeq acquisition and combine multiple "
+                   "runs. The paired MiSeq deposit SRR12016856 for GSM4616432 is a "
+                   "randomly primed HEK293 cytoplasmic RNA library. The archive reports "
+                   "variable lengths for both mates. Exact sequencing-primer landing "
+                   "and acquired index roles remain open."))
     graph.declare_reviewed_scope(
         ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", second_strand_hold.id, "spri", elution.id, "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
@@ -235,19 +238,29 @@ def render_page():
     return "\n".join([
         head("RNP-MaP"), '<main class="wrap"><h1>RNP-MaP</h1>',
         '<p><a href="01_identity.html">Research notes</a></p>',
-        info(SOURCE),
-        info('Private preview of the library handoff for mammalian total cytoplasmic RNA. '
-             'The shared Nextera XT mosaic end is inferred from the named stock and the '
-             '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
-             'Illumina adapter sequence table</a>. Exact compatible index assignments remain open.'),
+        info('This worked route follows randomly primed cDNA from human total cytoplasmic '
+             'RNA into the retained Nextera XT sequencing library.'),
         '<h2>Sequencing readout</h2>',
+        '<p>Both mates cover the MaP cDNA. Reference alignment identifies mutations that '
+        'report sites of RNA modification in the assay. The Methods report paired 300-base '
+        'MiSeq acquisition. The matching human cytoplasmic RNA archive example has two '
+        'variable-length mates. Exact index assignments remain open. '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR12016856">SRR12016856</a></p>',
+        panel(graph.materials["submitted_library"].state.rows(),
+              caption="INFERRED — local retained mosaic end on the submitted cDNA"),
+        '<h2>From the MaP cDNA to the sequencing library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        '<details><summary>Read acquisition and mosaic-end evidence</summary>',
         read_spec_table(
             (read_spec(role, plan.read_lengths[role], plan.read_uses[role], "include")
              for role in plan.acquired_roles),
             plan.limitation,
         ),
-        '<h2>Cytoplasmic library preparation</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        info('The shared Nextera XT mosaic end is inferred from the named stock and the '
+             'Illumina adapter sequence table. '
+             '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
+             'Illumina Nextera XT adapter sequences</a>'),
+        '</details>',
         "</main>",
     ])
 

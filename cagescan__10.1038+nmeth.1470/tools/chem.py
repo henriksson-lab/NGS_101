@@ -1,7 +1,7 @@
 """CAGEscan source-owned oligos, handling decisions and ordered reactions."""
 from dataclasses import replace
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from assembly_geometry import pcr_product
 import illumina as il
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -89,9 +89,13 @@ FINAL_LIBRARY = Construct([role("TSO end unresolved"),
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 ACQUIRED_ROLES = ("Read 1", "Read 2")
+CANDIDATE_READ_PRIMERS = (
+    sp.custom("Read 1", "Table 8 forward sequencing primer", ORDERED_OLIGOS[6], "Supplementary Table 8"),
+    sp.custom("Read 2", "Table 8 reverse sequencing primer", ORDERED_OLIGOS[7], "Supplementary Table 8"),
+)
 READ_SPECS = (sp.read_spec("Read 1", None, "TSO/cap-proximal end and inline sample barcode; exact assembled boundary under review", "extract_then_include"),
               sp.read_spec("Read 2", None, "random-primer-defined downstream transcript end", "include"))
-FINAL_CAPTION = "Source-established library roles only; custom primer sequences are published, but this diagram does not yet assemble exact primer sites."
+FINAL_CAPTION = "Published library roles. The inferred primer contacts are shown with the candidate PCR product below."
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = "The original uses Genome Analyzer II with custom forward and reverse paired-end sequencing primers (Table 8). Exact cycle counts and study barcode members remain unassigned here; no separate index read is invented."
 SEQUENCING_UNAVAILABLE = "Exact end assembly and primer landings remain model questions despite the source-positive custom sequencing primers."
@@ -99,6 +103,21 @@ SEQUENCING_UNAVAILABLE = "Exact end assembly and primer landings remain model qu
 
 def oligos():
     return CAGE_OLIGOS
+
+
+def candidate_read_contact(product, primer):
+    hit = sp.locate(product, primer)
+    if hit is None or hit.free5:
+        raise ValueError(f"{primer.name} needs a full exact site on the conditional amplicon")
+    reverse = hit.strand == "bottom"
+    segments = complement_segments(tuple(product)) if reverse else tuple(product)
+    template = Scene()
+    template.strand("template", segments, rev=reverse, label="Candidate template strand")
+    template.anneal("primer", [Segment("sequencing primer", primer.seq, inferred=True)],
+                    to="template", pair=("sequencing primer", segments[-1 if reverse else 0].name),
+                    shift=hit.start, label=primer.name, above=reverse)
+    template.arrow("primer", primer.role)
+    return template
 
 
 def _state(label, *parts):
@@ -312,6 +331,14 @@ def protocol_graph():
         "the PCR-installed arms. The native reaction has unresolved forward-primer occupancy.",
         state=candidate_product,
     ))
+    for primer, caption in zip(CANDIDATE_READ_PRIMERS, (
+        "On this candidate, Read 1 starts in the inline barcode and proceeds toward the cap-proximal insert.",
+        "On this candidate, Read 2 starts in the random N6 region and proceeds into the downstream insert.",
+    )):
+        graph.annotate(DetailView(
+            "adapter_pcr", f"INFERRED — {primer.role} contact on the inward-pair product",
+            caption, state=candidate_read_contact(candidate_product, primer),
+        ))
     cleaned = _cleanup(graph, "ampure_final", adapted, "Agencourt AMPure XP")
     final_sampling = graph.input("final_sampling_rule", "source 5-of-30-µL gel aliquot", MaterialKind.CONDITION)
     qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=FINAL_LIBRARY)

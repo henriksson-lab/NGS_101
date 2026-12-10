@@ -276,11 +276,14 @@ def protocol_graph():
             changes_molecule=False, source=cleanup_source)
     g.discard(spent, 'Separated membrane after elution.')
     g.sequence(lib, SequencingPlan(
-        limitation='The published acknowledgments attribute some data to an Illumina HiSeq, '
-                   'but do not assign this library to that instrument. The workbook ends with cleaned PCR products ready for quantification and sequencing. Exact run cycles and primer '
-                   'contacts remain open. Parsing L5 and L3 barcodes and filtering PCR duplicates '
-                   'are computational steps. The relation between seven RNA precursor positions '
-                   'and processed hexamers is unresolved.'))
+        acquisition='unspecified',
+        limitation='The workbook ends at cleaned PCR products and leaves the exact submitted '
+                   'tubes and acquisition settings open. The separate endogenous hnRNP C HEK293T '
+                   'study example GSM3767640/SRR9054559 is a paired HiSeq 2500 deposit with '
+                   'variable mate lengths. Its archive record does not establish cycles or '
+                   'primer contacts for the generic workbook example. The workbook L5 '
+                   'precursor has seven RNA random positions and the reported processing '
+                   'uses a six-base UMI. The exact correspondence remains open.'))
     g.add_source_item(SourceItem('pending','Fullfinaldye-conjugate/end geometry,exactPCRpooling/run/coverage anddirectcitedprotocol','Published Methods delegates the full protocol and buffers to Supplementary Data 1. '
         'The separately registered Protocol Exchange revision 10.21203/rs.3.pex-1333/v1 '
         'did not expose a readable body. Exact pooling and historical run assignments remain open.'))
@@ -302,24 +305,64 @@ PAGE_FILE = 'easyclip.html'
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
 
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps=frozenset(('dt_capture',)))
+    start = graph.materials['rnase_wash_kept']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('lig3_product', 'Attach the L3 adapter to the RNA 3′ end',
+         'The selected product acquires the L3 inline barcode.'),
+        ('lig5_product', 'Attach the L5 adapter to the RNA 5′ end',
+         'The selected product acquires the L5 barcode and its random positions.'),
+        ('rt_product', 'Copy the adapter-bearing RNA into cDNA',
+         'The cDNA carries the insert and sequences copied from both adapters.'),
+        ('library', 'Amplify the cDNA and recover the library',
+         'Follow a representative cleaned PCR collection. The exact submitted tubes remain open.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
     return "\n".join((
         head('easyCLIP'), '<main class="wrap"><h1>easyCLIP</h1>',
         '<p><a href="01_easyclip.html">Research notes</a></p>',
-        info('INFERRED — the on-bead views follow a selected adapted RNA class. '
-             'Adapter composition and exact junction bases remain open. Supplementary Data 1 '
-             'specifies the P3.tall.V4 RT primer used after RNA recovery.'),
-        '<h2>On-bead RNA adapter attachment</h2>',
+        info('The workbook route follows protein-bound RNA fragments that acquire both '
+             'fluorescent adapters and are copied into a sequencing library.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>The sequenced cDNA identifies RNA fragments associated with the selected protein. '
+        'The reported analysis separates samples by inline L5 and L3 adapter barcodes '
+        'and uses a six-base L5 molecular barcode to remove duplicates. The workbook '
+        'precursor has seven random positions. Their correspondence to the analyzed six '
+        'bases remains open, as do the exact index cycles and mate assignments for the '
+        'workbook example.</p>',
+        info('The study deposit for endogenous hnRNP C in HEK293T contains paired, '
+             'variable-length HiSeq 2500 reads. '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR9054559">SRR9054559</a>'),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — a representative cleaned cDNA duplex'),
+        '<h2>From RNA adapter attachment to the cleaned cDNA library</h2>',
+        info('The model follows a selected adapter-bearing RNA class. The exact '
+             'dye-conjugate ends and junction bases remain open.'),
+        workflow_panel(retained),
+        '<details><summary>On-bead RNA adapter attachment and washes</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'postlig_wash_kept', stop_steps={'rnase_wash'})),
-        '<h2>Recovered RNA and library preparation</h2>',
-        workflow_panel(workflow),
+        '</details>',
+        '<details><summary>RNA recovery, reverse transcription and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'dt_capture'})),
+        '</details>',
+        '<details><summary>Workbook acquisition limits and modeled primer contacts</summary>',
+        read_spec_table((read_spec(
+            'Sequencing output', 'Workbook settings open',
+            'RNA-derived cDNA with inline L5 and L3 sample barcodes and the L5 molecular barcode',
+            'extract_then_include',
+        ),), 'The reported analysis extracts both sample barcodes and a six-base UMI. '
+             'The workbook leaves their exact mate and cycle assignments open.'),
+        sequencing_limitation(graph.sequencing['library']),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))

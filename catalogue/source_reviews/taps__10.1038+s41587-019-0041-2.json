@@ -187,6 +187,20 @@
       ],
       "scope": "Regional template and one conditional primer contact",
       "verification": "Protocol test, two exact source oligos, build and pairing passed"
+    },
+    {
+      "round": "15300",
+      "reviewer": "audit_15300_public",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded source and first-reading audit of the selected native analytical library. Source limits remain open.",
+      "locations": "Liu et al. Oxford ORA final accepted manuscript, Whole-genome TAPS Methods pp. 26–27 (manuscript lines 553–563); published Supplementary Note 7 (MOESM1), genomic adapter and amplification sections (extracted PDF lines 975–1055); NEBNext E7335 Set 1 manufacturer manuale7335_e7500_-e7710_e7730.pdf p. 5, vendor index-primer table cached under CLAPS-seq.",
+      "oligo_scraper": "Defining local source bundle scraped before inspection. Candidate sequences followed back to the original sections above.",
+      "findings": "The whole-genome readout separately names and places both genomic mates and states strand-normalized base calls. The candidate six-base i7 interval is paired and unknown, with inferred extent and unassigned acquisition. The open route ends with recovered amplified copies.",
+      "deferred": [
+        "Typeset full Methods, KAPA Hyper Prep KK8504 procedural manual, study primer/index members, and whether an index was acquired. No public reads sampled during this limited pass."
+      ],
+      "verification": "1 native source transcription check, graph publication check, build and zero pairing violations. Closed-disclosure inspection finds sequencing before all six open molecular reactions and no open ancillary sections."
     }
   ],
   "checkpoint_6280_acquisition_check": {

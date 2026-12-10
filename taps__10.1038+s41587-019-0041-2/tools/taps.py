@@ -106,7 +106,7 @@ def library():
         Segment("dA junction / Read 2 site start", "A"),
         Segment("adapter bottom oligo", ADAPTER_BOTTOM, "r2"),
         Segment("index-primer extension", il.INDEX1_PRIMER[len(ADAPTER_BOTTOM):], "r2", inferred=True),
-        Segment("sample i7 (chosen NEBNext index)", "[i7]", "cbc", placeholder=True, inferred=True,
+        Segment("candidate six-base i7 interval", "N" * 6, "cbc", placeholder=True, inferred=True,
                 feature=feature("sample_i7", "sample_index", "unknown",
                                 note="NEBNext Multiplex Oligos kit named, chosen index not reported")),
         Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True),
@@ -118,8 +118,8 @@ def library():
 
 
 FINAL_LIBRARY, SEQ_PRIMERS = library()
-FINAL_CAPTION = ("Single-index library after TAPS conversion and 5-cycle Uracil+ PCR; P5, the i7-side "
-                 "extension and P7 are INFERRED from the named NEBNext primers.")
+FINAL_CAPTION = ("Candidate final library with a six-base i7 window. The window, P5 end, "
+                 "i7-side extension and P7 end are inferred from the compatible NEBNext primer family.")
 SEQUENCING_INTRO = ("The whole-genome Methods report paired-end 80-base reads on NextSeq 500. The i7 footprint is a library reference; its run acquisition is unassigned.")
 READ_LENGTHS = {"Read 1": 80, "Read 2": 80}
 READ_USES = {"Read 1": "include", "Read 2": "include"}

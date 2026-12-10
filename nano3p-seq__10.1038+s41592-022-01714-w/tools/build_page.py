@@ -20,10 +20,12 @@ def retained_route(graph):
     workflow = Workflow(MolecularState("Native RNA with its original 3′ end",
                                        tuple(start.state.rows())), track_graph=False)
     for endpoint, title, note in (
-        ("full_cdna", "Capture the original RNA 3′ end in cDNA",
-         "Template switching extends the single degenerate starter base into the RNA-derived copy."),
+        ("full_cdna", "Copy the native RNA from its 3′ end",
+         "The degenerate DNA starter pairs at the RNA terminus. Its extension copies the tail, when present, and the transcript body."),
+        ("purified_cdna", "Recover the single-stranded DNA copy",
+         "RNase digests the original RNA and the RNA starter. Cleanup retains the first-strand cDNA."),
         ("ligation_ready", "Anneal CompA to the recovered cDNA handle",
-         "After the RNA templates have been digested, CompA provides the short local duplex with a 3′ dA end."),
+         "CompA pairs with the D_DNA handle and leaves the 3′ dA used for adapter ligation."),
         ("amx_ligated", "Attach the motor adapter to the cDNA",
          "The compatible AMX-derived dT and seal are inferred. Cleanup retains the motor-bearing library for loading."),
     ):
@@ -43,8 +45,11 @@ def render_page():
         '<p>Profile endogenous RNA 3′ ends with PCR-free cDNA sequencing. '
         '<a href="https://doi.org/10.1038/s41592-022-01714-w">Begik et al. (2023)</a>.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        f'<p>{chem.SEQUENCING_INTRO} The one degenerate starter base assists capture '
-        'at the native RNA end and carries no molecule identifier.</p>',
+        '<p>A single nanopore read reports the RNA-derived cDNA. In the proposed read '
+        'direction, the motor feeds the starter handle into the pore before the copy '
+        'of the native RNA 3′ end. This places a copied tail, when present, before the '
+        'transcript body. The degenerate starter base assists capture and carries no '
+        'molecule identifier. The first base retained after processing is unassigned.</p>',
         nanopore_read_content_table(plan.library, chem.MOTOR_ADAPTER_NAME, role=role,
                                     handling=plan.read_uses.get(role, "undetermined")),
         panel(loaded.state.rows(), cls="long", caption=chem.FINAL_CAPTION),
@@ -55,6 +60,7 @@ def render_page():
         '<h2>Retained molecular route</h2>',
         retained_route(graph),
         '<details><summary>Full RNA processing, cleanup and flow-cell loading</summary>',
+        f'<p>{chem.SEQUENCING_INTRO}</p>',
         WorkflowSection("Complete molecular preparation"),
         '</details>',
         '<details><summary>Starter and CompA oligos, motor inference and published variants</summary>',

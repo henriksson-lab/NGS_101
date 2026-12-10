@@ -5,7 +5,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (
+    Construct, Scene, Segment, complement_segments, panel,
+    workflow_from_protocol_graph, workflow_panel,
+)
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
 from pcr import PCRGeometry
@@ -66,17 +69,7 @@ def amplify(graph, template, key, label, kind):
     reverse = graph.input(key + "_rev", "Reverse PCR primer", K.OLIGO)
     polymerase = graph.input(key + "_enzyme", "PCR polymerase", K.CATALYST)
     state = template.state
-    insert, = (segment for segment in state.strands["top"].segs
-               if segment.name == "Genomic duplex interval")
-    daughter = Scene.duplex(
-        [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
-         insert,
-         Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
-        label="INFERRED — adapter-bearing PCR product",
-    )
-    daughter.note("top", "The insert interval is carried from the input. The flanking "
-                  "library arms have unassigned sequence, length and primer boundaries.")
-    result = graph.product(key + "_product", label, kind, state=daughter, inferred=True)
+    result = graph.product(key + "_product", label, kind, state=state, inferred=True)
     graph.react(key, label, S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (result,),
@@ -126,17 +119,23 @@ def protocol_graph(enzyme="HpaII"):
     adapter = graph.input("adapter", "Historical Illumina Library Construction Kit adapters",
                           K.ADAPTER, state=adapter_view, source=SOURCE)
     ligase = graph.input("ligase", "Library adaptor ligase", K.CATALYST)
-    interior, = (segment for segment in incoming.state.strands["Top"].segs
-                 if segment.name == "Genomic duplex interval")
-    adapted = Scene.duplex(
-        [interior],
-        label="Core duplex of the adapter-bearing DNA class",
+    _, *interior = incoming.state.strands["Top"].segs
+    adapted = Scene()
+    adapted.strand(
+        "top",
+        [Segment("Left library end", "[adapter and junction]", placeholder=True),
+         *interior,
+         Segment("Right library end", "[junction and adapter]", placeholder=True)],
+        label="INFERRED — retained genomic duplex with unresolved library ends",
     )
+    adapted.anneal("bottom", complement_segments(interior), to="top",
+                   pair=(interior[0].name + "'", interior[0].name),
+                   label="Complementary genomic strand")
     adapted.note("top", "This interior comes from the modeled digest. The paper establishes "
-                 "Illumina adapters but leaves their bodies, flanking junctions and "
-                 "occupied genomic termini unresolved.")
+                 "Illumina adapters. Their sequences, lengths, junctions and preparation "
+                 "of the restriction overhangs require Supplemental Protocol 1.")
     ligated = graph.product("ligated", "Adaptor-bearing fragment preparation",
-                            K.MOLECULAR, state=adapted)
+                            K.MOLECULAR, state=adapted, inferred=True)
     graph.react("ligation", "Ligate library adapters", S.LIGATION,
                 ((incoming, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
@@ -199,11 +198,18 @@ def render_page():
         head('Methyl-seq'), '<main class="wrap"><h1>Methyl-seq</h1>',
         '<p><a href="01_methyl_seq.html">Research notes</a></p>',
         info('Private preview of the HpaII restriction library and separate MspI comparison.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>A genomic tag maps one end of a fragment cut at a CCGG site. The separate '
+        'MspI library shows which sites can be measured. HpaII tags at those sites '
+        'report cleavage of unmethylated DNA.</p>',
         sp.read_spec_table((sp.read_spec('Sequencing output', None,
-                                        'Genomic restriction tag with the 5′ CGG HpaII-cut signature',
+                                        'Locate a restriction fragment end. HpaII tags retained '
+                                        'for analysis start with the 5′ CGG cut signature.',
                                         'include'),), plan.limitation),
-        '<h2>Make the HpaII restriction fragment and recover the library</h2>',
+        panel(graph.materials['sequencing_library'].state.rows(),
+              caption='INFERRED — genomic duplex retained through both PCRs. '
+                      'The study supplement is needed to place adapter junctions and sequencing primers.'),
+        '<h2>From the HpaII restriction fragment to the selected library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library',
                                                     stop_steps={'allocate_digest_input'})),
         '<details><summary>Separate MspI digest library</summary>',
@@ -229,4 +235,8 @@ def selftest():
         graph = protocol_graph(enzyme)
         checks(f"{enzyme} second PCR takes the physically selected gel fraction",
                graph.steps["second_pcr"].inputs[0].material, "selected")
+        core = graph.materials["digest"].state.strands["Top"].segs[1:]
+        for material in ("ligated", "initial_pcr_product", "second_pcr_product", "sequencing_library"):
+            checks(f"{enzyme} {material} retains the restriction-adjacent duplex",
+                   graph.materials[material].state.strands["top"].segs[1:-1], core)
     checks.report()

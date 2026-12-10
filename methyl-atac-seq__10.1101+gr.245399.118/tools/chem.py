@@ -392,6 +392,7 @@ PAGE_FILE = 'methyl-atac-seq.html'
 
 def render_page():
     import seqprimers as sp
+    from protocol_views import deposited_read_layouts
 
     graph = protocol_graph()
     plan = graph.sequencing['nextseq_library']
@@ -399,21 +400,27 @@ def render_page():
         head('Methyl-ATAC-seq'), '<main class="wrap"><h1>Methyl-ATAC-seq</h1>',
         '<p><a href="01_methyl_atac.html">Research notes</a></p>',
         info('Private preview of the parental HCT116 library with methylated adapter arms.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<p>The paper reports a single-end 75-base read. The four parental HCT116 '
+        'runs store 76 bases per spot. '
+        'The reason for the difference and the acquired index settings remain open.</p>',
         sp.read_spec_table((sp.read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
                                         'Align to locate accessible chromatin. Use the C/T calls '
                                         'at covered genomic cytosines to infer methylation.',
-                                        plan.read_uses['Read 1']),),
-                           plan.limitation),
+                                        plan.read_uses['Read 1']),)),
         panel(graph.materials['nextseq_library'].state.rows(),
               caption='INFERRED — representative indexed library interval. '
               'The two source primer anchors bracket the converted genomic interval. '
               'Exact native sequencing and index contacts remain unresolved.'),
         info('The paper prints Klenow catalogue number M2012S. The manufacturer lists '
              'the named 3′→5′ exo− enzyme as M0212S, the likely intended stock.'),
-        '<h2>From size-selected DNA through protected gap fill, conversion and sequencing</h2>',
+        '<h2>From accessible chromatin fragments to the bisulfite library</h2>',
+        '<p>The retained DNA comes from accessible chromatin in parental HCT116 nuclei. '
+        'The workflow follows the selected fragments through repair, conversion and copying.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library',
                                                     stop_steps={'size_select'})),
+        '<details><summary>Sequencing settings and archived parental runs</summary>',
+        info(plan.limitation), deposited_read_layouts(plan), '</details>',
         '<details><summary>Chromatin tagging and size selection</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'size_select_kept')), '</details>',
         '<details><summary>Separate pre-conversion quality check</summary>',

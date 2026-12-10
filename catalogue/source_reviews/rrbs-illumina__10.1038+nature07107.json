@@ -164,6 +164,20 @@
   "conclusion": "Final publication and historical Illumina genomic-DNA kit-family originals support representative 3-prime dA/dT and PCR reagent geometry. EpiTect workup, exact revision and complete occupied library/physical sequencing primer geometry remain open. No absence claim accepted or publication promoted.",
   "bounded_checks": [
     {
+      "round": "first-reading-15300",
+      "reviewer": "checkpoint_15300_dna_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Bounded source and first-reading review of the native mammalian analytical library. No missing-information conclusion.",
+      "locations": "Meissner et al. Nature 2008 (PMC2896277) Methods Summary lines 112–118, original published Supplementary Figure S2 in MOESM261 pp. 11–12, and SRX000295 full SRA metadata for GSM278888 mouse embryonic fibroblasts.",
+      "findings": "Open readout identifies the 36-base restriction-end read and the C/T methylation signal. The mouse genomic DNA route shows MspI cleavage, protected fill-in and dA, methylated adapter ligation as a duplex, conversion to single-stranded uracil-containing DNA, and conditional recovered PCR library. Folded the cohort archive and supporting fill-in, primer and size comparisons. The Methods/figure fill-in discrepancy remains visible.",
+      "deferred": [
+        "Exact historical methylated Illumina adapter revision, preparative PCR contacts and original Genome Analyzer run priming remain unaccounted for. No public sequence reads were sampled."
+      ],
+      "oligo_scraper": "Three candidates in one local original-text file. Sequence conclusions remain tied to the original source sections and the existing model.",
+      "verification": "13 native checks, direct private build and closed-disclosure view checked. Graph audit has visible reaction sequence, 0 pairing findings, and 3 existing source/inventory findings."
+    },
+    {
       "round": "2026-10-28-expansion-round05",
       "reviewer": "expansion_dna_round05",
       "date": "2026-10-28",

@@ -198,6 +198,8 @@ The accepted manuscript distinguishes separately added water from the named Accu
 
 The submitted ArrayExpress sample table pairs the HEK293 hiCLIP library LUs27 with ERX562029 and ERR605257 and records a single-read layout. The distinct iCLIP library maps to ERR605258. The selected run’s instrument cycles and the apparent instrument discrepancy with the manuscript remain open. [ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-2937/E-MTAB-2937.sdrf.txt)
 
+The ERR605257 experiment-package XML names the uploaded file `LUs27_196.fq.gz`. Its first read has 7,984,640 observations, mean length 196 and standard deviation zero. A second statistics entry has zero observations. The deposit therefore contains one fixed 196-base read per spot. The archive instrument field remains HiSeq 2500, while the associated manuscript reports MiSeq and 196 cycles. The instrument discrepancy, index acquisition and version-of-record applicability remain open. [ERR605257 record](https://www.ncbi.nlm.nih.gov/sra/ERR605257)
+
 ## Cut oligo annealing preparation
 
 The accepted manuscript's circularization and linearization section adds the Cut_oligo in water and FastDigest buffer and cools it gradually before adding BamHI. The annealing step now has its own condition input, separate from the restriction enzyme. The accepted-manuscript scope remains conditional pending access to the version of record.

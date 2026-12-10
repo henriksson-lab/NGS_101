@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from restriction import Digest, MBOI
 from pcr import PCRGeometry
@@ -63,6 +63,25 @@ SPEC = SimpleNamespace(
 )
 
 
+def digested_ends_scene():
+    """Two MboI-cut ends before the recessed 3′ strands are filled."""
+    scene = Scene()
+    left, right = CONTACT.segments[0], CONTACT.segments[-1]
+    overhang = MBOI.overhang
+    left_overhang = Segment("locus A 5′ overhang", revcomp(overhang))
+    right_overhang = Segment("locus B 5′ overhang", overhang)
+    scene.strand("locus A", [left], label="separate cut locus A end")
+    scene.anneal("locus A bottom", [left_overhang, *complement_segments([left])],
+                 to="locus A", pair=(left.name + "'", left.name), unpaired=(left_overhang.name,),
+                 label="separate cut locus A end")
+    scene.strand("locus B", [right_overhang, right], label="separate cut locus B end")
+    scene.anneal("locus B bottom", complement_segments([right]), to="locus B",
+                 pair=(right.name + "'", right.name), label="separate cut locus B end")
+    scene.mark("locus A bottom", left_overhang.name, "unpaired 5′ end")
+    scene.mark("locus B", right_overhang.name, "unpaired 5′ end")
+    return scene
+
+
 def filled_ends_scene():
     """Separate restriction-fragment ends before proximity ligation."""
     scene = Scene()
@@ -110,11 +129,11 @@ def _local_graph(d, final, primers):
     restriction = graph.input("restriction_enzyme", "MboI, 100 U in NEBuffer 2 (37 °C, 2 h; inactivated 62 °C, 20 min)",
                               MaterialKind.CATALYST)
     digested = graph.product("digested", "restriction-digested chromatin contacts",
-                             MaterialKind.MOLECULAR, state=nuclei.state)
+                             MaterialKind.MOLECULAR, state=digested_ends_scene())
     graph.react("digest", "MboI-digest chromatin in nuclei, then heat-inactivate MboI", StepKind.DIGESTION,
                 ((nuclei, InputRole.TEMPLATE), (restriction, InputRole.CATALYST)), (digested,))
-    fill_primer = graph.input("biotin_nucleotides", "15 nmol each dCTP, dGTP, dTTP and biotin-14-dATP",
-                              MaterialKind.OLIGO)
+    fill_nucleotides = graph.input("biotin_nucleotides", "15 nmol each dCTP, dGTP, dTTP and biotin-14-dATP",
+                                   MaterialKind.MOLECULAR)
     polymerase = graph.input("fill_polymerase", "Klenow fragment, 40 U (37 °C, 1.5 h)",
                              MaterialKind.CATALYST)
     filled = graph.product("filled", "biotin-filled restriction fragment ends",
@@ -122,7 +141,7 @@ def _local_graph(d, final, primers):
                            state=filled_ends_scene())
     graph.react("fill", "Fill restriction ends with biotinylated nucleotides",
                 StepKind.EXTENSION,
-                ((digested, InputRole.TEMPLATE), (fill_primer, InputRole.STRUCTURAL),
+                ((digested, InputRole.TEMPLATE), (fill_nucleotides, InputRole.NUCLEOTIDES),
                  (polymerase, InputRole.CATALYST)), (filled,))
     ligase = graph.input("proximity_ligase", "T4 DNA ligase, 4000 U in 1.2 mL with 1% Triton X-100 and BSA (RT)", MaterialKind.CATALYST)
     contacts = graph.product("contacts", "biotinylated proximity-ligation products",

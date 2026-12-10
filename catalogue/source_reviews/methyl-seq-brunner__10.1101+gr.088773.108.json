@@ -124,6 +124,20 @@
   "conclusion": "Capped source-qualified private incomplete model where source supports;otherwise identity/accessonly. No full-sourceorabsenceaudit.",
   "bounded_checks": [
     {
+      "round": "first-reading-15300",
+      "reviewer": "checkpoint_15300_dna_source_reader",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded source and first-reading review of the native mammalian analytical library. No missing-information conclusion.",
+      "locations": "Brunner et al. published Genome Research 2009 (PMC2694474) Results Methyl-seq and Methods lines 1389–1395. Illumina Preparing Samples for Sequencing Genomic DNA, part 11251892 Rev. A, workflow diagram and end repair/adapter ligation. Publisher DC1 and issue supplement routes were inaccessible.",
+      "findings": "Retained both restriction-adjacent base pairs and the genomic interval through ligation, both PCRs and sequencing in both HpaII and MspI routes. Each library end explicitly has an unresolved junction and adapter. The open readout explains how HpaII tags report cleavage of unmethylated DNA and separate MspI tags establish sites that can be measured. The 25-base alignment setting and CGG usable-read filter stay distinct from acquisition.",
+      "deferred": [
+        "Original Supplemental Protocol 1 remains necessary to place the native ligation boundary, both preparative PCR supplies/contacts and the actual sequencing geometry. Brunner study SRA008154 to HAL SRX002779 crosswalk remains open. No public sequence reads were sampled."
+      ],
+      "oligo_scraper": "Zero candidates in the local text bundle. No sequence-disclosure absence claim.",
+      "verification": "10 native checks, direct private build and closed-disclosure view checked. Graph audit has visible reaction sequence, 0 pairing findings, and 7 existing source/inventory findings."
+    },
+    {
       "round": "13700",
       "reviewer": "checkpoint_13700_source_reader",
       "date": "2026-12-08",

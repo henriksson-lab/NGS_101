@@ -9055,3 +9055,27 @@ and RNase trimming before capture. The first-reading diagram identifies
 the linker overlap in the read window. The RAMPAGE and HiChIP sample
 records establish deposited mate lengths separately from the reported
 acquisition settings.
+
+### Checkpoint 15300 trace published identifiers into the retained library
+
+For the selected preparation, check that each displayed read and sample
+identifier can be followed to the intermediate that introduced it. Derive
+primer contacts from that intermediate and keep each discarded population in
+its own branch. Keep a study's index assignment separate from a compatible
+vendor-family reference. For held pages, follow the directly cited
+historical method and check the matching sample before deciding whether an
+open geometry can be resolved.
+
+Check the first reading of the assembled public pages and verify that
+the held entries remain excluded. Review both adjacent ten-protocol
+ledgers before the scheduled push.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15300.tsv)
+records the four public repairs and six held protocols. CAGEscan now traces
+both sequencing primers on one inferred end product and identifies the
+inline barcode and biological read intervals for the matched I75 deposit.
+PLAC-seq follows the paired cut ends through fill-in and capture in a single
+retained route. Nano3P-seq and TAPS identify which parts of their readout
+are reported and which parts of the final structure are inferred. Keep
+the six held pages private while their original-source and geometry
+questions remain open.

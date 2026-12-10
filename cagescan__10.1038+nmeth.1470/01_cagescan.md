@@ -74,20 +74,28 @@ is shorter than its alternative match of opposite orientation in the semi-revers
 insert and junction bases, the barcode member and the distribution of molecular classes remain
 unassigned.
 
-## Derived primer landings (🟡, round 07)
+## Inferred primer contacts on the candidate amplicon
 
-Computed with `lib/` from the Table 8 strings (not yet assembled as model states): the
-forward sequencing primer equals the full 24-nt TSO handle, so Read 1 would start at the
-inline Xn barcode followed by the rGrGrG-derived G run and the cap-proximal cDNA. The
-reverse PCR and reverse sequencing primers share only their 3′-terminal 18 nt
-(`GAACCGCTCTTCCGATCT`) with the RT-primer handle (its positions 20–37), so Read 2 would
-start at the N6-primed downstream end, and the RT/semi-reverse 5′ segment upstream of that
-match is dropped, consistent with the source's statement that this PCR removes the reverse
-semi-suppressive adapter. The final forward primer's 3′-terminal 16 nt also occur inside the
-semi-suppressive reverse primer. The PCR detail shows the conditional two-primer
-product from the inward 15-base forward register paired with the 18-base reverse
-register. The reference retains the inline barcode and shows both primer-derived arms.
-The competing forward register leaves native occupancy unresolved.
+The two Table 8 sequencing primers have unique, full-length contacts on opposite
+strands of the computed inward-PCR product. Read 1 starts immediately in the inline
+three- or six-base template-switch barcode and proceeds toward the cap-linked insert.
+Read 2 starts in the random N6 region and proceeds into the downstream insert. The
+template-switch junction bases remain unassigned.
+
+The candidate uses a 15-base forward contact and an 18-base reverse contact on the
+semi-suppressive precursor. The reverse primer replaces the upstream semi-suppressive
+sequence, in keeping with the Online Methods. A separate 16-base forward-primer match
+in the opposite orientation leaves native final PCR occupancy open. The diagrams
+therefore show both sequencing contacts as conditional on the inward product. Barcode
+members across the study and the instrument cycle mask remain open.
+
+Supplementary Table 1 matches the HepG2 cytoplasmic library I75 to
+[DRX000214](https://www.ncbi.nlm.nih.gov/sra/DRX000214). The associated DRR000409
+record names the Genome Analyzer II and describes a 72-base spot. It records
+`TTT` as a three-base technical barcode, labels the next three bases adapter,
+and gives 30 and 36 bases for the application reads. This is the archive's split
+of one library. It leaves the molecular origin of the adapter-labelled bases
+and instrument settings open.
 
 ## Published correction to primer concentration units
 

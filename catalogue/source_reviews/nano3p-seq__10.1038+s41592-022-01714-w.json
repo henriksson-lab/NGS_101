@@ -238,6 +238,20 @@
       "deferred": [
         "Same-day announcement confirms identity context only. DCB_9091 Rev C instructions and exact supplied adapter contacts remain unavailable."
       ]
+    },
+    {
+      "round": "15300",
+      "reviewer": "audit_15300_public",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Bounded source and first-reading audit of the selected native analytical library. Source limits remain open.",
+      "locations": "Begik et al. published PMC9834059, article Abstract and Nano3P-Seq library preparation (extracted PDF lines 2606–2645); published Supplementary Protocol (MOESM1), without barcoding, oligo table and cDNA cleanup, CompA and AMX sections (extracted PDF pp. 2–9).",
+      "oligo_scraper": "Defining local source bundle scraped before inspection. Candidate sequences followed back to the original sections above.",
+      "findings": "The open view follows native RNA 3′ end capture, purified single-stranded cDNA, CompA pairing and the inferred AMX-linked strand. The read summary distinguishes the starter handle, optional copied RNA tail and transcript body and makes the unassigned first retained base visible. Instrument settings are folded with the complete preparation.",
+      "deferred": [
+        "Exact cited ONT DCB_9091_v109_revC_04Feb2019 predecessor, full AMX body, opposite-strand connection and processing start. Relevant procedural original remains unresolved before public read analysis."
+      ],
+      "verification": "6 native checks, graph publication check, build and zero pairing violations. Closed-disclosure inspection finds sequencing before all four open molecular reactions and no open ancillary sections."
     }
   ],
   "checkpoint_5420_scope": "Selected native cDNA analytical route. Exact explicitly cited DCB_9091_v109_revC_04Feb2019 has not been recovered; later revision or commercial kit identity alone does not close it.",

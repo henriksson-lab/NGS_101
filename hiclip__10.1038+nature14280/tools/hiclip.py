@@ -3,9 +3,9 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Segment, Scene, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-from protocol_graph import AnnotationSlot, DetailView, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from restriction import RestrictionEnzyme
@@ -534,22 +534,18 @@ def protocol_graph():
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
         read_uses={'Read 1': 'Extract inline identifiers, then trim and locate hybrid arms '
                             'on each side of the internal adapter'},
+        deposited_reads=(DepositedReadLayout(
+            'ERR605257', (('Read 1', 196),), 'https://www.ncbi.nlm.nih.gov/sra/ERR605257'),),
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
                    'In High-throughput DNA sequencing, the manuscript reports 196 cycles on '
                    'MiSeq with reagent kit v2 MS-102-2002. Illumina guide 15034097 Rev. A identifies '
                    'this as the 300-cycle cartridge. The 196 cycles are the manuscript setting. '
                    'Its separate 50-cycle HiSeq statement '
-                   'covers ribosome profiling and mRNA-seq. The later authors identify ERR605257 '
-                   'as the LUs27 196-base library. The ENA record for this run reports '
-                   '1,564,989,440 bases across 7,984,640 spots, consistent with an '
-                   'average 196 bases per deposited spot. Its matching experiment ERX562029 '
-                   'lists HiSeq 2500. The associated Methods use positions 3–6 as the experimental '
-                   'barcode and positions 1–2 and 7–9 as the random barcode. These are inline '
-                   'read coordinates. Exact instrument assignment for that accession, '
-                   'read mask and separate index layout remain open. In the associated Methods, '
-                   'hybrid arms are identified on either side of internal Adapter B '
-                   'after trimming one acquired read.'))
+                   'covers ribosome profiling and mRNA-seq. The archive identifies the '
+                   'LUs27 run as HiSeq 2500 and reports one 196-base read per spot. '
+                   'Exact instrument assignment for that accession, read mask and separate '
+                   'index layout remain open.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
         'captured_duplex', 'first_pnk', 'first_dephosphorylation', 'first_repair_wash',
@@ -611,26 +607,61 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
 
     graph = protocol_graph()
+    plan = graph.sequencing['hiclip_submitted_library']
     _, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
                                       graph.materials['p5_solexa'].state,
                                       graph.materials['p3_solexa'].state)
+    start = graph.materials['bound_duplex']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('attached', 'Attach adapters A and B to the RNA arms',
+         'Follow the selected duplex with one copy of each adapter.'),
+        ('hybrid_rna', 'Join the arms across Adapter B',
+         'Adapter B becomes the internal boundary separating the two RNA arms.'),
+        ('hydrolyze_rna_product', 'Copy the bridged RNA and remove its template',
+         'The cDNA contains both arms and the RT primer’s inline identifiers.'),
+        ('circularize_cdna_product', 'Circularize the selected cDNA',
+         'The cDNA ends join before the library is reopened at the restriction site.'),
+        ('linearize_cdna_product', 'Reopen the cDNA at the BamHI site',
+         'The linear copy retains the former circle junction.'),
+        ('hiclip_submitted_library', 'Amplify the reopened cDNA for sequencing',
+         'The library retains both arms and their internal Adapter B boundary.'),
+    ):
+        output = graph.materials[key]
+        retained.react(title, output.state.rows(), name=output.label, note=note)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_hiclip.html">Research notes</a></p>',
-        info('Private preview based on the associated author manuscript. The selected '
-             'adapter-bearing RNA population is followed through the high-RNase library. '
-             'The inferred Cut_oligo panel shows the local binding region of a cDNA circle '
-             'and the designed cut that reorders the retained Rt15clip sequence. '
-             'The PCR views distinguish the retained-strand P5Solexa site from the P3Solexa site on its conditional copy. '
-             'The study product population and exact read mask remain open.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
+        info('The associated manuscript follows adapter-bearing RNA duplexes from HEK293 '
+             'STAU1 into the high-RNase cDNA library.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>Read 1 covers both RNA-derived arms when it spans the internal Adapter B. '
+        'The software uses that adapter to split the read into arms. The experimental '
+        'barcode occupies bases 3–6 and the molecular barcode combines bases 1–2 and '
+        '7–9 of the same read. The separate index layout remains open.</p>',
+        info('The manuscript reports a 196-cycle MiSeq run. The matching LUs27 archive '
+             'records a fixed 196-base Read 1 and lists HiSeq 2500.'),
+        '<h2>From the RNA duplex to the sequencing library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full RNA processing, circularization and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hiclip_submitted_library')),
-        sequencing_limitation(graph.sequencing['hiclip_submitted_library']),
+        '</details>',
+        '<details><summary>Acquisition evidence and PCR primer contacts</summary>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', plan.read_lengths['Read 1'],
+            'Hybrid arms separated by Adapter B, inline sample barcode and split UMI',
+            'extract_then_include',
+        ),), 'The manuscript reports 196 cycles. The archive reports 196 bases per read. '
+             'The separate index layout remains open.'),
+        deposited_read_layouts(plan),
+        sequencing_limitation(plan),
+        render_annotations(graph, AnnotationSlot.INTRO),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</main>',
     ))
 

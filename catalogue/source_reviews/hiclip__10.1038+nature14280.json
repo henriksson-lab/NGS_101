@@ -339,6 +339,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-15300",
+      "reviewer": "checkpoint_15300_source_reader",
+      "date": "2026-12-10",
+      "scope": "Native human downstream analytical library and first-reading scope. Archive metadata only.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source claims checked in the identified originals.",
+      "documents": 2,
+      "locations": "Associated PMC4376666 Methods, High-throughput DNA sequencing and Sequence processing of hiCLIP reads, extracted lines 205–207 and 239–243. NCBI ERR605257 experiment-package XML, ERX562029 Experiment/Platform, uploaded filename and Run/Statistics/Read.",
+      "findings": "The archive confirms one fixed 196-base read for LUs27 and records HiSeq 2500. The associated manuscript reports 196 cycles and MiSeq. The first-reading view puts same-read hybrid arms and inline identifiers before the molecular route, with the instrument conflict visible and supporting contacts folded.",
+      "deferred": [
+        "Exact publisher version-of-record Methods and applicability, native post-PCR handling, exact instrument reconciliation, read mask and separate index layout. No reads were acquired or analyzed."
+      ],
+      "verification": "Private test and build pass. Audit finds visible sequence and zero pairing findings. The single final published source inventory blocker remains."
+    },
+    {
       "round": "post-7800",
       "reviewer": "checkpoint_7800_source_reader",
       "date": "2026-12-06",

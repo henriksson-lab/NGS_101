@@ -159,9 +159,9 @@
     }
   ],
   "open_model_questions": [
-    "Complete source-oligo end assembly and initial semi-suppressive/adapter-PCR template geometry remain unassembled, despite published primers.",
-    "Study-specific three/six-position barcode members and exact run cycle counts remain unassigned.",
-    "Original primer concentration units100mM/200mM appear problematic; intended values remain unresolved without an unverified replacement."
+    "Native final forward PCR occupancy remains unresolved. The conditional inward product has two exact sequencing-primer contacts.",
+    "DRX000214 supplies the I75 barcode and archive read split. Other barcode assignments, the physical origin of the adapter-labelled interval and the instrument cycle mask remain open.",
+    "Transfer of any necessary historical cleanup or RT details requires inspection of the original cited revisions."
   ],
   "linked_scope_queue": [
     {
@@ -270,6 +270,21 @@
         "Exact native forward primer occupancy, complete sequencing-primer geometry and sample barcode members."
       ],
       "verification": "Scoped suite, representative product arm and feature checks, rendered page and pairing lint."
+    },
+    {
+      "round": "15300",
+      "reviewer": "checkpoint_15300_source_reader",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Native paired-end read assignments and conditional contacts on the inward-PCR product",
+      "locations": "Defining Online Methods lines 96–118 and 224–235. Corrected publisher Supplementary Tables 1 and 8. SRA DRX000214 experiment and DRR000409 spot/read statistics.",
+      "oligo_scraper": "Bundle scraper run and both custom sequencing oligos checked against the corrected Table 8.",
+      "findings": "Both source sequencing primers pair over their full lengths on opposite strands of the conditional product. Read 1 starts in the inline template-switch barcode and Read 2 starts in the N6 region. Table 1 matches I75 to DRX000214. The run reports a 72-base Genome Analyzer II spot with a TTT barcode, a three-base adapter-labelled technical interval and 30/36-base biological intervals.",
+      "deferred": [
+        "Resolve native forward PCR occupancy, exact instrument cycle mask and assignments for other barcode members.",
+        "Prioritize historical cleanup and earlier RT method originals in the linked-source queue before any public read sampling. The archive inspection used metadata only."
+      ],
+      "verification": "Eleven local checks, source oligo guard and pairing lint. Candidate landings remain outside the native sequencing plan."
     }
   ],
   "pending_linked_targets": [
