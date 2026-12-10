@@ -97,6 +97,20 @@
       "relevance": "relevant",
       "discovered_from": "published_online_methods_author_copy",
       "inspection_scope": "Methods, iCLIP experiment, archived text lines 369–386, and published supplementary methods. Cited reference 46 supports gel recovery and circle opening before PCR. Its own RT barcode and Illumina GA2 instrument describe König’s preparation. CeU-seq gives local orders and acquisition separately."
+    },
+    {
+      "id": "archive_srx768620",
+      "role": "linked_material",
+      "discovered_from": "geo_sample",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX768620&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15820-first-reading",
+        "date": "2026-12-10",
+        "locations": "Original Experiment, Platform and Run Statistics",
+        "finding": "WT_Pulldown_Rep1 GSM1554813, matched run SRR1663494. HiSeq 2500 stores one fixed 51-base read per spot with zero length standard deviation."
+      }
     }
   ],
   "linked_information": {
@@ -219,6 +233,20 @@
       "deferred": [
         "The references do not establish native occupancy or selected loaded-library/index contacts."
       ]
+    },
+    {
+      "round": "15820",
+      "reviewer": "checkpoint-15820-first-reading",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Selected WT human pseudouridine pulldown and circular first-strand preparation",
+      "locations": "Li et al. author-uploaded version of record, Fig. 2b and Results, ResearchGate text lines 43–45 and 333–364; official SRX768620 XML for GSM1554813 and SRR1663494 Run Statistics. The library graph retains the previously verified Online Methods and direct iCLIP supplement review.",
+      "findings": "The open readout explains the four-base barcode, two trimmed bases and RNA-derived sequence. Native Ψ stays in RNA and is inferred from the mapped stop one nucleotide 3′ of the adduct. Four open reactions follow the retained copy through circularization, reopening and selected library recovery. The matched HiSeq 2500 deposit stores a fixed single 51-base read per spot; the GEO preparation states 50-base single-end sequencing.",
+      "deferred": [
+        "Native primer/index occupancy and acquisition, reason for the reported and archived length difference, and complete range of native PCR products. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/ceu-seq__10.1038+nchembio.1836-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "5 native checks; private build; structured readout ahead of 4 retained reactions; 2 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "blocking_condition": "The local ordered PCR and iCLIP-derived oligos are available from the published Library construction section. Actual occupied precursor contacts and loaded sequencing/index geometry remain unresolved.",

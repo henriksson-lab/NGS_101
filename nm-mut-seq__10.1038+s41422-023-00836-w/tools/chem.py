@@ -2,10 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from illumina import P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 PAGE_FILE = 'nm-mut-seq.html'
@@ -19,6 +20,12 @@ SOURCE_ORDERINGS={'adapter3':'5rApp-'+'N'*5+A3_FIXED+'-3biotin','adapter5':A5_FI
 SR_RT = 'AGACGTGTGCTCTTCCGATCT'
 SR_PCR_ORDER = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A'
 SR_PCR = SR_PCR_ORDER.replace('*', '')
+HELA_RUNS = {
+    'permissive': DepositedReadLayout('SRR14562314', (('Read 1', 83),),
+                                     'https://www.ncbi.nlm.nih.gov/sra/SRR14562314'),
+    'restrictive': DepositedReadLayout('SRR14562317', (('Read 1', 83),),
+                                      'https://www.ncbi.nlm.nih.gov/sra/SRR14562317'),
+}
 
 
 def selected_template_parts(*, five_prime=False):
@@ -52,12 +59,15 @@ def ligated_reference(*, five_prime=False, primer=False):
     return scene
 
 
-def copied_reference(template=None):
-    if template is None:
-        template = ligated_reference(five_prime=True)
-    parts = complement_segments(template.strands['template'].segs)
+def copied_reference(template, arm):
+    copied_site, *parts = complement_segments(template.strands['template'].segs)
+    retained_primer, = template.strands['primer'].segs
+    if retained_primer.top != copied_site.top:
+        raise ValueError('The retained primer must match the copied end of the selected 3′ adapter.')
     scene = Scene()
-    scene.strand('cdna', parts, label='Selected full-length cDNA')
+    scene.strand('cdna', (retained_primer, *parts), label='Selected full-length cDNA')
+    scene.note('cdna', 'The copied RNA interval may contain a modification-associated dA.'
+               if arm == 'restrictive' else 'The copied RNA interval supplies the permissive background.')
     return scene
 
 
@@ -124,7 +134,10 @@ def protocol_graph():
     op('pnk1','Source40ulRNA+5ulbuffer+1ulPNK37C30min',S.DEPHOSPHORYLATION,(inp('pnk1_enzyme','SourcePNK'),))
     op('pnk2','Sourceadd5ul10mMATP+1uladditionalPNK37C30min/65C10min',S.PHOSPHORYLATION,(inp('pnk2_enzyme','SourceadditionalPNK'),nt('pnk_atp','SourceATPphosphate donor')))
     clean('pnk_clean','SourceOCC;eluteappropriatevolume>100ng/6ul')
-    a=g.product('rna3ul','Source3ulRNA selected for ligation',K.MOLECULAR);r=g.product('rna_stock_remainder','Untransferred PNKRNA stock, volume/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Source3ulselected aliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
+    rna_view = Scene()
+    rna_view.strand('fragment', (role('end-prepared poly(A)-selected RNA fragment'),),
+                    mod5='P', mod3='OH')
+    a=g.product('rna3ul','Source3ulRNA selected for ligation',K.MOLECULAR,state=rna_view);r=g.product('rna_stock_remainder','Untransferred PNKRNA stock, volume/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Source3ulselected aliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
     ad=g.input('adapter3','Source0.5ul12uM '+SOURCE_ORDERINGS['adapter3'],K.ADAPTER,state=adapter(3),chemical_state={'source_ordering':SOURCE_ORDERINGS['adapter3'],'five_prime':'rApp','three_prime':'biotin'})
     op('anneal3','Source70C2min/ice with3adapter',S.HYBRIDIZATION,((ad,R.STRUCTURAL),))
     t=g.product('rna_component','Same-tube RNA component',K.MOLECULAR);ad=g.product('retained_adapter3','Same-tube retained3adapter',K.ADAPTER,state=adapter(3));g.react('components3','Represent same-tube components,notphysicalfractions',S.GENERIC,((x,R.TEMPLATE),),(t,ad),changes_molecule=False);x=t
@@ -146,7 +159,7 @@ def protocol_graph():
         ins=[(p,R.STRUCTURAL),inp(arm+'_rt_enzyme','Source2ul10uM evolvedRT41B4'),nt(arm+'_dntp','Source2ul10mMdNTP'if arm=='permissive'else'Source2ul20uMdNTP; source mixture dilution convention retained'),cond(arm+'_rt_buffer','Source 4 µL 5× RT buffer and 0.5 µL RNase inhibitor; 37 °C for 1 h, 80 °C for 10 min')]
         if arm=='restrictive':ins.append(nt(arm+'_datp','Sourceadditional2ul10mMdATP'))
         op(arm+'_rt','INFERRED — selected full-length cDNA with '+arm+' nucleotides',
-           S.REVERSE_TRANSCRIPTION,ins,state=copied_reference(x.state))
+           S.REVERSE_TRANSCRIPTION,ins,state=copied_reference(x.state, arm))
         qc_source = 'Published Nm-Mut-seq Extended Protocol MOESM2, Day 3 §2'
         aliquot = g.product(arm + '_qc_input', '1 µL cDNA for analytical qPCR',
                             K.MOLECULAR, state=x.state)
@@ -228,36 +241,77 @@ def protocol_graph():
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((instrument.id, arm + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
+            deposited_reads=(HELA_RUNS[arm],),
             limitation='Exact library primer landing and the function of both N5 windows remain unassigned.'))
     g.add_source_item(SourceItem('pending','SelectedExtendedDay2/3only. SIshortMethodsstart50ug→100ugintermediate differs fromExtended50ug; not imported upstream. Actual21ul/equal-halves/table10ul and PCR15/21vs12–15wordings retained.','No confirmedabsence or complete source review.'));return g
 
 def render_page():
-    from page import head, info
+    from page import head
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['restrictive_library']
     sr_extension = sr_pcr_extension_view(graph.materials['permissive_pcr_input'].state)
+    retained = Workflow(MolecularState(
+        'End-prepared fragment of poly(A)-selected RNA',
+        tuple(graph.materials['rna3ul'].state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('ligate3_product', 'Attach the 3′ adapter',
+         'The selected RNA gains the fixed reverse-transcription primer site and an adjacent '
+         'five-base random region.'),
+        ('ligate5_product', 'Add the 5′ adapter to the primed RNA',
+         'The 5′ adapter adds the sequence whose copy supplies the forward PCR contact. '
+         'It also carries a separate five-base random region.'),
+        ('restrictive_rt_product', 'Copy the RNA in the restrictive arm',
+         'The retained primer extends into the RNA-derived interval. A modified Am, Cm or '
+         'Gm can be recorded through dA misincorporation in the copying strand. '
+         'This representative molecule leaves the exact outcome open.'),
+        ('restrictive_library', 'Enrich the selected full-length cDNA for sequencing',
+         'The modeled copy retains both adapter-derived landmarks. The occupied native index-primer '
+         'site and the use of the two random regions remain open.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private partial preview of the Extended poly(A) RNA preparation. '
-             'Adapter joins and full-length cDNA are selected inferred products. '
-             'The cDNA diagram shows adapter-derived sequence and leaves sample '
-             'sequence and individual misincorporation outcomes open. The indexed PCR contact is conditional on the vendor reference and a first PCR copy.'),
-        info('The Extended protocol says to halve a 21 µL eluate, while its RT table '
-             'specifies 10 µL per arm. The graph follows the two table allocations. '
-             'PCR prose gives 15 and 21 cycles, while the nearby chart gives 12–15. '
-             'The library endpoint remains unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'ligate5_product')),
+        '<p>Nm-Mut-seq compares base calls from two separate cDNA libraries prepared from '
+        'the same poly(A)-selected RNA. The restrictive arm reports a modification-associated '
+        'mismatch and the permissive arm supplies the background.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'RNA-derived cDNA in each arm, compared for modification-associated mismatches', 'include'),
+        ), 'Published poly(A)+ Methods: single-end sequencing on NextSeq 550.'),
+        '<p>The matched HeLa input and treated archives name NovaSeq 6000 and each store one '
+        '83-base read. The paper describes a 75-base read. The exact native primer landing and '
+        'sample-index acquisition remain open.</p>',
+        '<h2>From the RNA fragment to the selected restrictive-arm library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full restrictive-arm preparation and source discrepancies</summary>',
+        '<p>The RT table specifies two 10 µL aliquots from a 21 µL eluate described as equal halves. '
+        'The PCR prose gives 15 and 21 cycles and the nearby chart gives 12–15.</p>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'restrictive_library')),
+        '</details>',
+        '<details><summary>Separate permissive-arm library</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'permissive_library', stop_steps={'rt_split'})), '</details>',
+        '<details><summary>Analytical qPCR for the two arms</summary>',
         *(workflow_panel(workflow_from_protocol_graph(
-            graph, arm + '_pcr_product', stop_steps={'rt_split'}))
+            graph, arm + '_qc', stop_steps={arm + '_cdna_split'}), reference=True)
           for arm in ('permissive', 'restrictive')),
-        '<h2>Analytical qPCR</h2>',
-        *(workflow_panel(workflow_from_protocol_graph(
-            graph, arm + '_qc', stop_steps={arm + '_cdna_split'}))
-          for arm in ('permissive', 'restrictive')),
+        '</details>',
+        '<details><summary>Conditional PCR contacts</summary>',
         panel(sr_extension.rows(),
               caption='INFERRED — SR forward primer on the copied 5′ adapter of a representative full-length cDNA'),
         panel(conditional_indexed_contact(sr_extension.product()).rows(),
               caption='INFERRED — conditional indexed-primer contact on an SR PCR copy'),
+        '</details>',
+        '<details><summary>Matched stored HeLa read lengths</summary>',
+        *(deposited_read_layouts(graph.sequencing[arm + '_library'])
+          for arm in ('permissive', 'restrictive')),
+        '</details>',
         '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -267,6 +321,10 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph();c('RNA5adapterliteralUretained','U'in ''.join(x.top for x in adapter(5).strands['adapter'].segs),True)
     c('RTprimerisretainednotnewstock',all(g.producer_of(p.material)is not None for p in g.steps['restrictive_rt'].inputs if p.role==R.STRUCTURAL and p.material.endswith('retained_primer')),True)
+    c('The two cDNA arms retain the annealed SR-RT primer',
+      tuple(g.materials[arm + '_rt_product'].state.strands['cdna'].segs[0]
+            is g.materials[arm + '_template'].state.strands['primer'].segs[0]
+            for arm in ('permissive', 'restrictive')), (True, True))
     c('RestrictivedATPismolecular',g.materials['restrictive_datp'].kind,K.MOLECULAR)
     c('PNKsecondadditionexplicit',any(p.material=='pnk2_enzyme'for p in g.steps['pnk2'].inputs),True)
     c('SourceRNAremainderexplicit',g.terminals['rt_rna_remainder'].disposition,Disposition.UNRESOLVED)

@@ -115,6 +115,21 @@
         "EarliercitedgenomicDNA/betaGTprep originals and final-VOR applicability; no recursivechase."
       ],
       "oligo_scraper": "Wholebundle scan13hits/1file; actualSI originaltable/syntheticroles independently viewed."
+    },
+    {
+      "round": "15820",
+      "reviewer": "checkpoint_15820_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected mouse embryonic stem-cell native genomic fragment, excluding independent synthetic and validation substrates.",
+      "locations": "Associated PMC3646335 Results 46–56 and Methods 68–84; published Supplementary Table 2, mm9 chr1:13,194,033 minus-strand row; Travers 2010 PMC2926623 line 74 and Fig. 2A genomic-fragment branch.",
+      "findings": "Follows the nine-base endogenous context through glucosylation, attachment and capture of the disulfide-linked biotin tag, and reductive recovery with the thiol adduct still on DNA. The retained context and its computed complementary interval continue into the covalently closed SMRTbell. The output shows one polymerase read with repeated strand subreads and a kinetic signal. The Travers review accounts for the supported end-polishing, A-tailing and hairpin-joining stages.",
+      "deferred": [
+        "Exact historical PacBio RS run reagents, hairpin ligation products, genomic hairpin orders and occupied primer remain open. The earlier kinetic dataset link could not be retrieved.",
+        "Exact flanking bases and context placement within the reported insert, kit revisions and delegated bead workup remain open. No reads were sampled."
+      ],
+      "verification": "Twelve native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. Fourteen graph findings remain, reduced from twenty.",
+      "oligo_scraper": "Thirteen candidates arise from the published supplement. Synthetic and validation oligos remain outside the selected genomic route."
     }
   ]
 }

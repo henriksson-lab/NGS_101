@@ -4,14 +4,22 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import Disposition, InputRole as R, MaterialKind as K, ProtocolGraph
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      workflow_from_protocol_graph, workflow_panel)
+from illumina import INDEX1_PRIMER, P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1
+from protocol_graph import DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph
 from protocol_graph import SequencingPlan, SourceItem, StepKind as S, Terminal
-from protocol_model import role
 
 PAGE_FILE = "entrap-seq.html"
 SI = "https://doi.org/10.1021/acs.biochem.9b00782.s001"
 SOURCE = "Fang and Zou, published Supporting Information, pp. S2–S3 and Table S2"
+VENDOR_ADAPTER_PDF = "N805_N806_N807_N808_VAHTS_DNA_Adapters_Set3-Set6.pdf"
+VENDOR_REFERENCE = ("2017 Vazyme catalogue, DNA-Seq kits, and Vazyme N805–N808 adapter "
+                    "sheet, Application and Sequence")
+ENRICHED_ARCHIVE = DepositedReadLayout(
+    "SRR10067370", (("Read 1", 150), ("Read 2", 150)),
+    "https://www.ncbi.nlm.nih.gov/sra/SRR10067370",
+)
 
 
 def selected_spike_window():
@@ -21,6 +29,44 @@ def selected_spike_window():
         Segment("Spike-in 3′ interval", "TCGGTATATCAGCT"),
     )
     return Scene.duplex(parts, bottom=complement_segments(parts), label="Local OG sequence 1 spike-in window")
+
+
+def genomic_dna(*, spiked=False, lesion=False):
+    head = Segment("Genomic interval before the selected position", "N" * 10, placeholder=True)
+    position = Segment("Selected position", "G" if lesion else "N", placeholder=not lesion,
+                       note="Physical 8-oxoG" if lesion else "")
+    tail = Segment("Genomic interval after the selected position", "N" * 10, placeholder=True)
+    scene = Scene.duplex((head, position, tail), label="Representative mouse genomic duplex")
+    if lesion:
+        scene.mark("top", position.name, "Physical 8-oxoG")
+    if spiked:
+        spike = selected_spike_window()
+        scene.strand("spike_top", spike.strands["top"].segs, label="Separate synthetic OG spike-in")
+        scene.anneal("spike_bottom", spike.strands["bottom"].segs, to="spike_top",
+                     pair=("Spike-in 5′ interval'", "Spike-in 5′ interval"), label="")
+        scene.blank("spike_top")
+    return scene
+
+
+def genomic_view(state):
+    """Display the retained genomic duplex from a scene with independent spike-in DNA."""
+    strand = state.strands["top"]
+    scene = Scene.duplex(strand.segs, bottom=state.strands["bottom"].segs, label=strand.label)
+    for segment in strand.segs:
+        if segment.note:
+            scene.mark("top", segment.name, segment.note)
+    return scene
+
+
+def adapter_reference():
+    """Conditional library architecture from the similarly named kit's vendor sheet."""
+    return Construct((
+        Segment("VAHTS universal arm", TRUSEQ_P5_FULL, inferred=True),
+        Segment("Copied mouse genomic interval", "N" * 21, placeholder=True, inferred=True),
+        Segment("VAHTS indexed adapter flank", INDEX1_PRIMER, inferred=True),
+        Segment("Reference family i7 window", "N" * 8, placeholder=True, inferred=True),
+        Segment("Outer adapter arm", P7_RC, inferred=True),
+    ), name="VAHTS ND604 adapter family reference")
 
 
 def recover(graph, key, template, label):
@@ -40,14 +86,14 @@ def protocol_graph():
                        K.MOLECULAR, primary=True)
     nuclease = graph.input("fragmentase", "NEBNext dsDNA Fragmentase", K.CATALYST)
     fragments = graph.product("fragments", "Fragmented genomic DNA", K.MOLECULAR,
-                              state=role("Genomic fragments"))
+                              state=genomic_dna())
     graph.react("fragment", "Fragment extracted genomic DNA", S.FRAGMENTATION,
                 ((gdna, R.TEMPLATE), (nuclease, R.CATALYST)), (fragments,))
     cleaned = recover(graph, "fragment_cleanup", fragments, "CMPure fragment cleanup")
     spike = graph.input("spike", "Source model spike-in mixture", K.MOLECULAR,
                         state=selected_spike_window())
     mixture = graph.product("spiked", "Genomic fragments with separately added model DNA",
-                            K.MOLECULAR, state=spike.state)
+                            K.MOLECULAR, state=genomic_dna(spiked=True))
     graph.react("spike_in", "Add the model DNA spike-ins to the genomic fragments", S.POOL,
                 ((cleaned, R.TEMPLATE), (spike, R.TEMPLATE)), (mixture,))
     untreated = graph.product("untreated", "Selected preparation without Fpg", K.MOLECULAR,
@@ -71,7 +117,8 @@ def protocol_graph():
                 S.BINDING, ((enriched_input, R.TEMPLATE), (trap, R.STRUCTURAL),
                             (blocking_dna, R.STRUCTURAL)), (complexes,), changes_molecule=False)
     beads = graph.input("magnetic_beads", "MagneHis Ni-particles", K.SELECTION)
-    bound = graph.product("bound", "Bead-associated complexes", K.MOLECULAR, state=complexes.state)
+    bound = graph.product("bound", "Bead-associated complexes", K.MOLECULAR,
+                          state=genomic_dna(spiked=True, lesion=True))
     flow = graph.product("flow", "Removed binding supernatant", K.WASTE)
     graph.react("capture", "Capture affinity complexes and remove the supernatant",
                 S.AFFINITY_CAPTURE, ((complexes, R.TEMPLATE), (beads, R.SELECTION)), (bound, flow))
@@ -84,16 +131,22 @@ def protocol_graph():
                 ((washed, R.TEMPLATE), (elution, R.SELECTION)), (eluted, beads_remaining))
     graph.discard(beads_remaining, "Separated beads after elution.")
     enriched = recover(graph, "eluate_cleanup", eluted, "CMPure eluate cleanup")
+    reference = adapter_reference()
     for key, sample in (("input", input_dna), ("enriched", enriched)):
         kit = graph.input(key + "_kit", "Vazyme NP604 DNA library kit", K.MOLECULAR)
-        amplified = graph.product(key + "_amplified", "Amplified library material", K.MOLECULAR)
+        state = (Scene.duplex(list(reference), label="INFERRED — Vazyme ND604 library reference")
+                 if key == "enriched" else None)
+        amplified = graph.product(key + "_amplified", "Amplified library material", K.MOLECULAR,
+                                  state=state, inferred=(key == "enriched"))
         graph.react(key + "_library_prep", "Construct and amplify the NP604 library",
                     S.MAGIC, ((sample, R.TEMPLATE), (kit, R.STRUCTURAL)), (amplified,),
-                    reason="The study delegates library preparation to NP604. The study revision "
-                           "and intermediate geometry remain open.")
+                    reason="The study delegates library preparation to NP604. The manufacturer "
+                           "lists the exact written product name under ND604. Its adapter sheet "
+                           "gives a reference architecture. The study kit revision, installed "
+                           "adapter family and intermediate geometry remain open.")
         first = graph.input(key + "_size_first_beads", "0.55× VAHTS N411 beads", K.SELECTION)
         supernatant = graph.product(key + "_size_supernatant", "First-cut supernatant",
-                                     K.MOLECULAR, inferred=True)
+                                     K.MOLECULAR, state=amplified.state, inferred=True)
         large = graph.product(key + "_large_fraction", "First-cut bead-bound fraction", K.WASTE)
         graph.react(key + "_size_first", "INFERRED — retain supernatant after the first size cut",
                     S.CLEANUP, ((amplified, R.TEMPLATE), (first, R.SELECTION)),
@@ -102,13 +155,14 @@ def protocol_graph():
         second = graph.input(key + "_size_second_beads", "Additional 0.2× VAHTS N411 beads",
                              K.SELECTION)
         selected = graph.product(key + "_size_selected", "Recovered 300–500 bp library",
-                                 K.MOLECULAR, inferred=True)
+                                 K.MOLECULAR, state=supernatant.state, inferred=True)
         small = graph.product(key + "_small_fraction", "Second-cut supernatant", K.WASTE)
         graph.react(key + "_size_selection", "INFERRED — recover the second bead-bound fraction",
                     S.CLEANUP, ((supernatant, R.TEMPLATE), (second, R.SELECTION)),
                     (selected, small), source=SOURCE)
         graph.discard(small, "Outside the selected double-sided bead fraction.")
-        library = graph.product(key + "_library", "Retained production library", K.LIBRARY)
+        library = graph.product(key + "_library", "Retained production library", K.LIBRARY,
+                                state=selected.state)
         assay = graph.product(key + "_electrophoresis", "Capillary electrophoresis aliquot", K.QC)
         graph.react(key + "_library_qc", "Allocate separate library size verification",
                     S.SPLIT, ((selected, R.TEMPLATE),), (library, assay), changes_molecule=False)
@@ -122,9 +176,27 @@ def protocol_graph():
                     S.GENERIC, ((library, R.TEMPLATE), (platform, R.CONDITION)), (submitted,),
                     changes_molecule=False, source=run_source)
         graph.declare_reviewed_scope((platform.id, key + "_submit", submitted.id), run_source)
-        graph.sequence(submitted, SequencingPlan(
+        graph.declare_reviewed_scope((
+            kit.id, first.id, key + "_size_first", second.id, key + "_size_selection",
+            key + "_library_qc",
+        ), run_source)
+        sequence = SequencingPlan(
             limitation="The Supporting Information names HiSeq X Ten. Exact oligos, "
-                       "read lengths and index acquisition remain open."))
+                       "read lengths and index acquisition remain open.")
+        if key == "enriched":
+            sequence = SequencingPlan(
+                acquired_roles=("Read 1", "Read 2"), deposited_reads=(ENRICHED_ARCHIVE,),
+                read_uses={"Read 1": "Map one end of the selected mouse genomic fragment",
+                           "Read 2": "Map the opposite end of the fragment"},
+                limitation="The matched archive stores 150 bases per mate. Instrument cycles, "
+                           "occupied primer sites and index acquisition remain open.")
+        graph.sequence(submitted, sequence)
+    graph.declare_reviewed_scope((
+        "gdna", "fragmentase", "fragment", "fragment_cleanup_reagent", "fragment_cleanup",
+        "spike", "spike_in", "allocate_control", "allocate_input", "trap", "blocking_dna",
+        "bind", "magnetic_beads", "capture", "wash_reagent", "wash", "imidazole", "elute",
+        "eluate_cleanup_reagent", "eluate_cleanup",
+    ), SOURCE)
     graph.add_source_item(SourceItem(
         "library_method", "Study-era NP604 library preparation",
         "Exact adapter, primer and acquisition geometry remains open."))
@@ -132,23 +204,61 @@ def protocol_graph():
 
 
 def render_page():
-    from page import head, info
+    from page import head
+    import seqprimers as sp
 
     graph = protocol_graph()
     title = "enTRAP-seq"
+    starting = genomic_view(graph.materials["capture_input"].state)
+    route = Workflow(MolecularState("Fragmented mouse genomic DNA allocated to enrichment",
+                                    tuple(starting.rows())), track_graph=False)
+    for key, label, caption in (
+        ("bound", "Affinity capture enriches fragments containing 8-oxoG",
+         "A synthetic OG spike-in accompanies the genomic preparation as a separate molecule. "
+         "The selected genomic site is illustrative."),
+        ("eluate_cleanup_retained", "The affinity eluate supplies the recovered genomic DNA",
+         "The enriched DNA becomes the production-library input."),
+        ("enriched_amplified", "The recovered DNA acquires sequencing arms",
+         "The conditional manufacturer architecture shows the stated kit family’s read flank "
+         "and an index window. The physical lesion and the identity of the copied base are unassigned here."),
+        ("enriched_size_selected", "Size selection retains the library used for acquisition",
+         "The separate electrophoresis aliquot measures size distribution."),
+    ):
+        state = graph.materials[key].state
+        if "spike_top" in state.strands:
+            state = genomic_view(state)
+        route.react(label, state.rows(), name=label, note=caption)
+
+    reference_primer = sp.SeqPrimer("Read 1", "VAHTS reference Read 1 site", TRUSEQ_READ1,
+                                    source=VENDOR_REFERENCE)
     return "\n".join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_entrap-seq.html">Research notes</a></p>',
-        info("Private preview of mouse genomic affinity enrichment. The fixed DNA window "
-             "belongs to the stated synthetic spike-in. Native genomic sites are unassigned."),
-        workflow_panel(workflow_from_protocol_graph(graph, "enriched_submitted")),
-        "<h2>Matched input library</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "input_submitted")), "</main>",
+        '<p>Affinity enrichment marks genomic fragments for recovery. Sequencing maps the '
+        'copied mouse DNA, and coverage relative to the controls locates enriched regions.</p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec("Read 1", None, "One end of the copied genomic fragment", "include"),
+            sp.read_spec("Read 2", None, "Opposite end of the copied fragment", "include"),
+        ), "Matched MEF_enrich_1, SRR10067370, stores 150 bases per mate on HiSeq X Ten. "
+           "Instrument cycles and acquired index roles remain open."),
+        sp.diagram(adapter_reference(), (reference_primer,),
+                   "INFERRED — manufacturer ND604 reference, with a checked Read 1 site"),
+        '<p>The article and sample deposit print NP604. Vazyme lists the same named '
+        'kit as ND604. The diagram shows one compatible adapter family. The installed '
+        'adapter, index member, occupied Read 2 primer and native junctions remain open.</p>',
+        '<h2>From the enriched DNA fraction to the sequenced library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full enriched library preparation and size QC</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "enriched_submitted")), '</details>',
+        '<details><summary>Independent matched input library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "input_submitted")), '</details>', "</main>",
     ))
 
 
 def selftest():
     from checks import Check
+    from storage import sources_root
 
     graph = protocol_graph()
     check = Check()
@@ -156,5 +266,20 @@ def selftest():
           graph.steps["input_library_prep"].inputs[0].material, "input")
     check("Enriched library prep consumes the recovered eluate",
           graph.steps["enriched_library_prep"].inputs[0].material, "eluate_cleanup_retained")
+    check("Genomic material and spike-in occupy separate duplex groups",
+          tuple(graph.materials["bound"].state.strands), ("top", "bottom", "spike_top", "spike_bottom"))
+    check("Size selection preserves the conditional genomic library view",
+          graph.materials["enriched_submitted"].state is graph.materials["enriched_amplified"].state, True)
+    check("Matched sequencing archive belongs to the enriched library",
+          graph.sequencing["enriched_submitted"].deposited_reads, (ENRICHED_ARCHIVE,))
+    sheet = sources_root() / Path(__file__).resolve().parents[1].name / (VENDOR_ADAPTER_PDF + ".txt")
+    if sheet.is_file():
+        original = sheet.read_text()
+        parts = list(adapter_reference())
+        check("Conditional adapter arms and index width match the manufacturer sheet",
+              (parts[0].top in original and parts[2].top + "I" * len(parts[3]) + parts[4].top in original),
+              True)
+    else:
+        check.skip("Conditional adapter sequence sourcing", "cached manufacturer sheet unavailable")
     check("The source remains private", graph.publishable, False)
     check.report()

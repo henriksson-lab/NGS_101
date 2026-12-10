@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -42,25 +42,49 @@ def qc_stock(g,ident,stock,label):
     return remaining
 
 def render_page():
-    from protocol_views import assemble_page,WorkflowSection
+    from protocol_views import render_annotations
     from page import head,info
-    from chemdraw import panel,workflow_from_protocol_graph,workflow_panel
+    from chemdraw import MolecularState,Workflow,workflow_from_protocol_graph,workflow_panel
     import html
     g=protocol_graph()
     plan = g.sequencing['submitted_library']
-    # Ordered oligo and sequencing-primer provenance still limits publication.
-    assert not g.publishable
-    return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
-        info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
-        '<h2>Source-supported preparation</h2><p>'+'A His-MBD2/anti-His/protein-G bead stock is physically washed before a selected capture aliquot contacts fragmented DNA. Possible independent blocking-vector DNA is retained as an unresolved carryover species, not a genomic insert or an index. Fragment enrichment is not a site-specific methylation base call.'+'</p>',
-        '<h2>Readout and limits</h2><p>The BioAnalyzer insert-size distribution peaks near 120 bp. The GAII acquisition is shown below.</p>',
-        sp.unresolved_read_content_table(plan.library, plan.limitation, plan.read_lengths,
-                                         plan.acquired_roles, declared_only=True,
-                                         read_uses=plan.read_uses),
+    library = g.materials['submitted_library'].state
+    reference = Construct(library.strands['top'].segs, name='Conditional legacy MiGS library')
+    primer = sp.custom('Read 1', 'Legacy Genomic DNA Sequencing Primer', TRUSEQ_READ1, LEGACY_OLIGOS)
+    start = g.materials['capture_dna_aliquot_selected'].state
+    route = Workflow(MolecularState('Fragmented HCT116 genomic DNA', tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('captured', 'MBD2 affinity retains methyl-CpG-enriched fragments',
+         'Affinity changes which genomic fragments enter the library. Individual methylation positions vary.'),
+        ('elution_cleanup_dna', 'The captured DNA is released and recovered',
+         'The genomic fragments proceed to library preparation. Independently co-recovered blocking DNA remains possible.'),
+        ('blunt_library_input', 'INFERRED — end repair creates blunt phosphorylated termini',
+         'The legacy kit supplies the representative end geometry.'),
+        ('tailed_library_input', 'INFERRED — both fragment ends gain a 3′ dA',
+         'The opposing dA overhangs prepare the fragment for dT adapter attachment.'),
+        ('adapter_ligated', 'INFERRED — the legacy adapter attaches at the fragment end',
+         'The matched adapter stock supports the local ligated junction.'),
+        ('selected_gel_band', 'INFERRED — the gel retains a fraction of adapter-bearing DNA',
+         'The historical guide supports size selection before the library PCR.'),
+        ('submitted_library', 'INFERRED — PCR yields two-ended libraries for sequencing',
+         'The selected molecule carries the copied primer contacts. Fragment enrichment is retained across the HCT116 lanes.'),
+    ):
+        route.react(title, g.materials[key].state.rows(), name=title, note=caption)
+    return '\n'.join((head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
+        '<p><a href="'+NOTES+'">Research notes</a></p>',info(SOURCE),'<p>'+SUMMARY+'</p>',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(reference, (primer,), caption='INFERRED — legacy GAII read entry into a MiGS genomic fragment'),
+        sp.read_spec_table(READ_SPECS, plan.limitation),
+        info('SRA experiment <a href="https://www.ncbi.nlm.nih.gov/sra/SRX012945">SRX012945</a> '
+             'identifies HCT116 MBD isolation and stores one fixed 36-base read per spot in '
+             'SRR030224 and SRR030225. The original XML identifies an Illumina Genome Analyzer.'),
         info(SEQUENCING_ENDING),
-        info('Illumina ChIP-Seq guide 11257047 Rev. A supplies the modeled kit operations. The part-number match supports the historical adapter and primer orders. The ligated junction shows one inferred local product. The study revision, lot, and occupied primer sites remain open.'),
-        '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
-        '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
+        info(CAVEAT),
+        '<h2>From MBD2 capture to the GAII library</h2>', workflow_panel(route),
+        '<details><summary>Full HCT116 capture and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g,'submitted_library')),'</details>',
+        '<details><summary>Legacy PCR and sequencing contacts</summary>',
+        render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),'</details></main>'))
 
 def selftest():
     from checks import Check
@@ -385,13 +409,14 @@ def protocol_graph():
         )
         g.annotate(DetailView(step, "INFERRED — sequencing contact on the retained MiGS library",
                               read_contact.statement, read_contact.rows()))
-    plan = SequencingPlan(
-        limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
-                   'to 120 bases computationally. This describes assignment to genomic windows.',
-        read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Map to hg18 with Bowtie and count one read per duplicate location and orientation.'})
-    g.sequence(submitted, plan)
-    g.sequence(second_lane, plan)
+    for lane, accession in ((submitted, 'SRR030224'), (second_lane, 'SRR030225')):
+        g.sequence(lane, SequencingPlan(
+            limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
+                       'to 120 bases computationally. This describes assignment to genomic windows.',
+            read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+            read_uses={'Read 1': 'Map to hg18 with Bowtie and count one read per duplicate location and orientation.'},
+            deposited_reads=(DepositedReadLayout(accession, (('Read 1', 36),),
+                                                 'https://www.ncbi.nlm.nih.gov/sra/SRX012945'),)))
     g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)

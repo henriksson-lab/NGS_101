@@ -4,7 +4,8 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from restriction import RestrictionEnzyme
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -12,11 +13,12 @@ from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
 import seqprimers as sp
-from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
+from protocol_graph import AnnotationSlot,DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813'
-RUNINFO = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR1663494'
+DEPOSIT = DepositedReadLayout('SRR1663494', (('Read 1', 51),),
+                             'https://www.ncbi.nlm.nih.gov/sra/SRR1663494')
 BAMHI_REFERENCE = 'https://www.neb.com/en-au/products/r0136-bamhi'
 PUBLISHED_METHODS = 'https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome'
 RT_HANDLE = 'AGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC'
@@ -57,8 +59,8 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'native_ceu_acquisition', 'Native single-end run and assigned read/index contacts',
         'The selected GSM1554813 recipe reports 50-base single-end sequencing. The '
-        'linked SRR1663494 archive averages 51 bases per spot. The discrepancy does '
-        'not establish native cycles, read-primer occupancy or physical index acquisition.'))
+        'linked SRR1663494 archive stores one fixed 51-base read per spot. Native cycles, '
+        'read-primer occupancy and physical index acquisition remain open.'))
     return g
 
 
@@ -389,16 +391,18 @@ def add_linearization(graph, prepared):
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'extract_then_include'},
+        deposited_reads=(DEPOSIT,),
         limitation='Demultiplex by barcode and remove the two post-barcode bases before '
                    'transcriptome alignment. GSM1554813 specifies 50-base single-end sequencing. '
-                   'The linked HiSeq 2500 '
-                   'archive run SRR1663494 averages 51 bases per spot. The exact acquisition '
+                   'The linked HiSeq 2500 archive run SRR1663494 stores one fixed '
+                   '51-base read per spot. The exact acquisition '
                    'cycles, primer site and index acquisition remain open.',
     ))
     graph.annotate(SourceDiscrepancy(
         retained.id, 'Reported acquisition and archive length',
         (SourceClaim('GSM1554813, Extraction protocol', '50-base single-end sequencing'),
-         SourceClaim('SRR1663494, official NCBI RunInfo', '51 bases per single-end spot on average')),
+         SourceClaim('SRR1663494, official SRA run statistics',
+                     'One fixed 51-base read per spot, with zero length standard deviation')),
         'Keep Read 1 as the acquired role and leave the exact cycle count open.',
         'The source values describe the reported recipe and the deposited spots, respectively.',
         'The reason for the one-base difference is unresolved.',
@@ -414,23 +418,44 @@ def add_linearization(graph, prepared):
 
 
 def render_page():
-    from page import head, info
+    from page import head
     from protocol_views import render_annotations
 
     graph = protocol_graph()
     plan = graph.sequencing['loaded_cdna']
+    start = graph.materials['recover_linker_rna_product']
+    route = Workflow(MolecularState('Recovered pseudouridine-enriched RNA with its 3′ linker',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('selected_cdna', 'Prime from the RNA linker and recover the first-strand DNA',
+         'The biotin–CMC–Ψ adduct can stop the copy one nucleotide 3′ of the RNA site. '
+         'The sequenced landmark is a cDNA endpoint.'),
+        ('recovered_circle', 'Close the recovered single-stranded cDNA',
+         'The copied RNA region and primer-derived barcode travel together on the circle.'),
+        ('linear_cdna', 'Open the DNA circle at the BamHI site',
+         'The supplied cut oligo pairs at the selected window to support cleavage.'),
+        ('purified_cdna', 'Copy the opened DNA into the retained library',
+         'The inferred product retains the inline barcode and cDNA-derived interval. '
+         'Native primer occupancy remains open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         '<p><a href="01_ceu_seq.html">Research notes</a></p>',
-        info('Private preview of the wild-type RNA pulldown library.'),
-        '<h2>Sequencing readout</h2>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table((sp.read_spec('Read 1', None,
                                         'Four-base sample barcode, two trimmed bases and RNA-derived sequence',
-                                        plan.read_uses['Read 1']),), plan.limitation),
+                                        plan.read_uses['Read 1']),),
+                           'CeU-seq compares mapped cDNA endpoints to locate native Ψ. '
+                           + plan.limitation),
+        f'<p><a href="{GEO}">WT pulldown sample</a> · '
+        f'<a href="{DEPOSIT.source_url}">Matched archive</a></p>',
+        '<h2>From the recovered RNA to the retained cDNA library</h2>',
+        workflow_panel(route),
+        '<details><summary>RNA-linker, cut-oligo and sequencing-primer contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<h2>Open the cDNA circle and recover the amplified library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna',
-                                                    stop_steps={'recover_circle'})),
+        '</details>',
         '<details><summary>Full selected pulldown, cDNA and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_cdna')), '</details>',
         '</main>',

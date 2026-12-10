@@ -41,3 +41,23 @@ supernatant and recovers the second bead-bound fraction in each
 production stream. Capillary electrophoresis has its own analytical
 aliquot. The exact NP604 adapter and PCR geometry remain open.
 [Study sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059846)
+
+## Matched enriched library and vendor adapter reference
+
+The MEF_enrich_1 sample matches SRR10067370. Its HiSeq X Ten archive
+reports 150 stored bases for each mate. Both reads map copied genomic
+DNA. The assay infers enriched regions from coverage relative to
+controls, while the 8-oxoG label in the molecular view denotes the
+original chemical lesion. The synthetic OG spike-in is a separate
+molecule in the preparation.
+[Selected GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059847) · [Matched SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR10067370)
+
+Both the supplement and sample submission print NP604. The 2017
+Vazyme catalogue gives the same product name under ND604. The
+manufacturer's N805–N808 sheet shows one compatible architecture,
+including the universal arm, fixed opposite flank and eight-base
+index window. The preview labels this inference and checks the
+compatible Read 1 contact. The actual kit revision, installed adapter
+and index, native ligation junctions, Read 2 primer and reported index
+acquisition remain open. No public reads were sampled.
+[2017 Vazyme catalogue](https://www.interchim.fr/ft/S/SHVAZa.pdf) · [Vazyme adapter sheet](https://www.cellagentech.com/content/product_files/Vazyme/N805_N806_N807_N808_VAHTS_DNA_Adapters_Set3-Set6.pdf)

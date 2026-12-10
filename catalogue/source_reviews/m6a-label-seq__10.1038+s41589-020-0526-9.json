@@ -37,6 +37,20 @@
       "inspection_scope": "Defining Nature Chemical Biology SI Fig. S4; exact later original library preparation and acquisition section. The later native-RNA measurement protocol identifies NEB E7760/E7765 §5 after the first-strand branch, with a study-specific substitution in first-strand synthesis. This scopes the later readout recipe and leaves the 2020 production preparation and individual adapter orders unassigned.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "archive_srx8158973",
+      "role": "linked_material",
+      "discovered_from": "source2",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX8158973&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15820-first-reading",
+        "date": "2026-12-10",
+        "locations": "Original Experiment, Platform and Run Statistics",
+        "finding": "Matched treated HEK293T GSM4491380 records two fixed 150-base stored mates in each of HiSeq X Ten runs SRR11592064 and SRR11592065. Both mates have zero length standard deviation."
+      }
     }
   ],
   "bounded_checks": [
@@ -96,6 +110,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "6 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "15820",
+      "reviewer": "checkpoint-15820-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected cyclized human HEK293T analytical library and its local QRICH1 copy",
+      "locations": "Published Nature main abstract and Data availability, cached HTML lines 661 and 943; published MOESM31 original rendered PDF page 5 Figure S4 and caption; official SRX8158973 SRA XML experiment, platform and run Statistics",
+      "findings": "Figure S4 explicitly distinguishes A in the untreated comparison from treated T, C or G calls in the RNA reference orientation. The treated route shows physical a6A conversion to cyc-A and an inferred first-strand interval with complementary A/C/G candidates between verified QRICH1 flanks. The read-bearing library retains the same copied interval. Exact HiSeq X Ten runs SRR11592064/65 each store two fixed 150-base mates. Adds verified figure workflow inventory without transferring validation oligos to production.",
+      "deferred": [
+        "Defining full Methods, exact native reaction order and library finishing reagents, actual primer occupancy, complete library ends, QRICH1-specific allele and read placements, index acquisition and instrument cycle counts. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/m6a-label-seq__10.1038+s41589-020-0526-9-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "8 native checks; private build; structured readout ahead of 3 retained reactions; 11 graph findings; visible sequence present; 0 pairing findings."
     }
   ],
   "linked_information": {

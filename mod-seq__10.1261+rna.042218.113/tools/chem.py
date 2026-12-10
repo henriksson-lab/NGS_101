@@ -4,11 +4,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+                      feature, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
-                            InputRole as R, StepKind as S, SourceItem, SequencingPlan)
+                            DepositedReadLayout, InputRole as R, StepKind as S, SourceItem, SequencingPlan)
 from protocol_views import render_annotations
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def clean(g,key,x,label,*, drawing=None, kind=K.MOLECULAR, chemical_state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -38,6 +39,10 @@ TITLE = 'Mod-seq — RNA structure probing library'
 SOURCE='Talkish et al.2014 DOI10.1261/rna.042218.113 publishedPMC3988572 Methods98–116/Fig1; official2019corrigendum DOI10.1261/rna.072405.119 primary publisher indexed text inspected, local XML retrievalHTTP500.'
 ORIGINAL_REVERSE_ARM='TGTACTGGAGTTCAGACGTGTGCTCTTCCG'
 CORRECTED_REVERSE_ARM='GTGACTGGAGTTCAGACGTGTGCTCTTCCG'
+WT_DMS_READS = DepositedReadLayout('SRR955864', (('Read 1', 50),),
+                                   'https://www.ncbi.nlm.nih.gov/sra/SRR955864')
+WT_CONTROL_READS = DepositedReadLayout('SRR955862', (('Read 1', 50),),
+                                       'https://www.ncbi.nlm.nih.gov/sra/SRR955862')
 CORRECTION='Official corrigendum2019 DOI10.1261/rna.072405.119 changes originalMethods116 reversePCR arm TGTACTGG… to GTGACTGG…; model uses corrected value. Cached originalPMC main retains old arm; full correction file remains unretrieved, primarypublisher indexed correction text read.'
 @dataclass(frozen=True)
 class NucleotideBlock:
@@ -170,22 +175,18 @@ def reverse_primer():
     sc=Scene();sc.strand('corrected_reverse',[Segment('p7',P7),Segment('sampleindex','N'*6,placeholder=True,feature=feature('modseq.sample_index','sample_index','unknown')),Segment('correctedarm',CORRECTED_REVERSE_ARM)],label='corrected2019 reversePCR family; study index unassigned');return sc
 SOURCE_OLIGO_EXCEPTIONS={'reverse':CORRECTION+' No claim of absence; local main archived pre-correction value.'}
 
-def reverse_first_copy_contact(circle=None):
-    """Local pairing conditional on a forward copy reaching the last DNA block."""
-    block = (rt_primer().nodes[-1] if circle is None else circle.nodes[-2]).sequence
-    contact_length = 20
-    site = Segment('Copied reverse-primer site', revcomp(block[:contact_length]), inferred=True)
-    footprint = Segment('Corrected reverse primer 3′ footprint',
-                        CORRECTED_REVERSE_ARM[-contact_length:])
-    primer_parts = reverse_primer().strands['corrected_reverse'].segs
-    tail = Segment('Unpaired fixed arm', CORRECTED_REVERSE_ARM[:-contact_length])
-    scene = Scene()
-    scene.strand('inferred first copy', (Segment('Adjacent copied DNA', revcomp(block[contact_length:]), inferred=True),
-                                         site), label='Conditional copied window after crossing the closure')
-    scene.anneal('indexed reverse primer', (*primer_parts[:2], tail, footprint),
-                 to='inferred first copy', pair=(footprint.name, site.name),
-                 unpaired=tuple(segment.name for segment in (*primer_parts[:2], tail)))
-    return scene
+def copied_circle_path(circle, forward, reverse):
+    """Follow one selected first PCR copy from the forward site to the next C18 spacer."""
+    parts = circle.linear.segments
+    before_first_spacer = (part for part in parts if part.name == 'five')
+    after_last_spacer = (part for part in parts if part.name in {'three', 'cdna'})
+    around_closure = Construct((*after_last_spacer, *before_first_spacer),
+                               name='Copyable circle path across the closure')
+    first_copy = PrimerExtension(
+        around_closure, forward, 20,
+        'The forward copy crosses the circle closure and can reach the last DNA block.').product()
+    return PrimerExtension(first_copy, reverse, 20,
+                           'The corrected reverse primer contacts the selected first copy.')
 
 
 def graph_for_control(control='dms'):
@@ -328,7 +329,16 @@ def graph_for_control(control='dms'):
                    source=pcr_source)
     dntps = g.input('pcr_dntps', 'Separate study dNTP mix', K.MOLECULAR, source=pcr_source)
     buffer = g.input('pcr_buffer', 'Separate Phusion HF buffer', K.CONDITION, source=pcr_source)
-    amp=g.product('amp','PCR products and original spacer-containing templates',K.MOLECULAR)
+    reverse = Construct(r.state.strands['corrected_reverse'].segs, name='Corrected indexed primer')
+    reverse_contact = copied_circle_path(pcr_input.state, forward, reverse)
+    daughter = reverse_contact.product()
+    duplex = Scene.duplex(
+        tuple(Segment('RNA-derived DNA interval', 'N' * 16, placeholder=True,
+                      note='Schematic span. The number of copied nucleotides is unassigned.')
+              if part.is_role_token() else part for part in daughter),
+        label='INFERRED — selected indexed duplex without C18 spacers')
+    amp=g.product('amp','PCR products and original spacer-containing templates',K.MOLECULAR,
+                  state=duplex)
     g.react('pcr','Amplify with the corrected reverse-primer family',S.PCR,
             ((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,), source=pcr_source,
@@ -342,8 +352,9 @@ def graph_for_control(control='dms'):
         'The cited Ingolia, Brar et al. protocol uses the same spacer-bearing RT primer and corrected PCR arms. '
         'Forward copying proceeds around the circular closure toward this contact without needing to cross '
         'a C18 spacer. The model leaves the exact first-copy endpoint and complete amplicon open.',
-        state=reverse_first_copy_contact(pcr_input.chemical_state)))
-    purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
+        state=reverse_contact))
+    purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY,
+                   drawing=amp.state)
     g.declare_reviewed_scope((
         'circligase', 'circularize', 'cdna_depletion_probe', 'cdna_depletion_anneal',
         'depletion_beads', 'subtractive', 'depletion_recover_condition', 'depletion_recover',
@@ -379,7 +390,8 @@ def graph_for_control(control='dms'):
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(('allocate_library_qc','tapestation','assess_library_qc','other_libraries',
                               'pool_libraries','hiseq','load_pool'),acquisition_source)
-    g.sequence(loaded, SequencingPlan(acquisition='unspecified',
+    archived = ({'dms': (WT_DMS_READS,), 'none': (WT_CONTROL_READS,)}.get(control, ()))
+    g.sequence(loaded, SequencingPlan(acquisition='unspecified', deposited_reads=archived,
         limitation='The published Methods identify HiSeq 2000. Acquired cycles and primer geometry remain open.'))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
     g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry',
@@ -391,31 +403,66 @@ def protocol_graph():return graph_for_control()
 
 
 def render_page():
-    from page import head, info, table
-    from protocol_views import sequencing_limitation
+    from page import head
+    from protocol_views import deposited_read_layouts
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['loaded_library_pool']
+    start = graph.materials['end_cleanup_kept']
+    retained = Workflow(MolecularState(
+        'End-prepared RNA fragments from the DMS-treated yeast sample',
+        tuple(start.state.rows())), track_graph=False)
+    for key, action, caption in (
+        ('lig3_mix', 'Attach the fixed 3′ cloning linker',
+         'The DNA linker provides the priming site for reverse transcription.'),
+        ('lig5_mix', 'Mark the original RNA 5′ end',
+         'A cDNA copy that reaches the fragment end can carry the mixed DNA/RNA linker sequence.'),
+        ('rt_mix', 'Copy toward the RNA 5′ end',
+         'The selected cDNA can stop before a DMS-adduct site. The stop position becomes a DNA '
+         'endpoint, while the adduct remains on the original RNA.'),
+        ('cdna_circle', 'Close the recovered cDNA into a circle',
+         'After RNA removal and size selection, the cDNA end joins back to its phosphorylated '
+         'primer end. Both C18 spacers remain part of the circle.'),
+        ('depleted_cdna', 'Deplete circles carrying a copy of the RNA 5′ linker',
+         'A capture probe removes some copies that ran to the fragment end. The retained circle '
+         'can carry an internal RT stop.'),
+        ('loaded_library_pool', 'Amplify the selected cDNA with a sample barcode',
+         'The modeled copy crosses the circle closure and reaches the corrected reverse-primer '
+         'site without crossing either C18 spacer. The duplex retains the RNA-derived interval.'),
+    ):
+        state = graph.materials[key].state
+        retained.react(action, state.rows(), name=action, note=caption)
+
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_mod_seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        table(('Output', 'Reported use'), (
-            ('Mapped 5′ ends', 'Compare RT-stop positions in the DMS-treated and control libraries.'),
-            ('Reads containing the 5′ adapter', 'Exclude reads reporting RT that reached a random fragmentation end. The software filter follows physical library subtraction.'),
-        )),
-        sequencing_limitation(graph.sequencing['loaded_library_pool']),
-        info('Private schematic of the selected DMS preparation. The circular DNA retains both '
-             'C18 spacers. The reverse-primer view is conditional on the inferred first copy. See the '
-             '<a href="https://doi.org/10.1261/rna.072405.119">published primer correction</a>.'),
-        '<h2>Form the circular cDNA and amplify the library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library_pool', stop_steps={'cdna_size'})),
+        '<p>Mod-seq maps RNA accessibility by comparing reverse-transcription stops in '
+        'DMS-treated and untreated yeast samples.</p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', 50, 'Map the cDNA endpoint to locate an RT stop', 'include'),
+        ), 'Fixed stored Read 1 length for the matched treated and untreated WT replicate 1 runs on HiSeq 2000.'),
+        '<p>The analysis shifts mapped starts one nucleotide toward the RNA 5′ end to nominate '
+        'modification sites. It filters residual reads that contain the 5′ linker. The library '
+        'carries a six-base sample barcode. Its acquisition and exact sequencing-primer placement remain open.</p>',
+        '<p>The selected PCR view uses the reverse primer from the <a href="https://doi.org/10.1261/rna.072405.119">'
+        'published correction</a>.</p>',
+        '<h2>From probed RNA to an indexed copy of its stop position</h2>',
+        workflow_panel(retained),
         '<details><summary>Full yeast RNA and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library_pool')), '</details>',
         '<details><summary>Library assessment before pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'assessed_library_qc', stop_steps={'allocate_library_qc'}), reference=True),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Reverse-primer contact on the inferred first copy</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Matched stored read lengths</summary>',
+        deposited_read_layouts(plan),
+        f'<p>The matched untreated WT replicate 1 is <a href="{WT_CONTROL_READS.source_url}">'
+        f'{WT_CONTROL_READS.accession}</a>, which stores the same fixed 50-base Read 1.</p>',
+        '</details>',
         '</main>',
     ))
 
@@ -437,6 +484,12 @@ def selftest():
     c('postquenchDMScontrol differs fromnoDMS','postquench_dms' in graph_for_control('stop').steps and 'postquench_dms' not in graph_for_control('none').steps,True)
     c('physicalsubtraction removesboundfraction,notremaininglibrary',graph_for_control().steps['subtractive'].outputs,('depleted_cdna','depletion_bound'))
     c('originalandformalcorrectedPCRarms retaineddistinct',ORIGINAL_REVERSE_ARM!=CORRECTED_REVERSE_ARM,True)
+    selected = g.materials['loaded_library_pool'].state.strands['top'].segs
+    c('The selected indexed daughter contains the retained cDNA interval and no C18 spacer',
+      (tuple(part.feature.id for part in selected if part.feature),
+       any(part.name == 'RNA-derived DNA interval' for part in selected),
+       any('spacer' in part.name for part in selected)),
+      (('modseq.sample_index',), True, False))
     p=Source(sources_root()/'mod-seq__10.1261+rna.042218.113'/'rna.042218.113_PMC3988572.xml.txt','get_sources --slugs mod-seq__10.1261+rna.042218.113;publishedMethods108/112/116')
     if have(c,p,label='sourceoligomodificationguard'):
         text=p.path.read_text();c('source printsNH2block andmixedDNA/RNA5linker','rAppCTGTAGGCACCATCAAT–NH2' in text and 'ATCGTaggcaccugaaa' in text,True)

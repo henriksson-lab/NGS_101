@@ -81,8 +81,10 @@ The universal primer extends toward the original 5′ end of the RT
 backbone and crosses the covalent circularization junction. It can reach
 the last DNA block from the other side of the circle before encountering
 a C18 spacer. The conditional diagram pairs the corrected indexed
-primer’s 3′ suffix with a copy of that block. Copy endpoints and the
-full product remain open.
+primer’s 3′ suffix with a copy of that block and carries the six-base
+sample-code region into a representative daughter. Both C18 spacers
+remain in the parental circle. The native insert, the exact copy endpoints
+and sequencing-primer occupancy remain open.
 
 ## The cDNA subtraction contact
 
@@ -109,3 +111,13 @@ ethanol precipitation and resuspension in RNase-free water. Mod-seq
 uses that recovery sequence before its own fragmentation. The subsequent
 sample-buffer addition and gel analysis in Horsey et al. are outside this
 handoff. [Horsey et al. article](https://doi.org/10.1261/rna.5255804)
+
+## Matched yeast read layout
+
+The first wild-type DMS-treated and untreated runs in SRP029192, SRR955864
+and SRR955862, each store one fixed 50-base read on HiSeq 2000. Figure 1B
+shifts mapped read starts one nucleotide toward the RNA 5′ end to nominate
+the preceding modification site. The instrument index mask and physical
+sequencing-primer contacts remain open.
+[DMS-treated run](https://www.ncbi.nlm.nih.gov/sra/SRR955864) ·
+[Untreated run](https://www.ncbi.nlm.nih.gov/sra/SRR955862)

@@ -22,6 +22,62 @@
       "inspection_scope": "Genomic DNA enrichment and sequencing on pp. S2–S3, model spike-in sequences in Table S2.",
       "source_identity": "ACS Figshare 10046006, bi9b00782_si_001.pdf, DOI 10.1021/acs.biochem.9b00782.s001.",
       "md5": "d3065bf539211b6c30e2676501b6b059"
+    },
+    {
+      "id": "vazyme_catalogue",
+      "role": "vendor",
+      "locator": "https://www.interchim.fr/ft/S/SHVAZa.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "2017 Vazyme Catalogue printed DNA-Seq row for VAHTS Universal DNA Library Prep Kit for Illumina.",
+      "pass_1": {
+        "reviewer": "first-reading-15820",
+        "date": "2026-12-10",
+        "locations": "2017 Vazyme Catalogue printed DNA-Seq row for VAHTS Universal DNA Library Prep Kit for Illumina.",
+        "finding": "The exact product name appears as ND604-01/02 in the period vendor catalogue. The study supplement and sample submission print NP604. The match supports a scoped inferred kit family; there is no verified study product revision."
+      }
+    },
+    {
+      "id": "vazyme_nd604_adapter_sheet",
+      "role": "vendor",
+      "locator": "https://www.cellagentech.com/content/product_files/Vazyme/N805_N806_N807_N808_VAHTS_DNA_Adapters_Set3-Set6.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Vendor sheet Application and Sequence, including the reference library and both terminal arms.",
+      "pass_1": {
+        "reviewer": "first-reading-15820",
+        "date": "2026-12-10",
+        "locations": "Vendor sheet Application and Sequence, including the reference library and both terminal arms.",
+        "finding": "The vendor supplies both fixed terminal sequences and an eight-base index window for a compatible ND604 adapter family. This establishes a conditional reference and a compatible Read 1 footprint. Study oligo choice and occupied sites remain open."
+      }
+    },
+    {
+      "id": "selected_mef_enrich_sample",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059847&targ=self&form=text&view=full",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GSM4059847 sample title, enrichment and Fpg annotations, extraction, platform and SRA relation.",
+      "pass_1": {
+        "reviewer": "first-reading-15820",
+        "date": "2026-12-10",
+        "locations": "GEO sample title, Characteristics, Extraction protocol, Instrument model and Relations.",
+        "finding": "The selected MEF_enrich_1 sample was enriched and not Fpg-treated. The submission prints NP604 and links to SRX6800997."
+      }
+    },
+    {
+      "id": "selected_mef_enrich_archive",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX6800997",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "SRX6800997 experiment title, platform, run SRR10067370 Read Statistics.",
+      "pass_1": {
+        "reviewer": "first-reading-15820",
+        "date": "2026-12-10",
+        "locations": "SRX6800997 experiment title, platform, run SRR10067370 Read Statistics.",
+        "finding": "The matched GSM4059847 MEF_enrich_1 archive lists HiSeq X Ten and two 150-base stored reads with zero length standard deviation for the run."
+      }
     }
   ],
   "bounded_checks": [
@@ -67,6 +123,32 @@
       ],
       "oligo_scraper": "Ran the standard scraper on the recovered SI; inspected the printed /OG/ model window.",
       "verification": "Three checks, built both private workflow views and passed pairing lint."
+    },
+    {
+      "round": "15820",
+      "reviewer": "first-reading-15820",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary mouse fibroblast genomic library, focusing on the retained lesion-bearing class and downstream library readout.",
+      "locations": "Published Supporting Information pp. S2–S3, Enrichment procedure and NGS data analysis, text lines 129–158. Vazyme catalogue DNA-Seq kit inventory, and N805–N808 vendor sheet Application and Sequence.",
+      "findings": "Eluted genomic DNA supplies the sequencing library. The synthetic OG spike-in is an independent molecule in the graph and appears only in the full preparation view. The open route distinguishes the enriched lesion from the copied genomic fragment. A scoped inference from the matching period product name provides a compatible adapter reference, including a checked Read 1 site and a patterned index window.",
+      "deferred": [
+        "Full defining article, actual historical NP604/ND604 kit revision and instructions, installed adapter and index member, occupied Read 2 primer and native ligation junctions. No public reads sampled while applicable procedural originals remain open."
+      ],
+      "oligo_scraper": "Ran mandatory bundle scraper and checked the separate synthetic OG order and the conditional full adapter tracts in the original sheets.",
+      "verification": "Seven native checks, direct private build, structured readout ahead of four open reaction states, visible sequence, three graph findings and zero pairing findings."
+    },
+    {
+      "round": "15820-archive",
+      "reviewer": "first-reading-15820",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "Metadata-only match for the selected enriched mouse library.",
+      "locations": "GEO GSM4059847 sample characteristics, extraction, platform and relations; original SRX6800997 XML title and SRR10067370 Run Statistics.",
+      "findings": "Untreated enriched MEF_enrich_1 has a matched HiSeq X Ten run with fixed 150 bases in each of two stored reads. The submission independently repeats the written NP604 designation.",
+      "deferred": [
+        "Instrument cycles and acquired index roles remain unassigned. No read sampling."
+      ]
     }
   ],
   "linked_information": {

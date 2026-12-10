@@ -93,6 +93,20 @@
       "relevance": "relevant",
       "reason": "Human 28S reference, positions 1313–1331 checked, aligned by the exact A1322 reference coordinate reported in Supplementary Figures 4–5.",
       "discovered_from": "source_2"
+    },
+    {
+      "id": "archive_srr2636907",
+      "role": "linked_material",
+      "discovered_from": "geo_73941",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2636907&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint-15820-first-reading",
+        "date": "2026-12-10",
+        "locations": "Original Experiment, Platform and Run Statistics",
+        "finding": "SRX1331382, matched to GSM1906563. HiSeq 2500, both stored mates 101 bases, standard deviation zero."
+      }
     }
   ],
   "linked_information": {
@@ -236,6 +250,20 @@
       "deferred": [
         "Defining Methods and historical NEB library preparation module identity."
       ]
+    },
+    {
+      "round": "15820",
+      "reviewer": "checkpoint-15820-first-reading",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Untreated and demethylated wild-type HEK293T RNA libraries and their separate 28S comparison",
+      "locations": "Published MOESM157 Supplementary Figures 4–5, text lines 141–165; GSE73941 family SOFT sample records GSM1906563 and GSM1906565, extraction and data processing; official SRR2636907 SRA XML run Statistics",
+      "findings": "Structured paired readout and demethylation-sensitive endpoint interpretation precede the compact retained route. The two GEO preparation records support AMV copying of each selected IP sample before completion of its own NEB library. Preserves native RNA as a reaction companion and follows the selected cDNA interval. 28S reference products stay in their own analytical disclosure. SRR2636907 stores fixed 101-base mates on HiSeq 2500; this is specific to the untreated sample.",
+      "deferred": [
+        "Defining final full Methods, identity and contents of the historical library modules, primer/adapter sequences and occupied geometry, index acquisition and instrument cycle counts. No public raw reads sampled."
+      ],
+      "oligo_scraper": "Mandatory full cache scan /tmp/m1a-id-seq__10.1038+nchembio.2040-15820-oligos.txt. Relevant hits checked in source scope. No sequence-absence conclusion.",
+      "verification": "7 native checks; private build; structured readout ahead of 2 retained reactions; 1 graph finding; visible native sequence missing; 0 pairing findings."
     }
   ]
 }

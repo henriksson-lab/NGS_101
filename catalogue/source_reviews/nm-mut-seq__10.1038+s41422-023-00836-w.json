@@ -53,6 +53,24 @@
         "finding": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx10905644",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10905644&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_native_series_accession",
+      "inspection_scope": "GSM5318813, HeLa poly(A)+ permissive/input replicate 1, sample 4; SRR14562314 on NovaSeq 6000. SINGLE layout with one original FASTQ, fixed first field 83 bases and second field zero, with no READ_SPEC role table."
+    },
+    {
+      "id": "srx10905647",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX10905647&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "geo_native_series_accession",
+      "inspection_scope": "GSM5318816, HeLa poly(A)+ restrictive/treated replicate 1, sample 7; SRR14562317 on NovaSeq 6000. SINGLE layout with one original FASTQ, fixed first field 83 bases and second field zero, with no READ_SPEC role table."
     }
   ],
   "bounded_checks": [
@@ -155,6 +173,20 @@
       ],
       "verification": "Sequencing provenance only; no procedures changed",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "15820",
+      "reviewer": "round15820_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and selected downstream poly(A)+ RNA libraries",
+      "locations": "Published MOESM2 biological poly(A)+ Methods lines 4223–4254 and Extended protocols PDF pp. 35–38. Original SRX10905644/SRX10905647 XML, sample identity, SINGLE library layout, per-field lengths and original FASTQ inventory. Published Table S10 Samples 4/7 and S11 SR-RT and SR orders provide the reviewed selection and ordering context.",
+      "findings": "The default route follows the restrictive arm from a prepared RNA fragment through both ligations, the retained SR-RT primer and an inferred full-length PCR copy. The readout separates native Nm from a possible dA in the new DNA and uses the separately processed permissive arm as background. Matched HeLa input and treated records each store one 83-base read on NovaSeq 6000, distinct from the manuscript’s 75-base NextSeq 550 setting.",
+      "deferred": [
+        "Complete applicable main Methods and cited RNA pretreatment, historical study adapter variant and kit revision, exact indexed primer, native sequencing primer geometry and roles of the random adapter regions. The archive alone does not explain the platform or read length difference. No reads sampled."
+      ],
+      "verification": "12 native checks, direct private build, structured readout ahead of 4 open reactions, visible sequence, 63 graph findings and 0 pairing findings.",
+      "oligo_scraper": "Defining source bundle queried. Native fixtures confirm complete source Extended adapter orders and reuse of the annealed SR-RT primer."
     }
   ],
   "linked_information": {

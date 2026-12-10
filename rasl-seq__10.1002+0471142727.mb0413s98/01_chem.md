@@ -41,4 +41,6 @@ Complete target-specific probe DNA, RNA-splinted geometry, PCR landing/amplicon 
 
 ## PCR contacts on released probe pairs
 
-The probe-planning section places the common P5 region upstream of one target arm and the index-primer region downstream of the other. The regional model carries an inferred ligated pair with two 20-base arms through wash and heat release. The indexed primer matches the first strand, while the P5 primer has a site on a complementary copy. Individual target probes are still unassigned.
+The probe-planning section places the common P5 region upstream of one target arm and the index-primer region downstream of the other. The regional model carries an inferred ligated pair with two 20-base arms through wash and heat release. The indexed primer copies that joined strand and contributes the seven-base sample-code region. The modeled P5 contact is on the same first copy used to display the representative indexed product. Individual target probes and the historical flow-cell implementation remain open.
+
+The January 2011 NucleoSpin Extract II Rev. 11 manual identifies silica binding, washing and recovery of amplified DNA as the delegated cleanup (sections 2.3 and 5). The source does not establish a special cut-off or guide revision for the selected preparation. [Manufacturer's manual](https://www.bioke.com/blobs/manuals/MN/NS/UM_PCRcleanup_Gelex_NSExII.pdf)

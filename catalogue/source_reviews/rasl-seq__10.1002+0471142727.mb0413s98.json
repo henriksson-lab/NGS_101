@@ -36,6 +36,15 @@
         "finding": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original."
       },
       "pass_2": null
+    },
+    {
+      "id": "mn_nucleospin_extract_ii_rev11",
+      "role": "vendor",
+      "locator": "https://www.bioke.com/blobs/manuals/MN/NS/UM_PCRcleanup_Gelex_NSExII.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "inspection_scope": "MACHEREY-NAGEL NucleoSpin Extract II, January 2011 Rev. 11, §§ 2.3 and 5 pp. 7–8 and 13–14. Standard PCR-product silica binding and removal of free primers separate from optional size selection. Binary cache unavailable; original PDF inspected via web viewer."
     }
   ],
   "bounded_checks": [
@@ -123,6 +132,20 @@
       ],
       "verification": "all 15 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "15820",
+      "reviewer": "round15820_spatial",
+      "date": "2026-12-10",
+      "documents": 2,
+      "scope": "First reading and retained purified-RNA-templated probe DNA",
+      "locations": "Associated PMC3325489 author manuscript, probe planning lines 45–47, Materials line 85 and Basic Protocol steps 1 and 6–25 at lines 95–197. NucleoSpin Extract II January 2011 Rev. 11 §§ 2.3 and 5, original PDF viewed through the distributor mirror.",
+      "findings": "Two adjacent 20-base DNA probe arms pair on a local RNA template. The selected indexed first PCR copy derives from the actual released probe state. Both target-arm intervals and the seven-base sample code persist into the selected duplex. Read 1 covers 40 probe bases and the separate index acquisition measures the sample code. The delegated cleanup retains the DNA eluate.",
+      "deferred": [
+        "Full Wiley version of record, exact historical Illumina stripping and index implementation, and selected target-specific oligo bases/occupied native contacts. No matching run assigned for the generic Basic Protocol. NucleoSpin guide was inspected in web PDF; binary cache download failed."
+      ],
+      "verification": "16 native checks, direct private build, structured readout ahead of 3 open reactions, visible sequence, 1 graph finding and 0 pairing findings.",
+      "oligo_scraper": "Defining bundle searched, and native checks compare both historical PCR primers and the common index primer with the associated manuscript."
     }
   ],
   "linked_information": {

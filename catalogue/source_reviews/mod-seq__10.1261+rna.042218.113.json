@@ -158,6 +158,24 @@
       "inspection_scope": "Talkish et al. Methods, library preparation; publisher 2019 corrigendum; Finnzymes F-530 guide p. 1",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srx338793",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX338793&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_5",
+      "inspection_scope": "WT DMS treatment replicate 1, SRR955864. HiSeq 2000, one fixed 50-base stored read per spot; separate index field unassigned."
+    },
+    {
+      "id": "srx338794",
+      "role": "linked_material",
+      "locator": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX338794&rettype=full&retmode=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_5",
+      "inspection_scope": "WT untreated replicate 1, SRR955862. HiSeq 2000, one fixed 50-base stored read per spot; separate index field unassigned."
     }
   ],
   "linked_information": {
@@ -286,6 +304,20 @@
       "deferred": [
         "Exact first-copy endpoints, sample index assignment and relevant original historical vendor/procedure obligations remain open."
       ]
+    },
+    {
+      "round": "15820",
+      "reviewer": "round15820_spatial",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "First reading and selected endogenous yeast RT-stop library",
+      "locations": "Talkish et al. published PMC3988572 Figure 1 and Materials and Methods lines 98–116 plus SRP029192 deposition at line 128. Original SRX338793/SRX338794 XML, experiment aliases, instruments and per-read statistics. The previously documented 2019 corrigendum and Ingolia, Brar et al. materials were retained.",
+      "findings": "The readout distinguishes mapped cDNA endpoints from native DMS adducts and shows the one-base positional shift and read filtering. The conditional forward copy follows the actual circle across its closure to the corrected reverse-primer contact. The indexed daughter retains the insert interval without either parental C18 spacer. The matched treated and untreated libraries each store a fixed 50-base Read 1.",
+      "deferred": [
+        "Original Mod-seeker publication supplement and linked predecessor/vendor procedural details; exact native circle copy endpoints, retained product populations, sequencing primer geometry and index acquisition. No archive reads sampled."
+      ],
+      "verification": "13 native checks, direct private build, structured readout ahead of 6 open reactions, visible sequence, 33 graph findings and 0 pairing findings.",
+      "oligo_scraper": "Defining bundle searched; native tests check both C18 blocks, the 3′ amino block and mixed 5′ linker notation. Source guard retains the existing exception for the source-verified corrected reverse order."
     }
   ],
   "checkpoint_5700_scope": "Native laboratory yeast scope. Preserved original sequencing limits and distinguished the measurement from the pool material."

@@ -9379,7 +9379,7 @@ The ini-seq archive resolves the run assignments to input, IP-A and
 IP-B. CeFra-seq, ChART-seq and ini-seq still need qualifying sequence
 in a visible reaction. CircTail-seq received a source-scope review only.
 
-### Next batch follow assayed bases into sequencing
+### Checkpoint 15820 follow assayed bases into sequencing
 
 Start with fCAB-seq and RASL-seq, whose current graphs declare
 unavailable PCR or ligation geometry. Review Mod-seq, MiGS, Nm-Mut-seq,
@@ -9389,3 +9389,20 @@ preparation, distinguish the native molecule, the reagent-generated
 state and the base or signal reported by sequencing. Keep spike-ins,
 validation oligos and other independently prepared molecules out of
 the default production route unless the source puts them in it.
+
+The [round ledger](../catalogue/curation_rounds/2026-12-10-first-reading-15820.tsv)
+records the ten reviews. fCAB-seq derives a conditional converted template
+from the cited mm9 interval and checks both local primer contacts. enTRAP-seq
+keeps the spike-in independent and distinguishes the enriched DNA lesion
+from the bases copied into the sequenced fragment. MiGS and Mod-seq
+tie reported archive lengths to their selected examples. m1A-ID-seq
+still lacks qualifying sequence in a visible production reaction.
+
+### Next batch trace selected material into indexed readouts
+
+Start with HyPR-seq, DPC-Seq, mTAG-seq, NICHE-seq, OS-Seq, PADSE-seq and
+PIC, whose graphs include unresolved preparation steps. Review NOIR
+sequencing, Apt-seq and TruePrime Single Cell in the same round. Check
+the selected ordinary analytical preparations, including how enrichment,
+compartment, or aliquot is recorded. Keep a molecular tag, a sequenced
+barcode, and an index read separately grounded in the matched source.

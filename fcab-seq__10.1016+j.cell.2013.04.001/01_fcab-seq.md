@@ -69,8 +69,13 @@ locus from this disclosure, without assigning it to a particular Figure 6
 panel. Its physical forward primer (SEQ ID NO. 15) is
 `TTTATAGTAAGTTTGGGAGGAGGATAA` and reverse primer (SEQ ID NO. 16) is
 `AAAAACTCACTCACTAAATCCTCAC`. The two strands and primer-derived amplicon
-arms follow from these oligo orders. Occupancy on the source bisulfite
-templates and the complete native amplicon sequence remain open.
+arms follow from these oligo orders. Both full footprints map exactly to
+one C-to-T-converted plus-strand candidate in mm9 at chr17:88039663–88039882
+(zero-based, end-exclusive). The model shows physical uracil in the
+converted footprints and ordinary T in copied DNA. It shows a selected
+internal CpG as an illustrative 5fC position. Actual sample calls,
+interior states and primer occupancy remain open.
+[UCSC mm9 reference sequence](https://api.genome.ucsc.edu/getData/sequence?genome=mm9;chrom=chr17;start=88039350;end=88040150)
 
 Section [00215] on PDF page 50 describes pooling amplicons independently by
 genotype and treatment, end repair, adenylation, NEBNext Multiplex adapter
@@ -82,3 +87,7 @@ original Extended Experimental Procedures. The distinct 76-mer model in
 [00213] and its 50-cycle readout do not supply reagents or sequencing
 parameters for the endogenous library. No reads were sampled.
 [As-filed inventor disclosure WO2014165770A1, Table 1 and §§212, 215](https://patentimages.storage.googleapis.com/9e/e8/d5/3a164bb533975a/WO2014165770A1.pdf#page=49)
+
+The GSE41545 family records annotate the paired fCAB and bisulfite samples
+as H3K4me1 ChIP preparations. A matched deposit for the selected endogenous
+amplicon preparation remains open. [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE41545)

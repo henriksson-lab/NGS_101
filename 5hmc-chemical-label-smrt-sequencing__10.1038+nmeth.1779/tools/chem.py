@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, complement_segments, workflow_from_protocol_graph, workflow_panel
 from circular import ClosedCircle
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
@@ -52,43 +52,52 @@ SOURCE='Associated manuscriptNIHMS465877/PMC3646335 Methods68–84/94 and publis
 
 PAGE_FILE = '5hmc-smrt.html'
 
+GENOMIC_PARTS = (
+    Segment('Unassigned upstream insert', 'X' * 8, placeholder=True),
+    Segment('Reported mm9 chr1 context upstream of the called cytosine', 'AAAA'),
+    Segment('Reported 5hmC site at mm9 chr1:13,194,033 (−)', 'C',
+            note='Supplementary Table 2 reports the native 5hmC site. The selected '
+                 'library retains the cytosine’s covalent thiol-label remnant.'),
+    Segment('Reported mm9 chr1 context downstream of the called cytosine', 'GCCC'),
+    Segment('Unassigned downstream insert', 'X' * 8, placeholder=True),
+)
+
+def marked_insert(mark, drawing=None):
+    if drawing is None:
+        drawing = Scene.duplex(GENOMIC_PARTS, label='Selected mESC genomic interval')
+    drawing.mark('top', GENOMIC_PARTS[2].name, mark)
+    return drawing
+
+
 def protocol_graph():
     g=ProtocolGraph('5hmC chemical-label SMRT sequencing',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','SourcemESC E14Tg2A genomicDNA;5hmCsites/occupancy not instantiated',K.MOLECULAR,primary=True)
-    x=op(g,'sonicate',x,'Source sonication100–500bp',S.FRAGMENTATION)
+    x=op(g,'sonicate',x,'Source sonication100–500bp',S.FRAGMENTATION, state=marked_insert('Native 5hmC'))
     gt=g.input('label_gt','Actual genomic-labeling betaGT2uM contribution',K.CATALYST)
     sugar=g.input('label_sugar','Actual genomic-labeling UDP6N3Glc100uM contribution',K.MOLECULAR)
-    x=op(g,'label',x,'Source200µgDNA/UDP6N3Glc100µM/betaGT2µM37°C1h',S.CHEMICAL_CONVERSION,reagent='Source50mMHEPESpH7.9/25mMMgCl2',product='SelectedN3-glucosyl5hmCDNA plus unreactedDNA/enzyme/cofactor remnants',extra_inputs=((gt,R.CATALYST),(sugar,R.STRUCTURAL)))
+    x=op(g,'label',x,'Source200µgDNA/UDP6N3Glc100µM/betaGT2µM37°C1h',S.CHEMICAL_CONVERSION,reagent='Source50mMHEPESpH7.9/25mMMgCl2',product='SelectedN3-glucosyl5hmCDNA plus unreactedDNA/enzyme/cofactor remnants',state=marked_insert('Azido-glucose on 5hmC'),extra_inputs=((gt,R.CATALYST),(sugar,R.STRUCTURAL)))
     x=cleanup(g,'label_clean',x,'SourceBioRadMicroBioSpin6 desalting')
     linker=g.input('click_linker','Actual source DBCOdisulfidebiotin150uM contribution',K.MOLECULAR)
-    x=op(g,'click',x,'Source150µM DBCOdisulfidebiotin37°C2h',S.CHEMICAL_CONVERSION,reagent='Source37C2h incubation after actual click-reagent addition',product='Sourcebiotin-S-S-N3-5gmC DNA classes plus freeclickreagent/unreactedDNA; no baseconversion',extra_inputs=((linker,R.STRUCTURAL),))
+    x=op(g,'click',x,'Source150µM DBCOdisulfidebiotin37°C2h',S.CHEMICAL_CONVERSION,reagent='Source37C2h incubation after actual click-reagent addition',product='Sourcebiotin-S-S-N3-5gmC DNA classes plus freeclickreagent/unreactedDNA; no baseconversion',state=marked_insert('Biotin on a disulfide linker'),extra_inputs=((linker,R.STRUCTURAL),))
     x=cleanup(g,'click_clean',x,'SourceQiagennucleotideremoval purification')
-    beads=g.input('beads','Source100µlMyOneStreptavidinC1beads/B&W0.01%Tween20',K.SELECTION);bound=g.product('bound','Sourcebead-associated labeledDNA plus unquantified nonspecific companions',K.MOLECULAR);flow=g.product('flowthrough','Source separated captureflowthrough/washes',K.WASTE)
+    beads=g.input('beads','Source100µlMyOneStreptavidinC1beads/B&W0.01%Tween20',K.SELECTION);bound=g.product('bound','Sourcebead-associated labeledDNA plus unquantified nonspecific companions',K.MOLECULAR,state=marked_insert('Biotin captured by streptavidin'));flow=g.product('flowthrough','Source separated captureflowthrough/washes',K.WASTE)
     g.react('capture','SourcebiotinDNA binding and washing',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Actual removed binding/wash fraction; no perfect specificity asserted.')
     reductant=g.input('dtt_reductant','Actual source DTT50mM in100ul release solution',K.MOLECULAR)
-    y=op(g,'dtt',bound,'Source50mMDTT100µl25°C2hgentlerotation',S.CHEMICAL_CONVERSION,reagent='Source25C2hgentlerotation release programme',product='ReleasedHS-N3-5gmCDNA plus beads with residualbiotin/linker products and DTT/reactionremnants; no physical separation yet',extra_inputs=((reductant,R.STRUCTURAL),))
-    stock=g.input('magnet','Source magneticsegregation',K.CONDITION);x=g.product('released','SourcecollectedDNA solution retainsHS-labeladduct; no restoration to native5hmC',K.MOLECULAR);beadrest=g.product('retained_beads','Source magnet-separatedbeads/biotin-linkerremnants and possible retainedDNA',K.WASTE)
+    y=op(g,'dtt',bound,'Source50mMDTT100µl25°C2hgentlerotation',S.CHEMICAL_CONVERSION,reagent='Source25C2hgentlerotation release programme',product='ReleasedHS-N3-5gmCDNA plus beads with residualbiotin/linker products and DTT/reactionremnants; no physical separation yet',state=marked_insert('DNA-bound thiol remnant'),extra_inputs=((reductant,R.STRUCTURAL),))
+    stock=g.input('magnet','Source magneticsegregation',K.CONDITION);x=g.product('released','SourcecollectedDNA solution retainsHS-labeladduct; no restoration to native5hmC',K.MOLECULAR,state=y.state);beadrest=g.product('retained_beads','Source magnet-separatedbeads/biotin-linkerremnants and possible retainedDNA',K.WASTE)
     g.react('magnet_collect','Sourcecollect releasedDNA supernatant',S.CLEANUP,((y,R.TEMPLATE),(stock,R.CONDITION)),(x,beadrest));g.discard(beadrest,'Actual magnetic bead separation; recovery incomplete/unspecified.')
     x=cleanup(g,'desalt',x,'SourceBioRadMicroBioSpin6 removesDTT')
     x=cleanup(g,'minelute',x,'SourceQiagenMinElutePCRpurification/EBelution')
     g.declare_reviewed_scope(
-        ('label_gt', 'label_sugar', 'label_stock', 'label',
+        ('genomic', 'sonicate', 'sonicate_stock',
+         'label_gt', 'label_sugar', 'label_stock', 'label',
          'label_clean_condition', 'label_clean', 'click_linker', 'click_stock', 'click',
          'click_clean_condition', 'click_clean', 'beads', 'capture',
          'dtt_reductant', 'dtt_stock', 'dtt', 'magnet', 'magnet_collect',
          'desalt_condition', 'desalt', 'minelute_condition', 'minelute'),
         'Associated PMC3646335 Methods, mESC labeling, affinity enrichment and DTT release. '
         'Delegated bead wash details and manufacturer revisions remain open.')
-    genomic_parts = (
-        Segment('Unassigned upstream insert', 'X' * 8, placeholder=True),
-        Segment('Reported mm9 chr1 context upstream of the called cytosine', 'AAAA'),
-        Segment('Reported 5hmC site at mm9 chr1:13,194,033 (−)', 'C',
-                note='Supplementary Table 2 reports the native 5hmC site. The selected '
-                     'library retains the cytosine’s covalent thiol-label remnant.'),
-        Segment('Reported mm9 chr1 context downstream of the called cytosine', 'GCCC'),
-        Segment('Unassigned downstream insert', 'X' * 8, placeholder=True),
-    )
-    blunt = Scene.duplex(genomic_parts, label='Representative labeled mESC insert', mod5='P')
+    blunt = marked_insert('DNA-bound thiol remnant', Scene.duplex(GENOMIC_PARTS, label='Representative labeled mESC insert', mod5='P'))
     blunt.strands['top'].mod5 = 'P'
     polish = g.input('end_polishing_enzyme', 'Travers genomic end-polishing preparation',
                      K.CATALYST)
@@ -102,7 +111,7 @@ def protocol_graph():
     x = op(g, 'tail', x, 'Add a single 3′ dA at each fragment end', S.TAILING,
            reagent='Historical A-tailing conditions',
            product='Representative dA-tailed genomic fragments with retained label',
-           state=dA_tailed_scene(repair_and_dA_tail(Construct(genomic_parts))),
+           state=marked_insert('DNA-bound thiol remnant', dA_tailed_scene(repair_and_dA_tail(Construct(GENOMIC_PARTS)))),
            extra_inputs=((catalyst, R.CATALYST), (dATP, R.STRUCTURAL)))
     adapter_tip = Scene()
     adapter_tip.strand('conditional genomic hairpin end', [
@@ -132,9 +141,9 @@ def protocol_graph():
                        K.ADAPTER, state=adapter_tip, inferred=True, source=ligation_source)
     ligase = g.input('smrtbell_ligase', 'Historical ligation enzyme preparation', K.CATALYST)
     path = Construct((
-        role('genomic strand carrying the thiol-label remnant'),
+        *GENOMIC_PARTS,
         role('first hairpin adapter'),
-        role('opposite genomic strand'),
+        *complement_segments(GENOMIC_PARTS, suffix=' / opposite strand'),
         role('second hairpin adapter'),
     ), name='Representative genomic SMRTbell template')
     closed = ClosedCircle(path, path.segments[-1].name, path.segments[0].name)
@@ -144,6 +153,7 @@ def protocol_graph():
     g.react('smrtbell', 'Ligate hairpins to both ends of a tailed fragment', S.LIGATION,
             ((x, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (library,), geometry=geometry, source=ligation_source)
+    g.declare_reviewed_scope(('polish', 'tail', 'smrtbell'), ligation_source)
     purified = cleanup(g, 'smrtbell_purification', library,
                        'Purify the ligated library by the cited genomic route')
     loading_reference = 'PacBio Template Preparation and Sequencing guide, p. 4, later loading comparator'
@@ -182,12 +192,37 @@ def protocol_graph():
     return g
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    start = graph.materials['sonicate_product'].state
+    route = Workflow(MolecularState('Selected sonicated mESC duplex', tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('label_product', 'β-glucosyltransferase adds azido-glucose to 5hmC',
+         'The modification stays at the same cytosine in the native insert.'),
+        ('click_product', 'Click labeling adds a cleavable biotin tag',
+         'The disulfide separates the affinity handle from the part retained on DNA.'),
+        ('bound', 'Streptavidin beads retain the biotin-tagged DNA',
+         'The selected fraction contains the native duplex with the attached label.'),
+        ('released', 'Reduction releases DNA with the thiol-bearing reporter',
+         'The biotin-bearing fragment stays with the beads. The genomic cytosine retains the covalent remnant.'),
+        ('polish_product', 'INFERRED — the retained DNA receives blunt phosphorylated ends',
+         'The cited genomic route supports this end geometry.'),
+        ('tail_product', 'INFERRED — the duplex gains 3′ dA at both ends',
+         'Opposite dA overhangs prepare the two ends for the historical hairpins.'),
+        ('smrtbell_product', 'INFERRED — both hairpins close the genomic SMRTbell',
+         'The circular template presents the two native insert strands on successive passes.'),
+    ):
+        route.react(title, graph.materials[key].state.rows(), name=title, note=caption)
     title = '5hmC chemical-label SMRT sequencing'
     return '\n'.join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_hmc_smrt.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Sequencing output', 'Variable',
+                                         'A polymerase read provides insert sequence and interpulse times. '
+                                         'Strand-separated subreads support the 5hmC call.', 'include'),),
+                           'The PacBio RS records repeated insert passes on the closed molecule.'),
         info('PacBio RS records the sequence and the timing between incorporations in one polymerase '
              'read. Repeated passes give forward and reverse insert subreads. Interval timing '
              'on the strand carrying the chemical label supports the 5hmC call. Supplementary '
@@ -196,8 +231,7 @@ def render_page():
         info('The exemplar uses the reported native insert context. The inferred dA/dT contact '
              'comes from the cited genomic A-tailing workflow. Full hairpins and primer docking '
              'remain open.'),
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'smrtbell_product', stop_steps={'minelute'})),
+        workflow_panel(route),
         '<details><summary>Full enrichment, hairpin ligation and loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_smrtbell')),
         '</details>',

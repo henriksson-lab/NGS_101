@@ -2,10 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-TITLE='m6A-label-seq: published FigS4 workflow boundary'
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from seqprimers import read_spec, read_spec_table
+TITLE='m⁶A-label-seq'
 AUTHORITY='Published SI31 Figure S4 and Table 4, main Figure 5g and RefSeq NM_017730.4. Core Methods not available in selected final main. No analytical probe/validation primer is assigned to production library.'
 PAGE_FILE = 'm6a-label-seq.html'
 
@@ -14,6 +16,11 @@ PAGE_FILE = 'm6a-label-seq.html'
 # 1094–1112 supply the depicted RNA context, with the site at position 1103.
 UPSTREAM = 'GACUUACUG'
 DOWNSTREAM = 'CAGUAGACA'
+ARCHIVE = ('Matched treated HEK293T runs SRR11592064 and SRR11592065 each store two '
+           'fixed 150-base reads per spot on HiSeq X Ten.')
+DEPOSITS = tuple(DepositedReadLayout(accession, (('Read 1', 150), ('Read 2', 150)),
+                                   'https://www.ncbi.nlm.nih.gov/sra/' + accession)
+                 for accession in ('SRR11592064', 'SRR11592065'))
 
 
 def selected_rna_window(modification):
@@ -21,29 +28,65 @@ def selected_rna_window(modification):
     scene.strand('rna', (
         role('upstream RNA context'),
         Segment('upstream reference interval', UPSTREAM),
-        role(modification + ' at the selected QRICH1 site'),
+        Segment('selected QRICH1 site', 'X', placeholder=True),
         Segment('downstream reference interval', DOWNSTREAM),
         role('downstream RNA context'),
     ), label='Human QRICH1 RNA')
+    scene.mark('rna', 'selected QRICH1 site', modification)
+    return scene
+
+
+def selected_first_copy(modification, copied_site):
+    scene = selected_rna_window(modification)
+    dna = (
+        Segment('DNA opposite the downstream interval', revcomp(DOWNSTREAM.replace('U', 'T')), inferred=True),
+        Segment('candidate first-strand base', copied_site, placeholder=copied_site == 'V', inferred=True),
+        Segment('DNA opposite the upstream interval', revcomp(UPSTREAM.replace('U', 'T')), inferred=True),
+    )
+    scene.anneal('cDNA', dna, to='rna', pair=(dna[0].name, 'downstream reference interval'),
+                 unpaired=(dna[1].name,), label='INFERRED — conditional first-strand window')
+    if copied_site == 'V':
+        scene.mark('cDNA', dna[1].name, 'A/C/G candidates')
     return scene
 
 
 def render_page():
-    from page import head, info
+    from page import head
 
     graph = protocol_graph()
+    plan = graph.sequencing['treated_submission']
+    start = graph.materials['treated']
+    route = Workflow(MolecularState('Enriched human RNA carrying the a⁶A label',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('cyc_rna', 'Convert a⁶A to cyc-A in the enriched RNA',
+         'Cyclization changes the labelled RNA base at the selected site and keeps the flanking sequence.'),
+        ('treated_first_copy', 'Copy across the cyclized site',
+         'The paired flanks use the QRICH1 reference. The candidate DNA bases at the '
+         'centre are A, G or C for a T, C or G call in the RNA reference orientation.'),
+        ('treated_submission', 'Carry the copied interval into the treated sequencing library',
+         'The study-specific library ends, primer occupancy and index acquisition remain open.'),
+    ):
+        output = graph.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private partial preview of the human mRNA workflow. The RNA diagrams '
-             'follow a successfully labelled and cyclized QRICH1 site. Figure 5g '
-             'identifies the site and RefSeq supplies the reference flanks. '
-             'The matched cyclized HEK293T record identifies HIV reverse transcriptase and HiSeq X Ten. Fragment ends, library oligos and exact read layout remain unresolved.'),
-        '<h2>Untreated enriched RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'ip_submission')),
-        '<h2>Cyclization and library construction</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'treated_submission',
-                                                   stop_steps={'comparison_split'})),
-        '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, None, plan.read_uses[role], 'include') for role in plan.acquired_roles
+        ), 'Supplementary Figure 4 reports A in the untreated comparison and T, C or G '
+           'at the cyclized site in the RNA reference orientation. The variant calls arise during '
+           'copying and are used to locate the label. Read-primer, index and cycle settings remain open.'),
+        '<p>' + ARCHIVE + ' <a href="https://www.ncbi.nlm.nih.gov/sra/SRX8158973">Matched archive</a></p>',
+        '<h2>From the recovered labelled RNA to the treated library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full treated HEK293T preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'treated_submission')), '</details>',
+        '<details><summary>Untreated enriched RNA comparison</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ip_submission',
+                                                    stop_steps={'comparison_split'})), '</details>',
+        '</main>',
     ))
 
 
@@ -88,22 +131,25 @@ def protocol_graph():
         if rt_source:
             g.declare_reviewed_scope((rt.id,),rt_source)
         rt_supply=g.input(arm+'_rt_substrates','RT nucleotide supply; original formulation unassigned',K.MOLECULAR)
-        first_view=Scene()
-        first_view.strand('cDNA',[role('copied RNA-derived tract; junction and sequence unassigned')],
-                          label='Representative first-strand cDNA')
-        first_view.strand('parental RNA', [role('RNA supplied to this arm')],
-                          label='Original RNA in the first-strand reaction')
+        # Figure S4 reports the displayed calls in the RNA reference orientation.
+        first_view = selected_first_copy('cyc-A', 'V') if arm == 'treated' else selected_first_copy('a⁶A', 'T')
         first=g.product(arm+'_first_copy','Selected first-strand cDNA with RT reaction companions',
                         K.MOLECULAR,state=first_view)
         g.react(arm+'_rt','Reverse-transcribe the '+arm+' RNA preparation',S.REVERSE_TRANSCRIPTION,
                 ((start,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_supply,R.STRUCTURAL)),(first,))
         prep=g.input(arm+'_prep','Original downstream library preparation reagents; stock assignments open',K.MOLECULAR)
-        lib=g.product(arm+'_library','Source '+arm+' cDNA library; full molecules unassigned',K.LIBRARY)
+        copied_window = Scene()
+        copied_window.strand('copied interval', first_view.strands['cDNA'].segs,
+                             label='INFERRED — read-bearing interval; library ends unresolved')
+        if arm == 'treated':
+            copied_window.mark('copied interval', 'candidate first-strand base', 'A/C/G candidates')
+        lib=g.product(arm+'_library','Source '+arm+' cDNA library; full molecules unassigned',
+                      K.LIBRARY, state=copied_window)
         g.react(arm+'_library_prep','Prepare a library from the first-strand product',S.MAGIC,
                 ((first,R.TEMPLATE),(prep,R.STRUCTURAL)),(lib,),
                 reason='Figure S4 establishes RT before library construction. Study-specific '
                        'reagents and the final library pathway remain open.')
-        platform = ('Matched GEO GSM4491380 records HiSeq X Ten. ' if arm == 'treated' else '')
+        platform = (ARCHIVE + ' ' if arm == 'treated' else '')
         submitted = g.product(arm + '_submission', 'Independent ' + arm + ' sequencing submission',
                               K.LIBRARY, state=lib.state)
         acquisition_source = ('Author-deposited SRA SRX8158973, matched GSM4491380'
@@ -115,9 +161,22 @@ def protocol_graph():
             g.declare_reviewed_scope((arm + '_load', submitted.id), acquisition_source)
         g.sequence(submitted, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2') if arm == 'treated' else (),
+            read_uses={
+                'Read 1': 'Sequence one end of the RNA-derived library for alignment and variant detection.',
+                'Read 2': 'Sequence the opposite end for the same RNA-derived fragment.',
+            } if arm == 'treated' else {},
+            deposited_reads=DEPOSITS if arm == 'treated' else (),
             limitation=platform + 'Library primer, index and complete read layout remain open.',
         ))
 
+    g.declare_reviewed_scope(
+        ('labelled_mrna', 'fragment', 'save_input', 'a6a_antibody', 'ip', 'a6atp', 'elute',
+         'comparison_split', 'cyclize', 'ip_rt', 'treated_rt',
+         'ip_library_prep', 'treated_library_prep', 'ip_load', 'ip_submission'),
+        'Published abstract and Supplementary Figure 4, including the labelled and cyclized RNA '
+        'comparison and reported base calls. This scope covers the named workflow; exact '
+        'reagent formulations, copy initiation, complete library products and run settings remain open.',
+    )
     g.add_source_item(SourceItem('pending','Actual final main Methods needed; SI31 validation oligos and analytical RT screens are not assigned to core library. Workflow-only source scope.','No confirmed absence or complete source review.'));return g
 
 def selftest():
@@ -128,5 +187,14 @@ def selftest():
     c('TreatedIPaftercyclization',g.steps['treated_rt'].inputs[0].material,'recovered_cyclized_rna')
     c('Production RT primer sites remain unassigned',
       [m.state for m in g.materials.values() if m.kind is K.OLIGO], [None, None])
+    c('Each submitted interval reuses its own cDNA copy and keeps the selected base class',
+      tuple(g.materials[arm+'_submission'].state.strands['copied interval'].segs[1].top
+            for arm in ('ip', 'treated')),
+      ('T', 'V'))
+    c('Archive lengths do not populate instrument cycles',
+      (g.sequencing['treated_submission'].deposited_reads,
+       g.sequencing['ip_submission'].deposited_reads,
+       g.sequencing['treated_submission'].read_lengths),
+      (DEPOSITS, (), {}))
     c('Privatepartialworkflow',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

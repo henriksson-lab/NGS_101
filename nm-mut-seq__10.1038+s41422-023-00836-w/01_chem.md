@@ -64,3 +64,14 @@ remain open.
 
 
 The private preview now follows both libraries past the analytical Qubit allocation to the separate NextSeq 550 submissions described in the Extended protocol. The single-end read length is 75 bases. Primer coordinates and the purpose of both N5 windows remain unassigned.
+
+The matched HeLa poly(A)+ replicate 1 input and treated records in
+GSE174518 correspond to Supplementary Table S10 Samples 4 and 7. Both
+run packages name NovaSeq 6000, use a single-end layout and identify one
+original FASTQ. The first stored field is 83 bases and the second records
+zero bases. The archive alone does not explain the platform or length
+difference from the published poly(A)+ Methods. The two libraries supply
+separate base-call measurements and the sequence model does not assign
+any individual native RNA modification or observed mismatch.
+[Input run](https://www.ncbi.nlm.nih.gov/sra/SRR14562314) ·
+[Treated run](https://www.ncbi.nlm.nih.gov/sra/SRR14562317)

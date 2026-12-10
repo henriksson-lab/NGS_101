@@ -3,13 +3,17 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 SOURCE = ('Li et al. (2016), doi:10.1038/nchembio.2040, published Supplementary Figures 4–5 '
           'and author-deposited WT-IP and demethylated sample metadata.')
 PAGE_FILE = 'm1a-id-seq.html'
 TITLE = 'm1A-ID-seq — reverse-transcription comparison'
+NATIVE_ARCHIVE = 'Untreated archive run SRR2636907 stores two fixed 101-base reads per spot on HiSeq 2500.'
+NATIVE_DEPOSIT = DepositedReadLayout(
+    'SRR2636907', (('Read 1', 101), ('Read 2', 101)), 'https://www.ncbi.nlm.nih.gov/sra/SRR2636907')
 # Source SI Figures 4–5 designate position 1322. The base window is from
 # human 28S RefSeq NR_003287.4 positions 1313–1331 (1-based).
 UPSTREAM = 'CCCGUCUUG'
@@ -54,20 +58,40 @@ def molecular_window(center, *, stage='input'):
 
 def render_page():
     from page import head, info
-    from protocol_views import sequencing_limitation
+    from seqprimers import read_spec, read_spec_table
     comparison = comparison_graph()
     native = protocol_graph()
     demethylated = library_graph('demethylated', 'GSM1906565')
+    plan = native.sequencing['native_submission']
+    start = native.materials['native_rt_preparation']
+    route = Workflow(MolecularState('Untreated IP RNA prepared for reverse transcription',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, caption in (
+        ('native_first_copy', 'Copy the enriched RNA into cDNA',
+         'Reverse transcription can terminate at native m¹A. The 28S comparison '
+         'shows how this changes the endpoint of a cDNA.'),
+        ('native_submission', 'Recover the cDNA sequencing library',
+         'The deposit names NEB library preparation modules. The exact kit, primer '
+         'footprints and complete library ends remain open.'),
+    ):
+        output = native.materials[key]
+        route.react(title, output.state.rows(), name=title, note=caption)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_m1a_id_seq.html">Research notes and remaining source review</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The authors sequenced untreated and demethylated IP RNA as separate paired libraries. '
-        'The sample records describe removing two artificial 5′ bases during data processing.</p>',
-        sequencing_limitation(native.sequencing['native_submission'], 'untreated IP RNA'),
-        sequencing_limitation(demethylated.sequencing['demethylated_submission'], 'demethylated IP RNA'),
-        '<h2>Deposited native IP-RNA library</h2>',
+        '<p><a href="01_m1a_id_seq.html">Research notes</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        read_spec_table(tuple(
+            read_spec(role, None, plan.read_uses[role], 'include') for role in plan.acquired_roles
+        ), 'Separate untreated and demethylated IP libraries support enrichment and '
+           'demethylation-sensitive endpoint comparisons. The sample records report '
+           'removal of two artificial 5′ bases during processing. Exact instrument cycles, '
+           'index acquisition and primer footprints remain open.'),
+        '<p>' + NATIVE_ARCHIVE + ' <a href="https://www.ncbi.nlm.nih.gov/sra/SRR2636907">Matched archive</a></p>',
+        '<h2>From the recovered untreated RNA to the retained library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full deposited native IP-RNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(native, 'native_submission')),
+        '</details>',
         '<details><summary>Deposited demethylated IP-RNA library</summary>',
         workflow_panel(workflow_from_protocol_graph(demethylated, 'demethylated_submission')),
         '</details>',
@@ -156,14 +180,36 @@ def library_graph(name, accession):
                         K.MOLECULAR, state=rna, primary=True, source=source)
     modules = g.input(name + '_library_modules', 'NEB library modules with unresolved exact kit',
                       K.CONDITION, source=source)
+    ready = g.product(name + '_rt_preparation', 'IP RNA prepared for AMV copying',
+                      K.MOLECULAR, state=rna)
+    g.react(name + '_prepare_rt', 'Prepare enriched RNA for reverse transcription',
+            S.MAGIC, ((precursor, R.TEMPLATE), (modules, R.CONDITION)), (ready,),
+            reason='The deposited sample does not specify which library operations precede priming.',
+            source=source)
+    rt = g.input(name + '_amv', 'AMV reverse transcriptase', K.CATALYST, source=source)
+    rt_primer = g.input(name + '_rt_primer', 'RT primer with unresolved study-specific sequence',
+                        K.OLIGO)
+    nt = g.input(name + '_rt_nt', 'RT nucleotide supply described by the sample record',
+                 K.MOLECULAR, source=source)
+    copied = Segment('RNA-derived DNA interval', '[RNA-derived cDNA]', placeholder=True)
+    first_view = Scene()
+    first_view.strand('cDNA', [copied], label='Selected cDNA from the IP RNA')
+    parental = rna.strands['submitted RNA class']
+    first_view.strand('parental RNA', parental.segs, label='Original RNA in the reaction')
+    first = g.product(name + '_first_copy', 'First-strand cDNA and reaction companions',
+                      K.MOLECULAR, state=first_view)
+    g.react(name + '_copy', 'Copy the prepared IP RNA with AMV',
+            S.REVERSE_TRANSCRIPTION, ((ready, R.TEMPLATE), (rt, R.CATALYST),
+                                       (rt_primer, R.STRUCTURAL), (nt, R.STRUCTURAL)),
+            (first,), source=source)
+    retained_view = Scene()
+    retained_view.strand('library interval', [copied], label='RNA-derived library interval; complete ends unresolved')
     library = g.product(name + '_sequencing_library', 'Reported ' + name + ' sequencing library',
-                        K.LIBRARY)
+                        K.LIBRARY, state=retained_view)
     g.react(name + '_assemble_library', 'Prepare the independent ' + name + ' library',
-            S.MAGIC, ((precursor,R.TEMPLATE), (modules,R.CONDITION)), (library,),
-            reason='Sample metadata names NEB library preparation modules. The exact kit, '
-                   'module catalogue and the input to each module remain open. The AMV comparison '
-                   'in the defining Supplementary Figures is an optimization experiment. Its conditions '
-                   'do not establish the reaction order for this deposited preparation.',
+            S.MAGIC, ((first,R.TEMPLATE), (modules,R.CONDITION)), (library,),
+            reason='The sample metadata refers to manufacturer instructions after AMV copying. '
+                   'The exact NEB kit, adapter geometry and subsequent operations remain open.',
             source=source)
     instrument = g.input(name + '_hiseq_2500', 'Illumina HiSeq 2500',
                          K.CONDITION, source=source)
@@ -175,11 +221,15 @@ def library_graph(name, accession):
             changes_molecule=False, source=source)
     accession_scope = 'Sample metadata describes paired reads on HiSeq 2500. '
     if accession == 'GSM1906563':
-        accession_scope += 'The native IP example links to SRX1331382 and paired run SRR2636907. '
+        accession_scope += NATIVE_ARCHIVE + ' '
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Map one end of the RNA-derived cDNA fragment.',
+                   'Read 2': 'Map the opposite end; analysis retains properly mapped pairs.'},
+        deposited_reads=(NATIVE_DEPOSIT,) if accession == 'GSM1906563' else (),
         limitation=accession_scope + 'Read-cycle allocation, indexing and occupied primer sites remain unknown.'))
-    g.declare_reviewed_scope((precursor.id, modules.id, name + '_assemble_library',
+    g.declare_reviewed_scope((precursor.id, modules.id, name + '_prepare_rt', rt.id,
+                              rt_primer.id, nt.id, name + '_copy', name + '_assemble_library',
                               library.id, instrument.id, submission_step, submitted.id), source)
     g.add_source_item(SourceItem('blocked_main', 'Defining main Methods and full library order',
                                  'The publisher PDF link returns the article landing page, '
@@ -200,5 +250,16 @@ def selftest():
     try:x.demethylated({0});bad=False
     except ValueError:bad=True
     c('demethylation cannot silently convert ordinary C',bad,True)
-    c('source-blocked graph prevents finished publication',bool(protocol_graph().publication_problems()),True);c.report()
+    native = protocol_graph()
+    demethylated = library_graph('demethylated', 'GSM1906565')
+    c('Both deposit workflows copy the RNA prepared for their own library',
+      (native.steps['native_copy'].inputs[0].material,
+       demethylated.steps['demethylated_copy'].inputs[0].material),
+      ('native_rt_preparation', 'demethylated_rt_preparation'))
+    c('Exact archived mate lengths are scoped to the untreated sample',
+      (native.sequencing['native_submission'].deposited_reads,
+       demethylated.sequencing['demethylated_submission'].deposited_reads,
+       native.sequencing['native_submission'].read_lengths),
+      ((NATIVE_DEPOSIT,), (), {}))
+    c('source-blocked graph prevents finished publication',bool(native.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

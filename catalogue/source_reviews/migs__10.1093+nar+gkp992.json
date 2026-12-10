@@ -178,6 +178,21 @@
       "locations": "MiGS published PMC2811030 Methods line 44, refs. 22 and 26; Lee et al. 2005 PMC1989680, J Biol Chem 280:40749–56, NCBI and publisher retried.",
       "findings": "Separate source identification from actual procedural access. Publisher and PMC endpoints failed to expose Methods; matching reference 26 remains open. Carry the retained sonicated host DNA interval into affinity selection without assigning methylation pattern.",
       "deferred": ["Lee et al. 2005 MBD expression methods and exact library primer occupancy."]
+    },
+    {
+      "round": "15820",
+      "reviewer": "checkpoint_15820_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected unmodified HCT116 MBD2-pulldown library and its two technical lanes.",
+      "locations": "Published PMC2811030 Methods lines 38–52 and HCT116 Results line 180; Illumina v00 sequence reference p. 29; original SRX012945 HCT116 submitted experiment XML and per-run READ statistics.",
+      "findings": "Presents fragment enrichment and release, supported legacy end handling and ligation, size selection and PCR. The inferred final read diagram shows the retained complementary strand supplying the insert-facing primer site. SRR030224 and SRR030225 each store one fixed 36-base read, matching the paper’s length. The archive spells the instrument Illumina Genome Analyzer and the paper specifies GAII. The 120-base interval is a computational extension of the alignments.",
+      "deferred": [
+        "Study lot, occupied primer, exact historical kit applicability, index acquisition and the exact printed Tris unit remain open. The possible independent blocker carryover remains separated from genomic inserts.",
+        "The linked reagent-expression and original kit scope remain open. No reads were sampled."
+      ],
+      "verification": "Seventeen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The kit_sequences source hold remains open.",
+      "oligo_scraper": "244 candidates in two cached source text files. Four whole legacy oligos passed the source-oligo guard for this batch."
     }
   ],
   "conditional_legacy_full_copy_review": {

@@ -5,11 +5,11 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from page import head, info
 
 def mixture(*species):
@@ -27,20 +27,53 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
+    import seqprimers as sp
+    from protocol_views import render_annotations
+
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT), info(CAVEAT)]
-    for index, (label, terminal) in enumerate(PREVIEWS):
-        heading = '<h2>' + html.escape(label) + '</h2>' if index == 0 else (
-            '<details><summary>' + html.escape(label) + '</summary>')
-        workflow = workflow_from_protocol_graph(g, terminal, stop_steps=frozenset({'protect_cleanup_step'}))
-        parts.extend((heading, workflow_panel(workflow)))
-        if index:
-            parts.append('</details>')
-    parts.append('</main>')
-    return '\n'.join(parts)
+    start = g.materials['protected_input'].state
+    route = Workflow(MolecularState('Selected sonicated mESC DNA with a representative 5fC',
+                                     tuple(start.rows())), track_graph=False)
+    for key, title, caption in (
+        ('protect_product', 'O-ethylhydroxylamine protects the selected 5fC',
+         'An oxime forms on the original cytosine. Its protection changes the response to bisulfite.'),
+        ('bisulfite_protected_product', 'Bisulfite leaves the protected derivative on the genomic strand',
+         'The inferred mm9 reference places the two locus-primer footprints. The illustrated 5fC is a candidate site within the amplicon.'),
+        ('protected_first_copy', 'INFERRED — locus primer 16 copies the converted strand',
+         'The first copy carries G opposite the protected cytosine derivative.'),
+        ('amplify_protected_product', 'INFERRED — locus primer 15 copies the daughter into an amplicon',
+         'The amplified duplex contains ordinary DNA bases. C reports protection at the illustrated position.'),
+        ('protected_repair_product', 'INFERRED — the pooled amplicons receive blunt ends',
+         'End repair precedes terminal adenylation in the inventor disclosure.'),
+        ('protected_tail_product', 'INFERRED — each end gains a 3′ dA',
+         'The opposing overhangs prepare these copies for the indexed library.'),
+        ('library_protected', 'INFERRED — the protected amplicons enter the paired-end library',
+         'The disclosure describes adapter attachment and a second PCR. Exact terminal adapters and sequencing registers remain open.'),
+    ):
+        route.react(title, g.materials[key].state.rows(), name=title, note=caption)
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
+        '<p><a href="'+NOTES+'">Research notes</a></p>', info(SOURCE),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', 101, 'One end of the endogenous bisulfite amplicon.', 'include'),
+            sp.read_spec('Read 2', 101, 'Opposite amplicon end. Overlapping positions are counted once.', 'include'),
+        ), READOUT),
+        info('The matching endogenous amplicon deposit remains open. The annotated fCAB and '
+             'bisulfite pairs in GSE41545 are H3K4me1 ChIP preparations.'),
+        info('C in the protected amplicon and T in the ordinary bisulfite comparison support a '
+             '5fC assignment at an appropriately covered position. Other cytosine modifications can '
+             'also yield C in both arms.'),
+        info(CAVEAT),
+        '<h2>From the protected genomic base to the paired amplicon library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full protected fCAB preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'library_protected')), '</details>',
+        '<details><summary>Independent ordinary bisulfite comparison</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'library_ordinary')), '</details>',
+        '<details><summary>Inferred chr17 primer footprints on the converted templates</summary>',
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details></main>',
+    ))
 
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
@@ -54,8 +87,10 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
 
 
 def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
+    g.sequence(x, SequencingPlan(limitation=limitation,
+                                 acquired_roles=('Read 1', 'Read 2'),
+                                 read_lengths={'Read 1': 101, 'Read 2': 101},
+                                 read_uses={'Read 1': 'include', 'Read 2': 'include'}))
 
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
@@ -78,8 +113,17 @@ READOUT = ('Figure 6B–C calls 5fC by comparing the C-like signal in protected 
 # As-filed PDF p. 49, Table 1, the matched chr17 pair in 5′→3′ oligo order.
 DISCLOSURE_FORWARD = 'TTTATAGTAAGTTTGGGAGGAGGATAA'
 DISCLOSURE_REVERSE = 'AAAAACTCACTCACTAAATCCTCAC'
-PREVIEWS = (('Protected fCAB amplicon preparation', 'library_protected'),
-            ('Ordinary bisulfite comparison', 'library_ordinary'))
+# UCSC mm9 plus-strand candidate bounds, within the broader Table 1 interval.
+# Coordinates here are zero-based, end-exclusive.
+NATIVE_FORWARD = 'CTCACAGCAAGTCTGGGAGGAGGATAA'
+NATIVE_REVERSE_SITE = 'GTGAGGACCTAGTGAGTGAGCTTTC'
+REFERENCE_START = 88039663
+REFERENCE_END = 88039882
+SELECTED_CPG_OFFSET = 31
+REFERENCE_SOURCE = (
+    'https://api.genome.ucsc.edu/getData/sequence?genome=mm9;chrom=chr17;'
+    'start=88039350;end=88040150'
+)
 @dataclass(frozen=True)
 class FormylDNA:
     reference:str
@@ -141,44 +185,81 @@ def protocol_graph():
                               'protect_cleanup_condition', 'protect_cleanup_step'), cleanup_source)
     for branch,current in (('protected',prot),('ordinary',bs)):
         branch_protected = branch == 'protected'
-        state = conversion_window(
-            'Representative protected 5fC site after bisulfite' if branch_protected
-            else 'Representative unprotected 5fC site after bisulfite',
-            'C' if branch_protected else 'U',
-            'Physical O-ethylhydroxylamine-protected 5fC derivative' if branch_protected
-            else 'Physical uracil after deamination of an unprotected 5fC site',
-        )
-        current = op(
-            g, 'bisulfite_' + branch, 'Convert the ' + branch + ' preparation with bisulfite',
-            S.CHEMICAL_CONVERSION, current, state,
-            'Bisulfite treatment. The selected amplicon thermal program and kit details remain unreviewed.',
-        )
         forward = g.input(branch + '_forward', 'INFERRED — chr17 primer, SEQ ID 15', K.OLIGO,
-                          state=(oligo("SEQ ID 15", [Segment("Table 1 sequence", DISCLOSURE_FORWARD, inferred=True)]),), source=DISCLOSURE, inferred=True)
+                          state=Construct([Segment('SEQ ID 15', DISCLOSURE_FORWARD, inferred=True)]),
+                          source=DISCLOSURE, inferred=True)
         reverse = g.input(branch + '_reverse', 'INFERRED — chr17 primer, SEQ ID 16', K.OLIGO,
-                          state=(oligo("SEQ ID 16", [Segment("Table 1 sequence", DISCLOSURE_REVERSE, inferred=True)]),), source=DISCLOSURE, inferred=True)
+                          state=Construct([Segment('SEQ ID 16', DISCLOSURE_REVERSE, inferred=True)]),
+                          source=DISCLOSURE, inferred=True)
         polymerase = g.input(branch + '_polymerase', 'INFERRED — PfuTurbo Cx Hotstart DNA polymerase',
                              K.CATALYST, source=DISCLOSURE, inferred=True)
+        nucleotides = g.input(branch + '_dntps', 'Nucleotide mix retained in the disclosed locus PCR',
+                              K.MOLECULAR, source=DISCLOSURE, inferred=True)
+        left = Segment('Unassigned calls before the selected position', 'XXXX', placeholder=True,
+                       length_bp=SELECTED_CPG_OFFSET - len(NATIVE_FORWARD))
+        right = Segment('Unassigned calls after the selected position', 'XXXX', placeholder=True,
+                        length_bp=REFERENCE_END - REFERENCE_START - len(NATIVE_REVERSE_SITE)
+                                  - SELECTED_CPG_OFFSET - 1)
+        c_site = Segment('Selected 5fC-derived position', 'C' if branch_protected else 'U',
+                         inferred=True)
+        native_forward = Segment('Converted plus-strand forward footprint',
+                                 NATIVE_FORWARD.replace('C', 'U'), inferred=True)
+        reverse_site = Segment('Converted plus-strand reverse footprint',
+                               NATIVE_REVERSE_SITE.replace('C', 'U'), inferred=True)
+        converted = Scene()
+        converted.strand('converted genomic strand', (native_forward, left, c_site, right, reverse_site),
+                         label='INFERRED — ssDNA from the mm9 plus strand')
+        converted.mark('converted genomic strand', c_site.name,
+                       'Protected oxime' if branch_protected else 'Uracil after deamination')
+        current = op(
+            g, 'bisulfite_' + branch, 'Convert the ' + branch + ' preparation with bisulfite',
+            S.CHEMICAL_CONVERSION, current, converted,
+            'Bisulfite treatment. The selected amplicon thermal program and kit details remain unreviewed.',
+        )
+        if (native_forward.top.replace('U', 'T') != DISCLOSURE_FORWARD
+                or reverse_site.top.replace('U', 'T') != revcomp(DISCLOSURE_REVERSE)):
+            raise ValueError('The fCAB primer orders must match the candidate mm9 conversion')
+        contact = deepcopy(converted)
+        contact.anneal('reverse primer', reverse.state.segments, to='converted genomic strand',
+                       pair=('SEQ ID 16', reverse_site.name), label='Conditional SEQ ID 16 contact')
+        copied_site = Segment('Unmodified copy at the assayed position',
+                              'C' if branch_protected else 'T', inferred=True)
         body = Construct([
             Segment('Primer-derived left arm', DISCLOSURE_FORWARD, inferred=True),
-            Segment('Copied native interval', 'N' * 12, placeholder=True),
+            left, copied_site, right,
             Segment('Primer-derived right arm', revcomp(DISCLOSURE_REVERSE), inferred=True),
         ])
+        first_view = Scene()
+        first_view.strand('first copy', complement_segments(list(body)),
+                          label='INFERRED — first copy initiated by SEQ ID 16')
+        first = g.product(branch + '_first_copy', branch + ' conditional first locus copy',
+                          K.MOLECULAR, state=first_view, source=REFERENCE_SOURCE, inferred=True)
+        parental = g.product(branch + '_retained_template', 'Original converted template in the first-copy mixture',
+                             K.MOLECULAR, state=current.state)
+        g.react(branch + '_copy_reverse', 'INFERRED — copy the converted strand with SEQ ID 16',
+                S.EXTENSION, ((current, R.TEMPLATE), (reverse, R.STRUCTURAL),
+                              (polymerase, R.CATALYST), (nucleotides, R.NUCLEOTIDES)),
+                (first, parental), source=DISCLOSURE)
+        g.annotate(DetailView(first.id, 'INFERRED — ' + branch + ' reverse-primer contact',
+                              'Table 1 and the mm9 reference support this paired contact on the '
+                              'converted strand, including A–U base pairing.', contact))
         duplex = Scene.duplex(list(body), label='INFERRED — representative chr17 duplex from Table 1')
         pcr_mixture = deepcopy(duplex)
-        retained_template = current.state.strands['selected genomic strand']
+        retained_template = parental.state.strands['converted genomic strand']
         pcr_mixture.strand('original converted strand', retained_template.segs,
                            label='Independent original converted template in the PCR reaction')
         pcr_mixture.blank('original converted strand')
         amplicons = g.product('amplify_'+branch+'_product',
                              branch+' endogenous-locus amplicons and original template',
                              K.MOLECULAR, state=pcr_mixture)
+        geometry = StrandPCRGeometry(first.state, (
+            PCRStrandContact('first copy', forward.id, forward.state, len(DISCLOSURE_FORWARD)),
+        ), 'The first locus copy made from the inferred mm9 candidate carries the complete '
+           'site for SEQ ID 15. Endogenous cytosine states and actual occupancy vary.', template_id=first.id)
         g.react('amplify_'+branch, 'Amplify the '+branch+' bisulfite preparation at selected endogenous loci',
-                S.PCR, ((current, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                        (polymerase, R.CATALYST)), (amplicons,),
-                geometry=PCRGeometry.unavailable(
-                    current.state, reason='Table 1 supplies a primer pair for the disclosed route. Exact occupied post-bisulfite '
-                                          'registers and equivalence to the publisher attachment remain open.'))
+                S.PCR, ((first, R.TEMPLATE), (parental, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                        (polymerase, R.CATALYST), (nucleotides, R.NUCLEOTIDES)),
+                (amplicons,), geometry=geometry)
         other_amplicons = g.input(branch + '_other_loci', 'Other disclosed amplicons for this genotype and treatment',
                                   K.MOLECULAR, source=DISCLOSURE, inferred=True)
         pooled = g.product(branch + '_amplicon_pool', 'INFERRED — pool of locus amplicons',
@@ -210,8 +291,8 @@ def protocol_graph():
                        'The complete adapter junction, amplification primer contacts and cleanup carryover remain open.',
                 source=DISCLOSURE)
         g.declare_reviewed_scope(
-            (branch + '_forward', branch + '_reverse', polymerase.id, 'amplify_' + branch,
-             other_amplicons.id, pooled.id, branch + '_pool',
+            (branch + '_forward', branch + '_reverse', polymerase.id, nucleotides.id, 'amplify_' + branch,
+             branch + '_copy_reverse', first.id, parental.id, other_amplicons.id, pooled.id, branch + '_pool',
              branch + '_repair', branch + '_repair_stock', repaired.id,
              branch + '_tail', branch + '_tail_stock', tailed.id, adapter.id, kit.id,
              'library_' + branch + '_prep', lib.id), DISCLOSURE)

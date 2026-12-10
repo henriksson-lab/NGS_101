@@ -93,3 +93,12 @@ The published sequence mapping Methods restrict the analysis to uniquely mapped 
 
 
 The same non-indexed vendor-reference construct provides an insert-facing Genomic DNA Sequencing Primer contact in each HCT116 lane. This assigns neither study-specific GAII primer usage nor indexing status.
+
+The matched HCT116 MBD-isolation experiment SRX012945 contains SRR030224
+and SRR030225. The original XML lists a single fixed 36-base read per
+spot in both runs and identifies the instrument as Illumina Genome
+Analyzer. The article specifies Genome Analyzer II and describes
+computational extension of the alignments to 120 bases. The archive
+supports the stored length, while the programmed instrument cycles and
+occupied primer remain open. No reads were sampled.
+[SRA experiment record](https://www.ncbi.nlm.nih.gov/sra/SRX012945)

@@ -116,6 +116,21 @@
       ],
       "oligo_scraper": "Whole-bundle scan had zero hits. No absence accepted.",
       "verification": "11 focused checks passed; private build and pairing lint passed; source guard zero exact inputs checked and zero failures."
+    },
+    {
+      "round": "15820",
+      "reviewer": "checkpoint_15820_dna",
+      "date": "2026-12-10",
+      "documents": 3,
+      "scope": "Selected ordinary endogenous mouse genomic bisulfite amplicons, protected and ordinary comparisons.",
+      "locations": "Associated PMC3657391 Experimental Procedures lines 146–148 and Figure 6A–C; original inventor disclosure WO2014165770A1 Table 1 PDF page 49 and §§212, 215–217; original UCSC mm9 chr17 88039350–88040150 response.",
+      "findings": "Both printed primers map to one converted plus-strand candidate inside the Table 1 interval. The inferred 219-base candidate spans chr17:88039663–88039882 (zero based, end exclusive). The reverse primer is paired against the physical U-containing strand, and the forward primer contact is validated on the first PCR copy. The original template stays as a distinct strand in the PCR mixture. The readout separates the oxime/uracil physical products from copied C/T and presents the disclosure-based paired 101-base reads.",
+      "deferred": [
+        "The original Extended Experimental Procedures remain gated. Exact occupied primer and index geometry, index cycles and actual sample cytosine states remain open.",
+        "GSE41545 family screening identified ChIP-fCAB and ChIP-bisulfite pairs (GSM1104078–81), a different preparation from the endogenous amplicons modeled here. The exact matching raw deposit remains open. No reads were sampled."
+      ],
+      "verification": "Thirteen native checks and the private build pass. Structured readout precedes seven visible reactions. Visible sequence passes and pairing lint reports zero. The gated_si source hold remains open.",
+      "oligo_scraper": "Fourteen sequence hits from the local bundle. The rendered patent Table 1 was used to verify both endogenous primer orders and the coordinate row."
     }
   ],
   "checkpoint_3620": {
